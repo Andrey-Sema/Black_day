@@ -1,0 +1,688 @@
+// Replays only integer records from the independent Godot reference process.
+// No expected value is used to seed a transition or patch the native answer.
+#include "battle_march.hpp"
+
+#include <cstring>
+#include <deque>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+
+using namespace blackday;
+
+namespace {
+using Vec = godot::Vector2;
+
+int64_t bits(double value) {
+	int64_t word;
+	std::memcpy(&word, &value, sizeof word);
+	return word;
+}
+
+struct Input {
+	std::istringstream stream;
+	explicit Input(const std::string &line) : stream(line) {}
+
+	int64_t integer() {
+		int64_t word;
+		if (!(stream >> word)) throw std::runtime_error("input underflow");
+		return word;
+	}
+	double number() {
+		const auto word = integer();
+		double out;
+		std::memcpy(&out, &word, sizeof out);
+		return out;
+	}
+	Vec point() { return {float(number()), float(number())}; }
+	BattleKey key() { return {integer(), 1}; }
+	void done() {
+		std::string extra;
+		if (stream >> extra) throw std::runtime_error("unexpected trailing fields");
+	}
+};
+
+struct Replay {
+	BattleState w;
+	BattleEvents combat{w};
+	BattleStructures structures{combat};
+	BattleFire fire{structures};
+	BattleSiege warfare{fire};
+	bool extended = false, marching = false;
+	size_t primary = 0;
+	int advances = 0, tower_calls = 0, salvos = 0, pulses = 0, work = 0;
+	int64_t factors = 0, tower_cap = 0;
+	double countermine = 0;
+	bool west_support = false;
+	siege_shadow::Map map{};
+	int breaches = 0, captures = 0, traps = 0, engines = 0, towers = 0;
+	std::deque<std::string> actual;
+	int cases = 0, checks = 0, events = 0, flights = 0, deaths = 0, crits = 0;
+	int64_t seed = 0;
+	bool army_balance = false;
+	std::vector<int64_t> names;
+	int64_t files = 1;
+	double spacing = 0;
+
+	void begin(Input &in) {
+		++cases;
+		extended = false;
+		marching = false;
+		primary = 0;
+		w = BattleState{};
+		map = siege_shadow::Map{};
+		army_balance = false;
+		names.clear();
+		w.mode = BattleState::Mode::SHADOW;
+		seed = in.integer();
+		w.tick = in.integer();
+		w.rng_state = uint64_t(in.integer());
+		w.supplies = in.integer();
+		auto &r = w.combat;
+		r.rewards = true;
+		r.field_min = in.point();
+		r.field_max = in.point();
+		r.supply_armor = in.integer();
+		r.powder_cost = in.integer();
+		r.crystal_cap = in.integer();
+		r.crit_aim_ticks = in.integer();
+		r.crit_aimed = in.integer();
+		r.crit_cap = in.integer();
+		r.crit_busy = in.integer();
+		r.crit_flank = in.integer();
+		r.crit_rear = in.integer();
+		r.crit_broken = in.integer();
+		r.crit_elite_guard = in.integer();
+		r.crit_shock = in.integer();
+		r.crit_shock_cap = in.integer();
+		r.charge_shock = in.integer();
+		r.charge_shock_cap = in.integer();
+		r.crit_far_share = in.number();
+		r.crit_armor_guard = in.number();
+		r.crit_armor_ignore = in.number();
+		r.guard_damage_factor = in.number();
+		r.mounted_guard_factor = in.number();
+		r.arrow_ward_factor = in.number();
+		r.shield_projectile_factor = in.number();
+		r.cavalry_missile_factor = in.number();
+		r.ward_range = in.number();
+		r.ward_damage_factor = in.number();
+		r.frost_slow = in.number();
+		r.fire_radius = in.number();
+		r.grenade_radius = in.number();
+		r.mage_radius = in.number();
+		r.frost_ticks = in.integer();
+		r.curse_ticks = in.integer();
+		r.curse_shock = in.integer();
+		r.curse_shock_cap = in.integer();
+		r.fire_damage = in.integer();
+		r.fire_warded = in.integer();
+		r.grenade_damage = in.integer();
+		r.mage_damage = in.integer();
+		r.mage_warded = in.integer();
+		r.surge_shots = in.integer();
+		r.patriarch_volley = in.integer();
+		r.patriarch_splash_percent = in.integer();
+		r.miss_percent = in.integer();
+		r.moving_miss_percent = in.integer();
+		r.miss_scatter = in.number();
+		r.siege = in.integer();
+	}
+
+	void actor(Input &in) {
+		auto &u = w.actors.emplace_back();
+		u.key = in.key();
+		u.squad_id = in.integer();
+		u.team = in.integer();
+		u.hp = in.integer();
+		u.alive = u.hp > 0;
+		u.max_hp = in.integer();
+		u.armor = in.integer();
+		u.position = in.point();
+		u.z = in.number();
+		u.run_ticks = in.integer();
+		u.still_ticks = in.integer();
+		u.engaged_ticks = in.integer();
+		u.target_id = in.integer();
+		u.velocity = in.point();
+		u.radius = in.number();
+		u.def_id = int64_t(w.definitions.size());
+		auto &d = w.definitions.emplace_back();
+		d.damage = in.integer();
+		d.melee_damage = in.integer();
+		d.projectile = in.integer();
+		d.crit_chance = in.integer();
+		d.bounty = in.integer();
+		d.crystals = in.integer();
+		d.pierce = in.number();
+		d.crit_mult = in.number();
+		d.spread = in.number();
+		d.speed = in.number();
+		d.reach = in.number();
+		d.charge_bonus = in.number();
+		d.tags = uint64_t(in.integer());
+		if (w.squads.empty() || w.squads.back().key.id != u.squad_id) w.squads.emplace_back();
+		auto &s = w.squads.back();
+		s.key = {u.squad_id, 1};
+		s.facing = in.point();
+		s.settled = in.integer();
+		s.think_now = in.integer();
+		s.contact_until = in.integer();
+		s.shock = in.integer();
+		s.guard_until = in.integer();
+		s.projectile_damage_factor = in.number();
+		auto &t = s.drill;
+		t.damage_percent = in.integer();
+		t.flat_damage = in.integer();
+		t.guard_percent = in.integer();
+		t.armor = in.integer();
+		t.aim_percent = in.integer();
+		t.crit = in.integer();
+		t.powder_save = in.integer();
+		t.school_crit = in.integer();
+		t.shot_percent = in.integer();
+		t.kill_gold = in.integer();
+		t.extra_reach = in.integer();
+		t.undead_ward = in.integer();
+		s.surge_until = in.integer();
+		s.anchor = in.point();
+		s.hunter = (d.tags & BattleEvents::HUNTER);
+		s.team = u.team;
+		s.wall_section = in.integer();
+		s.members.push_back(u.key);
+		d.attack_interval = in.integer();
+		names.push_back(in.integer());
+	}
+
+	template <class... Values>
+	void row(const char *label, Values... values) {
+		std::ostringstream text;
+		text << label;
+		((text << ' ' << int64_t(values)), ...);
+		actual.push_back(text.str());
+	}
+
+	void snapshot(int paid = -1) {
+		row("WORLD", paid, w.tick, w.rng_state, w.supplies, w.powder_spent, w.kills, w.bounty,
+				w.shooter_gold, w.crystals, w.next_projectile_id, w.events.size(), w.corpses.size(),
+				w.projectiles.size());
+		for (size_t i = 0; i < w.actors.size(); ++i) {
+			const auto &u = w.actors[i];
+			const auto &s = w.squads.at(size_t(u.squad_id - 1));
+			row("UNIT", u.key.id, u.hp, u.alive, u.engaged_ticks, u.run_ticks,
+					s.settled, s.think_now, s.contact_until, s.shock, u.cursed_until, u.slow_until, bits(u.slow_factor), u.cooldown_ticks, bits(u.position.x),
+					bits(u.position.y), bits(u.z), u.target_id, s.wall_section,
+					std::floor(u.position.x / 64.0), std::floor(u.position.y / 64.0), bits(s.anchor.x), bits(s.anchor.y));
+		}
+		for (auto &e : w.events) {
+			row("EVENT", e.tick, e.sequence, e.kind, e.source.id, e.source_team, e.target.id,
+					e.amount, bits(e.origin.x), bits(e.origin.y), bits(e.position.x), bits(e.position.y),
+					bits(e.source_z), bits(e.target_z), e.ranged, e.critical, e.projectile_kind);
+		}
+		for (auto &c : w.corpses) row("CORPSE", bits(c.position.x), bits(c.position.y), c.team, c.tick, names.at(size_t(c.def_id)));
+		for (auto &p : w.projectiles) {
+			row("SHOT", p.key.id, p.source.id, p.team, p.kind, p.launch_tick, p.arrive_tick,
+					bits(p.origin.x), bits(p.origin.y), bits(p.target.x), bits(p.target.y),
+					bits(p.origin_height), bits(p.target_height), bits(p.arc_height), p.crit_aim,
+					p.drill_percent, p.drill_flat, p.school_shot_percent, p.school_kill_gold);
+		}
+		if (!w.sections.empty()) {
+			const auto &s = w.sections.at(primary);
+			row("WALL", s.key.id, s.hp, s.max_hp, s.captured, w.passage_revision, w.notice_count, w.notices.size());
+			for (auto &n : w.notices) row("NOTICE", n.kind, n.section);
+			for (auto &m : w.machines) row("ENGINE", m.key.id, m.hp, m.phase, m.slow_until);
+			for (auto &t : w.towers) row("EMPLACEMENT", t.key.id, t.hp, t.struck_until);
+			for (auto &t : w.traps) row("HAZARD", t.key.id, t.hp, t.ready_at, t.heat_until, t.hp == 0);
+		}
+		if (extended) {
+			row("POWDER", w.powder_hp, w.powder_heat, w.warehouse_lost,
+					w.sections.at(primary).heat_until, w.salvos.size());
+			for (auto &m : w.machines) row("DRIVE", m.heat_until, m.shots, m.marked_until);
+			if (marching) {
+				const auto &m = w.machines.at(0);
+				row("MOTION", bits(m.position.x), bits(m.position.y), m.target_section, m.moved_at,
+						m.ready_at, m.aim.generation ? m.aim.id : 1 << 30, m.aim_moves, bits(m.march_speed), m.ordered);
+				for (const auto &s : w.sections) row("LANE_HP", s.key.id, s.hp);
+			}
+			for (auto &t : w.towers) row("HEAT", t.heat_until, t.ready_at, t.aim);
+			for (auto &u : w.actors) row("WITHDRAW", u.key.id, u.withdrawing);
+			for (const auto &p : w.salvos) {
+				row("FLIGHT", p.kind, p.team, bits(p.origin.x), bits(p.origin.y), bits(p.point.x),
+						bits(p.point.y), p.start, p.due, p.section.id, p.target.id, p.damage, bits(p.radius),
+						p.bounces, p.lob, p.arrow, p.effect, bits(p.elevation), p.skewer, bits(p.skewer_from.x),
+						bits(p.skewer_from.y), bits(p.pierce), p.shock, p.look, bits(p.weapon_side), p.bonus_vs.size());
+				for (auto &bonus : p.bonus_vs) row("FACTOR", bonus.mask, bits(bonus.factor));
+			}
+		}
+		row("END");
+		++checks;
+	}
+
+	void due(Input &in) {
+		w.tick = in.integer();
+		w.events.clear();
+		std::vector<size_t> nearby;
+		for (size_t i = 0; i < w.actors.size(); ++i) nearby.push_back(i);
+		double radius = 0;
+		for (auto &u : w.actors) radius = std::max(radius, u.radius);
+		const auto result = combat.resolve(w.combat.siege ? &map : nullptr, army_balance, radius,
+				[&](Vec, double) -> const auto & { return nearby; });
+		if (result != BattleEvents::APPLIED) throw std::runtime_error("malformed impact");
+	}
+
+	void section(Input &in) {
+		auto &s = w.sections.emplace_back();
+		s.key = in.key();
+		s.hp = in.integer();
+		s.max_hp = in.integer();
+		s.captured = in.integer();
+		s.center = in.point();
+		s.band = in.point();
+		map.half = in.number();
+		map.bounds = godot::Rect2(w.combat.field_min, w.combat.field_max - w.combat.field_min);
+		if (s.key.id < 0 || size_t(s.key.id) >= map.front.size()) throw std::runtime_error("invalid section id");
+		w.combat.wall_guard = in.integer();
+		w.combat.tower_repair_lock = in.integer();
+		w.combat.fire_damage_tick = in.integer();
+		w.combat.fire_ticks = in.integer();
+		w.combat.sapper_factor = in.number();
+		w.combat.mine_crowd = in.number();
+		w.combat.mine_cost = in.integer();
+	}
+
+	void store(Input &in) {
+		extended = true;
+		w.powder_position = in.point();
+		w.powder_hp = in.integer();
+		w.powder_heat = in.integer();
+		auto &r = w.siege_rules;
+		r.powder_damage = in.integer();
+		r.powder_reach = in.number();
+		r.fire_reach = in.number();
+		r.spark_reach = in.number();
+		r.spark_chance = in.number();
+		r.arcane_ward = in.number();
+		r.crack_chance = in.number();
+		r.crack_share = in.number();
+		r.frost_slow = in.number();
+		r.frost_ticks = in.integer();
+		r.frost_shatter = in.number();
+	}
+
+	void gun(Input &in) {
+		auto &t = w.towers.at(0);
+		t.mode = BattleTower::Mode(in.integer());
+		t.rotating = in.integer();
+		t.gun = in.integer();
+		t.sector = in.integer();
+		t.base_damage = in.integer();
+		t.damage = in.integer();
+		t.period = in.integer();
+		t.powder = in.integer();
+		t.shock = in.integer();
+		t.look = in.integer();
+		t.aim = in.integer();
+		t.reach = in.number();
+		t.splash = in.number();
+		t.pierce = in.number();
+		t.arc_cos = in.number();
+		t.outward = in.point();
+		t.facing = in.point();
+		t.engine_factor = in.number();
+		auto &r = w.siege_rules;
+		r.tower_rate = in.integer();
+		r.tower_boost = in.integer();
+		r.tower_miss = in.integer();
+		r.jam_chance = in.number();
+		r.skewer_length = in.number();
+		r.skewer_width = in.number();
+		r.engine_pace = in.number();
+	}
+
+	void incoming(Input &in) {
+		auto &p = w.salvos.emplace_back();
+		p.kind = BattleSalvo::Kind(in.integer());
+		p.team = in.integer();
+		p.origin = in.point();
+		p.point = in.point();
+		p.start = in.integer();
+		p.due = in.integer();
+		p.section = in.key();
+		p.target = in.key();
+		p.damage = in.integer();
+		p.radius = in.number();
+		p.bounces = in.integer();
+		p.lob = in.integer();
+		p.arrow = in.integer();
+		p.effect = BattleSalvo::Effect(in.integer());
+		p.elevation = in.number();
+		p.skewer = in.integer();
+		p.skewer_from = in.point();
+		p.pierce = in.number();
+		p.shock = in.integer();
+		p.look = in.integer();
+		p.weapon_side = in.number();
+		factors = in.integer();
+		++salvos;
+	}
+
+	bool simple_wall(BattleKey key, int64_t amount) {
+		return structures.damage_wall(key, amount, [&](BattleState &, BattleSection &) {
+			auto &front = map.front.at(size_t(key.id));
+			if (!front.standing || front.open) return false;
+			front.standing = false;
+			front.open = true;
+			return true;
+		}, [](BattleState &, BattleSquad &, BattleSection &) { return false; }) != combat.INVALID;
+	}
+
+	void siege(const std::string &op, Input &in) {
+		BattleEvents::Result result = BattleEvents::INVALID;
+		auto wall = [&](BattleKey key, int64_t value) { return simple_wall(key, value); };
+		if (op == "ADVANCE") {
+			w.tick = in.integer();
+			w.events.clear();
+			if (in.integer() && !simple_wall(w.sections.at(primary).key, 5000)) throw std::runtime_error("passage");
+			BattleMarch march(warfare, map);
+			if (!march.advance(w.machines.at(0), wall)) throw std::runtime_error("invalid machine step");
+			for (auto &tower : w.towers) {
+				if (tower.hp <= 0) continue;
+				if (!warfare.update_tower(tower, map)) throw std::runtime_error("invalid turret step");
+				++tower_calls;
+			}
+			if (warfare.resolve(map, wall, [](const BattleMachine &) { return false; })) result = combat.APPLIED;
+			++advances;
+		} else if (op == "TURRET") {
+			w.tick = in.integer();
+			auto &tower = w.towers.at(0);
+			if (tower.mode >= BattleTower::WATCH) {
+				if (warfare.support(tower, countermine, west_support,
+						[&](const BattleTower &) { return tower_cap; },
+						[](const BattleSection &) { return false; })) result = combat.APPLIED;
+			} else if (warfare.update_tower(tower, map)) result = combat.APPLIED;
+			++tower_calls;
+		} else if (op == "LIGHT") {
+			if (fire.ignite(in.point(), 1.0)) result = combat.APPLIED;
+		} else if (op == "PULSE" || op == "RESOLVE") {
+			w.tick = in.integer();
+			w.events.clear();
+			if (op == "PULSE") {
+				if (fire.pulse(wall)) result = combat.APPLIED;
+				++pulses;
+			} else if (warfare.resolve(map, wall, [](const BattleMachine &) { return false; })) {
+				result = combat.APPLIED;
+			}
+		} else if (op == "WORK") {
+			auto &m = w.machines.at(0);
+			if (warfare.work(m, w.sections.at(primary), w.towers.empty() ? nullptr : &w.towers.at(0), wall)) {
+				result = combat.APPLIED;
+				++work;
+			}
+		} else if (op == "CAPTURE") {
+			result = structures.capture();
+			++captures;
+		} else if (op == "BREACH") {
+			const auto key = in.key();
+			const auto amount = in.integer();
+			auto open = [&](BattleState &, const BattleSection &) {
+				auto &front = map.front.at(size_t(key.id));
+				if (!front.standing || front.open) return false;
+				front.standing = false;
+				front.open = true;
+				return true;
+			};
+			auto land = [&](BattleState &, BattleSquad &sq, const BattleSection &s) {
+				// A single formation on a straight, unobstructed curtain.
+				if (sq.members.empty() || !map.front.at(size_t(key.id)).open) return false;
+				formation::Landing q;
+				q.radius = w.actors.at(0).radius;
+				q.courtyard = map.bounds;
+				q.courtyard.size.x = float(s.center.x - map.half);
+				const double back = double((sq.members.size() - 1) / size_t(files)) * spacing + q.radius;
+				const float offset = float(map.half + back + 18);
+				q.preferred = s.center + Vec(sq.team ? offset : -offset, 0);
+				return structures.dismount(sq, s, map, q, files, Vec(-sq.facing.y,sq.facing.x), spacing,
+						[](Vec) { return true; }, [&](BattleActor &) { ++breaches; return true; });
+			};
+			result = structures.damage_wall(key, amount, open, land);
+		} else if (op == "STRIKE_TOWER") {
+			auto key = in.key();
+			result = structures.hit_tower(key, in.integer());
+			++towers;
+		} else if (op == "STRIKE_ENGINE") {
+			auto key = in.key();
+			const auto damage = in.integer();
+			result = structures.hit_machine(key, damage, in.integer());
+			++engines;
+		} else if (op == "TRIGGER") {
+			std::vector<size_t> nearby;
+			for (size_t i = 0; i < w.actors.size(); ++i) nearby.push_back(i);
+			result = structures.trigger(w.traps.at(0), nearby, false, [&](BattleState &, Vec at, double radius) {
+				return fire.ignite(at, radius);
+			});
+			++traps;
+		}
+		if (result == BattleEvents::INVALID || w.aborted) throw std::runtime_error("bad command: " + op);
+		snapshot();
+	}
+
+	bool read(const std::string &line) {
+		if (!actual.empty()) {
+			if (actual.front() != line) {
+				throw std::runtime_error("reference: " + line + "\n   native: " + actual.front());
+			}
+			actual.pop_front();
+			return false;
+		}
+		Input in(line);
+		std::string op;
+		in.stream >> op;
+		if ((op == "FIRE" || op == "STRIKE" || op == "CAPTURE" || op == "TRIGGER") && !combat.ready()) {
+			throw std::runtime_error("invalid bootstrap");
+		}
+		if (factors && op != "FACTOR") throw std::runtime_error("incomplete salvo");
+		const size_t prior = (op == "DUE" || op == "PULSE" || op == "RESOLVE" || op == "ADVANCE") ? 0 : w.events.size();
+		if (op == "BEGIN") {
+			begin(in);
+		} else if (op == "ACTOR") {
+			actor(in);
+		} else if (op == "BONUS") {
+			if (w.definitions.empty()) throw std::runtime_error("bonus without definition");
+			w.definitions.back().bonus_vs.push_back({uint64_t(in.integer()), in.number()});
+		} else if (op == "STRIKE" || op == "FIRE") {
+			auto a = in.key(), b = in.key();
+			const int64_t arg = op == "FIRE" ? 0 : in.integer();
+			// Stale and obstructed requests must do nothing, including no RNG draws.
+			if (combat.strike(a, {b.id, 2}, true, true) != BattleEvents::INVALID ||
+					combat.strike(a, b, true, false) != BattleEvents::IGNORED) {
+				throw std::runtime_error("failed closed-path control");
+			}
+			if (op == "STRIKE") {
+				if (combat.strike(a, b, arg, true) == BattleEvents::INVALID) {
+					throw std::runtime_error("invalid strike");
+				}
+				snapshot();
+			} else {
+				if (combat.fire(a, b, false) != BattleEvents::IGNORED) {
+					throw std::runtime_error("blocked launch");
+				}
+				const int result = combat.fire(a, b, true);
+				if (result == BattleEvents::INVALID) throw std::runtime_error("invalid launch");
+				snapshot(result);
+				flights += int(w.projectiles.size());
+			}
+		} else if (op == "DUE") {
+			due(in);
+			snapshot();
+		} else if (op == "MAP") {
+			map.x = in.number();
+			map.height = in.number();
+			map.opening = in.number();
+			army_balance = in.integer();
+			map.bounds = godot::Rect2(w.combat.field_min, w.combat.field_max - w.combat.field_min);
+		} else if (op == "SEGMENT") {
+			map.front.push_back({in.number(), in.number(), bool(in.integer()), bool(in.integer()), bool(in.integer()), map.x});
+		} else if (op == "CLOSE") {
+			map.front.at(size_t(in.integer())).open = false;
+		} else if (op == "FORMATION") {
+			files = in.integer();
+			spacing = in.number();
+			if (files <= 0) throw std::runtime_error("invalid file count");
+		} else if (op == "SECTION") {
+			section(in);
+		} else if (op == "MACHINE") {
+			auto &m = w.machines.emplace_back();
+			m.key = in.key();
+			m.hp = in.integer();
+			m.position = in.point();
+			m.cover = in.number();
+			m.wood = in.integer();
+		} else if (op == "TRAP") {
+			auto &t = w.traps.emplace_back();
+			t.key = in.key();
+			t.hp = in.integer();
+			t.mode = BattleTrap::Mode(in.integer());
+			t.position = in.point();
+			t.reach = in.number();
+			t.speed = in.number();
+			t.period = in.integer();
+			t.damage = in.integer();
+			t.wood = in.integer();
+		} else if (op == "TOWER") {
+			auto &t = w.towers.emplace_back();
+			t.key = in.key();
+			t.hp = in.integer();
+			t.section = in.integer();
+			t.position = in.point();
+			t.inset = in.integer();
+			w.sections.at(primary).tower_bonus = in.integer();
+		} else if (op == "STORE") {
+			store(in);
+		} else if (op == "MOTOR") {
+			auto &m = w.machines.at(0);
+			m.look = in.integer();
+			m.action = BattleMachine::Action(in.integer());
+			m.damage = in.integer();
+			m.tower_damage = in.integer();
+			m.flight = in.integer();
+		} else if (op == "BATTLEMENT") {
+			auto &t = w.towers.at(0);
+			t.wood = in.integer();
+			if (in.integer()) t.mode = BattleTower::MAGIC;
+		} else if (op == "LANE") {
+			auto &next = w.sections.emplace_back();
+			next.key = in.key();
+			next.hp = next.max_hp = in.integer();
+			next.center = in.point();
+		} else if (op == "ROLL") {
+			marching = true;
+			std::sort(w.sections.begin(), w.sections.end(), [](const auto &a, const auto &b) { return a.key.id < b.key.id; });
+			auto &m = w.machines.at(0);
+			m.target_section = in.integer();
+			primary = size_t(m.target_section);
+			m.march_speed = in.number();
+			m.march_x = in.number();
+			m.slow_until = in.integer();
+			m.period = in.integer();
+			m.speed = in.number();
+			m.reach = in.number();
+			w.siege_rules.engine_rate = in.integer();
+			w.siege_rules.engine_pace = in.number();
+			w.siege_rules.engine_aim_reach = in.number();
+			w.siege_rules.engine_aim_moves = in.integer();
+		} else if (op == "FORTIFY") {
+			auto &t = w.towers.at(0);
+			t.max_hp = in.integer();
+			t.base_damage = in.integer();
+			t.reach = in.number();
+		} else if (op == "GUN") {
+			gun(in);
+		} else if (op == "AID") {
+			tower_cap = in.integer();
+			countermine = in.number();
+			west_support = in.integer();
+			if (in.integer()) for (auto &u : w.actors) u.withdrawing = true;
+		} else if (op == "GUN_BONUS") {
+			auto &t = w.towers.at(0);
+			t.bonus_vs.push_back({uint64_t(in.integer()), in.number()});
+			if (in.integer()) t.engine_bonus = t.bonus_vs.back().factor;
+		} else if (op == "MARCH") {
+			auto &m = w.machines.at(0);
+			m.phase = BattleMachine::Phase(in.integer());
+			m.marked_until = in.integer();
+			m.speed = in.number();
+			m.goal = in.point();
+		} else if (op == "INCOMING") {
+			incoming(in);
+		} else if (op == "FACTOR") {
+			if (factors <= 0) throw std::runtime_error("unexpected factor");
+			w.salvos.back().bonus_vs.push_back({uint64_t(in.integer()), in.number()});
+			--factors;
+		} else if (op == "DONE") {
+			in.done();
+			return true;
+		} else {
+			siege(op, in);
+		}
+		for (size_t i = prior; i < w.events.size(); ++i) {
+			++events;
+			if (w.events[i].critical) ++crits;
+			if (w.events[i].kind == BattleEvents::DIED) ++deaths;
+		}
+		in.done();
+		return false;
+	}
+};
+} // namespace
+
+// Invalid bootstrap and an interrupted breach are different failure modes.
+static bool controls() {
+	BattleState w;
+	BattleEvents e(w);
+	BattleStructures siege(e);
+	w.combat.field_max = Vec(100, 100);
+	auto &s = w.sections.emplace_back();
+	s.key = {4, 1};
+	s.hp = s.max_hp = 5;
+	auto open = [](BattleState &, BattleSection &) { return false; };
+	auto land = [](BattleState &, BattleSquad &, BattleSection &) { return false; };
+	if (e.ready() || siege.damage_wall(s.key, 5, open, land) != BattleEvents::INVALID || s.hp != 5) return false;
+	w.mode = BattleState::Mode::SHADOW;
+	if (!e.ready() || siege.damage_wall({4, 2}, 5, open, land) != BattleEvents::INVALID ||
+			s.hp != 5 || w.passage_revision != 0 || w.aborted) return false;
+	if (siege.damage_wall(s.key, 5, open, land) != BattleEvents::INVALID || !w.aborted) return false;
+	return !e.ready() && siege.capture() == BattleEvents::INVALID &&
+			siege.damage_wall(s.key, 5, open, land) == BattleEvents::INVALID &&
+			w.passage_revision == 1 && w.notice_count == 1;
+}
+
+int main() {
+	if (!controls()) {
+		std::cerr << "Failure-mode controls failed\n";
+		return 1;
+	}
+	Replay run;
+	std::string line;
+	bool done = false;
+	try {
+		while (std::getline(std::cin, line)) {
+			if (line.rfind("B4 ", 0) != 0) continue;
+			if (done) throw std::runtime_error("trailing records");
+			done = run.read(line.substr(3));
+		}
+		if (!done || !run.cases || !run.checks || !run.events || !run.flights || !run.deaths || !run.crits ||
+				!run.breaches || !run.captures || !run.traps || !run.engines || !run.towers || !run.pulses || !run.salvos || !run.work || !run.tower_calls || !run.advances) {
+			throw std::runtime_error("incomplete recording or missing coverage");
+		}
+	} catch (const std::exception &e) {
+		std::cerr << "case=" << run.cases << " seed=" << run.seed << " tick=" << run.w.tick
+				  << " check=" << run.checks << "\n" << e.what() << "\n";
+		return 1;
+	}
+	std::cout << "Exact parity: cases=" << run.cases << " checkpoints=" << run.checks
+			  << " events=" << run.events << " launches=" << run.flights << " critical=" << run.crits
+			  << " deaths=" << run.deaths << " landings=" << run.breaches << " traps=" << run.traps
+			  << " fire-pulses=" << run.pulses << " incoming=" << run.salvos << " engine-work=" << run.work
+			  << " tower-calls=" << run.tower_calls << " advances=" << run.advances << "\n";
+}

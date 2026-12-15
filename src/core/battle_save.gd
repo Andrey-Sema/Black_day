@@ -6,6 +6,7 @@ extends RefCounted
 ## the campaign state it started from. The file is signed (Seal) and only loads on the build
 ## that wrote it, because another build may play the same orders differently.
 
+const Proof = preload("res://src/core/siege_proof.gd")
 const PATH: String = "user://battle-save.json"
 ## Size cap for the file: a long battle with thousands of orders stays far below it.
 const MAX_BYTES: int = 4 * 1024 * 1024
@@ -51,11 +52,14 @@ static func write(
 	path: String = PATH,
 	profile: String = ""
 ) -> Error:
+	var claim := Proof.claim(world)
+	if claim.is_empty():
+		return ERR_INVALID_DATA
 	var data := {
 		"build": BugReport.build_version(),
 		"replay": source.to_dict(),
 		"tick": world.tick,
-		"checksum": str(world.checksum()),
+		"checksum": claim,
 		"scenario": battle_scenario,
 		"profile": profile,
 		"campaign": state_text,
@@ -111,4 +115,4 @@ func fast_forward(world: SimWorld) -> bool:
 		if world.tick >= tick or world.get_winner() != SimWorld.NO_WINNER:
 			break
 		world.step()
-	return world.tick == tick and str(world.checksum()) == checksum
+	return world.tick == tick and Proof.matches(world, checksum)

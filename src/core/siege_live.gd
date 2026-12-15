@@ -1,0 +1,211 @@
+extends RefCounted
+## Experimental owner of a fresh campaign assault. Only the scene may opt in,
+## before the first tick. SimWorld is exclusively a view after admission.
+const Publication = preload("res://src/sim/siege/siege_publication.gd")
+const Mirror = preload("res://src/core/siege_projection.gd")
+const Orders = preload("res://src/core/siege_live_orders.gd")
+const Day = preload("res://src/sim/siege/siege_session_day.gd")
+
+var transaction := Day.new()
+var owner: SiegeSession
+var stopped: String = ""
+var winner := SimWorld.NO_WINNER
+var applied := 0
+var frames := 0
+var display: SiegeDisplay
+var _view := Mirror.new()
+var _feed := Publication.new()
+var _packet := PackedInt64Array()
+var _identity := 0
+
+
+func open(w: SimWorld, state: CampaignState, generation: int) -> bool:
+	if (
+		owner != null
+		or state == null
+		or not state.story_assault
+		or state.phase != CampaignState.Phase.ASSAULT
+	):
+		return false
+	if (
+		w == null
+		or w.cpp_generation != 0
+		or w.cpp_failed
+		or w.tick != 0
+		or not w._pending.is_empty()
+		or w.assault_player == null
+		or w.siege == null
+		or not _view.prepare(w)
+	):
+		return false
+	if (
+		not transaction.begin(state, w.db, generation, w)
+		or not _feed.connect_owner(transaction.session, w)
+	):
+		return false
+	owner = transaction.session
+	_identity = w.get_instance_id()
+	w.cpp_generation = generation
+	w.cpp_owner = owner
+	return true
+
+
+## The actual scene attaches only after admission (or a successfully verified replay).
+## The owner and projection never attach a second reader or run another simulation.
+func enable_display(w: SimWorld) -> bool:
+	if (
+		display != null
+		or owner == null
+		or w.get_instance_id() != _identity
+		or w.cpp_generation != owner._generation
+		or w.tick != applied
+		or not stopped.is_empty()
+	):
+		return false
+	var sink := SiegeDisplay.new()
+	if not sink.begin(owner._generation, _feed.acknowledged(), applied):
+		return _halt(w, "display generation refused")
+	display = sink
+	return true
+
+
+## On the main thread, after the runner is joined. A non-drawing join (save, close)
+## leaves the queue alone; the next drawn frame gets it, or the old scene discards it.
+func take_display(w: SimWorld) -> Array[SimEvent]:
+	var messages: Array[SimEvent] = []
+	if display == null or not stopped.is_empty() or w.get_instance_id() != _identity:
+		return messages
+	var update := display.take()
+	var frame := update.frame
+	if frame == null:
+		return messages
+	if frame.generation != w.cpp_generation or frame.tick != w.cpp_ticks:
+		_halt(w, "display frame does not match the applied world")
+		return messages
+	for item in update.events:
+		if item.generation != w.cpp_generation:
+			continue
+		if item.kind == SiegeDisplayEvent.Kind.COMBAT:
+			messages.append(item.event)
+		elif item.notice == SiegeDisplayEvent.BREACH:
+			_breach(w, item.section)
+	return messages
+
+
+static func _breach(w: SimWorld, section: int) -> void:
+	w.siege.message("Breach at section %d", [section + 1])
+
+
+func queue(w: SimWorld, cmd: SimCommand) -> bool:
+	if not stopped.is_empty() or winner != SimWorld.NO_WINNER or _identity != w.get_instance_id():
+		return false
+	return Orders.queue(w, owner, cmd, _packet)
+
+
+func _halt(w: SimWorld, reason: String) -> bool:
+	w.cpp_failed = true
+	stopped = "Native assault stopped at tick %d: %s" % [owner._tick, reason]
+	w.report(stopped)
+	return false
+
+
+## No world snapshot in this path. Commit presentation only at end of a worker job.
+func advance(w: SimWorld) -> bool:
+	if not stopped.is_empty() or winner != SimWorld.NO_WINNER:
+		return false
+	if w.get_instance_id() != _identity or owner._generation != w.cpp_generation:
+		return _halt(w, "world generation mismatch")
+	if not owner.step(_packet):
+		return _halt(w, "command batch or simulation refused")
+	if not _packet.is_empty():
+		_packet.clear()
+		w._pending.clear()
+	winner = owner._native.call(&"published_winner", owner._generation)
+	if winner not in [SimWorld.NO_WINNER, 0, 1]:
+		return _halt(w, "invalid owner state")
+	return true
+
+
+func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool:
+	if not stopped.is_empty():
+		return false
+	var p := _feed.state()
+	var batch := _feed.pending()
+	if (
+		w.cpp_generation != owner._generation
+		or p.is_empty()
+		or batch.is_empty()
+		or p.through != batch.through
+		or p.winner != winner
+		or w.get_instance_id() != _identity
+	):
+		return _halt(w, "invalid state or event cursor")
+	if not _view.project(w, owner._types, p):
+		return _halt(w, "presentation refused")
+	w.events.clear()
+	if not silent:
+		var messages: Array[SimEvent] = batch.events
+		for item: Array in batch.order:
+			if item[2] == &"notice":
+				if display == null and item[3] == SiegeDisplayEvent.BREACH:
+					_breach(w, item[4] as int)
+			elif item[1] == w.tick:
+				w.events.append(messages[item[3]])
+		if display == null:
+			events.append_array(messages)
+		elif (
+			display.publish_stream(p, batch) != SiegeDisplay.Result.ACCEPTED
+			or display.cursor() != batch.through
+		):
+			return _halt(w, "display refused the event batch")
+	if not _feed.acknowledge(owner._generation, batch.through as int):
+		return _halt(w, "acknowledgement refused")
+	w.cpp_ticks = owner._tick
+	applied = owner._tick
+	frames += 1
+	return true
+
+
+## On a private tick-zero candidate only. Rebuild from the original inputs,
+## not a projected frame. Publish at command boundaries (for validation)
+## and regularly to drain the bounded event queue. Do not replay old effects.
+func restore(w: SimWorld, target_tick: int, orders: Array[SimCommand], checksum: String) -> bool:
+	if (
+		owner == null
+		or w.tick != 0
+		or applied != 0
+		or target_tick < 0
+		or target_tick > w.siege.assault_end
+	):
+		return false
+	var next := 0
+	while true:
+		while next < orders.size() and orders[next].queued_at <= w.tick:
+			var order := orders[next]
+			if order.queued_at != w.tick or order.queued_order != next or not queue(w, order):
+				return false
+			next += 1
+		if w.tick == target_tick:
+			break
+		var end := mini(w.tick + 32, target_tick)
+		if next < orders.size():
+			end = mini(end, orders[next].queued_at)
+		for i in end - w.tick:
+			if not advance(w):
+				return false
+		var discarded: Array[SimEvent] = []
+		if not present(w, discarded, true) or w.tick != end:
+			return false
+	w.events.clear()
+	return next == orders.size() and preload("res://src/core/siege_proof.gd").claim(w) == checksum
+
+
+func settle(state: CampaignState, w: SimWorld) -> bool:
+	if (
+		winner == SimWorld.NO_WINNER
+		or not stopped.is_empty()
+		or w.get_instance_id() != _identity
+		or w.tick != applied
+	):
+		return false
+	return transaction.settle(state, owner._generation)

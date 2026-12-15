@@ -1,0 +1,51 @@
+#pragma once
+#include "battle_state.hpp"
+#include "siege_geometry.hpp"
+
+namespace blackday {
+// For a player-controlled expedition observe_fire is never called. The route
+// can see recent deaths on the open approach and scouted traps, never mines.
+class ExpeditionDanger {
+	using Vec = godot::Vector2;
+	struct Cell { int x, y, score; };
+	std::vector<Cell> cells;
+
+	void add(Vec point, int score) {
+		const int x = int(std::floor(point.x/64)), y = int(std::floor(point.y/64));
+		for (auto &cell : cells) {
+			if (cell.x != x || cell.y != y) continue;
+			cell.score += score;
+			return;
+		}
+		cells.push_back({x,y,score});
+	}
+public:
+	void refresh(const BattleState &w, double wall) {
+		if ((w.tick - 1) % 40) return;
+		cells.clear();
+		for (const auto &body : w.corpses) {
+			if (body.team == 1 && body.tick >= w.tick - 1800 && body.position.x >= wall)
+				add(body.position,3);
+		}
+		for (const auto &trap : w.traps) {
+			if (trap.hp && trap.mode != BattleTrap::MINE && trap.position.x >= wall)
+				add(trap.position,12);
+		}
+	}
+
+	double operator()(Vec from, Vec to) const {
+		const double length = siege_shadow::dist(from,to);
+		if (cells.empty()) return length;
+		const int steps = std::max(1,int(std::ceil(length/64)));
+		int total = 0;
+		for (int i = 1; i <= steps; ++i) {
+			const auto p = from.lerp(to, real_t(double(i)/steps));
+			const int x = int(std::floor(p.x/64)), y = int(std::floor(p.y/64));
+			for (const auto &cell : cells) {
+				if (cell.x == x && cell.y == y) total += cell.score;
+			}
+		}
+		return length + total * 9.0;
+	}
+};
+} // namespace blackday

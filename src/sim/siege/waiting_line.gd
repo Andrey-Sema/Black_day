@@ -19,6 +19,10 @@ const WALL_SLOTS: int = 9
 static func along_wall(
 	world: SimWorld, squad: SimSquad, wait: Vector2, outward: float = 1.0
 ) -> Vector2:
+	if world.siege_squads != null:
+		var proposed := world.siege_squads.waiting(world, squad, wait, outward, true)
+		if proposed.is_finite():
+			return proposed
 	var bounds := world.siege.fortress.bounds
 	var step := squad.width() + WAIT_GAP
 	var margin := squad.width() * 0.5
@@ -40,6 +44,10 @@ static func along_wall(
 static func behind(
 	world: SimWorld, squad: SimSquad, wait: Vector2, outward: float = 1.0
 ) -> Vector2:
+	if world.siege_squads != null:
+		var proposed := world.siege_squads.waiting(world, squad, wait, outward, false)
+		if proposed.is_finite():
+			return proposed
 	var spot := wait
 	for attempt in WAIT_LINE:
 		var blocker := _waiting_at(world, squad, spot, wait, outward)
@@ -87,3 +95,21 @@ static func _waiting_at(
 		if front < back:
 			return other
 	return null
+
+
+## Another squad of [param squad]'s side is going up [param machine] right now.
+static func climbing(
+	world: SimWorld, squad: SimSquad, machine: SiegeMachine, entry: Vector2, outward: Vector2
+) -> bool:
+	for other in world.allied_squads(squad.team):
+		if (
+			other != squad
+			and other.climb_machine == machine.id
+			and other.wall_section < 0
+			and not other.routed
+			and other.is_alive()
+		):
+			var own_entry := entry + outward * (other.def.radius - squad.def.radius)
+			if other.anchor.distance_squared_to(own_entry) <= SiegeBattle.MOUNT_DISTANCE ** 2:
+				return true
+	return false

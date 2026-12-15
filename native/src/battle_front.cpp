@@ -1,0 +1,71 @@
+#include "battle_structures.hpp"
+#include "native_siege_session.h"
+
+namespace blackday {
+
+// The accepted standalone front has no director/lane assignment. The GDScript
+// lookup first tries -1, then clamps that sentinel to the first section.
+bool NativeSiegeSession::Core::tunnel(size_t i) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	if (s.team != 1 || o.tunnel_open || !(o.direct || o.focus > 0)) return false;
+	const auto &a = w.actors[size_t(s.members.front().id - 1)];
+	if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::BURROWER)) return false;
+	const auto hole = w.sections.front().center + siege_shadow::vec(map.half + a.radius + 10, 0);
+	if (s.anchor.distance_squared_to(hole) > 31 * 31) {
+		move_anchor(i,hole,22.0);
+	} else {
+		if (o.tunnel_ready == 0) {
+			o.tunnel_ready = w.tick + front_abilities.tunnel_ticks;
+			BattleEvents events(w);
+			BattleStructures(events).tunnel_detected(0);
+		}
+		if (w.tick >= o.tunnel_ready) {
+			o.tunnel_open = true;
+			o.every_tick = false;
+			return false;
+		}
+	}
+	s.think_now = false;
+	o.every_tick = true;
+	s.thought_pass = s.thought_tick = w.tick;
+	return true;
+}
+
+// Battlefront.update precedes morale. The captured upper bound excludes
+// this pass's new squads; each successful activation consumes exactly one
+// corpse before the next caster scans the queue. Never retain references
+// into the actor, squad or order vectors across enlist().
+bool NativeSiegeSession::Core::raise_corpses() {
+	if (!front_abilities.summoning || w.tick % 20 != 0 || front_abilities.raised >= front_abilities.limit || w.corpses.empty()) return true;
+	const size_t type = roster.size() - 1;
+	const size_t eligible = w.squads.size();
+	for (size_t i = 0; i < eligible && front_abilities.raised < front_abilities.limit; ++i) {
+		if (w.squads[i].members.empty() || w.squads[i].support_ready > w.tick) continue;
+		const auto &a = w.actors[size_t(w.squads[i].members.front().id - 1)];
+		const auto tags = w.definitions[size_t(a.def_id)].tags;
+		if (!(tags & BattleEvents::UNDEAD) || !(tags & BattleEvents::MAGE)) continue;
+		const auto origin = w.squads[i].anchor;
+		const auto facing = w.squads[i].facing;
+		for (auto it = w.corpses.begin(); it != w.corpses.end(); ++it) {
+			if (it->def_id == int64_t(type) || origin.distance_squared_to(it->position) > front_abilities.reach * front_abilities.reach ||
+					map.blocked(origin,it->position,0)) continue;
+			const auto point = it->position;
+			w.corpses.erase(it);
+			if (!enlist(type,point,1)) return false;
+			orders.back().risen = true;
+			auto &created = w.squads.back();
+			created.spirit.initial = 1;
+			created.spirit.baseline = front_abilities.baseline;
+			created.facing = facing;
+			w.squads[i].support_ready = w.tick + front_abilities.cooldown;
+			++front_abilities.raised;
+			BattleEvents events(w);
+			BattleStructures(events).dead_rising();
+			break;
+		}
+	}
+	return true;
+}
+
+} // namespace blackday

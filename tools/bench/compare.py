@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import statistics
 import sys
 from collections import defaultdict
@@ -51,6 +52,8 @@ CHANGE_METRICS = {
 COUNTS = {"frames_over_33ms", "frames_over_100ms"}
 # Columns that must be the same in every run, or the comparison is not like for like.
 SAME = ["scenario", "scenario_sha256", "save_sha256", "window", "renderer", "gpu", "cpu", "os"]
+MATCHED = SAME + ["engine", "gpu_vendor", "gpu_api", "refresh_hz", "vsync", "max_fps", "camera_home"]
+SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -113,10 +116,10 @@ def load(folder: Path) -> dict:
         )
     manifest = folder / "runs.csv"
     executables = {}
-    if manifest.exists():
-        for row in read_csv(manifest):
-            executables[(row.get("label", ""), int(row.get("run") or 0))] = row
-    return {"runs": runs, "executables": executables}
+    manifest_rows = read_csv(manifest) if manifest.exists() else []
+    for row in manifest_rows:
+        executables[(row.get("label", ""), int(row.get("run") or 0))] = row
+    return {"runs": runs, "executables": executables, "manifest_count": len(manifest_rows)}
 
 
 def summarise(data: dict) -> dict:
@@ -154,6 +157,14 @@ def spread(values: list[float]) -> float | None:
     return (max(values) - min(values)) / abs(middle)
 
 
+def opt_in_pair(data: dict) -> bool:
+    return any(
+        row.get(key) == "1"
+        for row in data["executables"].values()
+        for key in ("native_assault_opt_in", "native_defense_opt_in")
+    )
+
+
 def checks(data: dict) -> list[str]:
     notes = []
     ok = [run for run in data["runs"] if run["status"] == "ok"]
@@ -170,12 +181,19 @@ def checks(data: dict) -> list[str]:
     # opens on the first frame at or past its tick, so the tick itself may differ by a job.
     sums = defaultdict(set)
     ticks = defaultdict(set)
+    native_pair = opt_in_pair(data)
+    if native_pair:
+        notes.append(
+            "Checksum витрины C++ и полного SimWorld не сравниваются между режимами;"
+            " паритет боя проверяется отдельно на том же сейве."
+        )
     for run in ok:
         for row in run["segments"]:
             if row["kind"] == "battle" and row.get("checksum"):
-                sums[row.get("start_tick")].add(row["checksum"])
+                route = run["label"] if native_pair else ""
+                sums[(row.get("start_tick"), route)].add(row["checksum"])
                 ticks[run["label"]].add(row.get("start_tick"))
-    for tick, seen in sorted(sums.items()):
+    for (tick, _), seen in sorted(sums.items()):
         if len(seen) > 1:
             notes.append(
                 f"На тике {tick} у прогонов разные контрольные суммы мира: симуляции"
@@ -225,6 +243,94 @@ def require_cpp(data: dict, label: str) -> list[str]:
                 continue
             if start < 0 or end <= start or applied != end - start:
                 errors.append(f"{window}: {applied} applied C++ ticks for window {start}..{end}")
+    return errors
+
+
+def require_matched(data: dict, native_mode: str = "assault") -> list[str]:
+    """Check the closed A/B pair without comparing a projection hash to a world hash."""
+    runs = data["runs"]
+    manifest = data["executables"]
+    by_label = {
+        label: {run["run"] for run in runs if run["label"] == label} for label in ("A", "B")
+    }
+    keys = {(run["label"], run["run"]) for run in runs}
+    if (
+        not runs or not by_label["A"] or by_label["A"] != by_label["B"]
+        or keys != manifest.keys() or len(runs) != len(keys)
+        or data["manifest_count"] != len(manifest)
+        or set(by_label) != {key[0] for key in keys}
+        or min(by_label["A"]) < 1
+    ):
+        return ["expected complete paired A/B run numbers in runs.csv and raw results"]
+    errors = []
+    for field in MATCHED:
+        vals = [run["meta"].get(field) for run in runs]
+        if (
+            any(field not in run["meta"] for run in runs)
+            or len({json.dumps(value, sort_keys=True) for value in vals}) != 1
+            or (field in SAME and not vals[0])
+        ):
+            errors.append(f"missing or mismatched {field}")
+    windows = []
+    hashes = defaultdict(set)
+    binaries = defaultdict(set)
+    for run in runs:
+        label = run["label"]
+        name = f"{label}-{run['run']}"
+        entry = manifest[(label, run["run"])]
+        if run["status"] != "ok" or entry.get("status") != "ok" or entry.get("exit_code") != "0":
+            errors.append(f"{name}: run failed or was not recorded as successful")
+        active = f"native_{native_mode}_opt_in"
+        other = "native_defense_opt_in" if native_mode == "assault" else "native_assault_opt_in"
+        if entry.get(active) != ("1" if label == "B" else "0") or entry.get(other, "0") != "0":
+            errors.append(f"{name}: native {native_mode} owner must be requested in B only")
+        if run["meta"].get("debug_build") is not False:
+            errors.append(f"{name}: expected Release build")
+        exe = entry.get("exe_sha256") or ""
+        dll = entry.get("native_library_sha256") or ""
+        binaries[label].add((exe, dll))
+        if not SHA256.fullmatch(exe) or (dll and not SHA256.fullmatch(dll)):
+            errors.append(f"{name}: invalid executable or native library hash")
+        if label == "B" and str(run["meta"].get("os", "")).startswith("Windows") and not dll:
+            errors.append(f"{name}: missing Windows Release native library")
+        for field in ("scenario_sha256", "save_sha256"):
+            value = entry.get(field) or ""
+            if not SHA256.fullmatch(value) or value != run["meta"].get(field):
+                errors.append(f"{name}: {field} does not match the launcher input")
+        battle = [row for row in run["segments"] if row.get("kind") == "battle"]
+        if not battle:
+            errors.append(f"{name}: no battle windows")
+        current = []
+        for row in battle:
+            try:
+                start, end = int(row["start_tick"]), int(row["end_tick"])
+            except (KeyError, TypeError, ValueError):
+                errors.append(f"{name}: invalid battle window")
+                continue
+            if (
+                start < 0 or end <= start or row.get("worlds") != "0"
+                or row.get("ended_early") != "0"
+            ):
+                errors.append(f"{name}: incomplete battle window or world change")
+            # BenchReport encodes booleans as 0/1. "worlds" counts replacements
+            # during this segment: the initial world was counted in an earlier one.
+            if label == "A" and (
+                row.get("sim_path") not in {"gdscript", "mixed"} or row.get("sim_cpp_ticks") != "0"
+            ):
+                errors.append(f"{name}: baseline must not use the full C++ owner")
+            checksum = row.get("checksum")
+            if not checksum:
+                errors.append(f"{name}: missing battle window checksum")
+            key = (row.get("segment"), start, end, row.get("speed"))
+            hashes[label, key].add(checksum)
+            current.append(key)
+        windows.append(current)
+    if any(len(values) != 1 for values in binaries.values()):
+        errors.append("EXE or native library changed between repetitions of a label")
+    if any(window != windows[0] for window in windows[1:]):
+        errors.append("battle windows do not cover identical ticks and speeds")
+    if any(len(values) != 1 for values in hashes.values()):
+        errors.append("battle checksum differs between repetitions of the same path")
     return errors
 
 
@@ -309,7 +415,10 @@ def report(folder: Path, baseline: str | None, noise_dir: Path | None) -> str:
         }
         for label in labels
     }
-    same_build = len(labels) == 2 and exes[labels[0]] and exes[labels[0]] == exes[labels[1]]
+    same_build = (
+        not opt_in_pair(data) and len(labels) == 2
+        and exes[labels[0]] and exes[labels[0]] == exes[labels[1]]
+    )
     external = aa_noise(noise_dir)
     lines = ["# Стенд производительности: сводка", ""]
     if same_build:
@@ -447,9 +556,24 @@ def main(argv: list[str]) -> int:
         "--require-cpp", metavar="LABEL",
         help="reject the comparison unless all battle ticks of this label ran on C++",
     )
+    parser.add_argument(
+        "--require-matched", action="store_true",
+        help="require complete Release A/B inputs, settings, window bounds, and B-only opt-in",
+    )
+    parser.add_argument(
+        "--native-mode", choices=("assault", "defense"), default="assault",
+        help="mode whose B-only opt-in must be proved by --require-matched",
+    )
     args = parser.parse_args(argv)
+    if args.native_mode == "defense" and not args.require_matched:
+        parser.error("--native-mode defense requires --require-matched")
+    if args.require_matched and args.require_cpp != "B":
+        parser.error("--require-matched must be used with --require-cpp B")
     if args.require_cpp:
-        errors = require_cpp(load(args.results), args.require_cpp)
+        data = load(args.results)
+        errors = require_cpp(data, args.require_cpp)
+        if args.require_matched:
+            errors.extend(require_matched(data, args.native_mode))
         if errors:
             print("Invalid C++ comparison:\n- " + "\n- ".join(errors), file=sys.stderr)
             return 2
@@ -467,4 +591,7 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    # The report has Unicode text. Windows redirected stdout may default to CP1252.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     sys.exit(main(sys.argv[1:]))

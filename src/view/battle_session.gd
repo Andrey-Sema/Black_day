@@ -9,8 +9,11 @@ var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var scenario: int = 0
 var world: SimWorld
 var runner: SimRunner
+## Admission before tick zero only. Not inferred from the loaded DLL.
+var experimental_assault := OS.get_cmdline_user_args().has("--experimental-native-assault")
 var replay: Replay
 var selection := Selection.new(0)  ## the player's squads (team 0)
+var _generation := 0
 var _hud := BattleHud.new()
 var _camera: BattleCamera
 var _soldiers := SoldierArt.new()
@@ -25,6 +28,7 @@ var _records := RecordBook.load_local()
 var _story := StoryFlow.new()
 var _resume: BattleSave
 var _restored_world: SimWorld
+var _restored_owner: SimRunner
 ## A benchmark run (--bench=, BenchRun) drives the campaign and the camera; null in play.
 var _bench: BenchRun
 ## Orders the simulation has not taken yet (given during the tactical pause), drawn as arrows.
@@ -36,6 +40,39 @@ var _pending_reinforcements: Array[Array] = []
 var _pending_engine_orders: Array[Vector2i] = []
 var _pending_engine_purchases: Array[StringName] = []
 var _pending_camp_builds: Array[Array] = []
+
+
+func _make_runner() -> SimRunner:
+	if _restored_owner != null:
+		var restored := _restored_owner
+		_restored_owner = null
+		assert(restored.world == world and restored.live != null)
+		return restored
+	var simulation := SimRunner.new(world)
+	if experimental_assault and scenario == 0 and world.tick == 0 and world.assault_player != null:
+		_generation += 1
+		if (
+			simulation.begin_assault(_campaign.state, _generation)
+			and not simulation.live.enable_display(world)
+		):
+			simulation.live._halt(world, "could not open the scene display")
+	return simulation
+
+
+## Only a ready display frame drains the native queue. Save/teardown uses plain join.
+func _collect_battle_messages() -> Array[SimEvent]:
+	var messages := runner.collect()
+	if runner.live != null:
+		messages.append_array(runner.live.take_display(world))
+	return messages
+
+
+func _submit_order(command: SimCommand) -> bool:
+	if runner.queue_command(command):
+		return true
+	if runner.live != null:
+		_campaign.notice = "Order unavailable in this simulation."
+	return false
 
 
 func _init() -> void:
@@ -281,6 +318,10 @@ func _continue_story() -> void:
 ## its achievements and records. A campaign battle its own orders cannot reach, or one played
 ## while a cheat tool works on the game (IntegrityGuard), turns the campaign unverified.
 func _review_battle() -> void:
+	if runner.live != null and not runner.live.stopped.is_empty():
+		ticker.paused = true
+		_campaign.notice = runner.live.stopped
+		return
 	if scenario == 0 and _campaign.state.verified and not Integrity.is_clean():
 		_campaign.state.verified = false
 	var trusted := (scenario != 0 or _campaign.state.verified) and Integrity.is_clean()
@@ -295,6 +336,8 @@ func _save_battle() -> void:
 	if not _in_battle():
 		return
 	runner.collect()
+	if runner.live != null and not runner.live.stopped.is_empty():
+		return
 	if world.get_winner() != SimWorld.NO_WINNER:
 		return
 	var owner := _story.battle_owner(_campaign.state) if scenario == 0 else ""
@@ -315,10 +358,28 @@ func _load_battle(path: String, story: bool) -> bool:
 	if not _valid_save(save, state, story):
 		return false
 	var restored := BattleSetup.from_replay(db, save.replay)
-	if not save.fast_forward(restored):
-		return false
 	if state != null:
 		state.verified = state.verified and save.latest
+	var candidate := SimRunner.new(restored)
+	if (
+		experimental_assault
+		and save.scenario == 0
+		and save.checksum.begins_with(BattleSave.Proof.DOMAIN)
+		and candidate.begin_assault(state, _generation + 1)
+	):
+		# A failed native replay never mutates the live scene or consumes the save.
+		# After admission, there is no mid-flight switch to another solver.
+		if not candidate.live.restore(
+			restored, save.tick, BattleWitness.taken_orders(save.replay), save.checksum
+		):
+			return false
+		if not candidate.live.enable_display(restored):
+			return false
+		_generation += 1
+		_restored_owner = candidate
+	elif not save.fast_forward(restored):
+		return false
+	if state != null:
 		_story.adopt(_campaign, state, save.retry)
 	_resume = save
 	_restored_world = restored
@@ -423,7 +484,7 @@ func _on_frame_pre_draw() -> void:
 	if _review.frame_history != null:
 		_review.frame_history.pre_draw()
 	if runner != null:
-		runner.start_due()
+		runner.start_due(_bench.tick_dispatch_limit() if _bench != null else -1)
 
 
 ## Debug heading suffix: how many frames skipped the world while a job overran.

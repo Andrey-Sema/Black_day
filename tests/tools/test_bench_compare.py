@@ -1,7 +1,9 @@
 """Exercise the comparison CLI using synthetic benchmark output."""
 import csv
 import json
+import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -12,7 +14,7 @@ COMPARE = Path(__file__).resolve().parents[2] / "tools/bench/compare.py"
 
 
 class BenchCompareTest(unittest.TestCase):
-    def run_comparison(self, rows, strict=True, expected_runs=(1,)):
+    def run_comparison(self, rows, strict=True, expected_runs=(1,), console_encoding=None):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             raw = path / "raw"
@@ -35,9 +37,12 @@ class BenchCompareTest(unittest.TestCase):
                     writer.writerow(dict(kind="battle", segment=segment, sim_path=mode,
                                          sim_cpp_ticks=ticks, start_tick=start, end_tick=end))
             flags = ["--require-cpp", "B"] if strict else []
+            env = os.environ.copy()
+            if console_encoding:
+                env["PYTHONIOENCODING"] = console_encoding
             result = subprocess.run(
                 [sys.executable, str(COMPARE), str(path), *flags],
-                text=True, capture_output=True, check=False,
+                encoding="utf-8", capture_output=True, check=False, env=env,
             )
             self.assertEqual((path / "comparison.md").exists(), result.returncode == 0)
             self.assertEqual((path / "summary.csv").exists(), result.returncode == 0)
@@ -62,6 +67,43 @@ class BenchCompareTest(unittest.TestCase):
         result = self.run_comparison([("battle", "cpp", 20, 100, 120)], expected_runs=(1, 2))
         self.assertEqual(result.returncode, 2)
         self.assertIn("runs.csv", result.stderr)
+
+    def test_prints_utf8_report_on_legacy_windows_pipe(self):
+        outcome = self.run_comparison([("battle", "cpp", 20, 100, 120)], console_encoding="cp1252")
+        self.assertEqual(outcome.returncode, 0)
+        self.assertIn("путь симуляции", outcome.stdout)
+
+    def test_matched_defense_requires_the_right_opt_in_in_b_only(self):
+        compare = runpy.run_path(str(COMPARE))
+        digest = "b" * 64
+        meta = {field: "same" for field in compare["MATCHED"]}
+        meta.update(scenario_sha256=digest, save_sha256=digest, debug_build=False, os="Windows")
+        common = dict(kind="battle", segment="battle", start_tick="100", end_tick="120",
+                      worlds="0", ended_early="0", speed="1", checksum="101")
+        a = dict(common, sim_path="mixed", sim_cpp_ticks="0")
+        b = dict(common, sim_path="cpp", sim_cpp_ticks="20", checksum="102")
+        shared = dict(run=1, status="ok", meta=meta)
+        entry = dict(status="ok", exit_code="0", scenario_sha256=digest,
+                     save_sha256=digest, exe_sha256=digest, native_library_sha256=digest)
+        data = {
+            "runs": [dict(shared, label="A", segments=[a]), dict(shared, label="B", segments=[b])],
+            "executables": {
+                ("A", 1): dict(entry, native_assault_opt_in="0", native_defense_opt_in="0"),
+                ("B", 1): dict(entry, native_assault_opt_in="0", native_defense_opt_in="1"),
+            },
+            "manifest_count": 2,
+        }
+        self.assertEqual(compare["require_matched"](data, "defense"), [])
+        self.assertEqual(compare["require_cpp"](data, "B"), [])
+        self.assertTrue(compare["require_matched"](data, "assault"))
+        data["executables"][("A", 1)]["native_defense_opt_in"] = "1"
+        self.assertTrue(compare["require_matched"](data, "defense"))
+        data["executables"][("A", 1)]["native_defense_opt_in"] = "0"
+        data["executables"][("B", 1)]["native_assault_opt_in"] = "1"
+        self.assertTrue(compare["require_matched"](data, "defense"))
+        data["executables"][("B", 1)]["native_assault_opt_in"] = "0"
+        b.update(sim_path="mixed", sim_cpp_ticks="0")
+        self.assertTrue(compare["require_cpp"](data, "B"))
 
     def test_every_battle_window_must_match(self):
         rows = [("battle", "cpp", 20, 100, 120), ("raid", "mixed", 0, 0, 10)]

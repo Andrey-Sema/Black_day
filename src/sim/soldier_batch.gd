@@ -121,9 +121,16 @@ static func fits(world: SimWorld) -> bool:
 ## A siege, water or a front: the kernel never takes these soldiers. Its mirror goes too
 ## (moves stop queueing), unless the world asked for per-soldier native search. Returns null.
 static func retire(world: SimWorld) -> SoldierBatch:
+	if (
+		SiegeSoldiers.enabled
+		and world.siege != null
+		and world.water == null
+		and world.front == null
+	):
+		world.siege_soldiers = SiegeSoldiers.create(world.soldier_batch, world.grid.target_mirror)
 	world.soldier_batch = null
 	var mirror := world.grid.target_mirror
-	if mirror != null and not mirror.searches:
+	if mirror != null and not mirror.searches and world.siege_soldiers == null:
 		world.grid.target_mirror = null
 	return null
 
@@ -166,32 +173,7 @@ func update(
 			return _reference(world, squad, query, marching, start, still_settled)
 		if result[RESULT_STIRRED] != 0.0:
 			still_settled = false
-		var row := RESULT_HEADER
-		for i in rows:
-			var member := members[int(result[row])]
-			var mask := int(result[row + 1])
-			# The mirror already holds these values: writing them back must not mark the
-			# soldier (a mark made by someone else since the gather stays).
-			var dirty := member.soldier_dirty
-			if mask & CHANGED_STATE:
-				member.state = int(result[row + 2]) as SimUnit.State
-			if mask & CHANGED_TARGET:
-				member.target_id = int(result[row + 3])
-			if mask & CHANGED_COOLDOWN:
-				member.cooldown_ticks = int(result[row + 4])
-			if mask & CHANGED_ENGAGED:
-				member.engaged_ticks = int(result[row + 5])
-			if mask & CHANGED_BLOCKED:
-				member.blocked_ticks = int(result[row + 6])
-				member.blocked_gap = result[row + 7]
-			if mask & CHANGED_FLANK:
-				member.flank_until = int(result[row + 8])
-				member.flank_side = int(result[row + 9])
-			member.soldier_dirty = dirty
-			if mask & CHANGED_POS:
-				member.pos = Vector2(result[row + 10], result[row + 11])
-				grid.move(member, true)
-			row += OUT_STRIDE
+		apply_rows(members, grid, result, RESULT_HEADER, rows)
 		stepped += stop - start
 		if stop == count:
 			break
@@ -204,7 +186,46 @@ func update(
 	return still_settled
 
 
-func _gather(world: SimWorld, squad: SimSquad, marching: bool, settle: bool) -> void:
+static func apply_rows(
+	members: Array[SimUnit], grid: SpatialHash, result: PackedFloat64Array, row: int, rows: int
+) -> void:
+	for i in rows:
+		var member := members[int(result[row])]
+		var mask := int(result[row + 1])
+		# The mirror already holds these values: writing them back must not mark the
+		# soldier (a mark made by someone else since the gather stays).
+		var dirty := member.soldier_dirty
+		if mask & CHANGED_STATE:
+			member.state = int(result[row + 2]) as SimUnit.State
+		if mask & CHANGED_TARGET:
+			member.target_id = int(result[row + 3])
+		if mask & CHANGED_COOLDOWN:
+			member.cooldown_ticks = int(result[row + 4])
+		if mask & CHANGED_ENGAGED:
+			member.engaged_ticks = int(result[row + 5])
+		if mask & CHANGED_BLOCKED:
+			member.blocked_ticks = int(result[row + 6])
+			member.blocked_gap = result[row + 7]
+		if mask & CHANGED_FLANK:
+			member.flank_until = int(result[row + 8])
+			member.flank_side = int(result[row + 9])
+		member.soldier_dirty = dirty
+		if mask & CHANGED_POS:
+			member.pos = Vector2(result[row + 10], result[row + 11])
+			grid.move(member, true)
+		row += OUT_STRIDE
+
+
+func pack_siege(
+	world: SimWorld, squad: SimSquad, marching: bool, settle: bool, start: int
+) -> PackedFloat64Array:
+	_gather(world, squad, marching, settle, start)
+	return _input
+
+
+func _gather(
+	world: SimWorld, squad: SimSquad, marching: bool, settle: bool, start: int = 0
+) -> void:
 	var members := squad.members
 	var count := members.size()
 	var tick := world.tick
@@ -255,11 +276,19 @@ func _gather(world: SimWorld, squad: SimSquad, marching: bool, settle: bool) -> 
 	_input[AT_WILL] = 1.0 if squad.fire_mode == SimSquad.FireMode.AT_WILL else 0.0
 	_input[ENEMY_COUNT] = enemies
 	_input[ENEMIES_LISTED] = 1.0 if listed else 0.0
-	var at := HEADER
-	for member in members:
+	# A handed-back soldier can now be dirty. Do not consume its mark when re-packing
+	# only the suffix: the kernel has not seen the effects of the reference update.
+	var at := HEADER + start * STRIDE
+	for index in range(start, count):
+		var member := members[index]
 		_input[at] = member.id
 		_input[at + 1] = member.state
 		_input[at + 2] = member.still_ticks
+		if (
+			world.siege_soldiers != null
+			and (member.rampart_slot.is_finite() or member.def.burrower)
+		):
+			_input[at + 2] = -1
 		var shoved := member.shoved
 		_input[at + 3] = shoved.x
 		_input[at + 4] = shoved.y

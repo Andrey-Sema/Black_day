@@ -1,0 +1,200 @@
+#include "native_siege_session.h"
+#include <cstring>
+
+namespace blackday {
+namespace {
+using godot::Dictionary;
+using godot::PackedFloat64Array;
+
+int64_t raw(double v) {
+	int64_t result;
+	std::memcpy(&result,&v,sizeof(result));
+	return result;
+}
+
+// Separate, versioned presentation rows. Never serialize bit-exact replay
+// diagnostics here; entity ids and visual timers all fit exactly in 53 bits.
+template<class... T>
+void row(PackedFloat64Array &buffer, T... values) {
+	(buffer.push_back(static_cast<double>(values)), ...);
+}
+} // namespace
+
+bool NativeSiegeSession::connected(int64_t generation) const {
+	const auto &w = core_.w;
+	return w.publish && w.mode == BattleState::Mode::AUTHORITATIVE && !w.aborted &&
+			generation > 0 && uint64_t(generation) == w.generation;
+}
+
+int64_t NativeSiegeSession::published_winner(int64_t generation) const {
+	return connected(generation) ? core_.winner : -2;
+}
+
+bool NativeSiegeSession::accepts(int64_t generation,int64_t tick,const I &commands) {
+	const auto &w = core_.w;
+	return connected(generation) && tick == w.tick+1 && core_.winner < 0 && core_.expedition.imported &&
+			messages_.size() < DISPLAY_HIGH_WATER && !commands.is_empty() && core_.validate_orders(commands);
+}
+
+bool NativeSiegeSession::display_open(int64_t generation) {
+	auto &w = core_.w;
+	if (w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted || w.publish ||
+			w.tick != 0 || generation <= 0 || uint64_t(generation) != w.generation) return false;
+	w.publish = true;
+	return true;
+}
+
+// Both kinds share one monotonic cursor. Even a notice evicted from the
+// six-line HUD log before the tick ends must reach a slow reader.
+void NativeSiegeSession::publish_events() {
+	auto &w = core_.w;
+	auto it = w.pending_notices.begin();
+	int64_t next = acknowledged_ + int64_t(messages_.size());
+	for (size_t i=0; i<=w.events.size(); ++i) {
+		while (it != w.pending_notices.end() && it->offset == i) {
+			messages_.push_back({++next,w.tick,1,it->value.kind,it->value.section});
+			++it;
+		}
+		if (i == w.events.size()) break;
+		const auto &e = w.events[i];
+		messages_.push_back({++next,w.tick,0,e.kind,e.source.id,e.source_team,e.target.id,e.amount,
+				raw(e.origin.x),raw(e.origin.y),raw(e.position.x),raw(e.position.y),raw(e.source_z),raw(e.target_z),
+				e.ranged,e.critical,e.projectile_kind,e.text_id,e.plain_id,e.priority,e.wink});
+	}
+	w.pending_notices.clear();
+}
+
+Dictionary NativeSiegeSession::display_events(int64_t generation) {
+	Dictionary out;
+	if (!connected(generation)) return out;
+	static_assert(sizeof(DisplayEvent) == 21 * sizeof(int64_t));
+	I rows;
+	if (!messages_.empty()) {
+		const auto bytes = messages_.size() * sizeof(DisplayEvent);
+		rows.resize(int64_t(bytes / sizeof(int64_t)));
+		std::memcpy(rows.ptrw(),messages_.data(),bytes);
+	}
+	offered_ = acknowledged_ + int64_t(messages_.size());
+	out["version"] = DISPLAY_VERSION;
+	out["generation"] = generation;
+	out["tick"] = core_.w.tick;
+	out["through"] = offered_;
+	out["after"] = acknowledged_;
+	out["rows"] = rows;
+	return out;
+}
+
+bool NativeSiegeSession::display_ack(int64_t generation, int64_t through) {
+	if (!connected(generation) || through < acknowledged_ || through > offered_) return false;
+	messages_.erase(messages_.begin(),messages_.begin() + (through - acknowledged_));
+	acknowledged_ = through;
+	return true;
+}
+
+Dictionary NativeSiegeSession::display_state(int64_t generation) const {
+	Dictionary out;
+	if (!connected(generation)) return out;
+	const auto &c = core_;
+	const auto &w = c.w;
+	out["version"] = DISPLAY_VERSION;
+	out["generation"] = generation;
+	out["tick"] = w.tick;
+	out["through"] = acknowledged_ + int64_t(messages_.size());
+	out["winner"] = c.winner;
+	out["keep_hp"] = c.keep_hp;
+	out["held"] = c.held;
+	out["powder"] = w.supplies;
+	out["warehouse"] = w.powder_hp;
+	out["warehouse_lost"] = w.warehouse_lost;
+	out["heat"] = w.powder_heat;
+	out["powder_spent"] = w.powder_spent;
+	out["kills"] = w.kills;
+	out["bounty"] = w.bounty;
+	out["crystals"] = w.crystals;
+	out["shooter_gold"] = w.shooter_gold;
+	out["defender_powder"] = w.defender_powder;
+	if (c.expedition.enabled) {
+		const auto &e = c.expedition;
+		out["gold"] = e.gold - e.spent;
+		out["spent"] = e.spent;
+		out["room"] = e.room - int64_t(e.hired.size());
+		out["camp_stock"] = c.camp_works.stock;
+		out["camp_spent"] = c.camp_works.spent;
+		out["purchases"] = e.bought;
+		I camp_ids;
+		for (auto id : c.camp_works.ids) camp_ids.push_back(id);
+		out["camp_ids"] = camp_ids;
+	}
+	PackedFloat64Array actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path,intents,stances,postures,pending;
+	for (size_t i=0;i<w.actors.size();++i) {
+		const auto &a = w.actors[i];
+		if (i==0 || w.actors[i-1].squad_id != a.squad_id) {
+			size_t until = i+1;
+			while (until<w.actors.size() && w.actors[until].squad_id == a.squad_id) ++until;
+			row(roster,a.squad_id,a.team,a.def_id,until-i);
+		}
+		if (!a.alive) continue;
+		const auto &m = c.motion[i];
+		const auto pose = m.withdrawal ? m.withdrawal : (m.attacking ? 2 : (m.moving ? 1 : (m.bracing ? 3 : 0)));
+		row(actors,a.key.id,a.squad_id,a.def_id,a.team,a.hp,a.max_hp,a.position.x,a.position.y,a.z,
+				a.velocity.x,a.velocity.y,pose,a.target_id,a.cooldown_ticks,a.cursed_until,a.withdrawing,
+				a.slow_until,a.slow_factor,a.run_ticks,a.still_ticks,a.engaged_ticks,m.previous.x,m.previous.y);
+	}
+	for (size_t i=0;i<w.squads.size();++i) {
+		const auto &s = w.squads[i];
+		if (s.members.empty()) continue;
+		const auto &o = c.orders[i];
+		if (c.expedition.imported && s.team == 1) row(postures,s.key.id,o.stance,o.hold_point);
+		for (const auto &next : o.next)
+			row(pending,s.key.id,next.focus > 0 ? 2 : (next.seeking ? 3 : (next.retreat ? 4 : 1)),
+					next.point.x,next.point.y,next.facing.x,next.facing.y,next.focus,next.keep_priority);
+		if (o.layout || o.focus > 0) row(stances,s.key.id,o.layout,o.focus);
+		if (o.focus > 0) {
+			row(intents,s.key.id,2,o.destination.x,o.destination.y,o.facing.x,o.facing.y,0);
+		} else if (o.direct && (o.marching || o.seeking)) {
+			row(intents,s.key.id,o.seeking ? 3 : (o.retreat ? 4 : 1),o.destination.x,o.destination.y,
+					o.facing.x,o.facing.y,o.keep_priority && o.seeking);
+		}
+		row(squads,s.key.id,s.anchor.x,s.anchor.y,s.previous.x,s.previous.y,s.facing.x,s.facing.y,
+				s.wall_section,o.mode,o.target,o.hold_fire ? 2 : (o.volley ? 1 : 0),s.routed,s.spirit.resolve,
+				s.shock,s.guard_until,s.support_ready,s.surge_until,s.melee_ticks,s.recharge_until,s.climb_machine,
+				s.climb_at,s.wall_since,s.engine_ready,s.spirit.rallies,s.spirit.rally_until,o.wall_place);
+		for (const auto id : s.wall_modules) row(modules,s.key.id,id);
+		for (const auto id : s.wall_walk_path) row(path,s.key.id,id);
+	}
+	for (const auto &s : w.sections)
+		row(sections,s.key.id,s.hp,s.heat_until,s.captured,s.open_gate);
+	for (const auto &m : w.machines)
+		row(machines,m.key.id,m.look,m.target_section,m.position.x,m.position.y,m.phase,m.hp,m.ready_at,
+				m.heat_until,m.shots,m.slow_until,m.marked_until,m.ordered,m.bearers,m.moved_at,
+				m.aim.generation ? m.aim.id : 1 << 30,m.aim_moves);
+	for (const auto &t : w.towers)
+		row(towers,t.key.id,t.section,t.hp,t.ready_at,t.heat_until,t.struck_until,t.aim,t.masked,t.facing.x,t.facing.y);
+	for (const auto &t : w.traps) row(traps,t.key.id,t.hp,t.ready_at,t.heat_until);
+	for (const auto &p : w.projectiles)
+		row(shots,p.key.id,p.source.id,p.team,p.kind,p.launch_tick,p.arrive_tick,p.origin.x,p.origin.y,
+				p.target.x,p.target.y,p.origin_height,p.target_height,p.arc_height,p.def_id);
+	for (const auto &p : w.salvos)
+		row(salvos,p.kind,p.team,p.origin.x,p.origin.y,p.point.x,p.point.y,p.start,p.due,p.section.id,
+				p.target.id,p.radius,p.lob,p.arrow,p.effect,p.elevation,p.look,p.weapon_side,p.damage,p.bounces,p.skewer,p.skewer_from.x,p.skewer_from.y);
+	for (const auto &b : w.corpses) row(corpses,b.def_id,b.team,b.tick,b.position.x,b.position.y);
+	out["actors"] = actors;
+	out["roster"] = roster;
+	out["squads"] = squads;
+	out["intents"] = intents;
+	out["stances"] = stances;
+	out["postures"] = postures;
+	out["pending"] = pending;
+	out["modules"] = modules;
+	out["path"] = path;
+	out["sections"] = sections;
+	out["towers"] = towers;
+	out["machines"] = machines;
+	out["traps"] = traps;
+	out["projectiles"] = shots;
+	out["salvos"] = salvos;
+	out["corpses"] = corpses;
+	return out;
+}
+
+} // namespace blackday

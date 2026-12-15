@@ -1,0 +1,602 @@
+#include "native_siege_session.h"
+#include "battle_events.hpp"
+#include "battle_ring.hpp"
+#include "battle_queue.hpp"
+
+namespace blackday {
+using siege_shadow::vec;
+using siege_shadow::dist;
+using P = DefensePlan;
+using M = BattleMachine;
+
+bool NativeSiegeSession::Core::wave_setup(const F &p) {
+	auto &d = defense;
+	auto &q = d.rules;
+	const auto n = q.types;
+	if (p.size() < 90 + 14 + 26 + n*5 + 4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
+	bool ok = true;
+	int64_t at = 90;
+	auto read = [&](double high = 1000, double low = 0) {
+		if (at>=p.size()) { ok=false; return 0.0; }
+		const auto v = p[at++];
+		if (v >= low && v <= high) return v;
+		ok = false;
+		return 0.0;
+	};
+	auto count = [&](int64_t high = 1000,int64_t low = 0) {
+		const auto v = read(double(high),double(low));
+		if (v != std::floor(v)) ok = false;
+		return int64_t(v);
+	};
+	d.bonus_hp = count(1000,1);
+	d.march = read(10,0.001); d.formation = read(1000,0.001);
+	d.side = read(10,0.001); d.wait = read();
+	d.vigor_damage = count(); d.vigor_guard = count();
+	d.tent_damage = count(); d.tent_guard = count(); d.extra_level = count();
+	d.armor = count(); d.guild = count(); d.rallies = count(); d.spacing = read();
+	auto &incident = d.incident;
+	incident.period = count(100000,1); incident.percent = count(1000);
+	incident.base = count(10000); incident.cap = count(10000); incident.bonus = count(10000);
+	incident.weight = count(10000); incident.sabotage_period = count(100000,1);
+	incident.sabotage = count(10000); incident.low = count(100000); incident.high = count(100000);
+	incident.silence = count(100000);
+	incident.threshold = count(10000);
+	incident.interval = count(100000,1);
+	incident.chance = count(10000);
+	incident.extra = count(10000);
+	incident.ceiling = count(10000);
+	incident.grace = count(100000);
+	incident.boost = count(1000);
+	incident.pace = read(10,0.001);
+	w.combat.bearer_armor = count();
+	w.combat.bearer_health = read();
+	auto &find = w.find;
+	find.chance = count(10000);
+	find.low = count(100000);
+	find.high = count(100000);
+	find.cap = count(1000000);
+	find.cooldown = count(100000);
+	if (!ok || incident.low > incident.high || find.low > find.high) return false;
+	for (int64_t k = 0; k < n; ++k) {
+		auto &t = d.troops.emplace_back();
+		t.type = count(int64_t(roster.size())-2,-1);
+		t.morale = count();
+		t.branch = count(5,-1);
+		t.pace = read(10);
+		const bool lucky = count(1) != 0;
+		if (!ok || (t.type >= 0 && (roster[size_t(t.type)].team != 1 || t.pace <= 0))) return false;
+		if (t.type >= 0) w.definitions[size_t(t.type)].lucky = lucky;
+	}
+	for (auto &unit : incident.relief) {
+		unit.type = count(int64_t(roster.size()) - 2);
+		unit.morale = count();
+		if (!ok || roster[size_t(unit.type)].team != 0) return false;
+	}
+	q.cost[P::BALLISTA] = count(100000,1);
+	q.hp[P::BALLISTA] = count(100000,1);
+	q.battery_max = count(100);
+	q.per_battery = count(100,1);
+	q.turn = read(10000,1);
+	q.lane_span = read(10000,1);
+	d.melee_factor = read(10);
+	for (size_t j=1;j<size_t(d.wave_count);++j) {
+		q.dice[j] = uint64_t(count(4294967295LL));
+		q.dice[j] |= uint64_t(count(4294967295LL))<<32;
+	}
+	if (!ok) return false;
+	const M::Action actions[] = {M::RAM,M::ACCESS_WORK,M::LOB,M::CAMP,M::CAMP,M::BOLT};
+	for (int k = 0; k < 6; ++k) {
+		auto &m = d.machines[size_t(k)];
+		const auto *v = p.ptr()+at;
+		at += 17;
+		if (k < 3 || k == P::BALLISTA) {
+			if (!decode_machine(m,v) || m.action != actions[k] || int64_t(v[4]) != q.hp[size_t(k)]) return false;
+		} else {
+			for (int j = 0; j < 17; ++j) if (!(std::abs(v[j]) <= (j == 7 ? 4294967295.0 : 100000.0))) return false;
+			if (v[8] != -1 || v[7] < 0 || v[5] < 0 || v[5] > 10) return false;
+			m.look = int64_t(v[7]);
+			m.cover = v[5];
+			m.wood = v[6] != 0;
+		}
+	}
+	for (auto &aid : d.aid) {
+		aid.period = count(1000000,1);
+		aid.chance = read(1);
+		const auto groups = count(n);
+		if (!ok || end / aid.period > 512) return false;
+		for (int64_t j=0;j<groups;++j) {
+			const auto k = count(n-1);
+			const auto total = count(10);
+			if (!ok || d.troops[size_t(k)].type < 0 || k==P::CREW) return false;
+			aid.roster.emplace_back(k,total);
+		}
+		for (int64_t t=aid.period;t<=end;t+=aid.period) {
+			const auto low = uint64_t(count(4294967295LL));
+			aid.dice.push_back(low | (uint64_t(count(4294967295LL))<<32));
+		}
+	}
+	if (d.day == 2 && !d.raid) {
+		if (!q.intel) return false;
+		d.dressing_period = count(10000,1);
+		d.inherited_stakes = count(12);
+		const auto buildings = count(6);
+		for (int64_t j = 0; j < buildings; ++j) {
+			const auto kind = count(5);
+			const auto &b = d.inherited_buildings;
+			if (std::find(b.begin(),b.end(),kind) != b.end()) return false;
+			d.inherited_buildings.push_back(kind);
+		}
+		const auto tents = count(6);
+		for (int64_t j = 0; j < tents; ++j) {
+			const auto branch = count(5);
+			const auto &t = d.inherited_tents;
+			if (std::any_of(t.begin(),t.end(),[&](auto &v){ return v.branch == branch; })) return false;
+			d.inherited_tents.push_back({branch,count(3,1),count(6000)});
+		}
+		for (size_t j = 0; j < map.front.size(); ++j) d.intel.push_back(count(120,-210));
+		const auto sites = count(3);
+		if (sites) {
+			if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return false;
+			const double half_width = read(200,1), half_height = read(200,1);
+			d.half_size = vec(half_width,half_height);
+			const auto yard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
+					map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
+			for (int64_t j = 0; j < sites; ++j) {
+				const auto name = count(1,-1);
+				const double x = read(100000,-100000), y = read(100000,-100000);
+				const auto hp = count(100000,1);
+				const auto point = vec(x,y);
+				const godot::Rect2 rect(point-d.half_size,d.half_size*2.0f);
+				if (!ok || !yard.encloses(rect)) return false;
+				for (const auto &other : d.yard) {
+					if (name == other.name || rect.intersects({other.point-d.half_size,d.half_size*2.0f})) return false;
+				}
+				d.yard.push_back({point,hp,name});
+			}
+		}
+	}
+	if (d.raid) {
+		d.saboteur = count(n-1,7);
+		d.raid_cost = count(100000,1);
+		d.raid_extra = count(40);
+		w.combat.smoke_radius = read(1000,1);
+		w.combat.smoke_spread = read(1000);
+		const auto camp_count = count(12);
+		if (!ok || d.troops[size_t(d.saboteur)].type < 0 ||
+				!(w.definitions[size_t(d.troops[size_t(d.saboteur)].type)].tags & BattleEvents::SABOTEUR)) return false;
+		for (int64_t j = 0; j < camp_count; ++j) {
+			const auto kind = count(P::BUILDING,P::TENT);
+			const auto slot = count(int64_t(map.front.size())-1);
+			const double x = read(100000,-100000);
+			const double y = read(100000,-100000);
+			const auto health = count(100000,1);
+			if (!ok || !map.bounds.has_point(vec(x,y))) return false;
+			auto &m = w.machines.emplace_back(d.machines[size_t(kind)]);
+			m.key = {j+1,w.generation};
+			m.target_section = slot;
+			m.position = vec(x,y);
+			m.hp = health;
+		}
+	}
+	d.decoy_ticks = count(100000,1);
+	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
+	if (!ok || at != p.size()) return false;
+	const bool inspect = d.reserve_task || d.raid;
+	// Ordinary defenses must not advertise an active owner if the first
+	// real wave is outside the supported doctrine. Legacy inspectors differ.
+	if (!(d.raid ? d.wave.night(d,w,map) : d.wave.make(d,w,map))) return inspect;
+	size_t population = w.actors.size();
+	for (const auto &e : d.wave.entries) {
+		if (e.engine) continue;
+		const auto type = d.troops[size_t(e.kind)].type;
+		if (type < 0) return inspect;
+		population += size_t(roster[size_t(type)].size);
+	}
+	d.ready = population <= 2400;
+	return d.ready || inspect;
+}
+
+bool NativeSiegeSession::Core::deploy_opening() {
+	auto &d = defense;
+	const auto &plan = d.wave;
+	if (d.raid) d.extra = d.raid_extra;
+	d.budget = plan.budget;
+	d.spent = plan.spent;
+	d.west_spent = plan.western;
+	++d.waves;
+	d.split = {};
+	d.split.origin = plan.main;
+	d.split.target = plan.split_lane;
+	d.next = plan.next_wave;
+	w.siege_rules.engine_rate += plan.rate;
+	return deploy_groups(plan.entries,true);
+}
+
+bool NativeSiegeSession::Core::aid_groups() {
+	auto &d = defense;
+	for (size_t k=0;k<d.aid.size();++k) {
+		const bool crown = k==1;
+		const auto &aid = d.aid[k];
+		if (w.tick % aid.period || (crown && !d.reserves)) continue;
+		if (size_t(w.tick/aid.period) > aid.dice.size()) return false;
+		auto dice = aid.dice[size_t(w.tick/aid.period-1)];
+		if (BattleEvents::fraction(dice,(1442695040888963407ULL << 1) | 1) >= aid.chance) continue;
+		const auto lane = d.wave.main;
+		const auto front = map.x+map.half+(crown ? 760.0 : 260.0);
+		const auto edge = map.bounds.get_end().x-60.0;
+		const auto shift = std::max(double(d.rules.approach),edge-map.x-900.0);
+		std::vector<P::Entry> groups;
+		for (auto [kind,count] : aid.roster) {
+			const auto type = d.troops[size_t(kind)].type;
+			const bool ranged = w.definitions[size_t(type)].tags & BattleEvents::RANGED;
+			for (int64_t i=0;i<count;++i) {
+				const auto order = groups.size();
+				const auto rally = front+(crown ? (ranged ? 80.0 : 0.0) : double(order/4)*80);
+				const auto y = map.front[size_t(lane)].middle()+(crown ? (double(i)-double(count-1)*0.5)*100 :
+						(double(order%4)-1.5)*110);
+				const auto point = vec(std::min(edge,rally+shift),y).clamp(map.bounds.position,map.bounds.get_end());
+				groups.push_back({false,kind,lane,point,rally,0,-1});
+			}
+		}
+		if (groups.empty()) continue;
+		if (!deploy_groups(groups,false)) return false;
+		if (crown) --d.reserves;
+	}
+	return true;
+}
+
+bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered) {
+	auto &d = defense;
+	const auto &plan = d.wave;
+	const auto start = w.squads.size();
+	const auto &buildings = plan.buildings;
+	const auto smith = std::find(buildings.begin(),buildings.end(),1) != buildings.end();
+	const auto guild = std::find(buildings.begin(),buildings.end(),4) != buildings.end();
+	for (size_t index=0;index<entries.size();++index) {
+		const auto &e = entries[index];
+		const bool tracked = ordered && index < plan.east && plan.split_lane >= 0;
+		if (e.engine) {
+			auto &m = w.machines.emplace_back(d.machines[size_t(e.kind)]);
+			m.key = {int64_t(w.machines.size()),w.generation};
+			m.target_section = e.lane;
+			if (tracked && m.action != M::BOLT && m.action != M::LOB) d.split.machines.push_back(w.machines.size()-1);
+			m.position = e.point;
+			m.hp = e.hp;
+			m.bearers = e.crew;
+			m.march_x = e.rally;
+			m.march_speed = m.action == M::CAMP ? 1.0 : d.march;
+			continue;
+		}
+		const auto &type = d.troops[size_t(e.kind)];
+		const auto &stats = roster[size_t(type.type)];
+		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size) || !talk.enlist(w,size_t(type.type))) return false;
+		auto &s = w.squads.back();
+		if (tracked) d.split.soldiers.push_back(w.squads.size()-1);
+		s.spirit.initial = stats.size;
+		s.spirit.baseline = type.morale;
+		if (d.raid && e.kind == d.saboteur) d.smoke_id = s.key.id;
+		auto &march = orders.back().wave;
+		march.lane = e.lane;
+		march.rally = e.rally;
+		march.pace = type.pace;
+		if (e.kind == P::CREW) {
+			if (w.machines.empty() || w.machines.back().bearers != s.key.id) return false;
+			s.carried_engine = w.machines.back().key.id;
+			march.pace = d.march;
+			continue;
+		}
+		if (e.formed) {
+			march.formed = true;
+			march.marker = vec(map.x+340.0+(e.rally-map.x-map.half-140.0),e.point.y);
+			march.pace = d.formation*d.side/(stats.speed*stats.pace);
+		}
+		auto &drill = s.drill;
+		drill.damage_percent += d.vigor_damage;
+		drill.guard_percent += d.vigor_guard;
+		if (smith) drill.armor += d.armor;
+		if (guild && (w.definitions[size_t(type.type)].tags & BattleEvents::MAGE)) drill.damage_percent += d.guild;
+		for (const auto &tent : plan.tents) if (tent.branch == type.branch) {
+			drill.damage_percent += d.tent_damage+(tent.level-1)*d.extra_level;
+			drill.guard_percent += d.tent_guard+(tent.level-1)*d.extra_level;
+		}
+		for (const auto &key : s.members) {
+			auto &a = w.actors[size_t(key.id-1)];
+			a.hp = a.max_hp = a.max_hp*d.bonus_hp/100;
+		}
+	}
+	if (w.squads.size()>start && (!ordered || d.waves>1))
+		talk.note(ordered ? w.squads.size()-1 : start,NativeTalk::REINFORCE);
+	return true;
+}
+
+bool NativeDefense::Split::triggered(const BattleState &w,double x,bool at_deadline) const {
+	if (target<0) return false;
+	for (auto i : soldiers) {
+		const auto &s = w.squads[i];
+		if (!s.routed && !s.members.empty() && (at_deadline || s.anchor.x<=x)) return true;
+	}
+	return false;
+}
+
+void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	auto &march = o.wave;
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const auto &d = w.definitions[size_t(a.def_id)];
+	const bool rear = curtain::run(map,size_t(march.lane)) == curtain::WEST;
+	const bool far = rear ? s.anchor.x < march.rally : s.anchor.x > march.rally;
+	if (!march.formed && !far) march.pace = 1;
+	const auto previous = s.thought_tick;
+	const auto pass = s.thought_pass;
+	if (decide) {
+		s.think_now = false;
+		s.thought_pass = s.thought_tick = w.tick;
+		o.every_tick = true;
+	}
+	if (s.wall_section < 0 && s.anchor.x >= map.x && s.anchor.x < map.x+defense.wait+240 && (d.tags & BattleEvents::SAPPER)) {
+		const BattleTrap *target = nullptr;
+		double gap = 230*230;
+		for (const auto &trap : w.traps) {
+			if (trap.hp<=0 || trap.mode==BattleTrap::MINE || (trap.position.x<map.x && trap.position.x>map.rear)) continue;
+			const auto cost = trap.position.distance_squared_to(s.anchor);
+			if (cost>=gap) continue;
+			target = &trap;
+			gap = cost;
+		}
+		if (target) {
+			move_anchor(i,target->position,8);
+			return;
+		}
+	}
+	if (march.formed && (s.anchor.x <= march.marker.x+4 || o.mode == 1)) {
+		march.formed = false;
+		march.pace = 1;
+	}
+	if (!march.formed && s.carried_engine < 0) {
+		const bool mounted = s.wall_section >= 0;
+		const bool outside = rear ? s.anchor.x < map.rear : s.anchor.x >= map.x;
+		const auto &lanes = rear ? map.back : map.front;
+		const bool breach = outside && std::any_of(lanes.begin(),lanes.end(),[&](const auto &part) {
+			const auto band = part.band(map.opening);
+			return part.open && band.y-band.x > 2*a.radius;
+		});
+		const bool entry = outside && entrance(i,vec(keep.x,s.anchor.y));
+		if ((mounted || entry) && decide && step_access(i)) return;
+		if (!outside && !mounted && decide && storm_keep(i)) return;
+		// A destroyed ladder changes the waypoint immediately. The next
+		// full decision, not this continuation, reassigns the escort.
+		// SiegeOrders._await_entry never holds eastern shooters. A
+		// manned rampart can be visible before the first breach.
+		if (mounted || breach || entry || !outside || (!rear && (d.tags & BattleEvents::RANGED)) ||
+				(!decide && !o.every_tick)) {
+			o.every_tick = false;
+			if (decide) {
+				const auto offset = (w.tick+s.key.id)%10;
+				const bool lost = o.target != -1 && !first(o.target);
+				if (lost || (think == 1 ? offset == 0 : w.tick-offset > previous))
+					o.target = target_squad(i,lost);
+			}
+			if (o.target > 0) {
+				s.thought_pass = pass;
+				fight(i,decide);
+				return;
+			}
+			o.mode = 0;
+			s.think_now = s.wall_section >= 0 && s.wall_since == w.tick;
+			if (s.wall_section < 0) {
+				// SquadAI._no_target after dismount: already inside on the
+				// eastern lane, carry a straight advance until the next decision.
+				if (decide) o.destination = rear || s.anchor.x > map.x ? keep : s.anchor-vec(1000,0);
+				move_anchor(i,o.destination,0);
+			}
+			return;
+		}
+	}
+	if (march.formed) {
+		move_anchor(i,march.marker,3);
+	} else if (s.carried_engine > 0) {
+		const auto &m = w.machines[size_t(s.carried_engine-1)];
+		const auto &lane = w.sections[size_t(m.target_section)];
+		s.facing = vec(rear ? 1 : -1,0);
+		move_anchor(i,lane.center-s.facing*real_t(map.half+m.reach),4);
+	} else if (rear) {
+		auto point = w.sections[size_t(march.lane)].center-vec(map.half+a.radius+3,0);
+		if (std::abs(point.y-s.anchor.y) < defense.rules.lane_span) point.y = s.anchor.y;
+		if (d.tags & BattleEvents::RANGED) point.x -= real_t(d.reach*0.60);
+		else if (d.tags & BattleEvents::CAVALRY) point.x -= 160;
+		point = formation::line_up(*this,i,point,-1,true);
+		if (dist(s.anchor,point) <= 5) {
+			o.mode = 2;
+			s.facing = vec(1,0);
+		} else move_anchor(i,point,2.5);
+	} else {
+		if ((d.tags & (BattleEvents::CAVALRY|BattleEvents::FLYER)) == BattleEvents::CAVALRY) {
+			// CavalryDecoy.ride runs before choosing any engine to escort.
+			const auto lane = std::min(size_t(march.lane),map.front.size()-1);
+			const bool odd = (w.tick/defense.decoy_ticks+s.key.id)%2 != 0;
+			const auto y = map.front[lane].middle() + (odd ? -defense.decoy_sweep : defense.decoy_sweep);
+			const auto bait = vec(map.x+defense.decoy_distance,y).clamp(map.bounds.position,map.bounds.get_end());
+			o.mode = 0;
+			move_anchor(i,bait,12);
+			return;
+		}
+		double best = siege_shadow::inf;
+		bool pressing = false;
+		auto goal = vec(map.x+defense.wait,s.anchor.y);
+		for (const auto &m : w.machines) {
+			if ((m.action != M::RAM && m.action != M::ACCESS_WORK) || m.phase >= M::SPENT ||
+					w.sections[size_t(m.target_section)].hp <= 0) continue;
+			if (curtain::run(map,size_t(m.target_section)) != curtain::EAST) continue;
+			double gap = std::abs(double(m.position.y)-s.anchor.y);
+			if (m.target_section == march.lane) gap = std::max(0.0,gap-defense.spacing*0.5);
+			if (gap >= best) continue;
+			best = gap;
+			pressing = m.phase == M::WORK && m.action == M::RAM;
+			if (pressing) {
+				goal = w.sections[size_t(m.target_section)].center+vec(map.half+a.radius+8,0);
+				continue;
+			}
+			if (m.action == M::ACCESS_WORK) {
+				const auto &shape = roster[size_t(a.def_id)];
+				const auto ranks = (s.members.size()-1)/o.files;
+				goal = m.position + vec(30+a.radius+double(ranks)*shape.spacing,0);
+				const auto landing = w.sections[size_t(m.target_section)].center + vec(map.half+a.radius+4,0);
+				if (goal.x-landing.x < 120) goal = landing;
+				continue;
+			}
+			double edge = map.x+defense.wait;
+			for (const auto &t : w.towers) {
+				if (t.damage <= 0 || t.hp <= 0 || t.masked || (!t.on_field && w.sections[size_t(t.section)].captured)) continue;
+				const auto rise = std::abs(double(t.position.y)-m.position.y);
+				const auto range = t.reach + 30;
+				if (rise >= range) continue;
+				const auto half = std::sqrt(range*range-rise*rise);
+				if (!t.sector) {
+					edge = std::max(edge,t.position.x+half);
+					continue;
+				}
+				// EngineRoute._reach_end: a sector is probed inward in 16 px steps.
+				for (auto x=t.position.x+half;x>=t.position.x-half;x-=16) {
+					const auto point = vec(x,m.position.y);
+					if (t.on_field && (turrets.court.has_point(point) ||
+							siege_shadow::Map::entry(turrets.court,t.position,point)>=0)) continue;
+					const auto delta = point-t.position;
+					if (delta.length_squared()>=1 && delta.normalized().dot(t.facing)<t.arc_cos) continue;
+					edge = std::max(edge,x+15);
+					break;
+				}
+			}
+			goal = vec(std::min({edge,map.x+1000,m.position.x-30.0-a.radius}),m.position.y);
+		}
+		if (best == siege_shadow::inf) {
+			pressing = true;
+			goal = vec(map.x+map.half+a.radius+2,
+					siege_shadow::clip(s.anchor.y,map.bounds.position.y+a.radius,map.bounds.get_end().y-a.radius));
+		}
+		goal = formation::line_up(*this,i,goal,1,pressing);
+		if (dist(s.anchor,goal) <= 5) {
+			o.mode = 2;
+			s.facing = vec(-1,0);
+		} else move_anchor(i,goal,2.5);
+	}
+}
+
+bool NativeSiegeSession::Core::carried(BattleMachine &m) {
+	if (m.phase >= M::SPENT) return true;
+	auto &crew = w.squads[size_t(m.bearers-1)];
+	if (crew.members.empty()) {
+		m.phase = M::DESTROYED;
+		m.hp = 0;
+		m.moved_at = w.tick;
+		return true;
+	}
+	const auto &section = w.sections[size_t(m.target_section)];
+	if (section.hp == 0) {
+		crew.carried_engine = -1;
+		m.phase = M::SPENT;
+		m.moved_at = w.tick;
+		return true;
+	}
+	if (m.phase != M::APPROACH) {
+		if (m.phase == M::WORK && w.tick >= m.ready_at) {
+			m.ready_at = w.tick + std::max<int64_t>(1,m.period*100/(100+w.siege_rules.engine_rate));
+			m.phase = M::ACCESS;
+		}
+		m.moved_at = w.tick;
+		return true;
+	}
+	const auto before = m.position;
+	m.position = crew.anchor;
+	const auto outward = curtain::outward(curtain::run(map,size_t(m.target_section)));
+	const auto landing = section.center + outward*real_t(map.half + m.reach);
+	if (dist(crew.anchor,landing) <= 26) {
+		m.position = landing;
+		m.ready_at = w.tick + m.period;
+		m.phase = M::WORK;
+		m.moved_at = w.tick;
+		crew.carried_engine = -1;
+	}
+	if (before.distance_squared_to(m.position) > 0.01) m.moved_at = w.tick;
+	return true;
+}
+
+void NativeSiegeSession::Core::escort() {
+	auto &d = defense;
+	if (d.complete) return;
+	if (w.tick%4 == 0) {
+		d.escorted = d.blocked = false;
+		const auto radius_sq = d.radius*d.radius;
+		for (const auto &s : w.squads) {
+			if (s.team != 0 || s.routed || s.wall_section >= 0 || s.members.empty() ||
+					int64_t(s.members.size())*2 < s.spirit.initial || s.anchor.distance_squared_to(d.point)>radius_sq) continue;
+			const auto &a = w.actors[size_t(s.members.front().id-1)];
+			if (!airborne(a)) d.escorted = true;
+		}
+		for (auto i : bodies.query(d.point,d.radius+1)) {
+			const auto &a = w.actors[i];
+			if (a.team && a.alive && a.position.distance_squared_to(d.point) <= radius_sq) d.blocked = true;
+		}
+	}
+	d.held = d.escorted && !d.blocked ? d.held+1 : 0;
+	d.complete = d.held >= d.needed;
+}
+void NativeSiegeSession::Core::incidents() {
+	auto &d = defense;
+	auto &q = d.incident;
+	BattleEvents dice(w);
+	const auto roll = [&](int64_t chance) { return chance > 0 && dice.surge_wait(0,9999) < chance; };
+	for (const auto &event : w.events) {
+		if (event.kind != BattleEvents::DIED || event.source_team != 0) continue;
+		++q.fallen;
+		// No routed or withdrawn group can count as destroyed. Count only
+		// the last death; compact() has not yet erased this tick's victims.
+		const auto index = size_t(w.actors[size_t(event.target.id-1)].squad_id-1);
+		const auto &members = w.squads[index].members;
+		if (q.counted.size() < w.squads.size()) q.counted.resize(w.squads.size());
+		if (q.counted[index] || std::any_of(members.begin(),members.end(),[&](const auto &key) {
+			return w.actors[size_t(key.id-1)].alive;
+		})) continue;
+		q.counted[index] = 1;
+		if (++q.lost == q.threshold+1) q.king_at = w.tick+q.interval;
+	}
+	// SiegeIncidents, after towers, hazards and the quarry. These dice
+	// share combat's PCG, unlike speech and the commander's stratagem.
+	const auto chance = std::min(q.cap,q.base+q.bonus+q.fallen*q.weight)*q.percent/100;
+	if (!q.broken && w.tick%q.period == 0 && roll(chance) && w.sections[size_t(gate)].hp > 0) {
+		q.broken = true;
+		operate_gate(gate,true,true);
+		operate_gate(gate,false,true);
+	}
+	auto sabotage = [&]() {
+		// Draw order: standing towers, castle, then named targets. Ring
+		// turrets never participate; a destroyed building remains named.
+		const auto fixed = w.towers.size()-size_t(turrets.count);
+		int64_t standing = 0;
+		for (size_t i = 0; i < fixed; ++i) if (w.towers[i].hp > 0) ++standing;
+		auto picked = dice.surge_wait(0,standing + (d.yard.empty() ? 0 : 2));
+		const bool blast = dice.surge_wait(0,1) == 0;
+		for (size_t i = 0; i < fixed; ++i) {
+			auto &t = w.towers[i];
+			if (t.hp <= 0 || picked-- > 0) continue;
+			if (blast) t.hp = std::max<int64_t>(0,t.hp-dice.surge_wait(q.low,q.high));
+			else t.ready_at = std::max(t.ready_at,w.tick+q.silence);
+			return;
+		}
+		if (picked == 0) {
+			keep_hp = std::max<int64_t>(0,keep_hp-dice.surge_wait(q.low,q.high));
+		} else {
+			const auto name = picked - 1;
+			auto &targets = d.sabotaged;
+			if (std::find(targets.begin(),targets.end(),name) == targets.end()) targets.push_back(name);
+		}
+	};
+	if (w.tick%q.sabotage_period == 0 && roll(q.sabotage)) sabotage();
+	if (q.arrived || !q.king_at || w.tick < q.king_at) return;
+	q.king_at += q.interval;
+	const auto extra = std::max<int64_t>(0,q.lost-q.threshold-1);
+	if (!roll(std::min(q.ceiling,q.chance+extra*q.extra))) return;
+	q.arrived = true;
+	if (!royal_aid()) w.aborted = true;
+}
+} // namespace blackday

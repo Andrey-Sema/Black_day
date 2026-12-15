@@ -1,0 +1,280 @@
+diff --git a/src/core/siege_display/siege_display.gd b/src/core/siege_display/siege_display.gd
+index 3ed9790..b24b12b 100644
+--- a/src/core/siege_display/siege_display.gd
++++ b/src/core/siege_display/siege_display.gd
+@@ -70 +70,3 @@ func publish(frame: Dictionary) -> Result:
+-	var result := _accept(frame)
++	var result := (
++		Result.REFUSED if _frame != null and not _frame.presentation.is_empty() else _accept(frame)
++	)
+@@ -216,0 +219,78 @@ static func _result_name(result: Result) -> StringName:
++
++
++## Alternative publication route. Use it exclusively within this generation.
++## The producer acknowledges the native log only after ACCEPTED.
++func publish_stream(state: Dictionary, batch: Dictionary) -> Result:
++	_lock.lock()
++	var result := _accept_stream(state, batch)
++	_stats[_result_name(result)] += 1
++	_lock.unlock()
++	return result
++
++
++func _accept_stream(state: Dictionary, batch: Dictionary) -> Result:
++	if _generation == 0:
++		return Result.CLOSED
++	if state.get("generation") != _generation or batch.get("generation") != _generation:
++		return Result.STALE
++	var tick := state.get("tick", -1) as int
++	if tick <= _last_tick:
++		return Result.REPEATED
++	if (
++		state.get("version") != 1
++		or batch.get("version") != 1
++		or batch.get("tick") != tick
++		or batch.get("after") != _serial
++		or batch.get("through") != state.get("through")
++		or not batch.get("order") is Array
++		or not batch.get("events") is Array
++		or (_frame != null and _frame.presentation.is_empty())
++	):
++		return Result.REFUSED
++	var order := batch.order as Array
++	var events := batch.events as Array
++	if (
++		order.size() + _pending.size() > MAX_PENDING
++		or batch.through != _serial + order.size()
++		or not _valid_order(order, events, tick)
++	):
++		return Result.REFUSED
++	for item: Array in order:
++		if item[2] == &"combat":
++			_push(SiegeDisplayEvent.Kind.COMBAT, item[1] as int, events[item[3]] as SimEvent, -1)
++		else:
++			var category := (
++				SiegeDisplayEvent.Kind.BREACH if item[3] == 0 else SiegeDisplayEvent.Kind.NOTICE
++			)
++			_push(category, item[1] as int, null, item[4] as int)
++			_pending[-1].notice_id = item[3]
++	_last_tick = tick
++	_frames += 1
++	_frame = SiegeDisplayFrame.new()
++	_frame.tick = tick
++	_frame.generation = _generation
++	_frame.winner = state.winner
++	_frame.serial = _frames
++	_frame.presentation = state.duplicate(true)
++	return Result.ACCEPTED
++
++
++func _valid_order(order: Array, events: Array, tick: int) -> bool:
++	var number := _serial
++	var used := 0
++	var previous := _last_tick + 1
++	for item: Variant in order:
++		if not item is Array or (item as Array).size() < 4:
++			return false
++		var row := item as Array
++		number += 1
++		if row[0] != number or row[1] < previous or row[1] > tick:
++			return false
++		previous = row[1]
++		if row[2] == &"combat":
++			if row[3] != used or used >= events.size() or not events[used] is SimEvent:
++				return false
++			used += 1
++		elif row[2] != &"notice" or row.size() != 5:
++			return false
++	return used == events.size()
+diff --git a/src/core/siege_display/siege_display_event.gd b/src/core/siege_display/siege_display_event.gd
+index 3413ffb..d6df3a5 100644
+--- a/src/core/siege_display/siege_display_event.gd
++++ b/src/core/siege_display/siege_display_event.gd
+@@ -6 +6 @@ extends RefCounted
+-enum Kind { COMBAT, BREACH }
++enum Kind { COMBAT, BREACH, NOTICE }
+@@ -16,0 +17 @@ var section: int = -1
++var notice_id: int = -1
+diff --git a/src/core/siege_display/siege_display_frame.gd b/src/core/siege_display/siege_display_frame.gd
+index 627589f..cb449eb 100644
+--- a/src/core/siege_display/siege_display_frame.gd
++++ b/src/core/siege_display/siege_display_frame.gd
+@@ -14,0 +15 @@ var layout: SiegeSnapshotLayout
++var presentation: Dictionary = {}
+diff --git a/tests/sim/test_session_display_v1.gd b/tests/sim/test_session_display_v1.gd
+new file mode 100644
+index 0000000..b18f89b
+--- /dev/null
++++ b/tests/sim/test_session_display_v1.gd
+@@ -0,0 +1,164 @@
++extends TestCase
++const Orders = preload("res://src/core/siege_live_orders.gd")
++const Mirror = preload("res://src/core/siege_projection.gd")
++const Bridge = preload("res://src/sim/siege/siege_publication.gd")
++const Scenario = preload("res://tests/sim/test_session_campaign.gd")
++const GEN := 211
++const FIELDS := [
++	"type",
++	"source_id",
++	"source_team",
++	"target_id",
++	"amount",
++	"from",
++	"to",
++	"source_z",
++	"target_z",
++	"ranged",
++	"critical",
++	"projectile_kind",
++	"line",
++	"plain",
++	"priority",
++	"wink"
++]
++
++
++func test_delivery_v1() -> void:
++	var db := GameDB.load_default(20)
++	var fixture := Scenario.new()
++	var w := fixture._ridge(db, 71, true)
++	var owner := SiegeSession.start_expedition(w, GEN)
++	if not NativeBridge.enabled or not NativeBridge.available():
++		assert_true(owner == null)
++		return
++	var bridge := Bridge.new()
++	assert_true(bridge.connect_owner(owner, w))
++	assert_false(Bridge.new().connect_owner(owner, w))
++	var sink := SiegeDisplay.new()
++	assert_true(sink.begin(GEN))
++	var initial := bridge.state()
++	var stale: Dictionary = owner._native.call(&"display_state", GEN + 1)
++	assert_true(stale.is_empty())
++	assert_false(initial.is_empty())
++	assert_eq((initial.actors as PackedFloat64Array).size(), w.units.size() * 23)
++	var view := fixture._ridge(db, 71, true)
++	var projection := Mirror.new()
++	assert_true(projection.prepare(view))
++	var commands := fixture._orders(w)
++	var sent := PackedInt64Array()
++	for cmd: SimCommand in w._pending:
++		if not Orders.queue(view, owner, cmd, sent):
++			fail("command refused at entry: " + cmd.get_kind())
++			return
++	assert_true(sent == commands)
++	view._pending.clear()
++	var expected: Array[SimEvent] = []
++	var ticks := PackedInt64Array()
++	var speech := false
++	var breach := false
++	var cursor := 0
++	for t in range(1, 1801):
++		if not owner.step(commands if t == 1 else PackedInt64Array()):
++			fail("tick %d rejected" % t)
++			return
++		w.step()
++		expected.append_array(w.events)
++		for e in w.events:
++			ticks.append(t)
++		if t % 360 != 0:
++			continue
++		if not _check(bridge, expected, ticks, cursor, w.tick):
++			return
++		var p := bridge.pending()
++		var state := bridge.state()
++		assert_eq(p.through, state.through)
++		assert_eq(sink.publish_stream(state, p), SiegeDisplay.Result.ACCEPTED)
++		assert_eq(sink.publish_stream(state, p), SiegeDisplay.Result.REPEATED)
++		var update := sink.take()
++		assert_true(update.fresh)
++		assert_eq(update.frame.tick, t)
++		assert_eq(update.frame.generation, GEN)
++		assert_eq(update.frame.presentation, state)
++		var got := update.events
++		var n := 0
++		for entry: Array in p.order:
++			var item := got[n]
++			n += 1
++			assert_eq(item.generation, GEN)
++			assert_eq(item.serial, entry[0])
++			assert_eq(item.tick, entry[1])
++			if entry[2] == &"combat":
++				assert_eq(item.kind, SiegeDisplayEvent.Kind.COMBAT)
++				assert_eq(item.event, p.events[entry[3]])
++			else:
++				assert_eq(item.notice_id, entry[3])
++				assert_eq(item.section, entry[4])
++		assert_eq(n, got.size())
++		assert_true(sink.take().events.is_empty())
++		if not projection.project(view, owner._types, state):
++			fail("projection stopped t%d" % t)
++			return
++		assert_eq(view.units.size(), w.units.size())
++		assert_eq(view.squads.size(), w.squads.size())
++		assert_eq(view.siege.shots.size(), w.siege.shots.size())
++		assert_eq(view.projectiles.active.size(), w.projectiles.active.size())
++		for unit in view.units:
++			var other := w.get_unit(unit.id)
++			if (
++				other == null
++				or unit.pos != other.pos
++				or unit.prev_pos != other.prev_pos
++				or unit.hp != other.hp
++			):
++				fail("actor %d t%d" % [unit.id, t])
++				return
++		for item: Array in p.order:
++			if item[2] == &"notice" and item[3] == 0:
++				breach = true
++		for event in expected:
++			if event.type == SimEvent.Type.TALK:
++				speech = true
++		cursor = p.through
++		assert_false(bridge.acknowledge(GEN + 1, cursor))
++		assert_false(bridge.acknowledge(GEN, cursor + 1))
++		assert_true(bridge.acknowledge(GEN, cursor))
++		assert_true((bridge.pending().events as Array).is_empty())
++		expected.clear()
++		ticks.clear()
++	assert_true(speech)
++	assert_true(breach)
++	assert_true(cursor > 0)
++	print("ordered stream entries: ", cursor)
++	assert_eq(initial.tick, 0)
++
++
++func _check(
++	bridge: RefCounted, expected: Array[SimEvent], ticks: PackedInt64Array, cursor: int, now: int
++) -> bool:
++	var p: Dictionary = bridge.call(&"pending")
++	if p.is_empty():
++		fail("empty stream @%d" % now)
++		return false
++	assert_eq(p.after, cursor)
++	assert_eq(p.tick, now)
++	var got: Array[SimEvent] = p.events
++	if got.size() != expected.size():
++		fail("combat count %d/%d" % [got.size(), expected.size()])
++		return false
++	for item: Array in p.order:
++		cursor += 1
++		assert_eq(item[0], cursor)
++		if item[2] == &"combat":
++			assert_eq(ticks[item[3]], item[1])
++	for i in expected.size():
++		for key: String in FIELDS:
++			if got[i].get(key) != expected[i].get(key):
++				fail(
++					(
++						"%s at t%d: %s vs %s"
++						% [key, ticks[i], str(got[i].get(key)), str(expected[i].get(key))]
++					)
++				)
++				return false
++	return true
+diff --git a/tests/sim/test_session_display_v1.gd.uid b/tests/sim/test_session_display_v1.gd.uid
+new file mode 100644
+index 0000000..e627a23
+--- /dev/null
++++ b/tests/sim/test_session_display_v1.gd.uid
+@@ -0,0 +1 @@
++uid://dptv6j2r8kg6l

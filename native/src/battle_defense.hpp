@@ -1,0 +1,80 @@
+#pragma once
+#include "battle_defense_plan.hpp"
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/vector2.hpp>
+#include <cstdint>
+#include <vector>
+
+namespace blackday {
+
+// The two treasuries and the reserve opening belong to the director, not
+// the player-expedition purse. These are inputs at the first tick boundary.
+struct NativeDefense {
+	struct Template {
+		int64_t type = -1, morale = 0, branch = -1;
+		double pace = 1;
+	};
+	struct Order {
+		int64_t lane = -1;
+		double rally = 0, pace = 1;
+		godot::Vector2 marker;
+		bool formed = false, royal = false;
+		int64_t grace_until = 0;
+	};
+	struct Aid {
+		int64_t period = 0;
+		double chance = 0;
+		std::vector<uint64_t> dice;
+		std::vector<std::pair<int64_t,int64_t>> roster;
+	};
+	std::array<Aid,2> aid;
+	struct Split {
+		int64_t origin = -1, target = -1;
+		std::vector<size_t> soldiers, machines;
+		bool triggered(const BattleState &w, double x, bool deadline) const;
+	} split;
+	std::array<BattleMachine,6> machines;
+	std::vector<Template> troops;
+	DefensePlan wave;
+	std::vector<DefensePlan::Tent> inherited_tents;
+	std::vector<int64_t> inherited_buildings, intel;
+	int64_t inherited_stakes = 0, dressing_period = 0;
+	bool ready = false, escorted = false;
+	int64_t bonus_hp = 0, vigor_damage = 0, vigor_guard = 0, tent_damage = 0;
+	int64_t tent_guard = 0, extra_level = 0, armor = 0, guild = 0, rallies = 0;
+	double melee_factor = 0, march = 1, formation = 1, side = 1, wait = 0, spacing = 0;
+	struct Outbuilding {
+		godot::Vector2 point;
+		int64_t hp = 0, name = -1;
+	};
+	std::vector<Outbuilding> yard;
+	int64_t decoy_ticks = 0;
+	double decoy_distance = 0, decoy_sweep = 0;
+	std::vector<int64_t> sabotaged;
+	godot::Vector2 half_size;
+	bool clear(godot::Vector2 landing, double margin) const;
+	struct Incidents {
+		int64_t period = 0, percent = 0, base = 0, cap = 0, bonus = 0, weight = 0, fallen = 0;
+		int64_t sabotage_period = 0, sabotage = 0, low = 0, high = 0, silence = 0;
+		bool broken = false;
+		int64_t lost = 0, king_at = 0, threshold = 0, interval = 0, chance = 0, extra = 0, ceiling = 0;
+		std::vector<uint8_t> counted;
+		std::array<Template,2> relief;
+		int64_t grace = 0, boost = 0;
+		double pace = 1;
+		bool arrived = false;
+	} incident;
+	DefenseRules rules;
+	bool active = false, reserve_task = false;
+	int64_t saboteur = -1, smoke_id = -1, raid_extra = 0, raid_cost = 0;
+	int64_t day = 0, difficulty = 0, oaths = 0, deadline = 0, needed = 0, held = 0;
+	int64_t budget = 0, ceiling = 0, spent = 0, west_budget = 0, west_spent = 0;
+	int64_t waves = 0, next = 0, wave_count = 0, extra = 0, ladders = 0;
+	int64_t hp_percent = 0, reserves = 0, mana = 0, gold = 0, deployment = 0;
+	bool complete = false, blocked = false, raid = false;
+	godot::Vector2 point;
+	double radius = 0;
+	bool load(const godot::PackedFloat64Array &packet);
+	void record(std::vector<int64_t> &out) const;
+};
+} // namespace blackday

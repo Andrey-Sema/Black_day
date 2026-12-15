@@ -130,83 +130,9 @@ func _battle(db: GameDB, label: String) -> void:
 		_bad += 1
 
 
-func _rectangles(data: PackedFloat64Array, rects: Array[Rect2]) -> void:
-	data.append(rects.size())
-	for box in rects:
-		data.append_array(
-			PackedFloat64Array([box.position.x, box.position.y, box.size.x, box.size.y])
-		)
-
-
-func _segments(
-	data: PackedFloat64Array, row: Array[SiegeSegment], line: float, rear: SiegeRing = null
-) -> void:
-	data.append(row.size())
-	for s in row:
-		data.append_array(
-			PackedFloat64Array(
-				[
-					s.band.x,
-					s.band.y,
-					int(s.hp > 0),
-					int(s.gate),
-					int(s.passable()),
-					line if rear == null else rear.line_of(s)
-				]
-			)
-		)
-
-
 func _snapshot(siege: SiegeBattle) -> void:
 	var start := Time.get_ticks_usec()
-	var f := siege.fortress
-	var ring := f.ring
-	var data := PackedFloat64Array(
-		[
-			1,
-			f.x,
-			f.half_width,
-			f.height,
-			f.gate_half_opening,
-			ring.rear_x if ring else 0,
-			ring.north_y if ring else 0,
-			ring.south_y if ring else 0,
-			ring.module_span if ring else 0,
-			SiegeRing.CLEARANCE,
-			FieldWorks.DETOUR_MARGIN,
-			int(f.west_field),
-			f.bounds.position.x,
-			f.bounds.position.y,
-			f.bounds.size.x,
-			f.bounds.size.y
-		]
-	)
-	_segments(data, f.segments, f.x)
-	if ring:
-		_segments(data, ring.pieces.slice(0, ring.side_pieces), ring.north_y)
-		_segments(data, ring.rear_sections(), ring.rear_x, ring)
-		_segments(data, ring.pieces.slice(-ring.side_pieces), ring.south_y)
-		_rectangles(data, ring.bastion_blocks)
-	else:
-		data.append_array(PackedFloat64Array([0, 0, 0, 0]))
-	var walls: Array[Rect2] = []
-	var solids: Array[Rect2] = []
-	var works := siege.works
-	if not works.is_empty():
-		for wall in works.walls:
-			if wall.hp > 0:
-				walls.append(works.wall_rect(wall))
-		# Don't warm the reference cache: reconstruct the exact authored order separately.
-		for wall in works.walls:
-			solids.append(works.wall_rect(wall))
-		for tower in works.towers:
-			solids.append(works.tower_rect(tower))
-		for tower in works.ring_towers:
-			if tower.hp > 0 and not tower.ring_masked:
-				solids.append(works.tower_rect(tower))
-	_rectangles(data, walls)
-	_rectangles(data, solids)
-	_rectangles(data, FortificationJoints.merge_obstructions(solids))
+	var data := SiegeLayout.capture(siege)
 	_epochs += 1
 	_map_bytes += data.size() * 8
 	_signature.update(data.to_byte_array())

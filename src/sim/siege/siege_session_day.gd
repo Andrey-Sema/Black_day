@@ -1,0 +1,222 @@
+extends RefCounted
+## Campaign bridge for the opt-in assault owner and isolated defense trials.
+## Start from an assault already accepted by CampaignBattle.begin. No live
+## SimWorld is stored. The terminal conversion runs only after a finished tick.
+
+const RECEIPT := 2
+const DefenseDay = preload("res://src/sim/siege/siege_session_defense_day.gd")
+const Logistics = preload("res://src/sim/siege/siege_session_logistics.gd")
+
+var session: SiegeSession
+var _db: GameDB
+var _original := ""
+var _identity := 0
+var _generation := 0
+var _committed := false
+
+
+func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld = null) -> bool:
+	if (
+		session != null
+		or db == null
+		or state == null
+		or generation <= 0
+		or state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+		or (state.story_assault and state.phase == CampaignState.Phase.RAID)
+	):
+		return false
+	# Never infer the ordinary pilot from coincident seeds or a foreign t0
+	# world. Only the actual mission rebuilt here can enter that path.
+	var pilot := source == null and state.story_id == "cinder_yard"
+	if source == null:
+		source = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	elif (
+		source.db != db
+		or source.tick != 0
+		or source.rng_seed != CampaignBattle.scenario(state, db).rng_seed
+	):
+		return false
+	session = (
+		SiegeSession.start_expedition(source, generation)
+		if state.story_assault
+		# Only the authored pilot has an end-to-end proof. Adjacent ordinary
+		# maps can share the initial wave but diverge after contact.
+		else SiegeSession._begin_defense(source, generation, pilot)
+	)
+	if session == null:
+		return false
+	_db = db
+	_identity = state.get_instance_id()
+	_original = CampaignCodec.encode(state)
+	_generation = generation
+	return true
+
+
+## Guard both the battle identity and the exact pre-day economy. An out-of-date
+## delivery never consumes a result. All conversion below is on a private object.
+func settle(state: CampaignState, generation: int) -> bool:
+	if (
+		_committed
+		or session == null
+		or state == null
+		or generation != _generation
+		or state.get_instance_id() != _identity
+		or state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+		or CampaignCodec.encode(state) != _original
+	):
+		return false
+	var r: Dictionary = session._native.call(&"receipt", generation, session._tick)
+	if (
+		r.get("version") != RECEIPT
+		or r.generation != generation
+		or r.tick != session._tick
+		or r.winner not in [0, 1]
+		or session._tick <= 0
+	):
+		return false
+	# Immutable mission data (tower profiles, campaign roster IDs, prices) is
+	# reconstructed once. This world is not stepped, rendered or saved.
+	var result := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	if not _army(result, r) or not _fort(result, r):
+		return false
+	var supplies := result.supplies
+	supplies.powder = r.powder
+	supplies.powder_spent = r.powder_spent
+	supplies.warehouse_lost = r.warehouse_lost
+	supplies.kills = r.kills
+	supplies.bounty = r.bounty
+	supplies.crystals = r.crystals
+	supplies.shooter_gold = r.shooter_gold
+	if state.story_assault:
+		if not Logistics.restore(result, r):
+			return false
+		result.assault_player.defender_powder = r.defender_powder
+		result.assault_player.spent = r.spent
+		result.assault_player.field_camp.spent = r.camp_spent
+		result.assault_player.engine_purchases = r.engines
+	elif not DefenseDay.restore(result, r, session._types):
+		return false
+	result.tick = r.tick
+	result.siege.phase = SiegeBattle.Phase.FINISHED
+	result.siege.winner = r.winner
+	# Single commit point. CampaignBattle handles the normal roster, casualty,
+	# XP, budget and victory rules, not a parallel implementation of them.
+	_committed = CampaignBattle.settle(state, result)
+	return _committed
+
+
+func _army(world: SimWorld, r: Dictionary) -> bool:
+	var squads: PackedInt64Array = r.squads
+	var troops: PackedInt64Array = r.troops
+	if squads.size() % 5 or troops.size() % 4 or squads.size() < 5 * world.squads.size():
+		return false
+	var cursor := 0
+	var royal: Array[StringName] = []
+	if r.get("king_arrived", false):
+		royal.assign([&"guard_pike", &"guard_pike", &"winged_hussar"])
+	for i in range(0, squads.size(), 5):
+		var id := 1 + i / 5
+		var team := squads[i]
+		var count := squads[i + 1]
+		if team not in [0, 1] or count < 1 or cursor + count * 4 > troops.size():
+			return false
+		var type := troops[cursor + 1]
+		if type < 0 or type >= session._types.size():
+			return false
+		var kind := session._types[type]
+		var s := _slot(world, id, kind, team, count, royal)
+		if s == null or s.team != team or s.def.id != kind or s.members.size() != count:
+			return false
+		s.routed = bool(squads[i + 2])
+		if squads[i + 3]:
+			world.morale.escaped[id] = squads[i + 3]
+		s.awareness = squads[i + 4]
+		for member in s.members:
+			var health := troops[cursor + 2]
+			var cap := troops[cursor + 3]
+			if (
+				troops[cursor] != id
+				or troops[cursor + 1] != type
+				or cap <= 0
+				or health < 0
+				or health > cap
+			):
+				return false
+			member.max_hp = cap
+			member.hp = health
+			if not health:
+				member.state = SimUnit.State.DEAD
+			cursor += 4
+	world._remove_dead()
+	return cursor == troops.size()
+
+
+## Rebuild a late paid hire or deferred relief slot only if it was absent at bootstrap.
+static func _slot(
+	world: SimWorld, id: int, kind: StringName, team: int, count: int, royal: Array[StringName]
+) -> SimSquad:
+	var s := world.get_squad(id)
+	if s != null:
+		return s
+	if world.assault_player == null and team == 0:
+		# Muster skips any formation that cannot land. Never accept extra,
+		# reordered or partial relief squads from a terminal receipt.
+		while not royal.is_empty() and royal[0] != kind:
+			royal.pop_front()
+		if royal.is_empty() or count != world.db.get_unit(kind).squad_size:
+			return null
+		royal.pop_front()
+	elif world.assault_player != null and team == 1 and not world.assault_player.offers.has(kind):
+		return null
+	s = world.spawn_squad(kind, team, world.bounds.get_center(), Vector2.RIGHT, count)
+	if s == null or s.id != id:
+		return null
+	if world.assault_player == null:
+		return s
+	if team == 0:
+		world.assault_player.director.enlisted[id] = true
+	else:
+		world.assault_player.hired.append(s)
+	return s
+
+
+static func _fort(world: SimWorld, r: Dictionary) -> bool:
+	var siege := world.siege
+	var wall := siege.fortress
+	var walls: PackedInt64Array = r.walls
+	if walls.size() != wall.segments.size() + wall.ring.pieces.size():
+		return false
+	for i in walls.size():
+		var part := wall.segment(i)
+		if walls[i] < 0 or walls[i] > part.max_hp:
+			return false
+		part.hp = walls[i]
+	var towers: PackedInt64Array = r.towers
+	var fixed := siege.ring_turrets
+	var count := fixed.towers.size() if fixed != null else 0
+	if towers.size() != 3 * (count + siege.towers.size()):
+		return false
+	for i in range(0, towers.size(), 3):
+		var site := towers[i]
+		var t: SiegeTower = siege.towers.get(site)
+		if t == null:
+			var index := RingTurrets.FIRST_SITE - site
+			if index < 0 or index >= count:
+				return false
+			t = fixed.towers[index]
+		if t.site != site or towers[i + 1] < 0 or towers[i + 1] > t.max_hp(siege.catalog):
+			return false
+		t.hp = towers[i + 1]
+		t.aim = towers[i + 2]
+	var traps: PackedInt64Array = r.traps
+	if traps.size() != 2 * siege.traps.size():
+		return false
+	for i in range(0, traps.size(), 2):
+		var trap: SiegeTrap = siege.traps.get(traps[i])
+		if trap == null or traps[i + 1] < 0 or traps[i + 1] > trap.profile.hp:
+			return false
+		trap.hp = traps[i + 1]
+		trap.spent = trap.hp == 0
+	siege.keep.hp = r.keep_hp
+	siege.powder_hp = r.warehouse
+	return true

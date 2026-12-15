@@ -41,8 +41,12 @@ func needs_scenario(map_open: bool) -> bool:
 	return state.phase != PHASE.DEFEAT and not (map_open and state.story_assault)
 
 
-func process(world: SimWorld, menu: CommanderMenu) -> bool:
-	var changed := CampaignBattle.settle(state, world)
+func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) -> bool:
+	if world.cpp_generation != 0 and (live == null or not live.stopped.is_empty()):
+		return false
+	var changed := (
+		live.settle(state, world) if live != null else CampaignBattle.settle(state, world)
+	)
 	if changed:
 		notice = ""
 		if (
