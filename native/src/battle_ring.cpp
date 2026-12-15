@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_ring.hpp"
+#include "battle_structures.hpp"
 #include "battle_events.hpp"
 #include "siege_map_io.hpp"
 
@@ -81,16 +82,27 @@ bool NativeSiegeSession::Core::occupied(const BattleSection &s) const {
 	return false;
 }
 
-bool NativeSiegeSession::Core::gate_change(int64_t id, bool door, bool opening, Latch &latch) const {
+bool NativeSiegeSession::Core::gate_change(int64_t id, bool door, bool opening, Latch &latch, bool *blocked) const {
 	const auto &s = w.sections[size_t(id)];
-	if (s.hp <= 0 || s.captured || (!opening && latch.leaves && latch.raised && occupied(s))) return false;
+	if (s.hp <= 0 || s.captured) return false;
+	if (!opening && latch.leaves && latch.raised && occupied(s)) {
+		if (blocked) *blocked = true;
+		return false;
+	}
 	(door ? latch.leaves : latch.raised) = opening;
 	return true;
 }
 
 void NativeSiegeSession::Core::operate_gate(int64_t id, bool door, bool opening) {
 	auto &latch = latches[size_t(id)];
-	if (!gate_change(id, door, opening, latch)) return;
+	bool blocked = false;
+	if (!gate_change(id, door, opening, latch, &blocked)) {
+		if (blocked && defense.active) {
+			BattleEvents events(w);
+			BattleStructures(events).gate_occupied(id);
+		}
+		return;
+	}
 	auto &s = w.sections[size_t(id)];
 	auto &part = curtain::segment(map, size_t(id));
 	const bool passable = latch.leaves && latch.raised;

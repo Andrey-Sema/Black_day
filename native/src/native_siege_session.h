@@ -163,7 +163,7 @@ private:
 		double corner_z = 0, window_reach = 0;
 		bool valid_gate(int64_t id) const;
 		bool occupied(const BattleSection &s) const;
-		bool gate_change(int64_t id, bool door, bool opening, Latch &latch) const;
+		bool gate_change(int64_t id, bool door, bool opening, Latch &latch, bool *blocked = nullptr) const;
 		void operate_gate(int64_t id, bool door, bool opening);
 		void set_standing(BattleSection &s, bool standing);
 		bool at_keep(const BattleActor &a) const;
