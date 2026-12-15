@@ -25,8 +25,14 @@ func _ridge(db: GameDB) -> Ridge:
 
 
 ## Frames 50 ms apart, one job of four ticks each, read after collect() as the scene does.
+## The clock ends in the recent past: F9 keeps only the last five minutes of the process,
+## and a long test run is older than that.
 func _drive(history: FrameHistory, runner: SimRunner, jobs: int) -> void:
-	var clock := 1_000
+	var span := jobs * 50_000 + 1_000_000
+	var clock := Time.get_ticks_usec() - span - 1_000
+	if clock < 1:
+		OS.delay_usec(1 - clock)
+		clock = 1
 	history.observe(clock)
 	history.observe_runner(runner)
 	for i in jobs:
