@@ -142,6 +142,8 @@ static func _definition(
 			continue
 		if d.id == &"orc_raider" and tag == &"orc":
 			continue
+		if d.id == &"refugees" and squad.team == 0 and tag in [&"civilian", &"enemy_only"]:
+			continue
 		if marshal and tag in [&"hero", &"boss", &"enemy_only"]:
 			continue
 		if d.id == &"captain" and tag in [&"hero", &"hero_rally", &"champion"]:

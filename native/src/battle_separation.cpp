@@ -71,7 +71,7 @@ bool NativeSiegeSession::Core::separate() {
 		else if ((a.key.id & 1) == (w.tick & 1)) f |= separation::kLooks;
 		const auto group = size_t(a.squad_id - 1);
 		const auto &o = orders[group];
-		if (motion[size_t(i)].squeezing || (w.squads[group].spirit.role == BattleSpirit::CAPTAIN &&
+		if (a.def_id == defense.evacuation.type || motion[size_t(i)].squeezing || (w.squads[group].spirit.role == BattleSpirit::CAPTAIN &&
 				(o.marching || o.mode == 4))) f |= separation::kSlips;
 		return f;
 	};

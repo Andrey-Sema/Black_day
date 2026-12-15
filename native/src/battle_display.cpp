@@ -150,6 +150,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		out["king_arrived"] = d.incident.arrived;
 		out["king_at"] = d.incident.king_at;
 		if (d.barn.gold) out["barn_taken"] = d.barn.taken;
+		if (d.evacuation.enabled) out["evacuated"] = d.evacuation.escaped;
 		if (d.marshal.enabled) {
 			out["boss_squad"] = d.marshal.squad;
 			out["boss_enraged"] = d.marshal.enraged;
@@ -170,6 +171,16 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 				out["split_squads"] = groups;
 				out["split_engines"] = engines;
 			}
+		}
+		if (d.company.enabled) {
+			godot::PackedInt32Array officers;
+			if (d.waves) for (int i=0;i<d.company.count;++i) {
+				const auto &a = d.company.slots[size_t(i)];
+				officers.append(d.company.picks[size_t(i)]);
+				officers.append(int32_t(a.captain));
+				officers.append(int32_t(a.escort));
+			}
+			out["company"] = officers;
 		}
 		if (d.oathbound()) {
 			out["war_first"] = d.war_first;

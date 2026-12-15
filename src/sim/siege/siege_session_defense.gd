@@ -1,4 +1,6 @@
 extends RefCounted
+
+const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 ## A defense imports the actual deployed day boundary, never an invented
 ## mirrored attack. No commander update, shop order or RNG draw during capture.
 
@@ -14,7 +16,13 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or w.supplies == null
 		or w.morale == null
 		or w.camp == null
-		or (w.front != null and not (ordinary_trial and (_empire_sortie(w) or _empire_marshal(w))))
+		or (
+			w.front != null
+			and not (
+				ordinary_trial
+				and (_empire_sortie(w) or _empire_marshal(w) or _evacuation(w) or Orchard.fits(w))
+			)
+		)
 		or (w.front == null and w.water != null)
 		or not w.army_balance
 		or not w.siege_tuning
@@ -44,7 +52,10 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		return {}
 	if (
 		d.endless
-		or (d.hard and not (ordinary_trial and _veteran(w)))
+		or (
+			d.hard
+			and not (ordinary_trial and (_veteran(w) or (w.front != null and Orchard.fits(w))))
+		)
 		or d.west_raid != d.raid
 		or d.waves
 		or d.spent
@@ -396,13 +407,17 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var o := w.opening
 	var s := w.siege
 	var p := w.supplies
+	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
+	if w.front != null:
+		if d.hard:
+			mode = 7
+		elif w.front.objective == "evacuate":
+			mode = 6
+		else:
+			mode = 5 if w.front.objective == "commander" else 3
 	var payload := PackedFloat64Array(
 		[
-			(
-				(5 if w.front.objective == "commander" else 3)
-				if w.front != null
-				else (1 if d.raid or o != null else (4 if d.difficulty else 2))
-			),
+			mode,
 			d.camp_day,
 			d.difficulty,
 			d.oaths,
@@ -472,3 +487,98 @@ static func append_marshal(
 	SiegeSession.Towers.append_machine(
 		SiegeMachine.new(1, model, 0, Vector2(base + 100, world.bounds.get_center().y)), out
 	)
+
+
+static func _evacuation(w: SimWorld) -> bool:
+	var f := w.front
+	var d := w.commander
+	var s := w.siege
+	return (
+		f.faction_id == "barons"
+		and f.objective == "evacuate"
+		and not f.boss
+		and f.terrain == "pass"
+		and f.layout == "plain"
+		and f.weather == "wind"
+		and not f.evac_started
+		and not f.evacuated
+		and f.camp_id == -1
+		and w.water == null
+		and w.opening == null
+		and w.morale.wounded_routes
+		and d.difficulty == AssaultDirector.Difficulty.VETERAN
+		and d.escalation == 14
+		and d.camp_day == 1
+		and d.wave_count == 3
+		and not d.oaths
+		and not d.raid
+		and d.intel == null
+		and s.machines.is_empty()
+		and s.works.towers.is_empty()
+		and s.works.walls.is_empty()
+		and s.incidents != null
+		and s.incidents.barn_gold > 0
+		and not s.incidents.barn_bandits
+		and not s.fortress.segments[s.fortress.gate_index].passable()
+		and f.faction["line"] == "swordsman"
+		and f.faction["screen"] == "pavise"
+		and f.faction["special"] == "crossbowman"
+		and f.faction["flank"] == "scout_rider"
+		and f.faction["engine"] == "ram"
+		and (
+			EnemyCaptains.faction_captains(w)
+			== [&"drill_captain", &"war_captain", &"shield_captain"]
+		)
+		and EnemyCaptains.faction_row(w)["retinue"] == "swordsman"
+	)
+
+
+static func append_evacuation(
+	world: SimWorld, troops: Array[StringName], out: PackedFloat64Array
+) -> void:
+	var d := world.commander
+	var cap := world.db.rules.captains
+	var war := world.db.get_unit(&"war_captain")
+	var tactic := world.db.rules.stratagems
+	var combat := world.db.rules.combat
+	out.append_array(
+		PackedFloat64Array(
+			[
+				world.siege.objective_x,
+				world.front.front_rules.evacuate_required,
+				war.cost_gold,
+				cap.escort_gap,
+				cap.command_range,
+				cap.support,
+				cap.cry_shock,
+				cap.cry_cooldown_ticks,
+				war.charge_bonus,
+				combat.wind_drift_max,
+				combat.wind_drift_share,
+				world.db.rules.camp.infirmary_ticks,
+				tactic.sapper_squads[d.difficulty],
+				tactic.sapper_traps
+			]
+		)
+	)
+	for kind: StringName in [&"swordsman", &"crossbowman", &"scout_rider", &"pavise"]:
+		out.append(troops.find(kind))
+		out.append(world.db.get_unit(kind).cost_gold)
+	for wave in d.wave_count:
+		out.append(hash([world.rng_seed, wave, "split"]))
+
+
+static func append_refugees(
+	world: SimWorld, samples: SimWorld, defs: PackedFloat64Array, out: PackedFloat64Array
+) -> bool:
+	var refugees := samples.spawn_squad(
+		&"refugees", 0, samples.bounds.get_center(), Vector2.LEFT, 1
+	)
+	if refugees == null or not refugees.def.civilian:
+		return false
+	var stats := SiegeSession._definition(refugees, world.db)
+	if stats.is_empty():
+		return false
+	defs.append_array(stats)
+	out.append_array(PackedFloat64Array([samples.squads.size() - 1, refugees.def.morale]))
+	return true

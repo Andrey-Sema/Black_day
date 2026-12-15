@@ -42,6 +42,8 @@ func _open(native: bool, mission := "raven_keep") -> void:
 			"daybreak",
 			"chalk_port",
 			"hushed_gates",
+			"bracken_rise",
+			"tarn_orchards",
 			"marrow_gate",
 			"drum_keep"
 		]
@@ -235,6 +237,20 @@ func test_marrow_checkpoint_before_reserve() -> void:
 	await frames(3)
 
 
+func test_orchard_live_second_retinue_and_reserve() -> void:
+	await _open(true, "tarn_orchards")
+	await _campaign_checkpoint("Tarn Orchards", 1729, 1371)
+	scene.queue_free()
+	await frames(3)
+
+
+func test_evac_live_partial_crossing() -> void:
+	await _open(true, "bracken_rise")
+	await _campaign_checkpoint("Bracken Rise", 3185, 520)
+	scene.queue_free()
+	await frames(3)
+
+
 func test_ford_live_between_marshal_and_echelon() -> void:
 	await _open(true, "hushed_gates")
 	await _campaign_checkpoint("Hushed Gates", 2232, 1400)
@@ -312,6 +328,22 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	assert_true(save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN))
 	assert_true(save.fast_forward(BattleSetup.from_replay(scene.db, save.replay)))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Tarn Orchards":
+		assert_eq(w.commander.captain_waves, PackedInt32Array([0, 0, 1, 1]))
+		assert_eq(w.get_squad(42).escort_id, 41)
+		assert_eq(w.get_squad(44).escort_id, 43)
+		assert_eq(w.get_squad(42).look, EnemyCaptains.faction_look(w))
+		assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.RESERVE)
+		assert_eq(w.commander.ruses.reserve_at, 1731)
+		assert_eq(w.commander.ruses.reserve_gold, 1602)
+		assert_eq(w.commander.ruses.machines, PackedInt32Array([26, 27, 28, 29, 30]))
+	if mission == "Bracken Rise":
+		assert_true(w.front.evac_started)
+		assert_eq(w.front.evacuated, 5)
+		assert_eq(w.get_squad(25).def.id, &"refugees")
+		assert_eq(w.get_squad(26).def.id, &"refugees")
+		assert_eq(w.commander.captain_kinds, [&"war_captain"])
+		assert_eq(w.get_squad(15).escort_id, 14)
 	if mission == "Marrow Gate":
 		assert_eq(w.commander.captain_kinds, [&"war_captain"])
 		assert_eq(w.get_squad(15).escort_id, 14)

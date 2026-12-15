@@ -67,6 +67,28 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 			and source.siege.ring_turrets != null
 			and source.siege.ring_turrets.act_id == route.x
 		)
+	if rebuilt and state.story_id == "tarn_orchards":
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == 30
+			and source.front != null
+			and source.front.objective == "hold"
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 6
+		)
+	if rebuilt and state.story_id == "bracken_rise":
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == 14
+			and source.front != null
+			and source.front.objective == "evacuate"
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 3
+		)
 	if rebuilt and state.story_id == "hushed_gates":
 		pilot = (
 			state.day == 1
@@ -183,6 +205,9 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 	var royal: Array[StringName] = []
 	if r.get("king_arrived", false):
 		royal.assign([&"guard_pike", &"guard_pike", &"winged_hussar"])
+	if world.front != null and world.front.objective == "evacuate":
+		royal.push_front(&"refugees")
+		royal.push_front(&"refugees")
 	for i in range(0, squads.size(), 5):
 		var id := 1 + i / 5
 		var team := squads[i]
@@ -217,7 +242,7 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 				member.state = SimUnit.State.DEAD
 			cursor += 4
 	world._remove_dead()
-	return cursor == troops.size()
+	return cursor == troops.size() and &"refugees" not in royal
 
 
 ## Rebuild a late paid hire or deferred relief slot only if it was absent at bootstrap.
@@ -227,7 +252,14 @@ static func _slot(
 	var s := world.get_squad(id)
 	if s != null:
 		return s
+	if (
+		kind == &"refugees"
+		and (team != 0 or world.front == null or world.front.objective != "evacuate")
+	):
+		return null
 	if world.assault_player == null and team == 0:
+		if not royal.is_empty() and royal[0] == &"refugees" and kind != royal[0]:
+			return null
 		# Muster skips any formation that cannot land. Never accept extra,
 		# reordered or partial relief squads from a terminal receipt.
 		while not royal.is_empty() and royal[0] != kind:

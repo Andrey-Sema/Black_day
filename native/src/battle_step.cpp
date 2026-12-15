@@ -733,6 +733,36 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			return false;
 		}
 	}
+	// Front.update runs after all director purchases, before morale.
+	// Refugees are ordinary moving cohorts, not rewards or scripted arrivals.
+	auto &evac = defense.evacuation;
+	if (evac.enabled) {
+		if (!evac.started) {
+			evac.started = true;
+			const auto &def = roster[size_t(evac.type)];
+			for (const int offset : {-1,1}) {
+				const auto y = map.front[size_t(defense.rules.gate+offset)].middle();
+				if (w.actors.size()+size_t(def.size)>2400 ||
+						!enlist(size_t(evac.type),vec(map.x-map.half-165,y),def.size,vec(-1,0)) ||
+						!talk.enlist(w,size_t(evac.type))) {
+					w.aborted = true;
+					return false;
+				}
+				auto &group = w.squads.back();
+				group.spirit.initial = def.size;
+				group.spirit.baseline = evac.morale;
+				auto &o = orders.back();
+				o.destination = vec(evac.crossing-100,y);
+				o.facing = vec(-1,0);
+				o.direct = o.marching = true;
+			}
+		}
+		for (auto &a : w.actors)
+			if (a.def_id == evac.type && a.alive && a.position.x <= evac.crossing) {
+				a.alive = false; // FLED, never a corpse, bounty or casualty.
+				++evac.escaped;
+			}
+	}
 	// BossTactics follows deployment and precedes the casualty/morale
 	// pass. Wounding during the previous action is observed exactly once.
 	auto &chief = defense.marshal;
@@ -840,6 +870,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		auto &a = w.actors[i];
 		if (!a.alive) continue;
+		if (a.def_id == evac.type) continue;
 		teams |= 1 << a.team;
 		if (at_keep(a)) {
 			holding |= 1 << a.team;
@@ -863,6 +894,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	// A surviving sortie objective denies the defender a hold victory.
 	if (winner == 0 && defense.sortie.enabled && w.machines.front().phase < BattleMachine::SPENT) winner = 1;
 	if (winner == 0 && chief.enabled && !slain) winner = 1;
+	if (winner == 0 && evac.enabled && evac.escaped < evac.required) winner = 1;
 	if (winner != -1) {
 		if (talk.active()) TalkTurn(talk,w,bodies).finish(int(winner));
 		night_end = w.tick + night;

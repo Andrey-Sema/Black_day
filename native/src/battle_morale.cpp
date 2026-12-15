@@ -184,7 +184,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 			if ((role == Role::CAPTAIN || chief) && d <= r.legend_aura_range * r.legend_aura_range) m.led = true;
 			if (d <= r.support_range * r.support_range) {
 				if (role == Role::CAPTAIN || chief) support += r.hero_support;
-				if (other.key.id == defense.drill.captain || other.key.id == defense.war.captain) support += defense.drill.support;
+				if (const auto *leader = defense.captain(other.key.id)) support += leader->support;
 				if (role == Role::STANDARD) support += r.banner_support;
 				if (role == Role::DRUMMER) support += r.drum_support;
 			} else if (role == Role::DRUMMER && d <= r.drum_range * r.drum_range) support += r.drum_support;
@@ -250,6 +250,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 	int living = 0, standing = 0;
 	for (const auto &s : w.squads) {
 		if (s.members.empty()) continue;
+		if (defense.evacuation.enabled && w.actors[size_t(s.members.front().id-1)].def_id == defense.evacuation.type) continue;
 		living |= 1 << s.team;
 		if (!s.routed) standing |= 1 << s.team;
 	}
@@ -277,12 +278,21 @@ bool NativeSiegeSession::Core::recover(size_t i, bool forced) {
 	const auto base = s.team == 1 && !r.rally_attackers ? 0 : r.rally_limit;
 	const auto &officer = defense.drill;
 	const bool extension = m.rallies >= base;
-	if (extension && (s.team != 1 || officer.captain <= 0 ||
+	if (extension && !defense.company.enabled && (s.team != 1 || officer.captain <= 0 ||
 			m.rallies >= base + officer.bulwark_rallies)) return true;
 	Vec centre;
 	for (const auto &key : s.members) centre += w.actors[size_t(key.id-1)].position;
 	centre /= real_t(s.members.size());
-	if (extension) {
+	if (extension && defense.company.enabled) {
+		if (s.team != 1) return true;
+		bool found = false;
+		for (const auto &a : defense.company.slots) {
+			if (a.captain <= 0 || m.rallies >= base+a.bulwark_rallies) continue;
+			const auto &shield = w.squads[size_t(a.captain-1)];
+			if (!shield.routed && !shield.members.empty() && shield.anchor.distance_squared_to(centre) <= a.reach*a.reach) found = true;
+		}
+		if (!found) return true;
+	} else if (extension) {
 		const auto &shield = w.squads[size_t(officer.captain-1)];
 		if (shield.routed || shield.anchor.distance_squared_to(centre) > officer.reach*officer.reach) return true;
 	}
@@ -358,7 +368,7 @@ void NativeSiegeSession::Core::leader_losses() {
 	for (const auto &event : w.events) {
 		if (event.kind != BattleEvents::DIED || event.target.id < 1 || size_t(event.target.id) > w.actors.size()) continue;
 		const auto &fallen = w.actors[size_t(event.target.id - 1)];
-		if (fallen.squad_id != defense.marshal.squad && fallen.squad_id != defense.drill.captain && fallen.squad_id != defense.war.captain && w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
+		if (fallen.squad_id != defense.marshal.squad && !defense.captain(fallen.squad_id) && w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
 		// Only a General's actual death ends a defense. Leaving the
 		// battlefield alive while routed does not generate this event.
 		if (defense.active && fallen.team == 0) defense.general_fell = true;

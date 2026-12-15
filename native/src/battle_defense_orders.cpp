@@ -107,7 +107,8 @@ V NativeSiegeSession::Core::around(size_t i, V goal, V geometric) {
 	double far = 0, low = 0, high = 0;
 	for (auto id : bodies.query(s.anchor,385)) {
 		const auto &u = w.actors[id];
-		if (!u.alive || u.team!=s.team || u.squad_id==s.key.id || u.z>0 || u.engaged_ticks || airborne(u)) continue;
+		if (!u.alive || u.team!=s.team || u.squad_id==s.key.id || u.z>0 || u.engaged_ticks || airborne(u) ||
+				u.def_id == defense.evacuation.type) continue;
 		const auto &other = orders[size_t(u.squad_id-1)];
 		if (other.mode!=2 || other.focus>0 || other.marching || other.seeking || other.retreat) continue;
 		const auto delta = u.position - s.anchor;
