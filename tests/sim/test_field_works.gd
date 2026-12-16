@@ -445,3 +445,64 @@ func test_detour_keeps_nearest_hit_after_building_a_closer_wall() -> void:
 		var high := Vector2(area.end.x, 120)
 		var contact := works.detour(high, area.end, 9.0, null, true)
 		assert_true(contact.is_equal_approx(Vector2(area.end.x, area.position.y - 2)))
+
+
+func test_old_fort_keeps_two_thin_walls_even_in_a_new_battle() -> void:
+	var replay := BattleSetup.sandbox_replay(13, true)
+	var current := BattleSetup.from_replay(db, replay)
+	assert_true(current.siege.works.unified_walls)
+	replay.setup.erase(FieldWorks.UNIFIED_WALLS)
+	var old := BattleSetup.from_replay(db, replay)
+	assert_false(old.siege.works.unified_walls)
+	var width := db.siege.number("field_wall_thickness")
+	var spot := Vector2(2020, 300)
+	for i in 2:
+		assert_true(old.siege.works.build_wall(spot + Vector2.RIGHT * width * i, false) != null)
+	var data := CampaignFort.works_of(old.siege.works)
+	data.erase(FieldWorks.UNIFIED_WALLS)
+	assert_true(CampaignFort.restore_works(current.siege, data))
+	assert_eq(current.siege.works.walls.size(), 2)
+	assert_eq(current.siege.works.wall_thickness(), width)
+	var saved := CampaignFort.works_of(current.siege.works)
+	assert_eq(saved[FieldWorks.UNIFIED_WALLS], false)
+
+
+func test_new_campaign_width_survives_preparation_save_and_battle_creation() -> void:
+	var state := CampaignState.start(db, 9, 0, 0)
+	CampaignSupplyFixture.commission(db, state)
+	CampaignSupplyFixture.stock(db, state)
+	var action := SiegeCommand.Action.BUILD_WALL
+	var at := Vector2(500, 600)
+	assert_eq(CampaignFort.change(state, db, action, -1, SiegeCommand.WALL_ACROSS, -1, at), "")
+	var restored := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(restored != null)
+	if restored == null:
+		return
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(restored, db))
+	var works := world.siege.works
+	assert_true(works.unified_walls)
+	assert_eq(works.wall_rect(works.walls[0]).size.y, 2.0 * world.siege.fortress.half_width)
+
+
+func test_joined_wall_cannot_eject_a_body_into_the_keep() -> void:
+	var siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	var wall := siege.fortress
+	var works := siege.works
+	var section := wall.segments[1]
+	var point := works.snap(wall.face(section, 0, 75.0), true)
+	var rod := works.build_wall(point, true)
+	assert_true(rod != null)
+	if rod == null:
+		return
+	var radius := db.get_unit(&"swordsman").radius
+	var inside := wall.face(section, 0, 22.0)
+	var exit := works.step(inside, inside, radius)
+	assert_true(exit.x + radius <= wall.x - wall.half_width)
+	assert_false(works.wall_rect(rod).grow(radius).has_point(exit))
+	assert_eq(works.step(exit, exit, radius), exit)
+	var box := works.wall_rect(rod).grow(radius)
+	var sliding := Vector2(box.position.x - 0.01, box.end.y - 21.0)
+	var target := Vector2(inside.x, box.end.y + 1.0)
+	var turn := works.detour(sliding, target, radius)
+	assert_true(turn.y > box.end.y, "walk around the end even in the one-pixel routing margin")
+	assert_true(turn.x < sliding.x, "do not push directly into the wall")

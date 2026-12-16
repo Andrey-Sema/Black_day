@@ -62,7 +62,9 @@ static func pick_wall(siege: SiegeBattle, point: Vector2) -> FieldWall:
 	for wall in works.walls:
 		var area: Rect2 = BattleSpace.PROJECTION * works.wall_rect(wall)
 		var attached := works.attached_section(wall.center, wall.across)
-		var height := WALL_HEIGHT if attached == null else siege.fortress.height
+		var height := (
+			siege.fortress.height if works.unified_walls or attached != null else WALL_HEIGHT
+		)
 		var rise := height * BattleSpace.HEIGHT
 		area.position.y -= rise
 		area.size.y += rise
@@ -220,12 +222,13 @@ static func _join(canvas: Node2D, a: Rect2, b: Rect2, light: Color) -> void:
 		_tee(canvas, edge, upright, origin, tint)
 	elif across and edge.size.x > 0.0:
 		# Front and rear merlons of two touching cross runs overlap in projection.
-		_pave(canvas, Rect2(origin - Vector2(0, 16), Vector2(edge.size.x, 24)), tint)
+		var band := 21.0 if is_equal_approx(a.size.y, RAMPART_THICKNESS) else 16.0
+		_pave(canvas, Rect2(origin - Vector2(0, band), Vector2(edge.size.x, band + 8.0)), tint)
 		for right: bool in [false, true]:
-			var corner := origin + Vector2(edge.size.x - 5.0 if right else 0.0, -16.0)
+			var corner := origin + Vector2(edge.size.x - 5.0 if right else 0.0, -band)
 			var crop := Rect2(242 if right else 126, 142, 16, 54)
 			canvas.draw_texture_rect_region(
-				MarchFortress.ATLAS, Rect2(corner, Vector2(5, 24)), crop, tint
+				MarchFortress.ATLAS, Rect2(corner, Vector2(5, band + 8.0)), crop, tint
 			)
 	elif not across and edge.size.y > 0.0:
 		var covered := edge.size.y * BattleSpace.DEPTH
