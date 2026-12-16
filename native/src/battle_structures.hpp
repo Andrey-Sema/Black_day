@@ -44,6 +44,7 @@ class BattleStructures {
 
 public:
 	explicit BattleStructures(BattleEvents &owner) : events(owner), w(owner.w) {}
+	void wall_full(int64_t section) { notice(BattleNotice::NO_WALL_ROOM,section); }
 	void tunnel_detected(int64_t section) { notice(BattleNotice::TUNNEL,section); }
 	void dead_rising() { notice(BattleNotice::RAISED); }
 
@@ -66,6 +67,7 @@ public:
 			at = q.preferred;
 		}
 		s.wall_section = -1;
+		s.shared_wall_slots = false;
 		s.wall_modules.clear();
 		s.wall_walk_path.clear();
 		s.previous = s.anchor = at;

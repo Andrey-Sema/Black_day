@@ -608,6 +608,10 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			if (!line_move(commands,true)) { w.aborted = true; return false; }
 			break;
 		}
+		if (commands[i] == COMPACT_POST) {
+			if (!compact_shared_wall(size_t(commands[i+1]-1))) { w.aborted = true; return false; }
+			break;
+		}
 		if (commands[i] == MOUNT) {
 			const auto index = size_t(commands[i+1]-1);
 			auto &o = orders[index];

@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 22; }
+	int64_t owner_version() const { return 23; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -52,7 +52,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, COMPACT_POST };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -150,7 +150,7 @@ private:
 		double max_radius = 0, wall_rate = 0;
 		bool night_repair = true;
 		bool wake = false;
-		bool balanced = false;
+		bool balanced = false, shared_posts = false;
 		struct Latch { bool leaves = false, raised = true; };
 		std::vector<Latch> latches;
 		bool walls(const I &hp, bool inherited);
@@ -257,6 +257,11 @@ private:
 		void intercept_engine(size_t i);
 		bool defense_order(const I &commands);
 		void to_wall(size_t index);
+		bool shared_shooter(const BattleSquad &s, const BattleActor &a) const;
+		std::vector<int64_t> shared_seats(size_t index, int64_t target, bool compact) const;
+		bool deploy_shared_wall(size_t index, const std::vector<int64_t> &seats);
+		bool shared_to_wall(size_t index, int64_t wanted);
+		bool compact_shared_wall(size_t index);
 		godot::Vector2 around(size_t index, godot::Vector2 goal, godot::Vector2 geometric);
 		bool advance(const I &commands);
 		void think_squad(size_t index);

@@ -55,9 +55,9 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 22 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 23 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
-			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
+			(h[7] < 0 || (h[7] & ~int64_t(5)) != 0) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
 			!water.initialize(rules, (map.west ? 55 : 52) + BattleRiders::WIDTH, map) || !map.walls.empty() || (initial.is_empty() && (!map.solids.empty() || !map.blocks.empty())) ||
 			(!map.west && (!map.bastions.empty() || (!map.back.empty() && campaign.size() <= 1)))) return false;
@@ -67,7 +67,8 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	night = h[4];
 	think = h[5];
 	doze = h[6];
-	balanced = h[7] != 0;
+	balanced = (h[7] & 1) != 0;
+	shared_posts = (h[7] & 4) != 0;
 	w.defender_powder = -1;
 	auto &r = w.combat;
 	r.siege = true;

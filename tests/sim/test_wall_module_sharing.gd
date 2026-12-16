@@ -150,11 +150,18 @@ func test_campaign_checkpoint_reinstates_exact_seats() -> void:
 		)
 
 
-func test_old_native_owner_rejects_only_the_new_shooter_placement() -> void:
+func test_native_encoder_preserves_the_wall_order_and_encodes_compact() -> void:
 	var lane := wall.segments[4]
 	var musketeers := world.spawn_squad(&"musketeer", 0, wall.face(lane, 0, 32.0), Vector2.RIGHT)
 	var order := SiegeCommand.create(1, ACTION.MOUNT, lane.index, [musketeers.id])
-	assert_true(LIVE_ORDERS.encode(world, null, order).is_empty())
+	var packed := LIVE_ORDERS.encode(world, null, order)
+	assert_eq(packed, PackedInt64Array([SiegeSession.Command.MOUNT, musketeers.id, lane.index, 0]))
+	assert_true(WallGarrison.mount_shared(world, musketeers, lane))
+	var compact := SiegeCommand.create(1, ACTION.COMPACT_RANGED_POST, -1, [musketeers.id])
+	assert_eq(
+		LIVE_ORDERS.encode(world, null, compact),
+		PackedInt64Array([SiegeSession.Command.COMPACT_POST, musketeers.id])
+	)
 	world.siege.shared_ranged_wall_slots = false
 	assert_eq(
 		LIVE_ORDERS.encode(world, null, order),
@@ -286,3 +293,71 @@ func test_recovered_squad_without_adjacent_room_lands_intact() -> void:
 		assert_false(man.rampart_slot.is_finite())
 	assert_true("No free wall positions for this squad." in dawn.siege.warning_log)
 	assert_empty(dawn.validate())
+
+
+func _native_state() -> CampaignState:
+	var state := StoryProfile.new().prepare(db, "raven_keep")
+	state.reinforce(db.get_unit(&"archer"))
+	state.reinforce(db.get_unit(&"archer"))
+	state.roster[-2]["fit"] = 5
+	var preview := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var fort := preview.siege.fortress
+	var empty: Dictionary[int, int] = {}
+	var lane := -1
+	for part in fort.segments:
+		if part.index % 2 == 0 and RangedWallSlots.plan(fort, part.index, 8, empty, false).size() == 8:
+			if RangedWallSlots.plan(fort, part.index, 13, empty).size() == 13:
+				lane = part.index
+				break
+	assert_true(lane >= 0)
+	if lane < 0:
+		return state
+	var point := fort.center(fort.segment(lane))
+	for i in range(state.roster.size() - 2, state.roster.size()):
+		var id := DataConvert.to_int(state.roster[i]["id"])
+		assert_eq(CampaignDeployment.post(state, db, [id], point, lane), "")
+	return state
+
+
+func _matches_post(reference: SimWorld, native: SimWorld, row: Dictionary) -> void:
+	var a := _row_squad(reference, row)
+	var b := _row_squad(native, row)
+	assert_true(a.shares_wall_slots and b.shares_wall_slots)
+	assert_eq(a.wall_modules, b.wall_modules)
+	assert_eq(a.members.size(), b.members.size())
+	for i in mini(a.members.size(), b.members.size()):
+		assert_eq(a.members[i].pos, b.members[i].pos)
+		assert_eq(a.members[i].rampart_slot, b.members[i].rampart_slot)
+		assert_eq(a.members[i].hp, b.members[i].hp)
+
+
+func test_native_owner_imports_shared_seats_then_compacts_or_notifies_same_as_reference() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var state := _native_state()
+	assert_true(CampaignBattle.begin(state, false))
+	var replay := CampaignBattle.scenario(state, db)
+	var reference := BattleSetup.from_replay(db, replay)
+	var native := BattleSetup.from_replay(db, replay)
+	var runner := SimRunner.new(native)
+	assert_true(runner.begin_defense(state, 5108), "native admission must accept shared seats")
+	if runner.live == null:
+		return
+	for i in 2:
+		# The archers cannot fit in the same frontage; the 5-member squad can.
+		var row := state.roster[-1 - i]
+		var squad := _row_squad(reference, row)
+		var request := SiegeCommand.create(i + 1, ACTION.COMPACT_RANGED_POST, -1, [squad.id])
+		assert_true(reference.queue_command(request))
+		var encoded := SimCommand.from_dict(request.to_dict())
+		assert_true(runner.queue_command(encoded))
+		reference.step()
+		runner.start(1)
+		runner.collect()
+		assert_eq(native.cpp_ticks, i + 1, runner.live.stopped)
+		_matches_post(reference, native, state.roster[-2])
+		_matches_post(reference, native, state.roster[-1])
+		var refusal := "No free wall positions for this squad."
+		var got := Array(native.siege.warning_log).count(refusal)
+		var expected := Array(reference.siege.warning_log).count(refusal)
+		assert_eq(got, expected)
