@@ -56,6 +56,7 @@ static func commander_replay(
 	replay.setup["layout"] = "march"
 	replay.setup["oaths"] = oaths
 	replay.setup["raid"] = raid
+	replay.setup[ShieldBreak.REPLAY_FLAG] = not raid
 	replay.setup["left"] = {
 		"pikeman": 2,
 		"swordsman": 2,
@@ -157,6 +158,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 				DataConvert.to_int(replay.setup.get("commander")),
 				DataConvert.to_int(replay.setup.get("oaths")),
 				raid
+			)
+			world.commander.shield_break_enabled = DataConvert.to_bool(
+				replay.setup.get(ShieldBreak.REPLAY_FLAG)
 			)
 			if DataConvert.to_bool(replay.setup.get("endless")) and db.factions != null:
 				world.commander.make_endless(db.rules.economy, world.siege_tuning)

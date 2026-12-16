@@ -502,10 +502,7 @@ func _hit(world: SimWorld, unit: SimUnit, wall: FieldWall, tower: SiegeTower) ->
 	unit.cooldown_ticks = unit.def.attack_interval_ticks
 	var damage := SiegeOrders.troop_damage(world.siege, unit.def, unit.def.damage, false)
 	if wall != null:
-		var wall_damage := maxi(
-			1, roundi(unit.def.damage * catalog.number("field_wall_strike_damage"))
-		)
-		damage_wall(world, wall, wall_damage)
+		damage_wall(world, wall, ShieldBreak.field_damage(world, unit))
 	elif damage_tower(tower, damage):
 		world.siege.message(tower_fall(tower))
 
