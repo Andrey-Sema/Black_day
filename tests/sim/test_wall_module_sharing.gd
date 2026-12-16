@@ -2,6 +2,7 @@ extends TestCase
 ## Actual mount and compact commands use the same seats as campaign preparation.
 
 const ACTION := SiegeCommand.Action
+const LIVE_ORDERS := preload("res://src/core/siege_live_orders.gd")
 
 var db: GameDB
 var world: SimWorld
@@ -151,9 +152,9 @@ func test_old_native_owner_rejects_only_the_new_shooter_placement() -> void:
 	var lane := wall.segments[4]
 	var musketeers := world.spawn_squad(&"musketeer", 0, wall.face(lane, 0, 32.0), Vector2.RIGHT)
 	var order := SiegeCommand.create(1, ACTION.MOUNT, lane.index, [musketeers.id])
-	assert_true(SiegeLiveOrders.encode(world, null, order).is_empty())
+	assert_true(LIVE_ORDERS.encode(world, null, order).is_empty())
 	world.siege.shared_ranged_wall_slots = false
 	assert_eq(
-		SiegeLiveOrders.encode(world, null, order),
+		LIVE_ORDERS.encode(world, null, order),
 		PackedInt64Array([SiegeSession.Command.MOUNT, musketeers.id, lane.index, 0])
 	)
