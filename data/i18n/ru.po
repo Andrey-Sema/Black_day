@@ -9429,3 +9429,6 @@ msgstr "Донжон: %d/%d ОЗ · штурмов осталось: %d"
 
 msgid "OPEN"
 msgstr "ОТКРЫТО"
+
+msgid "No comparable baseline. One measurement only."
+msgstr "Нет сравнимой базы. Это один замер."
