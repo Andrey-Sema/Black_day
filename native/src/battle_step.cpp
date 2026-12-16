@@ -304,7 +304,7 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	const bool outside = curtain::outside(map, a.position);
 	if (!outside && a.position.x < map.x) {
 		// WallAssault: a closer living outbuilding takes precedence over
-		// the keep. This day-two courtyard has no powder store.
+		// the keep. The store only wins a tie-break if strictly nearer.
 		if (!defense.yard.empty()) {
 			const double reach = d.reach + a.radius + defense.half_size.x;
 			double best = reach*reach;
@@ -315,7 +315,8 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 				best = distance;
 				target = &b;
 			}
-			if (target) {
+			if (target && !(defense.courtyard && w.powder_hp > 0 &&
+					a.position.distance_squared_to(w.powder_position) < best)) {
 				motion[i].attacking = true;
 				if (!a.cooldown_ticks) {
 					a.cooldown_ticks = d.attack_interval;
@@ -325,7 +326,10 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 				return true;
 			}
 		}
-		if (w.powder_hp > 0 && dist(a.position, w.powder_position) < d.reach + a.radius + store_radius) {
+		const auto store_reach = d.reach + a.radius + store_radius;
+		if (w.powder_hp > 0 && (defense.courtyard
+				? a.position.distance_squared_to(w.powder_position) < store_reach*store_reach
+				: dist(a.position,w.powder_position) < store_reach)) {
 			motion[i].attacking = true;
 			if (!a.cooldown_ticks) {
 				a.cooldown_ticks = d.attack_interval;

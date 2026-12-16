@@ -10,6 +10,27 @@ using siege_shadow::dist;
 using P = DefensePlan;
 using M = BattleMachine;
 
+bool NativeSiegeSession::Core::courtyard_setup(const F &p) {
+	auto &d = defense;
+	if (!d.active || !d.reserve_task || d.day != 1 || d.raid || d.difficulty ||
+			(d.oaths && d.oaths != 2) || d.wave_count != 3 || w.powder_hp != 135 ||
+			p.size() != 8 || p[0] != 46 || p[1] != 35 || p[2] != 1 || p[3] != 1 ||
+			p[4] != 0 || p[7] != 160 || !(std::abs(p[5]) <= 100000) ||
+			!(std::abs(p[6]) <= 100000)) return false;
+	const auto half = vec(p[0],p[1]);
+	const auto point = vec(p[5],p[6]);
+	const auto yard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
+			map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
+	const godot::Rect2 site(point-half,half*2.0f);
+	if (!yard.encloses(site) || site.intersects({w.powder_position-half,half*2.0f}) ||
+			site.intersects(godot::Rect2(keep-half,half*2.0f).grow(26))) return false;
+	d.courtyard = true;
+	d.named_sites = 1;
+	d.half_size = half;
+	d.yard.push_back({point,160,0});
+	return true;
+}
+
 bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	w.pressure.enabled = true;
 	w.pressure.front = map.x;
@@ -1264,7 +1285,8 @@ void NativeSiegeSession::Core::incidents() {
 		const auto fixed = w.towers.size()-size_t(turrets.count);
 		int64_t standing = 0;
 		for (size_t i = 0; i < fixed; ++i) if (w.towers[i].hp > 0) ++standing;
-		auto picked = dice.surge_wait(0,standing + (d.yard.empty() ? 0 : 2));
+		const auto names = d.courtyard ? d.named_sites : (d.yard.empty() ? 0 : 2);
+		auto picked = dice.surge_wait(0,standing + names);
 		const bool blast = dice.surge_wait(0,1) == 0;
 		for (size_t i = 0; i < fixed; ++i) {
 			auto &t = w.towers[i];

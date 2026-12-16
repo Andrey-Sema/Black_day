@@ -30,6 +30,7 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
+	ClassDB::bind_method(D_METHOD("courtyard_buildings_version"), &NativeSiegeSession::courtyard_buildings_version);
 	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
 	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
 	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
@@ -111,7 +112,22 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	w.siege_rules.spark_chance = rules[38];
 	w.combat.fire_damage_tick = int64_t(rules[39]);
 	w.combat.fire_ticks = int64_t(rules[40]);
-	if (!defense.load(defense_data)) return false;
+	// A disjoint envelope: old owners reject the negative discriminator.
+	// Its single typed record must describe the entire remaining payload.
+	F defense_wire = defense_data;
+	F courtyard;
+	if (!defense_data.is_empty() && defense_data[0] == -23301) {
+		const auto length = defense_data.size();
+		if (length < 8 || length > 32768 || defense_data[1] != 1 ||
+				!(defense_data[2] >= 28 && defense_data[2] <= length-5) ||
+				defense_data[2] != std::floor(defense_data[2])) return false;
+		const auto end = 3 + int64_t(defense_data[2]);
+		if (defense_data[end] != 1 || defense_data[end+1] != length-end-2 ||
+				length-end-2 <= 0) return false;
+		defense_wire = defense_data.slice(3,end);
+		courtyard = defense_data.slice(end+2,length);
+	}
+	if (!defense.load(defense_wire) || (!courtyard.is_empty() && !courtyard_setup(courtyard))) return false;
 	if (w.powder_hp < ((defense.active && defense.day == 2) ? 0 : 1) || w.siege_rules.powder_damage < 0 || w.siege_rules.powder_reach < 0 ||
 			w.combat.fire_damage_tick < 0 || w.combat.fire_ticks < 0 ||
 			!bodies.configure(map.bounds, rules[41]) || !anchors.configure(map.bounds, rules[41])) return false;
@@ -135,7 +151,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	expedition.imported = expedition.enabled && !initial.is_empty();
 	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return false;
 	if (defense.active) {
-		if (turrets.count != int64_t(defense.fixed_towers) || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return false;
+		if (turrets.count != int64_t(defense.fixed_towers) || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_wire)) return false;
 	} else if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||

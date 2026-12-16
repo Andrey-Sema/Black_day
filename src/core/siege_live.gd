@@ -102,6 +102,13 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 		or not w.db.story.nodes.has(state.story_id)
 		or state.seed_value != DataConvert.to_int(w.db.story.nodes[state.story_id]["seed"])
 		or w.rng_seed != CampaignBattle.scenario(state, w.db).rng_seed
+		or (
+			SiegeSession.Defense.Town.first(w)
+			and (
+				not SiegeSession.Defense.Town.campaign(state, w)
+				or not SiegeSession.Defense.Town.fits(w)
+			)
+		)
 		or not transaction.begin(state, w.db, generation)
 	):
 		return false

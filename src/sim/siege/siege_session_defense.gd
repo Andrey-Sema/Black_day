@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Town = preload("res://src/sim/siege/siege_session_town.gd")
 const Quay = preload("res://src/sim/siege/siege_session_quay.gd")
 const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 ## A defense imports the actual deployed day boundary, never an invented
@@ -293,6 +294,8 @@ static func _courtyard(w: SimWorld) -> bool:
 	var inc := w.siege.incidents
 	if not inc.sabotaged.is_empty():
 		return false
+	if Town.first(w):
+		return Town.fits(w)
 	if rows.is_empty():
 		return not w.supplies.smithy_working and inc.buildings.is_empty()
 	if (
@@ -389,7 +392,7 @@ static func _night(w: SimWorld) -> bool:
 	return true
 
 
-static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64Array:
+static func encode(w: SimWorld, extra: PackedFloat64Array, kernel: Object) -> PackedFloat64Array:
 	if w.commander == null:
 		return PackedFloat64Array([0])
 	var d := w.commander
@@ -465,7 +468,7 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	)
 	payload.append_array(preload("res://src/sim/siege/siege_session_director.gd").inputs(w))
 	payload.append_array(extra)
-	return payload
+	return Town.pack(w, kernel, payload)
 
 
 # The commander extension follows the common faction roster. Rules and

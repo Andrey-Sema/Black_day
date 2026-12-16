@@ -358,8 +358,7 @@ static func _open() -> Object:
 	return kernel
 
 
-## Only accepts the fresh world created by BattleSetup before its first step.
-## On success the setup is no longer a solver. No SimWorld is retained.
+## Imports BattleSetup before tick one. A live owner never retains SimWorld.
 static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 	var kernel := _open()
 	if kernel == null:
@@ -378,8 +377,7 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
 
 
-## The two-front trial accepts a single supported gameplay command per day
-## tick: gate/grate, MOUNT, fire mode, courtyard MOVE or a captain’s open-ford barn ride.
+## The two-front trial accepts one supported player command per tick.
 static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
 	return _begin_defense(source, generation, false)
 
@@ -559,7 +557,9 @@ static func _launch(
 				source, world if shop != null or captured.has("wave_templates") else null
 			),
 			Defense.encode(
-				source, captured.get("wave_templates", PackedFloat64Array()) as PackedFloat64Array
+				source,
+				captured.get("wave_templates", PackedFloat64Array()) as PackedFloat64Array,
+				kernel
 			)
 		)
 	):
