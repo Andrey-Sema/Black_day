@@ -62,7 +62,7 @@ func _check_prefix(db: GameDB, west: bool) -> void:
 			assert_near(observed[slot], m.pos.x, 0.0001, "machine x at tick %d" % tick)
 			assert_near(observed[slot + 1], m.pos.y, 0.0001, "machine y at tick %d" % tick)
 			assert_near(observed[slot + 2], m.march_x)
-		var s := reference.squads.back()
+		var s := reference.squads[reference.squads.size() - 1]
 		assert_eq(s.def.id, &"sapper")
 		assert_near(observed[12], s.anchor.x, 0.0001, "sapper x at tick %d" % tick)
 		assert_near(observed[13], s.anchor.y, 0.0001, "sapper y at tick %d" % tick)
