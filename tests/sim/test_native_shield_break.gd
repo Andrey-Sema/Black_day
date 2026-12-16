@@ -1,0 +1,29 @@
+extends TestCase
+
+
+func test_native_scout_matches_the_first_join_and_respects_the_one_time_gate() -> void:
+	if not NativeBridge.enabled or not ClassDB.class_exists(&"NativeSiegeSession"):
+		return
+	var scout := ClassDB.instantiate(&"NativeSiegeSession") as RefCounted
+	if scout == null or DataConvert.to_int(scout.call(&"owner_version")) < 23:
+		return
+	assert_true(scout.has_method(&"shield_break_pair"), "current native scout was not built")
+	if not scout.has_method(&"shield_break_pair"):
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var replay := BattleSetup.commander_replay(71, AssaultDirector.Difficulty.RECRUIT, 0)
+	var world := BattleSetup.from_replay(db, replay)
+	world.step()
+	var works := world.siege.works
+	var director := world.commander
+	var x := works.fortress.x + 480.0
+	var y := world.bounds.position.y + 210.0
+	var length := db.siege.number("field_wall_length")
+	assert_true(works.build_wall(Vector2(x, y), false) != null)
+	assert_true(works.build_wall(Vector2(x + 154.0, y + length * 2.0), false) != null)
+	assert_eq(ShieldBreak.native_pair(works, director, scout), ShieldBreak.PAIR_NONE)
+	assert_true(works.build_wall(Vector2(x, y + length), false) != null)
+	assert_eq(ShieldBreak.native_pair(works, director, scout), 2)
+	assert_eq(ShieldBreak._scouted_lane(works, director), ShieldBreak._line_lane(works))
+	director.shield_break_fired = true
+	assert_eq(ShieldBreak.native_pair(works, director, scout), ShieldBreak.PAIR_NONE)

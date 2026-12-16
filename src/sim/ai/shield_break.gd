@@ -2,6 +2,10 @@ class_name ShieldBreak
 extends RefCounted
 ## One free response to a joined line of player-built walls on a visible approach.
 
+const PAIR_UNAVAILABLE: int = -2
+const PAIR_NONE: int = -1
+const PAIR_DIVISOR: int = 1025
+
 const REPLAY_FLAG: String = "shield_break_v1"
 const NOTICE: String = "Pry the Shield! Enemy siege engines and sappers advance on section %d"
 const ENGINES: Array[StringName] = [&"ram", &"ballista", &"ballista"]
@@ -42,7 +46,7 @@ static func update(world: SimWorld, director: AssaultDirector) -> void:
 	director.shield_break_revision = works.revision
 	if works.walls.size() < 2 or not world.db.has_unit(&"sapper"):
 		return
-	var lane := _line_lane(works)
+	var lane := _scouted_lane(works, director)
 	if lane == null:
 		return
 	for kind in ENGINES:
@@ -70,6 +74,64 @@ static func update(world: SimWorld, director: AssaultDirector) -> void:
 	)
 	director.free_squad(world, &"sapper", lane.index, lead)
 	AssaultDirector.announce(world, NOTICE, [lane.index + 1])
+
+
+## The C++ scout is optional on deployments with an older or missing GDExtension.
+## This battle is still owned by SimWorld; the scout only supplies the authoritative pair.
+static func _scouted_lane(works: FieldWorks, director: AssaultDirector) -> SiegeSegment:
+	if not NativeBridge.enabled or not ClassDB.class_exists(&"NativeSiegeSession"):
+		return _line_lane(works)
+	var scout := ClassDB.instantiate(&"NativeSiegeSession") as RefCounted
+	if scout == null or not scout.has_method(&"shield_break_pair"):
+		return _line_lane(works)
+	var pair := native_pair(works, director, scout)
+	if pair == PAIR_NONE:
+		return null
+	if pair < 0:
+		return _line_lane(works)
+	var i := pair / PAIR_DIVISOR
+	var j := pair % PAIR_DIVISOR
+	if i >= j or j >= works.walls.size():
+		return _line_lane(works)
+	var a := works.walls[i]
+	var b := works.walls[j]
+	var wall := works.fortress
+	var y := (a.center.y + b.center.y) * 0.5
+	return wall.ring.rear_section_at(y) if a.center.x < wall.x else wall.section_at(y)
+
+
+static func native_pair(works: FieldWorks, director: AssaultDirector, scout: Object) -> int:
+	var rows := PackedFloat64Array()
+	for piece in works.walls:
+		var area := works.wall_rect(piece)
+		rows.append_array(
+			PackedFloat64Array(
+				[
+					piece.center.x,
+					piece.center.y,
+					area.position.x,
+					area.position.y,
+					area.size.x,
+					area.size.y,
+					piece.hp
+				]
+			)
+		)
+	var wall := works.fortress
+	var rear := wall.ring.rear_x if wall.west_field else 0.0
+	var result: Variant = scout.call(
+		&"shield_break_pair",
+		rows,
+		director.shield_break_enabled,
+		director.shield_break_fired,
+		director.raid,
+		director.waves,
+		wall.x,
+		rear,
+		wall.west_field,
+		FieldWorks.SEALED_GAP
+	)
+	return DataConvert.to_int(result, PAIR_UNAVAILABLE) if result is int else PAIR_UNAVAILABLE
 
 
 ## Pick the first joined pair in construction order. Authored masonry and hidden work inside

@@ -2,6 +2,7 @@
 #include "battle_events.hpp"
 #include "battle_ring.hpp"
 #include "siege_map_io.hpp"
+#include "shield_break_kernel.hpp"
 
 #include <godot_cpp/core/class_db.hpp>
 #include <cstring>
@@ -30,6 +31,8 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
+	ClassDB::bind_method(D_METHOD("shield_break_pair", "walls", "enabled", "fired", "raid", "waves",
+			"front", "rear", "west_enabled", "gap"), &NativeSiegeSession::shield_break_pair);
 	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
 	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
 	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
@@ -42,6 +45,11 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("receipt", "generation", "tick"), &NativeSiegeSession::receipt);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
+}
+
+int64_t NativeSiegeSession::shield_break_pair(const F &walls, bool enabled, bool fired, bool raid,
+		int64_t waves, double front, double rear, bool west_enabled, double gap) const {
+	return shield_break::first_pair(walls, enabled, fired, raid, waves, front, rear, west_enabled, gap);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
