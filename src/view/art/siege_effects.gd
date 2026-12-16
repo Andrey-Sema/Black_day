@@ -24,12 +24,12 @@ static func muzzle(canvas: Node2D, point: Vector2, direction: float, age: float)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
+## A flame's sprite sheet, one frame a tick (a CanvasLoop of FRAMES ticks).
 static func flame(canvas: Node2D, point: Vector2, tick: int, scale: float = 1.0) -> void:
-	canvas.draw_texture_rect_region(
-		FLAME,
-		Rect2(point - Vector2(24.0, 54.0) * scale, Vector2(48.0, 48.0) * scale),
-		frame_rect(tick % FRAMES)
-	)
+	var rect := Rect2(point - Vector2(24.0, 54.0) * scale, Vector2(48.0, 48.0) * scale)
+	var pose := func(at: float) -> void:
+		canvas.draw_texture_rect_region(FLAME, rect, frame_rect(posmod(roundi(at), FRAMES)))
+	CanvasLoop.paint(canvas, tick, FRAMES, FRAMES, pose)
 
 
 static func frame_rect(frame: int) -> Rect2:

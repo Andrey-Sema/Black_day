@@ -3,6 +3,20 @@ extends TestCase
 ## and soldiers regroup (cull, depth sort, frames) once per tick while every frame only
 ## moves them, writing one MultiMesh buffer per atlas.
 
+
+## Records the poses a CanvasLoop asks for, in or out of a recording.
+class LoopProbe:
+	extends Node2D
+	var recording: bool = false
+	var poses: Array[float] = []
+
+	func _draw() -> void:
+		if recording:
+			CanvasLoop.begin(10)
+		CanvasLoop.paint(self, 10.0, 8.0, 4, func(at: float) -> void: poses.append(at))
+		CanvasLoop.end()
+
+
 var db: GameDB
 
 
@@ -19,20 +33,108 @@ func test_landscape_redraws_only_when_the_battle_changes() -> void:
 		layer.render(world, view.grow(i), Vector2i(0, 1))
 		await frames(1)
 	assert_eq(layer.redraws, 1, "same tick, a siege: one drawing despite camera moves")
+	assert_eq(layer.live_redraws, 1, "the ground and the engines once too")
+	var key := LandscapeLayer.masonry_key(world)
 	world.step()
+	assert_eq(LandscapeLayer.masonry_key(world), key, "a quiet tick leaves the fortress as it was")
 	layer.render(world, view, Vector2i(0, 1))
 	await frames(1)
-	assert_eq(layer.redraws, 2, "a new tick redraws")
+	assert_eq(layer.redraws, 1, "a new tick does not redraw an unchanged fortress")
+	assert_eq(layer.live_redraws, 2, "a new tick redraws the ground and the engines")
 	layer.render(world, view, Vector2i(2, 1))
 	await frames(1)
-	assert_eq(layer.redraws, 3, "a new palette redraws")
+	assert_eq(layer.redraws, 2, "a new palette redraws")
+	var gate := world.siege.fortress.segments[world.siege.fortress.gate_index]
+	gate.leaves_open = not gate.leaves_open
+	layer.render(world, view, Vector2i(2, 1))
+	await frames(1)
+	assert_eq(layer.redraws, 3, "the gate's leaves redraw the fortress on the same tick")
 	var field := BattleSetup.open_field(db, 2, {&"pikeman": 1}, {&"archer": 1})
 	layer.render(field, view, Vector2i(2, 1))
 	await frames(1)
+	var ground := layer.live_redraws
 	layer.render(field, view.grow(30.0), Vector2i(2, 1))
 	await frames(1)
-	assert_eq(layer.redraws, 5, "an open field's sky follows the camera")
+	assert_eq(layer.live_redraws, ground + 1, "an open field's sky follows the camera")
+	assert_true(layer._chunks.is_empty(), "an open field has no fortress")
+	assert_eq(layer.redraws, 3, "and its camera draws none")
 	layer.queue_free()
+	await frames(1)
+
+
+## The fortress lies on a canvas per step (FortressChunks): a crack in one section redraws
+## that section, not the castle.
+func test_a_damaged_section_redraws_only_its_own_canvas() -> void:
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(4, 1, 0))
+	var layer := LandscapeLayer.new()
+	tree.root.add_child(layer)
+	var view := Rect2(0, 0, 1600, 900)
+	layer.render(world, view, Vector2i(0, 1))
+	await frames(1)
+	var steps := layer._chunks.size()
+	assert_true(steps > 5, "the fortress lies on a canvas per step")
+	assert_eq(layer.chunk_redraws, steps, "the first drawing draws them all")
+	for chunk in layer._chunks:
+		assert_eq(chunk.drawn, 1, "%s drawn once" % chunk.step.name)
+	var section := world.siege.fortress.segments[0]
+	section.hp = section.max_hp / 2
+	layer.render(world, view, Vector2i(0, 1))
+	await frames(1)
+	assert_eq(layer.redraws, 2, "the crack redraws the fortress")
+	var redrawn: Array[String] = []
+	for chunk in layer._chunks:
+		if chunk.drawn > 1:
+			redrawn.append(chunk.step.name)
+	assert_true("wall %d" % section.index in redrawn, "its own section: %s" % [redrawn])
+	assert_true(redrawn.size() <= 2, "and little else: %s" % [redrawn])
+	assert_eq(layer._chunks.size(), steps, "the same steps")
+	layer.render(world, view, Vector2i(1, 1))
+	await frames(1)
+	assert_eq(layer.chunk_redraws, steps * 2 + redrawn.size(), "a palette redraws them all")
+	layer.queue_free()
+	await frames(1)
+
+
+## The fortress's canvas follows the stages of damage its art shows, not every hit: the health
+## bars are drawn over it on each tick.
+func test_fortress_key_follows_damage_stages_not_hit_points() -> void:
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(4, 1, 0))
+	var siege := world.siege
+	var section := siege.fortress.segments[0]
+	var key := LandscapeLayer.masonry_key(world)
+	section.hp -= 1
+	assert_eq(section.state(), SiegeSegment.State.INTACT)
+	assert_eq(LandscapeLayer.masonry_key(world), key, "a scratch only moves the health bar")
+	section.hp = section.max_hp / 2
+	var damaged := LandscapeLayer.masonry_key(world)
+	assert_true(damaged != key, "a damaged wall shows its cracks")
+	section.heat_until = world.tick + 40
+	assert_true(LandscapeLayer.masonry_key(world) != damaged, "a burning wall shows its fire")
+	section.heat_until = 0
+	assert_eq(LandscapeLayer.masonry_key(world), damaged, "the fire out, as before")
+	assert_false(siege.towers.is_empty(), "the commander's siege has towers")
+	var tower: SiegeTower = siege.towers.values()[0]
+	var most := tower.max_hp(siege.catalog)
+	tower.hp = most - 1
+	assert_eq(LandscapeLayer.masonry_key(world), damaged, "a scratched tower looks whole")
+	tower.hp = most / 2 - 1
+	assert_true(LandscapeLayer.masonry_key(world) != damaged, "below half a tower is worn")
+
+
+## A loop recorded into a canvas draws every pose of its period once; outside a recording only
+## the pose of the tick.
+func test_canvas_loop_records_every_pose_of_its_period() -> void:
+	var canvas := LoopProbe.new()
+	tree.root.add_child(canvas)
+	await frames(1)
+	assert_eq(canvas.poses, [10.0], "outside a recording: the pose of the tick")
+	canvas.recording = true
+	canvas.poses.clear()
+	canvas.queue_redraw()
+	await frames(1)
+	assert_eq(canvas.poses, [0.0, 2.0, 4.0, 6.0], "a recording: the loop's own ticks, in order")
+	assert_false(CanvasLoop.record, "the recording ends with the draw")
+	canvas.queue_free()
 	await frames(1)
 
 

@@ -14,6 +14,7 @@ const RUN: int = 3
 const PIECES: Array[String] = ["", "b", "c"]
 
 static var _sheets: Dictionary = {}
+static var _dressed: Dictionary[String, Texture2D] = {}
 ## Dev shots (tools/field_shot.gd --wall-look=N): every battle wears this look (-1: by seed).
 static var forced: int = -1
 ## Set while a winter or burnt battle is drawn: the walls are bare (no green under snow or ash).
@@ -36,16 +37,52 @@ static func look_of(world: SimWorld) -> int:
 static func sheet(atlas: Texture2D, look: int, variant: int = 0) -> Texture2D:
 	if look <= 0 or atlas == null:
 		return null
-	var key := (
-		"%s_%d%s"
-		% [atlas.resource_path.get_file().get_basename(), look, PIECES[clampi(variant, 0, RUN - 1)]]
-	)
+	var key := _key(atlas, look, variant)
 	if not _sheets.has(key):
 		var path := DIR + key + ".png"
 		_sheets[key] = load(path) if ResourceLoader.exists(path) else null
 	if _sheets[key] == null and variant > 0:
 		return sheet(atlas, look)
 	return _sheets[key]
+
+
+## [param atlas] with the growth sheet of [param look] (and [param variant], as [method sheet])
+## laid over it, as one texture: a module is then one sprite, not two, and the modules of a run
+## that share an atlas go to the screen in one draw call instead of one per texture switch.
+## Drawn with an opaque tint it shows what the atlas and then the sheet drawn over it show.
+## Made on first use (the fortress's first drawing, as a battle opens) and kept; the sheet
+## itself is not. Without a sheet: [param atlas].
+static func dressed(atlas: Texture2D, look: int, variant: int = 0) -> Texture2D:
+	if look <= 0 or atlas == null:
+		return atlas
+	var key := _key(atlas, look, variant)
+	if not _dressed.has(key):
+		var path := DIR + key + ".png"
+		if ResourceLoader.exists(path):
+			_dressed[key] = _compose(atlas, load(path) as Texture2D)
+		elif variant > 0:
+			_dressed[key] = dressed(atlas, look)
+		else:
+			_dressed[key] = atlas
+	return _dressed[key]
+
+
+static func _key(atlas: Texture2D, look: int, variant: int) -> String:
+	var piece: String = PIECES[clampi(variant, 0, RUN - 1)]
+	return "%s_%d%s" % [atlas.resource_path.get_file().get_basename(), look, piece]
+
+
+static func _compose(atlas: Texture2D, growth: Texture2D) -> Texture2D:
+	var stone := atlas.get_image()
+	var over := growth.get_image()
+	if stone == null or over == null:
+		return atlas
+	# A copy: a renderer may hand out the texture's own image (the headless one does).
+	var image := stone.duplicate() as Image
+	image.convert(Image.FORMAT_RGBA8)
+	over.convert(Image.FORMAT_RGBA8)
+	image.blend_rect(over, Rect2i(Vector2i.ZERO, over.get_size()), Vector2i.ZERO)
+	return ImageTexture.create_from_image(image)
 
 
 ## The module of the look's strip that the module of a long run centred at [param spot]
