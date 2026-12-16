@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v22. Never switch solvers after tick one.
+## Experimental owner ABI v23. Never switch solvers after tick one.
 enum Command {
 	OPEN = 1,
 	CLOSE,
@@ -31,12 +31,13 @@ enum Command {
 	NEXT_ASSAULT,
 	NEXT_RETREAT,
 	NEXT_TARGET,
-	SQUAD_BATCH
+	SQUAD_BATCH,
+	COMPACT_POST
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 22
+const VERSION: int = 23
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -501,7 +502,7 @@ static func _launch(
 			roundi(db.siege.number("night_seconds") * SimWorld.TICK_RATE),
 			SimSchedule.squad_think,
 			SimSchedule.doze,
-			int(world.army_balance)
+			int(world.army_balance) | (int(source.siege.shared_ranged_wall_slots) << 2)
 		]
 	)
 	var sections := PackedInt64Array()

@@ -137,6 +137,7 @@ struct BattleSquad {
 	int64_t carried_engine = -1;
 	int64_t climb_machine = -1, climb_at = 0, wall_since = 0, engine_ready = 0;
 	std::vector<int64_t> wall_modules, wall_walk_path;
+	bool shared_wall_slots = false;
 	std::vector<BattleKey> members;
 };
 
@@ -203,7 +204,7 @@ struct BattleSalvo {
 struct BattleNotice {
 	enum Kind { BREACH, CAPTURE, RETAKE, TOWER_FELL, DISARMED, FILLED, EXPLODED, IGNITED,
 		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST, COUNTERMINE,
-		TUNNEL, RAISED };
+		TUNNEL, RAISED, NO_WALL_ROOM = 21 };
 	Kind kind;
 	int64_t section;
 };

@@ -20,7 +20,9 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	const auto tags = w.definitions[size_t(a->def_id)].tags;
 	if (op == FREE_FIRE || op == HOLD_FIRE || op == VOLLEY)
 		return commands.size()==2 && (tags & BattleEvents::RANGED);
-	if (commands.size()!=4 || s.wall_section >= 0 || airborne(*a)) return false;
+	const bool shared = shared_shooter(s,*a);
+	if (op == COMPACT_POST) return commands.size()==2 && shared && s.wall_section >= 0;
+	if (commands.size()!=4 || (s.wall_section >= 0 && !(op == MOUNT && shared)) || airborne(*a)) return false;
 	if (op == MOUNT) {
 		const auto section = commands[2];
 		return !commands[3] && section>=0 && size_t(section)<w.sections.size() &&
@@ -63,7 +65,12 @@ void NativeSiegeSession::Core::to_wall(size_t index) {
 	auto &a = w.actors[size_t(s.members.front().id-1)];
 	const auto primary = size_t(o.mount);
 	o.mount = -1;
-	if (w.sections[primary].hp <= 0 || s.wall_section >= 0) return;
+	if (w.sections[primary].hp <= 0) return;
+	if (shared_shooter(s,a)) {
+		if (!shared_to_wall(index,int64_t(primary))) w.aborted = true;
+		return;
+	}
+	if (s.wall_section >= 0) return;
 	// SiegeOrders rechecks availability while walking. The request is not
 	// itself a reservation. Alternate +1, -1 along the same straight wall.
 	const auto run = curtain::run(map,primary);
