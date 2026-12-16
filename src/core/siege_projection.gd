@@ -5,11 +5,15 @@ extends RefCounted
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const EFFECTS := [&"", &"tar", &"frost", &"fire"]
 var _seen := 0
+var _royal: Array[StringName] = [&"guard_pike", &"guard_pike", &"winged_hussar"]
 var _profiles: Dictionary[int,StringName] = {}
 
 
 func prepare(w: SimWorld) -> bool:
 	_seen = w.squads.size()
+	if w.front != null and w.front.objective == "evacuate":
+		_royal.push_front(&"refugees")
+		_royal.push_front(&"refugees")
 	for catalog: Dictionary in [w.siege.catalog.machines, w.siege.catalog.towers]:
 		for key: StringName in catalog:
 			if _profiles.has(key.hash()) and _profiles[key.hash()] != key:
@@ -25,7 +29,10 @@ func _joins(w: SimWorld, types: Array[StringName], rows: PackedFloat64Array) -> 
 		var kind := int(rows[at + 2])
 		if kind < 0 or kind >= types.size() or int(rows[at]) != _seen + 1:
 			return false
-		if Day._slot(w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3]), []) == null:
+		if (
+			Day._slot(w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3]), _royal)
+			== null
+		):
 			return false
 		_seen += 1
 	return true
@@ -272,6 +279,8 @@ static func _resources(w: SimWorld, p: Dictionary) -> void:
 		w.supplies.bounty = p.bounty
 		w.supplies.crystals = p.crystals
 		w.supplies.shooter_gold = p.shooter_gold
+	if w.assault_player == null:
+		return
 	var e := w.assault_player
 	e.spent = p.spent
 	e.engine_purchases = p.purchases
@@ -287,6 +296,216 @@ static func _resources(w: SimWorld, p: Dictionary) -> void:
 			var k := StoryFieldCamp.BUILDINGS[i]
 			e.field_camp.entries[k] = m
 			m.expedition_work = k
+
+
+static func _defense(w: SimWorld, p: Dictionary) -> bool:
+	if not p.get("gates") is PackedInt64Array or w.commander == null:
+		return false
+	if w.front != null and not p.get("general_fell") is bool:
+		return false
+	w.player_captain_fell = p.get("general_fell", false)
+	var caps: PackedInt64Array = p.engine_caps
+	if caps.size() != w.siege.machines.size():
+		return false
+	w.siege.catapult_quota.fielded = 0
+	for i in caps.size():
+		var m := w.siege.machines[i]
+		if caps[i] <= 0 or m.hp < 0 or m.hp > caps[i]:
+			return false
+		m.max_hp = caps[i]
+		w.siege.catapult_quota.count(m.profile.id)
+	var gates: PackedInt64Array = p.gates
+	if gates.size() != 3 * w.siege.fortress.gates.size():
+		return false
+	for at in range(0, gates.size(), 3):
+		var gate := w.siege.fortress.segment(gates[at])
+		if gate == null or gate not in w.siege.fortress.gates:
+			return false
+		gate.leaves_open = bool(gates[at + 1])
+		gate.grate_raised = bool(gates[at + 2])
+	var d := w.commander
+	d.budget = p.budget
+	d.waves = p.waves
+	d.next_wave = p.next_wave
+	d.spent = p.spent
+	d.west_spent = p.west_spent
+	d.main_section = p.main_section
+	d.smoke_until = p.smoke_until
+	d.smoke = p.smoke
+	d.raid_smoke_squad = p.smoke_squad
+	w.siege.crown_reserves_left = p.reserves
+	w.supplies.mana = p.mana
+	w.supplies.found_gold = p.found_gold
+	if w.front != null and w.front.objective == "commander":
+		if not p.get("boss_squad") is int or not p.get("boss_enraged") is bool:
+			return false
+		if (p.boss_squad <= 0) != (p.tick == 0):
+			return false
+		w.front.boss_squad = p.boss_squad
+		var boss := w.get_squad(w.front.boss_squad)
+		if boss != null:
+			if boss.def.id != w.front.boss_kind or boss.team != 1:
+				return false
+			boss.enraged = p.boss_enraged
+	if w.front != null and w.front.objective == "well":
+		var lost := w.front.well_lost
+		if not Day.DefenseDay.restore_well(w, p):
+			return false
+		if not lost and w.front.well_lost:
+			w.siege.message("The well is poisoned")
+	var evacuation := w.front != null and w.front.objective == "evacuate"
+	if evacuation:
+		if (
+			not p.get("evacuated") is int
+			or p.evacuated < w.front.evacuated
+			or p.evacuated > 2 * w.db.get_unit(&"refugees").squad_size
+		):
+			return false
+		w.front.evac_started = p.tick > 0
+		w.front.evacuated = p.evacuated
+	var incident := w.siege.incidents
+	incident.fallen = p.fallen
+	incident.lost_squads = p.lost
+	incident.king_at = p.king_at
+	if incident.barn_gold:
+		if not p.get("barn_taken") is bool:
+			return false
+		incident.barn_taken = p.barn_taken
+	var war := (
+		d.escalation == 9
+		and d.difficulty == AssaultDirector.Difficulty.VETERAN
+		and w.front == null
+		and not incident.barn_gold
+	)
+	war = war or (evacuation and w.front.faction_id == "barons")
+	var pair := d.hard and w.front == null and d.escalation in [12, 13]
+	var company := SiegeSession.Defense.Orchard.company_profile(w)
+	var tracked := (
+		pair or company or (w.front != null and w.front.terrain == "port" and d.escalation == 18)
+	)
+	if war or tracked or (incident.barn_gold and not incident.barn_bandits):
+		if (
+			not p.get("drill_planned") is bool
+			or not p.get("captain_id") is int
+			or not p.get("escort_id") is int
+		):
+			return false
+		if tracked or (d.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null):
+			if (
+				not p.get("ruse_at") is int
+				or not p.get("ruse_gold") is int
+				or not p.get("reserve_ruse") is bool
+			):
+				return false
+			d.ruses.reserve_gold = p.ruse_gold
+			d.ruses.reserve_at = p.ruse_at
+			d.ruses.kind = (AssaultRuses.Kind.RESERVE if p.reserve_ruse else AssaultRuses.Kind.NONE)
+			if p.has("split_target"):
+				if (
+					(
+						not tracked
+						and (d.oaths != AssaultDirector.Oath.DOUBLE_FRONT or p.reserve_ruse)
+					)
+					or (tracked and not p.get("ruse_wheel") is bool)
+					or not p.split_target is int
+					or (p.split_target < 0 and not p.reserve_ruse)
+					or p.split_target >= w.siege.fortress.segments.size()
+					or not p.get("split_turned") is bool
+					or not p.get("split_squads") is PackedInt32Array
+					or not p.get("split_engines") is PackedInt32Array
+				):
+					return false
+				if not p.reserve_ruse:
+					d.ruses.kind = (
+						AssaultRuses.Kind.WHEEL
+						if tracked and p.ruse_wheel
+						else AssaultRuses.Kind.SPLIT
+					)
+					d.ruses.origin = d.main_section
+					d.ruses.target = p.split_target
+					d.ruses.turned = p.split_turned
+				d.ruses.squads = p.split_squads
+				d.ruses.machines = p.split_engines
+			elif tracked or d.oaths == AssaultDirector.Oath.DOUBLE_FRONT:
+				# A later wave can roll NONE; never re-display a prior split order.
+				d.ruses.turned = true
+				d.ruses.squads.clear()
+				d.ruses.machines.clear()
+		if not p.get("shield_planned", false) is bool:
+			return false
+		var shield: bool = p.get("shield_planned", false)
+		if war:
+			if (
+				shield
+				or p.drill_planned
+				or not p.get("war_cry_ready") is int
+				or p.war_cry_ready < 0
+			):
+				return false
+		elif shield and p.drill_planned:
+			return false
+		var kind := &"shield_captain" if shield else &"drill_captain"
+		if war:
+			kind = &"war_captain"
+		if (war or shield or p.drill_planned) and p.tick > 0:
+			d.captain_assault = 0
+			d.captain_kinds.assign([kind])
+			d.captain_waves = PackedInt32Array([0])
+		if pair:
+			if (
+				shield
+				or not p.drill_planned
+				or not p.get("war_id") is int
+				or not p.get("war_first") is bool
+				or not p.get("war_escort") is int
+				or not p.get("war_cry_ready") is int
+				or p.war_cry_ready < 0
+			):
+				return false
+			if p.tick > 0:
+				var pair_kinds: Array[StringName] = [&"drill_captain", &"war_captain"]
+				if p.war_first:
+					pair_kinds.reverse()
+				d.captain_kinds.assign(pair_kinds)
+				d.captain_waves = PackedInt32Array([0, 0])
+			if p.war_id > 0:
+				var officer := w.get_squad(p.war_id as int)
+				var escort := w.get_squad(p.war_escort as int)
+				if officer != null:
+					if officer.def.id != &"war_captain" or officer.team != 1:
+						return false
+					officer.ability_ready = p.war_cry_ready
+					officer.escort_id = p.war_escort
+					officer.look = EnemyCaptains.faction_look(w)
+				if escort != null:
+					if escort.team != 1 or escort.def.id != &"swordsman":
+						return false
+					escort.look = EnemyCaptains.faction_look(w)
+		if company:
+			if not SiegeSession.Defense.Orchard.project(w, p):
+				return false
+		elif p.captain_id > 0:
+			var captain := w.get_squad(p.captain_id as int)
+			var guard := w.get_squad(p.escort_id as int)
+			if captain != null:
+				if captain.def.id != kind or captain.team != 1:
+					return false
+				if war:
+					captain.ability_ready = p.war_cry_ready
+				captain.escort_id = p.escort_id
+				captain.look = EnemyCaptains.faction_look(w)
+			if guard != null:
+				if guard.def.id != &"swordsman" or guard.team != 1:
+					return false
+				guard.look = EnemyCaptains.faction_look(w)
+	incident.king_arrived = p.king_arrived
+	incident.gate_broken = p.gate_broken
+	if w.opening != null:
+		w.opening.complete = p.opening_complete
+		w.opening.held = p.opening_held
+		w.opening.blocked = p.opening_blocked
+		w.opening.escorted = p.opening_escorted
+	return true
 
 
 func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
@@ -306,6 +525,8 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 	for i in range(0, paths.size(), 2):
 		w.get_squad(int(paths[i])).wall_walk_path.append(int(paths[i + 1]))
 	if not _assets(w.siege, p.machines as PackedFloat64Array) or not _fort(w.siege, p):
+		return false
+	if w.assault_player == null and not _defense(w, p):
 		return false
 	_resources(w, p)
 	_arrows(w, types, p.projectiles as PackedFloat64Array)

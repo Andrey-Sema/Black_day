@@ -99,8 +99,15 @@ var _types: Array[StringName] = []
 var _quotes: Dictionary[StringName, int] = {}
 
 
-static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
+static func _definition(
+	squad: SimSquad, db: GameDB, war_officer := false, marshal := false
+) -> PackedFloat64Array:
 	var d := squad.def
+	if war_officer and (d.id != &"war_captain" or squad.team != 1):
+		return PackedFloat64Array()
+	if marshal and (d.id != &"imperial_marshal" or squad.team != 1):
+		return PackedFloat64Array()
+	var beast := squad.team == 1 and d.id in [&"troll", &"hill_giant", &"wyvern"]
 	var table := db.rules.economy.kill_bounty
 	var bounty := 0 if table.is_empty() else table[clampi(d.tier - 1, 0, table.size() - 1)]
 	var crystals := db.rules.doctrine.mage_crystals if d.has_tag(&"mage") else 0
@@ -112,6 +119,17 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 			d.id in [&"standard", &"medic", &"drummer"]
 			and tag in [&"healer", &"banner", &"drum", &"specialist"]
 		):
+			continue
+		if d.id == &"shield_captain" and tag in [&"captain", &"bulwark", &"enemy_only"]:
+			continue
+		if (
+			war_officer
+			and d.id == &"war_captain"
+			and tag in [&"captain", &"warcry", &"enemy_only", &"fear"]
+		):
+			# FEAR is a living officer's aura only after the independent roll is checked.
+			continue
+		if d.id == &"drill_captain" and tag in [&"captain", &"drill", &"enemy_only"]:
 			continue
 		if d.id == &"pavise" and tag == &"pavise":
 			continue
@@ -125,7 +143,13 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 			continue
 		if d.id == &"orc_raider" and tag == &"orc":
 			continue
+		if d.id == &"refugees" and squad.team == 0 and tag in [&"civilian", &"enemy_only"]:
+			continue
+		if marshal and tag in [&"hero", &"boss", &"enemy_only"]:
+			continue
 		if d.id == &"captain" and tag in [&"hero", &"hero_rally", &"champion"]:
+			continue
+		if beast and tag == &"enemy_only":
 			continue
 		if d.id == &"harpy" and tag in [&"wild", &"enemy_only"]:
 			continue
@@ -151,7 +175,13 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 			]
 		):
 			return PackedFloat64Array()
-	if (d.flyer and d.id != &"harpy") or (d.charge_bonus != 0 and not d.has_tag(&"cavalry")):
+	if (
+		not beast
+		and (
+			(d.flyer and d.id != &"harpy")
+			or (d.charge_bonus != 0 and not d.has_tag(&"cavalry") and not war_officer)
+		)
+	):
 		return PackedFloat64Array()
 	return PackedFloat64Array(
 		[
@@ -184,7 +214,7 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 			d.bonus_vs.get(&"cavalry", 1.0),
 			d.bonus_vs.get(&"infantry", 1.0),
 			d.bonus_vs.get(&"ranged", 1.0),
-			d.charge_bonus,
+			0.0 if war_officer else d.charge_bonus,
 			bounty,
 			crystals
 		]
@@ -349,7 +379,7 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 
 
 ## The two-front trial accepts a single supported gameplay command per day
-## tick: a gate or grate, MOUNT [squad, section, 0], courtyard MOVE or fire mode.
+## tick: gate/grate, MOUNT, fire mode, courtyard MOVE or a captain’s open-ford barn ride.
 static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
 	return _begin_defense(source, generation, false)
 
@@ -461,7 +491,7 @@ static func _launch(
 			]
 		)
 	)
-	Water.append(world, parameters)
+	Water.append(source if source.commander != null else world, parameters)
 	var header := PackedInt64Array(
 		[
 			VERSION,
@@ -485,7 +515,12 @@ static func _launch(
 			sections.append(source.siege.fortress.segment(i).max_hp)
 	var layout := SiegeLayout.capture(source.siege)
 	var spellbook := Magic.encode(world)
-	var care := Care.encode(world, spawns, works)
+	var leader_chain := (
+		source.commander != null and source.commander.hard and not source.commander.raid
+	)
+	# Templates have no weather. Use the live front for first-tick omen odds.
+	var dark := source.front != null and source.front.weather in ["fog", "night"]
+	var care := Care.encode(world, spawns, works, leader_chain, dark)
 	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
 	var bare := source.siege.fortress.west_field or world.water != null or world.front != null
 	var batteries := works.duplicate()

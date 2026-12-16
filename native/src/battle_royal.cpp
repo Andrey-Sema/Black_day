@@ -11,6 +11,7 @@ bool NativeSiegeSession::Core::royal_aid() {
 	for (size_t i = 0; i < w.squads.size(); ++i) {
 		auto &s = w.squads[i];
 		if (s.team || s.members.empty()) continue;
+		if (w.actors[size_t(s.members.front().id-1)].def_id == defense.evacuation.type) continue;
 		godot::Vector2 centre;
 		bool living = false;
 		for (const auto &key : s.members) {

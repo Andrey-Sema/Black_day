@@ -20,6 +20,21 @@ func test_formatted_notices_are_translated_through_their_templates() -> void:
 	TranslationServer.set_locale(before)
 
 
+# Playtest 0.26.2: the battlefield marked broken wall sections "BREACH" in the Russian game.
+func test_every_wall_label_on_the_battlefield_is_translated() -> void:
+	var before := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
+	var code := FileAccess.get_file_as_string("res://src/view/siege_view.gd")
+	var labels := RegEx.create_from_string('_label\\(canvas, [^"\\n]*"([A-Za-z][A-Za-z ]+)"')
+	var found := 0
+	for match: RegExMatch in labels.search_all(code):
+		var text := match.get_string(1)
+		found += 1
+		assert_true(UiText.t(text) != text, "%s is translated" % text)
+	assert_true(found >= 3, "the labels are still found in the view")
+	TranslationServer.set_locale(before)
+
+
 func test_the_system_locale_picks_the_first_language() -> void:
 	assert_eq(GameOptions.system_language("ru_RU"), "ru")
 	assert_eq(GameOptions.system_language("uk_UA"), "ru")

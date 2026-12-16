@@ -1,0 +1,21 @@
+set -eu
+for i in 1 2 3; do
+  order='a b'; if [ "$i" = 2 ]; then order='b a'; fi
+  for t in $order; do
+    bash run.sh short-$i-$t "$t" trial
+    bash run.sh stock-$i-$t "$t" trial --sizes=0 --layouts=ridge --warmup=980
+  done
+done
+for t in a b; do
+  python3 probe.py "$t"
+  bash run.sh phases-$t probe trace --sizes=1200 --layouts=ridge,siege,dense,spread --repeat=3
+  bash run.sh columns-$t probe columns --sizes=1200 --layouts=ridge,siege,dense,spread
+done
+for t in a b; do
+  bash run.sh proof-$t "$t" trial --proof
+  bash run.sh proof-stock-$t "$t" trial --sizes=0 --layouts=ridge --warmup=980 --proof
+done
+bash run.sh proof-ref b trial --proof --sizes=1200 --modes=script
+for tag in 1-a 1-b 2-b 2-a; do
+  bash run.sh long-$tag "${tag#*-}" trial --sizes=1200 --layouts=ridge,siege,dense,spread --ticks=600
+done

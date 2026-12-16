@@ -202,7 +202,7 @@ int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
 	const auto &d = roster[size_t(a.def_id)];
 	const double width = s.wall_section < 0 ? double(o.files) * formation_spacing(i,d) :
 			double(std::min(o.files, o.wall_files)) * o.wall_spacing;
-	const double reach = (ranged || !o.stance || o.seeking || o.patrol || o.wave.lane >= 0) ? d.sight + width + (s.wall_section >= 0 ? wall_reach : 0) : 160.0;
+	const double reach = (ranged || !o.stance || o.seeking || o.patrol || o.wave.lane >= 0) ? (d.sight + width + (s.wall_section >= 0 ? wall_reach : 0)) * defense.visibility : 160.0;
 	if (w.combat.morale) return weighted_target(i, reach, ranged, lost);
 	double best = reach * reach;
 	int64_t chosen = -1;
@@ -503,7 +503,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 					events.fire(a.key, target->key, true);
 			s.drill.extra_reach = extra;
 			// UnitAI spends the action on empty powder, but creates no projectile or RNG draw.
-			if (result != BattleEvents::APPLIED && !(result == BattleEvents::IGNORED && shoot &&
+			if (result != BattleEvents::APPLIED && result != BattleEvents::MISFIRE && !(result == BattleEvents::IGNORED && shoot &&
 					(d.tags & BattleEvents::GUNPOWDER) && a.team == w.combat.player_team &&
 					w.supplies >= 0 && w.supplies < w.combat.powder_cost)) return false;
 			if (result == BattleEvents::IGNORED && talk.active()) {
@@ -515,6 +515,8 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 				}
 			}
 			a.cooldown_ticks = melee && ranged ? 20 : d.attack_interval;
+			if (defense.marshal.enraged && s.key.id == defense.marshal.squad)
+				a.cooldown_ticks = std::max<int64_t>(1,std::llround(d.attack_interval*defense.marshal.factor));
 		}
 		if (shoot) follow(i, point);
 	} else if (ranged) {
@@ -682,18 +684,19 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		auto &r = defense.split;
 		const bool last = defense.waves < defense.wave_count && w.tick+1 >= defense.next;
 		if (r.triggered(w,map.x+defense.rules.turn,last)) {
+			const bool wheel = defense.wave.wheel;
 			int group=0, engine=0;
 			for (auto i : r.soldiers) {
 				auto &order = orders[i].wave;
 				const auto &s = w.squads[i];
-				if (s.routed || s.members.empty() || s.wall_section >= 0 || order.lane != r.origin || !(++group%2)) continue;
+				if (s.routed || s.members.empty() || s.wall_section >= 0 || order.lane != r.origin || (!wheel && !(++group%2))) continue;
 				order.lane = r.target;
-				order.marker.y += w.sections[size_t(r.target)].center.y-w.sections[size_t(r.origin)].center.y;
+				if (order.formed) order.marker.y += w.sections[size_t(r.target)].center.y-w.sections[size_t(r.origin)].center.y;
 			}
 			for (auto i : r.machines) {
 				auto &m = w.machines[i];
 				if (m.phase != BattleMachine::APPROACH) continue;
-				if (++engine%2 == 0 && m.target_section == r.origin) m.target_section = r.target;
+				if ((wheel || ++engine%2 == 0) && m.target_section == r.origin) m.target_section = r.target;
 			}
 			r.target = -1;
 		}
@@ -706,13 +709,14 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 				w.combat.smoke_until = w.tick + 7*20;
 			}
 		}
+		if (!release_reserve()) { w.aborted = true; return false; }
 		// CampWorks.update precedes reinforcements and reads the live camp;
 		// the raid cannot use an asleep infirmary.
 		if (!defense.raid && defense.waves && defense.dressing_period && w.tick % defense.dressing_period == 0) {
 			const auto &sites = defense.wave.buildings;
 			const auto found = std::find(sites.begin(),sites.end(),2);
 			if (found != sites.end()) {
-				const size_t slot = defense.wave.tents.size() + size_t(found-sites.begin());
+				const size_t slot = size_t(defense.sortie.enabled) + defense.wave.tents.size() + size_t(found-sites.begin());
 				if (slot >= w.machines.size() || w.machines[slot].action != BattleMachine::CAMP) {
 					w.aborted = true;
 					return false;
@@ -727,6 +731,62 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		if (w.tick == defense.next && defense.waves < defense.wave_count && !deploy_opening()) {
 			w.aborted = true;
 			return false;
+		}
+	}
+	// Front.update runs after all director purchases, before morale.
+	// Refugees are ordinary moving cohorts, not rewards or scripted arrivals.
+	auto &evac = defense.evacuation;
+	if (evac.enabled) {
+		if (!evac.started) {
+			evac.started = true;
+			const auto &def = roster[size_t(evac.type)];
+			for (const int offset : {-1,1}) {
+				const auto y = map.front[size_t(defense.rules.gate+offset)].middle();
+				if (w.actors.size()+size_t(def.size)>2400 ||
+						!enlist(size_t(evac.type),vec(map.x-map.half-165,y),def.size,vec(-1,0)) ||
+						!talk.enlist(w,size_t(evac.type))) {
+					w.aborted = true;
+					return false;
+				}
+				auto &group = w.squads.back();
+				group.spirit.initial = def.size;
+				group.spirit.baseline = evac.morale;
+				auto &o = orders.back();
+				o.destination = vec(evac.crossing-100,y);
+				o.facing = vec(-1,0);
+				o.direct = o.marching = true;
+			}
+		}
+		for (auto &a : w.actors)
+			if (a.def_id == evac.type && a.alive && a.position.x <= evac.crossing) {
+				a.alive = false; // FLED, never a corpse, bounty or casualty.
+				++evac.escaped;
+			}
+	}
+	if (defense.well.enabled) {
+		defense.well.update(w, [&](Vec p) {
+			return p.x < map.x && !curtain::outside(map,p);
+		}, [&](size_t i) {
+			auto &o = orders[i];
+			if (o.active()) return;
+			o.next.clear();
+			start_order(i,Intent{defense.well.point,vec(-1,0),-1,true});
+		});
+	}
+	// BossTactics follows deployment and precedes the casualty/morale
+	// pass. Wounding during the previous action is observed exactly once.
+	auto &chief = defense.marshal;
+	if (chief.squad > 0 && !chief.enraged) {
+		const auto &leader = w.squads[size_t(chief.squad-1)];
+		if (!leader.routed && !leader.members.empty()) {
+			const auto &unit = w.actors[size_t(leader.members.front().id-1)];
+			if (unit.hp*100 <= unit.max_hp*chief.percent) {
+				chief.enraged = true;
+				for (auto &s : w.squads)
+					if (s.team != leader.team && !s.routed && !s.members.empty() &&
+							s.anchor.distance_squared_to(leader.anchor) <= chief.radius*chief.radius)
+						s.shock += chief.shock;
+			}
 		}
 	}
 	if (!raise_corpses() || !assess_morale()) {
@@ -771,7 +831,8 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		else a.run_ticks = std::max<int64_t>(0, a.run_ticks - 4);
 		a.still_ticks = traveled >= still * still ? 0 : std::min<int64_t>(200, a.still_ticks + 1);
 	}
-	if (expedition.imported || defense.active) danger.refresh(w,map.x);
+	if (expedition.imported || defense.active) danger.refresh(w,map);
+	if (defense.active && defense.difficulty) defense.west_losses.refresh_west_losses(w,map.rear);
 	if (!warfare()) {
 		w.aborted = true;
 		return false;
@@ -797,7 +858,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			if (s.members.empty()) continue;
 			const auto &o = orders[i];
 			const auto &d = roster[size_t(w.actors[size_t(s.members.front().id-1)].def_id)];
-			turn.sweep(i,d.sight,o.target >= 0 || o.focus >= 0 || o.marching || o.seeking || o.direct);
+			turn.sweep(i,d.sight,o.target >= 0 || o.focus >= 0 || o.marching || o.seeking || o.direct,defense.active);
 		}
 		turn.advance();
 	}
@@ -819,8 +880,11 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		auto &a = w.actors[i];
 		if (!a.alive) continue;
+		if (a.def_id == evac.type) continue;
 		teams |= 1 << a.team;
-		if (at_keep(a)) {
+		// SiegeKeep.update does not count routed squads in the hold,
+		// but their members are still alive for team-elimination checks.
+		if (at_keep(a) && !w.squads[size_t(a.squad_id-1)].routed) {
 			holding |= 1 << a.team;
 		}
 	}
@@ -828,12 +892,24 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		w.aborted = true;
 		return false;
 	}
-	held = holding == 2 ? held + 1 : 0;
+	const bool slain = chief.squad > 0 && w.squads[size_t(chief.squad-1)].members.empty();
+	// General death wins a simultaneous tie. The rival's fall ends
+	// the objective before ordinary keep progress, even if waves remain.
+	if (!slain && !defense.general_fell && !defense.well.lost()) held = holding == 2 ? held + 1 : 0;
 	const bool pending = defense.active && defense.waves < defense.wave_count;
-	if (!keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
+	if (defense.general_fell || defense.well.lost()) winner = 1;
+	else if (slain) winner = 0;
+	else if (!keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
 	else if ((!pending && morale.routed_since[1] >= 0 && (teams & 2) && w.tick - morale.routed_since[1] >= morale.rout_victory) ||
 			w.tick >= end || (!pending && !(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
 			[](const auto &m) { return m.phase < BattleMachine::SPENT && m.action != BattleMachine::CAMP; }))) winner = 0;
+	// A surviving sortie objective denies the defender a hold victory.
+	if (winner == 0 && defense.sortie.enabled && w.machines.front().phase < BattleMachine::SPENT) winner = 1;
+	// An open gate counts while its masonry stands. The western front
+	// cannot substitute for an intact eastern gate at settlement.
+	if (winner == 0 && defense.gates && !defense.gate_survives(w)) winner = 1;
+	if (winner == 0 && chief.enabled && !slain) winner = 1;
+	if (winner == 0 && evac.enabled && evac.escaped < evac.required) winner = 1;
 	if (winner != -1) {
 		if (talk.active()) TalkTurn(talk,w,bodies).finish(int(winner));
 		night_end = w.tick + night;

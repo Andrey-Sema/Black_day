@@ -74,7 +74,11 @@ func test_campaign_flow_handles_every_request_and_a_full_day() -> void:
 
 func test_story_flow_profiles_routes_upgrades_and_victory() -> void:
 	var story := StoryFlow.new()
-	story.options = GameOptions.new()
+	# A private file: StoryFlow saves the chosen profile, and the real options are shared by
+	# every test process (an easy challenge there made defense scenes lose their C++ pilot).
+	const OPTIONS := "user://test-core-flows-options.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(OPTIONS))
+	story.options = GameOptions.load_local(OPTIONS)
 	story.options.challenge = -1
 	# Earlier tests that boot the game may have created the default profile already.
 	var default_profile := ProjectSettings.globalize_path(StoryFlow.DIRECTORY % "default")

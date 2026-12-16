@@ -175,3 +175,98 @@ func test_dense_melee_uses_the_same_lowest_ids_in_the_same_order() -> void:
 	world.native.separation_pushes(world, native)
 	assert_true(reference.any(func(push: Vector2) -> bool: return push != Vector2.ZERO))
 	assert_eq(native, reference)
+
+
+func test_body_columns_follow_current_order_and_state_even_at_the_same_size() -> void:
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 6, BattleSetup.FIELD)
+	var bridge := NativeBridge.new()  # The packer can also be checked without a shared library.
+	_check_body_columns(world, bridge)
+	var point := Vector2(450, 300)
+	var group := world.spawn_squad(&"militia", 0, point, Vector2.RIGHT, 4)
+	var captain := world.spawn_squad(&"captain", 0, point, Vector2.RIGHT)
+	world.spawn_squad(&"captain", 1, point, Vector2.LEFT)
+	world.spawn_squad(&"refugees", 0, point, Vector2.RIGHT, 1)
+	var wing := world.spawn_squad(&"harpy", 1, point, Vector2.LEFT, 2)
+	group.members[0].squeezing = true
+	group.members[1].still_ticks = Movement.SETTLED_TICKS
+	group.members[2].z = 10.0
+	wing.members[0].z = 10.0
+	captain.order = SimSquad.Order.MOVE
+	_check_body_columns(world, bridge)
+	var count := world.units.size()
+	world.tick += 1
+	group.members[0].squeezing = false
+	group.members[1].state = SimUnit.State.FLED
+	group.members[2].state = SimUnit.State.DEAD
+	group.members[3].def = wing.def
+	wing.members[0].pos += Vector2(3, 7)
+	captain.order = SimSquad.Order.NONE
+	_check_body_columns(world, bridge)
+	world._remove_dead()
+	world.spawn_squad(&"militia", 1, point, Vector2.LEFT, 2)
+	assert_eq(world.units.size(), count)
+	_check_body_columns(world, bridge)
+	# A repeated pass must not retain the previous definition's fields by id or by reference.
+	var alternate := group.def.scaled(100, 100, 100, 100)
+	alternate.radius += 2.0
+	world.units[1].def = alternate
+	world.units[2].def = alternate
+	_check_body_columns(world, bridge)
+	alternate.radius += 1.0
+	alternate.tags = [&"civilian", &"flyer"]
+	_check_body_columns(world, bridge)
+	world.units.clear()
+	_check_body_columns(world, bridge)
+
+
+func _check_body_columns(world: SimWorld, bridge: NativeBridge) -> void:
+	var count := world.units.size()
+	assert_eq(bridge._pack_bodies(world), count)
+	assert_eq(bridge._positions.size(), count)
+	assert_eq(bridge._radii.size(), count)
+	assert_eq(bridge._heights.size(), count)
+	assert_eq(bridge._flags.size(), count)
+	assert_eq(bridge._ids.size(), count)
+	for i in count:
+		var unit := world.units[i]
+		assert_eq(bridge._positions[i], unit.pos)
+		assert_eq(bridge._radii[i], unit.def.radius)
+		assert_eq(bridge._heights[i], -unit.z - 1.0 if unit.def.flyer else unit.z)
+		assert_eq(bridge._ids[i], unit.id)
+		var expected := 0
+		if unit.is_alive():
+			expected = NativeBridge.ALIVE
+			if Movement.slips(world, unit):
+				expected |= NativeBridge.SLIPS
+			if unit.still_ticks >= Movement.SETTLED_TICKS:
+				expected |= NativeBridge.SETTLED
+			elif (unit.id + world.tick) % 2 == 0:
+				expected |= NativeBridge.LOOKS
+		assert_eq(bridge._flags[i], expected)
+
+
+func test_fallback_then_native_recovery_does_not_reuse_a_previous_pass() -> void:
+	if not NativeBridge.available() or not NativeBridge.enabled:
+		return
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 6, BattleSetup.FIELD)
+	world.spawn_squad(&"militia", 0, Vector2(450, 300), Vector2.RIGHT, 3)
+	world.spawn_squad(&"militia", 1, Vector2(451, 300), Vector2.LEFT, 3)
+	var native: Array[Vector2] = []
+	var reference: Array[Vector2] = []
+	var query: Array[SimUnit] = []
+	assert_true(world.native.separation_pushes(world, native))
+	var radius := world.max_body_radius
+	var printing := Engine.print_error_messages
+	Engine.print_error_messages = false
+	world.max_body_radius = INF
+	var accepted := world.native.separation_pushes(world, native)
+	world.max_body_radius = radius
+	Engine.print_error_messages = printing
+	assert_false(accepted)
+	assert_eq(world.drain_diagnostics().size(), 1)
+	world.tick += 1
+	world.units[1].squeezing = true
+	world.units[2].still_ticks = Movement.SETTLED_TICKS
+	Movement.find_pushes(world, reference, query)
+	assert_true(world.native.separation_pushes(world, native))
+	assert_eq(native, reference)

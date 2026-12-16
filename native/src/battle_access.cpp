@@ -156,7 +156,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 				!dismount(s,part,inside)) w.aborted = true;
 		return w.aborted;
 	}
-	const Vec point = defense.active ? vec(keep.x,s.anchor.y) : o.focus > 0 && first(o.focus) ? w.squads[size_t(o.focus-1)].anchor : o.destination;
+	const Vec point = defense.active ? vec(line,s.anchor.y) : o.focus > 0 && first(o.focus) ? w.squads[size_t(o.focus-1)].anchor : o.destination;
 	const auto *engine_at_wall = entrance(index,point);
 	if (!engine_at_wall) {
 		s.climb_machine = -1;
@@ -196,7 +196,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 		else {
 			Lane lane;
 			if (!occupy(index,size_t(section.key.id),lane)) w.aborted = true;
-			else if (expedition.imported) {
+			else if (expedition.imported || defense.active) {
 				// WallGarrison.mount finishes the entry order immediately,
 				// before the remainder of this squad's normal thought pass.
 				o.marching = o.seeking = o.retreat = o.direct = o.every_tick = false;

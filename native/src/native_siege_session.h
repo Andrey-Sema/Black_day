@@ -86,7 +86,7 @@ private:
 	};
 	struct Motion {
 		int64_t withdrawal = 0;
-		int64_t flank_until = 0, blocked_ticks = 0;
+		int64_t flank_until = -1000, blocked_ticks = 0; // SimUnit: no cooldown before the first flank.
 		double blocked_gap = 0;
 		int flank_side = 1;
 		godot::Vector2 previous, carry, later, last, shoved;
@@ -97,12 +97,14 @@ private:
 		NativeDefense defense;
 		bool wave_setup(const F &p);
 		bool deploy_opening();
-		bool deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered);
+		bool release_reserve();
+		bool deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered, bool announce = true);
 		bool aid_groups();
 		void move_column(size_t i, bool decide);
 		bool carried(BattleMachine &m);
 		void escort();
 		void incidents();
+		bool visit_barn();
 		bool royal_aid();
 		bool rally(size_t i, godot::Vector2 centre);
 		NativeTalk talk;
@@ -161,6 +163,7 @@ private:
 		double corner_z = 0, window_reach = 0;
 		bool valid_gate(int64_t id) const;
 		bool occupied(const BattleSection &s) const;
+		bool gate_change(int64_t id, bool door, bool opening, Latch &latch) const;
 		void operate_gate(int64_t id, bool door, bool opening);
 		void set_standing(BattleSection &s, bool standing);
 		bool at_keep(const BattleActor &a) const;
@@ -208,7 +211,7 @@ private:
 		bool spawn(const F &data);
 		bool import_roster(const F &actors, const F &initial);
 		bool restore_roster(const F &initial);
-		bool enlist(size_t type, godot::Vector2 anchor, int64_t count);
+		bool enlist(size_t type, godot::Vector2 anchor, int64_t count, godot::Vector2 facing = {}, bool loose = false);
 		struct Camp {
 			enum Building { BARRACKS, INFIRMARY, WORKSHOP, WAREHOUSE, COUNT };
 			int64_t price[COUNT] = {}, ids[COUNT] = {};

@@ -1,0 +1,64 @@
+extends SceneTree
+## Headless CPU microbenchmark: mounted Countryside, unchanged site, one rank change/frame.
+## Fixture only: after warm-up the ranks wrap around to repeat the same sequence.
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if DisplayServer.get_name() != "headless":
+		quit(2)
+		return
+	var seconds := 10
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seconds="):
+			seconds = clampi(arg.trim_prefix("--seconds=").to_int(), 1, 60)
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var field := db.siege.march_field(true)
+	var wall := SiegeFortress.new(db.siege, field)
+	var view := Countryside.new()
+	var draws: Array[int] = [0, 0]
+	view._details.draw.connect(func() -> void: draws[0] += 1)
+	view.draw.connect(func() -> void: draws[1] += 1)
+	root.add_child(view)
+	root.size = Vector2i(960, 540)
+	Engine.max_fps = 0
+	for i in 12:
+		_refresh(view, wall, i)
+		await process_frame
+	var times := PackedInt64Array()
+	draws.fill(0)
+	var start := Time.get_ticks_usec()
+	while Time.get_ticks_usec() - start < seconds * 1_000_000:
+		times.append(_refresh(view, wall, times.size()))
+		await process_frame
+	var elapsed := Time.get_ticks_usec() - start
+	times.sort()
+	var n := times.size()
+	var result := {
+		"samples": n,
+		"elapsed_us": elapsed,
+		"p50_us": times[ceili(n * 0.50) - 1],
+		"p95_us": times[ceili(n * 0.95) - 1],
+		"p99_us": times[ceili(n * 0.99) - 1],
+		"detail_draws": draws[0],
+		"prop_draws": draws[1],
+		"details": view.plan.details.size(),
+	}
+	print("YARD ", JSON.stringify(result))
+	view.free()
+	quit()
+
+
+func _refresh(view: Countryside, wall: SiegeFortress, index: int) -> int:
+	var level := Vector2i(1 + index % 6, 0)
+	var start := Time.get_ticks_usec()
+	var changed := view.set_scene(
+		wall, "plain", "raven_keep", Vector4.ZERO, Vector2(700, 500), level
+	)
+	var elapsed := Time.get_ticks_usec() - start
+	if not changed:
+		push_error("Village did not update")
+	return elapsed

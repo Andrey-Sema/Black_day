@@ -150,6 +150,9 @@ msgstr "Папоротниковый холм"
 msgid "Brass Gate"
 msgstr "Латунные ворота"
 
+msgid "BREACH"
+msgstr "ПРОЛОМ"
+
 msgid "Breached"
 msgstr "Пролом"
 
@@ -9423,3 +9426,6 @@ msgstr "Пять дней истекли. Донжон остался у про�
 
 msgid "Keep %d/%d HP · %d assaults left"
 msgstr "Донжон: %d/%d ОЗ · штурмов осталось: %d"
+
+msgid "OPEN"
+msgstr "ОТКРЫТО"

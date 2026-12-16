@@ -37,6 +37,40 @@ func test_growth_stays_on_the_masonry_of_its_cell() -> void:
 		assert_true(under.encloses(leaves), "growth off the wall in cell %d" % index)
 
 
+## A module is one sprite: the stone with its growth laid over it, as the growth drawn over the
+## stone would show; made once.
+func test_dressed_atlas_is_the_stone_under_its_growth() -> void:
+	var atlas := MarchFortress.RING_CURTAIN
+	assert_true(WallGrowth.dressed(atlas, 0) == atlas, "bare stone: the atlas itself")
+	var dressed := WallGrowth.dressed(atlas, 2, 1)
+	assert_true(dressed != atlas, "a look dresses the stone")
+	assert_true(WallGrowth.dressed(atlas, 2, 1) == dressed, "made once")
+	assert_eq(dressed.get_size(), atlas.get_size())
+	var stone := atlas.get_image()
+	stone.convert(Image.FORMAT_RGBA8)
+	var growth := WallGrowth.sheet(atlas, 2, 1).get_image()
+	growth.convert(Image.FORMAT_RGBA8)
+	var both := dressed.get_image()
+	var leaves := growth.get_used_rect()
+	var checked := 0
+	for y in range(leaves.position.y, leaves.end.y, 37):
+		for x in range(leaves.position.x, leaves.end.x, 41):
+			var over := growth.get_pixel(x, y)
+			var want := stone.get_pixel(x, y).blend(over)
+			var got := both.get_pixel(x, y)
+			# Colour where nothing shows does not count: compare premultiplied.
+			var off := Vector4(got.r * got.a, got.g * got.a, got.b * got.a, got.a)
+			off -= Vector4(want.r * want.a, want.g * want.a, want.b * want.a, want.a)
+			assert_true(_largest(off) < 2.5 / 255.0, "%d, %d: %s" % [x, y, off])
+			checked += int(over.a > 0.0)
+	assert_true(checked > 50, "the growth was sampled: %d" % checked)
+
+
+func _largest(off: Vector4) -> float:
+	var most := off.abs()
+	return maxf(maxf(most.x, most.y), maxf(most.z, most.w))
+
+
 func test_a_battle_keeps_its_look_and_looks_vary_between_battles() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var seen := {}

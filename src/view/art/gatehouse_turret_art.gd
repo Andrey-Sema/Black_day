@@ -26,18 +26,21 @@ static func paint(
 	var gate := right if west else left
 	var tower := left if west else right
 	var previous := MarchFortress.clip
-	var growth := WallGrowth.sheet(atlas, look, 0)
-	_paint_piece(canvas, gate, previous, MarchFortress.gate_cell(block), foot, tint, atlas, growth)
+	var dressed := WallGrowth.dressed(atlas, look)
+	_paint_piece(canvas, gate, previous, MarchFortress.gate_cell(block), foot, tint, dressed)
 	if turret.hp > 0 and not turret.ring_masked:
 		var maximum := turret.max_hp(catalog)
 		var state := 0 if turret.hp * 2 > maximum else (1 if turret.hp * 5 > maximum else 2)
 		var cell := state * 4
-		_paint_piece(canvas, tower, previous, cell, foot, tint, atlas, growth)
-		if turret.hp < maximum and not previous.has_area():
+		_paint_piece(canvas, tower, previous, cell, foot, tint, dressed)
+		if not previous.has_area():
 			var at := BattleSpace.project(turret.ground, 154.0) - Vector2(13, 4)
-			canvas.draw_rect(Rect2(at - Vector2.ONE, Vector2(28, 5)), Color(0.12, 0.08, 0.05))
-			var width := 26.0 * turret.hp / float(maximum)
-			canvas.draw_rect(Rect2(at, Vector2(width, 3)), Color(0.82, 0.64, 0.34))
+			var bar := func(on: Node2D) -> void:
+				if turret.hp > 0 and turret.hp < maximum and not turret.ring_masked:
+					on.draw_rect(Rect2(at - Vector2.ONE, Vector2(28, 5)), Color(0.12, 0.08, 0.05))
+					var width := 26.0 * turret.hp / float(maximum)
+					on.draw_rect(Rect2(at, Vector2(width, 3)), Color(0.82, 0.64, 0.34))
+			SiegeView.health_bar(canvas, bar)
 	MarchFortress.clip = previous
 
 
@@ -48,13 +51,10 @@ static func _paint_piece(
 	cell: int,
 	foot: Vector2,
 	tint: Color,
-	atlas: Texture2D,
-	growth: Texture2D
+	atlas: Texture2D
 ) -> void:
 	var clip := area.intersection(previous) if previous.has_area() else area
 	if not clip.has_area():
 		return
 	MarchFortress.clip = clip
 	MarchFortress.stamp(canvas, cell, foot, tint, atlas)
-	if growth != null:
-		MarchFortress.stamp(canvas, cell, foot, tint, growth)

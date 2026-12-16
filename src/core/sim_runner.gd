@@ -54,10 +54,18 @@ func _init(p_world: SimWorld, threaded: bool = true) -> void:
 
 
 func begin_assault(state: CampaignState, generation: int) -> bool:
+	return _begin_owner(state, generation, false)
+
+
+func begin_defense(state: CampaignState, generation: int) -> bool:
+	return _begin_owner(state, generation, true)
+
+
+func _begin_owner(state: CampaignState, generation: int, defense: bool) -> bool:
 	if live != null or is_running() or jobs != 0 or not _pending.is_empty():
 		return false
 	var candidate := Live.new()
-	if not candidate.open(world, state, generation):
+	if not candidate.open(world, state, generation, defense):
 		return false
 	live = candidate
 	return true

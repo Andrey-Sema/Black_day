@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
+#include "battle_ring.hpp"
 
 namespace blackday {
 using godot::Vector2;
@@ -47,14 +48,18 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 	m.withdrawal = s.routed ? 6 : 5;
 	if (s.routed) {
 		const bool shelter = s.team == 0 && map.west;
-		const auto edge = s.team == 0 ? w.combat.field_min.x : w.combat.field_max.x;
+		const auto lane = orders[size_t(a.squad_id-1)].wave.lane;
+		const bool west = defense.active && lane >= 0 && curtain::run(map,size_t(lane)) == curtain::WEST;
+		const auto edge = s.team == 0 || west ? w.combat.field_min.x : w.combat.field_max.x;
 		point = shelter ? keep : Vector2(edge,a.position.y);
 		if (shelter ? a.position.distance_to(keep) <= radius : std::abs(a.position.x-edge) <= 10) {
 			++s.spirit.escaped;
 			a.alive = false; // no corpse, DIED event, shock or reward
 			return;
 		}
-	} else if (!(s.team == 1 && s.spirit.role == BattleSpirit::CAPTAIN && s.spirit.initial == 1)) {
+	} else if (!(s.team == (defense.active ? 0 : 1) && s.spirit.role == BattleSpirit::CAPTAIN && s.spirit.initial == 1)) {
+		// The player's lone General follows his anchor on both sides;
+		// only ordinary troops withdraw to an imaginary rear rank.
 		const auto files = orders[size_t(a.squad_id-1)].files;
 		const auto depth = double((s.members.size()-1)/files)*formation_spacing(size_t(a.squad_id-1),d) + d.radius;
 		point = (s.anchor - s.facing*real_t(depth+52)).clamp(w.combat.field_min,w.combat.field_max);
@@ -103,6 +108,8 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	if (!ranged) {
 		for (const auto &key : s.members) in_melee |= w.actors[size_t(key.id-1)].engaged_ticks > 0;
 	}
+	const auto &drill = defense.drill;
+	const int64_t focus = defense.drill_focus(w,s,[&](size_t slot) { return orders[slot].target; });
 	int64_t winner_id = -1;
 	double best = siege_shadow::inf;
 	for (auto j : anchors.query(s.anchor,reach+1)) {
@@ -132,6 +139,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 		}
 		if (b.routed) factor *= r.routed_push*r.routed_push;
 		distance *= factor;
+		if (b.key.id == focus) distance *= drill.pull*drill.pull;
 		if (!lost && !b.routed && b.key.id == orders[i].target) distance *= 0.7225;
 		if (distance < best || (distance == best && b.key.id < winner_id)) {
 			best = distance;

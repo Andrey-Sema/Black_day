@@ -98,9 +98,10 @@ class TalkTurn {
 public:
 	TalkTurn(T &talk, BattleState &world, BattleGrid &bodies) :
 		t(talk), w(world), grid(bodies), r(talk.rules) {}
+	void barn(size_t i, int64_t text) { emit(i, T::APPROACH, text, text, 0); }
 	bool strange(size_t i);
 	void heard(size_t i, bool retreat);
-	void sweep(size_t i, double sight, bool busy);
+	void sweep(size_t i, double sight, bool busy, bool defending);
 	void watch();
 	void advance();
 	void finish(int winner);

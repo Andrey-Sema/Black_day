@@ -45,7 +45,10 @@ class BattleWater {
 	}
 
 public:
-	bool initialize(const siege_shadow::Array &data, int64_t begin, const siege_shadow::Map &map) {
+	// Same decoder for a Godot packed array and the native fixture's
+	// read-only packet; the standalone oracle does not need an engine.
+	template<class Packet>
+	bool initialize(const Packet &data, int64_t begin, const siege_shadow::Map &map) {
 		field = map.bounds;
 		wall = map.x;
 		if (data.size() == begin) return true;
@@ -68,6 +71,20 @@ public:
 	}
 
 	bool river() const { return parameters[1] == 2; }
+	bool palisade_plain() const { return parameters[0] == 0 && parameters[1] == 3 && count == 0; }
+	bool hill_pass() const { return parameters[0] == 1 && parameters[1] == 1 && count == 0; }
+	bool palisade_ford() const { return parameters[0] == 2 && parameters[1] == 3 && count == 2; }
+	bool palisade_port() const { return parameters[0] == 3 && parameters[1] == 3 && count == 1; }
+	// The palisade is a strip of slow ground with a gap at the primary
+	// gate. Neither the far/near faces nor the edge of the gap slow units.
+	bool in_palisade(Vec p) const {
+		return parameters[1] == 3 && std::abs(p.y - gate_y) > parameters[11] &&
+				std::abs((p.x - wall) - parameters[12]) < parameters[13];
+	}
+	bool plain_port() const { return parameters[0] == 3 && parameters[1] == 0 && count == 1; }
+	bool plain_ford() const { return parameters[0] == 2 && parameters[1] == 0 && count == 2; }
+	bool braided_ford() const { return river() && parameters[0] == 2 && count == 4; }
+	bool coastal_river() const { return river() && parameters[0] == 3 && count == 3; }
 	int64_t primary_gate() const { return int64_t(parameters[2]); }
 	bool active() const { return count > 0; }
 	double speed(Vec p) const {
@@ -81,7 +98,7 @@ public:
 		const bool away = std::abs(p.y - gate_y) > parameters[11];
 		if (parameters[1] == 1 && x > 40 && x < parameters[6]) return terrain * parameters[7];
 		if (parameters[1] == 2 && x > parameters[8] && x < parameters[9] && away) return terrain * parameters[10];
-		if (parameters[1] == 3 && std::abs(x - parameters[12]) < parameters[13] && away)
+		if (in_palisade(p))
 			return terrain * parameters[14];
 		return terrain;
 	}

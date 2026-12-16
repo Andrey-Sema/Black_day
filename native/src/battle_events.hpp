@@ -16,7 +16,7 @@ class BattleEvents {
 	friend class BattleFire;
 	friend class BattleSiege;
 public:
-	enum Result { INVALID = -1, IGNORED = 0, APPLIED = 1 };
+	enum Result { INVALID = -1, IGNORED = 0, APPLIED = 1, MISFIRE = 2 };
 	enum Kind : uint32_t { SWING, FIRE, HIT, MISS, CHARGE, BRACED, DIED, IMPACT, TALK = 9 };
 	enum Tags : uint64_t {
 		SHIELD = 1, ARMORED = 2, CAVALRY = 4, INFANTRY = 8, POLEARM = 16, BRACE = 32,
@@ -25,7 +25,8 @@ public:
 		MAGIC_CURSE = 32768, GRENADE = 65536, HUNTER = 131072, SAPPER = 262144,
 		VITAL = 524288, LEADER = 1048576, FEAR = 2097152,
 		FAST = 1ULL << 22, ENGINE = 1ULL << 23, SPECIALIST = 1ULL << 24,
-		WILD = 1ULL << 25, SABOTEUR = 1ULL << 26, BURROWER = 1ULL << 27
+		WILD = 1ULL << 25, SABOTEUR = 1ULL << 26, BURROWER = 1ULL << 27, DRILL = 1ULL << 28,
+		CIVILIAN = 1ULL << 29
 	};
 
 	explicit BattleEvents(BattleState &state) : w(state) {}
@@ -206,6 +207,10 @@ private:
 		const auto &drill = squad(*a)->drill;
 		if (d.speed <= 0 || d.reach + double(drill.extra_reach) <= 0 || d.projectile == 0) return INVALID;
 		if (!a->alive || !b->alive || !clear) return IGNORED;
+		// Rain consumes one combat draw only for a clear bullet shot,
+		// before payment. A wet lock is not a shortage of ammunition.
+		if (d.projectile == 3 && w.combat.rain_misfire > 0 &&
+				fraction() < w.combat.rain_misfire) return MISFIRE;
 		if (!pay_shot(*a)) return IGNORED;
 		for (int64_t i = 0; i < count; ++i) launch(*a, *b, d, drill);
 		return APPLIED;
@@ -500,6 +505,10 @@ private:
 		if (bs.guard_until > w.tick) amount = positive(rounded(double(amount) * rules.guard_damage_factor));
 		amount = positive(amount * 100 / std::max<int64_t>(10, 100 + bs.drill.guard_percent) - bs.drill.armor);
 		if (bs.spirit.role == BattleSpirit::CAPTAIN) amount = positive(amount * rules.hero_ward / 100);
+		if (w.pressure.enabled && b.team == 1 && !(def(b).tags & FLYER) && b.z == 0 &&
+				b.position.x > w.pressure.front && amount > 0 && amount < b.hp &&
+				b.position.distance_squared_to(from) >= 144*144)
+			w.pressure.observe(b,amount,w.tick);
 		b.hp = std::max<int64_t>(0, b.hp - amount);
 		if (b.hp) return;
 		b.alive = false;
@@ -616,6 +625,10 @@ private:
 				aim += Vec(std::cos(offset), std::sin(offset)) * float(w.combat.miss_scatter);
 			}
 		}
+		// UnitDef.Projectile.ARROW only: drift is applied after miss scatter
+		// and before bounds and friendly courtyard checks. No new RNG draw.
+		if (d.projectile == 1 && w.combat.wind_share > 0)
+			aim.y = float(aim.y + std::min(w.combat.wind_max, distance * w.combat.wind_share));
 		aim.x = std::clamp(aim.x, w.combat.field_min.x, w.combat.field_max.x);
 		aim.y = std::clamp(aim.y, w.combat.field_min.y, w.combat.field_max.y);
 		// Turret shots consume their normal RNG draws but may never stray into the courtyard.

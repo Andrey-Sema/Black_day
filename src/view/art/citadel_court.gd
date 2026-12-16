@@ -9,6 +9,12 @@ const SUPPLY_CART := preload(ROOT + "supply_cart.png")
 const WELL := preload(ROOT + "well.png")
 const GARDEN := preload("res://assets/art/terrain/landscape/garden.png")
 const WELL_WIDTH: float = 64.0
+## The well's glint, sin(tick * 0.11), and the chimney's puffs (tick * 0.011) as CanvasLoops:
+## a pose every two ticks.
+const WELL_PERIOD: float = TAU / 0.11
+const WELL_FRAMES: int = 29
+const SMOKE_PERIOD: float = 1.0 / 0.011
+const SMOKE_FRAMES: int = 45
 
 const STABLE_FOOT := Vector2(227, -139)
 const CART_FOOT := Vector2(146, -65)
@@ -74,15 +80,17 @@ static func paint(canvas: Node2D, world: SimWorld, heraldry: int, light: Color) 
 static func well(canvas: Node2D, foot: Vector2, tick: int, light: Color, taint := 0.0) -> void:
 	var body := _stand(canvas, WELL, foot, WELL_WIDTH, light)
 	var water := body.position + body.size * Vector2(0.60, 0.682)
-	var pulse := 0.5 + 0.5 * sin(tick * 0.11)
 	var glint := Color("9fc6b8").lerp(Color("a4af40"), taint)
-	canvas.draw_line(
-		water + Vector2(pulse * 2.0, pulse * 0.8),
-		water + Vector2(6.0 + pulse * 2.0, pulse * 0.8),
-		Color(glint, 0.24 + 0.22 * pulse + 0.30 * taint),
-		1.0,
-		true
-	)
+	var pose := func(at: float) -> void:
+		var pulse := 0.5 + 0.5 * sin(at * 0.11)
+		canvas.draw_line(
+			water + Vector2(pulse * 2.0, pulse * 0.8),
+			water + Vector2(6.0 + pulse * 2.0, pulse * 0.8),
+			Color(glint, 0.24 + 0.22 * pulse + 0.30 * taint),
+			1.0,
+			true
+		)
+	CanvasLoop.paint(canvas, tick, WELL_PERIOD, WELL_FRAMES, pose)
 
 
 static func _stand(
@@ -109,6 +117,11 @@ static func _stand(
 
 
 static func paint_chimney_smoke(canvas: Node2D, chimney: Vector2, tick: float, size := 1.0) -> void:
+	var pose := func(at: float) -> void: _smoke_pose(canvas, chimney, at, size)
+	CanvasLoop.paint(canvas, tick, SMOKE_PERIOD, SMOKE_FRAMES, pose)
+
+
+static func _smoke_pose(canvas: Node2D, chimney: Vector2, tick: float, size: float) -> void:
 	for i in 6:
 		var age := fposmod(tick * 0.011 + float(i) / 6.0, 1.0)
 		var drift := Vector2(32.0 * age * age + sin(age * 7.0 + i) * age * 9.0, -55.0 * age)

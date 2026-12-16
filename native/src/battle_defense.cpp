@@ -15,7 +15,31 @@ int64_t scalar(double value) {
 bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	if (p.size() == 1 && p[0] == 0) return true;
 	// 1 = reserve or raid; 2 = a day-one recruit defense without an opening task.
-	if (p.size() < 28 || (p[0] != 1 && p[0] != 2) || !rules.load(p)) return false;
+	// 3 = day-one Empire veteran sortie (independent objective camp).
+	// 4 = plain veteran, independent adaptation and medic recruitment.
+	// 5 = campaign ford with a rain front and a living imperial commander.
+	// 6 = Baron pass with an evacuation and an unguarded barn.
+	// 7 = Oathbound imperial field company; 8 = Wild Host port evacuation.
+	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
+	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 22 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
+	veteran.enabled = p[0] == 4;
+	crossroads = p[0] == 17; // dry palisade with a field camp, no barn or water
+	sortie.enabled = p[0] == 3 || p[0] == 10 || crossroads;
+	const bool breakwater = p[0] == 18; // coastal Oathbound marshal and two officers
+	lock_ford = p[0] == 19; // dry weather, two shield officers, no barn
+	marshal.enabled = p[0] == 5 || breakwater || lock_ford;
+	evacuation.beasts = p[0] == 8 || p[0] == 9 || p[0] == 10; // fogbound shore or sworn ford
+	ferry = p[0] == 15; // fogbound river ford with a barn and a refugee column
+	evacuation.enabled = ferry || p[0] == 6 || p[0] == 12 || (evacuation.beasts && !sortie.enabled);
+	dark_ford = p[0] == 14; // dedicated night weather, not a raid
+	bridge = p[0] == 13 || dark_ford; // river ford without a barn
+	cargo = p[0] == 16; // coastal palisade with wind and a mixed escort
+	gates = p[0] == 11 || bridge || cargo;
+	beacon = p[0] == 20; // windy hill/pass, hold, two drill officers
+	well.inland = p[0] == 22; // Tarn Mill: dry ground, shield then drill
+	well.enabled = well.inland || p[0] == 21; // both rainy, without a barn
+	company.enabled = well.enabled || beacon || lock_ford || breakwater || crossroads || ferry || gates || p[0] == 12 || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
+	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
 	raid = p[4] == 1;
 	reserve_task = p[0] == 1 && !raid;
 	if (p[4] != int(raid) || (raid && p[0] != 1)) return false;
@@ -31,7 +55,10 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	} else if (reserve_task) {
 		if (p[5] < 1 || p[5] != p[6] || p[9] <= 0) return false;
 	} else {
-		if (p[1] != 1 || p[2] || p[3] || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
+		// Dread needs a distinct reserve roster and two officers.
+		const bool hard = (veteran.enabled || company.enabled) && p[2] == 2 && p[3] == 5;
+		if (p[1] != 1 || (!hard && p[2] != int(faction_wave() || veteran.enabled)) ||
+				(p[3] && !hard && !(veteran.enabled && p[3] == 1)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
 	}
 	if (p[1] < 1 || p[2] > 2 ||
 			p[10] < 1 || p[10] > p[11] || p[12] > p[11] || p[15] != 1 ||

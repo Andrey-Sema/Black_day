@@ -29,19 +29,42 @@ static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedIn
 	return PackedInt64Array()
 
 
+## Defense ABI accepts a single unambiguous order per tick. Do not flatten
+## a group order, discard a fractional destination or reinterpret a queue.
+static func _defense(cmd: SimCommand) -> PackedInt64Array:
+	if cmd is SiegeCommand:
+		var action := cmd as SiegeCommand
+		if action.operation in SiegeCommand.GATE_ACTIONS:
+			var gates := [C.OPEN, C.CLOSE, C.RAISE, C.LOWER]
+			return PackedInt64Array([gates[action.operation], action.target])
+		if action.operation == SiegeCommand.Action.MOUNT and action.squad_ids.size() == 1:
+			return PackedInt64Array([C.MOUNT, action.squad_ids[0], action.target, 0])
+	if cmd is SetFireModeCommand:
+		var fire := cmd as SetFireModeCommand
+		if fire.squad_ids.size() == 1:
+			return PackedInt64Array([FIRES[fire.fire_mode], fire.squad_ids[0]])
+	if cmd is MoveCommand and cmd.get_kind() == "move":
+		var move := cmd as MoveCommand
+		if (
+			not move.queued
+			and move.arrangement == FormationPlan.Arrangement.LINE
+			and move.squad_ids.size() == 1
+			and move.point == move.point.round()
+		):
+			return PackedInt64Array([C.MOVE, move.squad_ids[0], move.point.x, move.point.y])
+	return PackedInt64Array()
+
+
 static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> PackedInt64Array:
 	var p := PackedInt64Array()
 	if cmd == null or cmd.tick != world.tick + 1 or not cmd.validate(world).is_empty():
 		return p
+	if world.assault_player == null:
+		return _defense(cmd)
 	if cmd is AssaultPlayerCommand:
 		return _support(cmd as AssaultPlayerCommand, owner)
 	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move", "retreat"]:
 		var move := cmd as MoveCommand
-		if (
-			move.arrangement
-			not in [FormationPlan.Arrangement.LINE, FormationPlan.Arrangement.COLUMN]
-		):
-			return p
 		var op := C.NEXT_LINE if move.queued else C.LINE_MOVE
 		if move is RetreatCommand:
 			op = C.NEXT_RETREAT if move.queued else C.LINE_RETREAT
@@ -51,6 +74,10 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 			op == C.LINE_ATTACK
 			and move.squad_ids.size() == 1
 			and move.point == world.siege.keep.point
+			and (
+				move.arrangement
+				in [FormationPlan.Arrangement.LINE, FormationPlan.Arrangement.COLUMN]
+			)
 		):
 			return PackedInt64Array([C.ATTACK_MOVE, move.squad_ids[0], move.point.x, move.point.y])
 		var coords := (
@@ -84,6 +111,8 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 static func queue(
 	world: SimWorld, owner: SiegeSession, cmd: SimCommand, packet: PackedInt64Array
 ) -> bool:
+	if world.assault_player == null and not packet.is_empty():
+		return false
 	var part := encode(world, owner, cmd)
 	if part.is_empty():
 		return false

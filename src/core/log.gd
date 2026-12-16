@@ -12,6 +12,7 @@ extends Node
 
 enum Level { DEBUG, INFO, WARN, ERROR }
 
+const StartupTrace = preload("res://src/core/bench/bench_startup_trace.gd")
 const LOG_DIR: String = "user://logs"
 const KEEP_FILES: int = 5
 const MAX_FILE_BYTES: int = 8 * 1024 * 1024
@@ -28,11 +29,15 @@ var _sink: FileSink
 
 
 func _enter_tree() -> void:
+	StartupTrace.mark("log.enter")
 	_sink = FileSink.new()
 	log_path = _sink.open(LOG_DIR, KEEP_FILES)
+	StartupTrace.mark("log.file_open")
 	OS.add_logger(_sink)
+	StartupTrace.mark("log.sink_installed")
 	previous_crash = FileAccess.file_exists(SESSION_MARK)
 	_mark_session(true)
+	StartupTrace.mark("log.session_marked")
 	info(
 		"app",
 		(
@@ -47,7 +52,9 @@ func _enter_tree() -> void:
 		)
 	)
 	info("app", "log file: %s" % ProjectSettings.globalize_path(log_path))
+	StartupTrace.mark("log.device_query")
 	info("app", device_line())
+	StartupTrace.mark("log.device_reported")
 	if previous_crash:
 		warn("app", "the previous session ended without a clean exit (crash or killed)")
 

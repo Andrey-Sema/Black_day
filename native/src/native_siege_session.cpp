@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
+#include "battle_ring.hpp"
 #include "siege_map_io.hpp"
 
 #include <godot_cpp/core/class_db.hpp>
@@ -134,7 +135,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	expedition.imported = expedition.enabled && !initial.is_empty();
 	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return false;
 	if (defense.active) {
-		if (turrets.count != 8 || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return false;
+		if (turrets.count != int64_t(defense.fixed_towers) || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return false;
 	} else if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
@@ -179,11 +180,13 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		const bool burrower = d.tags & (1ULL << 15);
 		const bool fear = d.tags & (1ULL << 16);
 		d.tags &= (1ULL << 11) - 1;
-		if ((wild && burrower) || (fear && !(d.tags & BattleEvents::UNDEAD))) return false;
+		const bool beast = defense.evacuation.beasts && v[TEAM] == 1 && wild && fear && !fast &&
+				!sapper && !burrower && !saboteur && (d.tags == BattleEvents::ARMORED || d.tags == BattleEvents::FLYER);
+		if ((wild && burrower) || (fear && !beast && !(d.tags & BattleEvents::UNDEAD))) return false;
 		const bool mounted = d.tags & BattleEvents::CAVALRY;
 		if (mounted && (d.tags & (BattleEvents::INFANTRY | BattleEvents::BRACE | BattleEvents::FLYER))) return false;
 		if (v[CHARGE_BONUS] < 0 || v[CHARGE_BONUS] > 10 ||
-				(v[CHARGE_BONUS] && (!mounted || (d.tags & BattleEvents::RANGED)))) return false;
+				(v[CHARGE_BONUS] && !beast && (!mounted || (d.tags & BattleEvents::RANGED)))) return false;
 		d.charge_bonus = v[CHARGE_BONUS];
 		d.bounty = int64_t(v[BOUNTY]);
 		d.crystals = int64_t(v[CRYSTALS]);
@@ -191,7 +194,9 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		if (v[VS_HORSE] > 1) d.bonus_vs.push_back({BattleEvents::CAVALRY,v[VS_HORSE]});
 		if (v[VS_FOOT] > 1) d.bonus_vs.push_back({BattleEvents::INFANTRY,v[VS_FOOT]});
 		if (v[VS_RANGED] > 1) d.bonus_vs.push_back({BattleEvents::RANGED,v[VS_RANGED]});
-		if (d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
+		const bool civilian = defense.evacuation.enabled && i+2*ROW == data.size() &&
+				!v[TEAM] && !v[TAGS] && v[COUNT] == 8;
+		if (!civilian && !beast && d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
 		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return false;
 		if (!(d.tags & BattleEvents::RANGED) && v[KIND] != 0) return false;
 		if (fear) d.tags |= BattleEvents::FEAR;
@@ -257,7 +262,7 @@ bool NativeSiegeSession::Core::spawn(const F &data) {
 
 // Both bootstrap and later reinforcements append to the same stable-ID arenas.
 // No pointers into these vectors may survive between steps.
-bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_t count) {
+bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_t count, godot::Vector2 facing, bool loose) {
 	const auto &d = roster[type];
 	const bool flying = (w.definitions[type].tags & BattleEvents::FLYER) != 0;
 	if (!flying && water.active()) anchor = water.dry(anchor, d.radius);
@@ -269,14 +274,21 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 	s.drill.guard_percent = d.guard;
 	s.think_now = true;
 	s.anchor = s.previous = anchor;
-	s.facing = vec(d.team == 0 || (defense.active && anchor.x < map.rear) ? 1 : -1, 0);
+	s.facing = facing == godot::Vector2() ?
+			vec(d.team == 0 || (defense.active && anchor.x < map.rear) ? 1 : -1, 0) : facing.normalized();
 	s.projectile_damage_factor = d.projectile_guard;
 	auto &o = orders.emplace_back();
+	if (loose) {
+		o.layout = 1;
+		s.projectile_damage_factor = layouts[1].cover;
+	}
 	o.files = size_t((count + d.ranks - 1) / d.ranks);
 	for (size_t n = 0; n < size_t(count); ++n) {
 		auto pos = slot(s, d, o.files, n);
 		if (!flying && water.active()) pos = water.step(anchor, pos.clamp(w.combat.field_min, w.combat.field_max), d.radius);
-		if (!map.bounds.has_point(pos) || std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
+		if (facing != godot::Vector2()) pos = pos.clamp(w.combat.field_min, w.combat.field_max);
+		else if (!map.bounds.has_point(pos)) return false;
+		if (std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
 		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
 		max_body_radius = std::max(max_body_radius, d.radius);
 		bodies.insert(pos, w.actors.size());
@@ -310,9 +322,24 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		return false;
 	}
 	auto &d = core_.defense;
-	if (d.active && d.waves && d.waves < d.wave_count && d.next == tick) {
+	// World applies orders before the director buys troops. A gate order can
+	// invalidate even the opening plan cached at bootstrap. Preview the same
+	// latch transition on the planning map; a refused plan must not consume
+	// the command, mutate the live gate or increment the passage revision.
+	const bool gate_order = d.active && commands.size() == 2 && commands[0] >= OPEN && commands[0] <= LOWER;
+	if (d.active && (d.waves || gate_order) && d.waves < d.wave_count && d.next == tick) {
 		DefensePlan plan;
-		if (!plan.make(d,w,core_.map)) { ++rejected_; return false; }
+		if (gate_order) {
+			const auto op = commands[0], id = commands[1];
+			auto preview = core_.map;
+			auto latch = core_.latches[size_t(id)];
+			if (core_.gate_change(id, op == OPEN || op == CLOSE, op == OPEN || op == RAISE, latch)) {
+				auto &part = curtain::segment(preview, size_t(id));
+				part.open = latch.leaves && latch.raised;
+				if (size_t(id) >= preview.front.size()) preview.rebuild_ring();
+			}
+			if (!plan.make(d,w,preview)) { ++rejected_; return false; }
+		} else if (!plan.make(d,w,core_.map)) { ++rejected_; return false; }
 		size_t count = w.actors.size();
 		for (const auto &e : plan.entries) {
 			if (e.engine) continue;
@@ -470,6 +497,70 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	if (c.defense.active) {
 		const auto &q = c.defense.incident;
 		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
+		if (c.defense.well.enabled) put({c.defense.well.taint, c.defense.well.lost()});
+		if (c.defense.evacuation.enabled) put({c.defense.evacuation.started,c.defense.evacuation.escaped});
+		if (c.defense.marshal.enabled) {
+			const auto &chief = c.defense.marshal;
+			const bool alive = chief.squad > 0 && !w.squads[size_t(chief.squad-1)].members.empty();
+			put({chief.squad,alive,alive && chief.enraged});
+		}
+		// The stable company snapshot has two reserved fields even
+		// when no barn exists; display and receipts omit that objective.
+		if (c.defense.barn.gold || c.defense.company.enabled) put({c.defense.barn.gold,c.defense.barn.taken});
+		if (c.defense.company.enabled) {
+			const auto &d = c.defense;
+			put({d.waves ? d.company.count : 0});
+			if (d.waves) {
+				for (int i=0; i<d.company.count; ++i) put({d.company.picks[size_t(i)],i/2});
+			}
+			const auto amount = values.size();
+			put({0});
+			for (const auto &a : d.company.slots) {
+				if (a.captain <= 0 || w.squads[size_t(a.captain-1)].members.empty()) continue;
+				++values[amount];
+				put({a.captain,a.escort,a.cry_ready});
+			}
+		} else if (c.defense.oathbound()) {
+			const auto &d = c.defense;
+			put({d.waves ? (d.war_first ? 31 : 13) : 0});
+			for (int slot=0; slot<2; ++slot) {
+				const auto &officer = d.officer(slot);
+				const bool alive = officer.captain > 0 && !w.squads[size_t(officer.captain-1)].members.empty();
+				put({alive ? officer.captain : -1,alive ? officer.escort : -1,alive ? officer.cry_ready : 0});
+			}
+		}
+		if (c.defense.ordered_ruses()) {
+			const auto &d = c.defense;
+			put({d.waves ? d.wave.reserve_gold : 0, d.veteran.last_release_at});
+			const auto ruse = !d.waves ? 0 : d.wave.reserve_at ? 3 : d.wave.split_lane<0 ? 0 : d.wave.wheel ? 1 : 2;
+			put({ruse});
+			if (ruse) {
+				if (ruse != 3) put({d.split.origin,d.wave.split_lane,d.split.target < 0});
+				put({int64_t(d.split.soldiers.size())});
+				for (auto i : d.split.soldiers) values.push_back(w.squads[i].key.id);
+				put({int64_t(d.split.machines.size())});
+				for (auto i : d.split.machines) values.push_back(w.machines[i].key.id);
+			}
+		} else if (!c.defense.barn.armed || c.defense.drill.cry_ticks) {
+			const auto &drill = c.defense.drill;
+			const bool alive = drill.captain > 0 && !w.squads[size_t(drill.captain-1)].members.empty();
+			const auto planned = w.tick > 0 && drill.kind >= 0 ? (drill.cry_ticks ? 3 : drill.bulwark_rallies ? 2 : 1) : 0;
+			put({planned, alive ? drill.captain : -1, alive ? drill.escort : -1});
+			if (c.defense.veteran.reserve_delay)
+				put({w.tick ? c.defense.wave.reserve_gold : 0, c.defense.veteran.last_release_at});
+			if (drill.cry_ticks || c.defense.evacuation.enabled) put({alive ? drill.cry_ready : 0});
+			if (c.defense.oaths == 1) {
+				const auto &d = c.defense;
+				const bool split = d.waves && d.wave.split_lane >= 0;
+				put({split});
+				if (split) {
+					put({d.split.origin,d.wave.split_lane,d.split.target < 0,int64_t(d.split.soldiers.size())});
+					for (auto i : d.split.soldiers) values.push_back(w.squads[i].key.id);
+					values.push_back(int64_t(d.split.machines.size()));
+					for (auto i : d.split.machines) values.push_back(w.machines[i].key.id);
+				}
+			}
+		}
 		for (size_t i = 0; i < w.squads.size(); ++i) {
 			const auto &s = w.squads[i];
 			if (s.team || s.members.empty()) continue;
@@ -483,7 +574,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		values.push_back(int64_t(c.defense.sabotaged.size()));
 		for (const auto name : c.defense.sabotaged) values.push_back(name);
 	}
-	if (c.front_abilities.tunnel_ticks) {
+	if (c.front_abilities.tunnel_ticks || c.defense.barons()) {
 		values.push_back(c.front_abilities.raised);
 		for (const auto &n : w.notices) {
 			if (n.kind == BattleNotice::TUNNEL) put({1, n.section + 1});
@@ -518,6 +609,8 @@ Dictionary NativeSiegeSession::frame() const {
 	result["snapshot"] = data;
 	result["snapshot_hash"] = int64_t(Variant(data).hash());
 	if (core_.defense.active && w.tick == 0) {
+		result["defense_display"] = 1;
+		result["defense_revision"] = 1; // Respect SquadCadence on sapper continuations.
 		if (core_.defense.ready) result["first_wave"] = core_.defense.wave.trace();
 	}
 	return result;

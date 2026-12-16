@@ -95,7 +95,8 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 			r.fit.push_back(factor);
 		}
 	}
-	if (data.size() < at + 10 || (data.size() - at) % 2) return false;
+	const bool chain = defense.company.enabled || defense.oathbound();
+	if (data.size() < at + 10 + int(chain) || (data.size() - at - int(chain)) % 2) return false;
 	for (int offset : {0,1,2}) if (data[at+offset] != std::floor(data[at+offset])) return false;
 	auto &hero = w.combat;
 	hero.hero_ward = int64_t(data[at++]);
@@ -112,6 +113,10 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 	r.volley_cap = int64_t(data[at++]);
 	r.undead_fear_pressure = int64_t(data[at++]);
 	r.fear_pressure = int64_t(data[at++]);
+	if (chain) {
+		if (at >= data.size() || data[at] < 0 || data[at] > 1) return false;
+		r.chain_share = data[at++];
+	}
 	if (r.barons) {
 		if (data.size() < at + 6 || data[at+1] <= 0 || data[at+3] > 200 ||
 				(data[at+4] != 0 && data[at+4] != 1)) return false;
@@ -151,8 +156,8 @@ bool NativeSiegeSession::Core::assess_morale() {
 		auto &m = s.spirit;
 		m.led = false;
 		const size_t self_type = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
-		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range, spells.active ? spells.aura_range : 0.0});
-		int64_t blessing = 0;
+		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range, defense.marshal.reach, spells.active ? spells.aura_range : 0.0});
+		int64_t blessing = 0, imperial_command = 0;
 		int64_t support = m.rally_until > w.tick ? r.rally_support : 0;
 		int64_t pressure = 0;
 		for (auto j : anchors.query(s.anchor, reach + 1)) {
@@ -163,9 +168,14 @@ bool NativeSiegeSession::Core::assess_morale() {
 			if (s.team != other.team) {
 				if (d > r.support_range * r.support_range) continue;
 				const auto tags = w.definitions[size_t(w.actors[size_t(other.members.front().id - 1)].def_id)].tags;
+				// FactionDoctrine replaces fear for all threatening attackers,
+				// including undead hired at the Wild Host's monster tents.
+				const auto aura = other.team == 1 && defense.evacuation.beasts ? defense.evacuation.terror : r.fear_pressure;
 				if ((tags & BattleEvents::UNDEAD) && !roster[self_type].steadfast) {
-					const auto fear = tags & BattleEvents::FEAR ? r.fear_pressure : r.undead_fear_pressure;
+					const auto fear = tags & BattleEvents::FEAR ? aura : r.undead_fear_pressure;
 					pressure += fear - fear * s.drill.undead_ward / 100;
+				} else if ((tags & BattleEvents::FEAR) && !(tags & BattleEvents::UNDEAD)) {
+					pressure += aura;
 				}
 				if (d < r.flank_range * r.flank_range &&
 						s.facing.dot(delta.normalized()) < 0.25) pressure += r.flank_pressure;
@@ -176,9 +186,13 @@ bool NativeSiegeSession::Core::assess_morale() {
 				if (source.aura_range > 0 && d <= source.aura_range*source.aura_range) blessing += source.aura_percent;
 			}
 			const auto role = other.spirit.role;
-			if (role == Role::CAPTAIN && d <= r.legend_aura_range * r.legend_aura_range) m.led = true;
+			const bool chief = other.key.id == defense.marshal.squad;
+			if (chief && i != j && d <= defense.marshal.reach*defense.marshal.reach)
+				imperial_command = defense.marshal.resolve;
+			if ((role == Role::CAPTAIN || chief) && d <= r.legend_aura_range * r.legend_aura_range) m.led = true;
 			if (d <= r.support_range * r.support_range) {
-				if (role == Role::CAPTAIN) support += r.hero_support;
+				if (role == Role::CAPTAIN || chief) support += r.hero_support;
+				if (const auto *leader = defense.captain(other.key.id)) support += leader->support;
 				if (role == Role::STANDARD) support += r.banner_support;
 				if (role == Role::DRUMMER) support += r.drum_support;
 			} else if (role == Role::DRUMMER && d <= r.drum_range * r.drum_range) support += r.drum_support;
@@ -201,7 +215,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		const auto losses = (m.initial - int64_t(s.members.size())) * r.loss_weight / m.initial;
 		auto steady = r.base + m.baseline;
 		if (s.team == 1) steady = steady * r.attacker_resolve_percent / 100;
-		auto bonus = s.veteran_resolve + (m.led ? r.command_resolve : 0);
+		auto bonus = s.veteran_resolve + imperial_command + (m.led ? r.command_resolve : 0);
 		if (orders[i].layout == 1) bonus -= loose_penalty;
 		if (s.team == 1 && r.barons && w.tick <= r.barons_pay_ticks) bonus += r.barons_pay_resolve;
 		if (orders[i].wave.grace_until > w.tick) bonus += defense.incident.boost;
@@ -233,6 +247,10 @@ bool NativeSiegeSession::Core::assess_morale() {
 		o.mode = 4;
 		s.think_now = true;
 		if (s.wall_section >= 0 && !dismount(s, w.sections[size_t(s.wall_section)])) return false;
+		// EnemyCaptains.war_cry runs before the next squad is assessed,
+		// not once after the entire morale pass. A routed officer cannot cry.
+		if (defense.company.enabled) defense.company.war_cry(w,s);
+		else (defense.oathbound() ? defense.war : defense.drill).war_cry(w,s);
 		if (talk.active()) {
 			talk.note(i,NativeTalk::PANIC);
 			if (TalkTurn(talk,w,bodies).strange(i) && !recover(i,true)) return false;
@@ -241,6 +259,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 	int living = 0, standing = 0;
 	for (const auto &s : w.squads) {
 		if (s.members.empty()) continue;
+		if (defense.evacuation.enabled && w.actors[size_t(s.members.front().id-1)].def_id == defense.evacuation.type) continue;
 		living |= 1 << s.team;
 		if (!s.routed) standing |= 1 << s.team;
 	}
@@ -264,11 +283,28 @@ bool NativeSiegeSession::Core::recover(size_t i, bool forced) {
 	auto &s = w.squads[i];
 	auto &m = s.spirit;
 	const auto &r = morale;
-	if (m.broken || m.rallies >= r.rally_limit || (s.team == 1 &&
-			(!r.rally_attackers || r.routed_since[1] >= 0))) return true;
+	if (m.broken || (s.team == 1 && r.routed_since[1] >= 0)) return true;
+	const auto base = s.team == 1 && !r.rally_attackers ? 0 : r.rally_limit;
+	const auto &officer = defense.drill;
+	const bool extension = m.rallies >= base;
+	if (extension && !defense.company.enabled && (s.team != 1 || officer.captain <= 0 ||
+			m.rallies >= base + officer.bulwark_rallies)) return true;
 	Vec centre;
 	for (const auto &key : s.members) centre += w.actors[size_t(key.id-1)].position;
 	centre /= real_t(s.members.size());
+	if (extension && defense.company.enabled) {
+		if (s.team != 1) return true;
+		bool found = false;
+		for (const auto &a : defense.company.slots) {
+			if (a.captain <= 0 || m.rallies >= base+a.bulwark_rallies) continue;
+			const auto &shield = w.squads[size_t(a.captain-1)];
+			if (!shield.routed && !shield.members.empty() && shield.anchor.distance_squared_to(centre) <= a.reach*a.reach) found = true;
+		}
+		if (!found) return true;
+	} else if (extension) {
+		const auto &shield = w.squads[size_t(officer.captain-1)];
+		if (shield.routed || shield.anchor.distance_squared_to(centre) > officer.reach*officer.reach) return true;
+	}
 	bool supported = false;
 	for (auto j : anchors.query(centre, std::max({r.rally_distance,r.drum_range,r.support_range}) + 1)) {
 		const auto &b = w.squads[j];
@@ -336,12 +372,16 @@ bool NativeSiegeSession::Core::volley_shock(size_t target_squad) {
 }
 
 void NativeSiegeSession::Core::leader_losses() {
-	if (!w.combat.morale) return;
+	if (!w.combat.morale && !defense.active) return;
 	const auto &r = morale;
 	for (const auto &event : w.events) {
 		if (event.kind != BattleEvents::DIED || event.target.id < 1 || size_t(event.target.id) > w.actors.size()) continue;
 		const auto &fallen = w.actors[size_t(event.target.id - 1)];
-		if (w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
+		if (fallen.squad_id != defense.marshal.squad && !defense.captain(fallen.squad_id) && w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
+		// Only a General's actual death ends a defense. Leaving the
+		// battlefield alive while routed does not generate this event.
+		if (defense.active && fallen.team == 0) defense.general_fell = true;
+		if (!w.combat.morale) continue;
 		size_t mourner = w.squads.size();
 		for (auto j : anchors.query(event.position, r.leader_loss_range + 1)) {
 			auto &s = w.squads[j];
@@ -354,7 +394,10 @@ void NativeSiegeSession::Core::leader_losses() {
 				const auto &d = w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
 				mourner = std::min(mourner,j);
 				const double factor = d.tags & BattleEvents::ELITE ? 0.7 : 1.0;
-				s.shock = std::min<int64_t>(55,s.shock + int64_t(std::round(double(r.leader_loss_shock)*factor)));
+				double blow = std::round(double(r.leader_loss_shock)*factor);
+				if (r.chain_share < 1 && defense.other_captain_near(w,s,fallen.squad_id))
+					blow = std::round(blow*r.chain_share);
+				s.shock = std::min<int64_t>(55,s.shock + int64_t(blow));
 			}
 		}
 		talk.note(mourner,NativeTalk::LEADER_DOWN);
