@@ -3,6 +3,8 @@ extends RefCounted
 ## Authoring reservations use the same seats as the live siege. Existing unselected posts
 ## are fitted before moving squads; a refused group movement changes no roster rows.
 
+const OVERFLOW: String = "_ranged_post_overflow"  ## only on the temporary replay roster copy
+
 
 static func post(
 	state: CampaignState,
@@ -13,10 +15,13 @@ static func post(
 	compact: bool
 ) -> String:
 	var mask: Dictionary[int, int] = {}
+	var held: Array[Dictionary] = []
 	for row in state.roster:
-		if row in rows:
-			continue
-		_reserve_post(db, wall, row, mask)
+		if row not in rows:
+			held.append(row)
+	for row: Dictionary in _arrange(db, wall, held):
+		if not row.has(OVERFLOW):
+			_reserve_post(db, wall, row, mask)
 	var proposals: Array[Dictionary] = []
 	for row in rows:
 		var def := _definition(db, row)
@@ -54,7 +59,9 @@ static func assignments(
 ) -> Dictionary[int, PackedInt32Array]:
 	var mask: Dictionary[int, int] = {}
 	var posted: Dictionary[int, PackedInt32Array] = {}
-	for row in state.roster:
+	for row: Dictionary in _arrange(db, wall, state.roster):
+		if row.has(OVERFLOW):
+			continue
 		var modules := _reserve_post(db, wall, row, mask)
 		if not modules.is_empty():
 			posted[DataConvert.to_int(row["id"])] = modules
@@ -94,3 +101,101 @@ static func _blocked(mask: Dictionary[int, int]) -> Dictionary[int, bool]:
 	for id in mask:
 		result[id] = true
 	return result
+
+
+
+## Detach only the rows being replanned. The recorded pre-day roster is never mutated.
+static func reconcile(world: SimWorld, roster: Array) -> Array:
+	if not world.siege.shared_ranged_wall_slots or world.siege.fortress.ring == null:
+		return roster
+	return _arrange(world.db, world.siege.fortress, roster)
+
+
+static func _arrange(db: GameDB, wall: SiegeFortress, roster: Array) -> Array:
+	var result := roster.duplicate()
+	var occupied: Dictionary[int, int] = {}
+	var survivors: Dictionary[int, PackedInt32Array] = {}
+	var ranged: Array[int] = []
+	for i in roster.size():
+		var row: Dictionary = roster[i]
+		var fit := DataConvert.to_int(row.get("fit"))
+		if fit <= 0 or CampaignDeployment.wall_of(row, wall) < 0:
+			continue
+		if RangedWallSlots.eligible(_definition(db, row)):
+			ranged.append(i)
+		else:
+			var modules := _reserve_post(db, wall, row, occupied)
+			if not modules.is_empty():
+				var retained := row.duplicate()
+				_store_modules(retained, modules)
+				result[i] = retained
+	# Everyone's remaining positions take priority over anybody returning from treatment.
+	for i in ranged:
+		var row: Dictionary = roster[i]
+		var fit := DataConvert.to_int(row.get("fit"))
+		var held := PackedInt32Array()
+		for seat in CampaignDeployment.seats_of(row).slice(0, fit):
+			var trial := held.duplicate()
+			trial.append(seat)
+			if RangedWallSlots.valid(wall, trial, occupied):
+				held = trial
+		if not held.is_empty():
+			survivors[i] = held
+			RangedWallSlots.reserve(occupied, held)
+	for i in ranged:
+		var row: Dictionary = (roster[i] as Dictionary).duplicate()
+		result[i] = row
+		var fit := DataConvert.to_int(row.get("fit"))
+		var seats: PackedInt32Array = survivors.get(i, PackedInt32Array())
+		var home := (
+			CampaignDeployment.wall_of(row, wall)
+			if seats.is_empty()
+			else RangedWallSlots.module_of(seats[0])
+		)
+		if seats.size() < fit:
+			var added := RangedWallSlots.plan(wall, home, fit - seats.size(), occupied)
+			seats = seats + added
+		if seats.size() < fit:
+			# Elevation is squad-wide. Do not split a squad or silently lose its extra members.
+			RangedWallSlots.release(occupied, seats)
+			row[OVERFLOW] = true
+			continue
+		RangedWallSlots.reserve(occupied, seats)
+		_store(row, seats)
+	return result
+
+
+## Carry the real seats of fit survivors, not the first N positions of their old formation.
+static func keep_survivors(world: SimWorld, squad: SimSquad, row: Dictionary) -> void:
+	if (
+		squad == null
+		or not world.siege.shared_ranged_wall_slots
+		or not squad.shares_wall_slots
+		or squad.routed
+		or squad.wall_section < 0
+	):
+		return
+	var wall := world.siege.fortress
+	var sites: Dictionary[Vector2, int] = {}
+	for id in squad.wall_modules:
+		var part := wall.segment(id)
+		for local in WallPlaces.MODULE_POSITIONS:
+			sites[WallPlaces.module_slot(wall, part, local)] = id * WallPlaces.MODULE_POSITIONS + local
+	var held := PackedInt32Array()
+	for soldier in squad.members:
+		if soldier.is_alive() and soldier.hp * 100 >= 55 * soldier.max_hp:
+			if sites.has(soldier.rampart_slot):
+				held.append(sites[soldier.rampart_slot])
+	if not held.is_empty():
+		_store(row, held)
+
+
+static func _store(row: Dictionary, seats: PackedInt32Array) -> void:
+	_store_modules(row, RangedWallSlots.modules_of(seats))
+	row[CampaignDeployment.SEATS] = Array(seats)
+
+
+static func _store_modules(row: Dictionary, modules: PackedInt32Array) -> void:
+	row.erase(CampaignDeployment.SPOT)
+	row[CampaignDeployment.WALL] = modules[0]
+	row[CampaignDeployment.MODULES] = Array(modules)

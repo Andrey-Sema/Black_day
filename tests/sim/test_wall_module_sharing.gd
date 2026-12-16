@@ -160,3 +160,129 @@ func test_old_native_owner_rejects_only_the_new_shooter_placement() -> void:
 		LIVE_ORDERS.encode(world, null, order),
 		PackedInt64Array([SiegeSession.Command.MOUNT, musketeers.id, lane.index, 0])
 	)
+
+
+
+func _row_squad(battle: SimWorld, row: Dictionary) -> SimSquad:
+	var uid: int = battle.supplies.deployment[DataConvert.to_int(row["id"])]
+	return battle.get_squad(uid)
+
+
+func _unit_seat(battle: SimWorld, soldier: SimUnit, squad: SimSquad) -> int:
+	for id in squad.wall_modules:
+		for local in WallPlaces.MODULE_POSITIONS:
+			var seat := id * WallPlaces.MODULE_POSITIONS + local
+			if soldier.rampart_slot == RangedWallSlots.position(battle.siege.fortress, seat):
+				return seat
+	return -1
+
+
+func _make_archer_state() -> CampaignState:
+	var state := CampaignState.start(db, 112, 1, 0)
+	state.roster.clear()
+	for i in 2:
+		state.reinforce(db.get_unit(&"archer"))
+		assert_eq(state.build(db, "infirmary"), "")
+	return state
+
+
+func _post_archers(state: CampaignState, battle: SimWorld) -> void:
+	var fort := battle.siege.fortress
+	var home := fort.segments[4]
+	for row in state.roster:
+		var id := DataConvert.to_int(row["id"])
+		assert_eq(CampaignDeployment.post(state, db, [id], fort.center(home), home.index), "")
+
+
+func test_infirmary_restores_six_archers_without_taking_the_survivors_seats() -> void:
+	var state := _make_archer_state()
+	var preview := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	_post_archers(state, preview)
+	assert_true(CampaignBattle.begin(state, false))
+	var day := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var first := _row_squad(day, state.roster[0])
+	var second := _row_squad(day, state.roster[1])
+	assert_eq(first.members.size(), 8)
+	assert_eq(second.members.size(), 8)
+	for i in range(2, 8):
+		first.members[i].state = SimUnit.State.DEAD
+	for i in range(4, 8):
+		second.members[i].state = SimUnit.State.DEAD
+	second.members[3].hp = 1
+	day.siege.winner = 0
+	assert_true(CampaignBattle.settle(state, day))
+	assert_eq(state.roster[0]["fit"], 2)
+	assert_eq(state.roster[1]["fit"], 3)
+	assert_eq((state.roster[0]["wounded"] as Array).size(), 3)
+	assert_eq((state.roster[1]["wounded"] as Array).size(), 3)
+	_post_archers(state, day)  # the survivors regroup during preparations at dusk
+	var before_a := CampaignDeployment.seats_of(state.roster[0])
+	var before_b := CampaignDeployment.seats_of(state.roster[1])
+	assert_eq(before_a.size(), 2)
+	assert_eq(before_b.size(), 3)
+	for seat in before_a + before_b:
+		assert_true(RangedWallSlots.module_of(seat) in [4, 5])
+	assert_true(state.advance())
+	assert_eq(state.roster[0]["fit"], 5)
+	assert_eq(state.roster[1]["fit"], 6)
+	assert_eq(state.roster[0]["wounded"], [])
+	assert_eq(state.roster[1]["wounded"], [])
+
+	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(loaded != null)
+	if loaded == null:
+		return
+	var replay := CampaignBattle.scenario(loaded, db)
+	var dawn := BattleSetup.from_replay(db, replay)
+	var restored_a := _row_squad(dawn, loaded.roster[0])
+	var restored_b := _row_squad(dawn, loaded.roster[1])
+	assert_eq(restored_a.members.size(), 5)
+	assert_eq(restored_b.members.size(), 6)
+	assert_eq(dawn.siege.works.defenders_on(dawn, 4) + dawn.siege.works.defenders_on(dawn, 5), 8)
+	var overflow := 0
+	for soldier in restored_b.members:
+		var module := RangedWallSlots.module_of(_unit_seat(dawn, soldier, restored_b))
+		overflow += int(module not in [4, 5])
+	assert_eq(overflow, 3)
+	var occupied: Dictionary[int, bool] = {}
+	for unit in restored_a.members:
+		var seat := _unit_seat(dawn, unit, restored_a)
+		assert_true(seat >= 0 and not occupied.has(seat))
+		occupied[seat] = true
+	for unit in restored_b.members:
+		var seat := _unit_seat(dawn, unit, restored_b)
+		assert_true(seat >= 0 and not occupied.has(seat))
+		occupied[seat] = true
+	assert_eq(occupied.size(), 11)
+	for i in before_a.size():
+		assert_eq(_unit_seat(dawn, restored_a.members[i], restored_a), before_a[i])
+	for i in before_b.size():
+		assert_eq(_unit_seat(dawn, restored_b.members[i], restored_b), before_b[i])
+	assert_empty(dawn.validate())
+	var roundtrip := BattleSetup.from_replay(db, Replay.from_json(replay.to_json()))
+	assert_eq(roundtrip.checksum(), dawn.checksum())
+
+
+func test_recovered_squad_without_adjacent_room_lands_intact() -> void:
+	var state := _make_archer_state()
+	state.roster[0]["fit"] = 2
+	state.roster[1]["fit"] = 3
+	var night := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	_post_archers(state, night)
+	state.roster[0]["fit"] = 5
+	state.roster[1]["fit"] = 6
+	night.siege.fortress.segment(3).hp = 0
+	night.siege.fortress.segment(6).hp = 0
+	state.fort = CampaignFort.snapshot(night.siege)
+	var dawn := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var first := _row_squad(dawn, state.roster[0])
+	var second := _row_squad(dawn, state.roster[1])
+	assert_eq(first.members.size(), 5)
+	assert_eq(second.members.size(), 6)
+	assert_true(first.wall_section >= 0)
+	assert_eq(second.wall_section, -1)
+	for man in second.members:
+		assert_eq(man.z, 0.0)
+		assert_false(man.rampart_slot.is_finite())
+	assert_true("No free wall positions for this squad." in dawn.siege.warning_log)
+	assert_empty(dawn.validate())

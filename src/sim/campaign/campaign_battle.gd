@@ -165,7 +165,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	)
 	if has_front:
 		world.front = Battlefront.new(world.db, configuration, world.commander.raid)
-	var roster: Array = configuration["roster"]
+	var roster := CampaignRangedPosts.reconcile(world, configuration["roster"] as Array)
 	var barracks_drill := PackedInt32Array()
 	if DataConvert.to_bool(configuration.get("barracks_drill")):
 		barracks_drill = BarracksDrill.select_squads(world.db, roster)
@@ -204,6 +204,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		var post := CampaignDeployment.wall_of(row, wall, unit_def)
 		var spot := CampaignDeployment.spot_of(row, wall)
 		var on_wall := post >= 0 and unit_def.has_tag(&"infantry")
+		on_wall = on_wall and not row.has(CampaignRangedPosts.OVERFLOW)
 		if wall.ring == null and on_wall:
 			var assigned: PackedInt32Array = legacy_posts.get(post, PackedInt32Array())
 			on_wall = DataConvert.to_int(row["id"]) in assigned

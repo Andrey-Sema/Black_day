@@ -107,6 +107,7 @@ static func update_after_battle(state: CampaignState, world: SimWorld) -> int:
 		for i in unfit:
 			wounded.append(recovery)
 		entry["fit"] = fit
+		CampaignRangedPosts.keep_survivors(world, squad, entry)
 		if squad != null and squad.awareness > 0 and entry.has("name"):
 			entry["aware"] = squad.awareness
 		if fit + unfit > 0:
