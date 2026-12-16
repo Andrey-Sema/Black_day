@@ -657,6 +657,13 @@ Dictionary NativeSiegeSession::frame() const {
 			return note.kind == BattleNotice::SHIELD_BREAK;
 		})));
 		result["shield_fixture"] = shield;
+		F walls;
+		for (const auto value : core_.shield_fixture_walls.snapshot()) walls.append(value);
+		result["shield_fixture_walls"] = walls;
+		result["shield_fixture_solids"] = int64_t(std::count_if(core_.map.walls.begin(),
+				core_.map.walls.end(), [&](const godot::Rect2 &r) {
+			return std::find(core_.map.solids.begin(), core_.map.solids.end(), r) != core_.map.solids.end();
+		}));
 	}
 	if (core_.defense.active && w.tick == 0) {
 		result["defense_display"] = 1;

@@ -46,6 +46,8 @@ func _check_prefix(db: GameDB, west: bool) -> void:
 		reference.step()
 		var frame := owner.frame()
 		assert_eq(frame.get("tick"), tick)
+		assert_eq(frame.get("shield_fixture_walls"), packet, "wall IDs, geometry and HP remain live")
+		assert_eq(frame.get("shield_fixture_solids"), 2, "turret refresh must retain field obstacles")
 		var observed: PackedFloat64Array = frame.get("shield_fixture", PackedFloat64Array())
 		assert_eq(observed.size(), 15)
 		if observed.size() != 15:

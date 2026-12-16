@@ -33,7 +33,9 @@ bool NativeSiegeSession::configure_shield_fixture(int64_t generation, const F &w
 	// refuses to advance past a known short observation window.
 	c.map.walls = rects;
 	c.map.solids.insert(c.map.solids.begin(), rects.begin(), rects.end());
-	c.map.blocks.insert(c.map.blocks.begin(), rects[0].merge(rects[1]));
+	if (rects[0].grow(float(gap)).intersects(rects[1]))
+		c.map.blocks.insert(c.map.blocks.begin(), rects[0].merge(rects[1]));
+	else c.map.blocks.insert(c.map.blocks.begin(), rects.begin(), rects.end());
 	c.shield_fixture_walls = std::move(loaded);
 	c.shield_fixture_active = true;
 	return true;

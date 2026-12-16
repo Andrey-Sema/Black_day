@@ -54,7 +54,20 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 // or joined player works would need a separate ownership and merge policy.
 bool NativeSiegeSession::Core::turret_obstacles(bool verify) {
 	const size_t first_fixed = w.towers.size() - size_t(turrets.count);
-	size_t pos = 0;
+	// Diagnostic walls are prepended to the authored turret geometry. Rebuilding
+	// turret state must never silently remove those field obstacles mid-tick.
+	const bool keep_field = shield_fixture_active && !verify;
+	size_t pos = keep_field ? map.walls.size() : 0;
+	std::vector<godot::Rect2> joined;
+	if (keep_field) {
+		map.solids.resize(pos);
+		std::copy(map.walls.begin(), map.walls.end(), map.solids.begin());
+		joined = map.walls;
+		if (joined.size() == 2 && joined[0].grow(16).intersects(joined[1])) {
+			joined[0] = joined[0].merge(joined[1]);
+			joined.pop_back();
+		}
+	}
 	for (size_t i = first_fixed; i < w.towers.size(); ++i) {
 		auto &t = w.towers[i];
 		const double size = i - first_fixed < 4 ? 56 : 28;
@@ -74,14 +87,16 @@ bool NativeSiegeSession::Core::turret_obstacles(bool verify) {
 		} else {
 			if (pos == map.solids.size()) map.solids.push_back(box);
 			else map.solids[pos] = box;
-			if (pos == map.blocks.size()) map.blocks.push_back(box);
+			if (keep_field) joined.push_back(box);
+			else if (pos == map.blocks.size()) map.blocks.push_back(box);
 			else map.blocks[pos] = box;
 		}
 		++pos;
 	}
 	if (verify) return pos == map.solids.size() && pos == map.blocks.size();
 	map.solids.resize(pos);
-	map.blocks.resize(pos);
+	if (keep_field) map.blocks = std::move(joined);
+	else map.blocks.resize(pos);
 	return true;
 }
 
