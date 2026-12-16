@@ -59,7 +59,7 @@ jobs:
           test -s "$dll"
       - name: Build versioned Windows zip
         run: |
-          BLACK_DAY_OUTPUT="$RUNNER_TEMP/black-day-bin" tools/release/build.sh windows
+          BLACK_DAY_REQUIRE_NATIVE=1 BLACK_DAY_OUTPUT="$RUNNER_TEMP/black-day-bin" tools/release/build.sh windows
           python3 tools/release/windows_channel.py pack "$RUNNER_TEMP/black-day-bin" "$RUNNER_TEMP/release"
       - uses: actions/upload-artifact@v4
         with:
