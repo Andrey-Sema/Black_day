@@ -154,7 +154,7 @@ static func _scouted_lane(
 	return wall.ring.rear_section_at(y) if a.center.x < wall.x else wall.section_at(y)
 
 
-static func native_pair(works: FieldWorks, director: AssaultDirector, scout: Object) -> int:
+static func field_rows(works: FieldWorks) -> PackedFloat64Array:
 	var rows := PackedFloat64Array()
 	for piece in works.walls:
 		var area := works.wall_rect(piece)
@@ -175,11 +175,15 @@ static func native_pair(works: FieldWorks, director: AssaultDirector, scout: Obj
 				]
 			)
 		)
+	return rows
+
+
+static func native_pair(works: FieldWorks, director: AssaultDirector, scout: Object) -> int:
 	var wall := works.fortress
 	var rear := wall.ring.rear_x if wall.west_field else 0.0
 	var result: Variant = scout.call(
 		&"shield_break_pair",
-		rows,
+		field_rows(works),
 		director.shield_break_enabled,
 		director.shield_break_fired,
 		director.raid,

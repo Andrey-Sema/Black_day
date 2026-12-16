@@ -695,7 +695,7 @@ bool NativeSiegeSession::Core::deploy_opening() {
 	d.next = plan.next_wave;
 	if (plan.reserve_at) d.veteran.last_release_at = plan.reserve_at;
 	w.siege_rules.engine_rate += plan.rate;
-	return deploy_groups(plan.entries,true);
+	return deploy_groups(plan.entries,true) && deploy_shield_fixture();
 }
 
 // AssaultRuses._release evaluates the live wall using the loss sample

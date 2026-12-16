@@ -1,5 +1,6 @@
 #pragma once
 #include "battle_water.hpp"
+#include "native_field_walls.hpp"
 #include "battle_danger.hpp"
 #include "battle_turrets.hpp"
 #include "battle_defense.hpp"
@@ -29,6 +30,8 @@ public:
 	int64_t shield_break_pair(const F &walls, bool enabled, bool fired, bool raid, int64_t waves,
 			double front, double rear, bool west_enabled, double gap) const;
 	F shield_break_placement(const F &values, bool west, bool wide) const;
+	// Diagnostic only, hard capped at twenty ticks; normal bootstrap still rejects field walls.
+	bool configure_shield_fixture(int64_t generation, const F &walls);
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -100,6 +103,11 @@ private:
 		NativeDefense defense;
 		bool wave_setup(const F &p);
 		bool deploy_opening();
+		bool shield_fixture_active = false;
+		int64_t shield_fixture_lane = -1;
+		size_t shield_fixture_first_machine = 0, shield_fixture_squad = 0;
+		NativeFieldWalls shield_fixture_walls;
+		bool deploy_shield_fixture();
 		bool release_reserve();
 		bool deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered, bool announce = true);
 		bool aid_groups();
