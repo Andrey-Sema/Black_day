@@ -46,7 +46,8 @@ static func update(world: SimWorld, director: AssaultDirector) -> void:
 	director.shield_break_revision = works.revision
 	if works.walls.size() < 2 or not world.db.has_unit(&"sapper"):
 		return
-	var lane := _scouted_lane(works, director)
+	var scout := _native_scout()
+	var lane := _scouted_lane(works, director, scout)
 	if lane == null:
 		return
 	for kind in ENGINES:
@@ -56,6 +57,25 @@ static func update(world: SimWorld, director: AssaultDirector) -> void:
 	director.shield_break_fired = true
 	var wall := siege.fortress
 	var west := wall.west_section(lane.index)
+	var plan := native_placement(world, director, lane, scout)
+	if plan.size() != 11:
+		plan = _reference_placement(world, director, lane, west)
+	for row in ENGINES.size():
+		var slot := row * 3
+		var entry := Vector2(plan[slot], plan[slot + 1])
+		var engine := siege.add_machine(ENGINES[row], lane.index, entry, true)
+		engine.march_x = plan[slot + 2]
+		engine.march_speed = director.rules.march_speed
+	var lead := Vector2(plan[9], plan[10])
+	director.free_squad(world, &"sapper", lane.index, lead)
+	AssaultDirector.announce(world, NOTICE, [lane.index + 1])
+
+
+static func _reference_placement(
+	world: SimWorld, director: AssaultDirector, lane: SiegeSegment, west: bool
+) -> PackedFloat64Array:
+	var wall := world.siege.fortress
+	var plan := PackedFloat64Array()
 	for row in ENGINES.size():
 		var distance := EnemyAdaptation.BREAKER_DISTANCE + row * WestAssault.ENTRY_SPACING
 		var march := wall.face(lane, 1, distance)
@@ -64,24 +84,58 @@ static func update(world: SimWorld, director: AssaultDirector) -> void:
 		)
 		if not west:
 			entry.x = maxf(wall.x + wall.half_width, entry.x - row * WestAssault.ENTRY_SPACING)
-		var engine := siege.add_machine(ENGINES[row], lane.index, entry, true)
-		engine.march_x = march.x
-		engine.march_speed = director.rules.march_speed
+		plan.append_array(PackedFloat64Array([entry.x, entry.y, march.x]))
 	var lead := (
 		WestAssault.entry(world, lane, 0, 0.0)
 		if west
 		else wall.face(lane, 1, EnemyAdaptation.SAPPER_LEAD)
 	)
-	director.free_squad(world, &"sapper", lane.index, lead)
-	AssaultDirector.announce(world, NOTICE, [lane.index + 1])
+	plan.append_array(PackedFloat64Array([lead.x, lead.y]))
+	return plan
 
 
-## The C++ scout is optional on deployments with an older or missing GDExtension.
-## This battle is still owned by SimWorld; the scout only supplies the authoritative pair.
-static func _scouted_lane(works: FieldWorks, director: AssaultDirector) -> SiegeSegment:
+static func native_placement(
+	world: SimWorld, director: AssaultDirector, lane: SiegeSegment, scout: Object
+) -> PackedFloat64Array:
+	if scout == null or not scout.has_method(&"shield_break_placement"):
+		return PackedFloat64Array()
+	var wall := world.siege.fortress
+	var inputs := PackedFloat64Array(
+		[
+			world.bounds.position.x,
+			world.bounds.position.y,
+			world.bounds.end.x,
+			world.bounds.end.y,
+			wall.x,
+			wall.center(lane).x,
+			lane.center(),
+			wall.half_width,
+			AssaultDirector.REINFORCE_MARGIN,
+			AssaultDirector.SPAWN_DEPTH,
+			director.rules.approach_distance,
+			WestAssault.SPAWN_MARGIN,
+			WestAssault.ENTRY_SPACING * WestAssault.SLOT_ANGLES[-1],
+			WestAssault.ENTRY_SPACING,
+			EnemyAdaptation.BREAKER_DISTANCE,
+			EnemyAdaptation.SAPPER_LEAD
+		]
+	)
+	var result: Variant = scout.call(
+		&"shield_break_placement", inputs, wall.west_section(lane.index), wall.west_march
+	)
+	return result as PackedFloat64Array if result is PackedFloat64Array else PackedFloat64Array()
+
+
+## Current native helper calculation for a battle still owned by SimWorld.
+static func _native_scout() -> RefCounted:
 	if not NativeBridge.enabled or not ClassDB.class_exists(&"NativeSiegeSession"):
-		return _line_lane(works)
-	var scout := ClassDB.instantiate(&"NativeSiegeSession") as RefCounted
+		return null
+	return ClassDB.instantiate(&"NativeSiegeSession") as RefCounted
+
+
+static func _scouted_lane(
+	works: FieldWorks, director: AssaultDirector, scout: Object
+) -> SiegeSegment:
 	if scout == null or not scout.has_method(&"shield_break_pair"):
 		return _line_lane(works)
 	var pair := native_pair(works, director, scout)

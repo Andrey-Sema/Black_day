@@ -28,6 +28,7 @@ public:
 	int64_t owner_version() const { return 23; }
 	int64_t shield_break_pair(const F &walls, bool enabled, bool fired, bool raid, int64_t waves,
 			double front, double rear, bool west_enabled, double gap) const;
+	F shield_break_placement(const F &values, bool west, bool wide) const;
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
