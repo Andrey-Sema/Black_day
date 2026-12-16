@@ -1,0 +1,385 @@
+diff --git a/native/src/battle_display.cpp b/native/src/battle_display.cpp
+index 369f5ae..b522e4b 100644
+--- a/native/src/battle_display.cpp
++++ b/native/src/battle_display.cpp
+@@ -1,11 +1,23 @@
+ #include "native_siege_session.h"
+ #include <godot_cpp/variant/packed_int32_array.hpp>
++#include <chrono>
+ #include <cstring>
+ 
+ namespace blackday {
+ namespace {
+ using godot::Dictionary;
+ using godot::PackedFloat64Array;
++using DisplayClock = std::chrono::steady_clock;
++
++// No clock reads in ordinary play. These boundaries measure what runs
++// inside the extension, not the surrounding Godot call or projection.
++DisplayClock::time_point stamp(bool enabled) {
++	return enabled ? DisplayClock::now() : DisplayClock::time_point{};
++}
++
++int64_t ns(DisplayClock::time_point from, DisplayClock::time_point until) {
++	return std::chrono::duration_cast<std::chrono::nanoseconds>(until-from).count();
++}
+ 
+ int64_t raw(double v) {
+ 	int64_t result;
+@@ -48,6 +60,12 @@ bool NativeSiegeSession::display_open(int64_t generation) {
+ 	return true;
+ }
+ 
++bool NativeSiegeSession::display_timing_set(int64_t generation, bool enabled) {
++	if (!connected(generation)) return false;
++	display_timing_enabled_ = enabled;
++	return true;
++}
++
+ // Both kinds share one monotonic cursor. Even a notice evicted from the
+ // six-line HUD log before the tick ends must reach a slow reader.
+ void NativeSiegeSession::publish_events() {
+@@ -69,8 +87,10 @@ void NativeSiegeSession::publish_events() {
+ }
+ 
+ Dictionary NativeSiegeSession::display_events(int64_t generation) {
++	if (!connected(generation)) return {};
++	const bool measure = display_timing_enabled_;
++	const auto start = stamp(measure);
+ 	Dictionary out;
+-	if (!connected(generation)) return out;
+ 	static_assert(sizeof(DisplayEvent) == 21 * sizeof(int64_t));
+ 	I rows;
+ 	if (!messages_.empty()) {
+@@ -78,6 +98,7 @@ Dictionary NativeSiegeSession::display_events(int64_t generation) {
+ 		rows.resize(int64_t(bytes / sizeof(int64_t)));
+ 		std::memcpy(rows.ptrw(),messages_.data(),bytes);
+ 	}
++	const auto rows_done = stamp(measure);
+ 	offered_ = acknowledged_ + int64_t(messages_.size());
+ 	out["version"] = DISPLAY_VERSION;
+ 	out["generation"] = generation;
+@@ -85,6 +106,14 @@ Dictionary NativeSiegeSession::display_events(int64_t generation) {
+ 	out["through"] = offered_;
+ 	out["after"] = acknowledged_;
+ 	out["rows"] = rows;
++	if (measure) {
++		const auto done = DisplayClock::now();
++		Dictionary timing;
++		timing["total"] = ns(start,done);
++		timing["rows_copy"] = ns(start,rows_done);
++		timing["result"] = ns(rows_done,done);
++		out["native_timing_ns"] = timing;
++	}
+ 	return out;
+ }
+ 
+@@ -96,8 +125,10 @@ bool NativeSiegeSession::display_ack(int64_t generation, int64_t through) {
+ }
+ 
+ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
++	if (!connected(generation)) return {};
++	const bool measure = display_timing_enabled_;
++	const auto start = stamp(measure);
+ 	Dictionary out;
+-	if (!connected(generation)) return out;
+ 	const auto &c = core_;
+ 	const auto &w = c.w;
+ 	out["version"] = DISPLAY_VERSION;
+@@ -217,6 +248,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
+ 		for (auto id : c.camp_works.ids) camp_ids.push_back(id);
+ 		out["camp_ids"] = camp_ids;
+ 	}
++	const auto metadata_done = stamp(measure);
+ 	PackedFloat64Array actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path,intents,stances,postures,pending;
+ 	for (size_t i=0;i<w.actors.size();++i) {
+ 		const auto &a = w.actors[i];
+@@ -232,6 +264,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
+ 				a.velocity.x,a.velocity.y,pose,a.target_id,a.cooldown_ticks,a.cursed_until,a.withdrawing,
+ 				a.slow_until,a.slow_factor,a.run_ticks,a.still_ticks,a.engaged_ticks,m.previous.x,m.previous.y);
+ 	}
++	const auto actors_done = stamp(measure);
+ 	for (size_t i=0;i<w.squads.size();++i) {
+ 		const auto &s = w.squads[i];
+ 		if (s.members.empty()) continue;
+@@ -255,6 +288,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
+ 		for (const auto id : s.wall_modules) row(modules,s.key.id,id);
+ 		for (const auto id : s.wall_walk_path) row(path,s.key.id,id);
+ 	}
++	const auto squads_done = stamp(measure);
+ 	for (const auto &s : w.sections)
+ 		row(sections,s.key.id,s.hp,s.heat_until,s.captured,s.open_gate);
+ 	for (const auto &m : w.machines)
+@@ -264,6 +298,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
+ 	for (const auto &t : w.towers)
+ 		row(towers,t.key.id,t.section,t.hp,t.ready_at,t.heat_until,t.struck_until,t.aim,t.masked,t.facing.x,t.facing.y);
+ 	for (const auto &t : w.traps) row(traps,t.key.id,t.hp,t.ready_at,t.heat_until);
++	const auto structures_done = stamp(measure);
+ 	for (const auto &p : w.projectiles)
+ 		row(shots,p.key.id,p.source.id,p.team,p.kind,p.launch_tick,p.arrive_tick,p.origin.x,p.origin.y,
+ 				p.target.x,p.target.y,p.origin_height,p.target_height,p.arc_height,p.def_id);
+@@ -271,6 +306,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
+ 		row(salvos,p.kind,p.team,p.origin.x,p.origin.y,p.point.x,p.point.y,p.start,p.due,p.section.id,
+ 				p.target.id,p.radius,p.lob,p.arrow,p.effect,p.elevation,p.look,p.weapon_side,p.damage,p.bounces,p.skewer,p.skewer_from.x,p.skewer_from.y);
+ 	for (const auto &b : w.corpses) row(corpses,b.def_id,b.team,b.tick,b.position.x,b.position.y);
++	const auto effects_done = stamp(measure);
+ 	out["actors"] = actors;
+ 	out["roster"] = roster;
+ 	out["squads"] = squads;
+@@ -287,6 +323,18 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
+ 	out["projectiles"] = shots;
+ 	out["salvos"] = salvos;
+ 	out["corpses"] = corpses;
++	if (measure) {
++		const auto done = DisplayClock::now();
++		Dictionary timing;
++		timing["total"] = ns(start,done);
++		timing["metadata"] = ns(start,metadata_done);
++		timing["actors_roster"] = ns(metadata_done,actors_done);
++		timing["squads_orders"] = ns(actors_done,squads_done);
++		timing["structures"] = ns(squads_done,structures_done);
++		timing["effects"] = ns(structures_done,effects_done);
++		timing["result"] = ns(effects_done,done);
++		out["native_timing_ns"] = timing;
++	}
+ 	return out;
+ }
+ 
+diff --git a/native/src/native_siege_session.cpp b/native/src/native_siege_session.cpp
+index c67cca3..1195793 100644
+--- a/native/src/native_siege_session.cpp
++++ b/native/src/native_siege_session.cpp
+@@ -35,6 +35,7 @@ void NativeSiegeSession::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
+ 	ClassDB::bind_method(D_METHOD("display_state", "generation"), &NativeSiegeSession::display_state);
+ 	ClassDB::bind_method(D_METHOD("display_events", "generation"), &NativeSiegeSession::display_events);
++	ClassDB::bind_method(D_METHOD("display_timing_set", "generation", "enabled"), &NativeSiegeSession::display_timing_set);
+ 	ClassDB::bind_method(D_METHOD("display_ack", "generation", "through"), &NativeSiegeSession::display_ack);
+ 	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
+ 			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access", "initial", "speech", "defense_data"), &NativeSiegeSession::bootstrap);
+diff --git a/native/src/native_siege_session.h b/native/src/native_siege_session.h
+index c91daa2..2a1889e 100644
+--- a/native/src/native_siege_session.h
++++ b/native/src/native_siege_session.h
+@@ -36,6 +36,7 @@ public:
+ 	godot::Dictionary display_state(int64_t generation) const;
+ 	godot::Dictionary display_events(int64_t generation);
+ 	bool display_ack(int64_t generation, int64_t through);
++	bool display_timing_set(int64_t generation, bool enabled);
+ 	godot::Dictionary frame() const;
+ 	godot::Dictionary receipt(int64_t generation, int64_t tick) const;
+ 
+@@ -318,6 +319,7 @@ private:
+ 	static constexpr int64_t DISPLAY_VERSION = 1;
+ 	using DisplayEvent = std::array<int64_t, 21>;
+ 	std::vector<DisplayEvent> messages_;
++	bool display_timing_enabled_ = false;
+ 	int64_t acknowledged_ = 0, offered_ = 0;
+ 	bool connected(int64_t generation) const;
+ 	void publish_events();
+diff --git a/src/core/bench/bench_report.gd b/src/core/bench/bench_report.gd
+index 4e9f71b..6150eb4 100644
+--- a/src/core/bench/bench_report.gd
++++ b/src/core/bench/bench_report.gd
+@@ -68,6 +68,7 @@ var folder: String = ""
+ var label: String = "A"
+ var run: int = 1
+ var meta: Dictionary = {}
++var handover_rows: Array[Dictionary] = []
+ 
+ 
+ func stem() -> String:
+@@ -89,6 +90,8 @@ func write(status: String, reason: String, segments: Array[BenchSegment]) -> Str
+ 		"meta": meta,
+ 		"segments": rows,
+ 	}
++	if meta.has("handover_schema"):
++		data["handover_jobs"] = handover_rows.size()
+ 	var problem := _store(stem() + ".json", JSON.stringify(data, "  ") + "\n")
+ 	if problem.is_empty():
+ 		problem = _store(stem() + "-segments.csv", segments_csv(rows))
+@@ -96,6 +99,8 @@ func write(status: String, reason: String, segments: Array[BenchSegment]) -> Str
+ 		problem = _store(stem() + "-frames.csv", frames_csv(segments))
+ 	if problem.is_empty():
+ 		problem = _store(stem() + "-ticks.csv", ticks_csv(segments))
++	if problem.is_empty() and meta.has("handover_schema"):
++		problem = _store(stem() + "-handover.json", JSON.stringify(handover_rows) + "\n")
+ 	return problem
+ 
+ 
+diff --git a/src/core/bench/bench_run.gd b/src/core/bench/bench_run.gd
+index 857fbde..1ae0019 100644
+--- a/src/core/bench/bench_run.gd
++++ b/src/core/bench/bench_run.gd
+@@ -1,3 +1,4 @@
++# gdlint: disable=max-file-lines
+ class_name BenchRun
+ extends Node
+ ## A benchmark run of the real game (docs/performance/WINDOWS_BENCH.md), started by
+@@ -58,6 +59,8 @@ var _raid: bool = false
+ var _qa_headless: bool = false
+ var _trace_deadline: int = 0
+ var _trace_first_draw: bool = false
++var _handover := false
++var _handover_rows: Array[Dictionary] = []
+ 
+ 
+ ## The run asked for on the command line, or null. Call before the story binds its profile.
+@@ -106,12 +109,15 @@ func _prepare(args: Dictionary) -> String:
+ 	_report.folder = str(args.get("bench-out", "user://bench"))
+ 	_report.label = str(args.get("bench-label", "A")).validate_filename()
+ 	_report.run = maxi(1, str(args.get("bench-run", "1")).to_int())
++	_handover = args.get("bench-handover") == "1"
+ 	if _qa_headless and DisplayServer.get_name() != "headless":
+ 		return "--bench-qa-headless requires the headless display server"
+ 	if not _qa_headless:
+ 		StartupTrace.mark("bench.machine_metadata")
+ 		_report.meta = _machine(args)
+ 		StartupTrace.mark("bench.machine_ready")
++	if _handover:
++		_report.meta["handover_schema"] = 1
+ 	var problem := _load_scenario(str(args.get("bench")))
+ 	if problem.is_empty():
+ 		StartupTrace.mark("bench.profile_guard")
+@@ -299,6 +305,14 @@ func _observe(runner: SimRunner) -> void:
+ 	if runner.jobs > _jobs_seen:
+ 		_jobs_seen = runner.jobs
+ 		_segment.add_ticks(runner.last_ticks_usec)
++		if _handover and state == State.BATTLE and runner.live != null:
++			var sample := runner.live.handover_sample
++			if sample.get("tick") == runner.world.tick and runner.last_tick_count > 0:
++				sample["job"] = runner.jobs
++				sample["ticks"] = runner.last_tick_count
++				sample["queue_usec"] = runner.last_queue_usec
++				sample["after_job_usec"] = runner.last_after_job_usec
++				_handover_rows.append(sample)
+ 	var dropped := runner.dropped_ticks + _session.ticker.dropped_ticks
+ 	_segment.dropped_ticks += maxi(0, dropped - _dropped_seen)
+ 	_dropped_seen = dropped
+@@ -401,6 +415,25 @@ func _end_battle(world: SimWorld, over: bool) -> void:
+ 			_fail("headless QA did not observe a complete C++ window")
+ 			return
+ 	_segment.notes["ended_early"] = over
++	if _handover and not _qa_headless:
++		var start_tick := _segment.start_tick
++		var end_tick := world.tick
++		var covered := 0
++		for row in _handover_rows:
++			covered += row["ticks"] as int
++		var complete: bool = (
++			not over
++			and route.sim_path == "cpp"
++			and route.sim_cpp_ticks == config.measure_ticks()
++			and covered == end_tick - start_tick
++		)
++		if not complete:
++			_fail("handover trace did not cover the exact native battle window")
++			return
++		_report.handover_rows = _handover_rows
++		_close()
++		_done()
++		return
+ 	_close()
+ 	if over:
+ 		_settle(Time.get_ticks_usec())
+diff --git a/src/core/siege_live.gd b/src/core/siege_live.gd
+index 49cf9cf..8907375 100644
+--- a/src/core/siege_live.gd
++++ b/src/core/siege_live.gd
+@@ -12,6 +12,7 @@ var stopped: String = ""
+ var winner := SimWorld.NO_WINNER
+ var applied := 0
+ var frames := 0
++var handover_sample: Dictionary = {}
+ var display: SiegeDisplay
+ var _view := Mirror.new()
+ var _feed := Publication.new()
+@@ -195,8 +196,14 @@ func advance(w: SimWorld) -> bool:
+ func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool:
+ 	if not stopped.is_empty():
+ 		return false
++	var tracing := _feed.timing_enabled and not silent
++	var started := Time.get_ticks_usec() if tracing else 0
+ 	var p := _feed.state()
++	var state_done := Time.get_ticks_usec() if tracing else 0
++	var state_call := _feed.outer_call_usec if tracing else 0
+ 	var batch := _feed.pending()
++	var events_done := Time.get_ticks_usec() if tracing else 0
++	var events_call := _feed.outer_call_usec if tracing else 0
+ 	if (
+ 		w.cpp_generation != owner._generation
+ 		or p.is_empty()
+@@ -206,8 +213,10 @@ func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool
+ 		or w.get_instance_id() != _identity
+ 	):
+ 		return _halt(w, "invalid state or event cursor")
++	var project_start := Time.get_ticks_usec() if tracing else 0
+ 	if not _view.project(w, owner._types, p):
+ 		return _halt(w, "presentation refused")
++	var project_done := Time.get_ticks_usec() if tracing else 0
+ 	w.events.clear()
+ 	if not silent:
+ 		var messages: Array[SimEvent] = batch.events
+@@ -224,11 +233,29 @@ func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool
+ 			or display.cursor() != batch.through
+ 		):
+ 			return _halt(w, "display refused the event batch")
++	var ack_start := Time.get_ticks_usec() if tracing else 0
+ 	if not _feed.acknowledge(owner._generation, batch.through as int):
+ 		return _halt(w, "acknowledgement refused")
+ 	w.cpp_ticks = owner._tick
+ 	applied = owner._tick
+ 	frames += 1
++	if tracing:
++		var ended := Time.get_ticks_usec()
++		handover_sample = {
++			"tick": applied,
++			"state_usec": state_done - started,
++			"state_call_usec": state_call,
++			"state_native_ns": p.get("native_timing_ns"),
++			"events_usec": events_done - state_done,
++			"events_call_usec": events_call,
++			"events_native_ns": batch.get("native_timing_ns"),
++			"event_count": (batch.order as Array).size(),
++			"validate_usec": project_start - events_done,
++			"project_usec": project_done - project_start,
++			"publish_usec": ack_start - project_done,
++			"ack_usec": ended - ack_start,
++			"total_usec": ended - started,
++		}
+ 	return true
+ 
+ 
+diff --git a/src/sim/siege/siege_publication.gd b/src/sim/siege/siege_publication.gd
+index 09cda8e..ceb79cd 100644
+--- a/src/sim/siege/siege_publication.gd
++++ b/src/sim/siege/siege_publication.gd
+@@ -22,6 +22,8 @@ const WIDTHS := {
+ 	"salvos": 22,
+ 	"corpses": 5
+ }
++var timing_enabled := false
++var outer_call_usec := 0
+ var _owner: SiegeSession
+ var _through := 0
+ var _texts: PackedStringArray
+@@ -41,13 +43,19 @@ func connect_owner(owner: SiegeSession, world: SimWorld) -> bool:
+ 		):
+ 			_texts.append(SiegeIncidents.BANDIT_LINE)
+ 	_owner = owner
++	timing_enabled = OS.get_cmdline_user_args().has("--bench-handover=1")
++	if timing_enabled and owner._native.has_method(&"display_timing_set"):
++		owner._native.call(&"display_timing_set", owner._generation, true)
+ 	return true
+ 
+ 
+ func _pull(method: StringName) -> Dictionary:
+ 	if _owner == null:
+ 		return {}
++	var started := Time.get_ticks_usec() if timing_enabled else 0
+ 	var p: Dictionary = _owner._native.call(method, _owner._generation)
++	if timing_enabled:
++		outer_call_usec = Time.get_ticks_usec() - started
+ 	if (
+ 		p.get("version") != VERSION
+ 		or p.get("generation") != _owner._generation
