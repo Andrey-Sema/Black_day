@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
+#include "battle_ring.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -179,9 +180,12 @@ void arrange(std::vector<Rank> &line, Vec center, Vec origin, Vec facing, Vec lo
 // [LINE_MOVE|LINE_ATTACK, count, x_bits, y_bits, (id, layout)...].
 // No placement input from a second solver. Complete every check before
 // touching the first squad, including ownership of the last selected id.
-bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
-	if (!expedition.imported || p.size() < 6 || p[1] <= 0 || p[1] > 4094 ||
+bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Orders> *preview) {
+	const bool courtyard = defense.active && !defense.raid && !expedition.imported;
+	if ((!expedition.imported && !courtyard) || p.size() < 6 || p[1] <= 0 || p[1] > 4094 ||
 			p.size() != 4 + 2 * p[1] || p[5] < LINE || p[5] > SQUARE) return false;
+	if (courtyard && (p[5] != LINE || (p[0] != LINE_MOVE && p[0] != NEXT_LINE))) return false;
+	const auto &intents = preview ? *preview : orders;
 	const bool queued = p[0] == NEXT_LINE || p[0] == NEXT_ASSAULT || p[0] == NEXT_RETREAT;
 	const bool seeking = p[0] == LINE_ATTACK || p[0] == NEXT_ASSAULT;
 	const bool retreat = p[0] == LINE_RETREAT || p[0] == NEXT_RETREAT;
@@ -197,22 +201,24 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 		const auto &s = w.squads[i];
 		const auto *a = first(id);
 		const auto files = orders[i].files;
-		if (picked[i] || !a || !files || s.team != 1 || s.routed || s.wall_section >= 0 ||
-				s.climb_machine >= 0) return false;
+		if (picked[i] || !a || !files || s.team != (courtyard ? 0 : 1) || s.routed ||
+				s.wall_section >= 0 || s.climb_machine >= 0) return false;
 		if (p[5] == WEDGE && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::CAVALRY)) return false;
 		picked[i] = true;
 		const auto spacing = formation_spacing(i, roster[size_t(a->def_id)]);
-		const auto &o = orders[i];
+		const auto &o = intents[i];
 		const bool has_order = queued && o.active();
 		const auto *tail = queued && !o.next.empty() ? &o.next.back() : nullptr;
 		const auto from = tail ? tail->point : (has_order ? o.destination : s.anchor);
+		if (courtyard && (airborne(*a) || o.mount >= 0 || curtain::outside(map,s.anchor) ||
+				curtain::outside(map,from) || s.anchor.x >= map.x || from.x >= map.x)) return false;
 		origin += from;
 		direction += tail ? tail->facing : (has_order ? o.facing : s.facing);
 		ranks.push_back({i, from, double(files)*spacing,
 				double((s.members.size()-1)/files)*spacing + a->radius, a->radius, {}, {}});
 	}
-	if (!apply) return true;
-	if (talk.active()) {
+	if (!apply && !courtyard) return true;
+	if (apply && !courtyard && talk.active()) {
 		for (const auto &r : ranks) TalkTurn(talk,w,bodies).heard(r.index,false);
 		// SimWorld._heard_order: all hear the command, only the first
 		// selected speaker receives the retreat prompt, before sorting.
@@ -224,9 +230,23 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 	const Vec facing = center.distance_squared_to(origin) > 1.0 ? (center-origin).normalized() :
 			(direction.is_zero_approx() ? w.squads[ranks.front().index].facing : direction.normalized());
 	arrange(ranks,center,origin,facing,lo,hi,p[5]);
+	if (courtyard) {
+		for (const auto &r : ranks) {
+			if (curtain::outside(map,r.point) || r.point.x >= map.x ||
+					!map.step(r.anchor,r.point,r.body).is_equal_approx(r.point)) return false;
+		}
+		// Validation must not publish speech, even if a following click is illegal.
+		if (apply && talk.active())
+			for (const auto &r : ranks) TalkTurn(talk,w,bodies).heard(r.index,false);
+	}
+	if (!apply && !preview) return true;
 	for (const auto &r : ranks) {
-		issue(r.index,{r.point,r.facing,-1,seeking,retreat,
-				seeking && point.distance_squared_to(keep) <= radius*radius},queued);
+		const Intent next{r.point,r.facing,-1,seeking,retreat,
+				seeking && point.distance_squared_to(keep) <= radius*radius};
+		if (preview) {
+			auto &order = (*preview)[r.index];
+			if (!queue_intent(order,next,queued)) prepare_intent(order,next);
+		} else issue(r.index,next,queued);
 	}
 	return true;
 }

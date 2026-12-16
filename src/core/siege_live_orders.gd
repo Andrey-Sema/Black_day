@@ -3,6 +3,7 @@ extends RefCounted
 ## derived from the same command objects, never a separately replayed input.
 const C = SiegeSession.Command
 const A = AssaultPlayerCommand.Action
+const Courtyard = preload("res://src/core/siege_courtyard_orders.gd")
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
 
@@ -109,13 +110,35 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 
 
 static func queue(
-	world: SimWorld, owner: SiegeSession, cmd: SimCommand, packet: PackedInt64Array
+	world: SimWorld,
+	owner: SiegeSession,
+	cmd: SimCommand,
+	packet: PackedInt64Array,
+	courtyard := false
 ) -> bool:
-	if world.assault_player == null and not packet.is_empty():
-		return false
 	var part := encode(world, owner, cmd)
-	if part.is_empty():
+	var candidate: PackedInt64Array
+	if world.assault_player == null:
+		if packet.is_empty() and not part.is_empty():
+			candidate = part
+		elif courtyard:
+			candidate = Courtyard.candidate(world, cmd, packet)
+	else:
+		candidate = _assault_append(packet, part)
+	if candidate.is_empty():
 		return false
+	if not owner._native.call(&"accepts", owner._generation, world.tick + 1, candidate):
+		return false
+	if not world.queue_command(cmd):
+		return false
+	packet.clear()
+	packet.append_array(candidate)
+	return true
+
+
+static func _assault_append(packet: PackedInt64Array, part: PackedInt64Array) -> PackedInt64Array:
+	if part.is_empty():
+		return PackedInt64Array()
 	var candidate := packet + part
 	if not packet.is_empty() and packet[0] >= C.LINE_MOVE and part[0] >= C.LINE_MOVE:
 		if packet[0] == C.SQUAD_BATCH:
@@ -125,10 +148,4 @@ static func queue(
 			candidate = PackedInt64Array([C.SQUAD_BATCH, 2, packet.size(), 0]) + packet
 		candidate.append_array(PackedInt64Array([part.size(), 0]))
 		candidate.append_array(part)
-	if not owner._native.call(&"accepts", owner._generation, world.tick + 1, candidate):
-		return false
-	if not world.queue_command(cmd):
-		return false
-	packet.clear()
-	packet.append_array(candidate)
-	return true
+	return candidate

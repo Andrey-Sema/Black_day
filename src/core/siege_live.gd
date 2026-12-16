@@ -17,6 +17,7 @@ var _view := Mirror.new()
 var _feed := Publication.new()
 var _packet := PackedInt64Array()
 var _identity := 0
+var _raven_courtyard := false
 
 
 func open(w: SimWorld, state: CampaignState, generation: int, defense := false) -> bool:
@@ -47,6 +48,7 @@ func open(w: SimWorld, state: CampaignState, generation: int, defense := false) 
 	if not _feed.connect_owner(transaction.session, w):
 		return false
 	owner = transaction.session
+	_raven_courtyard = defense and state.story_id == "raven_keep"
 	_identity = w.get_instance_id()
 	w.cpp_generation = generation
 	w.cpp_owner = owner
@@ -165,7 +167,7 @@ static func _breach(w: SimWorld, section: int) -> void:
 func queue(w: SimWorld, cmd: SimCommand) -> bool:
 	if not stopped.is_empty() or winner != SimWorld.NO_WINNER or _identity != w.get_instance_id():
 		return false
-	return Orders.queue(w, owner, cmd, _packet)
+	return Orders.queue(w, owner, cmd, _packet, _raven_courtyard)
 
 
 func _halt(w: SimWorld, reason: String) -> bool:

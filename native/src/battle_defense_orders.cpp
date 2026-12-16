@@ -5,12 +5,16 @@
 namespace blackday {
 using V = godot::Vector2;
 
-// One defended order per tick. Admission runs before any purchase, RNG
-// draw or crossing of the commit point (including a new wave).
+// Admission runs before any purchase, RNG draw or crossing of the commit
+// point. Only a homogeneous courtyard move batch can carry multiple orders.
 bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (commands.is_empty()) return true;
-	if (defense.raid || (commands.size()!=2 && commands.size()!=4)) return false;
-	const auto op = commands[0], id = commands[1];
+	if (defense.raid) return false;
+	const auto op = commands[0];
+	if (op == LINE_MOVE || op == NEXT_LINE) return line_move(commands,false);
+	if (op == SQUAD_BATCH) return squad_batch(commands,false);
+	if (commands.size()!=2 && commands.size()!=4) return false;
+	const auto id = commands[1];
 	if (op >= OPEN && op <= LOWER)
 		return commands.size()==2 && valid_gate(id) && w.sections[size_t(id)].hp > 0;
 	auto *a = first(id);

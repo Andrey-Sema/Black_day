@@ -274,7 +274,9 @@ private:
 		void start_order(size_t i, const Intent &next);
 		void autonomous(size_t i, bool decide);
 		bool squad_batch(const I &p, bool apply);
-		bool line_move(const I &p, bool apply);
+		bool line_move(const I &p, bool apply, std::vector<Orders> *preview = nullptr);
+		static bool queue_intent(Orders &order, const Intent &next, bool queued);
+		static void prepare_intent(Orders &order, const Intent &next);
 		struct Layout { double spacing=1, speed=1, cover=1; };
 		Layout layouts[3];
 		int64_t loose_penalty = 0;

@@ -67,7 +67,13 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply) {
 // trailing words, changes to membership, purchases, or effects at preflight.
 // Plans are computed only once the prior click has been applied.
 bool NativeSiegeSession::Core::squad_batch(const I &p, bool apply) {
-	if (!expedition.imported || p.size() < 2 || p[1] < 2 || p[1] > 1024) return false;
+	const bool courtyard = defense.active && !defense.raid && !expedition.imported;
+	if ((!expedition.imported && !courtyard) || p.size() < 2 || p[1] < 2 ||
+			p[1] > (courtyard ? 16 : 1024)) return false;
+	// Same-tick Shift targets must see earlier placements, without mutating the owner.
+	std::vector<Orders> planned;
+	if (courtyard && !apply) planned = orders;
+	auto *preview = courtyard && !apply ? &planned : nullptr;
 	int64_t at = 2;
 	for (int64_t j = 0; j < p[1]; ++j) {
 		if (p.size()-at < 2 || p[at+1] != 0) return false;
@@ -76,7 +82,9 @@ bool NativeSiegeSession::Core::squad_batch(const I &p, bool apply) {
 		if (width < 4 || width%2 || width > p.size()-at) return false;
 		const auto op = p[at];
 		const auto cmd = p.slice(at,at+width);
-		if (op == SELECT_TARGET || op == SET_RANKS || op == SET_STANCE || op == NEXT_TARGET) {
+		if (courtyard) {
+			if ((op != LINE_MOVE && op != NEXT_LINE) || !line_move(cmd,apply,preview)) return false;
+		} else if (op == SELECT_TARGET || op == SET_RANKS || op == SET_STANCE || op == NEXT_TARGET) {
 			if (!selection(cmd,apply)) return false;
 		} else if (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
 				(op >= NEXT_LINE && op <= NEXT_RETREAT)) {
@@ -88,19 +96,26 @@ bool NativeSiegeSession::Core::squad_batch(const I &p, bool apply) {
 }
 
 void NativeSiegeSession::Core::issue(size_t i, const Intent &next, bool queued) {
-	auto &o = orders[i];
-	if (!queued) o.next.clear();
-	else if (o.active() || !o.next.empty()) {
-		o.next.push_back(next);
-		return;
+	if (!queue_intent(orders[i],next,queued)) start_order(i,next);
+}
+
+bool NativeSiegeSession::Core::queue_intent(Orders &order, const Intent &next, bool queued) {
+	if (!queued) order.next.clear();
+	else if (order.active() || !order.next.empty()) {
+		order.next.push_back(next);
+		return true;
 	}
-	start_order(i,next);
+	return false;
 }
 
 // A queued command retains the placement planned when the player clicked.
 // Only SquadAI._decide may take the next item, never the arrival itself.
 void NativeSiegeSession::Core::start_order(size_t i, const Intent &next) {
-	auto &o = orders[i];
+	prepare_intent(orders[i],next);
+	w.squads[i].think_now = true;
+}
+
+void NativeSiegeSession::Core::prepare_intent(Orders &o, const Intent &next) {
 	o.focus = next.focus;
 	o.destination = next.point;
 	o.facing = next.facing;
@@ -113,6 +128,5 @@ void NativeSiegeSession::Core::start_order(size_t i, const Intent &next) {
 	o.retreat = next.retreat;
 	o.direct = next.focus < 0;
 	o.marching = o.direct && !o.seeking;
-	w.squads[i].think_now = true;
 }
 } // namespace blackday
