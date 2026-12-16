@@ -70,6 +70,11 @@ bool NativeSiegeSession::offer_field_ramparts(int64_t generation, const F &packe
 	if (core_.w.mode != BattleState::Mode::PROPOSAL || generation <= 0 ||
 			!field_offer_.is_empty() || packet.size() != FieldRampartOwner::HEADER + FieldRampartOwner::ROW)
 		return false;
+	for (int64_t i = 0; i < packet.size(); ++i)
+		if (!field_rampart::valid(packet[i])) return false;
+	const int64_t row = FieldRampartOwner::HEADER;
+	if (packet[0] != FieldRampartOwner::VERSION || packet[3] != 1 || packet[row+8] <= 0 ||
+			packet[row+9] < packet[row+8]) return false;
 	field_offer_ = packet;
 	field_offer_generation_ = generation;
 	return true;
@@ -356,9 +361,10 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 
 bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
 	// The single prepared field post is a debug acceptance route, not current
-	// campaign admission. Commands, night transition and the full day are unqualified.
+	// campaign admission. Only the qualified MOUNT order is enabled.
 	if (core_.field_ramparts.armed &&
-			(!commands.is_empty() || tick > 900 || core_.winner != -1)) return false;
+			((!commands.is_empty() && (commands.size() != 4 || commands[0] != MOUNT)) ||
+			tick > core_.end || core_.winner != -1)) return false;
 	const auto &w = core_.w;
 	// Never consume a command or make an unsupported purchase on
 	// the refused tick.

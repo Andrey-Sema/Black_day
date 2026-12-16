@@ -20,6 +20,9 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	const auto tags = w.definitions[size_t(a->def_id)].tags;
 	if (op == FREE_FIRE || op == HOLD_FIRE || op == VOLLEY)
 		return commands.size()==2 && (tags & BattleEvents::RANGED);
+	if (field_ramparts.armed && op == MOUNT && commands.size() == 4 &&
+			(FieldRampartOwner::is_field(commands[2]) || FieldRampartOwner::is_field(s.wall_section)))
+		return !commands[3] && field_mount_request(size_t(id-1),commands[2]);
 	if (commands.size()!=4 || s.wall_section >= 0 || airborne(*a)) return false;
 	if (op == MOUNT) {
 		const auto section = commands[2];
@@ -60,6 +63,7 @@ void NativeSiegeSession::Core::to_wall(size_t index) {
 	s.think_now = false;
 	o.every_tick = false;
 	o.mode = 2;
+	if (field_ramparts.armed && field_mount_step(index)) return;
 	auto &a = w.actors[size_t(s.members.front().id-1)];
 	const auto primary = size_t(o.mount);
 	o.mount = -1;

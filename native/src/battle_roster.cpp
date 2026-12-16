@@ -138,13 +138,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		for (auto piece : s.wall_modules) {
 			for (int n = 0; n < 4; ++n) {
 				if (const auto *post = field_ramparts.find(piece)) {
-					const auto &wall = field_ramparts.walls[post->wall_slot];
-					// Two files by two rows on this wall; use the authored rectangle.
-					const auto along = post->lo + (post->hi-post->lo) * (double(n%2)+0.5)/2.0;
-					const auto half = (wall.across ? wall.rect.height : wall.rect.width)*0.5;
-					const auto span = half*(0.5-double(n/2));
-					seats.push_back(vec(wall.across ? along : wall.cx, wall.across ? wall.cy : along) +
-							vec(post->nx,post->ny)*godot::real_t(span));
+					seats.push_back(field_rampart_seat(*post,n));
 				} else seats.push_back(curtain::slot(map, w.sections[size_t(piece)], n));
 			}
 		}

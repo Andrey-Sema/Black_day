@@ -197,6 +197,9 @@ private:
 		bool return_to_post(size_t index);
 		bool dismount(BattleSquad &squad, BattleSection &section, bool inside = false);
 		bool dismount_field(BattleSquad &s);
+		bool field_mount_request(size_t squad, int64_t section) const;
+		bool field_mount_step(size_t squad);
+		godot::Vector2 field_rampart_seat(const FieldRampartOwner::Post &post, int slot) const;
 		int field_wall_contact(godot::Vector2 point, double reach, int64_t damage);
 		struct Access {
 			double reach = 0, gap = 0, wait = 0, spacing = 0;

@@ -86,7 +86,11 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 		s.anchor = Vector2(r[at + 1], r[at + 2])
 		s.prev_anchor = Vector2(r[at + 3], r[at + 4])
 		s.facing = Vector2(r[at + 5], r[at + 6])
+		var was_field := FieldRamparts.is_field(s.wall_section)
 		s.wall_section = int(r[at + 7])
+		if was_field and s.wall_section < 0:
+			s.file_cap = 0
+			s.spacing_cap = 0.0
 		s.mode = int(r[at + 8]) as SimSquad.Mode
 		s.target_squad_id = int(r[at + 9])
 		s.fire_mode = int(r[at + 10]) as SimSquad.FireMode

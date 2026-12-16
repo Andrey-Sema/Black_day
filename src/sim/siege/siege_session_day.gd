@@ -4,6 +4,9 @@ extends RefCounted
 ## SimWorld is stored. The terminal conversion runs only after a finished tick.
 
 const RECEIPT := 2
+# Leave the button on the previous owner/quarantine rules until contact and
+# terminal receipt parity are supported on the exact candidate.
+const FIELD_RAMPART_CAMPAIGN_QUALIFIED: bool = false
 const DefenseDay = preload("res://src/sim/siege/siege_session_defense_day.gd")
 const Logistics = preload("res://src/sim/siege/siege_session_logistics.gd")
 
@@ -175,6 +178,19 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		# maps can share the initial wave but diverge after contact.
 		else SiegeSession._begin_defense(source, generation, pilot)
 	)
+	if (
+		session == null
+		and FIELD_RAMPART_CAMPAIGN_QUALIFIED
+		and rebuilt
+		and state.story_id == "raven_keep"
+		and state.day == 1
+		and state.phase == CampaignState.Phase.ASSAULT
+		and not state.story_assault
+		and source.siege != null
+		and source.siege.works.walls.size() == 1
+	):
+		# The native offer revalidates every footprint, module and occupied seat.
+		session = SiegeSession.start_field_rampart_trial(source, generation)
 	if session == null:
 		return false
 	# Older ABI-v22 binaries reconsider trap clearance on non-decision ticks.

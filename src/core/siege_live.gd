@@ -197,6 +197,8 @@ func take_display(w: SimWorld) -> Array[SimEvent]:
 static func _notice(w: SimWorld, kind: int, section: int) -> void:
 	if kind == SiegeDisplayEvent.BREACH:
 		w.siege.message("Breach at section %d", [section + 1])
+	elif kind == SiegeDisplayEvent.NO_WALL_ROOM:
+		w.siege.message("No free wall positions for this squad.")
 	elif kind == SiegeDisplayEvent.FIELD_WALL_TORN_DOWN:
 		w.siege.message("A field wall was torn down")
 
