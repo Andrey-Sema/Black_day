@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name BattleSession
 extends Node2D
 ## What the battlefield scene shares with its menus: the battle in progress (world, replay,
@@ -26,6 +27,7 @@ var _shown_alpha: float = 0.0
 var _campaign := CampaignFlow.new()
 var _review := BattleReview.new()
 var _manual_report: Dictionary = {}
+var _manual_report_worker: Thread
 var _records := RecordBook.load_local()
 var _story := StoryFlow.new()
 var _resume: BattleSave
@@ -333,6 +335,8 @@ func _continue_story() -> void:
 
 ## Freeze the battle replay at the F9 request, not at the end of the post-roll.
 func _start_manual_report(at_usec: int) -> void:
+	if not _manual_report.is_empty():
+		return
 	var history := _review.frame_history
 	if history == null or history.flight == null:
 		var saved := _review.report(world, replay, _hud.options, PackedStringArray(["manual"]))
@@ -359,9 +363,23 @@ func _finish_manual_report(early: bool = false) -> void:
 		return
 	var history := _review.frame_history
 	var now := Time.get_ticks_usec()
-	if not early and not history.flight.due(now):
-		return
-	_manual_report["flight"] = history.flight.finish(now)
+	if _manual_report_worker == null:
+		if not early and not history.flight.due(now):
+			return
+		var frozen := history.flight.detach_for_export()
+		_manual_report_worker = Thread.new()
+		var task := func() -> Dictionary: return frozen.finish(now)
+		if _manual_report_worker.start(task) != OK:
+			_manual_report_worker = null
+			_manual_report["flight"] = task.call()
+		elif not early:
+			_review.notice = "Saving F9 report"
+			return
+	if _manual_report_worker != null:
+		if not early and _manual_report_worker.is_alive():
+			return
+		_manual_report["flight"] = _manual_report_worker.wait_to_finish()
+		_manual_report_worker = null
 	var saved := _review.report(
 		world, replay, _hud.options, PackedStringArray(["manual"]), _manual_report
 	)

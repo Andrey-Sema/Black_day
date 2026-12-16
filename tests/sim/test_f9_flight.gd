@@ -37,3 +37,24 @@ func test_f9_uses_wall_clock_and_keeps_both_generations() -> void:
 	var second: Array = events[1]
 	assert_eq(first[1], 1.0)
 	assert_eq(second[1], 2.0)
+
+
+func test_worker_gets_a_stable_window_without_resetting_live_history() -> void:
+	var flight := FrameHistory.Flight.new()
+	var row := PackedInt64Array()
+	row.resize(FrameHistory.Flight.WIDTH)
+	row[0] = 120_000_000
+	row[1] = 80_000
+	flight.frame(row)
+	assert_true(flight.arm(120_000_000, 1000.0))
+	var frozen := flight.detach_for_export()
+	var worker := Thread.new()
+	assert_eq(worker.start(Callable(frozen, "finish").bind(135_000_000)), OK)
+	flight.event(122_000_000, 1, 2, "late_live_event", {})
+	assert_true(flight.arm(130_000_000, 1010.0))
+	var saved: Dictionary = worker.wait_to_finish()
+	assert_eq(saved["frame_count"], 1)
+	assert_eq(saved["event_count"], 0)
+	var next := flight.finish(145_000_000)
+	assert_eq(next["frame_count"], 1)
+	assert_eq(next["event_count"], 1)

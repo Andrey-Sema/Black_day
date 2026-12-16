@@ -1,3 +1,4 @@
+class_name F9Flight
 extends RefCounted
 ## Local, bounded, in-game flight recorder. All times share Godot's monotonic clock.
 
@@ -53,7 +54,9 @@ var _n_frames: int = 0
 var _n_events: int = 0
 
 
-func _init() -> void:
+func _init(allocate: bool = true) -> void:
+	if not allocate:
+		return
 	_frame_capacity = 8192 if OS.has_feature("mobile") else FRAMES
 	_frames.resize(_frame_capacity * WIDTH)
 	_events.resize(EVENTS)
@@ -82,6 +85,22 @@ func frame(row: PackedInt64Array) -> void:
 func event(at_usec: int, generation: int, tick: int, kind: String, fields: Dictionary) -> void:
 	_events[_n_events % EVENTS] = [at_usec, generation, tick, kind, fields]
 	_n_events += 1
+
+
+## Worker's copy has its own packed storage. Immutable event rows are shared, but
+## the active ring replaces entire slots; no worker sees the game's live state.
+func detach_for_export() -> F9Flight:
+	assert(trigger_us >= 0)
+	var frozen := F9Flight.new(false)
+	frozen.trigger_us = trigger_us
+	frozen.wall_time_unix_s = wall_time_unix_s
+	frozen._frame_capacity = _frame_capacity
+	frozen._frames = _frames.duplicate()
+	frozen._events = _events.duplicate()
+	frozen._n_frames = _n_frames
+	frozen._n_events = _n_events
+	trigger_us = -1
+	return frozen
 
 
 func finish(now: int) -> Dictionary:

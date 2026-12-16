@@ -39,8 +39,14 @@ func _run() -> void:
 		push_error("F9 saved before its post-roll finished")
 		get_tree().quit(2)
 		return
-	await get_tree().create_timer(15.25).timeout
-	directory = DirAccess.get_files_at(BugReport.REPORT_DIR)
+	await get_tree().create_timer(15.05).timeout
+	var deadline := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < deadline:
+		if DirAccess.dir_exists_absolute(BugReport.REPORT_DIR):
+			directory = DirAccess.get_files_at(BugReport.REPORT_DIR)
+			if not directory.is_empty():
+				break
+		await get_tree().process_frame
 	if directory.size() != 1:
 		push_error("F9 did not produce exactly one report")
 		get_tree().quit(3)
