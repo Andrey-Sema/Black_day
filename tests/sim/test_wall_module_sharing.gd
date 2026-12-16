@@ -49,8 +49,8 @@ func test_five_musketeers_fill_front_then_archers_finish_the_section() -> void:
 	assert_eq(_parts(archers, home), Vector2i(0, 3))
 	assert_eq(archers.members.size(), 8)
 	assert_eq(musketeers.members[0].pos, first_pose)
-	assert_eq(world.siege.works.defenders_on(world, wall.segments[4]), 4)
-	assert_eq(world.siege.works.defenders_on(world, wall.segments[5]), 4)
+	assert_eq(world.siege.works.defenders_on(world, 4), 4)
+	assert_eq(world.siege.works.defenders_on(world, 5), 4)
 	assert_empty(world.validate())
 
 
@@ -96,7 +96,9 @@ func test_compact_command_refuses_without_moving_then_uses_only_its_own_frontage
 	var before := archers.members[-1].pos
 	restored.apply(world)
 	assert_eq(archers.members[-1].pos, before)
-	assert_eq(world.siege.warning_log.back(), "No free wall positions for this squad.")
+	assert_false(world.siege.warning_log.is_empty())
+	if not world.siege.warning_log.is_empty():
+		assert_eq(world.siege.warning_log[-1], "No free wall positions for this squad.")
 	world.siege.dismount(world, musketeers, 0)
 	assert_eq(musketeers.wall_section, -1)
 	restored.apply(world)
