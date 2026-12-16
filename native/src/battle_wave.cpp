@@ -957,13 +957,13 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		double nearest = std::numeric_limits<double>::infinity();
 		size_t escort = w.squads.size();
 		for (size_t j = 0; j < w.squads.size(); ++j) {
-			const auto &line = w.squads[j];
-			if (line.team != s.team || line.routed || line.members.empty() || orders[j].wave.lane != march.lane ||
-					line.spirit.role == BattleSpirit::MEDIC) continue;
-			const auto type = w.actors[size_t(line.members.front().id - 1)].def_id;
+			const auto &ally = w.squads[j];
+			if (ally.team != s.team || ally.routed || ally.members.empty() || orders[j].wave.lane != march.lane ||
+					ally.spirit.role == BattleSpirit::MEDIC) continue;
+			const auto type = w.actors[size_t(ally.members.front().id - 1)].def_id;
 			const auto tags = w.definitions[size_t(type)].tags;
 			if (!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::RANGED)) continue;
-			const auto gap = s.anchor.distance_squared_to(line.anchor);
+			const auto gap = s.anchor.distance_squared_to(ally.anchor);
 			if (gap >= nearest) continue;
 			nearest = gap;
 			escort = j;
