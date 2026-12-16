@@ -32,7 +32,9 @@ func _run() -> void:
 		return
 	var seed := battle.replay.rng_seed
 	var tick: int = battle._manual_report["tick"]
-	var directory := DirAccess.get_files_at(BugReport.REPORT_DIR)
+	var directory := PackedStringArray()
+	if DirAccess.dir_exists_absolute(BugReport.REPORT_DIR):
+		directory = DirAccess.get_files_at(BugReport.REPORT_DIR)
 	if not directory.is_empty():
 		push_error("F9 saved before its post-roll finished")
 		get_tree().quit(2)
