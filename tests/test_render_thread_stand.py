@@ -1,0 +1,58 @@
+"""Regression checks on the two pinned commits. No GPU, build or write to the active checkout."""
+
+import importlib.util
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "tools/bench/prepare_render_thread.py"
+SPEC = importlib.util.spec_from_file_location("rt", SCRIPT)
+rt = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(rt)
+
+
+class RenderStand(unittest.TestCase):
+    def test_pinned_overlay(self):
+        for sha in (rt.BASE, rt.TRACE):
+            if subprocess.run(['git', 'cat-file', '-e', sha + '^{commit}'], cwd=ROOT).returncode:
+                self.skipTest('fetch origin main perf/frame-trace for the pinned overlay')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            for sha, files in ((rt.BASE, ["src/view/battle_sandbox.gd", "src/view/battle_session.gd"]),
+                               (rt.TRACE, rt.FILES)):
+                for file in files:
+                    payload = subprocess.check_output(["git", "show", f"{sha}:{file}"], cwd=ROOT)
+                    (path / file).parent.mkdir(parents=True, exist_ok=True)
+                    (path / file).write_bytes(payload)
+            rt.instrument(path)
+            launch = (path / "tools/bench/windows/run.ps1").read_text(encoding="utf-8")
+            split = launch.index("(Quote $log), '--'")
+            self.assertLess(launch.index("'--render-thread',$threadMode"), split)
+            self.assertLess(launch.index("'--rendering-driver',$RenderDriver"), split)
+            self.assertGreater(launch.index("$arguments += '--experimental-native-defense'"), split)
+            self.assertIn("$defenseOptIn = 1", launch)
+            self.assertNotIn("$arguments += $ExtraB", launch)
+            self.assertIn("$windows[0].sim_cpp_ticks -ne 900", launch)
+            self.assertIn("$m.main_is_render -ne", launch)
+            gd = (path / "src/core/bench/bench_run.gd").read_text(encoding="utf-8")
+            self.assertIn("frame_pre_draw.connect(_on_pre_draw)", gd)
+            self.assertNotIn("frame_post_draw.connect", gd)
+            self.assertIn("DisplayServer.VSYNC_ENABLED if sync", gd)
+            self.assertIn('notes["end_checksum"]', gd)
+            with self.assertRaises(RuntimeError):
+                rt.instrument(path)  # refuse duplicate injection
+
+    def test_missing_and_ambiguous_anchors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "fixture"
+            for old in ("none", "xx"):
+                path.write_text(old, encoding="utf-8")
+                with self.assertRaises(RuntimeError):
+                    rt.replace(path, "x", "new")
+                self.assertEqual(old, path.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()
