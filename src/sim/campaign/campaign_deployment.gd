@@ -10,6 +10,8 @@ extends RefCounted
 
 const WALL := "wall"
 const MODULES := "wall_modules"
+const SEATS := "wall_seats"
+const SHARED_RANGED_SLOTS := "shared_ranged_wall_slots_v1"
 const SPOT := "spot"
 ## Version marker: old command replays keep the gate lanes and implicit archer placements.
 const WELL_MUSTER := "well_muster_v1"
@@ -92,7 +94,12 @@ static func well_footprint(world: SimWorld) -> Rect2:
 ## Posts the roster squads [param ids] at [param point] (field coordinates). Returns a notice:
 ## empty when every squad was posted.
 static func post(
-	state: CampaignState, db: GameDB, ids: PackedInt32Array, point: Vector2, section_hint: int = -1
+	state: CampaignState,
+	db: GameDB,
+	ids: PackedInt32Array,
+	point: Vector2,
+	section_hint: int = -1,
+	compact := false
 ) -> String:
 	if not state.can_manage():
 		return "Squads take their posts in the morning and at night."
@@ -104,13 +111,14 @@ static func post(
 		return StoryAssault.post(wall, rows, point)
 	var section := section_hint if section_hint >= 0 else _post_section(wall, point)
 	if section >= 0:
-		return _post_on_wall(state, db, wall, rows, section)
+		return _post_on_wall(state, db, wall, rows, section, compact)
 	if point.x > wall.x:
 		return "Post your squads behind the wall."
 	for index in rows.size():
 		var spot := field_post(wall, point, index, rows.size())
 		rows[index].erase(WALL)
 		rows[index].erase(MODULES)
+		rows[index].erase(SEATS)
 		rows[index][SPOT] = [spot.x, spot.y]
 	return ""
 
@@ -207,6 +215,8 @@ static func valid(row: Dictionary) -> bool:
 		var value: Variant = row[WALL]
 		if not (value is int or value is float) or DataConvert.to_int(value) < 0:
 			return false
+	if row.has(SEATS) and not _valid_seats_in_row(row):
+		return false
 	if row.has(MODULES) and not _valid_modules_in_row(row):
 		return false
 	if row.has(SPOT):
@@ -224,7 +234,8 @@ static func _valid_modules_in_row(row: Dictionary) -> bool:
 	if not raw is Array or not row.has(WALL) or row.has(SPOT):
 		return false
 	var ids := modules_of(row)
-	if ids.size() < 2 or ids.size() > 16 or ids[0] != DataConvert.to_int(row[WALL], -1):
+	var minimum := 1 if row.has(SEATS) else 2
+	if ids.size() < minimum or ids.size() > 16 or ids[0] != DataConvert.to_int(row[WALL], -1):
 		return false
 	var used: Dictionary[int, bool] = {}
 	for i in ids.size():
@@ -237,14 +248,50 @@ static func _valid_modules_in_row(row: Dictionary) -> bool:
 	return true
 
 
+static func seats_of(row: Dictionary) -> PackedInt32Array:
+	var value: Variant = row.get(SEATS)
+	var seats := PackedInt32Array()
+	if value is Array:
+		for seat: Variant in value:
+			seats.append(DataConvert.to_int(seat, -1))
+	return seats
+
+
+static func _valid_seats_in_row(row: Dictionary) -> bool:
+	var raw: Variant = row[SEATS]
+	if not raw is Array or not row.has(MODULES):
+		return false
+	var seats := seats_of(row)
+	if seats.is_empty() or seats.size() > 64:
+		return false
+	var used: Dictionary[int, bool] = {}
+	for i in seats.size():
+		var value: Variant = (raw as Array)[i]
+		if (
+			not (value is int or value is float)
+			or DataConvert.to_float(value) != seats[i]
+			or seats[i] < 0
+			or seats[i] >= 4096
+			or used.has(seats[i])
+		):
+			return false
+		used[seats[i]] = true
+	return RangedWallSlots.modules_of(seats) == modules_of(row)
+
+
 static func _post_on_wall(
-	state: CampaignState, db: GameDB, wall: SiegeFortress, rows: Array[Dictionary], start: int
+	state: CampaignState,
+	db: GameDB,
+	wall: SiegeFortress,
+	rows: Array[Dictionary],
+	start: int,
+	compact: bool
 ) -> String:
 	var standing: Array = state.fort.get("walls", [])
 	var siege := SiegeBattle.new(db.siege, wall.bounds)
 	CampaignFort.restore(siege, CampaignBuildings.ready_fort(state, db))
 	if siege.fortress.ring != null:
-		return _post_modules(state, db, siege.fortress, rows, start)
+		return CampaignRangedPosts.post(state, db, siege.fortress, rows, start, compact)
 	var taken: Dictionary[int, int] = {}
 	for row in state.roster:
 		if row not in rows and _can_post_on_wall(db, row) and wall_of(row, wall) >= 0:
@@ -265,70 +312,23 @@ static func _post_on_wall(
 	return notice
 
 
-## Orders are validated as a batch against the same roster order used by CampaignBattle.
-## Rejected posts leave the old assignments alone, including the ones behind a destroyed wall.
-static func _post_modules(
-	state: CampaignState, db: GameDB, wall: SiegeFortress, rows: Array[Dictionary], start: int
-) -> String:
-	var taken: Dictionary[int, bool] = {}
-	var planned: Dictionary[int, PackedInt32Array] = {}
-	var baseline := assigned_modules(state, db, wall)
-	for row in state.roster:
-		var selected := row in rows
-		var id := DataConvert.to_int(row["id"])
-		var preferred := start if selected else wall_of(row, wall)
-		if preferred < 0:
-			continue
-		if not _can_post_on_wall(db, row):
-			if selected:
-				return "Only foot soldiers can man the wall."
-			continue
-		var fit := DataConvert.to_int(row.get("fit"))
-		if fit <= 0:
-			if selected:
-				return "No free wall positions for this squad."
-			continue
-		var plan := modules_of(row) if not selected else PackedInt32Array()
-		if not WallPlaces.valid_modules(wall, plan, fit, taken):
-			plan = WallPlaces.plan_modules(wall, preferred, fit, taken, selected)
-		if plan.is_empty():
-			if selected or baseline.has(id):
-				return "No free wall positions for this squad."
-			continue
-		for index in plan:
-			taken[index] = true
-		if selected:
-			planned[id] = plan
-	for row in rows:
-		var id := DataConvert.to_int(row["id"])
-		var plan := planned[id]
-		row.erase(SPOT)
-		row[WALL] = plan[0]
-		row[MODULES] = Array(plan)
-	return ""
-
-
 static func assigned_modules(
 	state: CampaignState, db: GameDB, wall: SiegeFortress
 ) -> Dictionary[int, PackedInt32Array]:
-	var taken: Dictionary[int, bool] = {}
-	var posted: Dictionary[int, PackedInt32Array] = {}
-	for row in state.roster:
-		var slot := wall_of(row, wall)
-		var fit := DataConvert.to_int(row.get("fit"))
-		if slot < 0 or fit <= 0:
-			continue
-		if not _can_post_on_wall(db, row):
-			continue
-		var plan := modules_of(row)
-		if not WallPlaces.valid_modules(wall, plan, fit, taken):
-			plan = WallPlaces.plan_modules(wall, slot, fit, taken, false)
-		if plan.is_empty():
-			continue
-		for index in plan:
-			taken[index] = true
-		posted[DataConvert.to_int(row["id"])] = plan
-	return posted
+	return CampaignRangedPosts.assignments(state, db, wall)
+
+
+## Restores reserved shooter seats before falling back to the original module-based order.
+static func mount_post(
+	world: SimWorld, squad: SimSquad, section: SiegeSegment, row: Dictionary
+) -> bool:
+	var seats := seats_of(row)
+	if not seats.is_empty() and WallGarrison.mount_shared(world, squad, section, seats):
+		return true
+	var hint := modules_of(row)
+	if not hint.is_empty() and world.siege.mount(world, squad, section, 0, hint):
+		return true
+	return world.siege.mount(world, squad, section)
 
 
 ## Replay installs use the versioned per-side definition, not today's roster.

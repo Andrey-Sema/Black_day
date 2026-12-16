@@ -386,6 +386,7 @@ static func post(wall: SiegeFortress, rows: Array[Dictionary], point: Vector2) -
 		pos = pos.clamp(camp.position, camp.end)
 		rows[i].erase(CampaignDeployment.WALL)
 		rows[i].erase(CampaignDeployment.MODULES)
+		rows[i].erase(CampaignDeployment.SEATS)
 		rows[i][CampaignDeployment.SPOT] = [pos.x, pos.y]
 	return ""
 

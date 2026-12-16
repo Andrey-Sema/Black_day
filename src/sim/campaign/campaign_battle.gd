@@ -25,6 +25,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		raid
 	)
 	replay.setup["left"] = {}
+	replay.setup[CampaignDeployment.SHARED_RANGED_SLOTS] = not state.story_assault
 	replay.setup["campaign"] = {
 		"day": state.day,
 		"gold": state.gold,
@@ -242,12 +243,8 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		CampaignCasualties.restore_general_health(world, squad, row)
 		squad.awareness = clampi(DataConvert.to_int(row.get("aware", 0)), 0, 3)  # kept by veterans
 		squad.stance = SimSquad.Stance.HOLD_GROUND
-		if on_wall:
-			var hint := CampaignDeployment.modules_of(row)
-			if not hint.is_empty() and world.siege.mount(world, squad, section, 0, hint):
-				continue
-			if world.siege.mount(world, squad, section):
-				continue
+		if on_wall and CampaignDeployment.mount_post(world, squad, section, row):
+			continue
 		if post >= 0 and wall.ring != null:
 			posts_short = true
 		if at_well and not spot.is_finite():

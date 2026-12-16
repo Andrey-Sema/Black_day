@@ -95,6 +95,7 @@ var wall_section: int = -1
 var rampart_reach: float = 0.0
 ## Original keep only. Complete set of masonry modules reserved by this formation.
 var wall_modules := PackedInt32Array()
+var shares_wall_slots: bool = false
 ## Exclusive corridor and translation in progress; empty when the formation stands still.
 var wall_walk_path := PackedInt32Array()
 var wall_walk_target := -1
