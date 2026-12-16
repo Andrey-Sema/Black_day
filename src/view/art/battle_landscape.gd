@@ -18,14 +18,38 @@ static func paint_scene(
 	masonry: int,
 	store_rank: int = 1
 ) -> void:
+	paint_ground(canvas, camera, world)
+	paint_masonry(canvas, world, palette, plots, masonry)
+	paint_live(canvas, world, store_rank)
+
+
+## The sky of an open field and the ground under the fortress (LandscapeLayer: every tick).
+static func paint_ground(canvas: Node2D, camera: Rect2, world: SimWorld) -> void:
 	if world.siege == null:
 		paint(canvas, camera, world.bounds)
 	FrontArt.ground(canvas, world)
+
+
+## The court and the fortress (LandscapeLayer: when the fortress changes, SiegeView).
+static func paint_masonry(
+	canvas: Node2D,
+	world: SimWorld,
+	palette: Vector2i,
+	plots: Array[CitadelBuildings.Plot],
+	masonry: int
+) -> void:
+	if world.siege == null:
+		return
+	var frozen := world.front != null and world.front.weather == "winter"
+	var light := BattleLight.at(world.front)
+	CitadelCourt.paint(canvas, world, palette.x, light)
+	SiegeView.masonry_works(canvas, world, palette, frozen, light, plots, masonry)
+
+
+## What moves over the fortress from tick to tick (LandscapeLayer: every tick, SiegeView).
+static func paint_live(canvas: Node2D, world: SimWorld, store_rank: int = 1) -> void:
 	if world.siege != null:
-		var frozen := world.front != null and world.front.weather == "winter"
-		var light := BattleLight.at(world.front)
-		CitadelCourt.paint(canvas, world, palette.x, light)
-		SiegeView.terrain(canvas, world, palette, frozen, light, plots, masonry, store_rank)
+		SiegeView.live_works(canvas, world, BattleLight.at(world.front), store_rank)
 
 
 static func paint(canvas: Node2D, camera: Rect2, bounds: Rect2) -> void:

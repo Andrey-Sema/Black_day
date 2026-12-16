@@ -11,6 +11,11 @@ const CAMP_FOOT_OFFSET := Vector2(0.0, 12.0)
 ## draws them on a layer of their own, clear of the season's cover (SeasonCap).
 static var held_labels: Array[Array] = []
 static var hold_labels: bool = false
+## While set, health bars are kept here, as painters of a canvas that read the hit points when
+## they are called, instead of drawn: the landscape draws them over the fortress on every tick
+## (LandscapeLayer), so a hit does not redraw the whole fortress.
+static var held_bars: Array[Callable] = []
+static var hold_bars: bool = false
 
 
 static func terrain(
@@ -23,9 +28,24 @@ static func terrain(
 	masonry: int = 0,
 	store_rank: int = 1
 ) -> void:
+	masonry_works(canvas, world, palette, frozen, light, plots, masonry)
+	live_works(canvas, world, light, store_rank)
+
+
+## The fortress up to its near towers: walls, towers, buildings, traps and works, painted in
+## depth order. Apart from the loops a painter records (CanvasLoop) and relief convoys on the
+## move, it changes only with the state that LandscapeLayer.masonry_key reads.
+static func masonry_works(
+	canvas: Node2D,
+	world: SimWorld,
+	palette: Vector2i,
+	frozen: bool,
+	light: Color,
+	plots: Array[CitadelBuildings.Plot] = [],
+	masonry: int = 0
+) -> void:
 	var siege := world.siege
 	var tick := world.tick
-	var faction := CampArt.faction_for(world)
 	var wall := siege.fortress
 	var look := WallGrowth.look_of(world)
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
@@ -72,11 +92,20 @@ static func terrain(
 		CastleDress.paint(canvas, siege, true, tick, palette.x, light, postern)
 		if not world.attacker_controlled:
 			CastleDress.mark_ruins(canvas, siege.ring_turrets)
+
+
+## What lies over the whole fortress and changes from tick to tick: the gates' state, the
+## opening's task, the powder store, the king's line and the camp's engines.
+static func live_works(canvas: Node2D, world: SimWorld, light: Color, store_rank: int = 1) -> void:
+	var siege := world.siege
+	var tick := world.tick
+	var faction := CampArt.faction_for(world)
+	var wall := siege.fortress
 	for section in wall.segments:
 		if section.gate:
 			var center := BattleSpace.project(wall.center(section), wall.height)
 			_section_status(canvas, section, center)
-	_paint_opening(canvas, world, light)
+	OpeningArt.paint(canvas, world, light)
 	_powder(canvas, siege, tick, store_rank)
 	if siege.incidents != null and siege.incidents.king_arrived:
 		var x := siege.keep.line_x
@@ -87,7 +116,6 @@ static func terrain(
 			2.0,
 			9.0
 		)
-
 	EnemyCampArt.paint_stakes(canvas, world.camp, faction, light)
 	for machine in siege.machines:
 		if machine.expedition_work != &"":
@@ -108,38 +136,6 @@ static func _relief_convoys(
 			continue
 		var previous := events.convoy_point(world, ordinal, world.tick - 1)
 		CastlePosternArt.paint_convoy(canvas, wall, at, previous, world.tick, ordinal, light)
-
-
-static func _paint_opening(canvas: Node2D, world: SimWorld, light: Color) -> void:
-	var task := world.opening
-	if task == null or task.complete or task.kind == "relief":
-		return
-	var foot := BattleSpace.project(task.point)
-	var color := Color("d8b96a") if task.escorted and not task.blocked else Color("947d5a")
-	canvas.draw_set_transform(foot, 0.0, Vector2(1.0, BattleSpace.DEPTH))
-	if task.kind == "reserve":
-		# A marked zone, not a stray line: a soft fill, a firm rim and the hold filling it up.
-		var zone := Color("f0cc6a")
-		canvas.draw_circle(Vector2.ZERO, task.radius, Color(zone, 0.2), true, -1.0, true)
-		canvas.draw_arc(Vector2.ZERO, task.radius, 0.0, TAU, 64, Color(0, 0, 0, 0.45), 6.0, true)
-		canvas.draw_arc(Vector2.ZERO, task.radius, 0.0, TAU, 64, zone, 3.0, true)
-		var share := clampf(float(task.held) / maxf(1.0, float(task.needed)), 0.0, 1.0)
-		if share > 0.0:
-			var arc := -PI * 0.5 + TAU * share
-			canvas.draw_arc(
-				Vector2.ZERO, task.radius - 8.0, -PI * 0.5, arc, 48, Color.WHITE, 5.0, true
-			)
-	else:
-		canvas.draw_arc(Vector2.ZERO, task.radius, 0.0, TAU, 48, Color(color, 0.58), 2.5, true)
-	canvas.draw_set_transform(Vector2.ZERO)
-	if task.kind == "escort":
-		CitadelBuildings.paint(canvas, CitadelCourt.SUPPLY_CART, foot, 66.0, light)
-	else:
-		var text := UiText.t("Reserve") + ": " + UiText.t("Keep a squad in the reserve circle")
-		var size := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
-		var at := foot + Vector2(-size.x * 0.5, 6.0)
-		_label(canvas, at + Vector2(1.5, 1.5), text, Color(0, 0, 0, 0.85), 16)
-		_label(canvas, at, text, Color("fff1c8"), 16)
 
 
 static func _ring_sections(
@@ -358,10 +354,12 @@ static func _section_towers(
 	for tower in towers:
 		var foot := MarchFortress.tower_foot(siege, tower.site)
 		MarchFortress.tower(canvas, siege, tower, tick, palette, light)
-		if tower.hp > 0 and tower.hp < tower.max_hp(siege.catalog):
-			_bar(
-				canvas, foot + Vector2(-18, -135), 36, float(tower.hp) / tower.max_hp(siege.catalog)
-			)
+		var at := foot + Vector2(-18, -135)
+		var bar := func(on: Node2D) -> void:
+			var most := tower.max_hp(siege.catalog)
+			if tower.hp > 0 and tower.hp < most:
+				_bar(on, at, 36, float(tower.hp) / most)
+		health_bar(canvas, bar)
 		if tower.heat_until > tick:
 			_flame(canvas, foot - Vector2(0, 74), tick)
 
@@ -371,8 +369,10 @@ static func _section_status(canvas: Node2D, section: SiegeSegment, center: Vecto
 	if section.hp == 0:
 		_label(canvas, marker, "BREACH", Color("f1dcac"), 14)
 		return
-	if section.hp < section.max_hp:
-		_bar(canvas, marker, 31, float(section.hp) / section.max_hp)
+	var bar := func(on: Node2D) -> void:
+		if section.hp > 0 and section.hp < section.max_hp:
+			_bar(on, marker, 31, float(section.hp) / section.max_hp)
+	health_bar(canvas, bar)
 	if section.gate and section.passable():
 		_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
 
@@ -555,6 +555,14 @@ static func _dust(canvas: Node2D, point: Vector2, tick: int, phase: int) -> void
 		canvas.draw_circle(
 			point + Vector2(wave * 10.0, -float(i) * 5.0), radius, Color(0.9, 0.72, 0.48, 0.43)
 		)
+
+
+## Draws a health bar with [param paint] (given a canvas), or keeps it for later (held_bars).
+static func health_bar(canvas: Node2D, paint: Callable) -> void:
+	if hold_bars:
+		held_bars.append(paint)
+	else:
+		paint.call(canvas)
 
 
 static func _bar(canvas: Node2D, point: Vector2, width: float, hp: float) -> void:

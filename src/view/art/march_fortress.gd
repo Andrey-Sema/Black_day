@@ -1,6 +1,10 @@
 class_name MarchFortress
 extends RefCounted
 ## Orthographic Blender bakes share a ground pivot across all states.
+## A pennon's wave, sin(tick * 0.26 ...), repeats every TAU / 0.26 ticks: one pose a tick.
+const PENNON_PERIOD: float = TAU / 0.26
+const PENNON_FRAMES: int = 24
+const CLOTH_CACHE: int = 256
 const ATLAS := preload("res://assets/art/fortress/march/ramparts.png")
 const GATEHOUSE := preload("res://assets/art/fortress/march/gatehouse.png")
 const RING_CURTAIN := preload("res://assets/art/fortress/march/ring_curtain.png")
@@ -45,6 +49,9 @@ static var cover := Color.TRANSPARENT
 ## While it has an area, stamp() draws only the part of a cell inside it (screen px): the
 ## curtain drawn again in front of a corner tower's foot (SiegeView).
 static var clip := Rect2()
+static var _quad_order := _cloth_quads()
+## A pennon loop's poses by heraldry, phase and light (a few dozen on a castle).
+static var _cloths: Dictionary[int, Array] = {}
 
 
 static func stamp(
@@ -438,36 +445,70 @@ static func pick_tower_body(siege: SiegeBattle, point: Vector2) -> SiegeTower:
 	return picked if picked != null else pick_tower(siege, point)
 
 
+## A pennon on its pole at [param tip], waving (a CanvasLoop of about 1.2 s): its cloth is a
+## pose of two draws, all of a loop's poses cached (CanvasLoop gives the same poses each time).
 static func pennon(
 	canvas: Node2D, tip: Vector2, tick: int, heraldry: int, phase: int, light: Color
 ) -> void:
 	tip -= Vector2(0, 24)
 	canvas.draw_line(tip + Vector2(1, 26), tip, Color("655040"), 2.2, true)
 	canvas.draw_circle(tip, 2, Color("eac881"))
-	var seam := tip + Vector2(0, 3)
-	var last := seam
+	var place := Transform2D(0.0, tip + Vector2(0, 3))
+	if not CanvasLoop.record:
+		_draw_cloth(canvas, place, _cloth(tick, heraldry, phase, light))
+		return
+	var key := hash([heraldry, phase, light])
+	if not _cloths.has(key):
+		if _cloths.size() > CLOTH_CACHE:
+			_cloths.clear()
+		var poses: Array[Array] = []
+		for frame in PENNON_FRAMES:
+			poses.append(_cloth(frame * PENNON_PERIOD / PENNON_FRAMES, heraldry, phase, light))
+		_cloths[key] = poses
+	var loop: Array[Array] = _cloths[key]
+	for frame in PENNON_FRAMES:
+		CanvasLoop.slice(canvas, tick, PENNON_PERIOD, PENNON_FRAMES, frame)
+		_draw_cloth(canvas, place, loop[frame])
+	canvas.draw_end_animation()
+
+
+static func _draw_cloth(canvas: Node2D, place: Transform2D, cloth: Array) -> void:
+	var points: PackedVector2Array = cloth[0]
+	var colors: PackedColorArray = cloth[1]
+	var trim: PackedVector2Array = cloth[2]
+	var edge: Color = cloth[3]
+	var item := canvas.get_canvas_item()
+	RenderingServer.canvas_item_add_triangle_array(item, _quad_order, place * points, colors)
+	canvas.draw_polyline(place * trim, edge, 1.5, true)
+
+
+## A pennon's cloth at [param tick] from its seam: the eight quads' corners and flat colours,
+## the trim line and its colour.
+static func _cloth(tick: float, heraldry: int, phase: int, light: Color) -> Array:
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var trim := PackedVector2Array([Vector2(0, 12.0 * .65)])
+	var last := Vector2.ZERO
 	var last_height := 12.0
 	for i in range(1, 9):
 		var u := i / 8.0
 		var wave := sin(tick * 0.26 + phase * 1.3 - u * 6.4)
-		var next := seam + Vector2(u * 36, u * (wave * 4.2 + 1.8))
+		var next := Vector2(u * 36, u * (wave * 4.2 + 1.8))
 		var height := lerpf(12.0, 0.6, u)
 		var cloth := Heraldry.CLOTH[heraldry].lightened(0.15 + wave * 0.12) * Color(light, 1.0)
-		canvas.draw_colored_polygon(
-			PackedVector2Array(
-				[last, next, next + Vector2(0, height), last + Vector2(0, last_height)]
-			),
-			cloth
-		)
-		canvas.draw_line(
-			last + Vector2(0, last_height * .65),
-			next + Vector2(0, height * .65),
-			Heraldry.TRIM[heraldry] * Color(light, 1.0),
-			1.5,
-			true
-		)
+		points.append_array([last, next, next + Vector2(0, height), last + Vector2(0, last_height)])
+		colors.append_array([cloth, cloth, cloth, cloth])
+		trim.append(next + Vector2(0, height * .65))
 		last = next
 		last_height = height
+	return [points, colors, trim, Heraldry.TRIM[heraldry] * Color(light, 1.0)]
+
+
+static func _cloth_quads() -> PackedInt32Array:
+	var quads := PackedInt32Array()
+	for i in 8:
+		quads.append_array([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3])
+	return quads
 
 
 static func magazine(canvas: Node2D, foot: Vector2, intact: bool, rank: int = 1) -> void:

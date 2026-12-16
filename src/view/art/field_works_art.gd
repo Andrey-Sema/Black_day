@@ -88,10 +88,12 @@ static func _wall(canvas: Node2D, works: FieldWorks, wall: FieldWall, light: Col
 		var scale := Vector2(area.size.x / RAMPART_THICKNESS, area.size.y / RAMPART_LENGTH)
 		var rect := Rect2(foot - MarchFortress.FOOT * scale, cell * scale)
 		canvas.draw_texture_rect_region(MarchFortress.ATLAS, rect, source, tint)
-	if wall.hp < wall.max_hp:
-		var bar := BattleSpace.project(area.get_center(), WALL_HEIGHT + 30.0) - Vector2(18.0, 0.0)
-		canvas.draw_rect(Rect2(bar, Vector2(36, 3)), Color("352e28"))
-		canvas.draw_rect(Rect2(bar, Vector2(36.0 * wall.hp / wall.max_hp, 3)), SiegeView.DAMAGE_BAR)
+	var at := BattleSpace.project(area.get_center(), WALL_HEIGHT + 30.0) - Vector2(18.0, 0.0)
+	var bar := func(on: Node2D) -> void:
+		if wall.hp < wall.max_hp:
+			on.draw_rect(Rect2(at, Vector2(36, 3)), Color("352e28"))
+			on.draw_rect(Rect2(at, Vector2(36.0 * wall.hp / wall.max_hp, 3)), SiegeView.DAMAGE_BAR)
+	SiegeView.health_bar(canvas, bar)
 
 
 ## The masonry rank whose decor [param wall] wears: fixed by where it stands, so neighbours
@@ -106,10 +108,10 @@ static func _tower(canvas: Node2D, siege: SiegeBattle, tower: SiegeTower, light:
 	var foot := tower_foot(siege, tower)
 	TowerArt.cast(canvas, foot, tower, light)
 	TowerArt.paint(canvas, foot, tower, siege, light)
-	if tower.hp < tower.max_hp(siege.catalog):
-		var bar := foot + Vector2(-18, -135)
-		canvas.draw_rect(Rect2(bar, Vector2(36, 3)), Color("352e28"))
-		canvas.draw_rect(
-			Rect2(bar, Vector2(36.0 * tower.hp / tower.max_hp(siege.catalog), 3)),
-			SiegeView.DAMAGE_BAR
-		)
+	var at := foot + Vector2(-18, -135)
+	var bar := func(on: Node2D) -> void:
+		var most := tower.max_hp(siege.catalog)
+		if tower.hp < most:
+			on.draw_rect(Rect2(at, Vector2(36, 3)), Color("352e28"))
+			on.draw_rect(Rect2(at, Vector2(36.0 * tower.hp / most, 3)), SiegeView.DAMAGE_BAR)
+	SiegeView.health_bar(canvas, bar)

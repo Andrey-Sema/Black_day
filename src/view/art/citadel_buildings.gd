@@ -37,6 +37,8 @@ const UPGRADED: Dictionary[String, Texture2D] = {
 }
 ## The bow school wears its second picture from this research stage on (BowSchool, 0.26.0).
 const SCHOOL_DRESSED: int = 2
+## The forge's sparks rise every 38 ticks (tick / 38.0): one pose a tick.
+const FORGE_PERIOD: int = 38
 ## The upgrades are baked at 4 px per world px and drawn at that size, never narrower than the
 ## first level's plot width.
 const UPGRADED_DENSITY: float = 4.0
@@ -159,7 +161,9 @@ static func courtyard(
 		if plot.foot.y < court.y:
 			_building(canvas, plot, tick, light)
 	StonewatchStructures.keep_at(canvas, court + KEEP_FOOT, light, keep_rank)
-	_keep_health(canvas, siege.keep, court + KEEP_FOOT)
+	var keep := siege.keep
+	var foot := court + KEEP_FOOT
+	SiegeView.health_bar(canvas, func(on: Node2D) -> void: _keep_health(on, keep, foot))
 	for plot in plots:
 		if plot.foot.y >= court.y:
 			_building(canvas, plot, tick, light)
@@ -222,11 +226,13 @@ static func _building(canvas: Node2D, plot: Plot, tick: int, light: Color) -> vo
 		if plot.texture == UPGRADED["smithy"]:
 			hearth = foot + UPGRADED_HEARTH * plot.width
 		_forge(canvas, hearth, tick)
-	if building.hp < building.max_hp:
-		var bar := Rect2(foot + Vector2(-21.0, -78.0), Vector2(42.0, 4.0))
-		canvas.draw_rect(bar, Color("1b1612"))
-		bar.size.x *= float(building.hp) / building.max_hp
-		canvas.draw_rect(bar, SiegeView.DAMAGE_BAR)
+	var health := func(on: Node2D) -> void:
+		if building.hp > 0 and building.hp < building.max_hp:
+			var bar := Rect2(foot + Vector2(-21.0, -78.0), Vector2(42.0, 4.0))
+			on.draw_rect(bar, Color("1b1612"))
+			bar.size.x *= float(building.hp) / building.max_hp
+			on.draw_rect(bar, SiegeView.DAMAGE_BAR)
+	SiegeView.health_bar(canvas, health)
 
 
 ## Upgrades keep their plot and ground anchor; leveled buildings take their second-level
@@ -270,7 +276,13 @@ static func paint(
 		canvas.draw_set_transform(Vector2.ZERO)
 
 
+## The forge's sparks, a CanvasLoop of FORGE_PERIOD ticks.
 static func _forge(canvas: Node2D, hearth: Vector2, tick: int) -> void:
+	var pose := func(at: float) -> void: _sparks(canvas, hearth, at)
+	CanvasLoop.paint(canvas, tick, FORGE_PERIOD, FORGE_PERIOD, pose)
+
+
+static func _sparks(canvas: Node2D, hearth: Vector2, tick: float) -> void:
 	for i in 5:
 		var time := fposmod(tick / 38.0 + i * 0.43, 1.0)
 		var at := hearth + Vector2(cos(time * 3.5 + i) * time * 13.0, -time * 32.0)
