@@ -107,13 +107,17 @@ static func native_pair(works: FieldWorks, director: AssaultDirector, scout: Obj
 		rows.append_array(
 			PackedFloat64Array(
 				[
+					piece.id,
 					piece.center.x,
 					piece.center.y,
 					area.position.x,
 					area.position.y,
 					area.size.x,
 					area.size.y,
-					piece.hp
+					piece.hp,
+					piece.max_hp,
+					piece.level,
+					int(piece.across)
 				]
 			)
 		)

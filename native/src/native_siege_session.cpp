@@ -2,6 +2,7 @@
 #include "battle_events.hpp"
 #include "battle_ring.hpp"
 #include "siege_map_io.hpp"
+#include "native_field_walls.hpp"
 #include "shield_break_kernel.hpp"
 
 #include <godot_cpp/core/class_db.hpp>
@@ -49,7 +50,10 @@ void NativeSiegeSession::_bind_methods() {
 
 int64_t NativeSiegeSession::shield_break_pair(const F &walls, bool enabled, bool fired, bool raid,
 		int64_t waves, double front, double rear, bool west_enabled, double gap) const {
-	return shield_break::first_pair(walls, enabled, fired, raid, waves, front, rear, west_enabled, gap);
+	NativeFieldWalls imported;
+	if (!imported.load(walls, 0)) return shield_break::INVALID;
+	return shield_break::first_pair(imported.scout_rows(), enabled, fired, raid, waves,
+			front, rear, west_enabled, gap);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,

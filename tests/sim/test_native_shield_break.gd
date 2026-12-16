@@ -25,5 +25,21 @@ func test_native_scout_matches_the_first_join_and_respects_the_one_time_gate() -
 	assert_true(works.build_wall(Vector2(x, y + length), false) != null)
 	assert_eq(ShieldBreak.native_pair(works, director, scout), 2)
 	assert_eq(ShieldBreak._scouted_lane(works, director), ShieldBreak._line_lane(works))
-	director.shield_break_fired = true
+	# Unlike the pure kernel fixture, this executes an actual director tick using the
+	# native scout bridge and checks the real simulation roster and gold counters.
+	var machines := world.siege.machines.size()
+	var squads := world.squads.size()
+	var paid := director.spent
+	var paid_west := director.west_spent
+	world.step()
+	assert_true(director.shield_break_fired)
+	assert_eq(world.siege.machines.size(), machines + 3)
+	assert_eq(world.squads.size(), squads + 1)
+	assert_eq(world.squads.back().def.id, &"sapper")
+	assert_eq(director.spent, paid)
+	assert_eq(director.west_spent, paid_west)
 	assert_eq(ShieldBreak.native_pair(works, director, scout), ShieldBreak.PAIR_NONE)
+	for tick in 20:
+		world.step()
+	assert_eq(world.siege.machines.size(), machines + 3)
+	assert_eq(director.spent, paid)
