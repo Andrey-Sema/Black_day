@@ -20,7 +20,8 @@ class RenderStand(unittest.TestCase):
                 self.skipTest('fetch origin main perf/frame-trace for the pinned overlay')
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
-            for sha, files in ((rt.BASE, ["src/view/battle_sandbox.gd", "src/view/battle_session.gd"]),
+            for sha, files in ((rt.BASE, ["src/view/battle_sandbox.gd", "src/view/battle_session.gd",
+                                              "src/view/art/stonewatch_ground.gd"]),
                                (rt.TRACE, rt.FILES)):
                 for file in files:
                     payload = subprocess.check_output(["git", "show", f"{sha}:{file}"], cwd=ROOT)
@@ -41,6 +42,20 @@ class RenderStand(unittest.TestCase):
             self.assertNotIn("frame_post_draw.connect", gd)
             self.assertIn("DisplayServer.VSYNC_ENABLED if sync", gd)
             self.assertIn('notes["end_checksum"]', gd)
+            self.assertIn('Window.MODE_FULLSCREEN', gd)
+            self.assertIn('pre_draw_submission', gd)
+            self.assertIn('primary_fullscreen', gd)
+            self.assertIn("ValidateSet('Off','CaptureOnly','Full')", launch)
+            self.assertIn("$banner[0] -match 'OpenGL ES'", launch)
+            self.assertIn('actual GL implementation differs', launch)
+            self.assertIn(r"\bWARP\b", launch)
+            self.assertIn(r"RX\s*9070\s*XT", launch)
+            ground = (path / "src/view/art/stonewatch_ground.gd").read_text(encoding="utf-8")
+            self.assertIn('not OS.get_cmdline_user_args().has("--rt-vp=off")', ground)
+            history = (path / "src/core/frame_history.gd").read_text(encoding="utf-8")
+            self.assertIn("if not _rt_counters:", history)
+            self.assertIn("if _rt_counters:", history)
+            self.assertIn("RenderingServer.is_on_render_thread()", history)
             with self.assertRaises(RuntimeError):
                 rt.instrument(path)  # refuse duplicate injection
 

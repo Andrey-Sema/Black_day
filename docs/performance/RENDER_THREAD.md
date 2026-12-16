@@ -85,14 +85,14 @@ GDScript, сборка команд CanvasItem и вызовы методов и
 не увидит ни driver, ни render-thread. Ещё `-NativeDefenseB` изменяет только B, а
 `BenchRun._begin` принудительно выключает VSync. Ни одна из этих сравнительных серий
 не должна подменять C++ на GDScript. Подготовщик создаёт **новый detached worktree**
-на f0cb2af, точечно берёт стенд f75aa8a без старого ландшафта, добавляет измерительные
+на актуальной базе 1b5953c, точечно берёт стенд f75aa8a без старого ландшафта, добавляет измерительные
 хуки и правит только временный run.ps1. В нём `-ExtraB` — пара аргументов движка;
 драйвер общий для обоих; C++ включён в обоих. Старый `--require-matched` предназначен
 для включения C++ только в B, поэтому здесь проверка режима в отдельном launcher.
 Копия намеренно dirty, не распространять и не сливать её.
 Проверить генератор: `python tests/test_render_thread_stand.py` после получения обеих веток.
 
-**Проверено в облаке.** Два теста генератора на временной локальной Git-фикстуре,
+**Историческая проверка первоначальной версии на f0cb2af.** Два теста генератора на временной локальной Git-фикстуре,
 создание detached worktree, импорт подготовленной копии и два запуска самой игры
 с `--headless --bench-qa-headless` (флаг стенда после разделителя), сценарий still.
 Linux debug, Safe и Separate: каждый завершён, C++ 900/900, 8 команд seed 1026,
@@ -115,12 +115,12 @@ $bin = Join-Path $lab release
 py -3 tools/bench/prepare_render_thread.py $src
 if ($LASTEXITCODE) { throw 'Preparation failed' }
 & "$src/tools/bench/windows/build.ps1" -Checkout $src -Out $bin
-function Pair($camera,$driver,$thread,$runs,$tag,[switch]$sync,[switch]$noRead) {
+function Pair($camera,$driver,$thread,$runs,$tag,[switch]$sync,[string]$probe='Off') {
     $scene = "$src/tools/bench/scenarios/trace_raven_contact_$camera.json"
     $out = Join-Path $lab "$tag-$camera-$driver-$thread"
     & "$src/tools/bench/windows/run.ps1" -BuildA $bin -Scenario $scene -Out $out `
         -RenderDriver $driver -ExtraB @('--render-thread',$thread) -Runs $runs `
-        -TimeoutMinutes 4 -SyncDisplay:$sync -NoReadback:$noRead
+        -TimeoutMinutes 4 -SyncDisplay:$sync -ViewportProbe $probe
     if (!$?) { throw 'Rejected benchmark' }
 }
 Pair still opengl3 safe 1 aa
@@ -131,8 +131,9 @@ foreach ($camera in 'still','scroll') {
         Pair $camera $driver separate 3 primary
     }
 }
-# Second diagnostic pair, both sides without viewport timer readback.
-Pair scroll opengl3 separate 1 diagnostic -noRead
+# Diagnostic pairs separate timestamp capture from synchronous readback.
+Pair scroll opengl3 separate 1 capture-only -probe CaptureOnly
+Pair scroll opengl3 separate 1 full-telemetry -probe Full
 # Displayed cadence with VSync: repeat for the winning driver.
 Pair scroll opengl3 separate 3 display -sync
 ```
@@ -155,8 +156,10 @@ nearest-rank. По trace.csv отдельно: frame_us (process → process), _
 непересекающихся стадий, to_pre (включает sync), draw_span **только Safe**; в Separate
 недоступный интервал −1, не ноль и не выигрыш. probe_* нет без полных слоёв старой ветки.
 Считать >33,0 мс по сырым интервалам: штатное поле считает >33,33 мс.
-Разделить обычные кадры, кадры с job_ticks и held. Восстановление перекрытия при
--NoReadback проверять повтором обеих сторон, это не основание удалять F9.
+Разделить обычные кадры, кадры с job_ticks и held. `Off` отключает viewport-метки
+и чтение геттеров; `CaptureOnly` оставляет метки без чтения; `Full` — диагностический
+режим с чтением. Несопоставимые аппаратные счётчики Separate остаются `-1`.
+Это не основание удалять F9. Протокол и [30 первичных материалов](RENDER_THREAD_EVIDENCE_30.md).
 
 | Драйвер / режим | Still: FPS, low, p95/p99 | Scroll: FPS, low, p95/p99 | >33 мс / потоки / проверки |
 |---|---|---|---|
