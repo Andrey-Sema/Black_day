@@ -30,6 +30,8 @@ var _hero: Button
 var _card: Button
 var _detail := AcceptDialog.new()
 var _buttons: Dictionary[StringName, Button] = {}
+var _tooltip_locale := ""
+var _tooltip_reasons: Dictionary[StringName, String] = {}
 
 
 func _ready() -> void:
@@ -92,34 +94,63 @@ func update_selection(
 	progress: ProgressRules = null
 ) -> void:
 	var has_selection := not squads.is_empty()
-	var can_wedge := has_selection and FormationPlan.can_wedge(squads)
+	# Collapse the selection's orders once; each button used to scan the same squads.
+	var cavalry := has_selection
+	var shields := has_selection
 	var shooters := false
+	var formation: int = squads[0].formation if has_selection else -1
+	var stance: int = squads[0].stance if has_selection else -1
+	var fire_mode := -1
 	for squad in squads:
-		shooters = shooters or squad.def.is_ranged()
+		cavalry = cavalry and squad.def.has_tag(&"cavalry")
+		shields = shields and squad.def.has_tag(&"shield")
+		if formation != squad.formation:
+			formation = -1
+		if stance != squad.stance:
+			stance = -1
+		if squad.def.is_ranged():
+			if not shooters:
+				fire_mode = squad.fire_mode
+			elif fire_mode != squad.fire_mode:
+				fire_mode = -1
+			shooters = true
 	_hero.visible = squads.size() == 1 and squads[0].def.has_tag(&"hero")
 	if _hero.visible:
 		var hero := squads[0]
-		_hero.text = tr("Level %d · %s") % [hero.hero_level, tr(HeroCommand.ability(hero.def))]
+		var title := tr("Level %d · %s") % [hero.hero_level, tr(HeroCommand.ability(hero.def))]
 		for perk in Leadership.perks(heroes, hero.hero_level, hero.hero_mastery, progress):
-			_hero.text += " · " + tr(perk)
+			title += " · " + tr(perk)
+		_hero.text = title
 		_hero.disabled = hero.routed or hero.support_ready > tick
 	_summary.text = _describe(squads)
 	_card.visible = has_selection
 	if has_selection:
 		_card_for(squads[0])
+	var locale := TranslationServer.get_locale()
+	if _tooltip_locale != locale:
+		_tooltip_locale = locale
+		_tooltip_reasons.clear()
+	var common := Vector3i(formation, stance, fire_mode)
 	for action: StringName in _buttons:
 		var button := _buttons[action]
-		button.disabled = not has_selection and action != &"set_rally_point"
+		var disabled := not has_selection and action != &"set_rally_point"
 		if action == &"formation_wedge":
-			button.disabled = not can_wedge
+			disabled = not cavalry
 		elif action == &"formation_turtle":
-			button.disabled = not has_selection or not FormationPlan.has_shields(squads)
-		if BattleOrders.FIRE_MODES.has(action):
-			button.disabled = not shooters
-		var hint: String = UiHints.ORDERS.get(action, "")
-		button.tooltip_text = UiHints.compose(hint, _reason(action, button.disabled, has_selection))
+			disabled = not shields
+		elif BattleOrders.FIRE_MODES.has(action):
+			disabled = not shooters
+		if button.disabled != disabled:
+			button.disabled = disabled
+		var reason := _reason(action, disabled, has_selection)
+		if not _tooltip_reasons.has(action) or _tooltip_reasons[action] != reason:
+			_tooltip_reasons[action] = reason
+			var hint: String = UiHints.ORDERS.get(action, "")
+			button.tooltip_text = UiHints.compose(hint, reason)
 		if button.toggle_mode:
-			button.set_pressed_no_signal(_active(action, squads, orders))
+			var pressed := _active(action, has_selection, common, orders)
+			if button.button_pressed != pressed:
+				button.set_pressed_no_signal(pressed)
 
 
 ## Screen centre of the order button [param action], or (-1, -1) while it is not shown.
@@ -217,26 +248,19 @@ func _describe(squads: Array[SimSquad]) -> String:
 	)
 
 
-func _active(action: StringName, squads: Array[SimSquad], orders: BattleOrders) -> bool:
+static func _active(
+	action: StringName, has_selection: bool, common: Vector3i, orders: BattleOrders
+) -> bool:
 	if action in BattleOrders.POINTER_ACTIONS:
 		return orders.armed_action == action
-	if squads.is_empty():
+	if not has_selection:
 		return false
 	if BattleOrders.ARRANGEMENTS.has(action):
 		return orders.arrangement == BattleOrders.ARRANGEMENTS[action]
-	var eligible := false
-	for squad in squads:
-		var wrong_formation := (
-			BattleOrders.FORMATIONS.has(action)
-			and squad.formation != BattleOrders.FORMATIONS[action]
-		)
-		var wrong_stance := (
-			BattleOrders.STANCES.has(action) and squad.stance != BattleOrders.STANCES[action]
-		)
-		if wrong_formation or wrong_stance:
-			return false
-		if BattleOrders.FIRE_MODES.has(action) and squad.def.is_ranged():
-			if squad.fire_mode != BattleOrders.FIRE_MODES[action]:
-				return false
-			eligible = true
-	return eligible or not BattleOrders.FIRE_MODES.has(action)
+	if BattleOrders.FORMATIONS.has(action):
+		return common.x == BattleOrders.FORMATIONS[action]
+	if BattleOrders.STANCES.has(action):
+		return common.y == BattleOrders.STANCES[action]
+	if BattleOrders.FIRE_MODES.has(action):
+		return common.z == BattleOrders.FIRE_MODES[action]
+	return true
