@@ -295,6 +295,8 @@ static func _courtyard(w: SimWorld) -> bool:
 		return false
 	if rows.is_empty():
 		return not w.supplies.smithy_working and inc.buildings.is_empty()
+	if _clinic(w):
+		return true
 	if (
 		not w.supplies.smithy_working
 		or w.commander.raid
@@ -319,6 +321,10 @@ static func _courtyard(w: SimWorld) -> bool:
 	return expected.is_empty()
 
 
+static func _clinic(w: SimWorld) -> bool:
+	return preload("res://src/sim/siege/siege_session_clinic.gd").fits(w)
+
+
 static func _day_camp(w: SimWorld) -> bool:
 	var d := w.commander
 	var p := w.supplies
@@ -328,7 +334,7 @@ static func _day_camp(w: SimWorld) -> bool:
 	if d.camp_day == 1:
 		return (
 			not p.hungry
-			and p.buildings == PackedStringArray(["warehouse"])
+			and (p.buildings == PackedStringArray(["warehouse"]) or _clinic(w))
 			and c.buildings.is_empty()
 			and c.tents.is_empty()
 		)
@@ -340,7 +346,7 @@ static func _day_camp(w: SimWorld) -> bool:
 		or d.difficulty
 		or c.day != 1
 		or not p.hungry
-		or not p.buildings.is_empty()
+		or (not p.buildings.is_empty() and not _clinic(w))
 		or not EnemyCamp.valid(c.write(w))
 	):
 		return false
