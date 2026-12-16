@@ -40,6 +40,8 @@ class Times:
 
 
 func _initialize() -> void:
+	# Standalone A/B opts in; the playable game keeps the experiment off.
+	SoldierPrefetch.enabled = true
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--frames="):
 			_frames = maxi(240, arg.trim_prefix("--frames=").to_int())

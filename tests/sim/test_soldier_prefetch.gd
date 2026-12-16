@@ -5,6 +5,18 @@ extends TestCase
 ## library there is no kernel to prefetch with.
 
 
+var _saved_prefetch_enabled: bool
+
+
+func before_each() -> void:
+	_saved_prefetch_enabled = SoldierPrefetch.enabled
+	SoldierPrefetch.enabled = true
+
+
+func after_each() -> void:
+	SoldierPrefetch.enabled = _saved_prefetch_enabled
+
+
 func _pair() -> Array[SoldierArt]:
 	var native := SoldierArt.new()
 	var was := NativeBridge.enabled
@@ -231,7 +243,6 @@ func test_disabled_prefetch_offers_nothing() -> void:
 		native.render(world, 0.0, shown, 0.002)
 		reference.render(world, 0.0, shown, 0.002)
 		shown.position += Vector2(20.0, 0.0)
-	SoldierPrefetch.enabled = true
 	assert_true(_same_frame(native, reference, "prefetch off"))
 	assert_eq(stats.offered, 0)
 	native.free()

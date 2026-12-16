@@ -22,7 +22,7 @@ enum State { PENDING, RUNNING, DONE, CANCELLED }
 const LOOKAHEAD: int = 2
 
 ## Off: every camera-only regroup runs on the main thread (A/B in profile_sprite_prefetch.gd).
-static var enabled: bool = true
+static var enabled: bool = false
 
 
 ## What the main thread has seen of the jobs (counts and microseconds), for the profilers.
