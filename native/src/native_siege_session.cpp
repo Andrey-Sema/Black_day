@@ -59,7 +59,8 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 bool NativeSiegeSession::configure_captain_rally(int64_t id, int64_t cooldown, int64_t duration, double reach) {
 	const auto &w = core_.w;
 	if (w.mode != BattleState::Mode::AUTHORITATIVE || w.publish || w.tick != 0 || w.aborted ||
-			!core_.defense.active || !w.combat.morale || core_.captain_rally.id ||
+			(!core_.defense.active && !core_.expedition.imported) ||
+			!w.combat.morale || core_.captain_rally.id ||
 			id <= 0 || size_t(id) > w.squads.size() || cooldown < 1 || cooldown > 100000 ||
 			duration < 1 || duration > 10000 || !(reach >= 1 && reach <= 10000)) return false;
 	const auto &captain = w.squads[size_t(id-1)];

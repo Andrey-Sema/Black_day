@@ -45,7 +45,9 @@ class BattleStructures {
 public:
 	explicit BattleStructures(BattleEvents &owner) : events(owner), w(owner.w) {}
 	void tunnel_detected(int64_t section) { notice(BattleNotice::TUNNEL,section); }
-	void defender_rallied(int64_t id) { notice(BattleNotice::DEFENDER_RALLIED,id); }
+	void hero_rallied(int64_t id, bool attacker) {
+		notice(BattleNotice::HERO_RALLIED,attacker ? -id : id);
+	}
 	void dead_rising() { notice(BattleNotice::RAISED); }
 
 	// The owner supplies the already-resolved face (including attached rows),

@@ -31,13 +31,7 @@ static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedIn
 
 ## Defense ABI accepts a single unambiguous order per tick. Do not flatten
 ## a group order, discard a fractional destination or reinterpret a queue.
-static func _defense(world: SimWorld, cmd: SimCommand) -> PackedInt64Array:
-	if cmd is HeroCommand:
-		var id := (cmd as HeroCommand).squad_id
-		var hero := world.get_squad(id)
-		if hero != null and HeroCommand.is_captain_rally(hero.def):
-			return PackedInt64Array([C.HERO_RALLY, id])
-		return PackedInt64Array()
+static func _defense(cmd: SimCommand) -> PackedInt64Array:
 	if cmd is SiegeCommand:
 		var action := cmd as SiegeCommand
 		if action.operation in SiegeCommand.GATE_ACTIONS:
@@ -65,8 +59,14 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 	var p := PackedInt64Array()
 	if cmd == null or cmd.tick != world.tick + 1 or not cmd.validate(world).is_empty():
 		return p
+	if cmd is HeroCommand:
+		var id := (cmd as HeroCommand).squad_id
+		var hero := world.get_squad(id)
+		if hero != null and HeroCommand.is_captain_rally(hero.def):
+			return PackedInt64Array([C.HERO_RALLY, id])
+		return p
 	if world.assault_player == null:
-		return _defense(world, cmd)
+		return _defense(cmd)
 	if cmd is AssaultPlayerCommand:
 		return _support(cmd as AssaultPlayerCommand, owner)
 	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move", "retreat"]:
@@ -121,6 +121,9 @@ static func queue(
 		return false
 	var part := encode(world, owner, cmd)
 	if part.is_empty():
+		return false
+	# A hero ability is its own command. It is not a formation batch entry.
+	if not packet.is_empty() and (part[0] == C.HERO_RALLY or packet[0] == C.HERO_RALLY):
 		return false
 	var candidate := packet + part
 	if not packet.is_empty() and packet[0] >= C.LINE_MOVE and part[0] >= C.LINE_MOVE:

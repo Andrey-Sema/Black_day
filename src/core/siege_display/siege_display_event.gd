@@ -11,7 +11,7 @@ const BREACH: int = 0
 const CAPTURE: int = 1
 const RETAKE: int = 2
 const TOWER_FELL: int = 3
-const DEFENDER_RALLIED: int = 22
+const HERO_RALLIED: int = 22
 
 var kind: Kind = Kind.COMBAT
 var generation: int = 0

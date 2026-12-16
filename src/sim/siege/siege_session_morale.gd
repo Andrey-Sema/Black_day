@@ -10,14 +10,16 @@ const ROLES: Array[StringName] = [&"", &"medic", &"standard", &"drummer", &"capt
 static func configure_rally(w: SimWorld, kernel: Object, imported: bool) -> bool:
 	if (
 		not imported
-		or w.commander == null
+		or (w.commander == null and w.assault_player == null)
 		or w.siege.ring_turrets == null
 		or w.siege.ring_turrets.act_id not in [1, 2, 3]
 	):
 		return true
 	var captain: SimSquad
+	var attacking := w.assault_player != null
+	var team := 1 if attacking else 0
 	for squad in w.squads:
-		if squad.team != 0 or not squad.def.has_tag(&"hero"):
+		if squad.team != team or not squad.def.has_tag(&"hero"):
 			continue
 		if captain != null or not HeroCommand.is_captain_rally(squad.def):
 			return false
@@ -25,7 +27,7 @@ static func configure_rally(w: SimWorld, kernel: Object, imported: bool) -> bool
 	if captain == null:
 		return true
 	# A future admission expansion with extra rallies needs its own parity check.
-	if Misfortune.has_building(w, "barracks"):
+	if (attacking and w.camp != null) or (not attacking and Misfortune.has_building(w, "barracks")):
 		return false
 	if (
 		not kernel.has_method(&"captain_rally_version")
@@ -34,13 +36,16 @@ static func configure_rally(w: SimWorld, kernel: Object, imported: bool) -> bool
 	):
 		return false
 	var rules := w.db.rules.heroes
-	return kernel.call(
-		&"configure_captain_rally",
-		captain.id,
-		HeroCommand.cooldown_ticks(w, captain),
-		rules.guard_ticks,
-		rules.reach
-	) as bool
+	return (
+		kernel.call(
+			&"configure_captain_rally",
+			captain.id,
+			HeroCommand.cooldown_ticks(w, captain),
+			rules.guard_ticks,
+			rules.reach
+		)
+		as bool
+	)
 
 
 static func encode(

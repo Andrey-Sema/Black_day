@@ -540,6 +540,7 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
+	if (!commands.is_empty() && commands[0] == HERO_RALLY) return rally_order(commands);
 	if (!commands.is_empty() && commands[0] == SQUAD_BATCH)
 		return squad_batch(commands,false);
 	if (!commands.is_empty() && (commands[0] == SELECT_TARGET || commands[0] == SET_RANKS ||

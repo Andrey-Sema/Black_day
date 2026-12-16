@@ -161,8 +161,10 @@ func take_display(w: SimWorld) -> Array[SimEvent]:
 static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 	if kind == SiegeDisplayEvent.BREACH:
 		w.siege.message("Breach at section %d", [object_id + 1])
-	elif kind == SiegeDisplayEvent.DEFENDER_RALLIED and object_id > 0:
-		w.siege.message("A routed squad rallies")
+	elif kind == SiegeDisplayEvent.HERO_RALLIED and object_id != 0:
+		w.siege.message(
+			"A routed squad rallies" if object_id > 0 else "Enemy troops rally and turn back"
+		)
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:

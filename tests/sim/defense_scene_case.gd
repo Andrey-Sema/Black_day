@@ -14,10 +14,10 @@ func _frames(n: int) -> void:
 			scene.call("_on_frame_pre_draw")
 
 
-func _open(native: bool, mission := "raven_keep") -> void:
+func _open(native: bool, mission := "raven_keep", assault_owner := true) -> void:
 	scene = (load(SCENE) as PackedScene).instantiate() as BattleSession
 	scene.experimental_defense = native
-	scene.experimental_assault = true  # This flag alone must never select defense.
+	scene.experimental_assault = assault_owner  # This flag alone must never select defense.
 	scene._hud.menu.allow_quit = false
 	tree.root.add_child(scene)
 	await _frames(3)
@@ -29,7 +29,7 @@ func _open(native: bool, mission := "raven_keep") -> void:
 	# The pilots are proven at the default challenge; never inherit the shared options file.
 	scene._story.options.challenge = 0
 	scene._story.options.oaths = 0
-	if mission == "salt_road":
+	if mission in ["salt_road", "ridge_pass"]:
 		scene._story.profile.completed.append("raven_keep")
 	elif mission == "white_mill":
 		scene._story.profile.completed = PackedStringArray(["raven_keep", "salt_road"])

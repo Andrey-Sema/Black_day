@@ -74,6 +74,7 @@ bool NativeSiegeSession::Core::hero_rally(int64_t id) {
 		if (ally.routed) {
 			const auto &lead = w.actors[size_t(ally.members.front().id-1)];
 			if (ally.spirit.broken || ally.spirit.rallies >= morale.rally_limit ||
+					(ally.team == 1 && !morale.rally_attackers) ||
 					(w.definitions[size_t(lead.def_id)].tags & BattleEvents::UNDEAD)) continue;
 			V centre;
 			for (const auto &key : ally.members) centre += w.actors[size_t(key.id-1)].position;
@@ -81,7 +82,7 @@ bool NativeSiegeSession::Core::hero_rally(int64_t id) {
 			if (captain.anchor.distance_squared_to(centre) <= reach) {
 				if (!rally(i,centre)) return false;
 				BattleEvents events(w);
-				BattleStructures(events).defender_rallied(ally.key.id);
+				BattleStructures(events).hero_rallied(ally.key.id, ally.team == 1);
 			}
 		} else if (ally.wall_section == captain.wall_section &&
 				captain.anchor.distance_squared_to(ally.anchor) <= reach) {
