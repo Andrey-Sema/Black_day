@@ -332,7 +332,7 @@ static func module_slot(wall: SiegeFortress, module: SiegeSegment, index: int) -
 	var file := index % MODULE_FILES
 	var row := index / MODULE_FILES
 	var along := lerpf(module.band.x, module.band.y, (float(file) + 0.5) / MODULE_FILES)
-	var outward := wall.half_width * (0.5 - float(row))
+	var outward := wall.deck_half_width(module) * (0.5 - float(row))
 	return wall.position_on(module, along, outward)
 
 
