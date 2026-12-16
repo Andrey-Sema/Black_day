@@ -33,6 +33,8 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
 	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
 	ClassDB::bind_method(D_METHOD("captain_rally_version"), &NativeSiegeSession::captain_rally_version);
+	ClassDB::bind_method(D_METHOD("configure_captain_rally", "squad", "cooldown", "duration", "reach"),
+			&NativeSiegeSession::configure_captain_rally);
 	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
 	ClassDB::bind_method(D_METHOD("display_state", "generation"), &NativeSiegeSession::display_state);
 	ClassDB::bind_method(D_METHOD("display_events", "generation"), &NativeSiegeSession::display_events);
@@ -51,6 +53,19 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 	Core fresh;
 	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data)) return false;
 	core_ = std::move(fresh);
+	return true;
+}
+
+bool NativeSiegeSession::configure_captain_rally(int64_t id, int64_t cooldown, int64_t duration, double reach) {
+	const auto &w = core_.w;
+	if (w.mode != BattleState::Mode::AUTHORITATIVE || w.publish || w.tick != 0 || w.aborted ||
+			!core_.defense.active || !w.combat.morale || core_.captain_rally.id ||
+			id <= 0 || size_t(id) > w.squads.size() || cooldown < 1 || cooldown > 100000 ||
+			duration < 1 || duration > 10000 || !(reach >= 1 && reach <= 10000)) return false;
+	const auto &captain = w.squads[size_t(id-1)];
+	if (captain.team != w.combat.player_team || captain.members.size() != 1 ||
+			captain.spirit.role != BattleSpirit::CAPTAIN || captain.support_ready) return false;
+	core_.captain_rally = {id,cooldown,duration,reach};
 	return true;
 }
 

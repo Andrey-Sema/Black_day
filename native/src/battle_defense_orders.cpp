@@ -10,6 +10,7 @@ using V = godot::Vector2;
 // draw or crossing of the commit point (including a new wave).
 bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (commands.is_empty()) return true;
+	if (commands[0] == HERO_RALLY) return rally_order(commands);
 	if (defense.raid || (commands.size()!=2 && commands.size()!=4)) return false;
 	const auto op = commands[0], id = commands[1];
 	if (op >= OPEN && op <= LOWER)
@@ -19,9 +20,6 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	const auto &s = w.squads[size_t(id-1)];
 	if (s.routed) return false;
 	const auto tags = w.definitions[size_t(a->def_id)].tags;
-	if (op == HERO_RALLY)
-		return commands.size()==2 && id==defense.hero.id &&
-				s.support_ready <= w.tick && s.spirit.role == BattleSpirit::CAPTAIN;
 	if (op == FREE_FIRE || op == HOLD_FIRE || op == VOLLEY)
 		return commands.size()==2 && (tags & BattleEvents::RANGED);
 	if (commands.size()!=4 || s.wall_section >= 0 || airborne(*a)) return false;
@@ -57,8 +55,16 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	return outside || map.step(s.anchor,destination,a->radius).is_equal_approx(destination);
 }
 
+bool NativeSiegeSession::Core::rally_order(const I &commands) {
+	if (commands.size() != 2 || captain_rally.id <= 0 || commands[1] != captain_rally.id)
+		return false;
+	const auto *body = first(captain_rally.id);
+	const auto &captain = w.squads[size_t(captain_rally.id-1)];
+	return body && !captain.routed && captain.support_ready <= w.tick;
+}
+
 bool NativeSiegeSession::Core::hero_rally(int64_t id) {
-	const auto &rules = defense.hero;
+	const auto &rules = captain_rally;
 	auto &captain = w.squads[size_t(id-1)];
 	captain.support_ready = w.tick + rules.cooldown;
 	const auto reach = rules.reach * rules.reach;

@@ -9,7 +9,7 @@ class UnknownRally:
 	extends RefCounted
 
 	func captain_rally_version() -> int:
-		return 2
+		return 1
 
 
 func test_owner_without_rally_must_refuse_the_opening_before_tick_one() -> void:
@@ -17,10 +17,9 @@ func test_owner_without_rally_must_refuse_the_opening_before_tick_one() -> void:
 	var state := StoryProfile.new().prepare(db, "raven_keep")
 	assert_true(CampaignBattle.begin(state, false))
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	var payload := PackedFloat64Array([13])
 	for stub: RefCounted in [RefCounted.new(), UnknownRally.new()]:
-		assert_false(SiegeSession.Care.append_rally(w, stub, payload))
-	assert_true(payload == PackedFloat64Array([13]))
+		assert_false(SiegeSession.Care.configure_rally(w, stub, true))
+		assert_true(SiegeSession.Care.configure_rally(w, stub, false))
 	assert_eq(w.tick, 0)
 	assert_eq(w.get_squad(CAPTAIN).support_ready, 0)
 
@@ -33,10 +32,10 @@ func test_captain_rally_uses_the_hud_and_survives_resume() -> void:
 	var capable: bool = (
 		kernel != null
 		and kernel.has_method(&"captain_rally_version")
-		and kernel.call(&"captain_rally_version") == 1
+		and kernel.call(&"captain_rally_version") == 2
 	)
 	if OS.get_cmdline_user_args().has("--require-rally") and not capable:
-		assert_true(false, "Rebuild the owner: captain_rally_version() == 1 required")
+		assert_true(false, "Rebuild the owner: captain_rally_version() == 2 required")
 		return
 	var baseline := await _exercise(false, false)
 	var actual := await _exercise(true, capable)

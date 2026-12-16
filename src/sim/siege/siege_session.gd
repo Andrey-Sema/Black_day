@@ -359,8 +359,7 @@ static func _open() -> Object:
 	return kernel
 
 
-## Only accepts the fresh world created by BattleSetup before its first step.
-## On success the setup is no longer a solver. No SimWorld is retained.
+## Imports BattleSetup before tick one. A live owner never retains SimWorld.
 static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 	var kernel := _open()
 	if kernel == null:
@@ -403,7 +402,7 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	var extra := preload("res://src/sim/siege/siege_session_director.gd").roster(
 		source, templates, captured.roster as Array
 	)
-	if extra.is_empty() or not Care.append_rally(source, kernel, extra):
+	if extra.is_empty():
 		return null
 	captured["wave_templates"] = extra
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
@@ -562,6 +561,7 @@ static func _launch(
 				source, captured.get("wave_templates", PackedFloat64Array()) as PackedFloat64Array
 			)
 		)
+		or not Care.configure_rally(source, kernel, not initial.is_empty())
 	):
 		return null
 	var session := SiegeSession.new()

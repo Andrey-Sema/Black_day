@@ -30,7 +30,8 @@ public:
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
 	I snapshot() const;
-	int64_t captain_rally_version() const { return 1; }
+	int64_t captain_rally_version() const { return 2; }
+	bool configure_captain_rally(int64_t squad, int64_t cooldown, int64_t duration, double reach);
 	bool display_open(int64_t generation);
 	int64_t published_winner(int64_t generation) const;
 	bool accepts(int64_t generation,int64_t tick,const I &commands);
@@ -96,6 +97,8 @@ private:
 	struct Core {
 		BattleState w;
 		NativeDefense defense;
+		// Negotiated after bootstrap, before ownership is published; 0 means unavailable.
+		struct RallyCommand { int64_t id = 0, cooldown = 0, duration = 0; double reach = 0; } captain_rally;
 		bool wave_setup(const F &p);
 		bool deploy_opening();
 		bool release_reserve();
@@ -256,6 +259,7 @@ private:
 		void respond();
 		void sortie();
 		void intercept_engine(size_t i);
+		bool rally_order(const I &commands);
 		bool hero_rally(int64_t id);
 		bool defense_order(const I &commands);
 		void to_wall(size_t index);
