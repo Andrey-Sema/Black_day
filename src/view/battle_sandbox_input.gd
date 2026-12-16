@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name BattleSandboxInput
 extends RefCounted
 ## Queues battlefield input while the runner owns the world and handles it after collection.
@@ -194,6 +195,21 @@ func flush() -> void:
 			_handle_touch(input.event, input.touch_mode)
 			continue
 		var action := _input_action(input.event)
+		var history := _battle._review.frame_history
+		if action != &"" and history != null:
+			(
+				history
+				. trace(
+					Time.get_ticks_usec(),
+					"action",
+					{
+						"name": String(action),
+						"input_us": input.received_at * 1000,
+						"pressed": input.event.is_pressed(),
+						"selection": Array(_battle.selection.ids()).slice(0, 64),
+					}
+				)
+			)
 		if action in [&"select", &"order", &"zoom_in", &"zoom_out"]:
 			_handle_pointer(action, input)
 		elif action != &"":
@@ -403,11 +419,7 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"toggle_debug":
 			show_debug = not show_debug
 		&"bug_report":
-			var saved := _battle._review.report(
-				_battle.world, _battle.replay, _battle._hud.options, PackedStringArray(["manual"])
-			)
-			if not saved.is_empty() and Reports.is_configured():
-				_battle._hud.report_dialog.offer(saved)
+			_battle._start_manual_report(input.received_at * 1000)
 		&"focus_selection":
 			_focus_selection()
 		&"open_bindings":

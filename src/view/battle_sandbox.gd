@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 extends BattleSession
 ## Runs the campaign and sandbox battles through the fixed-tick simulation.
 
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_review = BattleReview.new(db)
 	if DisplayServer.get_name() != "headless":
 		_review.frame_history = FrameHistory.new()
+		_review.frame_history.flight = FrameHistory.Flight.new()
 		_soldiers.history = _review.frame_history
 		_ground.measure_with(_review.frame_history)
 		_siege_requests.history = _review.frame_history
@@ -74,8 +76,8 @@ func _ready() -> void:
 	_hud.build(input_config)
 	_hud.siege_panel.order_requested.connect(_request_siege)
 	_hud.siege_panel.place_requested.connect(_battle_input.arm_placement)
-	_hud.campaign_panel.requested.connect(_campaign.receive)
-	_hud.building_popup.requested.connect(_campaign.receive)
+	_hud.campaign_panel.requested.connect(_trace_campaign_request)
+	_hud.building_popup.requested.connect(_trace_campaign_request)
 	_hud.building_popup.place_requested.connect(_battle_input.arm_placement)
 	_hud.campaign_panel.place_requested.connect(_battle_input.arm_placement)
 	_hud.story.requested.connect(_request_story)
@@ -254,6 +256,24 @@ func _open_scenario() -> void:
 	_voice.reset()
 	_soldiers.reset()
 	_apply_preferences()
+	if _review.frame_history != null:
+		var setup: Dictionary = replay.setup.get("campaign", {})
+		(
+			_review
+			. frame_history
+			. trace(
+				Time.get_ticks_usec(),
+				"battle_context",
+				{
+					"next_generation": true,
+					"seed": replay.rng_seed,
+					"day": _campaign.state.day if scenario == 0 else 0,
+					"scenario": scenario,
+					"mission": str(setup.get("mission", "")),
+					"native_live": runner.live != null,
+				}
+			)
+		)
 	if _battle_active():
 		Log.info("battle", "new battle seed %d" % world.rng_seed)
 
@@ -266,9 +286,8 @@ func _set_siege_rally(wall: SiegeFortress) -> void:
 
 func _process(delta: float) -> void:
 	if _review.frame_history != null:
-		_review.frame_history.observe(Time.get_ticks_usec())
-		_review.frame_history.observe_render(
-			get_viewport().get_viewport_rid(), _ground.measured_viewport()
+		_review.frame_history.observe(
+			Time.get_ticks_usec(), get_viewport().get_viewport_rid(), _ground.measured_viewport()
 		)
 	# The previous background job has had a whole frame to run. If it is still running, this
 	# frame keeps away from the world (see _hold_frame) instead of waiting for it.
@@ -277,6 +296,7 @@ func _process(delta: float) -> void:
 		_measure_frame(true)
 		return
 	var messages := _collect_battle_messages()
+	_finish_manual_report()
 	if _review.frame_history != null:
 		_review.frame_history.observe_runner(runner)
 	_hud.journal.collect(world.siege)
@@ -379,13 +399,19 @@ func _process(delta: float) -> void:
 	var scene_id := _campaign.state.story_id if scenario == 0 else ""
 	var friendly_keep := scenario == 0 and world.assault_player == null
 	_show_village()
+	var history := _review.frame_history
+	var terrain_started := Time.get_ticks_usec() if history != null else 0
 	_ground.render_battle(view, world, ticker.drawn_alpha, scene_id)
+	if history != null:
+		history.trace_ground_usec = Time.get_ticks_usec() - terrain_started
 	if scene_id != _season_scene:
 		_season_scene = scene_id
 		_scene_season = CountryScene.named(scene_id).season
 	var frozen := world.front != null and world.front.weather == "winter"
 	_landscape.season = "winter" if frozen else _scene_season
 	_landscape.castle = CastleDress.act_of(db.story, scene_id)
+	if history != null:
+		terrain_started = Time.get_ticks_usec()
 	_landscape.render(
 		world,
 		view,
@@ -394,6 +420,8 @@ func _process(delta: float) -> void:
 		KeepWorks.rank(_campaign.state.keep, "masonry") if friendly_keep else 0,
 		_campaign.state if friendly_keep else null
 	)
+	if history != null:
+		history.trace_landscape_usec = Time.get_ticks_usec() - terrain_started
 	_mark_stage(FrameHistory.Stage.TERRAIN)
 	_soldiers.render(world, ticker.drawn_alpha, view, delta)
 	_mark_stage(FrameHistory.Stage.SPRITES)
@@ -435,6 +463,7 @@ func _exit_tree() -> void:
 	_review.cancel()
 	if runner != null:
 		runner.collect()
+		_finish_manual_report(true)
 
 
 ## Settings changed in the options window: the window mode too (a new battle keeps the window
@@ -509,6 +538,19 @@ func _draw() -> void:
 
 
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		if _review != null and _review.frame_history != null:
+			(
+				_review
+				. frame_history
+				. trace(
+					Time.get_ticks_usec(),
+					"focus",
+					{
+						"focused": what == NOTIFICATION_APPLICATION_FOCUS_IN,
+					}
+				)
+			)
 	if what not in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_GO_BACK_REQUEST]:
 		return
 	if not is_instance_valid(_hud) or not _hud.mobile_controls or not _hud.touch.is_node_ready():
@@ -520,6 +562,42 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var history := _review.frame_history
+	if history != null and history.flight != null:
+		var mouse := event as InputEventMouseButton
+		var finger := event as InputEventScreenTouch
+		if mouse != null:
+			(
+				history
+				. trace(
+					Time.get_ticks_usec(),
+					"mouse",
+					{
+						"button": mouse.button_index,
+						"pressed": mouse.pressed,
+						"x": roundi(mouse.position.x),
+						"y": roundi(mouse.position.y),
+						"wheel_factor": snappedf(mouse.factor, 0.01) if mouse.is_pressed() else 0.0,
+						"shift": mouse.shift_pressed,
+						"ctrl": mouse.ctrl_pressed,
+					}
+				)
+			)
+		elif finger != null:
+			(
+				history
+				. trace(
+					Time.get_ticks_usec(),
+					"touch",
+					{
+						"index": finger.index,
+						"pressed": finger.pressed,
+						"canceled": finger.canceled,
+						"x": roundi(finger.position.x),
+						"y": roundi(finger.position.y),
+					}
+				)
+			)
 	if _hud.mobile_controls and event is InputEventScreenTouch and not event.is_pressed():
 		_battle_input.watch_touch_release(event as InputEventScreenTouch)
 
@@ -555,9 +633,27 @@ func _process_siege_requests() -> void:
 
 
 func _submit(command: SimCommand) -> void:
-	if not _battle_active():
+	if command == null:
 		return
-	if command != null and _submit_order(command):
+	var active := _battle_active()
+	var accepted := active and _submit_order(command)
+	var history := _review.frame_history
+	if history != null and history.flight != null:
+		(
+			history
+			. trace(
+				Time.get_ticks_usec(),
+				"command",
+				{
+					"queued": accepted,
+					"result":
+					"queued" if accepted else ("rejected" if active else "battle_inactive"),
+					"requested_tick": command.tick,
+					"order": command.to_dict(),
+				}
+			)
+		)
+	if accepted:
 		replay.record(command)
 		_pending_orders.add(command)
 		_voice.acknowledge(command)
@@ -566,6 +662,18 @@ func _submit(command: SimCommand) -> void:
 			_scheduled_count = 0
 			_scheduled_tick = command.tick
 		_scheduled_count += 1
+
+
+func _trace_campaign_request(action: String, argument: String) -> void:
+	var history := _review.frame_history
+	if history != null:
+		# Campaign UI emits internal action names, not editable text.
+		history.trace(
+			Time.get_ticks_usec(),
+			"campaign_request",
+			{"action": action, "choice": argument.left(64)}
+		)
+	_campaign.receive(action, argument)
 
 
 func _center_map(point: Vector2) -> void:

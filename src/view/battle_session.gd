@@ -25,6 +25,7 @@ var _hover := HoverHint.new()
 var _shown_alpha: float = 0.0
 var _campaign := CampaignFlow.new()
 var _review := BattleReview.new()
+var _manual_report: Dictionary = {}
 var _records := RecordBook.load_local()
 var _story := StoryFlow.new()
 var _resume: BattleSave
@@ -104,6 +105,17 @@ func _open_scenario() -> void:
 func _rebuild(reason: FrameHistory.Event) -> void:
 	if _review.frame_history != null:
 		_review.frame_history.event(reason)
+		(
+			_review
+			. frame_history
+			. trace(
+				Time.get_ticks_usec(),
+				"battle_transition",
+				{
+					"reason": str(FrameHistory.Event.keys()[reason]).to_lower(),
+				}
+			)
+		)
 	_open_scenario()
 
 
@@ -319,9 +331,46 @@ func _continue_story() -> void:
 		_story.request("deploy", _story.unfinished())
 
 
-## Battle history, diagnostics and, once a finished battle's re-play agrees (BattleWitness),
-## its achievements and records. A campaign battle its own orders cannot reach, or one played
-## while a cheat tool works on the game (IntegrityGuard), turns the campaign unverified.
+## Freeze the battle replay at the F9 request, not at the end of the post-roll.
+func _start_manual_report(at_usec: int) -> void:
+	var history := _review.frame_history
+	if history == null or history.flight == null:
+		var saved := _review.report(world, replay, _hud.options, PackedStringArray(["manual"]))
+		if not saved.is_empty() and Reports.is_configured():
+			_hud.report_dialog.offer(saved)
+		return
+	var now := Time.get_ticks_usec()
+	var stamp := Time.get_unix_time_from_system() - float(now - at_usec) / 1_000_000.0
+	if not history.flight.arm(at_usec, stamp):
+		return
+	replay.build = BugReport.build_version()
+	_manual_report = {
+		"tick": world.tick,
+		"seed": replay.rng_seed,
+		"replay": replay.to_dict().duplicate(true),
+		"settings": _hud.options.snapshot(),
+	}
+	history.trace(now, "report_requested", {})
+	_review.notice = "Recording F9 report: 15 more seconds"
+
+
+func _finish_manual_report(early: bool = false) -> void:
+	if _manual_report.is_empty():
+		return
+	var history := _review.frame_history
+	var now := Time.get_ticks_usec()
+	if not early and not history.flight.due(now):
+		return
+	_manual_report["flight"] = history.flight.finish(now)
+	var saved := _review.report(
+		world, replay, _hud.options, PackedStringArray(["manual"]), _manual_report
+	)
+	_manual_report = {}
+	if not early and not saved.is_empty() and Reports.is_configured():
+		_hud.report_dialog.offer(saved)
+
+
+## Checks battle integrity and records completed battles.
 func _review_battle() -> void:
 	if runner.live != null and not runner.live.stopped.is_empty():
 		ticker.paused = true
@@ -511,6 +560,7 @@ func _measure_frame(held: bool) -> void:
 		var day := _campaign.state.day if scenario == 0 else 0
 		history.scene(world, _frame_mode(), day, ticker.time_scale)
 	var calls := roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	history.trace_camera = _camera.position
 	history.view(_camera.zoom.x, _camera.visible_area().size, _soldiers.drawn.size(), calls, held)
 	history.mark(FrameHistory.Stage.HELD if held else FrameHistory.Stage.FEEDBACK)
 
