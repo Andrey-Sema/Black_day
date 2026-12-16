@@ -53,6 +53,42 @@ func open(w: SimWorld, state: CampaignState, generation: int, defense := false) 
 	return true
 
 
+## Test authoring, stepping and projection through the same live pipeline.
+## No scene calls this deliberately narrow experimental route yet.
+func open_field_rampart_trial(w: SimWorld, state: CampaignState, generation: int) -> bool:
+	if (
+		owner != null
+		or generation <= 0
+		or state == null
+		or state.story_id != "raven_keep"
+		or state.phase != CampaignState.Phase.ASSAULT
+		or w == null
+		or w.tick != 0
+		or w.cpp_generation != 0
+		or w.cpp_failed
+		or not w._pending.is_empty()
+		or w.siege == null
+		or w.siege.works.walls.size() != 1
+		or w.rng_seed != CampaignBattle.scenario(state, w.db).rng_seed
+		or not _view.prepare(w)
+	):
+		return false
+	var candidate := SiegeSession.start_field_rampart_trial(w, generation)
+	if candidate == null:
+		return false
+	var checked := preload("res://src/core/siege_checked_state.gd").new()
+	if (
+		candidate.snapshot() != checked.capture(w, generation)
+		or not _feed.connect_owner(candidate, w)
+	):
+		return false
+	owner = candidate
+	_identity = w.get_instance_id()
+	w.cpp_generation = generation
+	w.cpp_owner = owner
+	return true
+
+
 ## Admit only an authored, measured route. Rebuild t0 from the campaign
 ## instead of treating an arbitrary scene with the same seed as verified.
 func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
@@ -153,13 +189,18 @@ func take_display(w: SimWorld) -> Array[SimEvent]:
 			continue
 		if item.kind == SiegeDisplayEvent.Kind.COMBAT:
 			messages.append(item.event)
-		elif item.notice == SiegeDisplayEvent.BREACH:
-			_breach(w, item.section)
+		else:
+			_notice(w, item.notice, item.section)
 	return messages
 
 
-static func _breach(w: SimWorld, section: int) -> void:
-	w.siege.message("Breach at section %d", [section + 1])
+static func _notice(w: SimWorld, kind: int, section: int) -> void:
+	if kind == SiegeDisplayEvent.BREACH:
+		w.siege.message("Breach at section %d", [section + 1])
+	elif kind == SiegeDisplayEvent.NO_WALL_ROOM:
+		w.siege.message("No free wall positions for this squad.")
+	elif kind == SiegeDisplayEvent.FIELD_WALL_TORN_DOWN:
+		w.siege.message("A field wall was torn down")
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:
@@ -213,8 +254,8 @@ func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool
 		var messages: Array[SimEvent] = batch.events
 		for item: Array in batch.order:
 			if item[2] == &"notice":
-				if display == null and item[3] == SiegeDisplayEvent.BREACH:
-					_breach(w, item[4] as int)
+				if display == null:
+					_notice(w, item[3] as int, item[4] as int)
 			elif item[1] == w.tick:
 				w.events.append(messages[item[3]])
 		if display == null:

@@ -281,6 +281,13 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["modules"] = modules;
 	out["path"] = path;
 	out["sections"] = sections;
+	if (core_.field_ramparts.armed) {
+		const auto &field = core_.field_ramparts;
+		const auto &piece = field.walls.front();
+		PackedFloat64Array field_state;
+		row(field_state,FieldRampartOwner::VERSION,field.revision,piece.id,piece.hp,piece.max_hp);
+		out["field_ramparts"] = field_state;
+	}
 	out["towers"] = towers;
 	out["machines"] = machines;
 	out["traps"] = traps;

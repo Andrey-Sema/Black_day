@@ -560,4 +560,26 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			out.append(int(s.tunnel_open))
 			out.append(s.tunnel_ready)
 	preload("res://src/sim/siege/siege_session_talk.gd").record(w, out)
+	var works := w.siege.works
+	if not works.walls.is_empty():
+		out.append_array(PackedInt64Array([0x4657, 1, works.walls.size(), works.revision]))
+		for wall in works.walls:
+			var rect := works.wall_rect(wall)
+			out.append_array(
+				PackedInt64Array(
+					[
+						wall.id,
+						_bits(wall.center.x),
+						_bits(wall.center.y),
+						_bits(rect.position.x),
+						_bits(rect.position.y),
+						_bits(rect.size.x),
+						_bits(rect.size.y),
+						int(wall.across),
+						wall.hp,
+						wall.max_hp,
+						wall.level
+					]
+				)
+			)
 	return out

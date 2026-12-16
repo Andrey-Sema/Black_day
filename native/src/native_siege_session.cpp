@@ -34,6 +34,11 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("field_rampart_version"), &NativeSiegeSession::field_rampart_version);
 	ClassDB::bind_method(D_METHOD("field_rampart_modules", "walls", "keep"),
 			&NativeSiegeSession::field_rampart_modules);
+#ifdef DEBUG_ENABLED
+	ClassDB::bind_method(D_METHOD("field_rampart_owner_version"), &NativeSiegeSession::field_rampart_owner_version);
+	ClassDB::bind_method(D_METHOD("offer_field_ramparts", "generation", "packet"),
+			&NativeSiegeSession::offer_field_ramparts);
+#endif
 	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
 	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
 	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
@@ -61,22 +66,38 @@ NativeSiegeSession::F NativeSiegeSession::field_rampart_modules(const F &walls, 
 	return result;
 }
 
+bool NativeSiegeSession::offer_field_ramparts(int64_t generation, const F &packet) {
+	if (core_.w.mode != BattleState::Mode::PROPOSAL || generation <= 0 ||
+			!field_offer_.is_empty() || packet.size() != FieldRampartOwner::HEADER + FieldRampartOwner::ROW)
+		return false;
+	for (int64_t i = 0; i < packet.size(); ++i)
+		if (!field_rampart::valid(packet[i])) return false;
+	const int64_t row = FieldRampartOwner::HEADER;
+	if (packet[0] != FieldRampartOwner::VERSION || packet[3] != 1 || packet[row+8] <= 0 ||
+			packet[row+9] < packet[row+8]) return false;
+	field_offer_ = packet;
+	field_offer_generation_ = generation;
+	return true;
+}
+
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
 		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
 	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
 	Core fresh;
-	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data)) return false;
+	if (!field_offer_.is_empty() && (header.size() < 2 || field_offer_generation_ != header[1])) return false;
+	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care,
+			spellbook, campaign, access, initial, speech, defense_data, field_offer_)) return false;
 	core_ = std::move(fresh);
 	return true;
 }
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
-		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
+		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data, const F &field_packet) {
 	if (h.size() != 8 || h[0] != 22 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
-			!water.initialize(rules, (map.west ? 55 : 52) + BattleRiders::WIDTH, map) || !map.walls.empty() || (initial.is_empty() && (!map.solids.empty() || !map.blocks.empty())) ||
+			!water.initialize(rules, (map.west ? 55 : 52) + BattleRiders::WIDTH, map) || (map.walls.empty() != field_packet.is_empty()) || (initial.is_empty() && (!map.solids.empty() || !map.blocks.empty())) ||
 			(!map.west && (!map.bastions.empty() || (!map.back.empty() && campaign.size() <= 1)))) return false;
 	w.generation = uint64_t(h[1]);
 	w.rng_state = uint64_t(h[2]);
@@ -129,6 +150,18 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	w.combat.fire_damage_tick = int64_t(rules[39]);
 	w.combat.fire_ticks = int64_t(rules[40]);
 	if (!defense.load(defense_data)) return false;
+	if (!field_packet.is_empty()) {
+		const auto min = map.bounds.position;
+		const auto size = map.bounds.size;
+		const auto court_x = (map.rear + map.x)*0.5, court_y = (map.north + map.south)*0.5;
+		if (!defense.active || !map.west || defense.raid || defense.day != 1 || initial.is_empty() ||
+				!field_ramparts.load(field_packet, {min.x,min.y,size.x,size.y},court_x,court_y) ||
+				map.walls.size() != 1) return false;
+		const auto &r = field_ramparts.walls.front().rect;
+		const godot::Rect2 authored(r.x,r.y,r.width,r.height);
+		if (map.walls.front() != authored || field_ramparts.walls.front().across) return false;
+		for (const auto &solid : map.ring) if (authored.grow(16).intersects(solid)) return false;
+	}
 	if (w.powder_hp < ((defense.active && defense.day == 2) ? 0 : 1) || w.siege_rules.powder_damage < 0 || w.siege_rules.powder_reach < 0 ||
 			w.combat.fire_damage_tick < 0 || w.combat.fire_ticks < 0 ||
 			!bodies.configure(map.bounds, rules[41]) || !anchors.configure(map.bounds, rules[41])) return false;
@@ -327,6 +360,11 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 }
 
 bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
+	// The single prepared field post is a debug acceptance route, not current
+	// campaign admission. Only the qualified MOUNT order is enabled.
+	if (core_.field_ramparts.armed &&
+			((!commands.is_empty() && (commands.size() != 4 || commands[0] != MOUNT)) ||
+			tick > core_.end || core_.winner != -1)) return false;
 	const auto &w = core_.w;
 	// Never consume a command or make an unsupported purchase on
 	// the refused tick.
@@ -602,6 +640,14 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			put({c.orders[i].tunnel_open, c.orders[i].tunnel_ready});
 	}
 	c.talk.record(w,values);
+	if (c.field_ramparts.armed && c.field_ramparts.walls.front().hp > 0) {
+		const auto &field = c.field_ramparts;
+		const auto &wall = field.walls.front();
+		const auto &r = wall.rect;
+		put({0x4657, FieldRampartOwner::VERSION, 1, field.revision, wall.id,
+				bits(wall.cx), bits(wall.cy), bits(r.x), bits(r.y), bits(r.width), bits(r.height),
+				wall.across, wall.hp, wall.max_hp, wall.level});
+	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));
 	return out;

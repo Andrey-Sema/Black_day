@@ -65,6 +65,15 @@ func state() -> Dictionary:
 		var rows: PackedFloat64Array = p[key]
 		if rows.size() % (WIDTHS[key] as int):
 			return {}
+	if p.has("field_ramparts"):
+		if not p["field_ramparts"] is PackedFloat64Array:
+			return {}
+		var field: PackedFloat64Array = p["field_ramparts"]
+		if field.size() != 5 or field[0] != 1:
+			return {}
+		for i in range(1, field.size()):
+			if field[i] < 0 or field[i] > 1000000 or field[i] != floorf(field[i]):
+				return {}
 	return p
 
 

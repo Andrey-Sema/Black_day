@@ -16,7 +16,7 @@ const GUARDS: Array[StringName] = [
 ]
 
 
-static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
+static func capture(world: SimWorld, templates: SimWorld, field_trial := false) -> Dictionary:
 	if (
 		world == null
 		or templates == null
@@ -114,7 +114,10 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 			next += 1
 	if not _relief(world, templates, initial, indexes):
 		return {}
-	if next != world.units.size() or not _turrets(world, templates, initial, definitions, indexes):
+	if (
+		next != world.units.size()
+		or not _turrets(world, templates, initial, definitions, indexes, field_trial)
+	):
 		return {}
 	return {
 		"roster": [definitions, actors, indexes],
@@ -300,10 +303,15 @@ static func _turrets(
 	templates: SimWorld,
 	out: PackedFloat64Array,
 	definitions: PackedFloat64Array,
-	indexes: Dictionary
+	indexes: Dictionary,
+	field_trial: bool
 ) -> bool:
 	var works := w.siege.works
-	if not works.walls.is_empty() or not works.towers.is_empty() or not works.traps.is_empty():
+	if (
+		works.walls.size() != int(field_trial)
+		or not works.towers.is_empty()
+		or not works.traps.is_empty()
+	):
 		return false
 	var turrets := w.siege.ring_turrets
 	if turrets == null:

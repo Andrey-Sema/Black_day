@@ -384,7 +384,15 @@ static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
 	return _begin_defense(source, generation, false)
 
 
-static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bool) -> SiegeSession:
+## Diagnostic read-only import of a single legal prepared field post.
+## Normal SiegeLive never calls this route.
+static func start_field_rampart_trial(source: SimWorld, generation: int) -> SiegeSession:
+	return _begin_defense(source, generation, false, true)
+
+
+static func _begin_defense(
+	source: SimWorld, generation: int, ordinary_trial: bool, field_trial := false
+) -> SiegeSession:
 	var kernel := _open()
 	if kernel == null:
 		return null
@@ -397,7 +405,9 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	templates.attacker_controlled = false
 	templates.siege_tuning = source.siege_tuning
 	templates.castle_balance = source.castle_balance
-	var captured := Roster.capture(source, templates)
+	if field_trial and not _offer_field_ramparts(kernel, source, generation):
+		return null
+	var captured := Roster.capture(source, templates, field_trial)
 	if captured.is_empty():
 		return null
 	var extra := preload("res://src/sim/siege/siege_session_director.gd").roster(
@@ -407,6 +417,42 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 		return null
 	captured["wave_templates"] = extra
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
+
+
+static func _offer_field_ramparts(kernel: Object, source: SimWorld, generation: int) -> bool:
+	if (
+		not kernel.has_method(&"field_rampart_owner_version")
+		or kernel.call(&"field_rampart_owner_version") != 1
+		or not kernel.has_method(&"offer_field_ramparts")
+		or source.commander.camp_day != 1
+		or source.commander.raid
+		or source.front != null
+		or source.water != null
+		or source.opening == null
+		or source.opening.kind != "reserve"
+	):
+		return false
+	var works := source.siege.works
+	if (
+		works.fortress.field_walks == null
+		or works.walls.size() != 1
+		or not works.towers.is_empty()
+		or not works.traps.is_empty()
+	):
+		return false
+	var wall := works.walls[0]
+	var packet := PackedFloat64Array(
+		[
+			1.0,
+			works.revision,
+			works.fortress.field_walks.height,
+			1.0,
+			works.catalog.number("field_wall_strike_damage")
+		]
+	)
+	packet.append_array(FieldRamparts.module_packet(works))
+	packet.append_array(PackedFloat64Array([wall.hp, wall.max_hp, wall.level]))
+	return kernel.call(&"offer_field_ramparts", generation, packet) == true
 
 
 static func start(

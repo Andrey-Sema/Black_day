@@ -1120,6 +1120,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 				}
 			}
 			goal = vec(std::min({edge,map.x+1000,m.position.x-30.0-a.radius}),m.position.y+offset.y);
+			if (field_ramparts.armed) goal = map.slide(m.position,goal,a.radius);
 		}
 		if (best == siege_shadow::inf) {
 			pressing = true;

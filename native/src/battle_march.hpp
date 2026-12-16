@@ -2,6 +2,7 @@
 
 #include "battle_siege.hpp"
 #include "battle_danger.hpp"
+#include <functional>
 
 namespace blackday {
 
@@ -13,6 +14,7 @@ class BattleMarch {
 	BattleState &w;
 	const siege_shadow::Map &map;
 	const ExpeditionDanger *danger;
+	std::function<int(Vec,int64_t)> field_contact;
 	bool removed = false;
 
 	// EngineRoute.roll. A retargeted wagon can run along a western
@@ -39,7 +41,12 @@ class BattleMarch {
 		if (w.tick >= m.ready_at) {
 			m.ready_at = w.tick + std::max<int64_t>(1,m.period);
 			m.moved_at = w.tick;
-			size_t slot = 0;
+			if (field_contact) {
+				const auto hit = field_contact(m.position, std::max<int64_t>(40,m.damage));
+				if (hit < 0) w.aborted = true;
+				if (hit != 0) return false;
+			}
+			size_t slot = map.walls.size();
 			for (auto &t : w.towers) {
 				if (!t.on_field || t.masked || t.hp <= 0) continue;
 				if (slot >= map.solids.size()) {
@@ -227,8 +234,9 @@ class BattleMarch {
 
 public:
 	explicit BattleMarch(BattleSiege &owner, const siege_shadow::Map &geometry,
-			const ExpeditionDanger *observed = nullptr)
-			: siege(owner), w(owner.w), map(geometry), danger(observed) {}
+			const ExpeditionDanger *observed = nullptr,
+			std::function<int(Vec,int64_t)> field = {})
+			: siege(owner), w(owner.w), map(geometry), danger(observed), field_contact(std::move(field)) {}
 
 	bool removed_turret() const { return removed; }
 

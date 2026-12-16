@@ -8,6 +8,8 @@ enum Kind { COMBAT, NOTICE }
 
 ## BattleNotice::Kind values the display knows by name (others still pass through).
 const BREACH: int = 0
+const NO_WALL_ROOM: int = 21
+const FIELD_WALL_TORN_DOWN: int = 23
 const CAPTURE: int = 1
 const RETAKE: int = 2
 const TOWER_FELL: int = 3
