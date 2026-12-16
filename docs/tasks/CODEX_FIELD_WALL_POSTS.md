@@ -2,6 +2,14 @@ Files: src/sim/commands/siege_command.gd, src/sim/siege/siege_orders.gd, src/sim
 
 # Отряды на стенах игрока (0.18.0, плейтест)
 
+> **Сделано в 0.26.2 (Claude), по-другому:** не новым приказом, а тем же `MOUNT`. Каждая стена
+> игрока в кольце крепости — два модуля стены с номерами от `FieldRamparts.BASE`
+> (`src/sim/siege/field_ramparts.gd`); `WallPlaces` и `WallGarrison` ставят на них отряд, как на
+> крепостную стену (4 места на модуль, высота — `field_wall_height` в `data/siege.json`). Клик —
+> `SiegePicking.pick_garrison_wall`, снос — `WallGarrison.tear_down`. Тесты —
+> `tests/sim/test_field_ramparts.gd`, `tests/unit/test_field_wall_posts.gd`. На прямой
+> (не кольцевой) стене стены игрока по-прежнему только пристраиваются к куртине рядами.
+
 ## Что видел игрок
 
 «На стены игрока нельзя ставить войско». Стены, которые игрок строит в поле

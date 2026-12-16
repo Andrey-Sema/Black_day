@@ -404,7 +404,7 @@ static func push_off(siege: SiegeBattle, machine: SiegeMachine, section: SiegeSe
 ## Whether [param squad] reaches [param target] from where it stands (wall walk included).
 static func in_reach(world: SimWorld, squad: SimSquad, target: Vector2, reach: float) -> bool:
 	var wall := world.siege.fortress
-	var elevation := wall.height if squad.wall_section >= 0 else 0.0
+	var elevation := wall.deck_height(squad.wall_section) if squad.wall_section >= 0 else 0.0
 	return (
 		squad.anchor.distance_to(target) <= reach
 		and not wall.blocks_line(squad.anchor, target, elevation)

@@ -89,5 +89,6 @@ func _hide(part: String) -> void:
 		item.visible = chunk == null or (part != "fortress" and _kind(chunk) != part)
 	_layer._ground.visible = part != "ground"
 	_layer._live.visible = part != "live"
+	_layer._live_ground.visible = part != "live"
 	_layer.town.visible = part != "town"
 	_layer._labels.visible = part != "labels"

@@ -319,7 +319,8 @@ static func front(world: SimWorld, squad: SimSquad) -> Vector2:
 	if _two_fronts(world):
 		var wall := world.siege.fortress
 		var held := squad.post_section if squad.post_section >= 0 else squad.wall_section
-		if wall.west_section(held) or (held < 0 and squad.anchor.x < world.siege.keep.point.x):
+		var ground := held < 0 or FieldRamparts.is_field(held)
+		if wall.west_section(held) or (ground and squad.anchor.x < world.siege.keep.point.x):
 			return Vector2.LEFT
 	return Vector2.RIGHT
 

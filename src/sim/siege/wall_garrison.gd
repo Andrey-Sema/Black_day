@@ -63,8 +63,9 @@ static func _mount_ring(
 	squad.anchor = middle / slots.size()
 	squad.prev_anchor = squad.anchor
 	squad.refresh_formation()
+	var deck := siege.fortress.deck_height(section.index)
 	for member in squad.members:
-		member.z = siege.fortress.height
+		member.z = deck
 		member.rampart_slot = slots[member.slot_index]
 		siege._relocate(world, member, member.rampart_slot)
 	return true
@@ -168,6 +169,30 @@ static func _holdable(
 	return true
 
 
+## Field wall [param wall] falls and is cleared away. Its own garrison (FieldRamparts) falls
+## with it; on a straight keep wall, a fallen attached piece takes the places of every row
+## behind it.
+static func tear_down(world: SimWorld, siege: SiegeBattle, wall: FieldWall) -> void:
+	var works := siege.works
+	var fortress := siege.fortress
+	var section := works.attached_section(wall.center, wall.across)
+	if fortress.field_walks != null:
+		for k in FieldRamparts.MODULES:
+			var module := fortress.segment(FieldRamparts.first_module(wall) + k)
+			if module != null:
+				drop_at_breach(world, siege, module)
+	works.walls.erase(wall)
+	works.revision += 1
+	if section == null or fortress.ring != null:
+		return
+	var limit := works.rampart_slot(section, works.rampart_capacity(section) - 1).x
+	for squad in world.squads:
+		if squad.team != 0 or squad.wall_section != section.index:
+			continue
+		if squad.members.any(func(unit: SimUnit) -> bool: return unit.rampart_slot.x < limit):
+			siege.dismount(world, squad, 0)
+
+
 static func drop_at_breach(world: SimWorld, siege: SiegeBattle, section: SiegeSegment) -> void:
 	for squad in world.squads:
 		if not squad.occupies_wall(section.index) and not squad.wall_walk_path.has(section.index):
@@ -197,6 +222,8 @@ static func capture(world: SimWorld, siege: SiegeBattle) -> void:
 	for squad in world.squads:
 		if squad.wall_section < 0 or not squad.is_alive() or squad.team not in [0, 1]:
 			continue
+		if FieldRamparts.is_field(squad.wall_section):
+			continue  # the defenders' own field walls are never taken
 		if squad.wall_modules.is_empty():
 			occupied[squad.wall_section] |= 1 << squad.team
 		else:

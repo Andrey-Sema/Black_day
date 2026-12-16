@@ -182,7 +182,7 @@ static func unit_threat(world: SimWorld, siege: SiegeBattle, unit: SimUnit) -> f
 static func _at_wall(wall: SiegeFortress, point: Vector2) -> bool:
 	return (
 		absf(point.x - wall.x) <= WALL_FOOT
-		or (wall.west_field and absf(point.x - wall.ring.rear_x) <= WALL_FOOT)
+		or (wall.west_field and absf(point.x - wall.ring.rear_line_at(point.y)) <= WALL_FOOT)
 	)
 
 
