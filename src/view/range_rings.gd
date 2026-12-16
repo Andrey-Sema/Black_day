@@ -110,7 +110,7 @@ static func draw_posts(
 	var wall := world.siege.fortress
 	if (
 		point.x >= wall.x - wall.half_width - CampaignDeployment.WALL_PICK
-		or (wall.west_field and absf(point.x - wall.ring.rear_x) <= wall.half_width)
+		or (wall.west_field and wall.ring.rear_piece_at(point) != null)
 	):
 		return
 	var ids := selection.ids()

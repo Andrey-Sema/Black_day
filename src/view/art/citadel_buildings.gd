@@ -94,6 +94,9 @@ const SETTLEMENT_PLOTS: Dictionary[String, Vector2] = {
 }
 const KEEP_FOOT := Vector2(-30.0, 26.0)
 
+## While set, the ground shadows under painted sprites go into this batch (drawn on a canvas
+## below, in one draw call: LandscapeLayer's moving works) instead of two circles each.
+static var shadows: MeshBatch = null
 ## Set around a draw by LandscapeLayer: the castle upgrade's rank (the keep's dress).
 static var keep_rank: int = 0
 
@@ -265,10 +268,18 @@ static func paint(
 	bearing: float = 1.0
 ) -> void:
 	var center := foot + Vector2(width * (0.5 - pivot) * bearing, 0.0)
-	canvas.draw_set_transform(center + Vector2(width * 0.09, -3), 0, Vector2(1, 0.26))
-	canvas.draw_circle(Vector2.ZERO, width * 0.59, Color(0.14, 0.16, 0.12, 0.18), true, -1, true)
-	canvas.draw_circle(Vector2.ZERO, width * 0.47, Color(0.14, 0.16, 0.12, 0.22), true, -1, true)
-	canvas.draw_set_transform(Vector2.ZERO)
+	var shade := center + Vector2(width * 0.09, -3)
+	if shadows != null:
+		shadows.ellipse(shade, width * 0.59, Color(0.14, 0.16, 0.12, 0.18), 0.26)
+		shadows.ellipse(shade, width * 0.47, Color(0.14, 0.16, 0.12, 0.22), 0.26)
+	else:
+		canvas.draw_set_transform(shade, 0, Vector2(1, 0.26))
+		var outer := Color(0.14, 0.16, 0.12, 0.18)
+		canvas.draw_circle(Vector2.ZERO, width * 0.59, outer, true, -1, true)
+		canvas.draw_circle(
+			Vector2.ZERO, width * 0.47, Color(0.14, 0.16, 0.12, 0.22), true, -1, true
+		)
+		canvas.draw_set_transform(Vector2.ZERO)
 	if bearing < 0.0:
 		canvas.draw_set_transform(Vector2(2.0 * foot.x, 0.0), 0.0, Vector2(-1.0, 1.0))
 	canvas.draw_texture_rect(texture, sprite_bounds(texture, foot, width, pivot), false, tint)
