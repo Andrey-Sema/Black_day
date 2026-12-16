@@ -355,9 +355,10 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 }
 
 bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
-	// The field-state admission fixture is read-only until wall contact,
-	// projection and replay acceptance are completed. Ordinary scenes never arm it.
-	if (core_.field_ramparts.armed) return false;
+	// The single prepared field post is a debug acceptance route, not current
+	// campaign admission. Commands, night transition and the full day are unqualified.
+	if (core_.field_ramparts.armed &&
+			(!commands.is_empty() || tick > 900 || core_.winner != -1)) return false;
 	const auto &w = core_.w;
 	// Never consume a command or make an unsupported purchase on
 	// the refused tick.

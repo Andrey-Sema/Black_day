@@ -66,7 +66,11 @@ func _posted(db: GameDB, west: bool) -> void:
 			if candidate != null:
 				var checked := preload("res://src/core/siege_checked_state.gd").new()
 				assert_true(candidate.snapshot() == checked.capture(world, 820))
-				assert_false(candidate.step(), "the read-only candidate must never start a battle")
+				assert_false(
+					candidate.step(PackedInt64Array([SiegeSession.Command.OPEN, 1])),
+					"the short candidate must never accept unqualified player commands"
+				)
+			_check_live(db, state, replay, west)
 	assert_eq(world.cpp_ticks, 0)
 	var save_path := "user://field-rampart-raven-%d.json" % int(west)
 	assert_eq(BattleSave.write(world, replay, 1, "raven_keep", "", save_path), OK)
@@ -95,3 +99,44 @@ func test_real_raven_preparation_field_modules_and_fall_on_both_flanks() -> void
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	_posted(db, false)
 	_posted(db, true)
+
+
+func _check_live(db: GameDB, state: CampaignState, replay: Replay, west: bool) -> void:
+	var gen := 831 if west else 830
+	var live := preload("res://src/core/siege_live.gd").new()
+	var world := BattleSetup.from_replay(db, replay)
+	assert_true(live.open_field_rampart_trial(world, state, gen))
+	if world.cpp_generation != gen:
+		return
+	var reference := BattleSetup.from_replay(db, replay)
+	var checked := preload("res://src/core/siege_checked_state.gd").new()
+	var messages: Array[SimEvent] = []
+	var enabled := NativeBridge.enabled
+	NativeBridge.enabled = false
+	for tick in range(1, 21):
+		reference.step()
+		var advanced := live.advance(world)
+		assert_true(advanced, "the debug owner must step, not fall back")
+		if not advanced:
+			break
+		assert_true(live.present(world, messages))
+		assert_eq(world.cpp_ticks, tick)
+		assert_true(live.owner.snapshot() == checked.capture(reference, gen), "tick %d" % tick)
+		messages.clear()
+	NativeBridge.enabled = enabled
+	var path := "user://native-field-rampart-prefix-%d.json" % gen
+	assert_eq(BattleSave.write(world, replay, 1, "", "", path), OK)
+	var saved := BattleSave.read(path)
+	BattleSave.remove(path)
+	assert_true(saved != null)
+	if saved == null:
+		return
+	var restored := BattleSetup.from_replay(db, saved.replay)
+	var restore := preload("res://src/core/siege_live.gd").new()
+	assert_true(restore.open_field_rampart_trial(restored, state, gen + 10))
+	if restored.cpp_generation != gen + 10:
+		return
+	assert_true(
+		restore.restore(restored, saved.tick, BattleWitness.taken_orders(saved.replay), saved.checksum)
+	)
+	assert_eq(restored.cpp_ticks, saved.tick)
