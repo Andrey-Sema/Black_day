@@ -1,0 +1,81 @@
+extends SceneTree
+
+const BEFORE = preload("res://field_life_before.gd")
+const AFTER = preload("res://field_life_after.gd")
+
+var _base := BEFORE.new()
+var _fast := AFTER.new()
+
+
+func _initialize() -> void:
+	var verified: int = 0
+	var commands: int = 0
+	var cases: Array[Rect2] = [
+		Rect2(-1520, -790, 3556, 2000), Rect2(-1047, -652, 1024, 640),
+		Rect2(1000, 620, 84, 91), Rect2(-7681, -4032, 13232, 6896),
+	]
+	for season: String in ["winter", "summer", "ash", "autumn", "summer", "ash"]:
+		for rect in cases:
+			for i in 24:
+				var first := DriftProbe.new()
+				var last := DriftProbe.new()
+				var view := Rect2(rect.position + Vector2(i * 19, -i * 7), rect.size)
+				first.rect = view
+				last.rect = view
+				first.capture = true
+				last.capture = true
+				for node in [_base, _fast]:
+					node.season = season
+					node.seconds = i * 83.001 + 1.95
+					node.night = i % 7 == 0
+					node._view = view.grow(40.0)
+				_base._drift(first)
+				_fast._drift(last)
+				if first.marks != last.marks:
+					print("MISMATCH ", season, " ", view, " ", i, " ", first.marks.size(), " ", last.marks.size())
+					for j in mini(first.marks.size(), last.marks.size()):
+						if first.marks[j] != last.marks[j]:
+							print(j, " ", first.marks[j], " != ", last.marks[j])
+							break
+					_finish(1)
+					return
+				verified += 1
+				commands += first.marks.size()
+	print("parity ", verified, "/", verified, ", potentially visible primitives ", commands)
+	for season: String in ["summer", "autumn", "ash"]:
+		var first: Array[float] = []
+		var last: Array[float] = []
+		var draws_base: int = 0
+		var draws_fast: int = 0
+		for use_new: bool in [false, true, true, false, false, true, true, false]:
+			var canvas := DriftProbe.new()
+			var node: Variant = _fast if use_new else _base
+			node.season = season
+			node.night = false
+			node._view = Rect2(-1520, -790, 3556, 2000).grow(40.0)
+			for i in 100:
+				node.seconds = i * 0.03
+				node._drift(canvas)
+			canvas.drawn = 0
+			const REPEATS: int = 1400
+			var start := Time.get_ticks_usec()
+			for i in REPEATS:
+				node.seconds = i * 0.02
+				node._view.position.x = -1520.0 + sin(float(i) * 0.01) * 700.0
+				node._drift(canvas)
+			var micros := float(Time.get_ticks_usec() - start) / REPEATS
+			if use_new:
+				last.append(micros)
+				draws_fast = canvas.drawn
+			else:
+				first.append(micros)
+				draws_base = canvas.drawn
+		print(JSON.stringify({"season":season, "baseline_us":first, "cached_us":last,
+			"baseline_primitives":draws_base, "cached_primitives":draws_fast, "frames": 1400}))
+	_finish(0)
+
+
+func _finish(code: int) -> void:
+	_fast.free()
+	_base.free()
+	quit(code)

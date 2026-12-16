@@ -23,6 +23,10 @@ const RESTLESS := Vector2(35.0, 80.0)
 const MARGIN: float = 70.0
 ## The air's drift is laid in tiles anchored to the field, so it does not swim with the camera.
 const TILE := Vector2(1024.0, 640.0)
+const DRIFT_CACHE_LIMIT: int = 256
+## _seen() grows by 40 projected pixels. The largest drift mark extends less
+## than 12 pixels around the tested point, including sway, wrapper offset and stroke.
+const DRIFT_MARGIN: float = 40.0
 
 ## Per kind: body, head and wing colours, body length (px).
 const LOOKS: Array[Array] = [
@@ -67,6 +71,23 @@ class Airborne:
 			life.draw_sky(self)
 
 
+class DriftSeed:
+	extends RefCounted
+	var base := Vector2.ZERO
+	var velocity := Vector2.ZERO
+	var offset: float = 0.0
+	var sway: float = 0.0
+	var spin: float = 0.0
+	var radius: float = 0.0
+	var tint := Color.WHITE
+
+
+class DriftTile:
+	extends RefCounted
+	var main: Array[DriftSeed] = []
+	var extra: Array[DriftSeed] = []
+
+
 var flocks: Array[Flock] = []
 var season: String = "summer"
 var seconds: float = 0.0
@@ -78,6 +99,8 @@ var _keep_off := Rect2()
 var _troops := PackedVector2Array()
 var _view := Rect2()
 var _sky := Airborne.new()
+var _drift_season: String = ""
+var _drift_cache: Dictionary[int, DriftTile] = {}
 
 
 func _init() -> void:
@@ -273,7 +296,7 @@ func _seen() -> Rect2:
 	if viewport == null:
 		return Rect2()
 	var screen := Rect2(Vector2.ZERO, viewport.get_visible_rect().size)
-	return (get_global_transform_with_canvas().affine_inverse() * screen).grow(40.0)
+	return (get_global_transform_with_canvas().affine_inverse() * screen).grow(DRIFT_MARGIN)
 
 
 func _draw() -> void:
@@ -364,7 +387,7 @@ func _flying(canvas: Node2D, flock: Flock, i: int, at: Vector2) -> void:
 
 ## What drifts in the air this season, in field-anchored tiles over the view.
 func _drift(canvas: Node2D) -> void:
-	if not _view.has_area() or season == "winter":
+	if not _view.has_area() or season == "winter" or (night and season == "summer"):
 		return  # winter's snow falls with the weather (BattleAtmosphere)
 	var first := (_view.position / TILE).floor()
 	var last := (_view.end / TILE).floor()
@@ -372,35 +395,98 @@ func _drift(canvas: Node2D) -> void:
 		for tx in range(int(first.x), int(last.x) + 1):
 			var origin := Vector2(tx, ty) * TILE
 			var cell := tx * 7919 + ty * 104729
+			var tile := _drift_tile(cell)
 			match season:
 				"autumn":
-					_leaves(canvas, origin, cell)
+					_leaves(canvas, origin, tile)
 				"ash":
-					_ash(canvas, origin, cell)
+					_ash(canvas, origin, tile)
 				_:
-					_summer(canvas, origin, cell)
+					_summer(canvas, origin, tile)
 
 
-## Position of drift particle [param k] in its tile at [param velocity] (px/s), wrapping,
-## and how far through its pass it is (0..1, for fading in and out).
-func _drifting(origin: Vector2, cell: int, k: int, velocity: Vector2) -> Vector3:
-	var base := Vector2(_h(cell, k), _h(cell, k + 500)) * TILE
-	var moved := base + velocity * (seconds + _h(cell, k + 900) * 40.0)
+## Immutable seed data for a tile. Keyed by the same cell hash as the original drift;
+## colliding cells intentionally share seeds, but never share their drawing origin.
+func _drift_tile(cell: int) -> DriftTile:
+	if season != _drift_season:
+		_drift_season = season
+		_drift_cache.clear()
+	var tile := _drift_cache.get(cell) as DriftTile
+	if tile != null:
+		return tile
+	tile = _seed_drift_tile(cell)
+	if _drift_cache.size() < DRIFT_CACHE_LIMIT:
+		_drift_cache[cell] = tile
+	return tile
+
+
+func _seed_drift_tile(cell: int) -> DriftTile:
+	var tile := DriftTile.new()
+	match season:
+		"autumn":
+			for k in 16:
+				var seed := _drift_seed(cell, k)
+				seed.velocity = Vector2(
+					16.0 + _h(cell, k + 40) * 10.0, 13.0 + _h(cell, k + 60) * 8.0
+				)
+				seed.sway = 1.2 + _h(cell, k + 80)
+				seed.spin = 2.0 + _h(cell, k + 120) * 3.0
+				seed.tint = LEAVES[int(_h(cell, k + 140) * LEAVES.size()) % LEAVES.size()]
+				tile.main.append(seed)
+		"ash":
+			for k in 14:
+				var seed := _drift_seed(cell, k)
+				seed.velocity = Vector2(9.0 + _h(cell, k + 40) * 6.0, 7.0 + _h(cell, k + 60) * 6.0)
+				var grey := 0.55 + _h(cell, k + 70) * 0.3
+				seed.tint = Color(grey, grey * 0.97, grey * 0.94)
+				seed.radius = 1.1 + _h(cell, k + 90) * 0.7
+				tile.main.append(seed)
+			for k in 4:
+				var seed := _drift_seed(cell, k + 200)
+				seed.velocity = Vector2(6.0, -18.0 - _h(cell, k + 300) * 10.0)
+				tile.extra.append(seed)
+		_:
+			for k in 6:
+				var seed := _drift_seed(cell, k)
+				seed.velocity = Vector2(20.0 + _h(cell, k + 40) * 8.0, 3.0)
+				tile.main.append(seed)
+			for k in 3:
+				var seed := DriftSeed.new()
+				seed.base = Vector2(_h(cell, k + 600), _h(cell, k + 650)) * TILE
+				seed.spin = 0.6 + _h(cell, k + 700) * 0.4
+				seed.tint = WINGS[k % WINGS.size()]
+				tile.extra.append(seed)
+	return tile
+
+
+static func _drift_seed(cell: int, k: int) -> DriftSeed:
+	var seed := DriftSeed.new()
+	seed.base = Vector2(_h(cell, k), _h(cell, k + 500)) * TILE
+	seed.offset = _h(cell, k + 900) * 40.0
+	return seed
+
+
+## Position of a particle, wrapping in the tile, and distance through its pass (0..1).
+func _drifting(origin: Vector2, seed: DriftSeed) -> Vector3:
+	var velocity := seed.velocity
+	var moved := seed.base + velocity * (seconds + seed.offset)
 	var wrapped := Vector2(fposmod(moved.x, TILE.x), fposmod(moved.y, TILE.y))
 	var along := absf(velocity.y) > absf(velocity.x)
 	var through := (wrapped.y / TILE.y) if along else (wrapped.x / TILE.x)
 	return Vector3(origin.x + wrapped.x, origin.y + wrapped.y, through)
 
 
-func _leaves(canvas: Node2D, origin: Vector2, cell: int) -> void:
-	for k in 16:
-		var fall := Vector2(16.0 + _h(cell, k + 40) * 10.0, 13.0 + _h(cell, k + 60) * 8.0)
-		var p := _drifting(origin, cell, k, fall)
-		var sway := sin(seconds * (1.2 + _h(cell, k + 80)) + k) * 7.0
+func _leaves(canvas: Node2D, origin: Vector2, tile: DriftTile) -> void:
+	for k in tile.main.size():
+		var seed := tile.main[k]
+		var p := _drifting(origin, seed)
+		var sway := sin(seconds * seed.sway + k) * 7.0
 		var at := Vector2(p.x + sway, p.y)
+		if not _view.has_point(at):
+			continue
 		var fade := sin(PI * p.z)
-		var spin := seconds * (2.0 + _h(cell, k + 120) * 3.0) + k
-		var colour: Color = LEAVES[int(_h(cell, k + 140) * LEAVES.size()) % LEAVES.size()]
+		var spin := seconds * seed.spin + k
+		var colour := seed.tint
 		colour.a = 0.9 * fade
 		canvas.draw_set_transform(at, spin, Vector2(1.3, 0.45 + 0.85 * absf(sin(spin * 0.7))))
 		canvas.draw_circle(Vector2.ZERO, 2.2, colour)
@@ -408,44 +494,49 @@ func _leaves(canvas: Node2D, origin: Vector2, cell: int) -> void:
 		canvas.draw_set_transform(Vector2.ZERO)
 
 
-func _ash(canvas: Node2D, origin: Vector2, cell: int) -> void:
-	for k in 14:
-		var fall := Vector2(9.0 + _h(cell, k + 40) * 6.0, 7.0 + _h(cell, k + 60) * 6.0)
-		var p := _drifting(origin, cell, k, fall)
+func _ash(canvas: Node2D, origin: Vector2, tile: DriftTile) -> void:
+	for k in tile.main.size():
+		var seed := tile.main[k]
+		var p := _drifting(origin, seed)
 		var sway := sin(seconds * 0.8 + k * 1.3) * 5.0
-		var grey := 0.55 + _h(cell, k + 70) * 0.3
-		canvas.draw_circle(
-			Vector2(p.x + sway, p.y),
-			1.1 + _h(cell, k + 90) * 0.7,
-			Color(grey, grey * 0.97, grey * 0.94, 0.55 * sin(PI * p.z))
-		)
-	for k in 4:
+		var at := Vector2(p.x + sway, p.y)
+		if not _view.has_point(at):
+			continue
+		var colour := seed.tint
+		colour.a = 0.55 * sin(PI * p.z)
+		canvas.draw_circle(at, seed.radius, colour)
+	for k in tile.extra.size():
+		var p := _drifting(origin, tile.extra[k])
+		if not _view.has_point(Vector2(p.x, p.y)):
+			continue
 		# Embers rise from the burnt ground, flicker and go out.
-		var rise := Vector2(6.0, -18.0 - _h(cell, k + 300) * 10.0)
-		var p := _drifting(origin, cell, k + 200, rise)
 		var flicker := 0.55 + 0.45 * sin(seconds * 9.0 + k * 2.1)
 		var glow := Color(1.0, 0.55 + 0.25 * flicker, 0.18, 0.85 * sin(PI * p.z) * flicker)
 		canvas.draw_circle(Vector2(p.x + sin(seconds * 2.0 + k) * 4.0, p.y), 1.2, glow)
 		canvas.draw_circle(Vector2(p.x, p.y), 3.2, Color(glow, glow.a * 0.18))
 
 
-func _summer(canvas: Node2D, origin: Vector2, cell: int) -> void:
+func _summer(canvas: Node2D, origin: Vector2, tile: DriftTile) -> void:
 	if night:
 		return
-	for k in 6:
+	for k in tile.main.size():
 		# Thistledown riding the wind.
-		var p := _drifting(origin, cell, k, Vector2(20.0 + _h(cell, k + 40) * 8.0, 3.0))
+		var p := _drifting(origin, tile.main[k])
 		var lift := sin(seconds * 0.9 + k * 2.0) * 6.0
-		canvas.draw_circle(
-			Vector2(p.x, p.y + lift), 1.1, Color(0.98, 0.97, 0.9, 0.7 * sin(PI * p.z))
-		)
-	for k in 3:
+		var at := Vector2(p.x, p.y + lift)
+		if not _view.has_point(at):
+			continue
+		canvas.draw_circle(at, 1.1, Color(0.98, 0.97, 0.9, 0.7 * sin(PI * p.z)))
+	for k in tile.extra.size():
 		# Butterflies about a patch of flowers.
-		var home := origin + Vector2(_h(cell, k + 600), _h(cell, k + 650)) * TILE
-		var t := seconds * (0.6 + _h(cell, k + 700) * 0.4) + k * 3.0
+		var seed := tile.extra[k]
+		var home := origin + seed.base
+		var t := seconds * seed.spin + k * 3.0
 		var at := home + Vector2(cos(t) * 34.0 + sin(t * 2.7) * 8.0, sin(t * 1.3) * 14.0)
+		if not _view.has_point(at):
+			continue
 		var beat := absf(sin(seconds * 14.0 + k * 1.9))
-		var colour: Color = WINGS[k % WINGS.size()]
+		var colour := seed.tint
 		canvas.draw_set_transform(at, 0.0, Vector2(0.35 + 0.65 * beat, 1.0))
 		canvas.draw_circle(Vector2(-1.4, 0.0), 1.6, colour)
 		canvas.draw_circle(Vector2(1.4, 0.0), 1.6, colour)
