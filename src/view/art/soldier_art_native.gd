@@ -244,6 +244,12 @@ func _regroup_select(
 		fresh,
 		world.tick
 	)
+	return fill(art, lists, units)
+
+
+## The batches from a regroup_select packet [param lists] for the world's [param units].
+func fill(art: SoldierArt, lists: Array, units: Array[SimUnit]) -> bool:
+	var batches := art._batch_list.size()
 	if lists.size() != batches * REGROUP_COLUMNS:
 		return false
 	for b in batches:

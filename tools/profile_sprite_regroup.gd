@@ -4,6 +4,7 @@ extends SceneTree
 ## NativeSprites.regroup_select (one call: "one"), with the camera still or scrolling, the save's
 ## army (normal) or more squads (heavy). --pair=old/old is the A/A control: the same path on
 ## both sides, so what it shows is the measurement's own spread.
+## "ahead" is an experiment: see class Ahead (stage_select on the simulation worker).
 ##
 ## Paired, as tools/profile_sprite_prefetch.gd on PR #284: every frame draws the same world
 ## twice, with both paths in random order, so the machine's drift falls on both alike; both
@@ -55,6 +56,107 @@ class Timed:
 		return done
 
 
+## "ahead": the one-call packet of a new tick staged on the simulation worker (prepare, in
+## SimRunner.after_job), for the camera cell of the last render, the tick's poses and the
+## flashes and strikes as they will be without new events. The main thread adopts it only
+## when everything it was made for still holds; otherwise it regroups itself (stale). The
+## job's events are replayed on copies of the timers (SimRunner's own list, read after the
+## job's last tick, as main's collect() will return it).
+class Ahead:
+	extends Timed
+	var staged_us := PackedInt64Array()  ## simulation worker, per staged packet
+	var used: int = 0
+	var stale_cull: int = 0  ## the camera moved to another cell since
+	var stale_events: int = 0  ## the tick's hits and strikes changed a pose
+	var stale_other: int = 0  ## another world, atlas set, limit or regroup in between
+	var unstaged: int = 0  ## a new tick with no packet (atlas without a batch, first tick)
+	var job_events: Array[SimEvent] = []  ## SimRunner's, set before prepare()
+	var _packet: Array = []
+	var _world: SimWorld = null
+	var _tick: int = -1
+	var _cull := Rect2()
+	var _batch_count: int = -1
+	var _limit: int = -1
+	var _flashes: Dictionary[int, int] = {}
+	var _strikes: Dictionary[int, int] = {}
+
+	func prepare(art: SoldierArt, world: SimWorld) -> void:
+		super.prepare(art, world)
+		_world = null
+		if _prepared_world != world or world != art._grouped_world:
+			return
+		var t := Time.get_ticks_usec()
+		_flashes = art.flashes.duplicate()
+		_strikes = art.strikes.duplicate()
+		SoldierArt.apply_events(_flashes, _strikes, job_events, world.tick)
+		_cull = art._grouped_cull
+		_batch_count = art._batch_list.size()
+		_limit = art._instance_limit
+		_packet = _sprites.call(
+			&"stage_select",
+			world.units,
+			_ids,
+			_starts,
+			_ends,
+			_heights,
+			_velocities,
+			_speeds,
+			_alongs,
+			_squad_x,
+			_batches,
+			_slots,
+			_teams,
+			_sizes,
+			_states,
+			_run_ticks,
+			_cooldowns,
+			_intervals,
+			_kinds,
+			_flashes,
+			_strikes,
+			_cull,
+			_batch_count,
+			_limit,
+			false,
+			world.tick
+		)
+		_world = world
+		_tick = world.tick
+		if measuring:
+			staged_us.append(Time.get_ticks_usec() - t)
+
+	func _regroup_select(
+		art: SoldierArt, world: SimWorld, cull: Rect2, advance: bool, fresh: bool
+	) -> bool:
+		if not advance:
+			return super._regroup_select(art, world, cull, advance, fresh)
+		var t := Time.get_ticks_usec()
+		var staged := _world
+		_world = null
+		var adopted := false
+		if staged == null:
+			unstaged += int(measuring)
+		elif staged != world or fresh or _tick != world.tick:
+			stale_other += int(measuring)
+		elif _cull != cull:
+			stale_cull += int(measuring)
+		elif _flashes != art.flashes or _strikes != art.strikes:
+			stale_events += int(measuring)
+		elif _batch_count != art._batch_list.size() or _limit != art._instance_limit:
+			stale_other += int(measuring)
+		elif not _sprites.call(&"adopt_staged"):
+			stale_other += int(measuring)
+		else:
+			adopted = true
+			used += int(measuring)
+		if not adopted:
+			return super._regroup_select(art, world, cull, advance, fresh)
+		var done := fill(art, _packet, world.units)
+		if measuring:
+			spent.append(Time.get_ticks_usec() - t)
+		return done
+
+
 ## One path's measurements in a run.
 class Times:
 	var render := PackedInt64Array()  ## main thread, every frame that rendered
@@ -76,7 +178,7 @@ func _initialize() -> void:
 
 func _main() -> void:
 	if _pair.size() != 2:
-		printerr("--pair=old/one, one/old or old/old")
+		printerr("--pair=old/one, one/old, old/old, one/ahead or ahead/one")
 		quit(1)
 		return
 	for camera: String in ["still", "scroll"]:
@@ -125,15 +227,18 @@ func _art(path: String) -> SoldierArt:
 	if not art.is_native() or not art._native.fused:
 		printerr("needs a NativeSprites library with regroup_select (version 6)")
 		return null
-	var timed := Timed.new()
+	var timed := Ahead.new() if path == "ahead" else Timed.new()
 	timed._sprites = art._native._sprites
-	timed.fused = path == "one"
+	timed.fused = path != "old"
 	art._native = timed
 	return art
 
 
-static func _both_prepare(world: SimWorld, arts: Array[SoldierArt]) -> void:
+static func _both_prepare(world: SimWorld, arts: Array[SoldierArt], runner: SimRunner) -> void:
 	for art in arts:
+		var ahead := art._native as Ahead
+		if ahead != null:
+			ahead.job_events = runner._job_events
 		art.prepare(world)
 
 
@@ -146,7 +251,7 @@ func _run(camera: String, load: String) -> Dictionary:
 		return {}
 	var sides: Array[Times] = [Times.new(), Times.new()]
 	var runner := SimRunner.new(world)
-	runner.after_job = _both_prepare.bind(arts)
+	runner.after_job = _both_prepare.bind(arts, runner)
 	var clock := 0.0
 	var scheduled := 0  ## ticks handed to the runner
 	var shown_tick := 0  ## the world's tick at the last collect, from SKIP
@@ -304,4 +409,17 @@ func _summary(
 			"regroup_call": _stats(kernel),
 			"main_ms_per_s": snappedf(main_sum / 1000.0 / _seconds(), 0.001),
 		}
+		var ahead := arts[i]._native as Ahead
+		if ahead != null:
+			var staged := _stats(ahead.staged_us)
+			var staged_sum: int = staged.get("sum_us", 0)
+			result["side%d" % i]["worker"] = {
+				"staged": staged,
+				"worker_ms_per_s": snappedf(staged_sum / 1000.0 / _seconds(), 0.001),
+				"used": ahead.used,
+				"stale_cull": ahead.stale_cull,
+				"stale_events": ahead.stale_events,
+				"stale_other": ahead.stale_other,
+				"unstaged": ahead.unstaged,
+			}
 	return result

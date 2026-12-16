@@ -108,6 +108,23 @@ public:
 			const godot::Dictionary &flashes, const godot::Dictionary &strikes,
 			const godot::Rect2 &cull, int64_t batch_count, int64_t limit, bool advance, bool fresh,
 			int64_t tick);
+	// Experiment (SoldierArtNative.stage_ahead, off in the game): regroup_select(advance = true)
+	// computed on the simulation worker, on the live gait and facing, without changing them.
+	// The packet is returned; adopt_staged() makes its state live on the main thread, and
+	// fails (the caller regroups itself) when any regroup or reset came in between.
+	godot::Array stage_select(const godot::Array &units, const godot::PackedInt32Array &ids,
+			const godot::PackedVector2Array &starts, const godot::PackedVector2Array &ends,
+			const godot::PackedFloat64Array &heights, const godot::PackedVector2Array &velocities,
+			const godot::PackedFloat64Array &speeds, const godot::PackedFloat64Array &alongs,
+			const godot::PackedFloat64Array &squad_facings, const godot::PackedInt32Array &batches,
+			const godot::PackedInt32Array &slots, const godot::PackedInt32Array &teams,
+			const godot::PackedFloat32Array &sizes, const godot::PackedInt32Array &states,
+			const godot::PackedInt32Array &run_ticks, const godot::PackedInt32Array &cooldowns,
+			const godot::PackedInt32Array &intervals, const godot::PackedByteArray &kinds,
+			const godot::Dictionary &flashes, const godot::Dictionary &strikes,
+			const godot::Rect2 &cull, int64_t batch_count, int64_t limit, bool fresh,
+			int64_t tick);
+	bool adopt_staged();
 	static constexpr int64_t kSelectColumns = 9;
 	static constexpr int64_t kRegroupColumns = kSelectColumns + 1;
 
@@ -119,6 +136,19 @@ protected:
 	static void _bind_methods();
 
 private:
+	using Map = std::unordered_map<int64_t, int32_t>;
+	using Lists = std::vector<std::vector<int32_t>>;
+	// Where pick() reads the previous tick's state and writes this tick's.
+	struct Grouping {
+		const Map *gait_before;
+		const Map *facing_before;
+		Map *gait;
+		Map *facing;
+		godot::PackedInt32Array *holds;
+		godot::PackedInt32Array *sides;
+		Lists *picked;
+	};
+
 	// The gathered columns select() reads, by soldier.
 	struct Inputs {
 		const int32_t *id;
@@ -137,16 +167,32 @@ private:
 		const uint8_t *kind;
 	};
 
-	// regroup() up to its lists: gait and facing, culling, depth order, limit (in picked_).
+	// regroup() up to its lists: gait and facing, culling, depth order, limit (into [into]).
 	bool pick(const godot::PackedInt32Array &ids, const godot::PackedVector2Array &positions,
 			const godot::PackedFloat64Array &heights, const godot::PackedVector2Array &velocities,
 			const godot::PackedFloat64Array &speeds, const godot::PackedFloat64Array &alongs,
 			const godot::PackedFloat64Array &squad_facings, const godot::PackedInt32Array &batches,
-			const godot::Rect2 &cull, int64_t batch_count, int64_t limit, bool advance, bool fresh);
+			const godot::Rect2 &cull, int64_t batch_count, int64_t limit, bool advance, bool fresh,
+			const Grouping &into) const;
+	// The live state for pick(); a new tick moves this tick's maps to the previous ones.
+	Grouping live(bool advance);
+	bool same_lengths(const godot::Array &units, const godot::PackedInt32Array &ids,
+			const godot::PackedVector2Array &starts, const godot::PackedInt32Array &slots,
+			const godot::PackedInt32Array &teams, const godot::PackedFloat32Array &sizes,
+			const godot::PackedInt32Array &states, const godot::PackedInt32Array &run_ticks,
+			const godot::PackedInt32Array &cooldowns, const godot::PackedInt32Array &intervals,
+			const godot::PackedByteArray &kinds) const;
+	// regroup_select()'s result for the lists [picked].
+	godot::Array packet(const godot::Array &units, const Lists &picked, const Inputs &in,
+			const godot::PackedInt32Array &holds, const godot::PackedInt32Array &sides,
+			const godot::Dictionary &flashes, const godot::Dictionary &strikes,
+			int64_t tick) const;
 	static godot::PackedInt32Array order_of(const int32_t *at, int64_t count);
 	// select() for the soldiers at [at]: its kSelectColumns arrays into [result] from [out].
-	void write_columns(godot::Array &result, int64_t out, const int32_t *at, int64_t count, const Inputs &in,
-			const godot::Dictionary &flashes, const godot::Dictionary &strikes, int64_t tick) const;
+	void write_columns(godot::Array &result, int64_t out, const int32_t *at, int64_t count,
+			const Inputs &in, const godot::PackedInt32Array &holds,
+			const godot::PackedInt32Array &sides, const godot::Dictionary &flashes,
+			const godot::Dictionary &strikes, int64_t tick) const;
 
 	struct Climb {
 		godot::Vector2 from;
@@ -213,7 +259,16 @@ private:
 	int64_t attacking_state_ = 2;
 	godot::PackedInt32Array holds_;
 	godot::PackedInt32Array sides_;
-	std::vector<std::vector<int32_t>> picked_;
+	Lists picked_;
+	// stage_select()'s state, adopted whole or dropped.
+	Map staged_gait_;
+	Map staged_facing_;
+	godot::PackedInt32Array staged_holds_;
+	godot::PackedInt32Array staged_sides_;
+	Lists staged_picked_;
+	// Counts the changes of the live state; a packet is staged from one of them.
+	int64_t advances_ = 0;
+	int64_t staged_from_ = -1;
 };
 
 } // namespace blackday
