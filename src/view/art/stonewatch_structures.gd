@@ -12,6 +12,22 @@ const KEEP_SHADOW := preload(TowerArt.ART + "keep_shadow.png")
 const SHADOW_FOOT := Vector2(312, 66)
 
 
+## A single indexed triangle list. Keep float colours all the way to the canvas command:
+## ArrayMesh would pack them to RGBA8 before interpolation.
+class ShadowQuads:
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+
+	func strip(start: Vector2, end: Vector2, drift: Vector2, near: Color, far: Color) -> void:
+		var quad := PackedVector2Array([start, end, end + drift, start + drift])
+		var first := points.size()
+		for corner in Geometry2D.triangulate_polygon(quad):
+			indices.append(first + corner)
+		points.append_array(quad)
+		colors.append_array(PackedColorArray([near, near, far, far]))
+
+
 ## The keep standing on [param foot] (projected ground point under its gate), dressed for the
 ## castle upgrade's [param rank].
 static func keep_at(canvas: Node2D, foot: Vector2, light: Color, rank: int = 0) -> void:
@@ -37,36 +53,49 @@ static func keep_footprint(foot: Vector2) -> Rect2:
 	return TowerArt.rect(foot, size, Vector2(size.x * 0.5, size.y - 12.0), TowerArt.PIXEL_SCALE)
 
 
+## Keep the shadow step's painter order; FortressChunks owns its invalidation.
 static func rampart_shadows(canvas: Node2D, wall: SiegeFortress, light: Color) -> void:
+	var batch := _rampart_batch(wall, light)
+	if not batch.indices.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(
+			canvas.get_canvas_item(), batch.indices, batch.points, batch.colors
+		)
+
+
+static func _rampart_batch(wall: SiegeFortress, light: Color) -> ShadowQuads:
+	var batch := ShadowQuads.new()
 	var ink := BattleLight.SHADOW_INK * Color(light, 1.0)
 	for block in wall.segments:
 		if block.hp == 0:
 			continue
 		var x := wall.x + wall.half_width - 4.0
 		if not block.gate:
-			_rampart_cast(canvas, x, block.band, wall.height, ink, light.a)
+			_rampart_cast(batch, x, block.band, wall.height, ink, light.a)
 			continue
 		# Leave daylight in the open passage while retaining ground contact under both piers.
 		var pier := (block.band.y - block.band.x) * 0.26
 		var north := Vector2(block.band.x, block.band.x + pier)
 		var south := Vector2(block.band.y - pier, block.band.y)
-		_rampart_cast(canvas, x, north, wall.height, ink, light.a)
-		_rampart_cast(canvas, x, south, wall.height * 0.52, ink, light.a)
+		_rampart_cast(batch, x, north, wall.height, ink, light.a)
+		_rampart_cast(batch, x, south, wall.height * 0.52, ink, light.a)
 		if not block.passable():
-			_rampart_cast(canvas, x, Vector2(north.y, south.x), wall.height * 0.38, ink, light.a)
+			_rampart_cast(batch, x, Vector2(north.y, south.x), wall.height * 0.38, ink, light.a)
 		# The tower before the gate (MarchFortress.GATE_TOWER_*, only the near one is drawn)
 		# casts its own shadow onto the field; a breach leaves only its stump.
 		var reach := wall.x + MarchFortress.GATE_TOWER_REACH - 3.0
 		var tall := wall.height * (2.0 if block.state() < SiegeSegment.State.CRITICAL else 1.45)
 		var middle := (block.band.x + block.band.y) * 0.5 + MarchFortress.GATE_TOWER_SPREAD
 		var half := MarchFortress.GATE_TOWER_DEPTH * 0.5
-		_rampart_cast(canvas, reach, Vector2(middle - half, middle + half), tall, ink, light.a)
+		_rampart_cast(batch, reach, Vector2(middle - half, middle + half), tall, ink, light.a)
 
 	if wall.ring != null:
-		_ring_shadows(canvas, wall, ink, light.a)
+		_ring_shadows(batch, wall, ink, light.a)
+	return batch
 
 
-static func _ring_shadows(canvas: Node2D, wall: SiegeFortress, ink: Color, strength: float) -> void:
+static func _ring_shadows(
+	batch: ShadowQuads, wall: SiegeFortress, ink: Color, strength: float
+) -> void:
 	for section in wall.ring.pieces:
 		if section.hp == 0:
 			continue
@@ -74,30 +103,28 @@ static func _ring_shadows(canvas: Node2D, wall: SiegeFortress, ink: Color, stren
 		if wall.ring.run_of(section) != 1:
 			var start := BattleSpace.project(Vector2(area.position.x, area.end.y))
 			var end := BattleSpace.project(area.end)
-			_cast_screen(canvas, start, end, wall.height, ink, strength)
+			_cast_screen(batch, start, end, wall.height, ink, strength)
 		elif section.gate and section.passable():
 			var gap := wall.passage_band(section)
 			_rampart_cast(
-				canvas, area.end.x, Vector2(area.position.y, gap.x), wall.height, ink, strength
+				batch, area.end.x, Vector2(area.position.y, gap.x), wall.height, ink, strength
 			)
-			_rampart_cast(
-				canvas, area.end.x, Vector2(gap.y, area.end.y), wall.height, ink, strength
-			)
+			_rampart_cast(batch, area.end.x, Vector2(gap.y, area.end.y), wall.height, ink, strength)
 		else:
 			var band := Vector2(area.position.y, area.end.y)
-			_rampart_cast(canvas, area.end.x, band, wall.height, ink, strength)
+			_rampart_cast(batch, area.end.x, band, wall.height, ink, strength)
 
 
 static func _rampart_cast(
-	canvas: Node2D, x: float, band: Vector2, height: float, ink: Color, strength: float
+	batch: ShadowQuads, x: float, band: Vector2, height: float, ink: Color, strength: float
 ) -> void:
 	var start := BattleSpace.project(Vector2(x, band.x))
 	var end := BattleSpace.project(Vector2(x, band.y))
-	_cast_screen(canvas, start, end, height, ink, strength)
+	_cast_screen(batch, start, end, height, ink, strength)
 
 
 static func _cast_screen(
-	canvas: Node2D, start: Vector2, end: Vector2, height: float, ink: Color, strength: float
+	batch: ShadowQuads, start: Vector2, end: Vector2, height: float, ink: Color, strength: float
 ) -> void:
 	# A wall throws a shadow as firm as a tower's (TowerArt.cast): dark at the foot, an even
 	# body, and a soft edge only in its last quarter. A shadow fading out from the foot read as
@@ -108,17 +135,8 @@ static func _cast_screen(
 	var outer := Vector2(span, span * 0.24)
 	var contact := Color(ink, 0.52 * strength)
 	var even := Color(ink, 0.36 * strength)
-	_shadow_strip(canvas, start, end, rim, contact, even)
-	_shadow_strip(canvas, start + rim, end + rim, body - rim, even, Color(ink, 0.31 * strength))
-	_shadow_strip(
-		canvas, start + body, end + body, outer - body, Color(ink, 0.31 * strength), Color(ink, 0.0)
-	)
-
-
-static func _shadow_strip(
-	canvas: Node2D, start: Vector2, end: Vector2, drift: Vector2, near: Color, far: Color
-) -> void:
-	canvas.draw_polygon(
-		PackedVector2Array([start, end, end + drift, start + drift]),
-		PackedColorArray([near, near, far, far])
+	batch.strip(start, end, rim, contact, even)
+	batch.strip(start + rim, end + rim, body - rim, even, Color(ink, 0.31 * strength))
+	batch.strip(
+		start + body, end + body, outer - body, Color(ink, 0.31 * strength), Color(ink, 0.0)
 	)
