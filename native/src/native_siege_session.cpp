@@ -32,6 +32,7 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
 	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
 	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
+	ClassDB::bind_method(D_METHOD("captain_rally_version"), &NativeSiegeSession::captain_rally_version);
 	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
 	ClassDB::bind_method(D_METHOD("display_state", "generation"), &NativeSiegeSession::display_state);
 	ClassDB::bind_method(D_METHOD("display_events", "generation"), &NativeSiegeSession::display_events);

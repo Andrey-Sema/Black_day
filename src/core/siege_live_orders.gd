@@ -31,7 +31,13 @@ static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedIn
 
 ## Defense ABI accepts a single unambiguous order per tick. Do not flatten
 ## a group order, discard a fractional destination or reinterpret a queue.
-static func _defense(cmd: SimCommand) -> PackedInt64Array:
+static func _defense(world: SimWorld, cmd: SimCommand) -> PackedInt64Array:
+	if cmd is HeroCommand:
+		var id := (cmd as HeroCommand).squad_id
+		var hero := world.get_squad(id)
+		if hero != null and HeroCommand.is_captain_rally(hero.def):
+			return PackedInt64Array([C.HERO_RALLY, id])
+		return PackedInt64Array()
 	if cmd is SiegeCommand:
 		var action := cmd as SiegeCommand
 		if action.operation in SiegeCommand.GATE_ACTIONS:
@@ -60,7 +66,7 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 	if cmd == null or cmd.tick != world.tick + 1 or not cmd.validate(world).is_empty():
 		return p
 	if world.assault_player == null:
-		return _defense(cmd)
+		return _defense(world, cmd)
 	if cmd is AssaultPlayerCommand:
 		return _support(cmd as AssaultPlayerCommand, owner)
 	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move", "retreat"]:

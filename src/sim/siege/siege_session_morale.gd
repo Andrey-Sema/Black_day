@@ -5,6 +5,35 @@ extends RefCounted
 const ROLES: Array[StringName] = [&"", &"medic", &"standard", &"drummer", &"captain"]
 
 
+## Only the admitted first-morning reserve scenario has the Rally trailer.
+## Old owners keep the old packet everywhere else. Never start a battle that
+## would silently strand its captain on the GDScript side of the boundary.
+static func append_rally(w: SimWorld, kernel: Object, out: PackedFloat64Array) -> bool:
+	if w.opening == null or w.opening.kind != "reserve" or w.commander.camp_day != 1:
+		return true
+	var captain: SimSquad
+	for squad in w.squads:
+		if squad.team != 0 or not squad.def.has_tag(&"hero"):
+			continue
+		if captain != null or not HeroCommand.is_captain_rally(squad.def):
+			return false
+		captain = squad
+	if captain == null:
+		return true
+	if (
+		not kernel.has_method(&"captain_rally_version")
+		or kernel.call(&"captain_rally_version") != 1
+	):
+		return false
+	var rules := w.db.rules.heroes
+	out.append_array(
+		PackedFloat64Array(
+			[captain.id, HeroCommand.cooldown_ticks(w, captain), rules.guard_ticks, rules.reach]
+		)
+	)
+	return true
+
+
 static func encode(
 	w: SimWorld, spawns: Array, works: Dictionary, leader_chain := false, dark := false
 ) -> PackedFloat64Array:

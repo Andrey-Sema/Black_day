@@ -31,7 +31,8 @@ enum Command {
 	NEXT_ASSAULT,
 	NEXT_RETREAT,
 	NEXT_TARGET,
-	SQUAD_BATCH
+	SQUAD_BATCH,
+	HERO_RALLY = 32,
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
@@ -378,8 +379,7 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
 
 
-## The two-front trial accepts a single supported gameplay command per day
-## tick: gate/grate, MOUNT, fire mode, courtyard MOVE or a captain’s open-ford barn ride.
+## A single supported defense order per tick; see SiegeLiveOrders.
 static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
 	return _begin_defense(source, generation, false)
 
@@ -403,7 +403,7 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	var extra := preload("res://src/sim/siege/siege_session_director.gd").roster(
 		source, templates, captured.roster as Array
 	)
-	if extra.is_empty():
+	if extra.is_empty() or not Care.append_rally(source, kernel, extra):
 		return null
 	captured["wave_templates"] = extra
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)

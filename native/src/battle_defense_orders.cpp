@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
+#include "battle_structures.hpp"
 #include "battle_ring.hpp"
 
 namespace blackday {
@@ -18,6 +19,9 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	const auto &s = w.squads[size_t(id-1)];
 	if (s.routed) return false;
 	const auto tags = w.definitions[size_t(a->def_id)].tags;
+	if (op == HERO_RALLY)
+		return commands.size()==2 && id==defense.hero.id &&
+				s.support_ready <= w.tick && s.spirit.role == BattleSpirit::CAPTAIN;
 	if (op == FREE_FIRE || op == HOLD_FIRE || op == VOLLEY)
 		return commands.size()==2 && (tags & BattleEvents::RANGED);
 	if (commands.size()!=4 || s.wall_section >= 0 || airborne(*a)) return false;
@@ -51,6 +55,35 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	for (const auto &body : s.members)
 		if (w.actors[size_t(body.id-1)].engaged_ticks) return false;
 	return outside || map.step(s.anchor,destination,a->radius).is_equal_approx(destination);
+}
+
+bool NativeSiegeSession::Core::hero_rally(int64_t id) {
+	const auto &rules = defense.hero;
+	auto &captain = w.squads[size_t(id-1)];
+	captain.support_ready = w.tick + rules.cooldown;
+	const auto reach = rules.reach * rules.reach;
+	for (size_t i=0;i<w.squads.size();++i) {
+		auto &ally = w.squads[i];
+		if (ally.team != captain.team || ally.members.empty()) continue;
+		if (ally.routed) {
+			const auto &lead = w.actors[size_t(ally.members.front().id-1)];
+			if (ally.spirit.broken || ally.spirit.rallies >= morale.rally_limit ||
+					(w.definitions[size_t(lead.def_id)].tags & BattleEvents::UNDEAD)) continue;
+			V centre;
+			for (const auto &key : ally.members) centre += w.actors[size_t(key.id-1)].position;
+			centre /= real_t(ally.members.size());
+			if (captain.anchor.distance_squared_to(centre) <= reach) {
+				if (!rally(i,centre)) return false;
+				BattleEvents events(w);
+				BattleStructures(events).defender_rallied(ally.key.id);
+			}
+		} else if (ally.wall_section == captain.wall_section &&
+				captain.anchor.distance_squared_to(ally.anchor) <= reach) {
+			ally.shock = 0;
+			ally.spirit.rally_until = w.tick + rules.duration;
+		}
+	}
+	return true;
 }
 
 void NativeSiegeSession::Core::to_wall(size_t index) {

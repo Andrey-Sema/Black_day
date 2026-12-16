@@ -625,6 +625,19 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			w.combat.wind_share = read(1);
 			if (!ok || d.veteran.reserve_delay >= q.interval*100/q.speed) return false;
 		}
+	} else if (d.reserve_task && d.day == 1 && at < p.size()) {
+		// captain_rally_version() == 1. Reject malformed extensions, never infer
+		// identity from a hard-coded campaign slot or trust the command for stats.
+		if (p.size()-at != 4) return false;
+		auto &ability = d.hero;
+		ability.id = count(int64_t(w.squads.size()),1);
+		ability.cooldown = count(100000,1);
+		ability.duration = count(10000,1);
+		ability.reach = read(10000,1);
+		if (!ok) return false;
+		const auto &leader = w.squads[size_t(ability.id-1)];
+		if (leader.team != 0 || leader.members.size()!=1 ||
+				leader.spirit.role!=BattleSpirit::CAPTAIN) return false;
 	} else if (at < p.size()) {
 		if ((p.size()-at != 5 && p.size()-at != 13) || d.raid || d.reserve_task || d.day != 1 ||
 				d.troops[P::RONDASH].type < 0) return false;

@@ -34,17 +34,31 @@ func apply(world: SimWorld) -> void:
 		return
 	var hero := world.get_squad(squad_id)
 	var caster := hero.members[0]
-	var rules := world.db.rules.heroes
-	var sealed := hero.hero_gear == HeroProgress.Gear.SEAL
-	var cooldown := rules.seal_cooldown_ticks if sealed else rules.ability_cooldown_ticks
-	cooldown = HeroProgress.cooldown(world.db.rules.progress, hero.hero_level, cooldown)
-	cooldown = DoctrineDrill.cooldown(world, hero, cooldown)
-	hero.support_ready = world.tick + cooldown
+	hero.support_ready = world.tick + cooldown_ticks(world, hero)
 	if hero.def.has_tag(&"hero_smite"):
 		_smite(world, caster, hero.hero_level)
 	else:
 		_support(world, hero)
 	world.report("Hero: %s uses %s" % [hero.def.id, ability(hero.def)])
+
+
+## The native opening supports only the unambiguous, authored captain ability.
+static func is_captain_rally(def: UnitDef) -> bool:
+	return (
+		def.id == &"captain"
+		and def.has_tag(&"hero")
+		and def.has_tag(&"hero_rally")
+		and not def.has_tag(&"hero_smite")
+		and not def.has_tag(&"hero_guard")
+	)
+
+
+static func cooldown_ticks(world: SimWorld, hero: SimSquad) -> int:
+	var rules := world.db.rules.heroes
+	var sealed := hero.hero_gear == HeroProgress.Gear.SEAL
+	var cooldown := rules.seal_cooldown_ticks if sealed else rules.ability_cooldown_ticks
+	cooldown = HeroProgress.cooldown(world.db.rules.progress, hero.hero_level, cooldown)
+	return DoctrineDrill.cooldown(world, hero, cooldown)
 
 
 static func _support(world: SimWorld, hero: SimSquad) -> void:

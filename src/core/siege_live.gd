@@ -153,13 +153,16 @@ func take_display(w: SimWorld) -> Array[SimEvent]:
 			continue
 		if item.kind == SiegeDisplayEvent.Kind.COMBAT:
 			messages.append(item.event)
-		elif item.notice == SiegeDisplayEvent.BREACH:
-			_breach(w, item.section)
+		else:
+			_notice(w, item.notice, item.section)
 	return messages
 
 
-static func _breach(w: SimWorld, section: int) -> void:
-	w.siege.message("Breach at section %d", [section + 1])
+static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
+	if kind == SiegeDisplayEvent.BREACH:
+		w.siege.message("Breach at section %d", [object_id + 1])
+	elif kind == SiegeDisplayEvent.DEFENDER_RALLIED and object_id > 0:
+		w.siege.message("A routed squad rallies")
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:
@@ -213,8 +216,8 @@ func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool
 		var messages: Array[SimEvent] = batch.events
 		for item: Array in batch.order:
 			if item[2] == &"notice":
-				if display == null and item[3] == SiegeDisplayEvent.BREACH:
-					_breach(w, item[4] as int)
+				if display == null:
+					_notice(w, item[3] as int, item[4] as int)
 			elif item[1] == w.tick:
 				w.events.append(messages[item[3]])
 		if display == null:

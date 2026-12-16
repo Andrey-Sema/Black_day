@@ -671,6 +671,10 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			w.squads[size_t(id - 1)].think_now = true;
 			continue;
 		}
+		if (op == HERO_RALLY) {
+			if (!hero_rally(id)) { w.aborted = true; return false; }
+			break;
+		}
 		if (op >= FREE_FIRE) {
 			if (talk.active()) TalkTurn(talk,w,bodies).heard(size_t(id-1),false);
 			orders[size_t(id - 1)].hold_fire = op == HOLD_FIRE;
