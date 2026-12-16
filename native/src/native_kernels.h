@@ -11,6 +11,7 @@
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/string.hpp>
 
 #include <cstdint>
 #include <vector>
@@ -35,6 +36,10 @@ public:
 
 	// Bump this when a kernel changes what it computes (NativeBridge checks it).
 	int64_t version() const { return 2; }
+	// The full Git SHA this library was built from (scons blackday_commit=<sha>), or an empty
+	// string for an unstamped build. tools/release/release_check.py reads the same marker
+	// straight from the file and requires it to match the game's commit.
+	godot::String build_commit() const;
 	void set_execution(int64_t mode);
 	int64_t worker_count() const { return used_two_ ? 2 : 1; }
 

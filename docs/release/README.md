@@ -20,6 +20,8 @@
 или `native\build_windows.bat` на Windows. Для Windows экспорт пишет в `BlackDay.exe`
 иконку проекта и сведения о программе (`application/modify_resources`), версия берётся из
 `application/config/version`.
+Проверка Windows-кандидата (коммит в EXE и DLL, бой из ZIP на отдельном профиле, тики
+на C++): [WINDOWS_RELEASE_CHECK.md](WINDOWS_RELEASE_CHECK.md).
 Для APK нужно настроить JDK, Android SDK и отладочный ключ в редакторе Godot.
 Для AAB дополнительно нужны установленный Android build template и закрытый
 ключ загрузки. Godot читает его путь, псевдоним и пароль из

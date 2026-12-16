@@ -89,6 +89,8 @@ static func build_facts() -> Dictionary:
 		"native_targets_version": TargetMirror.VERSION,
 		"native_search_enabled": TargetMirror.enabled,
 		"native_battle_class": ClassDB.class_exists(&"NativeBattle"),
+		"build_commit": BuildIdentity.commit(),
+		"native_library": BuildIdentity.native(),
 	}
 
 

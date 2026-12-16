@@ -30,3 +30,6 @@ error.log
 
 # Benchmark stand results (tools/bench/windows/run.ps1)
 /bench-results/
+
+# Release build stamp: written for one export by tools/release/build_checked_windows.sh
+/data/build_stamp.json

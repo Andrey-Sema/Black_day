@@ -10,13 +10,29 @@
 
 using namespace godot;
 
+// Set by native/SConstruct from blackday_commit=<full sha>; empty in an unstamped build.
+#ifndef BLACKDAY_BUILD_COMMIT
+#define BLACKDAY_BUILD_COMMIT ""
+#endif
+
 namespace blackday {
+
+namespace {
+// One marker in the file: "blackday-build-commit:" followed by the SHA (or nothing) and NUL.
+constexpr char BUILD_MARK[] = "blackday-build-commit:" BLACKDAY_BUILD_COMMIT;
+constexpr size_t BUILD_PREFIX = sizeof("blackday-build-commit:") - 1;
+} // namespace
+
+String NativeKernels::build_commit() const {
+	return String(BUILD_MARK + BUILD_PREFIX);
+}
 
 void NativeKernels::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("separation_pushes", "positions", "radii", "heights", "ids",
 								 "flags", "max_body_radius", "overlap_tolerance", "max_pushes"),
 			&NativeKernels::separation_pushes);
 	ClassDB::bind_method(D_METHOD("version"), &NativeKernels::version);
+	ClassDB::bind_method(D_METHOD("build_commit"), &NativeKernels::build_commit);
 	ClassDB::bind_method(D_METHOD("set_execution", "mode"), &NativeKernels::set_execution);
 	ClassDB::bind_method(D_METHOD("worker_count"), &NativeKernels::worker_count);
 }

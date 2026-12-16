@@ -1,0 +1,101 @@
+name: Windows release check
+
+# Builds a Windows release candidate of one commit and checks it on Windows
+# (docs/release/WINDOWS_RELEASE_CHECK.md): the SHA inside BlackDay.exe and the DLL, an old and a
+# foreign DLL refused, a short regular battle from the unpacked ZIP in a fresh user folder,
+# real C++ ticks and the reason for any fallback. Publishes nothing and pushes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'qa/windows-release-check'
+      - 'release-check/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GODOT_VERSION: '4.7.2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: true
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.8'
+          cache: false
+      - name: Install Godot, its Windows export template, MinGW and SCons
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          sudo install "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dir"
+          unzip -jo "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" 'templates/windows_release_x86_64.exe' -d "$dir"
+          rm -f Godot_v*
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-x86-64-posix
+          python3 -m pip install scons
+      - name: Build the candidate from this commit
+        run: tools/release/build_checked_windows.sh "$GITHUB_SHA" "$RUNNER_TEMP/candidate"
+      - name: Take an old DLL to be refused
+        run: |
+          set -euo pipefail
+          # The library committed before the native siege owner reached its current version.
+          dll=bin/libblackday.windows.template_release.x86_64.dll
+          bump="$(git log -n1 --format=%H -S'VERSION: int = 22' -- src/sim/siege/siege_session.gd)"
+          git show "$bump^:$dll" > "$RUNNER_TEMP/candidate/release/old.dll"
+          printf 'old DLL from %s^\n' "$bump" | tee "$RUNNER_TEMP/candidate/release/old.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-candidate
+          path: ${{ runner.temp }}/candidate/release/
+          if-no-files-found: error
+
+  check-windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release-candidate
+          path: candidate
+      - name: Check the release ZIP on Windows
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -LiteralPath candidate -Filter '*.zip' | Select-Object -First 1
+          python tools/release/release_check.py check `
+            --zip $zip.FullName `
+            --manifest candidate/windows-x64.json `
+            --commit $env:GITHUB_SHA `
+            --out "$env:RUNNER_TEMP/release-check" `
+            --native defense --expect-cpp `
+            --old-dll candidate/old.dll --dynamic-controls
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-check-report
+          path: |
+            ${{ runner.temp }}/release-check/report.*
+            ${{ runner.temp }}/release-check/scenario-*.json
+            ${{ runner.temp }}/release-check/runs/logs/
+            ${{ runner.temp }}/release-check/runs/raw/
+          if-no-files-found: warn
