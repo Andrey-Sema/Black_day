@@ -10,6 +10,7 @@
 #include "battle_talk.hpp"
 #include "separation_kernel.hpp"
 #include "siege_geometry.hpp"
+#include "field_rampart_owner.hpp"
 
 #include <array>
 #include <godot_cpp/classes/ref_counted.hpp>
@@ -28,6 +29,8 @@ public:
 	int64_t owner_version() const { return 22; }
 	int64_t field_rampart_version() const { return 1; }
 	F field_rampart_modules(const F &walls, godot::Vector2 keep) const;
+	int64_t field_rampart_owner_version() const { return FieldRampartOwner::VERSION; }
+	bool offer_field_ramparts(int64_t generation, const F &packet);
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -95,6 +98,7 @@ private:
 		bool attacking = false, moving = false, squeezing = false, bracing = false;
 	};
 	struct Core {
+		FieldRampartOwner field_ramparts;
 		BattleState w;
 		NativeDefense defense;
 		bool wave_setup(const F &p);
@@ -179,7 +183,7 @@ private:
 		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit = true);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
-				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
+				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data, const F &field_packet);
 		bool emplacements(const F &data);
 		bool warfare();
 		struct Lane {
@@ -315,6 +319,8 @@ private:
 		void squeeze(size_t i);
 		bool wall_damage(BattleKey key, int64_t amount);
 	};
+	F field_offer_;
+	int64_t field_offer_generation_ = 0;
 	Core core_;
 	static constexpr size_t DISPLAY_HIGH_WATER = 65536;
 	static constexpr int64_t DISPLAY_VERSION = 1;

@@ -59,6 +59,14 @@ func _posted(db: GameDB, west: bool) -> void:
 			assert_eq(Vector2(native[at + 3], native[at + 4]), reference.outward(expected))
 			assert_eq(reference.outward(expected), Vector2.LEFT if west else Vector2.RIGHT)
 	assert_true(SiegeSession.start_defense(world, 818) == null, "field simulation not yet admitted")
+	if enabled and ClassDB.class_exists(&"NativeSiegeSession"):
+		if ClassDB.class_has_method(&"NativeSiegeSession", &"field_rampart_owner_version"):
+			var candidate := SiegeSession.start_field_rampart_trial(world, 820)
+			assert_true(candidate != null, "read-only native import of the same legal field post")
+			if candidate != null:
+				var checked := preload("res://src/core/siege_checked_state.gd").new()
+				assert_true(candidate.snapshot() == checked.capture(world, 820))
+				assert_false(candidate.step(), "the read-only candidate must never start a battle")
 	assert_eq(world.cpp_ticks, 0)
 	var save_path := "user://field-rampart-raven-%d.json" % int(west)
 	assert_eq(BattleSave.write(world, replay, 1, "raven_keep", "", save_path), OK)

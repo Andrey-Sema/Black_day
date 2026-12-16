@@ -18,8 +18,13 @@ enum DeploymentField {
 };
 enum SoldierField { ACTOR_ID, POS_X, POS_Y, ELEVATION, HP, MAX_HP, SOLDIER };
 
-bool finite_packet(const godot::PackedFloat64Array &data) {
-	for (int64_t i = 0; i < data.size(); ++i) if (!(std::abs(data[i]) <= 100000)) return false;
+bool finite_packet(const godot::PackedFloat64Array &data, const FieldRampartOwner *field = nullptr) {
+	for (int64_t i = 0; i < data.size(); ++i) {
+		const auto value = data[i];
+		if (std::abs(value) <= 100000) continue;
+		if (!field || !std::isfinite(value) || value < 100000 || value > 3000000 ||
+				std::floor(value) != value || !field->find(int64_t(value))) return false;
+	}
 	return true;
 }
 
@@ -54,8 +59,9 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 	if (actors.is_empty() || actors.size() % 4 || actors.size() > 4 * 2400 ||
 			initial.size() < 3 || initial.size() > 100000 || initial[0] != 3 ||
 			initial[1] != double(actors.size() / 4) || initial[2] < 1 || initial[2] > 2400 ||
-			!finite_packet(actors) || !finite_packet(initial)) return false;
+			!finite_packet(actors) || !finite_packet(initial, &field_ramparts)) return false;
 	std::vector<size_t> reserved;
+	bool field_squad_seen = false;
 	int teams = 0;
 	int64_t at = 3;
 	for (int64_t i = 0; i < actors.size(); i += 4) {
@@ -105,9 +111,22 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		o.files = size_t((count + d.ranks - 1) / d.ranks);
 		s.wall_section = int64_t(row[WALL]);
 		const bool high = s.wall_section >= 0;
+		const auto *field = field_ramparts.find(s.wall_section);
 		if (high) {
-			if (row[CAP] != 4 || d.radius > 15 || !(w.definitions[type].tags & BattleEvents::INFANTRY) ||
-					!load_modules(initial.ptr()+at, size_t(row[PIECES]), size_t(count), s, w, map, reserved)) return false;
+			if (row[CAP] != 4 || d.radius > 15 || !(w.definitions[type].tags & BattleEvents::INFANTRY))
+				return false;
+			if (field) {
+				if (field_squad_seen || s.team != 0 || count > 8 ||
+						!(w.definitions[type].tags & BattleEvents::RANGED) ||
+						row[PIECES] != 2 || initial[at] != double(s.wall_section) ||
+						s.facing != vec(field->nx,field->ny)) return false;
+				const auto other = initial[at+1];
+				if (other < 100000 || other != std::floor(other) || other == initial[at] ||
+						!field_ramparts.find(int64_t(other))) return false;
+				s.wall_modules = {s.wall_section, int64_t(other)};
+				field_squad_seen = true;
+			} else if (!load_modules(initial.ptr()+at, size_t(row[PIECES]), size_t(count), s, w, map, reserved))
+				return false;
 			o.wall_files = 4;
 			o.wall_spacing = row[SPACING];
 			++w.occupancy_revision;
@@ -117,14 +136,24 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		godot::Vector2 middle;
 		std::vector<godot::Vector2> seats;
 		for (auto piece : s.wall_modules) {
-			for (int n = 0; n < 4; ++n) seats.push_back(curtain::slot(map, w.sections[size_t(piece)], n));
+			for (int n = 0; n < 4; ++n) {
+				if (const auto *post = field_ramparts.find(piece)) {
+					const auto &wall = field_ramparts.walls[post->wall_slot];
+					// Two files by two rows on this wall; use the authored rectangle.
+					const auto along = post->lo + (post->hi-post->lo) * (double(n%2)+0.5)/2.0;
+					const auto half = (wall.across ? wall.rect.height : wall.rect.width)*0.5;
+					const auto span = half*(0.5-double(n/2));
+					seats.push_back(vec(wall.across ? along : wall.cx, wall.across ? wall.cy : along) +
+							vec(post->nx,post->ny)*godot::real_t(span));
+				} else seats.push_back(curtain::slot(map, w.sections[size_t(piece)], n));
+			}
 		}
 		for (int64_t n = 0; n < count; ++n, at += SOLDIER) {
 			const auto *body = initial.ptr()+at;
 			const auto pos = vec(body[POS_X],body[POS_Y]);
 			const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
 			if (body[ACTOR_ID] != double(key.id) || pos != pos.clamp(w.combat.field_min, w.combat.field_max) ||
-					body[ELEVATION] != (high ? map.height : 0) || body[MAX_HP] != double(d.hp) ||
+					body[ELEVATION] != (field ? field_ramparts.deck : (high ? map.height : 0)) || body[MAX_HP] != double(d.hp) ||
 					body[HP] < 1 || body[HP] > body[MAX_HP] || body[HP] != std::floor(body[HP])) return false;
 			if (high) {
 				auto seat = std::find(seats.begin(), seats.end(), pos);
@@ -150,7 +179,8 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		}
 		if (high && middle / real_t(count) != anchor) return false;
 	}
-	return teams == (defense.active ? 1 : 3) && at < initial.size() && double(w.actors.size()) == initial[2];
+	return field_squad_seen == field_ramparts.armed && teams == (defense.active ? 1 : 3) &&
+			at < initial.size() && double(w.actors.size()) == initial[2];
 }
 
 // Morale and wall rules arrive after bodies. Verify that no second allocator

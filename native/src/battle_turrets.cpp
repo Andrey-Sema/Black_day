@@ -55,6 +55,13 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 bool NativeSiegeSession::Core::turret_obstacles(bool verify) {
 	const size_t first_fixed = w.towers.size() - size_t(turrets.count);
 	size_t pos = 0;
+	if (field_ramparts.armed) {
+		// Exactly one disjoint wall is admitted. Its own rect precedes fixed
+		// turrets in both ordered collections, matching FieldWorks.solids().
+		if (map.walls.size() != 1 || map.solids.empty() || map.blocks.empty() ||
+				map.solids.front() != map.walls.front() || map.blocks.front() != map.walls.front()) return false;
+		pos = 1;
+	}
 	for (size_t i = first_fixed; i < w.towers.size(); ++i) {
 		auto &t = w.towers[i];
 		const double size = i - first_fixed < 4 ? 56 : 28;
