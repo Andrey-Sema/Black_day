@@ -146,21 +146,32 @@ func reset() -> void:
 
 
 func events(messages: Array[SimEvent], tick: int) -> void:
-	_expire(flashes, tick)
-	_expire(strikes, tick)
+	apply_events(flashes, strikes, messages, tick)
+
+
+## events() on given hit and strike timers (tools/profile_sprite_regroup.gd replays a job's
+## events on copies).
+static func apply_events(
+	hit_timers: Dictionary[int, int],
+	strike_timers: Dictionary[int, int],
+	messages: Array[SimEvent],
+	tick: int
+) -> void:
+	_expire(hit_timers, tick)
+	_expire(strike_timers, tick)
 	for event in messages:
 		if event.type in [SimEvent.Type.SWING, SimEvent.Type.FIRE]:
 			# A strike owns the pose until it finishes. A hit must not jump to the first
 			# recoil tile halfway through a swing or muzzle animation.
 			var id := event.source_id
-			if id >= 0 and not strikes.has(id):
-				flashes.erase(id)
-				strikes[id] = tick + ATTACK_TICKS
+			if id >= 0 and not strike_timers.has(id):
+				hit_timers.erase(id)
+				strike_timers[id] = tick + ATTACK_TICKS
 		elif event.type == SimEvent.Type.HIT:
 			# Do not keep restarting recoil when several projectiles hit in succession.
 			var id := event.target_id
-			if id >= 0 and not strikes.has(id) and not flashes.has(id):
-				flashes[id] = tick + HIT_TICKS
+			if id >= 0 and not strike_timers.has(id) and not hit_timers.has(id):
+				hit_timers[id] = tick + HIT_TICKS
 
 
 ## Simulation worker, after a job's ticks (SimRunner.after_job): packs what the next
