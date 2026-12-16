@@ -26,6 +26,8 @@ class NativeSiegeSession : public godot::RefCounted {
 	using I = godot::PackedInt64Array;
 public:
 	int64_t owner_version() const { return 22; }
+	int64_t field_rampart_version() const { return 1; }
+	F field_rampart_modules(const F &walls, godot::Vector2 keep) const;
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);

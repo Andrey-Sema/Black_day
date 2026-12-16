@@ -8,6 +8,8 @@ extends RefCounted
 ## Field modules are numbered from here: BASE + wall id * MODULES + module along the wall.
 const BASE: int = 100000
 const MODULES: int = 2
+const NATIVE_MODULE_VERSION: int = 1
+const MODULE_ROW: int = 5
 
 ## Height of the wall walk (px), data/siege.json "field_wall_height".
 var height: float
@@ -96,6 +98,40 @@ func area(module: SiegeSegment) -> Rect2:
 	return Rect2(center(module) - size * 0.5, size)
 
 
+## Exact authoring geometry; stable public IDs are never used as vector indices.
+static func module_packet(works: FieldWorks) -> PackedFloat64Array:
+	var packet := PackedFloat64Array()
+	for wall in works.walls:
+		var rect := works.wall_rect(wall)
+		packet.append_array(
+			PackedFloat64Array(
+				[
+					wall.id,
+					wall.center.x,
+					wall.center.y,
+					rect.position.x,
+					rect.position.y,
+					rect.size.x,
+					rect.size.y,
+					int(wall.across)
+				]
+			)
+		)
+	return packet
+
+
+static func native_modules(works: FieldWorks, keep: Vector2) -> PackedFloat64Array:
+	if not NativeBridge.enabled or not ClassDB.class_exists(&"NativeSiegeSession"):
+		return PackedFloat64Array()
+	if not ClassDB.class_has_method(&"NativeSiegeSession", &"field_rampart_version"):
+		return PackedFloat64Array()
+	var kernel := ClassDB.instantiate(&"NativeSiegeSession") as RefCounted
+	if kernel == null or kernel.call(&"field_rampart_version") != NATIVE_MODULE_VERSION:
+		return PackedFloat64Array()
+	var result: Variant = kernel.call(&"field_rampart_modules", module_packet(works), keep)
+	return result as PackedFloat64Array if result is PackedFloat64Array else PackedFloat64Array()
+
+
 func _sync() -> void:
 	var works := _works.get_ref() as FieldWorks
 	if works == null or _revision == works.revision:
@@ -105,6 +141,20 @@ func _sync() -> void:
 	_walls.clear()
 	_outward.clear()
 	var keep := works.fortress.courtyard_bounds().get_center()
+	if not works.walls.is_empty():
+		var native := native_modules(works, keep)
+		if native.size() == works.walls.size() * MODULES * MODULE_ROW:
+			for i in works.walls.size():
+				var wall := works.walls[i]
+				for k in MODULES:
+					var at := (i * MODULES + k) * MODULE_ROW
+					var index := int(native[at])
+					_modules[index] = SiegeSegment.new(
+						index, Vector2(native[at + 1], native[at + 2]), wall.max_hp, false
+					)
+					_walls[index] = wall
+					_outward[index] = Vector2(native[at + 3], native[at + 4])
+			return
 	for wall in works.walls:
 		var area_rect := works.wall_rect(wall)
 		var start := area_rect.position.x if wall.across else area_rect.position.y
