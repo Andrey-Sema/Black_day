@@ -39,7 +39,15 @@ class BattleMarch {
 		if (w.tick >= m.ready_at) {
 			m.ready_at = w.tick + std::max<int64_t>(1,m.period);
 			m.moved_at = w.tick;
-			size_t slot = 0;
+			// Native field-wall damage is not admitted by the short fixture.
+			// Stop instead of attributing damage to unrelated authored turrets.
+			for (const auto &wall : map.walls) {
+				if (wall.grow(18+12).has_point(m.position)) {
+					w.aborted = true;
+					return false;
+				}
+			}
+			size_t slot = map.walls.size();
 			for (auto &t : w.towers) {
 				if (!t.on_field || t.masked || t.hp <= 0) continue;
 				if (slot >= map.solids.size()) {

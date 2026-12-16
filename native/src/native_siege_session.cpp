@@ -37,6 +37,10 @@ void NativeSiegeSession::_bind_methods() {
 			"front", "rear", "west_enabled", "gap"), &NativeSiegeSession::shield_break_pair);
 	ClassDB::bind_method(D_METHOD("shield_break_placement", "values", "west", "wide"),
 			&NativeSiegeSession::shield_break_placement);
+#ifdef DEBUG_ENABLED
+	ClassDB::bind_method(D_METHOD("configure_shield_fixture", "generation", "walls"),
+			&NativeSiegeSession::configure_shield_fixture);
+#endif
 	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
 	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
 	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
@@ -344,7 +348,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	if ((core_.defense.active && (!core_.defense.ready || !core_.defense_order(commands))) ||
 			generation <= 0 || w.generation != uint64_t(generation) ||
 			w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted ||
-			messages_.size() >= DISPLAY_HIGH_WATER ||
+			messages_.size() >= DISPLAY_HIGH_WATER || (core_.shield_fixture_active && (tick > 20 || !commands.is_empty())) ||
 			core_.winner == 1 || (core_.winner == 0 && (w.supplies >= 0 || w.tick >= core_.night_end)) || tick != w.tick + 1) {
 		++rejected_;
 		return false;
@@ -636,6 +640,31 @@ Dictionary NativeSiegeSession::frame() const {
 	const auto data = snapshot();
 	result["snapshot"] = data;
 	result["snapshot_hash"] = int64_t(Variant(data).hash());
+	if (core_.shield_fixture_active) {
+		F shield;
+		shield.append(double(core_.shield_fixture_lane));
+		shield.append(double(core_.defense.spent));
+		shield.append(double(core_.defense.west_spent));
+		if (core_.shield_fixture_lane >= 0) {
+			for (size_t i = 0; i < 3; ++i) {
+				const auto &m = w.machines[core_.shield_fixture_first_machine+i];
+				shield.append(m.position.x); shield.append(m.position.y); shield.append(m.march_x);
+			}
+			const auto &s = w.squads[core_.shield_fixture_squad];
+			shield.append(s.anchor.x); shield.append(s.anchor.y);
+		}
+		shield.append(double(std::count_if(w.notices.begin(), w.notices.end(), [](const BattleNotice &note) {
+			return note.kind == BattleNotice::SHIELD_BREAK;
+		})));
+		result["shield_fixture"] = shield;
+		F walls;
+		for (const auto value : core_.shield_fixture_walls.snapshot()) walls.append(value);
+		result["shield_fixture_walls"] = walls;
+		result["shield_fixture_solids"] = int64_t(std::count_if(core_.map.walls.begin(),
+				core_.map.walls.end(), [&](const godot::Rect2 &r) {
+			return std::find(core_.map.solids.begin(), core_.map.solids.end(), r) != core_.map.solids.end();
+		}));
+	}
 	if (core_.defense.active && w.tick == 0) {
 		result["defense_display"] = 1;
 		result["defense_revision"] = 1; // Respect SquadCadence on sapper continuations.

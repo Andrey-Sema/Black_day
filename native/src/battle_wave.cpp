@@ -695,7 +695,7 @@ bool NativeSiegeSession::Core::deploy_opening() {
 	d.next = plan.next_wave;
 	if (plan.reserve_at) d.veteran.last_release_at = plan.reserve_at;
 	w.siege_rules.engine_rate += plan.rate;
-	return deploy_groups(plan.entries,true);
+	return deploy_groups(plan.entries,true) && deploy_shield_fixture();
 }
 
 // AssaultRuses._release evaluates the live wall using the loss sample
@@ -1120,6 +1120,10 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 				}
 			}
 			goal = vec(std::min({edge,map.x+1000,m.position.x-30.0-a.radius}),m.position.y+offset.y);
+			// EngineRoute.shield_spot slides the escort's provisional wait
+			// point from the ram, before line-up and routing from the squad.
+			// Keep the experiment scoped to the field-wall fixture.
+			if (shield_fixture_active) goal = map.slide(m.position, goal, a.radius);
 		}
 		if (best == siege_shadow::inf) {
 			pressing = true;
