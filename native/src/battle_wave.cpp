@@ -145,15 +145,21 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.inherited_tents.push_back({branch,count(3,1),count(6000)});
 		}
 		for (size_t j = 0; j < map.front.size(); ++j) d.intel.push_back(count(120,-210));
+	}
+	constexpr int64_t clinic = 1 << 2, warehouse = 1 << 5;
+	const bool clinic_yard = shared_posts && (d.day == 1 ? q.keep == (clinic | warehouse) : q.keep == clinic);
+	if (!d.raid && (d.day == 2 || clinic_yard)) {
 		const auto sites = count(3);
 		if (sites) {
-			if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return false;
+			if (clinic_yard) {
+				if (sites != 1 || (d.day == 2 && w.powder_hp)) return false;
+			} else if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return false;
 			const double half_width = read(200,1), half_height = read(200,1);
 			d.half_size = vec(half_width,half_height);
 			const auto yard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 					map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
 			for (int64_t j = 0; j < sites; ++j) {
-				const auto name = count(1,-1);
+				const auto name = clinic_yard ? count(0,0) : count(1,-1);
 				const double x = read(100000,-100000), y = read(100000,-100000);
 				const auto hp = count(100000,1);
 				const auto point = vec(x,y);
@@ -1264,7 +1270,8 @@ void NativeSiegeSession::Core::incidents() {
 		const auto fixed = w.towers.size()-size_t(turrets.count);
 		int64_t standing = 0;
 		for (size_t i = 0; i < fixed; ++i) if (w.towers[i].hp > 0) ++standing;
-		auto picked = dice.surge_wait(0,standing + (d.yard.empty() ? 0 : 2));
+		const auto named = std::count_if(d.yard.begin(), d.yard.end(), [](const auto &b) { return b.name >= 0; });
+		auto picked = dice.surge_wait(0,standing + int64_t(named));
 		const bool blast = dice.surge_wait(0,1) == 0;
 		for (size_t i = 0; i < fixed; ++i) {
 			auto &t = w.towers[i];

@@ -41,7 +41,7 @@ static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) ->
 			return false
 		var profile := world.db.get_unit(kinds[kind])
 		world.corpses.append(SimCorpse.new(graves[i], profile, team, when))
-	if not _courtyard(world, r) or not _camp(world, r, kinds):
+	if not _shared_posts(world, r) or not _courtyard(world, r) or not _camp(world, r, kinds):
 		return false
 	world.supplies.mana = r.mana
 	world.supplies.found_gold = r.found_gold
@@ -60,6 +60,59 @@ static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) ->
 	world.siege.incidents.gate_broken = r.gate_broken
 	# The masons' roll belongs to settlement, after the last combat RNG draw.
 	world.rng.state = r.rng
+	return true
+
+
+## The immutable native receipt includes living positions, not only each squad's elevation.
+## Rebuild just what CampaignCasualties uses to carry fit fighters' real seats across dawn.
+static func _shared_posts(world: SimWorld, r: Dictionary) -> bool:
+	var raw: Variant = r.get("shared_post_seats", PackedInt64Array())
+	if not raw is PackedInt64Array:
+		return false
+	var rows: PackedInt64Array = raw
+	if rows.size() % 2 or rows.size() > 2 * world.units.size():
+		return false
+	if not world.siege.shared_ranged_wall_slots:
+		return rows.is_empty()
+	for squad in world.squads:
+		if squad.shares_wall_slots:
+			squad.shares_wall_slots = false
+			squad.wall_modules.clear()
+			for member in squad.members:
+				member.rampart_slot = Vector2.INF
+	var wall := world.siege.fortress
+	var claimed: Dictionary[int, bool] = {}
+	var actors: Dictionary[int, bool] = {}
+	for i in range(0, rows.size(), 2):
+		var uid := rows[i]
+		var seat := rows[i + 1]
+		var member := world.get_unit(uid)
+		if seat < 0 or claimed.has(seat) or actors.has(uid) or member == null or member.team != 0:
+			return false
+		var squad := world.get_squad(member.squad_id)
+		var id := RangedWallSlots.module_of(seat)
+		var module := wall.segment(id)
+		if (
+			squad == null
+			or squad.wall_section < 0
+			or not WallPlaces.eligible(module)
+			or not wall.same_run(wall.segment(squad.wall_section), module)
+			or not RangedWallSlots.eligible(squad.def)
+		):
+			return false
+		if not squad.shares_wall_slots:
+			squad.wall_modules.clear()
+			squad.shares_wall_slots = true
+		if not squad.wall_modules.has(id):
+			squad.wall_modules.append(id)
+		member.rampart_slot = RangedWallSlots.position(wall, seat)
+		actors[uid] = true
+		claimed[seat] = true
+	for squad in world.squads:
+		if squad.shares_wall_slots:
+			for member in squad.members:
+				if not actors.has(member.id):
+					return false
 	return true
 
 

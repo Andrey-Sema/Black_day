@@ -360,6 +360,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			out.append(DataConvert.to_int(t["spent"]))
 		for weight in d.intel.lanes:
 			out.append(weight)
+	if not d.raid and (d.camp_day == 2 or inc.buildings == PackedStringArray(["infirmary"])):
 		# Building HP and footprint order are the battle's. The named
 		# sabotage targets use the separate CampaignBattle ordering.
 		var yard := world.siege.works.buildings
