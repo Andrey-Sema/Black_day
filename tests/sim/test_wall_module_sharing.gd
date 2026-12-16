@@ -65,11 +65,14 @@ func test_four_modules_fill_sixteen_places_and_new_fieldwork_never_mints_slots()
 	assert_eq(
 		_parts(first, modules) + _parts(second, modules) + _parts(third, modules), Vector2i(8, 8)
 	)
-	var build := SiegeCommand.create(1, ACTION.BUILD_WALL, -1, [], SiegeCommand.WALL_ALONG)
-	build.point = wall.face(lane, 1, 80.0)
+	var build := SiegeCommand.create(1, ACTION.BUILD_WALL, -1, [], SiegeCommand.WALL_ACROSS)
+	build.point = wall.face(lane, 1, 78.0)
 	assert_eq(build.validate(world), "")
 	build.apply(world)
 	assert_eq(world.siege.works.walls.size(), 1)
+	if not world.siege.works.walls.is_empty():
+		var rect := world.siege.works.wall_rect(world.siege.works.walls[0])
+		assert_near(rect.position.x, wall.x + wall.half_width, 0.001)
 	assert_eq(first.members[0].pos, first_pose)
 	assert_eq(second.members[0].pos, second_pose)
 	assert_eq(third.members[0].pos, third_pose)
@@ -142,3 +145,15 @@ func test_campaign_checkpoint_reinstates_exact_seats() -> void:
 		assert_eq(
 			squad.members[i].rampart_slot, RangedWallSlots.position(scene.siege.fortress, second[i])
 		)
+
+
+func test_old_native_owner_rejects_only_the_new_shooter_placement() -> void:
+	var lane := wall.segments[4]
+	var musketeers := world.spawn_squad(&"musketeer", 0, wall.face(lane, 0, 32.0), Vector2.RIGHT)
+	var order := SiegeCommand.create(1, ACTION.MOUNT, lane.index, [musketeers.id])
+	assert_true(SiegeLiveOrders.encode(world, null, order).is_empty())
+	world.siege.shared_ranged_wall_slots = false
+	assert_eq(
+		SiegeLiveOrders.encode(world, null, order),
+		PackedInt64Array([SiegeSession.Command.MOUNT, musketeers.id, lane.index, 0])
+	)
