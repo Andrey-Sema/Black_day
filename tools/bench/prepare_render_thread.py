@@ -56,6 +56,12 @@ if ($NativeAssaultB -and $NativeDefenseB) {""")
             """if ($SyncDisplay) { $arguments += '--rt-vsync' }
     $arguments += "--rt-vp=$($ViewportProbe.ToLowerInvariant())"
     if ($DeepProbes) { $arguments += '--rt-deep' }""")
+    replace(ps, '    $log = Join-Path $Out "logs\\$label-$run.log"',
+            """    $log = Join-Path $Out "logs\\$label-$run.log"
+    $stdout = Join-Path $Out "logs\\$label-$run.stdout"
+    $stderr = Join-Path $Out "logs\\$label-$run.stderr\"""")
+    replace(ps, "-WorkingDirectory (Split-Path $build.exe) -PassThru",
+            "-WorkingDirectory (Split-Path $build.exe) -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru")
     replace(ps, "    if ($step -lt $order.Count", """    if ($status -ne 'ok') { throw "Invalid run: $status" }
     $data = Get-Content -LiteralPath $result -Raw -Encoding UTF8 | ConvertFrom-Json
     $windows = @($data.segments | Where-Object { $_.kind -eq 'battle' })
@@ -73,8 +79,12 @@ if ($NativeAssaultB -and $NativeDefenseB) {""")
         throw "Rejected $label-$run : engine mode, display, native ticks or trace mismatch."
     }
     # Do not trust only the requested/OS-reported driver: Windows may fall back.
-    $banner = @(Select-String -LiteralPath $log -Encoding UTF8 -Pattern 'OpenGL API .* - Compatibility - Using Device:' |
+    $banner = @(Select-String -LiteralPath $stdout -Encoding UTF8 -Pattern 'OpenGL API .* - Compatibility - Using Device:' |
         ForEach-Object { $_.Line })
+    if ($banner.Count -eq 0) {
+        $banner = @(Select-String -LiteralPath $log -Encoding UTF8 -Pattern 'OpenGL API .* - Compatibility - Using Device:' |
+            ForEach-Object { $_.Line })
+    }
     if ($banner.Count -ne 1 -or $banner[0] -notmatch $ExpectedAdapter -or
         $banner[0] -match 'llvmpipe|softpipe|SwiftShader|Microsoft Basic Render|\\bWARP\\b') {
         throw "Invalid run ${label}-${run}: ambiguous, unexpected or software renderer."
