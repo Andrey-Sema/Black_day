@@ -16,6 +16,13 @@ const FIELD_ATLAS := preload("res://assets/art/fortress/march/field_walls.png")
 ## Masonry ranks a field wall borrows its decor from (quoins, patched stones, iron ties): the
 ## taller merlons of the last rank stay the keep's.
 const DECOR_RANKS: int = 3
+## Source-space walk in bake_gatehouse.py (not the picking height). These are crops of
+## the original bakes: no extra texture, colour ramp, shadow or dynamic readback.
+const WALK := 80.0
+const BACK_COPING := Rect2(64, 156, 128, 26)
+const FRONT_FACE := Rect2(92, 257, 31, 116)
+const PAVING := Rect2(165, 142, 54, 169)
+const EDGE_EPS := 0.1
 
 
 static func paint(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
@@ -23,17 +30,29 @@ static func paint(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
 	if works.walls.is_empty() and works.towers.is_empty():
 		return
 	var order: Array[Array] = []
+	var areas: Dictionary[FieldWall, Rect2] = {}
 	for wall in works.walls:
-		order.append([works.wall_rect(wall).end.y, wall])
+		var area := works.wall_rect(wall)
+		if wall.hp * 3 > wall.max_hp:
+			areas[wall] = area
+		order.append([area.end.y, wall, area])
 	for tower in works.towers:
 		order.append([works.tower_rect(tower).end.y, tower])
 	order.sort_custom(
 		func(a: Array, b: Array) -> bool:
 			return DataConvert.to_float(a[0]) < DataConvert.to_float(b[0])
 	)
+	var laid: Array[FieldWall] = []
 	for entry in order:
 		if entry[1] is FieldWall:
-			_wall(canvas, works, entry[1] as FieldWall, light)
+			var piece := entry[1] as FieldWall
+			var area: Rect2 = entry[2]
+			_wall(canvas, area, piece, light, areas)
+			# A critical breach in the bake must not be paved over.
+			if areas.has(piece):
+				for other in laid:
+					_join(canvas, area, areas[other], light)
+				laid.append(piece)
 		else:
 			_tower(canvas, siege, entry[1] as SiegeTower, light)
 
@@ -69,8 +88,9 @@ static func tower_foot(siege: SiegeBattle, tower: SiegeTower) -> Vector2:
 	return BattleSpace.project(Vector2(area.get_center().x, area.end.y))
 
 
-static func _wall(canvas: Node2D, works: FieldWorks, wall: FieldWall, light: Color) -> void:
-	var area := works.wall_rect(wall)
+static func _wall(
+	canvas: Node2D, area: Rect2, wall: FieldWall, light: Color, areas: Dictionary[FieldWall, Rect2]
+) -> void:
 	var worn := 0 if wall.hp * 3 > wall.max_hp * 2 else (1 if wall.hp * 3 > wall.max_hp else 2)
 	var tint := Color(light, 1.0) * (Color("d9c3b0") if worn > 0 else Color.WHITE)
 	if wall.level == 2:
@@ -79,21 +99,196 @@ static func _wall(canvas: Node2D, works: FieldWorks, wall: FieldWall, light: Col
 	var source := Rect2(Vector2(worn, decor(wall)) * cell * 2.0, cell * 2.0)
 	var foot := BattleSpace.project(area.get_center())
 	if wall.across:
-		# Baked thin and turned: only the length scales, so the masonry keeps its height.
+		# Use the castle's actual return bake, not a stretched legacy cross wall.
+		var unified := is_equal_approx(area.size.y, RAMPART_THICKNESS)
 		var along := area.size.x / RAMPART_LENGTH
-		var rect := Rect2(foot - MarchFortress.FOOT * along, cell * along)
-		canvas.draw_texture_rect_region(FIELD_ATLAS, rect, source, tint)
-	else:
-		# A length of the keep's own rampart, narrowed to the field wall's thickness.
-		var scale := Vector2(area.size.x / RAMPART_THICKNESS, area.size.y / RAMPART_LENGTH)
+		var scale := Vector2(along, area.size.y / RAMPART_THICKNESS if unified else along)
 		var rect := Rect2(foot - MarchFortress.FOOT * scale, cell * scale)
-		canvas.draw_texture_rect_region(MarchFortress.ATLAS, rect, source, tint)
+		canvas.draw_texture_rect_region(
+			MarchFortress.RING_CURTAIN if unified else FIELD_ATLAS, rect, source, tint
+		)
+	else:
+		_upright(canvas, area, source, tint, areas, areas.has(wall))
 	var at := BattleSpace.project(area.get_center(), WALL_HEIGHT + 30.0) - Vector2(18.0, 0.0)
 	var bar := func(on: Node2D) -> void:
 		if wall.hp < wall.max_hp:
 			on.draw_rect(Rect2(at, Vector2(36, 3)), Color("352e28"))
 			on.draw_rect(Rect2(at, Vector2(36.0 * wall.hp / wall.max_hp, 3)), SiegeView.DAMAGE_BAR)
 	SiegeView.health_bar(canvas, bar)
+
+
+static func _upright(
+	canvas: Node2D,
+	area: Rect2,
+	source: Rect2,
+	tint: Color,
+	areas: Dictionary[FieldWall, Rect2],
+	joinable: bool
+) -> void:
+	var cell := MarchFortress.CELL
+	var foot := BattleSpace.project(area.get_center())
+	var scale := Vector2(area.size.x / RAMPART_THICKNESS, area.size.y / RAMPART_LENGTH)
+	var rect := Rect2(foot - MarchFortress.FOOT * scale, cell * scale)
+	if is_equal_approx(area.size.x, RAMPART_THICKNESS):
+		# Shorten only the walk along y. The exposed south face keeps its baked height.
+		var shift := (1.0 - scale.y) * WALK * BattleSpace.HEIGHT
+		if shift > 0.0:
+			var face := source
+			face.position.y += 311
+			face.size.y -= 311
+			var target := Rect2(
+				rect.position + Vector2(0, 155.5 * scale.y - shift),
+				Vector2(rect.size.x, face.size.y * 0.5)
+			)
+			canvas.draw_texture_rect_region(MarchFortress.ATLAS, target, face, tint)
+			rect.position.y -= shift
+			rect.size.y = 155.5 * scale.y
+			source.size.y = 311
+	var left := true
+	var right := true
+	if joinable:
+		for next: Rect2 in areas.values():
+			if not is_equal_approx(next.position.y, area.position.y):
+				continue
+			if absf(next.end.x - area.position.x) <= EDGE_EPS:
+				left = false
+			if absf(next.position.x - area.end.x) <= EDGE_EPS:
+				right = false
+	if not left or not right:
+		# Split above the paving: omit only the two protruding inner merlons.
+		var header := 141.0
+		var drop := header * scale.y * 0.5
+		if left or right:
+			var offset := 0.0 if left else cell.x
+			var tip := Rect2(
+				rect.position + Vector2(offset * scale.x * 0.5, 0), Vector2(rect.size.x * 0.5, drop)
+			)
+			var crop := Rect2(source.position + Vector2(offset, 0), Vector2(cell.x, header))
+			canvas.draw_texture_rect_region(MarchFortress.ATLAS, tip, crop, tint)
+		rect.position.y += drop
+		rect.size.y -= drop
+		source.position.y += header
+		source.size.y -= header
+	canvas.draw_texture_rect_region(MarchFortress.ATLAS, rect, source, tint)
+
+
+## Only the touching length, in ground coordinates. A corner point, a gap (including
+## SEALED_GAP) or a real overlap is not a shared edge; leave the two silhouettes alone.
+static func joint(a: Rect2, b: Rect2) -> Rect2:
+	var start := a.position.max(b.position)
+	var span := a.end.min(b.end) - start
+	if absf(span.x) <= EDGE_EPS and span.y > EDGE_EPS:
+		return Rect2(start, Vector2(0.0, span.y))
+	if absf(span.y) <= EDGE_EPS and span.x > EDGE_EPS:
+		return Rect2(start, Vector2(span.x, 0.0))
+	return Rect2()
+
+
+## Only the shared coping is replaced. Slabs continue the staggered joints in the bake;
+## don't scale an entire wall to twice its width (or put a second parapet in the middle).
+static func _pave(canvas: Node2D, rect: Rect2, tint: Color) -> void:
+	if not rect.has_area():
+		return
+	var columns := maxi(1, roundi(rect.size.x / 8.0))
+	var pitch := rect.size.x / columns
+	for index in range(0, columns, 3):
+		var at := rect.position + Vector2.RIGHT * pitch * index
+		var source := PAVING
+		var count := mini(columns - index, 3)
+		source.size.x *= count / 3.0
+		source.size.y = minf(PAVING.size.y, rect.size.y * 2.0)
+		if index % 2 == 1:
+			source.position.y = PAVING.end.y - source.size.y
+		var target := Rect2(at, Vector2(pitch * count, rect.size.y))
+		canvas.draw_texture_rect_region(MarchFortress.ATLAS, target, source, tint)
+
+
+static func _join(canvas: Node2D, a: Rect2, b: Rect2, light: Color) -> void:
+	var edge := joint(a, b)
+	if edge == Rect2():
+		return
+	var tint := Color(light, 1.0)
+	var rise := (
+		WALK
+		if is_equal_approx(minf(a.size.x, a.size.y), RAMPART_THICKNESS)
+		else WALK * maxf(a.size.x, a.size.y) / RAMPART_LENGTH
+	)
+	var across := a.size.x > a.size.y
+	var origin := BattleSpace.project(edge.position, rise)
+	if across != (b.size.x > b.size.y):
+		var upright := b if across else a
+		_tee(canvas, edge, upright, origin, tint)
+	elif across and edge.size.x > 0.0:
+		# Front and rear merlons of two touching cross runs overlap in projection.
+		_pave(canvas, Rect2(origin - Vector2(0, 16), Vector2(edge.size.x, 24)), tint)
+		for right: bool in [false, true]:
+			var corner := origin + Vector2(edge.size.x - 5.0 if right else 0.0, -16.0)
+			var crop := Rect2(242 if right else 126, 142, 16, 54)
+			canvas.draw_texture_rect_region(
+				MarchFortress.ATLAS, Rect2(corner, Vector2(5, 24)), crop, tint
+			)
+	elif not across and edge.size.y > 0.0:
+		var covered := edge.size.y * BattleSpace.DEPTH
+		var half := a.size.x * 0.295
+		_pave(canvas, Rect2(origin - Vector2(half, 0), Vector2(half * 2, covered)), tint)
+		if is_equal_approx(a.end.y, b.end.y):
+			var foot := BattleSpace.project(edge.end)
+			var face := Rect2(
+				origin + Vector2(-7, covered), Vector2(14, foot.y - origin.y - covered)
+			)
+			canvas.draw_texture_rect_region(FIELD_ATLAS, face, FRONT_FACE, tint)
+
+
+static func _tee(canvas: Node2D, edge: Rect2, upright: Rect2, at: Vector2, tint: Color) -> void:
+	if edge.size.y > 0.0:
+		# The branch joins the side of a run. Turn its outside coping round the elbow.
+		var dx := upright.get_center().x - edge.position.x
+		var left := minf(0.0, dx)
+		var length := edge.size.y * BattleSpace.DEPTH
+		if length < 13.0:
+			return
+		if is_equal_approx(edge.position.y, upright.position.y):
+			var cap := Rect2(at + Vector2(2.0 * left, -12), Vector2(absf(dx) * 2.0, 12))
+			canvas.draw_texture_rect_region(MarchFortress.RING_CURTAIN, cap, BACK_COPING, tint)
+		_pave(canvas, Rect2(at + Vector2(left, 0), Vector2(absf(dx), length - 9.0)), tint)
+	else:
+		# The branch joins a long cross wall: leave intact merlons on both flanks.
+		var cut := edge.size.x * 0.18
+		_pave(canvas, Rect2(at + Vector2(cut, -16), Vector2(edge.size.x - 2 * cut, 23)), tint)
+
+
+## The curtain is drawn *after* field works. Open its inner coping only within the
+## actual contact, before section towers/health bars. No join to a gate or a breach.
+static func curtain(canvas: Node2D, works: FieldWorks, block: SiegeSegment, light: Color) -> void:
+	if (
+		works.walls.is_empty()
+		or block.gate
+		or block.dismantled
+		or block.state() >= SiegeSegment.State.CRITICAL
+	):
+		return
+	var wall := works.fortress
+	var center := wall.center(block)
+	var front := Rect2(
+		center.x - wall.half_width, block.band.x, wall.half_width * 2, block.band.y - block.band.x
+	)
+	var tint := MarchFortress.stone_tint(light, block.captured)
+	for piece in works.walls:
+		var area := works.wall_rect(piece)
+		var edge := joint(front, area)
+		if edge.size.y <= 0.0:
+			continue
+		var at := BattleSpace.project(edge.position, wall.height)
+		if piece.across:
+			if FortificationJoints.touches(works, piece.center, true):
+				_tee(canvas, edge, front, at, tint)
+		elif works.attached_section(piece.center, false) == block:
+			var half := wall.half_width * 0.59
+			_pave(
+				canvas,
+				Rect2(at - Vector2(half, 0), Vector2(half * 2, edge.size.y * BattleSpace.DEPTH)),
+				tint
+			)
 
 
 ## The masonry rank whose decor [param wall] wears: fixed by where it stands, so neighbours
