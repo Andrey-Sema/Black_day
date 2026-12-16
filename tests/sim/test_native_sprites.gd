@@ -18,6 +18,33 @@ class GatherProbe:
 		return super._gather(art, world, worker)
 
 
+## Counts which regroup path ran, so a test can tell the one call from a fallback.
+class PathProbe:
+	extends SoldierArtNative
+	var one_calls: int = 0
+	var two_calls: int = 0
+
+	func _regroup_select(
+		art: SoldierArt, world: SimWorld, cull: Rect2, advance: bool, fresh: bool
+	) -> bool:
+		one_calls += 1
+		return super._regroup_select(art, world, cull, advance, fresh)
+
+	func _regroup_then_select(
+		art: SoldierArt, world: SimWorld, cull: Rect2, advance: bool, fresh: bool
+	) -> bool:
+		two_calls += 1
+		return super._regroup_then_select(art, world, cull, advance, fresh)
+
+
+static func _probe_path(art: SoldierArt, fused: bool) -> PathProbe:
+	var probe := PathProbe.new()
+	probe._sprites = art._native._sprites
+	probe.fused = fused
+	art._native = probe
+	return probe
+
+
 func _pair() -> Array[SoldierArt]:
 	var native := SoldierArt.new()
 	var was := NativeBridge.enabled
@@ -216,7 +243,13 @@ func test_one_call_regroup_matches_two_calls_and_the_reference() -> void:
 	var two_calls := SoldierArt.new()
 	tree.root.add_child(two_calls)
 	assert_true(native.is_native() and native._native.fused, "the library has regroup_select")
-	two_calls._native.fused = false
+	assert_eq(
+		native._native._sprites.call(&"version") as int,
+		SoldierArtNative.VERSION,
+		"the committed library is the version the GDScript side drives"
+	)
+	var one_path := _probe_path(native, true)
+	var two_path := _probe_path(two_calls, false)
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var world := BattleSetup.open_field(
 		db,
@@ -258,6 +291,14 @@ func test_one_call_regroup_matches_two_calls_and_the_reference() -> void:
 					art.free()
 				return
 	assert_true(native.is_native() and two_calls.is_native(), "no fallback to GDScript")
+	assert_true(
+		one_path.one_calls > 0 and one_path.two_calls == 0,
+		"one-call path ran: %d one, %d two calls" % [one_path.one_calls, one_path.two_calls]
+	)
+	assert_true(
+		two_path.two_calls > 0 and two_path.one_calls == 0,
+		"two-call path ran: %d one, %d two calls" % [two_path.one_calls, two_path.two_calls]
+	)
 	assert_true(camera_only > 100, "camera-only regroups compared: %d" % camera_only)
 	assert_true(hits > 0, "ticks with hit or strike frames: %d" % hits)
 	assert_true(shown > frame * 20, "soldiers in view per frame: %d" % (shown / maxi(frame, 1)))

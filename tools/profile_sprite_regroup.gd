@@ -12,7 +12,12 @@ extends SceneTree
 ## paths' columns after each job (SimRunner.after_job), as BattleSandbox does.
 ## Debug build, CPU time only: these are not FPS.
 ##   godot --headless --path . -s res://tools/profile_sprite_regroup.gd -- \
-##     [--frames=3600] [--case=scroll/normal] [--pair=old/one]
+##     [--frames=3600] [--case=scroll/normal] [--pair=old/one] [--reference]
+## Each side reports the path it really ran (one call, two calls, GDScript) and the library's
+## version. A side that did not run what was asked (a version 5 library has no one call; a
+## rejected kernel falls back to GDScript) prints SOLDIER_REGROUP_FALLBACK and the run exits
+## with 2, so a fallback is never reported as the one-call path. --reference also draws a
+## GDScript SoldierArt each frame (untimed) and compares both sides with it.
 
 const SAVE := "res://tools/bench/saves/raven_keep_day1.json"
 const SKIP: int = 1200
@@ -28,6 +33,9 @@ const ARMS: Array[StringName] = [&"swordsman", &"pikeman", &"arquebusier", &"gen
 var _frames: int = 3600
 var _only: String = ""
 var _pair: PackedStringArray = ["old", "one"]
+var _reference: bool = false
+var _library: int = -1  ## NativeSprites.version() of the loaded library
+var _fell_back: bool = false
 
 
 ## Times the kernel part of a regroup (from the call into C++ to the batches filled).
@@ -35,6 +43,8 @@ class Timed:
 	extends SoldierArtNative
 	var spent := PackedInt64Array()
 	var measuring: bool = false
+	var one_calls: int = 0  ## regroups through regroup_select (measured frames)
+	var two_calls: int = 0  ## regroups through regroup, then select per atlas
 
 	func _regroup_select(
 		art: SoldierArt, world: SimWorld, cull: Rect2, advance: bool, fresh: bool
@@ -43,6 +53,7 @@ class Timed:
 		var done := super._regroup_select(art, world, cull, advance, fresh)
 		if measuring:
 			spent.append(Time.get_ticks_usec() - t)
+			one_calls += 1
 		return done
 
 	func _regroup_then_select(
@@ -52,7 +63,34 @@ class Timed:
 		var done := super._regroup_then_select(art, world, cull, advance, fresh)
 		if measuring:
 			spent.append(Time.get_ticks_usec() - t)
+			two_calls += 1
 		return done
+
+
+## Frames in which two arts differ, by what differs.
+class Differences:
+	const SOLDIERS := 1  ## which soldiers, in which atlas, in what order
+	const COLUMNS := 2  ## the positions they glide between
+	const POSES := 4  ## animation frames (pose, step, team)
+	const FACINGS := 8
+	const BUFFER := 16  ## the multimesh buffer handed to RenderingServer
+	const FEET := 32  ## where each soldier was drawn
+	var frames: int = 0
+	var by_kind: Dictionary[String, int] = {
+		"soldiers": 0, "columns": 0, "poses": 0, "facings": 0, "buffer": 0, "feet": 0
+	}
+
+	func add(found: int) -> void:
+		frames += int(found != 0)
+		var bit := 1
+		for kind: String in by_kind:
+			by_kind[kind] += int(found & bit != 0)
+			bit <<= 1
+
+	func summary() -> Dictionary:
+		var result: Dictionary = by_kind.duplicate()
+		result["frames"] = frames
+		return result
 
 
 ## One path's measurements in a run.
@@ -71,12 +109,14 @@ func _initialize() -> void:
 			_only = arg.trim_prefix("--case=")
 		elif arg.begins_with("--pair="):
 			_pair = arg.trim_prefix("--pair=").split("/")
+		elif arg == "--reference":
+			_reference = true
 	_main.call_deferred()
 
 
 func _main() -> void:
-	if _pair.size() != 2:
-		printerr("--pair=old/one, one/old or old/old")
+	if _pair.size() != 2 or not (_pair[0] in ["old", "one"] and _pair[1] in ["old", "one"]):
+		printerr("--pair=old/one, one/old, old/old or one/one")
 		quit(1)
 		return
 	for camera: String in ["still", "scroll"]:
@@ -88,7 +128,7 @@ func _main() -> void:
 				quit(1)
 				return
 			print("SOLDIER_REGROUP " + JSON.stringify(result))
-	quit()
+	quit(2 if _fell_back else 0)
 
 
 func _world(load: String) -> SimWorld:
@@ -119,16 +159,30 @@ func _world(load: String) -> SimWorld:
 	return world
 
 
+## [param path] "one" asks for the one call; a library without it (version 5) runs two
+## calls, which the summary reports as a fallback.
 func _art(path: String) -> SoldierArt:
 	var art := SoldierArt.new()
 	root.add_child(art)
-	if not art.is_native() or not art._native.fused:
-		printerr("needs a NativeSprites library with regroup_select (version 6)")
+	if not art.is_native():
+		printerr(
+			"SOLDIER_REGROUP_FALLBACK no usable NativeSprites library: ",
+			"both sides would be the GDScript path, nothing to compare"
+		)
 		return null
+	_library = art._native._sprites.call(&"version")
 	var timed := Timed.new()
 	timed._sprites = art._native._sprites
-	timed.fused = path == "one"
+	timed.fused = path == "one" and art._native.fused
 	art._native = timed
+	return art
+
+
+## The GDScript reference (no library), for --reference.
+func _gdscript_art() -> SoldierArt:
+	var art := SoldierArt.new()
+	root.add_child(art)
+	art._native = null
 	return art
 
 
@@ -144,6 +198,11 @@ func _run(camera: String, load: String) -> Dictionary:
 	var arts: Array[SoldierArt] = [_art(_pair[0]), _art(_pair[1])]
 	if arts[0] == null or arts[1] == null:
 		return {}
+	## Kept here: a side whose kernel is rejected drops its _native (GDScript from then on).
+	var timed: Array[Timed] = [arts[0]._native as Timed, arts[1]._native as Timed]
+	var reference: SoldierArt = _gdscript_art() if _reference else null
+	var differ := Differences.new()
+	var differ_reference := Differences.new()
 	var sides: Array[Times] = [Times.new(), Times.new()]
 	var runner := SimRunner.new(world)
 	runner.after_job = _both_prepare.bind(arts)
@@ -151,7 +210,6 @@ func _run(camera: String, load: String) -> Dictionary:
 	var scheduled := 0  ## ticks handed to the runner
 	var shown_tick := 0  ## the world's tick at the last collect, from SKIP
 	var compared := 0
-	var mismatched := 0
 	## Same frame, both paths: first - second (what the second saved), by kind of frame.
 	var paired := PackedInt64Array()
 	var paired_tick := PackedInt64Array()
@@ -162,8 +220,8 @@ func _run(camera: String, load: String) -> Dictionary:
 	for frame in warm + _frames:
 		var begun := Time.get_ticks_usec()
 		var measured := frame >= warm
-		for art in arts:
-			(art._native as Timed).measuring = measured
+		for side in timed:
+			side.measuring = measured
 		clock += DELTA
 		var due := floori(clock * SimWorld.TICK_RATE) - scheduled
 		var x := 0.0
@@ -181,6 +239,8 @@ func _run(camera: String, load: String) -> Dictionary:
 				arts[i].glide(held_alpha, DELTA)
 				if measured:
 					sides[i].held.append(Time.get_ticks_usec() - t)
+			if reference != null:
+				reference.glide(held_alpha, DELTA)
 		else:
 			var events := runner.collect()
 			var ticked := world.tick - SKIP != shown_tick
@@ -198,6 +258,9 @@ func _run(camera: String, load: String) -> Dictionary:
 				art.render(world, alpha, shown, DELTA)
 				spent[i] = Time.get_ticks_usec() - t
 				camera_only[i] = same_tick and art._grouped_cull != cull
+			if reference != null:
+				reference.events(events, world.tick)
+				reference.render(world, alpha, shown, DELTA)
 			if measured:
 				for i in 2:
 					sides[i].render.append(spent[i])
@@ -215,7 +278,11 @@ func _run(camera: String, load: String) -> Dictionary:
 			runner.start_due()
 		if measured:
 			compared += 1
-			mismatched += int(not _same(arts[1], arts[0]))
+			differ.add(_differences(arts[1], arts[0]))
+			if reference != null:
+				differ_reference.add(
+					_differences(arts[0], reference) | _differences(arts[1], reference)
+				)
 		# The rest of the frame: other work and presenting, on the main thread.
 		var until := begun + int(1000000.0 * DELTA)
 		while Time.get_ticks_usec() < until:
@@ -226,37 +293,75 @@ func _run(camera: String, load: String) -> Dictionary:
 	result["saved_new_tick"] = _stats(paired_tick)
 	result["saved_all"] = _stats(paired_all)
 	result["compared"] = compared
-	result["mismatched"] = mismatched
-	result["fallbacks"] = int(not arts[0].is_native()) + int(not arts[1].is_native())
+	result["mismatched"] = differ.frames
+	result["differ"] = differ.summary()
+	if reference != null:
+		result["differ_from_gdscript"] = differ_reference.summary()
+	result["library_version"] = _library
+	var fell_back := false
+	for i in 2:
+		var ran := _ran(arts[i], timed[i])
+		result["side%d" % i]["ran"] = ran
+		result["side%d" % i]["one_calls"] = timed[i].one_calls
+		result["side%d" % i]["two_calls"] = timed[i].two_calls
+		if ran != _pair[i]:
+			fell_back = true
+			printerr(
+				(
+					"SOLDIER_REGROUP_FALLBACK %s/%s side %d asked for '%s' but ran '%s' (library %d)"
+					% [camera, load, i, _pair[i], ran, _library]
+				)
+			)
+	result["fallback"] = fell_back
+	_fell_back = _fell_back or fell_back
 	for art in arts:
 		art.free()
+	if reference != null:
+		reference.free()
 	return result
+
+
+## The path a side really ran in the measured frames: "one", "old", "gdscript" or "mixed".
+static func _ran(art: SoldierArt, side: Timed) -> String:
+	if not art.is_native():
+		return "gdscript"
+	if side.one_calls > 0 and side.two_calls == 0:
+		return "one"
+	if side.two_calls > 0 and side.one_calls == 0:
+		return "old"
+	return "mixed"
 
 
 func _seconds() -> float:
 	return float(_frames) / FPS
 
 
-static func _same(art: SoldierArt, reference: SoldierArt) -> bool:
+## What differs between two arts' frames, as bits of Differences.
+static func _differences(art: SoldierArt, reference: SoldierArt) -> int:
+	var found := 0
 	if art.drawn != reference.drawn:
-		return false
+		found |= Differences.FEET
 	for kind: StringName in reference._batches:
 		var expected: SoldierArt.Batch = reference._batches[kind]
 		var batch: SoldierArt.Batch = art._batches.get(kind)
 		if batch == null:
-			if expected.count == 0:
-				continue
-			return false
+			if expected.count != 0:
+				found |= Differences.SOLDIERS
+			continue
 		if batch.count != expected.count or batch.ids != expected.ids:
-			return false
-		if batch.units != expected.units or batch.starts != expected.starts:
-			return false
-		if batch.frames != expected.frames or batch.facings != expected.facings:
-			return false
+			found |= Differences.SOLDIERS
+		if batch.units != expected.units:
+			found |= Differences.SOLDIERS
+		if batch.starts != expected.starts or batch.ends != expected.ends:
+			found |= Differences.COLUMNS
+		if batch.frames != expected.frames:
+			found |= Differences.POSES
+		if batch.facings != expected.facings:
+			found |= Differences.FACINGS
 		var used := expected.count * SoldierArt.STRIDE
 		if batch.buffer.slice(0, used) != expected.buffer.slice(0, used):
-			return false
-	return true
+			found |= Differences.BUFFER
+	return found
 
 
 static func _stats(data: PackedInt64Array) -> Dictionary:
