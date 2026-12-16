@@ -1,0 +1,201 @@
+{
+  "master_seed": 20261216,
+  "maps": [
+    {
+      "id": "northwatch_lesson",
+      "template": "linden_gate",
+      "act": 1,
+      "at": [
+        0,
+        1
+      ],
+      "name": "Первая оборона",
+      "checks": [
+        "ordinary_defense",
+        "movement",
+        "save"
+      ],
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ],
+      "next": [
+        "river_expedition"
+      ]
+    },
+    {
+      "id": "river_expedition",
+      "template": "watch_ford",
+      "act": 1,
+      "at": [
+        2,
+        2
+      ],
+      "name": "Речной штурм",
+      "checks": [
+        "ordinary_assault",
+        "engine_orders",
+        "settlement"
+      ],
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ],
+      "next": [
+        "nightwatch_trial"
+      ]
+    },
+    {
+      "id": "nightwatch_trial",
+      "template": "linden_gate",
+      "act": 2,
+      "at": [
+        0,
+        0
+      ],
+      "name": "Ночная стража",
+      "checks": [
+        "night",
+        "paid_hire",
+        "powder",
+        "dawn"
+      ],
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ],
+      "next": [
+        "stonefield_trial"
+      ],
+      "settings": {
+        "oaths": 2
+      }
+    },
+    {
+      "id": "stonefield_trial",
+      "template": "bellfoundry",
+      "act": 2,
+      "at": [
+        3,
+        0
+      ],
+      "name": "Каменное поле",
+      "checks": [
+        "field_walls",
+        "garrison",
+        "infirmary",
+        "day2"
+      ],
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ],
+      "next": [
+        "ford_expedition"
+      ]
+    },
+    {
+      "id": "ford_expedition",
+      "template": "sable_ford",
+      "act": 3,
+      "at": [
+        0,
+        2
+      ],
+      "name": "Штурм брода",
+      "checks": [
+        "assault_front",
+        "day_progression",
+        "signed_resume"
+      ],
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ],
+      "next": [
+        "orchard_challenge"
+      ]
+    },
+    {
+      "id": "orchard_challenge",
+      "template": "orchard_camp",
+      "act": 3,
+      "at": [
+        2,
+        1
+      ],
+      "name": "Испытание барона",
+      "checks": [
+        "boss_squad",
+        "rage",
+        "settlement_once"
+      ],
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ],
+      "next": [
+        "ford_sentinel"
+      ]
+    },
+    {
+      "id": "ford_sentinel",
+      "template": "hollow_bank",
+      "act": 3,
+      "at": [
+        4,
+        1
+      ],
+      "name": "Страж у брода",
+      "checks": [
+        "horde",
+        "boss_engine",
+        "ford",
+        "tunnel"
+      ],
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ],
+      "next": [
+        "citadel_witness"
+      ]
+    },
+    {
+      "id": "citadel_witness",
+      "template": "chalk_port",
+      "act": 4,
+      "at": [
+        6,
+        0
+      ],
+      "name": "Последний рубеж",
+      "checks": [
+        "active_front",
+        "group_orders",
+        "signed_resume"
+      ],
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ],
+      "next": []
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "status": "authoring_draft_only",
+  "routes": [
+    {
+      "id": "northwatch_lesson",
+      "template": "linden_gate",
+      "mode": "defense",
+      "seed": 2015534728,
+      "checks": [
+        "ordinary_defense",
+        "movement",
+        "save"
+      ],
+      "qualification": "not_run"
+    },
+    {
+      "id": "river_expedition",
+      "template": "watch_ford",
+      "mode": "assault",
+      "seed": 1487141268,
+      "checks": [
+        "ordinary_assault",
+        "engine_orders",
+        "settlement"
+      ],
+      "qualification": "not_run"
+    },
+    {
+      "id": "nightwatch_trial",
+      "template": "linden_gate",
+      "mode": "defense",
+      "seed": 1318591077,
+      "checks": [
+        "night",
+        "paid_hire",
+        "powder",
+        "dawn"
+      ],
+      "qualification": "not_run"
+    },
+    {
+      "id": "stonefield_trial",
+      "template": "bellfoundry",
+      "mode": "defense",
+      "seed": 421900762,
+      "checks": [
+        "field_walls",
+        "garrison",
+        "infirmary",
+        "day2"
+      ],
+      "qualification": "not_run"
+    },
+    {
+      "id": "ford_expedition",
+      "template": "sable_ford",
+      "mode": "assault",
+      "seed": 2081179128,
+      "checks": [
+        "assault_front",
+        "day_progression",
+        "signed_resume"
+      ],
+      "qualification": "not_run"
+    },
+    {
+      "id": "orchard_challenge",
+      "template": "orchard_camp",
+      "mode": "defense",
+      "seed": 1752026324,
+      "checks": [
+        "boss_squad",
+        "rage",
+        "settlement_once"
+      ],
+      "qualification": "not_run"
+    },
+    {
+      "id": "ford_sentinel",
+      "template": "hollow_bank",
+      "mode": "defense",
+      "seed": 1769865313,
+      "checks": [
+        "horde",
+        "boss_engine",
+        "ford",
+        "tunnel"
+      ],
+      "qualification": "not_run"
+    },
+    {
+      "id": "citadel_witness",
+      "template": "chalk_port",
+      "mode": "defense",
+      "seed": 787116081,
+      "checks": [
+        "active_front",
+        "group_orders",
+        "signed_resume"
+      ],
+      "qualification": "not_run"
+    }
+  ]
+}
