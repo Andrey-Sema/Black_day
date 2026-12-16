@@ -7,7 +7,12 @@ extends RefCounted
 
 const CLASS: StringName = &"NativeSprites"
 ## What the GDScript reference does now (NativeSprites.version). Older builds are not used.
-const VERSION: int = 5
+const VERSION: int = 6
+## The oldest library still driven: version 5 has no regroup_select, so its camera and tick
+## regroups take the two-call path (regroup, then select per atlas).
+const MIN_VERSION: int = 5
+## Entries per atlas in NativeSprites.regroup_select: the units picked, then select's columns.
+const REGROUP_COLUMNS: int = 10
 const SELECT_TYPES: Array[int] = [
 	TYPE_PACKED_INT32_ARRAY,
 	TYPE_PACKED_VECTOR2_ARRAY,
@@ -23,6 +28,10 @@ const SELECT_TYPES: Array[int] = [
 const CAVALRY: int = 1
 const RANGED: int = 2
 const ELITE: int = 4  ## tier 5: the shader's elite trim
+
+## The library has NativeSprites.regroup_select (version 6): one call regroups and selects
+## every atlas. Off: regroup, then select per atlas (version 5, and the A/B tools).
+var fused: bool = false
 
 var _sprites: Object
 ## Per world unit, gathered once per regroup (in the world's order).
@@ -58,7 +67,7 @@ static func create() -> SoldierArtNative:
 	if sprites == null:
 		return null
 	var built: int = sprites.call(&"version")
-	if built != VERSION:
+	if built < MIN_VERSION or built > VERSION:
 		return null
 	sprites.call(
 		&"setup",
@@ -106,6 +115,7 @@ static func create() -> SoldierArtNative:
 	)
 	var path := SoldierArtNative.new()
 	path._sprites = sprites
+	path.fused = built >= 6
 	return path
 
 
@@ -186,6 +196,87 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 	if advance and not _prepared_for(world):
 		_gather(art, world)
 	_prepared_world = null
+	if fused:
+		if not _regroup_select(art, world, cull, advance, fresh):
+			return false
+	elif not _regroup_then_select(art, world, cull, advance, fresh):
+		return false
+	art._gait_tick = world.tick
+	art._grouped_world = world
+	art._grouped_tick = world.tick
+	art._grouped_cull = cull
+	return true
+
+
+## One call for every atlas (NativeSprites.regroup_select): the lists, frames and columns of
+## _regroup_then_select, without a crossing per atlas.
+func _regroup_select(
+	art: SoldierArt, world: SimWorld, cull: Rect2, advance: bool, fresh: bool
+) -> bool:
+	var batches := art._batch_list.size()
+	var units := world.units
+	var lists: Array = _sprites.call(
+		&"regroup_select",
+		units,
+		_ids,
+		_starts,
+		_ends,
+		_heights,
+		_velocities,
+		_speeds,
+		_alongs,
+		_squad_x,
+		_batches,
+		_slots,
+		_teams,
+		_sizes,
+		_states,
+		_run_ticks,
+		_cooldowns,
+		_intervals,
+		_kinds,
+		art.flashes,
+		art.strikes,
+		cull,
+		batches,
+		art._instance_limit,
+		advance,
+		fresh,
+		world.tick
+	)
+	if lists.size() != batches * REGROUP_COLUMNS:
+		return false
+	for b in batches:
+		var at := b * REGROUP_COLUMNS
+		# Typed like world.units by the kernel; anything else is not a list of soldiers.
+		if typeof(lists[at]) != TYPE_ARRAY:
+			return false
+		var listed: Array = lists[at]
+		if not units.is_same_typed(listed):
+			return false
+		var batch := art._batch_list[b]
+		var picked_units: Array[SimUnit] = listed
+		var picked := picked_units.size()
+		if not valid_columns(lists, picked, at + 1):
+			return false
+		SoldierArt._reserve(batch, batch.bodies.size() + picked, art._instance_limit)
+		batch.units = picked_units
+		batch.ids = lists[at + 1]
+		batch.starts = lists[at + 2]
+		batch.ends = lists[at + 3]
+		batch.heights = lists[at + 4]
+		batch.slots = lists[at + 5]
+		batch.teams = lists[at + 6]
+		batch.sizes = lists[at + 7]
+		batch.facings = lists[at + 8]
+		batch.frames = lists[at + 9]
+	return true
+
+
+## A version 5 library: regroup, then select per atlas.
+func _regroup_then_select(
+	art: SoldierArt, world: SimWorld, cull: Rect2, advance: bool, fresh: bool
+) -> bool:
 	var lists: Array = _sprites.call(
 		&"regroup",
 		_ids,
@@ -249,22 +340,21 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 		batch.frames = columns[8]
 		for i in picked:
 			batch.units.append(units[order[i]])
-	art._gait_tick = world.tick
-	art._grouped_world = world
-	art._grouped_tick = world.tick
-	art._grouped_cull = cull
 	return true
 
 
-static func valid_columns(columns: Array, expected: int) -> bool:
-	if columns.size() != SELECT_TYPES.size():
+## [param columns] holds select's arrays from [param start] on (the whole array from 0),
+## each [param expected] long.
+static func valid_columns(columns: Array, expected: int, start: int = 0) -> bool:
+	var end := start + SELECT_TYPES.size()
+	if columns.size() < end or (start == 0 and columns.size() != end):
 		return false
 	for i in SELECT_TYPES.size():
 		# All types in this ABI are packed arrays and share size(); guard before the call.
-		if typeof(columns[i]) != SELECT_TYPES[i]:
+		if typeof(columns[start + i]) != SELECT_TYPES[i]:
 			return false
 		@warning_ignore("unsafe_method_access")
-		var count: int = columns[i].size()
+		var count: int = columns[start + i].size()
 		if count != expected:
 			return false
 	return true
