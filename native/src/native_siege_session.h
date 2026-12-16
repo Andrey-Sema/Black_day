@@ -27,6 +27,7 @@ class NativeSiegeSession : public godot::RefCounted {
 public:
 	int64_t owner_version() const { return 22; }
 	int64_t courtyard_buildings_version() const { return 1; }
+	int64_t courtyard_buildings_max_sites() const { return 6; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -97,7 +98,8 @@ private:
 		BattleState w;
 		NativeDefense defense;
 		bool wave_setup(const F &p);
-		bool courtyard_setup(const F &rows);
+		bool courtyard_setup(int64_t tag, const F &rows);
+		int64_t team_rally_limit(int64_t team) const;
 		bool deploy_opening();
 		bool release_reserve();
 		bool deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered, bool announce = true);

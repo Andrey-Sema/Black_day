@@ -279,12 +279,17 @@ Vec NativeSiegeSession::Core::front_of(const BattleSquad &s) const {
 	return Vec(1,0);
 }
 
+int64_t NativeSiegeSession::Core::team_rally_limit(int64_t team) const {
+	if (team == 0) return morale.rally_limit + defense.extra_rallies;
+	return morale.rally_attackers ? morale.rally_limit : 0;
+}
+
 bool NativeSiegeSession::Core::recover(size_t i, bool forced) {
 	auto &s = w.squads[i];
 	auto &m = s.spirit;
 	const auto &r = morale;
 	if (m.broken || (s.team == 1 && r.routed_since[1] >= 0)) return true;
-	const auto base = s.team == 1 && !r.rally_attackers ? 0 : r.rally_limit;
+	const auto base = team_rally_limit(s.team);
 	const auto &officer = defense.drill;
 	const bool extension = m.rallies >= base;
 	if (extension && !defense.company.enabled && (s.team != 1 || officer.captain <= 0 ||

@@ -156,7 +156,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		or inc.barn_taken
 		or world.supplies.found_gold
 		or inc.find_ready_at
-		or inc.buildings.size() > 2
+		or (inc.buildings.size() > 2 and not SiegeSession.Defense.Town.fits(world))
 		or not inc.sabotaged.is_empty()
 	):
 		return PackedFloat64Array()

@@ -10,24 +10,50 @@ using siege_shadow::dist;
 using P = DefensePlan;
 using M = BattleMachine;
 
-bool NativeSiegeSession::Core::courtyard_setup(const F &p) {
+bool NativeSiegeSession::Core::courtyard_setup(int64_t tag, const F &p) {
 	auto &d = defense;
+	const bool full = tag == 2;
+	const int64_t count = full ? 6 : 1;
+	const int64_t named = full ? 4 : 1;
+	int64_t at = full ? 8 : 4;
 	if (!d.active || !d.reserve_task || d.day != 1 || d.raid || d.difficulty ||
 			(d.oaths && d.oaths != 2) || d.wave_count != 3 || w.powder_hp != 135 ||
-			p.size() != 8 || p[0] != 46 || p[1] != 35 || p[2] != 1 || p[3] != 1 ||
-			p[4] != 0 || p[7] != 160 || !(std::abs(p[5]) <= 100000) ||
-			!(std::abs(p[6]) <= 100000)) return false;
+			p.size() != at+4*count || p[0] != 46 || p[1] != 35 || p[2] != count || p[3] != named)
+		return false;
+	if (full) {
+		if ((p[4] != 0 && p[4] != 2) || !(p[5] >= 0 && p[5] <= 10) ||
+				!(p[6] >= 1 && p[6] <= 1000) || !(p[7] >= 1 && p[7] <= 100) ||
+				p[5] != std::floor(p[5]) || p[6] != std::floor(p[6]) || p[7] != std::floor(p[7]))
+			return false;
+		w.combat.supply_armor = int64_t(p[4]);
+		d.extra_rallies = int64_t(p[5]);
+		d.infirmary_heal = int64_t(p[6]);
+		d.infirmary_return = int64_t(p[7]);
+	}
 	const auto half = vec(p[0],p[1]);
-	const auto point = vec(p[5],p[6]);
 	const auto yard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 			map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
-	const godot::Rect2 site(point-half,half*2.0f);
-	if (!yard.encloses(site) || site.intersects({w.powder_position-half,half*2.0f}) ||
-			site.intersects(godot::Rect2(keep-half,half*2.0f).grow(26))) return false;
+	int seen = 0;
+	for (int64_t i=0;i<count;++i,at+=4) {
+		if (!(p[at] >= 0 && p[at] < count) || p[at] != std::floor(p[at]) ||
+				!(std::abs(p[at+1]) <= 100000) || !(std::abs(p[at+2]) <= 100000) ||
+				p[at+3] != 160) return false;
+		const auto kind = int64_t(p[at]);
+		if (seen & (1 << kind)) return false;
+		seen |= 1 << kind;
+		const auto point = vec(p[at+1],p[at+2]);
+		const godot::Rect2 site(point-half,half*2.0f);
+		if (!yard.encloses(site) || site.intersects({w.powder_position-half,half*2.0f}) ||
+				site.intersects(godot::Rect2(keep-half,half*2.0f).grow(26))) return false;
+		for (const auto &other : d.yard)
+			if (site.intersects({other.point-half,half*2.0f})) return false;
+		// Building order is the physical order; only the named targets
+		// retain their original CampaignBattle sabotage slot.
+		d.yard.push_back({point,160,kind < named ? kind : -1});
+	}
 	d.courtyard = true;
-	d.named_sites = 1;
+	d.named_sites = named;
 	d.half_size = half;
-	d.yard.push_back({point,160,0});
 	return true;
 }
 

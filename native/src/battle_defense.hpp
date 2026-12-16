@@ -55,7 +55,7 @@ struct NativeDefense {
 	std::vector<Outbuilding> yard;
 	// Day-one courtyard extension; the legacy day-two yard remains separate.
 	bool courtyard = false;
-	int64_t named_sites = 0;
+	int64_t named_sites = 0, extra_rallies = 0, infirmary_heal = 0, infirmary_return = 0;
 	int64_t decoy_ticks = 0;
 	double decoy_distance = 0, decoy_sweep = 0;
 	std::vector<int64_t> sabotaged;

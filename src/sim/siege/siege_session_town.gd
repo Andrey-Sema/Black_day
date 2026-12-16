@@ -11,15 +11,17 @@ static func first(w: SimWorld) -> bool:
 
 
 static func campaign(state: CampaignState, w: SimWorld) -> bool:
+	if state.story_id != "raven_keep" or state.day != 1 or state.challenge:
+		return false
+	var rows := w.siege.works.buildings
+	if state.buildings.size() != rows.size() + 1 or state.building_count("warehouse") != 1:
+		return false
+	for row in rows:
+		if row.kind not in SITES or state.building_count(row.kind) != 1:
+			return false
 	return (
-		state.story_id == "raven_keep"
-		and state.day == 1
-		and not state.challenge
-		and state.buildings.size() == 2
-		and state.building_count("warehouse") == 1
-		and state.building_count("market") == 1
-		and not CampaignSmithy.staffed(state)
-		and w.siege.works.buildings.size() == 1
+		w.supplies.armor == (2 if CampaignSmithy.full(state) else 0)
+		and w.supplies.smithy_working == CampaignSmithy.staffed(state)
 	)
 
 
@@ -28,6 +30,9 @@ static func fits(w: SimWorld) -> bool:
 	var p := w.supplies
 	var s := w.siege
 	var rows := s.works.buildings
+	var full := rows.size() == SITES.size()
+	var stock := p.buildings.duplicate()
+	stock.sort()
 	if (
 		not first(w)
 		or d.raid
@@ -43,44 +48,86 @@ static func fits(w: SimWorld) -> bool:
 		or s.ring_turrets.act_id != 1
 		or s.powder_hp != 135
 		or not p.town_forge_rules
-		or p.buildings != PackedStringArray(["warehouse"])
-		or p.smithy_working
-		or p.armor
-		or rows.size() != 1
-		or s.incidents.buildings != PackedStringArray(["market"])
+		or (
+			stock
+			!= PackedStringArray(["barracks", "infirmary", "warehouse"] if full else ["warehouse"])
+		)
+		or (not full and (rows.size() != 1 or p.smithy_working))
+		or (p.armor and not (full and p.armor == 2 and p.smithy_working))
+		or s.incidents.buildings != PackedStringArray(SITES.slice(0, 4 if full else 1))
 	):
 		return false
-	var b := rows[0]
-	if b.kind != "market" or not b.point.is_finite() or b.hp != 160 or b.max_hp != b.hp:
-		return false
-	var plot := SiegeBuilding.footprint(b.point)
+	var expected := SITES.slice(0, rows.size())
+	var boxes: Array[Rect2] = []
+	var court := s.fortress.courtyard_bounds()
+	var powder := SiegeBuilding.footprint(s.powder_position)
+	var keep := SiegeBuilding.footprint(s.keep.point).grow(26.0)
+	for b in rows:
+		if b.kind not in expected or not b.point.is_finite() or b.hp != 160 or b.max_hp != b.hp:
+			return false
+		var plot := SiegeBuilding.footprint(b.point)
+		if not court.encloses(plot) or plot.intersects(powder) or plot.intersects(keep):
+			return false
+		for other in boxes:
+			if plot.intersects(other):
+				return false
+		expected.erase(b.kind)
+		boxes.append(plot)
+	return expected.is_empty()
+
+
+## Shared feature gate for the full-town barracks interaction after the owner has booted.
+static func full_court(w: SimWorld, kernel: Object) -> bool:
 	return (
-		s.fortress.courtyard_bounds().encloses(plot)
-		and not plot.intersects(SiegeBuilding.footprint(s.powder_position))
-		and not plot.intersects(SiegeBuilding.footprint(s.keep.point).grow(26.0))
+		fits(w)
+		and w.siege.works.buildings.size() == SITES.size()
+		and _version_matches(kernel)
+		and kernel.has_method(&"courtyard_buildings_max_sites")
+		and kernel.call(&"courtyard_buildings_max_sites") == SITES.size()
+	)
+
+
+static func _version_matches(kernel: Object) -> bool:
+	return (
+		kernel != null
+		and kernel.has_method(&"courtyard_buildings_version")
+		and kernel.call(&"courtyard_buildings_version") == VERSION
 	)
 
 
 static func pack(w: SimWorld, kernel: Object, legacy: PackedFloat64Array) -> PackedFloat64Array:
 	if not first(w):
 		return legacy
+	var rows := w.siege.works.buildings
+	var full := rows.size() == SITES.size()
 	if (
-		not fits(w)
-		or kernel == null
-		or not kernel.has_method(&"courtyard_buildings_version")
-		or kernel.call(&"courtyard_buildings_version") != VERSION
+		(full and not full_court(w, kernel))
+		or (not full and (not fits(w) or not _version_matches(kernel)))
 	):
 		return PackedFloat64Array()
-	var b := w.siege.works.buildings[0]
 	var half := SiegeBuilding.SIZE * 0.5
-	# One typed record after the unchanged defense payload.
 	var record := PackedFloat64Array(
-		[half.x, half.y, 1, 1, SITES.find(b.kind), b.point.x, b.point.y, b.hp]
+		[half.x, half.y, rows.size(), w.siege.incidents.buildings.size()]
 	)
+	if full:
+		var rules := w.db.rules.buildings
+		record.append_array(
+			PackedFloat64Array(
+				[
+					w.supplies.armor,
+					rules.barracks_rallies,
+					rules.infirmary_heal,
+					rules.infirmary_return_percent
+				]
+			)
+		)
+	# Keep physical order without substituting sabotage order.
+	for b in rows:
+		record.append_array(PackedFloat64Array([SITES.find(b.kind), b.point.x, b.point.y, b.hp]))
 	return (
 		PackedFloat64Array([ENVELOPE, VERSION, legacy.size()])
 		+ legacy
-		+ PackedFloat64Array([1, record.size()])
+		+ PackedFloat64Array([2 if full else 1, record.size()])
 		+ record
 	)
 

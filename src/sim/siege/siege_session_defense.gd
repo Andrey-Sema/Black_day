@@ -98,7 +98,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or s.keep.held_ticks
 		or s.keep.hp != s.keep.max_hp
 		or not s.night_repair_enabled()
-		or p.armor
+		or (p.armor and not Town.first(w))
 		or p.powder_spent
 		or p.warehouse_lost
 		or p.kills
@@ -331,7 +331,7 @@ static func _day_camp(w: SimWorld) -> bool:
 	if d.camp_day == 1:
 		return (
 			not p.hungry
-			and p.buildings == PackedStringArray(["warehouse"])
+			and (Town.first(w) or p.buildings == PackedStringArray(["warehouse"]))
 			and c.buildings.is_empty()
 			and c.tents.is_empty()
 		)
