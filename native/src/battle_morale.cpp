@@ -246,7 +246,8 @@ bool NativeSiegeSession::Core::assess_morale() {
 		o.progress = {};
 		o.mode = 4;
 		s.think_now = true;
-		if (s.wall_section >= 0 && !dismount(s, w.sections[size_t(s.wall_section)])) return false;
+		if (s.wall_section >= 0 && !(FieldRampartOwner::is_field(s.wall_section) ?
+				dismount_field(s) : dismount(s, w.sections[size_t(s.wall_section)]))) return false;
 		// EnemyCaptains.war_cry runs before the next squad is assessed,
 		// not once after the entire morale pass. A routed officer cannot cry.
 		if (defense.company.enabled) defense.company.war_cry(w,s);

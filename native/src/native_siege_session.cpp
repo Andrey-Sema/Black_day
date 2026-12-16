@@ -633,6 +633,14 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			put({c.orders[i].tunnel_open, c.orders[i].tunnel_ready});
 	}
 	c.talk.record(w,values);
+	if (c.field_ramparts.armed && c.field_ramparts.walls.front().hp > 0) {
+		const auto &field = c.field_ramparts;
+		const auto &wall = field.walls.front();
+		const auto &r = wall.rect;
+		put({0x4657, FieldRampartOwner::VERSION, 1, field.revision, wall.id,
+				bits(wall.cx), bits(wall.cy), bits(r.x), bits(r.y), bits(r.width), bits(r.height),
+				wall.across, wall.hp, wall.max_hp, wall.level});
+	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));
 	return out;

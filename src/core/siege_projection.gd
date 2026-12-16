@@ -5,12 +5,18 @@ extends RefCounted
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const EFFECTS := [&"", &"tar", &"frost", &"fire"]
 var _seen := 0
+var _field_wall_id: int = -1
+var _field_revision: int = -1
 var _royal: Array[StringName] = [&"guard_pike", &"guard_pike", &"winged_hussar"]
 var _profiles: Dictionary[int,StringName] = {}
 
 
 func prepare(w: SimWorld) -> bool:
 	_seen = w.squads.size()
+	var fields := w.siege.works.walls
+	if fields.size() == 1:
+		_field_wall_id = fields[0].id
+		_field_revision = w.siege.works.revision
 	if w.front != null and w.front.objective == "evacuate":
 		_royal.push_front(&"refugees")
 		_royal.push_front(&"refugees")
@@ -181,6 +187,37 @@ func _assets(s: SiegeBattle, r: PackedFloat64Array) -> bool:
 		m.moved_at = int(r[at + 14])
 		m.aim_site = int(r[at + 15])
 		m.aim_moves = int(r[at + 16])
+	return true
+
+
+func _field_walls(s: SiegeBattle, rows: PackedFloat64Array) -> bool:
+	if (
+		_field_wall_id < 0
+		or rows.size() != 5
+		or int(rows[2]) != _field_wall_id
+		or rows[3] > rows[4]
+	):
+		return false
+	var works := s.works
+	var rev := int(rows[1])
+	if works.walls.is_empty():
+		return rows[3] == 0 and rev == _field_revision
+	if works.walls.size() != 1:
+		return false
+	var wall := works.walls[0]
+	if wall.id != _field_wall_id or wall.max_hp != int(rows[4]) or int(rows[3]) > wall.hp:
+		return false
+	if rows[3] > 0:
+		if rev != _field_revision:
+			return false
+		wall.hp = int(rows[3])
+	else:
+		if rev != _field_revision + 1:
+			return false
+		# The owner has already moved/updated the garrison. Never reapply fall damage.
+		works.walls.clear()
+		works.revision += 1
+		_field_revision = rev
 	return true
 
 
@@ -524,6 +561,8 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 	var paths: PackedFloat64Array = p.path
 	for i in range(0, paths.size(), 2):
 		w.get_squad(int(paths[i])).wall_walk_path.append(int(paths[i + 1]))
+	if p.has("field_ramparts") and not _field_walls(w.siege, p.field_ramparts as PackedFloat64Array):
+		return false
 	if not _assets(w.siege, p.machines as PackedFloat64Array) or not _fort(w.siege, p):
 		return false
 	if w.assault_player == null and not _defense(w, p):

@@ -196,6 +196,8 @@ private:
 		bool occupy(size_t index, size_t section, Lane &lane);
 		bool return_to_post(size_t index);
 		bool dismount(BattleSquad &squad, BattleSection &section, bool inside = false);
+		bool dismount_field(BattleSquad &s);
+		int field_wall_contact(godot::Vector2 point, double reach, int64_t damage);
 		struct Access {
 			double reach = 0, gap = 0, wait = 0, spacing = 0;
 			int limit = 0;

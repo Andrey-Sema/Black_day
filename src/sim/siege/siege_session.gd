@@ -441,7 +441,15 @@ static func _offer_field_ramparts(kernel: Object, source: SimWorld, generation: 
 	):
 		return false
 	var wall := works.walls[0]
-	var packet := PackedFloat64Array([1.0, works.revision, works.fortress.field_walks.height, 1.0])
+	var packet := PackedFloat64Array(
+		[
+			1.0,
+			works.revision,
+			works.fortress.field_walks.height,
+			1.0,
+			works.catalog.number("field_wall_strike_damage")
+		]
+	)
 	packet.append_array(FieldRamparts.module_packet(works))
 	packet.append_array(PackedFloat64Array([wall.hp, wall.max_hp, wall.level]))
 	return kernel.call(&"offer_field_ramparts", generation, packet) == true

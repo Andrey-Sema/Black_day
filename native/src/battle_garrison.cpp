@@ -182,9 +182,15 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section,
 	if (!map.back.empty()) {
 		q.courtyard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 				map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
-		const auto side = curtain::run(map, size_t(section.key.id));
-		q.preferred = section.center - curtain::outward(side) * real_t(map.half + padding);
-		if (side == curtain::WEST) q.preferred.x = real_t(map.rear + map.half + padding);
+		if (const auto *post = field_ramparts.find_any(section.key.id)) {
+			const auto &field = field_ramparts.walls[post->wall_slot];
+			const auto half = (field.across ? field.rect.height : field.rect.width)*0.5;
+			q.preferred = section.center - siege_shadow::vec(post->nx,post->ny) * real_t(half+padding);
+		} else {
+			const auto side = curtain::run(map, size_t(section.key.id));
+			q.preferred = section.center - curtain::outward(side) * real_t(map.half + padding);
+			if (side == curtain::WEST) q.preferred.x = real_t(map.rear + map.half + padding);
+		}
 	}
 	auto clear = [&](godot::Vector2 point) {
 		if (!defense.clear(point,actor.radius)) return false;

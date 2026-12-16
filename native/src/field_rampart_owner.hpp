@@ -31,13 +31,13 @@ public:
 		double lo = 0, hi = 0, nx = 0, ny = 0;
 	};
 	enum class Hit { IGNORED, WOUNDED, TORN_DOWN };
-	enum : int64_t { VERSION = 1, HEADER = 4, ROW = 11, MAX_HP = 1000000 };
+	enum : int64_t { VERSION = 1, HEADER = 5, ROW = 11, MAX_HP = 1000000 };
 
 	template <typename Rows>
 	bool load(const Rows &rows, Bounds ground, double keep_x, double keep_y) {
 		if (rows.size() < HEADER || rows[0] != VERSION || rows[1] < 0 ||
 				rows[1] > 1000000 || std::floor(rows[1]) != rows[1] ||
-				!(rows[2] > 14 && rows[2] <= 500) || rows[3] != 1 || rows.size() != HEADER + ROW)
+				!(rows[2] > 14 && rows[2] <= 500) || rows[3] != 1 || !(rows[4] >= 0 && rows[4] <= 2) || rows.size() != HEADER + ROW)
 			return false; // Exactly one legal prepared field wall for the first owner slice.
 		for (int64_t i = HEADER; i < int64_t(rows.size()); ++i)
 			if (!field_rampart::valid(rows[i])) return false;
@@ -69,15 +69,21 @@ public:
 		walls = {one};
 		revision = int64_t(rows[1]);
 		deck = rows[2];
+		strike_share = rows[4];
 		armed = true;
 		return true;
 	}
 
-	const Post *find(int64_t public_id) const {
+	static bool is_field(int64_t id) { return id >= field_rampart::BASE; }
+
+	const Post *find_any(int64_t public_id) const {
 		const auto it = std::lower_bound(posts.begin(),posts.end(),public_id,
 				[](const Post &p, int64_t value) { return p.public_id < value; });
-		return it != posts.end() && it->public_id == public_id &&
-				walls[it->wall_slot].hp > 0 ? &*it : nullptr;
+		return it != posts.end() && it->public_id == public_id ? &*it : nullptr;
+	}
+	const Post *find(int64_t public_id) const {
+		const auto *post = find_any(public_id);
+		return post && walls[post->wall_slot].hp > 0 ? post : nullptr;
 	}
 
 	template <typename Teardown>
@@ -90,8 +96,12 @@ public:
 		}
 		// Preserve the obstacle and module geometry while the garrison lands.
 		// The caller walks the two public IDs in order and handles shared squads once.
-		if (!drop(posts, slot)) return Hit::IGNORED;
+		const auto previous = piece.hp;
 		piece.hp = 0;
+		if (!drop(posts, slot)) {
+			piece.hp = previous;
+			return Hit::IGNORED; // The enclosing authoritative tick must abort.
+		}
 		++revision;
 		return Hit::TORN_DOWN;
 	}
@@ -99,7 +109,7 @@ public:
 	std::vector<Wall> walls;
 	std::vector<Post> posts;
 	int64_t revision = 0;
-	double deck = 0;
+	double deck = 0, strike_share = 0;
 	bool armed = false;
 };
 

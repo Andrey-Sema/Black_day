@@ -1,4 +1,5 @@
 #pragma once
+#include "field_rampart_owner.hpp"
 
 #include "battle_events.hpp"
 #include "battle_formation.hpp"
@@ -46,6 +47,7 @@ public:
 	explicit BattleStructures(BattleEvents &owner) : events(owner), w(owner.w) {}
 	void tunnel_detected(int64_t section) { notice(BattleNotice::TUNNEL,section); }
 	void dead_rising() { notice(BattleNotice::RAISED); }
+	void field_wall_torn_down(int64_t wall) { notice(BattleNotice::FIELD_WALL_TORN_DOWN,wall); }
 
 	// The owner supplies the already-resolved face (including attached rows),
 	// normal ground formation and obstructions. Reserve the entire formation
@@ -130,7 +132,8 @@ public:
 		if (!events.writable()) return BattleEvents::INVALID;
 		for (auto &s : w.sections) s.occupation = 0;
 		for (const auto &sq : w.squads) {
-			if (sq.wall_section < 0 || sq.members.empty() || (sq.team != 0 && sq.team != 1)) continue;
+			if (sq.wall_section < 0 || sq.members.empty() || (sq.team != 0 && sq.team != 1) ||
+					FieldRampartOwner::is_field(sq.wall_section)) continue;
 			const auto mark = [&](int64_t id) {
 				auto *s = events.lookup(w.sections, id);
 				if (!s) return false;
