@@ -24,30 +24,48 @@ const CAVALRY: int = 1
 const RANGED: int = 2
 const ELITE: int = 4  ## tier 5: the shader's elite trim
 
+## Off: this path never prefetches (profilers keep a second path as the baseline).
+var prefetching: bool = true
 var _sprites: Object
-## Per world unit, gathered once per regroup (in the world's order).
-var _ids := PackedInt32Array()
-var _starts := PackedVector2Array()
-var _ends := PackedVector2Array()
-var _heights := PackedFloat64Array()
-var _velocities := PackedVector2Array()
-var _speeds := PackedFloat64Array()
-var _alongs := PackedFloat64Array()
-var _squad_x := PackedFloat64Array()
-var _batches := PackedInt32Array()
-var _slots := PackedInt32Array()
-var _teams := PackedInt32Array()
-var _sizes := PackedFloat32Array()
-var _states := PackedInt32Array()
-var _run_ticks := PackedInt32Array()
-var _cooldowns := PackedInt32Array()
-var _intervals := PackedInt32Array()
-## Per soldier: CAVALRY, RANGED and ELITE bits (NativeSprites.select).
-var _kinds := PackedByteArray()
-## The world and tick the columns above were gathered for by prepare() on the simulation
-## worker; regroup() then skips its own gather for that tick (null: not prepared).
-var _prepared_world: SimWorld = null
-var _prepared_tick: int = -1
+## Per world unit, gathered once per tick (in the world's order), in two sets: the one the
+## last regroup used (_front; a SoldierPrefetch job on the pool may be reading it) and the
+## one the next gather writes (_back; prepare() fills it on the simulation worker). A new
+## tick's regroup swaps them, so a gather never writes the set a job reads and no copy is made.
+var _front := Columns.new()
+var _back := Columns.new()
+## Camera-only regroups worked out ahead on the WorkerThreadPool.
+var _prefetch := SoldierPrefetch.new()
+## The view of the last render(), to tell where the camera is heading.
+var _last_shown := Rect2()
+## Frames drawn since the last render(); more than one means frames were held (the
+## simulation is behind), and then the next render() is a new tick, which a job cannot serve.
+var _glides: int = 0
+
+
+## The per-soldier columns of one gather.
+class Columns:
+	extends RefCounted
+	var ids := PackedInt32Array()
+	var starts := PackedVector2Array()
+	var ends := PackedVector2Array()
+	var heights := PackedFloat64Array()
+	var velocities := PackedVector2Array()
+	var speeds := PackedFloat64Array()
+	var alongs := PackedFloat64Array()
+	var squad_x := PackedFloat64Array()
+	var batches := PackedInt32Array()
+	var slots := PackedInt32Array()
+	var teams := PackedInt32Array()
+	var sizes := PackedFloat32Array()
+	var states := PackedInt32Array()
+	var run_ticks := PackedInt32Array()
+	var cooldowns := PackedInt32Array()
+	var intervals := PackedInt32Array()
+	## Per soldier: CAVALRY, RANGED and ELITE bits (NativeSprites.select).
+	var kinds := PackedByteArray()
+	## The world and tick these were gathered for (null: none, or already used).
+	var world: SimWorld = null
+	var tick: int = -1
 
 
 ## The C++ path, or null without the library (or with NativeBridge.enabled off).
@@ -110,8 +128,20 @@ static func create() -> SoldierArtNative:
 
 
 func reset() -> void:
+	_prefetch.settle()
 	_sprites.call(&"reset")
-	_prepared_world = null
+	_front.world = null
+	_back.world = null
+
+
+## Teardown: waits for every prefetch task, queued ones too.
+func drain() -> void:
+	_prefetch.drain()
+
+
+## The prefetch counters (profilers and tests).
+func prefetch_stats() -> SoldierPrefetch.Stats:
+	return _prefetch.stats
 
 
 ## Simulation worker (SimRunner.after_job), right after the job's last tick: the per-tick
@@ -119,10 +149,10 @@ func reset() -> void:
 ## the batches that already exist; a soldier whose atlas has no batch yet leaves the gather
 ## to regroup(), which may create batches (nodes) on the main thread.
 func prepare(art: SoldierArt, world: SimWorld) -> void:
-	_prepared_world = null
+	_back.world = null
 	if _gather(art, world, true):
-		_prepared_world = world
-		_prepared_tick = world.tick
+		_back.world = world
+		_back.tick = world.tick
 
 
 ## SoldierArt.glide: the same feet, frames and buffers as its loop.
@@ -130,6 +160,7 @@ func glide(
 	art: SoldierArt, alpha: float, now: float, delta: float, follow: float, settle: float
 ) -> bool:
 	var tick := art._grouped_tick
+	_glides += 1
 	_sprites.call(&"begin_frame")
 	for batch: SoldierArt.Batch in art._batches.values():
 		batch.count = 0
@@ -174,34 +205,33 @@ func glide(
 
 ## SoldierArt._regroup: one pass here gathers what the kernel needs from the world; gait,
 ## facing, culling, atlas lists, depth order and animation frames (_unit_frame) run in C++.
+## A camera-only regroup takes a SoldierPrefetch job for this cell when one is ready.
 func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 	var fresh := world != art._grouped_world
 	var advance := fresh or world.tick != art._gait_tick
+	var job: SoldierPrefetch.Job = null
+	if advance:
+		_prefetch.settle()
+	else:
+		job = _prefetch.take(world, cull, art._instance_limit, timers_key(art))
 	for batch: SoldierArt.Batch in art._batches.values():
 		batch.units.clear()
 		batch.bodies.clear()
 	art._queue_corpses(world, cull)
 	# The simulation snapshot only changes on a new world or tick. A camera-only
 	# regroup still culls and sorts, but can reuse these packed input columns.
-	if advance and not _prepared_for(world):
-		_gather(art, world)
-	_prepared_world = null
-	var lists: Array = _sprites.call(
-		&"regroup",
-		_ids,
-		_ends,
-		_heights,
-		_velocities,
-		_speeds,
-		_alongs,
-		_squad_x,
-		_batches,
-		cull,
-		art._batch_list.size(),
-		art._instance_limit,
-		advance,
-		fresh
-	)
+	if advance:
+		if not _prepared_for(world):
+			_gather(art, world)
+		var used := _front
+		_front = _back
+		_back = used
+		_front.world = world
+		_front.tick = world.tick
+	_back.world = null
+	if job != null and job.batch_count != art._batch_list.size():
+		job = null  # the corpses in this cell needed a new atlas
+	var lists: Array = job.orders if job != null else _cull(art, cull, advance, fresh)
 	if lists.size() != art._batch_list.size():
 		return false
 	var units := world.units
@@ -215,27 +245,7 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 			if unit_index < 0 or unit_index >= units.size():
 				return false
 		SoldierArt._reserve(batch, batch.bodies.size() + picked, art._instance_limit)
-		var columns: Array = _sprites.call(
-			&"select",
-			order,
-			_ids,
-			_starts,
-			_ends,
-			_heights,
-			_slots,
-			_teams,
-			_sizes,
-			_velocities,
-			_speeds,
-			_states,
-			_run_ticks,
-			_cooldowns,
-			_intervals,
-			_kinds,
-			art.flashes,
-			art.strikes,
-			world.tick
-		)
+		var columns: Array = job.selected[b] if job != null else _select(art, order, world.tick)
 		if not valid_columns(columns, picked):
 			return false
 		batch.ids = columns[0]
@@ -256,6 +266,111 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 	return true
 
 
+## After a render(): when the camera is moving, offers the pool the regroup for the next
+## cull cell along its last step ([param shown]: this frame's view, as render() got it).
+## Not when the next tick is likely to come first, since a new tick regroups anyway.
+func ahead(art: SoldierArt, world: SimWorld, shown: Rect2, alpha: float, delta: float) -> void:
+	var step := shown.position - _last_shown.position
+	var steady := shown.size == _last_shown.size and _glides <= 1
+	_last_shown = shown
+	_glides = 0
+	if not (steady and _ready_to_offer(art, world)) or step == Vector2.ZERO:
+		return
+	var frames := _frames_to_edge(shown, step)
+	var to_tick := (1.0 - alpha) / float(SimWorld.TICK_RATE)
+	var cull := art._grouped_cull
+	# Rounding: the cell may change a frame later than the edge says, so look at the next too.
+	for k in range(frames, frames + 2):
+		if k > SoldierPrefetch.LOOKAHEAD or delta > 0.0 and float(k) * delta > to_tick:
+			return
+		var next := SoldierArt.cull_of(Rect2(shown.position + step * float(k), shown.size))
+		if next != cull:
+			_prefetch.offer(_sprites, _front, art, world, next, timers_key(art))
+			return
+
+
+## Prefetch is on and the last regroup's columns are this world's and tick's.
+func _ready_to_offer(art: SoldierArt, world: SimWorld) -> bool:
+	return (
+		SoldierPrefetch.enabled
+		and prefetching
+		and art._grouped_world == world
+		and _front.world == world
+		and _front.tick == world.tick
+		and _front.ids.size() == world.units.size()
+	)
+
+
+## Frames (at least 1) until a view moving by [param step] a frame takes its cull edges
+## across the next grid line, rounded down; SoldierArt.cull_of decides.
+static func _frames_to_edge(shown: Rect2, step: Vector2) -> int:
+	var grid := SoldierArt.CULL_GRID
+	var low := shown.position - Vector2.ONE * SoldierArt.CULL_MARGIN
+	var high := shown.end + Vector2.ONE * SoldierArt.CULL_MARGIN
+	var best := INF
+	for axis in 2:
+		var s := step[axis]
+		if s > 0.0:
+			best = minf(best, (floorf(low[axis] / grid) * grid + grid - low[axis]) / s)
+			best = minf(best, (ceilf(high[axis] / grid) * grid - high[axis]) / s)
+		elif s < 0.0:
+			best = minf(best, (low[axis] - floorf(low[axis] / grid) * grid) / -s)
+			best = minf(best, (high[axis] - (ceilf(high[axis] / grid) * grid - grid)) / -s)
+	if best >= float(SoldierPrefetch.LOOKAHEAD):
+		return SoldierPrefetch.LOOKAHEAD + 1
+	return maxi(1, floori(best))
+
+
+## What the frames depend on besides the tick: the hit and strike timers.
+static func timers_key(art: SoldierArt) -> int:
+	return hash([art.flashes, art.strikes])
+
+
+func _cull(art: SoldierArt, cull: Rect2, advance: bool, fresh: bool) -> Array:
+	var c := _front
+	return _sprites.call(
+		&"regroup",
+		c.ids,
+		c.ends,
+		c.heights,
+		c.velocities,
+		c.speeds,
+		c.alongs,
+		c.squad_x,
+		c.batches,
+		cull,
+		art._batch_list.size(),
+		art._instance_limit,
+		advance,
+		fresh
+	)
+
+
+func _select(art: SoldierArt, order: PackedInt32Array, tick: int) -> Array:
+	var c := _front
+	return _sprites.call(
+		&"select",
+		order,
+		c.ids,
+		c.starts,
+		c.ends,
+		c.heights,
+		c.slots,
+		c.teams,
+		c.sizes,
+		c.velocities,
+		c.speeds,
+		c.states,
+		c.run_ticks,
+		c.cooldowns,
+		c.intervals,
+		c.kinds,
+		art.flashes,
+		art.strikes,
+		tick
+	)
+
+
 static func valid_columns(columns: Array, expected: int) -> bool:
 	if columns.size() != SELECT_TYPES.size():
 		return false
@@ -272,9 +387,7 @@ static func valid_columns(columns: Array, expected: int) -> bool:
 
 func _prepared_for(world: SimWorld) -> bool:
 	return (
-		_prepared_world == world
-		and _prepared_tick == world.tick
-		and _ids.size() == world.units.size()
+		_back.world == world and _back.tick == world.tick and _back.ids.size() == world.units.size()
 	)
 
 
@@ -283,23 +396,42 @@ func _prepared_for(world: SimWorld) -> bool:
 func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 	var units := world.units
 	var count := units.size()
-	_ids.resize(count)
-	_starts.resize(count)
-	_ends.resize(count)
-	_heights.resize(count)
-	_velocities.resize(count)
-	_speeds.resize(count)
-	_alongs.resize(count)
-	_squad_x.resize(count)
-	_batches.resize(count)
-	_slots.resize(count)
-	_teams.resize(count)
-	_sizes.resize(count)
-	_states.resize(count)
-	_run_ticks.resize(count)
-	_cooldowns.resize(count)
-	_intervals.resize(count)
-	_kinds.resize(count)
+	var c := _back
+	c.ids.resize(count)
+	c.starts.resize(count)
+	c.ends.resize(count)
+	c.heights.resize(count)
+	c.velocities.resize(count)
+	c.speeds.resize(count)
+	c.alongs.resize(count)
+	c.squad_x.resize(count)
+	c.batches.resize(count)
+	c.slots.resize(count)
+	c.teams.resize(count)
+	c.sizes.resize(count)
+	c.states.resize(count)
+	c.run_ticks.resize(count)
+	c.cooldowns.resize(count)
+	c.intervals.resize(count)
+	c.kinds.resize(count)
+	# Locals share the arrays (packed arrays are references): faster than c.x[k] writes.
+	var out_ids := c.ids
+	var out_starts := c.starts
+	var out_ends := c.ends
+	var out_heights := c.heights
+	var out_velocities := c.velocities
+	var out_speeds := c.speeds
+	var out_alongs := c.alongs
+	var out_squad_x := c.squad_x
+	var out_batches := c.batches
+	var out_slots := c.slots
+	var out_teams := c.teams
+	var out_sizes := c.sizes
+	var out_states := c.states
+	var out_run_ticks := c.run_ticks
+	var out_cooldowns := c.cooldowns
+	var out_intervals := c.intervals
+	var out_kinds := c.kinds
 	var attacking := SimUnit.State.ATTACKING
 	# Soldiers come squad by squad: what depends only on the type or the squad is looked up
 	# when it changes, not for every soldier.
@@ -341,37 +473,37 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 			last_squad = unit.squad_id
 			squad = world.get_squad(last_squad)
 			squad_x = squad.facing.x if squad != null else NAN
-		_ids[k] = unit.id
+		out_ids[k] = unit.id
 		var offset := Vector2.ZERO
 		if unit.z > 0.0 and world.siege != null:
 			offset = BattleSpace.rampart_deck_offset(unit, squad, world.siege.fortress)
-		_starts[k] = unit.prev_pos + offset
-		_ends[k] = unit.pos + offset
-		_heights[k] = unit.z
-		_velocities[k] = unit.velocity
-		_speeds[k] = speed
+		out_starts[k] = unit.prev_pos + offset
+		out_ends[k] = unit.pos + offset
+		out_heights[k] = unit.z
+		out_velocities[k] = unit.velocity
+		out_speeds[k] = speed
 		# SoldierFacing.wanted: the gap along the field to the target he is striking.
 		var along := NAN
 		if unit.state == attacking and unit.target_id >= 0:
 			var target := world.get_unit(unit.target_id)
 			if target != null:
 				along = target.pos.x - unit.pos.x
-		_alongs[k] = along
-		_squad_x[k] = squad_x
+		out_alongs[k] = along
+		out_squad_x[k] = squad_x
 		if captain:
 			var model := ArmySpriteCatalog.captain_model(def, squad.look)
 			var own: SoldierArt.Batch = art._batches.get(model) if worker else art._batch(model)
 			if own == null:
 				return false
-			_batches[k] = own.index
+			out_batches[k] = own.index
 		else:
-			_batches[k] = batch_index
-		_slots[k] = unit.slot_index
-		_teams[k] = unit.team
-		_sizes[k] = size
-		_states[k] = unit.state
-		_run_ticks[k] = unit.run_ticks
-		_cooldowns[k] = unit.cooldown_ticks
-		_intervals[k] = interval
-		_kinds[k] = kind
+			out_batches[k] = batch_index
+		out_slots[k] = unit.slot_index
+		out_teams[k] = unit.team
+		out_sizes[k] = size
+		out_states[k] = unit.state
+		out_run_ticks[k] = unit.run_ticks
+		out_cooldowns[k] = unit.cooldown_ticks
+		out_intervals[k] = interval
+		out_kinds[k] = kind
 	return true
