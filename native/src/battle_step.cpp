@@ -540,6 +540,8 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
+	if (!commands.is_empty() && commands[0] == COURTYARD_PAIR)
+		return courtyard_pair(commands);
 	if (!commands.is_empty() && commands[0] == SQUAD_BATCH)
 		return squad_batch(commands,false);
 	if (!commands.is_empty() && (commands[0] == SELECT_TARGET || commands[0] == SET_RANKS ||
@@ -588,11 +590,21 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	return true;
 }
 
-bool NativeSiegeSession::Core::advance(const I &commands) {
-	if (!validate_orders(commands)) return false;
-	++w.tick;
-	wake = commands.size() > 0;
-	w.events.clear();
+bool NativeSiegeSession::Core::apply_orders(const I &commands) {
+	if (!commands.is_empty() && commands[0] == COURTYARD_PAIR) {
+		const auto next = 2+commands[1];
+		const auto apply_one = [&](const I &order) {
+			if (!gate_op(order[0])) return apply_orders(order);
+			const auto op = order[0];
+			operate_gate(order[1],op==OPEN || op==CLOSE,op==OPEN || op==RAISE);
+			if (talk.active()) {
+				TalkTurn turn(talk,w,bodies);
+				for (int64_t i=2;i<order.size();i+=2) turn.heard(size_t(order[i]-1),false);
+			}
+			return true;
+		};
+		return apply_one(commands.slice(2,next)) && apply_one(commands.slice(next));
+	}
 	for (int64_t i = 0; i < commands.size(); i += 2) {
 		if (commands[i] == SQUAD_BATCH) {
 			if (!squad_batch(commands,true)) { w.aborted = true; return false; }
@@ -679,6 +691,15 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		}
 		operate_gate(id, op == OPEN || op == CLOSE, op == OPEN || op == RAISE);
 	}
+	return true;
+}
+
+bool NativeSiegeSession::Core::advance(const I &commands) {
+	if (!validate_orders(commands)) return false;
+	++w.tick;
+	wake = commands.size() > 0;
+	w.events.clear();
+	if (!apply_orders(commands)) return false;
 	if (expedition.enabled) respond();
 	if (defense.active) {
 		auto &r = defense.split;

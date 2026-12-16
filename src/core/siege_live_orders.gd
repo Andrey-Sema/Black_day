@@ -122,18 +122,29 @@ static func queue(
 		if packet.is_empty() and not part.is_empty():
 			candidate = part
 		elif courtyard:
-			candidate = Courtyard.candidate(world, cmd, packet)
+			candidate = Courtyard.candidate(world, cmd, packet, part)
 	else:
 		candidate = _assault_append(packet, part)
 	if candidate.is_empty():
 		return false
-	if not owner._native.call(&"accepts", owner._generation, world.tick + 1, candidate):
-		return false
+	if not _accepts(world, owner, candidate):
+		# Keep the previous compact single-Move packet whenever it works.
+		# A Raven single integer click through an open gate may need LINE geometry.
+		if not courtyard or not packet.is_empty() or candidate != part or part[0] != C.MOVE:
+			return false
+		var crossing := Courtyard.candidate(world, cmd, packet, part)
+		if crossing.is_empty() or not _accepts(world, owner, crossing):
+			return false
+		candidate = crossing
 	if not world.queue_command(cmd):
 		return false
 	packet.clear()
 	packet.append_array(candidate)
 	return true
+
+
+static func _accepts(world: SimWorld, owner: SiegeSession, packet: PackedInt64Array) -> bool:
+	return owner._native.call(&"accepts", owner._generation, world.tick + 1, packet)
 
 
 static func _assault_append(packet: PackedInt64Array, part: PackedInt64Array) -> PackedInt64Array:

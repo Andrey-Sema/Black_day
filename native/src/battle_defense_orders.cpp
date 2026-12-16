@@ -5,6 +5,47 @@
 namespace blackday {
 using V = godot::Vector2;
 
+// [COURTYARD_PAIR, first width, first order..., second order...].
+// Exactly one single-squad LINE move and OPEN/CLOSE or HOLD_FIRE. No nesting.
+bool NativeSiegeSession::Core::courtyard_pair(const I &p) {
+	if (!defense.active || defense.raid || p.size()<10 || p.size()>142 || p.size()%2 ||
+			p[1]<2 || p[1]>p.size()-4 || p[1]%2) return false;
+	const auto one = p.slice(2,2+p[1]), two = p.slice(2+p[1]);
+	const auto move = [](const I &a) {
+		return a.size()==6 && (a[0]==LINE_MOVE || a[0]==NEXT_LINE) && a[1]==1 && a[5]==0;
+	};
+	const auto control = [&](const I &a) {
+		if (a[0]==HOLD_FIRE) return a.size()==2 && defense_order(a);
+		if ((a[0]!=OPEN && a[0]!=CLOSE) || a.size()>130 || !defense_order(a.slice(0,2))) return false;
+		std::vector<bool> seen(w.squads.size());
+		for (int64_t j=2;j<a.size();j+=2) {
+			const auto id = a[j];
+			if (id<=0 || size_t(id)>w.squads.size() || a[j+1]) return false;
+			const auto i = size_t(id-1);
+			if (seen[i] || w.squads[i].team!=0) return false;
+			seen[i] = true;
+		}
+		return true;
+	};
+	if (move(one)) return control(two) && line_move(one,false);
+	if (!move(two) || !control(one)) return false;
+	if (!gate_op(one[0])) return line_move(two,false);
+	auto geometry = map;
+	preview_gate(one, geometry);
+	return line_move(two,false,nullptr,&geometry);
+}
+
+// Used only after defense_order proved that any nested record is a legal control.
+NativeSiegeSession::I NativeSiegeSession::Core::gate_packet(const I &p) {
+	if (p.size()==2 && gate_op(p[0])) return p;
+	if (!p.is_empty() && p[0]==COURTYARD_PAIR) {
+		const auto second = 2+p[1];
+		if (gate_op(p[2])) return p.slice(2,4);
+		if (gate_op(p[second])) return p.slice(second,second+2);
+	}
+	return {};
+}
+
 // Admission runs before any purchase, RNG draw or crossing of the commit
 // point. Only a homogeneous courtyard move batch can carry multiple orders.
 bool NativeSiegeSession::Core::defense_order(const I &commands) {
@@ -13,6 +54,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	const auto op = commands[0];
 	if (op == LINE_MOVE || op == NEXT_LINE) return line_move(commands,false);
 	if (op == SQUAD_BATCH) return squad_batch(commands,false);
+	if (op == COURTYARD_PAIR) return courtyard_pair(commands);
 	if (commands.size()!=2 && commands.size()!=4) return false;
 	const auto id = commands[1];
 	if (op >= OPEN && op <= LOWER)

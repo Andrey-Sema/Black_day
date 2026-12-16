@@ -86,6 +86,15 @@ bool NativeSiegeSession::Core::gate_change(int64_t id, bool door, bool opening, 
 	return true;
 }
 
+void NativeSiegeSession::Core::preview_gate(const I &gate_words, siege_shadow::Map &preview) const {
+	const auto op = gate_words[0], id = gate_words[1];
+	auto latch = latches[size_t(id)];
+	if (gate_change(id,op==OPEN || op==CLOSE,op==OPEN || op==RAISE,latch)) {
+		curtain::segment(preview,size_t(id)).open = latch.leaves && latch.raised;
+		if (size_t(id)>=preview.front.size()) preview.rebuild_ring();
+	}
+}
+
 void NativeSiegeSession::Core::operate_gate(int64_t id, bool door, bool opening) {
 	auto &latch = latches[size_t(id)];
 	if (!gate_change(id, door, opening, latch)) return;

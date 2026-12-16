@@ -53,6 +53,8 @@ private:
 		bool steadfast = false;
 	};
 	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH };
+	// Internal only, never serialized to Replay; distinct from op 31/32 and display notices.
+	static constexpr int64_t COURTYARD_PAIR = 40;
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -256,6 +258,12 @@ private:
 		void sortie();
 		void intercept_engine(size_t i);
 		bool defense_order(const I &commands);
+		bool courtyard_pair(const I &commands);
+		static bool gate_op(int64_t op) { return op >= OPEN && op <= LOWER; }
+		static I gate_packet(const I &commands);
+		void preview_gate(const I &gate_words, siege_shadow::Map &preview) const;
+		bool apply_orders(const I &commands);
+		bool ground_gate_march = false;
 		void to_wall(size_t index);
 		godot::Vector2 around(size_t index, godot::Vector2 goal, godot::Vector2 geometric);
 		bool advance(const I &commands);
@@ -274,7 +282,8 @@ private:
 		void start_order(size_t i, const Intent &next);
 		void autonomous(size_t i, bool decide);
 		bool squad_batch(const I &p, bool apply);
-		bool line_move(const I &p, bool apply, std::vector<Orders> *preview = nullptr);
+		bool line_move(const I &p, bool apply, std::vector<Orders> *preview = nullptr,
+				const siege_shadow::Map *gate_preview = nullptr);
 		static bool queue_intent(Orders &order, const Intent &next, bool queued);
 		static void prepare_intent(Orders &order, const Intent &next);
 		struct Layout { double spacing=1, speed=1, cover=1; };

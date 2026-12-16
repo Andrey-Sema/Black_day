@@ -326,18 +326,12 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	// invalidate even the opening plan cached at bootstrap. Preview the same
 	// latch transition on the planning map; a refused plan must not consume
 	// the command, mutate the live gate or increment the passage revision.
-	const bool gate_order = d.active && commands.size() == 2 && commands[0] >= OPEN && commands[0] <= LOWER;
-	if (d.active && (d.waves || gate_order) && d.waves < d.wave_count && d.next == tick) {
+	const auto gate = d.active ? Core::gate_packet(commands) : I{};
+	if (d.active && (d.waves || !gate.is_empty()) && d.waves < d.wave_count && d.next == tick) {
 		DefensePlan plan;
-		if (gate_order) {
-			const auto op = commands[0], id = commands[1];
+		if (!gate.is_empty()) {
 			auto preview = core_.map;
-			auto latch = core_.latches[size_t(id)];
-			if (core_.gate_change(id, op == OPEN || op == CLOSE, op == OPEN || op == RAISE, latch)) {
-				auto &part = curtain::segment(preview, size_t(id));
-				part.open = latch.leaves && latch.raised;
-				if (size_t(id) >= preview.front.size()) preview.rebuild_ring();
-			}
+			core_.preview_gate(gate,preview);
 			if (!plan.make(d,w,preview)) { ++rejected_; return false; }
 		} else if (!plan.make(d,w,core_.map)) { ++rejected_; return false; }
 		size_t count = w.actors.size();
@@ -357,7 +351,8 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	if (!commands.is_empty()) {
 		const auto op = commands[0];
 		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP || op == MOUNT;
-		committed_commands_ += op == SQUAD_BATCH ? commands[1] : (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2));
+		committed_commands_ += op == SQUAD_BATCH ? commands[1] :
+				(op == COURTYARD_PAIR ? 2 : (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2)));
 	}
 	if (w.publish) publish_events();
 	event_count_ += int64_t(w.events.size());

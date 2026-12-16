@@ -180,11 +180,13 @@ void arrange(std::vector<Rank> &line, Vec center, Vec origin, Vec facing, Vec lo
 // [LINE_MOVE|LINE_ATTACK, count, x_bits, y_bits, (id, layout)...].
 // No placement input from a second solver. Complete every check before
 // touching the first squad, including ownership of the last selected id.
-bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Orders> *preview) {
+bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Orders> *preview,
+		const siege_shadow::Map *gate_preview) {
+	const auto &geometry = gate_preview ? *gate_preview : map;
 	const bool courtyard = defense.active && !defense.raid && !expedition.imported;
 	if ((!expedition.imported && !courtyard) || p.size() < 6 || p[1] <= 0 || p[1] > 4094 ||
 			p.size() != 4 + 2 * p[1] || p[5] < LINE || p[5] > SQUARE) return false;
-	if (courtyard && (p[5] != LINE || (p[0] != LINE_MOVE && p[0] != NEXT_LINE))) return false;
+	if (courtyard && ((p[5] != LINE && p[5] != COLUMN) || (p[0] != LINE_MOVE && p[0] != NEXT_LINE))) return false;
 	const auto &intents = preview ? *preview : orders;
 	const bool queued = p[0] == NEXT_LINE || p[0] == NEXT_ASSAULT || p[0] == NEXT_RETREAT;
 	const bool seeking = p[0] == LINE_ATTACK || p[0] == NEXT_ASSAULT;
@@ -210,8 +212,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const bool has_order = queued && o.active();
 		const auto *tail = queued && !o.next.empty() ? &o.next.back() : nullptr;
 		const auto from = tail ? tail->point : (has_order ? o.destination : s.anchor);
-		if (courtyard && (airborne(*a) || o.mount >= 0 || curtain::outside(map,s.anchor) ||
-				curtain::outside(map,from) || s.anchor.x >= map.x || from.x >= map.x)) return false;
+		if (courtyard && (airborne(*a) || o.mount >= 0)) return false;
 		origin += from;
 		direction += tail ? tail->facing : (has_order ? o.facing : s.facing);
 		ranks.push_back({i, from, double(files)*spacing,
@@ -231,10 +232,19 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 			(direction.is_zero_approx() ? w.squads[ranks.front().index].facing : direction.normalized());
 	arrange(ranks,center,origin,facing,lo,hi,p[5]);
 	if (courtyard) {
+		bool any_crossing = false;
 		for (const auto &r : ranks) {
-			if (curtain::outside(map,r.point) || r.point.x >= map.x ||
-					!map.step(r.anchor,r.point,r.body).is_equal_approx(r.point)) return false;
+			const auto &s = w.squads[r.index];
+			// A queued return is planned from the previous accepted destination.
+			// Every exterior placement must cross a usable gate, not a breach or a corner.
+			const bool crossing = p[1] <= 8 && curtain::gate_crossing(geometry,r.anchor,r.point,r.body);
+			if (!crossing && (curtain::outside(geometry,s.anchor) || s.anchor.x >= geometry.x ||
+					curtain::outside(geometry,r.anchor) || r.anchor.x >= geometry.x ||
+					curtain::outside(geometry,r.point) || r.point.x >= geometry.x ||
+					!geometry.step(r.anchor,r.point,r.body).is_equal_approx(r.point))) return false;
+			any_crossing |= crossing;
 		}
+		if (apply && any_crossing) ground_gate_march = true;
 		// Validation must not publish speech, even if a following click is illegal.
 		if (apply && talk.active())
 			for (const auto &r : ranks) TalkTurn(talk,w,bodies).heard(r.index,false);
