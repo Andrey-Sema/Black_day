@@ -148,6 +148,19 @@ func rear_section_at(y: float) -> SiegeSegment:
 	return pieces[side_pieces + local]
 
 
+## The rear module whose masonry covers [param point] (a bastion's whole body included, out to
+## its salient), widened by [param margin] px across the wall; null off the rear wall.
+func rear_piece_at(point: Vector2, margin: float = 0.0) -> SiegeSegment:
+	var piece := rear_section_at(point.y)
+	var area := rect(piece).grow_individual(margin, 0.0, margin, 0.0)
+	return piece if area.has_point(point) else null
+
+
+## The outer line of the rear wall at field y [param y] (a bastion stands out of the curtain).
+func rear_line_at(y: float) -> float:
+	return line_of(rear_section_at(y))
+
+
 func center(section: SiegeSegment) -> Vector2:
 	var run := run_of(section)
 	if run == REAR:

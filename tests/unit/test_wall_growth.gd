@@ -45,7 +45,10 @@ func test_dressed_atlas_is_the_stone_under_its_growth() -> void:
 	var dressed := WallGrowth.dressed(atlas, 2, 1)
 	assert_true(dressed != atlas, "a look dresses the stone")
 	assert_true(WallGrowth.dressed(atlas, 2, 1) == dressed, "made once")
-	assert_eq(dressed.get_size(), atlas.get_size())
+	assert_eq(dressed.get_width(), atlas.get_width())
+	assert_eq(
+		dressed.get_height(), atlas.get_height() + WallGrowth.SEAM_ROWS, "a strip for the seams"
+	)
 	var stone := atlas.get_image()
 	stone.convert(Image.FORMAT_RGBA8)
 	var growth := WallGrowth.sheet(atlas, 2, 1).get_image()

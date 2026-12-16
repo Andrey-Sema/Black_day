@@ -13,6 +13,16 @@ const DIR := "res://assets/art/fortress/march/overgrowth/"
 const RUN: int = 3
 const PIECES: Array[String] = ["", "b", "c"]
 
+## Rows added under a dressed atlas for the seams between wall modules (MarchFortress): a
+## white stroke with soft edges, so a seam is drawn from the module's own texture and the
+## modules of a run stay one batch. Texture metadata SEAM_ACROSS and SEAM_DOWN hold the regions
+## of a horizontal and a vertical stroke.
+const SEAM_ROWS: int = 12
+const SEAM_ACROSS := &"seam_across"
+const SEAM_DOWN := &"seam_down"
+## A stroke's alpha across its 8 texels (it is drawn twice as thick as the old 1.3 px line).
+const SEAM_PROFILE: Array[float] = [0.0, 0.3, 0.8, 1.0, 1.0, 0.8, 0.3, 0.0]
+
 static var _sheets: Dictionary = {}
 static var _dressed: Dictionary[String, Texture2D] = {}
 ## Dev shots (tools/field_shot.gd --wall-look=N): every battle wears this look (-1: by seed).
@@ -82,7 +92,19 @@ static func _compose(atlas: Texture2D, growth: Texture2D) -> Texture2D:
 	image.convert(Image.FORMAT_RGBA8)
 	over.convert(Image.FORMAT_RGBA8)
 	image.blend_rect(over, Rect2i(Vector2i.ZERO, over.get_size()), Vector2i.ZERO)
-	return ImageTexture.create_from_image(image)
+	var size := image.get_size()
+	var whole := Image.create_empty(size.x, size.y + SEAM_ROWS, false, Image.FORMAT_RGBA8)
+	whole.blit_rect(image, Rect2i(Vector2i.ZERO, size), Vector2i.ZERO)
+	for i in SEAM_PROFILE.size():
+		var ink := Color(1.0, 1.0, 1.0, SEAM_PROFILE[i])
+		for x in 16:
+			whole.set_pixel(x, size.y + 2 + i, ink)
+		for y in SEAM_ROWS:
+			whole.set_pixel(18 + i, size.y + y, ink)
+	var texture := ImageTexture.create_from_image(whole)
+	texture.set_meta(SEAM_ACROSS, Rect2(4, size.y + 2, 8, SEAM_PROFILE.size()))
+	texture.set_meta(SEAM_DOWN, Rect2(18, size.y + 2, SEAM_PROFILE.size(), 8))
+	return texture
 
 
 ## The module of the look's strip that the module of a long run centred at [param spot]

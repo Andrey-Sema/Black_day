@@ -32,6 +32,8 @@ static func unit_position(unit: SimUnit, alpha: float) -> Vector2:
 static func rampart_deck_offset(unit: SimUnit, squad: SimSquad, wall: SiegeFortress) -> Vector2:
 	if wall == null or wall.ring == null or squad == null or squad.wall_modules.is_empty():
 		return Vector2.ZERO
+	if FieldRamparts.is_field(squad.wall_section):
+		return Vector2.ZERO
 	var section := wall.segment(squad.wall_section)
 	if section == null or is_zero_approx(wall.outward(section).y):
 		return Vector2.ZERO

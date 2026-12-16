@@ -202,7 +202,7 @@ static func _threat(world: SimWorld, lane: int) -> Vector2i:
 static func _scouted_west(wall: SiegeFortress, squad: SimSquad) -> bool:
 	if squad.team != 0 or squad.routed or not squad.is_alive() or squad.def.has_tag(&"civilian"):
 		return false
-	if squad.wall_section >= 0:
+	if squad.wall_section >= 0 and not FieldRamparts.is_field(squad.wall_section):
 		return wall.west_section(squad.wall_section)
 	var depth := wall.ring.rear_x - squad.anchor.x
 	return depth >= 0.0 and depth <= AssaultIntel.SCOUT_DEPTH

@@ -56,7 +56,7 @@ static func observe(world: SimWorld, before: Dictionary) -> AssaultIntel:
 static func scouted(wall: SiegeFortress, squad: SimSquad) -> bool:
 	if squad.team != 0 or squad.routed or not squad.is_alive() or squad.def.has_tag(&"civilian"):
 		return false
-	if squad.wall_section >= 0:
+	if squad.wall_section >= 0 and not FieldRamparts.is_field(squad.wall_section):
 		return squad.wall_section < wall.segments.size()
 	var depth := squad.anchor.x - wall.x
 	return depth >= 0.0 and depth <= SCOUT_DEPTH

@@ -118,18 +118,19 @@ static func pennants(
 ) -> void:
 	var cloth: Color = PENNANTS.get(faction, PENNANTS["barons"]) * Color(light, 1.0)
 	var pole := Color("4a3826") * Color(light, 1.0)
+	# All the standards in one triangle array: one draw call, not three per standard.
+	var batch := MeshBatch.new()
 	for rank in range(1, level):
 		for side: float in [-1.0, 1.0]:
 			var out := width * 0.5 + 2.0 + float(rank - 1) * 9.0
 			var base := foot + Vector2(side * out, 2.0 - float(rank - 1) * 4.0)
 			var top := base - Vector2(0.0, maxf(height * 0.7, 24.0) + PENNANT_POLE * 0.5)
 			top.y += float(rank - 1) * 6.0
-			canvas.draw_line(base, top, pole, 1.6, true)
+			batch.stroke(base, top, 1.6, pole)
 			var tail := top + Vector2(side * PENNANT_LENGTH, 3.0)
-			canvas.draw_colored_polygon(
-				PackedVector2Array([top, tail, top + Vector2(0.0, 6.5)]), cloth
-			)
-			canvas.draw_line(top, tail, cloth.lightened(0.25), 1.0, true)
+			batch.triangle(top, tail, top + Vector2(0.0, 6.5), cloth)
+			batch.stroke(top, tail, 1.0, cloth.lightened(0.25))
+	batch.flush(canvas.get_canvas_item())
 
 
 static func machine_texture(camp: EnemyCamp, machine: SiegeMachine, faction: String) -> Texture2D:
