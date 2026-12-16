@@ -99,16 +99,14 @@ static func return_section(
 		var foot := BattleSpace.project(wall.center(block))
 		if block.gate:
 			var gate_art := gate_atlas(wall, block)
-			stamp(canvas, gate_cell(block), foot, tint, gate_art)
-			_grow(canvas, gate_cell(block), foot, tint, gate_art, look)
+			_stamp_dressed(canvas, gate_cell(block), foot, tint, gate_art, look)
 		else:
 			var atlas := _curtain_atlas(wall, block)
-			stamp(canvas, cell, foot, tint, atlas)
 			# A side run goes down the screen: its modules meet on their copings (moss only),
 			# so the strip just changes piece by place along the run.
 			var along := Vector2(wall.center(block).y, 0.0)
 			var piece := WallGrowth.dress(look, along, block.band.y - block.band.x)
-			_grow(canvas, cell, foot, tint, atlas, look, piece)
+			_stamp_dressed(canvas, cell, foot, tint, atlas, look, piece)
 			_draw_joint(canvas, wall, block, tint, true)
 		return
 	_across(canvas, wall.ring.rect(block), cell, tint, _is_half_module(wall, block), look)
@@ -128,11 +126,9 @@ static func _across(
 		var x := area.position.x + (tile + 0.5) * span
 		var foot := BattleSpace.project(Vector2(x, area.get_center().y))
 		var rect := Rect2(foot - FOOT * scale, CELL * scale)
-		canvas.draw_texture_rect_region(atlas, rect, cell_region(cell), tint)
 		var dress := WallGrowth.dress(look, Vector2(x, area.get_center().y), span)
-		var growth := WallGrowth.sheet(atlas, look, dress) if dress >= 0 else null
-		if growth != null:
-			canvas.draw_texture_rect_region(growth, rect, cell_region(cell), tint)
+		var dressed := WallGrowth.dressed(atlas, look, dress) if dress >= 0 else atlas
+		canvas.draw_texture_rect_region(dressed, rect, cell_region(cell), tint)
 
 
 ## The bastion [param block] (SiegeRing.bastion_blocks) where it leaves the curtain: with
@@ -236,8 +232,7 @@ static func ring_corners(
 		var corner := wall.ring.corners[index]
 		if (corner.y >= middle_y) == near and corner_stands(wall, corner):
 			var foot := BattleSpace.project(corner)
-			stamp(canvas, corner_cell(index, masonry), foot, light, RING_CORNERS)
-			_grow(canvas, corner_cell(index, masonry), foot, light, RING_CORNERS, look)
+			_stamp_dressed(canvas, corner_cell(index, masonry), foot, light, RING_CORNERS, look)
 
 
 static func corner_cell(corner: int, masonry: int) -> int:
@@ -262,21 +257,20 @@ static func section(
 	var tint := stone_tint(light, block.captured)
 	if block.gate:
 		var gate_art := gate_atlas(wall, block)
-		stamp(canvas, gate_cell(block), foot, tint, gate_art)
-		_grow(canvas, gate_cell(block), foot, tint, gate_art, look)
+		_stamp_dressed(canvas, gate_cell(block), foot, tint, gate_art, look)
 		return
 	var atlas := _curtain_atlas(wall, block)
 	var cell := wall_cell(block.state(), masonry)
-	stamp(canvas, cell, foot, tint, atlas)
 	var piece := WallGrowth.dress(look, wall.center(block), block.band.y - block.band.x)
-	_grow(canvas, cell, foot, tint, atlas, look, piece)
+	_stamp_dressed(canvas, cell, foot, tint, atlas, look, piece)
 	_draw_joint(canvas, wall, block, tint, true)
 
 
-## The [param look]'s ivy, vines and moss over a stamped cell (WallGrowth), if it has any.
-## [param dress] -1 leaves the stone bare, else picks the module of the run's strip
-## (WallGrowth.dress); gates and corners stand alone and always wear the first.
-static func _grow(
+## Stamps [param cell] of [param atlas] in the [param look]'s ivy, vines and moss
+## (WallGrowth.dressed: stone and growth in one sprite). [param dress] -1 leaves the stone bare,
+## else picks the module of the run's strip (WallGrowth.dress); gates and corners stand alone
+## and always wear the first.
+static func _stamp_dressed(
 	canvas: Node2D,
 	cell: int,
 	foot: Vector2,
@@ -285,9 +279,7 @@ static func _grow(
 	look: int,
 	dress: int = 0
 ) -> void:
-	var growth := WallGrowth.sheet(atlas, look, dress) if dress >= 0 else null
-	if growth != null:
-		stamp(canvas, cell, foot, tint, growth)
+	stamp(canvas, cell, foot, tint, WallGrowth.dressed(atlas, look, dress) if dress >= 0 else atlas)
 
 
 static func _curtain_atlas(wall: SiegeFortress, block: SiegeSegment) -> Texture2D:

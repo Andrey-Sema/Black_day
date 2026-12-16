@@ -32,9 +32,8 @@ static func terrain(
 	live_works(canvas, world, light, store_rank)
 
 
-## The fortress up to its near towers: walls, towers, buildings, traps and works, painted in
-## depth order. Apart from the loops a painter records (CanvasLoop) and relief convoys on the
-## move, it changes only with the state that LandscapeLayer.masonry_key reads.
+## The court and the fortress up to its near towers: walls, towers, buildings, traps and works,
+## painted in depth order, step by step (FortressChunks: the order and what each step reads).
 static func masonry_works(
 	canvas: Node2D,
 	world: SimWorld,
@@ -44,54 +43,9 @@ static func masonry_works(
 	plots: Array[CitadelBuildings.Plot] = [],
 	masonry: int = 0
 ) -> void:
-	var siege := world.siege
-	var tick := world.tick
-	var wall := siege.fortress
-	var look := WallGrowth.look_of(world)
-	StonewatchStructures.rampart_shadows(canvas, wall, light)
-	for tower: SiegeTower in siege.towers.values():
-		var foot := MarchFortress.tower_foot(siege, tower.site)
-		TowerArt.cast(canvas, foot, tower, light, TowerArt.module_width(siege, tower))
-	var events := siege.castle_events
-	if events != null:
-		_relief_convoys(canvas, world, events, true, light)
-	# The doors in the north and south walls (WallDoors): the townsfolk's way out to the
-	# village, and the north one the relief convoy's postern.
-	var doors := WallDoors.points(wall)
-	var postern := doors[0] if not doors.is_empty() else Vector2.INF
-	var opened := WallDoors.open or (events != null and events.postern_open(world))
-	if wall.ring != null:
-		_ring_sections(canvas, siege, false, tick, palette, light, masonry, look, doors, opened)
-	if events != null:
-		_relief_convoys(canvas, world, events, false, light)
-	CitadelBuildings.courtyard(canvas, siege, plots, tick, light)
-	for trap: SiegeTrap in siege.traps.values():
-		_trap(canvas, trap, tick, frozen, light)
-	for trap in siege.works.traps:
-		_trap(canvas, trap, tick, frozen, light)
-	FieldWorksArt.paint(canvas, siege, light)
-	if wall.ring == null:
-		MarchFortress.galleries(canvas, wall, light)
-	# The near section covers the south end of the gate in the battle projection.
-	for section in wall.segments:
-		_wall(canvas, siege, section, tick, palette, light, masonry, look)
-	if wall.ring != null:
-		# The castle's flanking and corner towers (CastleDress): the far flanks stand behind the
-		# near curtain, the near ones over it. A corner tower stands over its corner's closure;
-		# the curtain coming down the screen from a far one passes in front of its foot and
-		# ends at the gate baked into it (_corner_joints).
-		var flanks := CastleDress.Part.FLANKS
-		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern, flanks)
-		_ring_sections(canvas, siege, true, tick, palette, light, masonry, look, doors, opened)
-		# Corner closures cover both adjoining runs; no later wall sprite may cover them.
-		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0), masonry, look)
-		var corners := CastleDress.Part.CORNERS
-		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern, corners)
-		_corner_joints(canvas, siege, light, masonry, look)
-		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0), masonry, look)
-		CastleDress.paint(canvas, siege, true, tick, palette.x, light, postern)
-		if not world.attacker_controlled:
-			CastleDress.mark_ruins(canvas, siege.ring_turrets)
+	var steps := FortressChunks.steps(world, palette, frozen, light, plots, masonry, WallDoors.open)
+	for step in steps:
+		step.paint.call(canvas, world.tick)
 
 
 ## What lies over the whole fortress and changes from tick to tick: the gates' state, the
@@ -138,45 +92,43 @@ static func _relief_convoys(
 		CastlePosternArt.paint_convoy(canvas, wall, at, previous, world.tick, ordinal, light)
 
 
-static func _ring_sections(
+## One section of the ring with its bastions, gate or door, pennons, towers and fire.
+static func _ring_piece(
 	canvas: Node2D,
 	siege: SiegeBattle,
-	near: bool,
+	section: SiegeSegment,
 	tick: int,
 	palette: Vector2i,
 	light: Color,
 	masonry: int,
-	look: int = 0,
-	doors := PackedVector2Array(),
-	doors_open: bool = false
+	look: int,
+	doors: PackedVector2Array,
+	doors_open: bool
 ) -> void:
 	var wall := siege.fortress
-	for section in wall.ring.pieces:
-		if (wall.ring.run_of(section) == 2) != near:
-			continue
-		for block in wall.ring.bastion_blocks:
-			if is_equal_approx(block.position.y, section.band.x):
-				MarchFortress.bastion(canvas, wall, block, section, false, light, masonry, look)
-		var ground := wall.center(section)
-		if ground in doors and section.hp > 0 and not section.dismantled:
-			CastlePosternArt.gate(canvas, BattleSpace.project(ground), doors_open, light)
-		elif not _paint_gatehouse(canvas, siege, section, light, look):
-			MarchFortress.return_section(
-				canvas, wall, section, light, maxi(masonry, section.level - 1), look
-			)
-		var center := BattleSpace.project(ground, wall.height)
-		if section.gate:
-			var heraldry := palette.y if section.captured else palette.x
-			if _gate_tower_has_flag(siege, section):
-				MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
-		_section_status(canvas, section, center)
-		if wall.ring.run_of(section) == SiegeRing.REAR:
-			_section_towers(canvas, siege, section, tick, palette, light)
-		if section.heat_until > tick:
-			_flame(canvas, center + Vector2(0, 23), tick)
-		for block in wall.ring.bastion_blocks:
-			if is_equal_approx(block.end.y, section.band.y):
-				MarchFortress.bastion(canvas, wall, block, section, true, light, masonry, look)
+	for block in wall.ring.bastion_blocks:
+		if is_equal_approx(block.position.y, section.band.x):
+			MarchFortress.bastion(canvas, wall, block, section, false, light, masonry, look)
+	var ground := wall.center(section)
+	if ground in doors and section.hp > 0 and not section.dismantled:
+		CastlePosternArt.gate(canvas, BattleSpace.project(ground), doors_open, light)
+	elif not _paint_gatehouse(canvas, siege, section, light, look):
+		MarchFortress.return_section(
+			canvas, wall, section, light, maxi(masonry, section.level - 1), look
+		)
+	var center := BattleSpace.project(ground, wall.height)
+	if section.gate:
+		var heraldry := palette.y if section.captured else palette.x
+		if _gate_tower_has_flag(siege, section):
+			MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
+	_section_status(canvas, section, center)
+	if wall.ring.run_of(section) == SiegeRing.REAR:
+		_section_towers(canvas, siege, section, tick, palette, light)
+	if section.heat_until > tick:
+		_flame(canvas, center + Vector2(0, 23), tick)
+	for block in wall.ring.bastion_blocks:
+		if is_equal_approx(block.end.y, section.band.y):
+			MarchFortress.bastion(canvas, wall, block, section, true, light, masonry, look)
 
 
 ## The curtains that run down the screen from the far corners pass in front of their towers'
@@ -217,6 +169,28 @@ static func _corner_joints(
 				MarchFortress.return_section(canvas, wall, section, light, rank, look)
 			MarchFortress.clip = Rect2()
 			probe = section.band.y + 1.0
+
+
+## The sections _corner_joints draws again over the far corner towers' feet.
+static func joint_sections(siege: SiegeBattle) -> Array[SiegeSegment]:
+	var found: Array[SiegeSegment] = []
+	var wall := siege.fortress
+	for index in 2:
+		var cut := CastleDress.front_line(siege, index)
+		if is_inf(cut):
+			continue
+		var corner := wall.ring.corners[index]
+		var bottom := BattleSpace.project(Vector2(corner.x, cut + 8.0)).y
+		var probe := corner.y + wall.half_width + 1.0
+		while true:
+			var section := _run_section(wall, index, probe)
+			if section == null:
+				break
+			if BattleSpace.project(Vector2(corner.x, section.band.x), wall.height).y >= bottom:
+				break
+			found.append(section)
+			probe = section.band.y + 1.0
+	return found
 
 
 ## The module of the run coming down the screen from far corner [param index] (0: the front,

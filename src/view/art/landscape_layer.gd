@@ -1,13 +1,15 @@
 class_name LandscapeLayer
 extends Node2D
-## The field, walls, towers, traps and siege engines, on three canvases of their own:
+## The field, walls, towers, traps and siege engines, on canvases of their own:
 ## - the ground under the fortress (an open field's sky follows the camera), redrawn on a new
 ##   tick;
-## - the fortress itself (this node), redrawn only when its state changes (masonry_key), not on
-##   each of the 20 ticks a second: its pennons, flames and smoke are recorded once as
-##   CanvasLoops that the renderer plays by its own clock;
-## - what moves over it (the camp's engines, the powder store, the gates' state), redrawn on a
-##   new tick.
+## - the fortress itself, one canvas per step of FortressChunks (the court, the shadows, each
+##   section of the ring and of the curtain, the castle's corners...), each redrawn only when
+##   its step's key changes, not on each of the 20 ticks a second: a hit that cracks one
+##   section redraws that section. Pennons, flames and smoke are recorded once as CanvasLoops
+##   that the renderer plays by its own clock;
+## - what moves over it (the camp's engines, the powder store, the gates' state, the health
+##   bars), redrawn on a new tick.
 ## The townsfolk walking the courtyard are a child layer of their own (TownsfolkLayer), redrawn
 ## every frame.
 
@@ -20,8 +22,7 @@ class Labels:
 	func _draw() -> void:
 		var layer := get_parent() as LandscapeLayer
 		if layer != null:
-			held = layer._masonry_labels.duplicate()
-			held.append_array(layer._live_labels)
+			held = layer._held_labels()
 		for label in held:
 			var point: Vector2 = label[0]
 			var message: String = label[1]
@@ -39,6 +40,20 @@ class Ground:
 		layer._draw_ground(self)
 
 
+## One step of the fortress (FortressChunks.Step), with the labels and health bars it held back.
+class Chunk:
+	extends Node2D
+	var layer: LandscapeLayer
+	var step: FortressChunks.Step
+	var labels: Array[Array] = []
+	var bars: Array[Callable] = []
+	## How many times it has been drawn (for tests).
+	var drawn: int = 0
+
+	func _draw() -> void:
+		layer._draw_chunk(self)
+
+
 ## Draws what moves over the fortress, over its parent's fortress.
 class Live:
 	extends Node2D
@@ -48,10 +63,14 @@ class Live:
 		layer._draw_live(self)
 
 
-## How many times the fortress has been drawn (for tests and profiling).
+## How many times the fortress has been drawn, in part or whole (for tests and profiling).
 var redraws: int = 0
+## How many of its steps' canvases have been drawn.
+var chunk_redraws: int = 0
 ## How many times the ground and the moving works have been drawn (on a new tick).
 var live_redraws: int = 0
+## Redraws every step of the fortress on every tick (tools/check_landscape_cache.gd).
+var redraw_every_tick: bool = false
 ## The townsfolk walking the courtyard (TownsfolkLayer).
 var town := TownsfolkLayer.new()
 var galleries := ArquebusGallery.new()
@@ -72,10 +91,8 @@ var _works: int = -1
 var _labels := Labels.new()
 var _ground := Ground.new()
 var _live := Live.new()
+var _chunks: Array[Chunk] = []
 var _masonry_key: int = 0
-var _masonry_labels: Array[Array] = []
-## The fortress's health bars (SiegeView.held_bars), drawn over it on every tick.
-var _bars: Array[Callable] = []
 var _live_labels: Array[Array] = []
 var _capped := "summer"
 var _castle: int = 0
@@ -85,7 +102,6 @@ var _doors_open: bool = false
 func _ready() -> void:
 	z_index = -1  # above the meadow shader, below the battle overlays and soldiers
 	_ground.layer = self
-	_ground.show_behind_parent = true
 	_ground.use_parent_material = true
 	_live.layer = self
 	_live.use_parent_material = true
@@ -136,9 +152,10 @@ func render(
 		or season != _capped
 		or castle != _castle
 		or peaceful != _doors_open
-		or key != _masonry_key
 	)
-	if not rebuilt and world.tick == _tick and not moved:
+	var ticked := world.tick != _tick
+	var changed := rebuilt or key != _masonry_key or (redraw_every_tick and ticked)
+	if not changed and not ticked and not moved:
 		return
 	if season != _capped:
 		_capped = season
@@ -155,109 +172,68 @@ func render(
 	_weather = weather
 	_masonry_key = key
 	galleries.sync(world)
-	if rebuilt:
-		queue_redraw()
+	if changed:
+		_sort_chunks(rebuilt or redraw_every_tick)
 	_ground.queue_redraw()
 	_live.queue_redraw()
 
 
-## Every state the fortress's own canvas shows, as one hash: the stages of damage its art
-## shows, not the hit points (the health bars are drawn on every tick); the tick only while a
-## relief convoy rides (it is drawn between the walls). A painter of SiegeView.masonry_works
-## that reads a new field of the simulation must add it here, or the fortress keeps its old
-## look until something else changes (tools/check_landscape_cache.gd finds such a field).
+## Every state the fortress's canvases show, as one hash (FortressChunks.key): the stages of
+## damage its art shows, not the hit points (the health bars are drawn on every tick); the tick
+## only while a relief convoy rides (it is drawn between the walls). A painter of
+## SiegeView.masonry_works that reads a new field of the simulation must add it to its step's
+## key, or its canvas keeps its old look (tools/check_landscape_cache.gd finds such a field).
 static func masonry_key(world: SimWorld) -> int:
-	var siege := world.siege
-	if siege == null:
-		return 0
-	var tick := world.tick
-	var catalog := siege.catalog
-	var data: Array = [
-		WallGrowth.look_of(world),
-		world.attacker_controlled,
-		siege.keep.destroyed,
-		siege.works.revision,
-	]
-	for section in siege.fortress.segments:
-		data.append(_section_row(section, tick))
-	if siege.fortress.ring != null:
-		# The ring's north and south runs are sections of their own, not in segments.
-		for section in siege.fortress.ring.pieces:
-			data.append(_section_row(section, tick))
-	for tower: SiegeTower in siege.towers.values():
-		data.append(_tower_row(tower, tick, catalog))
-	if siege.ring_turrets != null:
-		for tower in siege.ring_turrets.towers:
-			data.append(_tower_row(tower, tick, catalog))
-		for tower: SiegeTower in siege.ring_turrets.gatehouses.values():
-			data.append(_tower_row(tower, tick, catalog))
-	for trap: SiegeTrap in siege.traps.values():
-		data.append([trap.section, trap.profile.id, trap.spent, trap.heat_until > tick])
-	for trap in siege.works.traps:
-		data.append([trap.position, trap.spent, trap.heat_until > tick])
-	for wall in siege.works.walls:
-		# FieldWorksArt wears a wall in three stages, by thirds of its hit points.
-		data.append([wall.id, wall.level, wall.hp * 3 > wall.max_hp * 2, wall.hp * 3 > wall.max_hp])
-	for building in siege.works.buildings:
-		data.append([building.kind, building.point, building.hp > 0])
-	var events := siege.castle_events
-	if events != null:
-		data.append(events.postern_open(world))
-		for ordinal in CastleSiegeEvents.CAVALRY_COUNT:
-			if events.convoy_point(world, ordinal).is_finite():
-				data.append(tick)
-				break
-	return hash(data)
+	return FortressChunks.key(world)
 
 
-static func _section_row(section: SiegeSegment, tick: int) -> Array:
-	return [
-		section.state(),
-		section.level,
-		section.dismantled,
-		section.leaves_open,
-		section.grate_raised,
-		section.captured,
-		section.heat_until > tick,
-		section.tower_profile,
-	]
+## Gives each step of the fortress a canvas, in depth order, and redraws those whose step
+## changed (all of them when [param all]).
+func _sort_chunks(all: bool) -> void:
+	_set_state()
+	var light := BattleLight.at(_world.front)
+	var frozen := _weather == "winter"
+	var steps := FortressChunks.steps(_world, _palette, frozen, light, plots, _masonry, _doors_open)
+	_clear_state()
+	var queued := 0
+	for i in steps.size():
+		var step := steps[i]
+		if i == _chunks.size():
+			var made := Chunk.new()
+			made.layer = self
+			made.use_parent_material = true
+			add_child(made)
+			move_child(made, _live.get_index())
+			_chunks.append(made)
+		var chunk := _chunks[i]
+		var old := chunk.step
+		if all or old == null or old.name != step.name or old.key != step.key:
+			chunk.queue_redraw()
+			queued += 1
+		chunk.step = step
+	while _chunks.size() > steps.size():
+		var spare: Chunk = _chunks.pop_back()
+		remove_child(spare)
+		spare.queue_free()
+	if queued > 0:
+		redraws += 1
+		chunk_redraws += queued
 
 
-## A tower's art changes when it falls, below half and below a fifth of its hit points
-## (TowerArt, GatehouseTurretArt, SiegeView._gate_tower_has_flag).
-static func _tower_row(tower: SiegeTower, tick: int, catalog: SiegeCatalog) -> Array:
-	var most := tower.max_hp(catalog)
-	return [
-		tower.section,
-		tower.site,
-		tower.profile.id,
-		tower.hp > 0,
-		tower.hp * 2 < most,
-		tower.hp * 2 > most,
-		tower.hp * 5 > most,
-		tower.level,
-		tower.branch,
-		tower.aim,
-		tower.heat_until > tick,
-		tower.ring_masked,
-		tower.ground,
-	]
-
-
-func _draw() -> void:
-	if _world == null:
+func _draw_chunk(chunk: Chunk) -> void:
+	if _world == null or chunk.step == null:
 		return
-	redraws += 1
+	chunk.drawn += 1
 	_dress()
 	SiegeView.held_bars.clear()
 	SiegeView.hold_bars = true
 	CanvasLoop.begin(_world.tick)
-	BattleLandscape.paint_masonry(self, _world, _palette, plots, _masonry)
+	chunk.step.paint.call(chunk, _world.tick)
 	CanvasLoop.end()
 	SiegeView.hold_bars = false
-	_bars = SiegeView.held_bars.duplicate()
+	chunk.bars = SiegeView.held_bars.duplicate()
 	SiegeView.held_bars.clear()
-	_masonry_labels = _undress()
+	chunk.labels = _undress()
 
 
 func _draw_ground(canvas: Node2D) -> void:
@@ -270,17 +246,42 @@ func _draw_live(canvas: Node2D) -> void:
 	if _world == null:
 		return
 	_dress()
-	for bar in _bars:
-		bar.call(canvas)
+	for chunk in _chunks:
+		for bar in chunk.bars:
+			bar.call(canvas)
 	var store := DataConvert.to_int(_buildings.get("warehouse"), 1)
 	BattleLandscape.paint_live(canvas, _world, store)
 	_live_labels = _undress()
+
+
+## The labels the fortress's steps and the moving works held back, in depth order.
+func _held_labels() -> Array[Array]:
+	var held: Array[Array] = []
+	for chunk in _chunks:
+		held.append_array(chunk.labels)
+	held.append_array(_live_labels)
+	return held
 
 
 ## Sets the painters' shared state for a draw and holds the labels back for their own layer.
 func _dress() -> void:
 	SiegeView.held_labels.clear()
 	SiegeView.hold_labels = true
+	_set_state()
+
+
+## Clears what _dress set and returns the labels held back.
+func _undress() -> Array[Array]:
+	_clear_state()
+	SiegeView.hold_labels = false
+	var held: Array[Array] = SiegeView.held_labels.duplicate()
+	SiegeView.held_labels.clear()
+	_labels.queue_redraw()
+	return held
+
+
+## The painters' shared state for this layer's season, castle and doors.
+func _set_state() -> void:
 	WallGrowth.bare = season in ["winter", "ash"]
 	MarchFortress.cover = SeasonCap.CAPS.get(season, Color.TRANSPARENT)
 	WallDoors.open = _doors_open
@@ -288,15 +289,9 @@ func _dress() -> void:
 	CastleDress.act = _castle
 
 
-## Clears what _dress set and returns the labels held back.
-func _undress() -> Array[Array]:
+func _clear_state() -> void:
 	CastleDress.act = 0
 	MarchFortress.cover = Color.TRANSPARENT
 	WallDoors.open = false
 	CitadelBuildings.keep_rank = 0
 	WallGrowth.bare = false
-	SiegeView.hold_labels = false
-	var held: Array[Array] = SiegeView.held_labels.duplicate()
-	SiegeView.held_labels.clear()
-	_labels.queue_redraw()
-	return held

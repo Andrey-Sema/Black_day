@@ -42,7 +42,6 @@ static func paint_masonry(
 		return
 	var frozen := world.front != null and world.front.weather == "winter"
 	var light := BattleLight.at(world.front)
-	CitadelCourt.paint(canvas, world, palette.x, light)
 	SiegeView.masonry_works(canvas, world, palette, frozen, light, plots, masonry)
 
 

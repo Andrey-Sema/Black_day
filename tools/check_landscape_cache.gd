@@ -1,13 +1,16 @@
 extends SceneTree
-## Proves that the fortress's canvas (LandscapeLayer) redrawn only when masonry_key changes
-## shows what a redraw on every tick shows. Two layers of the same Raven Keep siege, each in a
-## viewport of its own: one as in the game, one forced to redraw the fortress on every tick.
-## Their pictures are compared pixel by pixel on every tick; a difference means a painter of
-## SiegeView.masonry_works reads a state the key misses (or a CanvasLoop lost its phase).
+## Proves that the fortress's canvases (LandscapeLayer, one per FortressChunks step) redrawn
+## only when their step's key changes show what a redraw on every tick shows. Two layers of the
+## same Raven Keep siege, each in a viewport of its own: one as in the game, one forced to
+## redraw every step on every tick. Their pictures are compared pixel by pixel on every tick; a
+## difference means a painter of SiegeView.masonry_works reads a state its step's key misses
+## (or a CanvasLoop lost its phase).
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/check_landscape_cache.gd \
-##     [-- --skip=300 --ticks=900 --shots=/tmp/cache --save=res://tools/bench/saves/<save>.json]
-## The gates of the bench's contact scenario open and close on the way. Exit code 1 on a
-## difference.
+##     [-- --skip=300 --ticks=900 --shots=/tmp/cache --save=res://tools/bench/saves/<save>.json
+##      --stress=7]
+## The gates of the bench's contact scenario open and close on the way. --stress=<seed> also
+## knocks sections, towers and field walls to random stages of damage, sets them on fire and
+## opens gates every few ticks. Exit code 1 on a difference.
 
 const SAVE := "res://tools/bench/saves/raven_keep_day1.json"
 
@@ -26,6 +29,7 @@ var _rebuilt: int = 0
 var _drawn: int = 0
 var _shots: String = ""
 var _orders: Dictionary[int, Array] = {}
+var _stress: RandomNumberGenerator
 
 
 func _initialize() -> void:
@@ -40,6 +44,9 @@ func _initialize() -> void:
 			skip = arg.trim_prefix("--skip=").to_int()
 		elif arg.begins_with("--shots="):
 			_shots = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--stress="):
+			_stress = RandomNumberGenerator.new()
+			_stress.seed = arg.trim_prefix("--stress=").to_int()
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var profile := StoryCodec.decode(FileAccess.get_file_as_string(save), db)
 	if profile == null or not CampaignBattle.begin(profile.battle, false):
@@ -52,6 +59,7 @@ func _initialize() -> void:
 	_plan_gates(skip)
 	_cached = _layer()
 	_forced = _layer()
+	_forced.redraw_every_tick = true
 
 
 ## Both gates open, the grates drop and rise, the gates close: as the bench's contact run.
@@ -94,8 +102,11 @@ func _process(_delta: float) -> bool:
 	if _frames > _ticks:
 		print(
 			(
-				"%d ticks compared, the fortress redrawn on %d of them; %d differ"
-				% [_checked, _rebuilt, _different]
+				(
+					"%d ticks compared, the fortress redrawn on %d of them (%d step canvases,"
+					+ " %.1f a redraw); %d differ"
+				)
+				% [_checked, _rebuilt, _cached.chunk_redraws, _chunk_share(), _different]
 			)
 		)
 		quit(1 if _different > 0 or _checked == 0 else 0)
@@ -105,11 +116,52 @@ func _process(_delta: float) -> bool:
 	_rebuilt += int(_cached.redraws != _drawn)
 	_drawn = _cached.redraws
 	_world.step()
+	if _stress != null and _world.tick % 4 == 0:
+		_knock()
 	var camera := Rect2(Vector2.ZERO, Vector2(SIZE))
 	_cached.render(_world, camera, Vector2i(0, 1))
 	_forced.render(_world, camera, Vector2i(0, 1))
-	_forced.queue_redraw()
 	return false
+
+
+func _chunk_share() -> float:
+	return _cached.chunk_redraws / maxf(1.0, _cached.redraws)
+
+
+## A random blow: a section, a tower or a field wall to a random stage of damage, on fire for a
+## while, a gate's leaves or grate thrown.
+func _knock() -> void:
+	var siege := _world.siege
+	var tick := _world.tick
+	var sections: Array[SiegeSegment] = siege.fortress.segments.duplicate()
+	if siege.fortress.ring != null:
+		sections.append_array(siege.fortress.ring.pieces)
+	var section := sections[_stress.randi() % sections.size()]
+	var stages: Array[int] = [section.max_hp, section.max_hp * 3 / 5, section.max_hp / 4, 0]
+	section.hp = stages[_stress.randi() % stages.size()]
+	if _stress.randf() < 0.3:
+		section.heat_until = tick + _stress.randi_range(1, 40)
+	if section.gate and _stress.randf() < 0.5:
+		section.leaves_open = not section.leaves_open
+	if section.gate and _stress.randf() < 0.3:
+		section.grate_raised = not section.grate_raised
+	var towers: Array[SiegeTower] = []
+	for tower: SiegeTower in siege.towers.values():
+		towers.append(tower)
+	if siege.ring_turrets != null:
+		towers.append_array(siege.ring_turrets.towers)
+		for tower: SiegeTower in siege.ring_turrets.gatehouses.values():
+			towers.append(tower)
+	if not towers.is_empty() and _stress.randf() < 0.6:
+		var tower := towers[_stress.randi() % towers.size()]
+		var most := tower.max_hp(siege.catalog)
+		var levels: Array[int] = [most, most * 2 / 3, most / 3, most / 8, 0]
+		tower.hp = levels[_stress.randi() % levels.size()]
+		if _stress.randf() < 0.3:
+			tower.heat_until = tick + _stress.randi_range(1, 40)
+	for wall in siege.works.walls:
+		if _stress.randf() < 0.1:
+			wall.hp = _stress.randi_range(0, wall.max_hp)
 
 
 ## The pictures of the last frame (both layers drew the same tick).

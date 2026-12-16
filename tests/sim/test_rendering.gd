@@ -56,7 +56,41 @@ func test_landscape_redraws_only_when_the_battle_changes() -> void:
 	layer.render(field, view.grow(30.0), Vector2i(2, 1))
 	await frames(1)
 	assert_eq(layer.live_redraws, ground + 1, "an open field's sky follows the camera")
-	assert_eq(layer.redraws, 4, "the field's camera leaves the (empty) fortress canvas alone")
+	assert_true(layer._chunks.is_empty(), "an open field has no fortress")
+	assert_eq(layer.redraws, 3, "and its camera draws none")
+	layer.queue_free()
+	await frames(1)
+
+
+## The fortress lies on a canvas per step (FortressChunks): a crack in one section redraws
+## that section, not the castle.
+func test_a_damaged_section_redraws_only_its_own_canvas() -> void:
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(4, 1, 0))
+	var layer := LandscapeLayer.new()
+	tree.root.add_child(layer)
+	var view := Rect2(0, 0, 1600, 900)
+	layer.render(world, view, Vector2i(0, 1))
+	await frames(1)
+	var steps := layer._chunks.size()
+	assert_true(steps > 5, "the fortress lies on a canvas per step")
+	assert_eq(layer.chunk_redraws, steps, "the first drawing draws them all")
+	for chunk in layer._chunks:
+		assert_eq(chunk.drawn, 1, "%s drawn once" % chunk.step.name)
+	var section := world.siege.fortress.segments[0]
+	section.hp = section.max_hp / 2
+	layer.render(world, view, Vector2i(0, 1))
+	await frames(1)
+	assert_eq(layer.redraws, 2, "the crack redraws the fortress")
+	var redrawn: Array[String] = []
+	for chunk in layer._chunks:
+		if chunk.drawn > 1:
+			redrawn.append(chunk.step.name)
+	assert_true("wall %d" % section.index in redrawn, "its own section: %s" % [redrawn])
+	assert_true(redrawn.size() <= 2, "and little else: %s" % [redrawn])
+	assert_eq(layer._chunks.size(), steps, "the same steps")
+	layer.render(world, view, Vector2i(1, 1))
+	await frames(1)
+	assert_eq(layer.chunk_redraws, steps * 2 + redrawn.size(), "a palette redraws them all")
 	layer.queue_free()
 	await frames(1)
 
