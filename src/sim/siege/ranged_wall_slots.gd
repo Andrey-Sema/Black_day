@@ -29,7 +29,8 @@ static func reserve(mask: Dictionary[int, int], seats: PackedInt32Array) -> void
 static func release(mask: Dictionary[int, int], seats: PackedInt32Array) -> void:
 	for seat in seats:
 		var module := module_of(seat)
-		var left := mask.get(module, 0) & ~(1 << (seat % WallPlaces.MODULE_POSITIONS))
+		var held: int = mask.get(module, 0)
+		var left := held & ~(1 << (seat % WallPlaces.MODULE_POSITIONS))
 		if left == 0:
 			mask.erase(module)
 		else:
