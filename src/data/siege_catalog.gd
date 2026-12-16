@@ -94,6 +94,8 @@ const RULES: Dictionary[String, Vector2] = {
 	"field_wall_hp": Vector2(10, 20000),
 	"field_wall_length": Vector2(40, 400),
 	"field_wall_thickness": Vector2(8, 80),
+	## Height of a field wall's walk: soldiers posted on it stand this high (FieldRamparts).
+	"field_wall_height": Vector2(10, 80),
 	"field_tower_size": Vector2(20, 160),
 	"work_gap": Vector2(0, 200),
 	## Courtyard buildings: clear ground beside (x) and before/behind (y) another building.
