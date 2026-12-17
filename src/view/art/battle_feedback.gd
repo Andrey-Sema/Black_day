@@ -23,6 +23,11 @@ const MUSIC_DUCK_DB: float = -7.0
 const VOICES: int = 10
 ## Marks are taken for soldiers this far around the visible area (px), on SoldierArt's grid.
 const SNAPSHOT_MARGIN: float = 160.0
+## Arrows, sparks and hero shields are drawn this far around the visible area (px): each
+## reaches well under this from its point (a shield ~90 px above the feet).
+const DRAW_MARGIN: float = 160.0
+## Before the camera is known: the whole canvas (a finite rect: INF sizes make NaN ends).
+const EVERYWHERE := Rect2(-1e9, -1e9, 2e9, 2e9)
 
 ## Draws the soldiers; selection rings and health bars follow where it drew them (climbing
 ## over the wall, smoothed in a crowd).
@@ -62,7 +67,10 @@ var _air := Node2D.new()
 ## itself draws only what needs the world: smoke and lamplight, on frames that have it.
 var _moving := Node2D.new()
 var _snapshot := BattleSnapshot.new()
-var _index_marks: bool = OS.has_feature("android")
+## The snapshot lists the wounded, the heroes and the shields, so that a frame without a
+## selection does not walk every soldier twice (docs/performance/ANDROID_MARKS.md; on every
+## platform since docs/performance/FRAME_GAP.md).
+var _index_marks: bool = true
 var _captured: SimWorld
 var _tower_weapons: Node2D
 var _atmosphere := BattleAtmosphere.new()
@@ -89,6 +97,8 @@ class Effect:
 
 func _ready() -> void:
 	z_index = 4
+	_moving.name = "Moving"
+	_air.name = "Air"
 	_moving.draw.connect(_paint_moving)
 	add_child(_moving)  # first child: drawn right over this node, under the weather
 	_air.z_as_relative = false
@@ -96,6 +106,7 @@ func _ready() -> void:
 	_air.draw.connect(_paint_flyers)
 	add_child(_air)
 	_tower_weapons = Node2D.new()
+	_tower_weapons.name = "TowerWeapons"
 	_tower_weapons.z_as_relative = false
 	_tower_weapons.z_index = -1  # above the cached tower hulls, below troops and weather
 	_tower_weapons.draw.connect(_paint_tower_weapons)
@@ -464,27 +475,32 @@ func _paint_moving() -> void:
 	var snapshot := _snapshot
 	var time := float(snapshot.tick) + _alpha
 	var drawn: Dictionary[int, Vector2] = soldiers.drawn if soldiers != null else {}
+	# Nothing shown yet (no update): draw it all, as before the camera was known.
+	var area := _shown.grow(DRAW_MARGIN) if _shown.has_area() else EVERYWHERE
 	BattlePainter.markers(canvas, snapshot, _selection, _alpha, drawn, _shown)
-	BattlePainter.projectiles(canvas, snapshot.arrows, snapshot.arrow_count, time)
+	BattlePainter.projectiles(canvas, snapshot.arrows, snapshot.arrow_count, time, area)
 	SiegeFlightArt.paint(canvas, snapshot.shots, snapshot.muzzles, time, snapshot.team)
 	for effect in _effects:
-		_paint(canvas, effect)
+		if area.has_point(effect.point):
+			_paint(canvas, effect)
 	var zoom := get_global_transform_with_canvas().get_scale().x
 	var size := clampf(12.5 / maxf(zoom, 0.1), 6.0, 34.0)
 	if snapshot.indexed_marks:
 		for i in snapshot.shield_marks:
-			_paint_shield(snapshot, drawn, i, size)
+			_paint_shield(snapshot, drawn, i, size, area)
 		return
 	for i in snapshot.ids.size():
 		if snapshot.kinds[i] & BattleSnapshot.SHIELD:
-			_paint_shield(snapshot, drawn, i, size)
+			_paint_shield(snapshot, drawn, i, size, area)
 
 
 func _paint_shield(
-	snapshot: BattleSnapshot, drawn: Dictionary[int, Vector2], i: int, size: float
+	snapshot: BattleSnapshot, drawn: Dictionary[int, Vector2], i: int, size: float, area: Rect2
 ) -> void:
 	var id := snapshot.ids[i]
 	var foot: Vector2 = drawn[id] if drawn.has(id) else snapshot.mark_position(i, _alpha)
+	if not area.has_point(foot):
+		return
 	var at := foot - Vector2(0, 56 + size)
 	_moving.draw_line(at + Vector2(0, size), foot - Vector2(0, 51), HeroMarker.GOLD, 1.6, true)
 	HeroMarker.draw_on(_moving, at, size)

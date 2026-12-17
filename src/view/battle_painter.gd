@@ -83,16 +83,24 @@ static func hero_mark(canvas: Node2D, foot: Vector2) -> void:
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-## The first [param count] of [param arrows] (BattleSnapshot's copies) at time [param t].
-static func projectiles(canvas: Node2D, arrows: Array[SimProjectile], count: int, t: float) -> void:
+## The first [param count] of [param arrows] (BattleSnapshot's copies) at time [param t]; only
+## those whose head is in [param area] (canvas px; the whole field when it has no area).
+static func projectiles(
+	canvas: Node2D, arrows: Array[SimProjectile], count: int, t: float, area := Rect2()
+) -> void:
+	var cull := area.has_area()
 	for i in count:
 		var projectile := arrows[i]
-		var ground := projectile.position_at(t)
-		var lift := Vector2(0, -projectile.height_at(t) * BattleSpace.HEIGHT)
-		var head := BattleSpace.project(ground) + lift
-		var prev_ground := projectile.position_at(t - 0.6)
-		var prev_lift := Vector2(0, -projectile.height_at(t - 0.6) * BattleSpace.HEIGHT)
-		var tail := BattleSpace.project(prev_ground) + prev_lift
+		var head := arrow_point(projectile, t)
+		if cull and not area.has_point(head):
+			continue
+		var tail := arrow_point(projectile, t - 0.6)
 		ProjectileArt.draw(
 			canvas, ProjectileArt.unit_look(projectile.shooter_def), head, head - tail
 		)
+
+
+## Where [param projectile] is on the canvas at time [param t], its height included.
+static func arrow_point(projectile: SimProjectile, t: float) -> Vector2:
+	var lift := Vector2(0, -projectile.height_at(t) * BattleSpace.HEIGHT)
+	return BattleSpace.project(projectile.position_at(t)) + lift

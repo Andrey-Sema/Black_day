@@ -128,6 +128,14 @@ func _verify_held_feedback(indexed: bool) -> void:
 	await frames(1)
 
 
+func test_marker_indexes_are_built_on_every_platform() -> void:
+	var feedback := BattleFeedback.new()
+	tree.root.add_child(feedback)  # its layers join it in _ready: freed with it from the tree
+	assert_true(feedback._index_marks, "not only on Android (docs/performance/FRAME_GAP.md)")
+	feedback.queue_free()
+	await frames(1)
+
+
 func test_android_marker_indexes_follow_cull_health_and_controlled_side() -> void:
 	var world := SimWorld.new(db, 71, Rect2(-1000, -1000, 2000, 2000))
 	var healthy := world.spawn_squad(&"swordsman", 0, Vector2(-170, 50), Vector2.RIGHT, 1)
