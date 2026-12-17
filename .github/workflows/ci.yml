@@ -1,25 +1,74 @@
-# Diagnostic branch only; never merge. Ordinary CI in main is untouched.
-name: Windows projectile CRT math probe
+# Diagnostic branch only. Never merge this branch; normal CI is unchanged in main.
+name: Windows projectile parity with engine angle
 on:
   push:
     branches: ['qa/windows-siege-parity-first-diff']
 jobs:
-  windows-projectile-math:
-    runs-on: windows-latest
-    timeout-minutes: 15
+  build-windows-extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LLVM_MINGW_TAG: '20260616'
     steps:
       - uses: actions/checkout@v4
-      - name: Sample the three exact failed aim angles using Windows CRT exports
-        shell: pwsh
+        with:
+          submodules: true
+      - name: Install the repository-pinned LLVM-MinGW and SCons
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          if (-not $vs) { throw 'Visual Studio with C++ is required for the isolated probe' }
-          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
-          @"
-          @call "$vcvars" >nul || exit /b 1
-          cl /nologo /std:c++17 /O2 /fp:precise tools\qa\windows_aim_trig_probe.cpp /Fe:aim-msvc.exe || exit /b 1
-          aim-msvc.exe || exit /b 1
-          "@ | Set-Content -Encoding ascii run-aim-probe.cmd
-          cmd /d /c run-aim-probe.cmd
-          if ($LASTEXITCODE -ne 0) { throw "Math probe failed: $LASTEXITCODE" }
+          set -euo pipefail
+          gh release download "$LLVM_MINGW_TAG" --repo mstorsjo/llvm-mingw --pattern "llvm-mingw-${LLVM_MINGW_TAG}-ucrt-ubuntu-*-x86_64.tar.xz" --dir "$RUNNER_TEMP"
+          tar -xf "$RUNNER_TEMP"/llvm-mingw-*.tar.xz -C "$RUNNER_TEMP"
+          root="$(ls -d "$RUNNER_TEMP"/llvm-mingw-*-x86_64 | head -1)"
+          test -x "$root/bin/clang"
+          echo "LLVM_MINGW_ROOT=$root" >> "$GITHUB_ENV"
+          python -m pip install scons
+      - name: Build the fresh debug DLL without changing committed binaries
+        run: |
+          set -euo pipefail
+          rm -f bin/libblackday.windows.template_debug.x86_64.dll
+          scons -C native platform=windows target=template_debug use_mingw=yes use_llvm=yes use_static_cpp=no blackday_llvm_mingw=yes "mingw_prefix=$LLVM_MINGW_ROOT" verbose=yes -j4 2>&1 | tee native-build.log
+          if grep -Eq -- '-ffast-math|-Ofast|-funsafe-math-optimizations|-ffp-contract=(fast|on)' native-build.log; then exit 1; fi
+          test -s bin/libblackday.windows.template_debug.x86_64.dll
+          sha256sum bin/libblackday.windows.template_debug.x86_64.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-debug-dll
+          path: bin/libblackday.windows.template_debug.x86_64.dll
+          if-no-files-found: error
+  windows-aim:
+    needs: build-windows-extension
+    runs-on: windows-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [pale, white, iron]
+    env:
+      GODOT_VERSION: '4.7.2'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: exact-debug-dll
+          path: bin
+      - name: Install the same official Windows Godot as CI
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+          pwsh -NoProfile -Command 'Expand-Archive -LiteralPath godot.zip -DestinationPath godot -Force'
+          echo "GODOT=$PWD/godot/Godot_v${GODOT_VERSION}-stable_win64_console.exe" >> "$GITHUB_ENV"
+      - name: Run exact siege parity with the freshly compiled Windows DLL
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          set -euo pipefail
+          sha256sum bin/libblackday.windows.template_debug.x86_64.dll
+          "$GODOT" --headless --path . --import > /dev/null 2>&1 || true
+          "$GODOT" --headless --path . -s res://tests/run_tests.gd -- --require-native "--filter=test_session_defense_${FIXTURE}.gd" 2>&1 | tee tests.log
+          grep -Eq "^[1-9][0-9]* passed, 0 failed" tests.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|Assertion failed" tests.log | grep -v EXPECTED_IN_TEST; then exit 1; fi
