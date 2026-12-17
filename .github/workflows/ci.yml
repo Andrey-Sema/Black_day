@@ -1,36 +1,25 @@
-# Diagnostic branch only. Never merge this branch; normal CI is unchanged in main.
-name: Windows siege aim diagnostics
+# Diagnostic branch only; never merge. Ordinary CI in main is untouched.
+name: Windows projectile CRT math probe
 on:
   push:
     branches: ['qa/windows-siege-parity-first-diff']
 jobs:
-  windows-aim:
+  windows-projectile-math:
     runs-on: windows-latest
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        fixture: [pale, white, iron]
-    env:
-      GODOT_VERSION: '4.7.2'
-    defaults:
-      run:
-        shell: bash
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Install the same official Windows Godot as CI
+      - name: Sample the three exact failed aim angles using Windows CRT exports
+        shell: pwsh
         run: |
-          set -euo pipefail
-          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
-          pwsh -NoProfile -Command 'Expand-Archive -LiteralPath godot.zip -DestinationPath godot -Force'
-          echo "GODOT=$PWD/godot/Godot_v${GODOT_VERSION}-stable_win64_console.exe" >> "$GITHUB_ENV"
-      - name: Run exact siege parity with the committed Windows DLL
-        env:
-          FIXTURE: ${{ matrix.fixture }}
-        run: |
-          set -euo pipefail
-          sha256sum bin/libblackday.windows.template_debug.x86_64.dll
-          "$GODOT" --headless --path . --import > /dev/null 2>&1 || true
-          "$GODOT" --headless --path . -s res://tests/run_tests.gd -- --require-native "--filter=test_session_defense_${FIXTURE}.gd" 2>&1 | tee tests.log
-          grep -Eq "^[1-9][0-9]* passed, 0 failed" tests.log
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR:|Assertion failed" tests.log | grep -v EXPECTED_IN_TEST; then exit 1; fi
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'Visual Studio with C++ is required for the isolated probe' }
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          @"
+          @call "$vcvars" >nul || exit /b 1
+          cl /nologo /std:c++17 /O2 /fp:precise tools\qa\windows_aim_trig_probe.cpp /Fe:aim-msvc.exe || exit /b 1
+          aim-msvc.exe || exit /b 1
+          "@ | Set-Content -Encoding ascii run-aim-probe.cmd
+          cmd /d /c run-aim-probe.cmd
+          if ($LASTEXITCODE -ne 0) { throw "Math probe failed: $LASTEXITCODE" }
