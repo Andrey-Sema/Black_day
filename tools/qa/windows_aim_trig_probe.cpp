@@ -43,6 +43,9 @@ static bool sample(const char* library, const char* label, bool use_sine, float 
 int main() {
     const struct Case { const char* name; bool sine; std::uint32_t angle; } cases[] = {
         {"drum_miss_cos", false, 0x40570219},
+        {"drum_spread_cos", false, 0x400f372b},
+        {"drum_spread_sin", true, 0x400f372b},
+        {"white_spread_cos", false, 0x3ff5c808},
         {"white_miss_cos", false, 0x407bf3ac},
         {"brass_spread_sin", true, 0x3f35cc36},
     };
