@@ -106,29 +106,33 @@ static func return_section(
 			# so the strip just changes piece by place along the run.
 			var along := Vector2(wall.center(block).y, 0.0)
 			var piece := WallGrowth.dress(look, along, block.band.y - block.band.x)
-			_stamp_dressed(canvas, cell, foot, tint, atlas, look, piece)
-			_draw_joint(canvas, wall, block, tint, true)
+			var drawn := _stamp_dressed(canvas, cell, foot, tint, atlas, look, piece)
+			_draw_joint(canvas, wall, block, tint, true, drawn)
 		return
-	_across(canvas, wall.ring.rect(block), cell, tint, _is_half_module(wall, block), look)
-	_draw_joint(canvas, wall, block, tint, false)
+	var area := wall.ring.rect(block)
+	var last := _across(canvas, area, cell, tint, _is_half_module(wall, block), look)
+	_draw_joint(canvas, wall, block, tint, false, last)
 
 
-## A curtain running across the screen (along x) over [param area], in whole sprite tiles.
+## A curtain running across the screen (along x) over [param area], in whole sprite tiles;
+## returns the texture of the last tile.
 static func _across(
 	canvas: Node2D, area: Rect2, cell: int, tint: Color, short: bool, look: int
-) -> void:
+) -> Texture2D:
 	var atlas := RING_SIDE_64 if short else RING_CURTAIN
 	var atlas_span := HALF_MODULE_SPAN if short else CURTAIN_MODULE_SPAN
 	var tiles := maxi(1, roundi(area.size.x / atlas_span))
 	var span := area.size.x / float(tiles)
 	var scale := Vector2(span / atlas_span, 1.0)
+	var dressed: Texture2D = atlas
 	for tile in tiles:
 		var x := area.position.x + (tile + 0.5) * span
 		var foot := BattleSpace.project(Vector2(x, area.get_center().y))
 		var rect := Rect2(foot - FOOT * scale, CELL * scale)
 		var dress := WallGrowth.dress(look, Vector2(x, area.get_center().y), span)
-		var dressed := WallGrowth.dressed(atlas, look, dress) if dress >= 0 else atlas
+		dressed = WallGrowth.dressed(atlas, look, dress) if dress >= 0 else atlas
 		canvas.draw_texture_rect_region(dressed, rect, cell_region(cell), tint)
+	return dressed
 
 
 ## The bastion [param block] (SiegeRing.bastion_blocks) where it leaves the curtain: with
@@ -204,9 +208,16 @@ static func _terreplein(canvas: Node2D, area: Rect2, height: float, tint: Color)
 
 
 ## A restrained seam through the walk at each gameplay module, set just inside the end
-## so the next sprite cannot erase it. Copings keep their original authored shape.
+## so the next sprite cannot erase it. Copings keep their original authored shape. Drawn from
+## the module's own [param texture] when it carries a seam stroke (WallGrowth.SEAM_ACROSS):
+## a line between two sprites would cost two draw calls more.
 static func _draw_joint(
-	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, tint: Color, vertical: bool
+	canvas: Node2D,
+	wall: SiegeFortress,
+	block: SiegeSegment,
+	tint: Color,
+	vertical: bool,
+	texture: Texture2D = null
 ) -> void:
 	if wall.ring == null or block.gate or block.hp <= 0:
 		return
@@ -215,13 +226,20 @@ static func _draw_joint(
 	var half := wall.half_width * 0.40
 	var a := Vector2(center.x - half, end) if vertical else Vector2(end, center.y - half)
 	var b := Vector2(center.x + half, end) if vertical else Vector2(end, center.y + half)
-	canvas.draw_line(
-		BattleSpace.project(a, wall.height),
-		BattleSpace.project(b, wall.height),
-		Color("45392c", 0.34) * tint,
-		1.3,
-		true
-	)
+	var start := BattleSpace.project(a, wall.height)
+	var end_point := BattleSpace.project(b, wall.height)
+	var ink := Color("45392c", 0.34) * tint
+	var stroke := WallGrowth.SEAM_ACROSS if vertical else WallGrowth.SEAM_DOWN
+	if texture != null and texture.has_meta(stroke):
+		var region: Rect2 = texture.get_meta(stroke)
+		var rect := (
+			Rect2(start.x, start.y - 1.3, end_point.x - start.x, 2.6)
+			if vertical
+			else Rect2(start.x - 1.3, start.y, 2.6, end_point.y - start.y)
+		)
+		canvas.draw_texture_rect_region(texture, rect, region, ink)
+		return
+	canvas.draw_line(start, end_point, ink, 1.3, true)
 
 
 static func ring_corners(
@@ -262,8 +280,8 @@ static func section(
 	var atlas := _curtain_atlas(wall, block)
 	var cell := wall_cell(block.state(), masonry)
 	var piece := WallGrowth.dress(look, wall.center(block), block.band.y - block.band.x)
-	_stamp_dressed(canvas, cell, foot, tint, atlas, look, piece)
-	_draw_joint(canvas, wall, block, tint, true)
+	var drawn := _stamp_dressed(canvas, cell, foot, tint, atlas, look, piece)
+	_draw_joint(canvas, wall, block, tint, true, drawn)
 
 
 ## Stamps [param cell] of [param atlas] in the [param look]'s ivy, vines and moss
@@ -278,8 +296,10 @@ static func _stamp_dressed(
 	atlas: Texture2D,
 	look: int,
 	dress: int = 0
-) -> void:
-	stamp(canvas, cell, foot, tint, WallGrowth.dressed(atlas, look, dress) if dress >= 0 else atlas)
+) -> Texture2D:
+	var dressed := WallGrowth.dressed(atlas, look, dress) if dress >= 0 else atlas
+	stamp(canvas, cell, foot, tint, dressed)
+	return dressed
 
 
 static func _curtain_atlas(wall: SiegeFortress, block: SiegeSegment) -> Texture2D:

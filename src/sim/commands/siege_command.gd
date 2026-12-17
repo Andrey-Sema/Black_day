@@ -150,6 +150,8 @@ func _validate_location(world: SimWorld) -> String:
 
 
 func _ring_action(wall: SiegeFortress) -> bool:
+	if FieldRamparts.is_field(target):
+		return operation == Action.MOUNT  # a field wall is mended in the camp, not posted to
 	if operation in [Action.MOUNT, Action.REPAIR]:
 		return true
 	return (

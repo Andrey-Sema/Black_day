@@ -89,6 +89,7 @@
     "tower_gap": 10,
     "field_wall_length": 120,
     "field_wall_thickness": 40,
+    "field_wall_height": 38,
     "field_tower_size": 54,
     "work_gap": 26,
     "_building_room": "Clear ground kept around a courtyard building's foundation when another building is placed: building_room_x on each side and building_room_y in front and behind, so each house is drawn at full size beside its neighbours.",

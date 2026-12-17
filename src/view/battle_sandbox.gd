@@ -339,7 +339,7 @@ func _process(delta: float) -> void:
 	if _hud.engines.take_camp_focus() and world.assault_player != null:
 		_camera.center_on(BattleSpace.project(StoryFieldCamp.zone(world).get_center()))
 	_hud.engines.preview_camp(
-		world, get_local_mouse_position() if not over_interface else Vector2.INF
+		world, FramePointer.local(self) if not over_interface else Vector2.INF
 	)
 	if not world.attacker_controlled:
 		var treasury := _campaign.state.gold if management else -1
@@ -470,7 +470,7 @@ func _draw() -> void:
 	_hud.engines.draw_camp_ghost(self)
 	_hud.siege_panel.paint_gate_marker(self)
 	var placing := _siege_requests.placing
-	var pointer := get_local_mouse_position()
+	var pointer := FramePointer.local(self)
 	var action := placing.preview_operation(world.siege, pointer)
 	var campaign_build := placing.active and scenario == 0
 	placing.refusal = (

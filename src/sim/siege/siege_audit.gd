@@ -207,7 +207,7 @@ static func validate(world: SimWorld) -> PackedStringArray:
 			problems.append("squad %d on a breached wall" % squad.id)
 		if not _valid_reservation(wall, squad, reserved):
 			problems.append("invalid wall modules for squad %d" % squad.id)
-		var height := wall.height if squad.wall_section >= 0 else 0.0
+		var height := wall.deck_height(squad.wall_section) if squad.wall_section >= 0 else 0.0
 		for unit in squad.members:
 			if unit.rampart_slot.is_finite():
 				if unit.pos != unit.rampart_slot or positions.has(unit.rampart_slot):

@@ -76,8 +76,19 @@ static func live_works(canvas: Node2D, world: SimWorld, light: Color, store_rank
 			ExpeditionCampArt.paint_footing(
 				canvas, machine.expedition_work, machine_position(machine) + CAMP_FOOT_OFFSET, light
 			)
+	# The engines' health bars go over all engines, in one batch of plain rects, not one draw
+	# call between every two sprites.
+	var outer := hold_bars
+	var start := held_bars.size()
+	hold_bars = true
 	for machine in siege.machines:
 		_machine(canvas, world, machine, faction, light)
+	hold_bars = outer
+	if not outer:
+		var late: Array[Callable] = held_bars.slice(start)
+		held_bars.resize(start)
+		for bar in late:
+			bar.call(canvas)
 
 
 static func _relief_convoys(
@@ -219,14 +230,15 @@ static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
 
 
 ## East and west wall walks use the same projection and cursor height. The west run is
-## parallel to the east, so the longitudinal (y) coordinate identifies its module.
+## parallel to the east, so the longitudinal (y) coordinate identifies its module; a bastion's
+## module covers the bastion's whole body, out to its salient.
 static func curtain_at(wall: SiegeFortress, at: Vector2, margin: float = 0.0) -> SiegeSegment:
 	if at.y < wall.bounds.position.y or at.y > wall.bounds.end.y:
 		return null
 	if absf(at.x - wall.x) <= wall.half_width + margin:
 		return wall.section_at(at.y)
-	if wall.ring != null and absf(at.x - wall.ring.rear_x) <= wall.half_width + margin:
-		return wall.ring.rear_section_at(at.y)
+	if wall.ring != null:
+		return wall.ring.rear_piece_at(at, margin)
 	return null
 
 
@@ -433,7 +445,8 @@ static func _machine_status(
 		ENEMY_RED if camp and machine.expedition_work == &"" else Color("fff0d4"),
 		20
 	)
-	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
+	var share := float(machine.hp) / machine.max_hp
+	health_bar(canvas, func(on: Node2D) -> void: _bar(on, point + Vector2(-15, 12), 30, share))
 
 
 static func machine_name_at(machine: SiegeMachine, point: Vector2, camp_lift: float) -> Vector2:
@@ -455,6 +468,11 @@ static func tr_enemy(title: String) -> String:
 
 ## The attackers' ground marker distinguishes their works from courtyard buildings.
 static func _enemy_ground(canvas: Node2D, foot: Vector2, radius: float) -> void:
+	var batch := CitadelBuildings.shadows
+	if batch != null:
+		batch.ellipse(foot, radius, Color(ENEMY_RED, 0.16), 0.34)
+		batch.ring(foot, radius, 4.0, Color(ENEMY_RED, 0.85), 0.34)
+		return
 	canvas.draw_set_transform(foot, 0.0, Vector2(1.0, 0.34))
 	canvas.draw_circle(Vector2.ZERO, radius, Color(ENEMY_RED, 0.16), true, -1.0, true)
 	canvas.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, Color(ENEMY_RED, 0.85), 4.0, true)

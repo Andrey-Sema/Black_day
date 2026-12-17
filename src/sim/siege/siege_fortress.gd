@@ -16,6 +16,8 @@ var gate_index: int
 var lane_stride: int = 1
 var gate_half_opening: float
 var ring: SiegeRing
+## Wall walks on the defenders' field walls (set by FieldWorks in a castle ring), else null.
+var field_walks: FieldRamparts
 var west_field: bool
 var west_march: bool
 var _front_passages := WallPassageIndex.new()
@@ -91,12 +93,16 @@ static func front_gate_for_wide_count(authored: int) -> int:
 func segment(index: int) -> SiegeSegment:
 	if index < 0:
 		return null
+	if index >= FieldRamparts.BASE:
+		return field_walks.segment(index) if field_walks != null else null
 	if index < segments.size():
 		return segments[index]
 	return ring.segment(index) if ring != null else null
 
 
 func west_section(index: int) -> bool:
+	if index >= FieldRamparts.BASE:
+		return false
 	var section := ring.segment(index) if ring != null else null
 	return section != null and ring.run_of(section) == SiegeRing.REAR
 
@@ -112,7 +118,19 @@ func section_at(y: float) -> SiegeSegment:
 	return segments[clampi(floori(fraction * segments.size()), 0, segments.size() - 1)]
 
 
+## Height of the wall walk soldiers posted on section [param index] stand at.
+func deck_height(index: int) -> float:
+	return field_walks.height if index >= FieldRamparts.BASE and field_walks != null else height
+
+
+## Half the thickness of the wall walk of [param section]: field walls are thinner.
+func deck_half_width(section: SiegeSegment) -> float:
+	return field_walks.half_width() if section.index >= FieldRamparts.BASE else half_width
+
+
 func center(section: SiegeSegment) -> Vector2:
+	if section.index >= FieldRamparts.BASE:
+		return field_walks.center(section)
 	if ring != null and section.index >= segments.size():
 		return ring.center(section)
 	return Vector2(x, section.center())
@@ -120,12 +138,16 @@ func center(section: SiegeSegment) -> Vector2:
 
 ## Along is the field coordinate in the section's band. Positive offset is outward.
 func position_on(section: SiegeSegment, along: float, offset: float = 0.0) -> Vector2:
+	if section.index >= FieldRamparts.BASE:
+		return field_walks.position_on(section, along, offset)
 	if ring != null and section.index >= segments.size():
 		return ring.position_on(section, along, offset)
 	return Vector2(x + offset, along)
 
 
 func outward(section: SiegeSegment) -> Vector2:
+	if section.index >= FieldRamparts.BASE:
+		return field_walks.outward(section)
 	if ring != null and section.index >= segments.size():
 		return ring.outward(section)
 	return Vector2.RIGHT
@@ -134,6 +156,9 @@ func outward(section: SiegeSegment) -> Vector2:
 func same_run(a: SiegeSegment, b: SiegeSegment) -> bool:
 	if a == null or b == null:
 		return false
+	var a_field := a.index >= FieldRamparts.BASE
+	if a_field or b.index >= FieldRamparts.BASE:
+		return a_field and b.index >= FieldRamparts.BASE and field_walks.same_wall(a, b)
 	var a_front := a.index < segments.size()
 	var b_front := b.index < segments.size()
 	if a_front or b_front:
@@ -155,6 +180,8 @@ func side(point: Vector2) -> float:
 
 
 func face(section: SiegeSegment, team: int, padding: float) -> Vector2:
+	if section.index >= FieldRamparts.BASE:
+		return field_walks.face(section, team, padding)
 	var direction := -1.0 if team == 0 else 1.0
 	if ring != null and section.index >= segments.size():
 		var run := ring.run_of(section)
@@ -167,7 +194,9 @@ func face(section: SiegeSegment, team: int, padding: float) -> Vector2:
 
 func occupied(section: SiegeSegment, units: Array[SimUnit]) -> bool:
 	if ring != null and section.index >= segments.size():
-		var area := ring.rect(section)
+		var area := (
+			field_walks.area(section) if section.index >= FieldRamparts.BASE else ring.rect(section)
+		)
 		for unit in units:
 			if unit.z == 0.0 and area.grow(unit.def.radius).has_point(unit.pos):
 				return true

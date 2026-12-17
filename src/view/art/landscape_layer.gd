@@ -91,6 +91,10 @@ var _works: int = -1
 var _labels := Labels.new()
 var _ground := Ground.new()
 var _live := Live.new()
+## The ground under the moving works (the engines' shadows and the camp's marks), one triangle
+## array that _draw_live fills (MeshBatch), between the fortress and the works.
+var _live_ground := Node2D.new()
+var _shadows := MeshBatch.new()
 var _chunks: Array[Chunk] = []
 var _masonry_key: int = 0
 var _live_labels: Array[Array] = []
@@ -105,7 +109,9 @@ func _ready() -> void:
 	_ground.use_parent_material = true
 	_live.layer = self
 	_live.use_parent_material = true
+	_live_ground.use_parent_material = true
 	add_child(_ground)
+	add_child(_live_ground)
 	add_child(_live)
 	add_child(galleries)
 	add_child(town)
@@ -203,7 +209,7 @@ func _sort_chunks(all: bool) -> void:
 			made.layer = self
 			made.use_parent_material = true
 			add_child(made)
-			move_child(made, _live.get_index())
+			move_child(made, _live_ground.get_index())
 			_chunks.append(made)
 		var chunk := _chunks[i]
 		var old := chunk.step
@@ -250,7 +256,13 @@ func _draw_live(canvas: Node2D) -> void:
 		for bar in chunk.bars:
 			bar.call(canvas)
 	var store := DataConvert.to_int(_buildings.get("warehouse"), 1)
+	_shadows.clear()
+	CitadelBuildings.shadows = _shadows
 	BattleLandscape.paint_live(canvas, _world, store)
+	CitadelBuildings.shadows = null
+	var ground := _live_ground.get_canvas_item()
+	RenderingServer.canvas_item_clear(ground)
+	_shadows.flush(ground)
 	_live_labels = _undress()
 
 

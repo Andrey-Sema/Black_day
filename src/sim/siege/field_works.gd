@@ -54,6 +54,8 @@ var _solids_revision: int = -1
 func _init(p_catalog: SiegeCatalog, p_fortress: SiegeFortress) -> void:
 	catalog = p_catalog
 	fortress = p_fortress
+	if fortress.ring != null:
+		fortress.field_walks = FieldRamparts.new(self)
 
 
 func is_empty() -> bool:
@@ -514,22 +516,8 @@ func _hit(world: SimWorld, unit: SimUnit, wall: FieldWall, tower: SiegeTower) ->
 func damage_wall(world: SimWorld, wall: FieldWall, amount: int) -> void:
 	wall.hp = maxi(0, wall.hp - amount)
 	if wall.hp == 0:
-		var section := attached_section(wall.center, wall.across)
-		walls.erase(wall)
-		revision += 1
-		if section != null and fortress.ring == null:
-			_evict_wall_slots(world, section)
+		WallGarrison.tear_down(world, world.siege, wall)
 		world.siege.message("A field wall was torn down")
-
-
-## A destroyed attached piece invalidates its positions and every row behind it.
-func _evict_wall_slots(world: SimWorld, section: SiegeSegment) -> void:
-	var limit := rampart_slot(section, rampart_capacity(section) - 1).x
-	for squad in world.squads:
-		if squad.team != 0 or squad.wall_section != section.index:
-			continue
-		if squad.members.any(func(unit: SimUnit) -> bool: return unit.rampart_slot.x < limit):
-			world.siege.dismount(world, squad, 0)
 
 
 func damage_tower(tower: SiegeTower, amount: int) -> bool:

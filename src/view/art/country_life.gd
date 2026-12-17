@@ -34,6 +34,10 @@ var _scattered: PackedFloat32Array = []
 var _glow := _radial()
 ## The part of the countryside on screen when it was last drawn (0.26.0: only that is drawn).
 var _view := Rect2()
+## Redrawn at most RedrawPace.MAX_RATE times a second, and only when the clock or the view has
+## changed since the last drawing.
+var _pace := RedrawPace.new()
+var _stale: bool = true
 
 
 func take(plan: CountrysideLayout.Plan) -> void:
@@ -49,11 +53,23 @@ func take(plan: CountrysideLayout.Plan) -> void:
 	queue_redraw()
 
 
-## Moves the countryside on to the battle's [param at] (seconds).
-func set_clock(at: float) -> void:
-	if _plan != null and (not is_equal_approx(at, seconds) or _seen() != _view):
+## Moves the countryside on to the battle's [param at] (seconds) and redraws it if it changed
+## and it is time (real [param now_usec]), or at once if the view moved past the last drawing.
+## Returns whether it redraws.
+func set_clock(at: float, now_usec: int = -1) -> bool:
+	if _plan == null:
+		return false
+	if not is_equal_approx(at, seconds):
 		seconds = at
-		queue_redraw()
+		_stale = true
+	var screen := _screen()
+	_stale = _stale or screen.grow(SEEN_MARGIN) != _view
+	var now := Time.get_ticks_usec() if now_usec < 0 else now_usec
+	if not _stale or not _pace.due(now, not _view.encloses(screen)):
+		return false
+	_stale = false
+	queue_redraw()
+	return true
 
 
 ## A click on the countryside at [param point] (projected px). Returns whether anything there
@@ -74,17 +90,23 @@ func poke(point: Vector2) -> bool:
 		if roosts[i].distance_to(point) < FRIGHT_RADIUS * 1.6:
 			_scattered[i] = seconds
 			startled = true
+	_stale = _stale or startled
 	return startled
 
 
 ## The part of the countryside on screen (projected px), from the canvas this node is drawn on;
 ## everything when there is no viewport (tests).
-func _seen() -> Rect2:
+func _screen() -> Rect2:
 	var viewport := get_viewport() if is_inside_tree() else null
 	if viewport == null:
 		return Rect2(-1.0e6, -1.0e6, 2.0e6, 2.0e6)
 	var screen := Rect2(Vector2.ZERO, viewport.get_visible_rect().size)
-	return (get_global_transform_with_canvas().affine_inverse() * screen).grow(SEEN_MARGIN)
+	return get_global_transform_with_canvas().affine_inverse() * screen
+
+
+## The part drawn: the screen and a margin for the smoke and the birds above their points.
+func _seen() -> Rect2:
+	return _screen().grow(SEEN_MARGIN)
 
 
 func _draw() -> void:

@@ -64,6 +64,12 @@ static func pick_assault_target(siege: SiegeBattle, point: Vector2) -> int:
 ## Compare the wall walks before applying the forgiving east/west click margin.
 static func pick_garrison_wall(siege: SiegeBattle, point: Vector2) -> int:
 	var wall := siege.fortress
+	if wall.field_walks != null:
+		# The defenders' own walls are wall walks too (FieldRamparts): a click on one posts there.
+		var built := FieldWorksArt.pick_wall(siege, point)
+		if built != null:
+			var deck := point + Vector2(0.0, wall.field_walks.height * BattleSpace.HEIGHT)
+			return wall.field_walks.module_at(built, BuildPlacement.field_point(deck))
 	if wall.ring != null:
 		var top := point + Vector2(0.0, wall.height * BattleSpace.HEIGHT)
 		var ground := BuildPlacement.field_point(top)

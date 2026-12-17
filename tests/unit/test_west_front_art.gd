@@ -27,6 +27,14 @@ func test_west_tower_preview_uses_the_drawn_rampart_and_points_outside() -> void
 		var walk := BattleSpace.project(at, _wall.height)
 		assert_eq(SiegeView.pick_wall(_siege, walk), block.index)
 		assert_eq(placement.tower_wall(_siege, walk), block)
+		assert_eq(placement.preview_operation(_siege, walk), SiegeCommand.Action.BUILD_WALL_TOWER)
+		placement.cancel()
+		assert_eq(
+			placement.preview_operation(_siege, walk),
+			SiegeCommand.Action.BUILD_TOWER,
+			"nothing armed: no wall pick on every frame"
+		)
+		placement.arm(SiegeCommand.Action.BUILD_TOWER, &"cannon")
 		var order := placement.command(_world, walk)
 		assert_eq(order.operation, SiegeCommand.Action.BUILD_WALL_TOWER)
 		assert_eq(order.target, block.index)
@@ -82,6 +90,37 @@ func test_visible_return_walk_accepts_a_mount_order_in_two_horizontal_ranks() ->
 		assert_eq(SiegePicking.pick_garrison_wall(_siege, walk), -1, "a breach has no deck")
 		art.reset()
 	art.free()
+
+
+## A bastion stands out of the west curtain: a click anywhere on its body, the salient's
+## parapet included, posts the squad on its module (it used to read as ground inside masonry,
+## and the squad stopped at the courtyard's edge).
+func test_a_click_on_a_bastion_posts_the_squad_on_its_parapet() -> void:
+	_wall.reshape(_siege.catalog, 1)
+	var ring := _wall.ring
+	assert_false(ring.bastion_blocks.is_empty(), "act 1 has a bastion")
+	var block := ring.bastion_blocks[0]
+	var piece := ring.rear_section_at(block.get_center().y)
+	assert_true(ring.line_of(piece) < ring.rear_x - 100.0, "the module stands out of the curtain")
+	var squad := _world.spawn_squad(
+		&"swordsman", 0, _wall.courtyard_bounds().get_center(), Vector2.RIGHT, 8
+	)
+	var y := _wall.center(piece).y
+	for x: float in [ring.line_of(piece), block.get_center().x, ring.rear_x]:
+		var deck := BattleSpace.project(Vector2(x, y), _wall.height)
+		var order := OrderGesture.siege_order_at(_world, deck, [squad.id])
+		assert_true(order != null, "x %.0f on the bastion requests a wall post" % x)
+		if order != null:
+			assert_eq(order.operation, SiegeCommand.Action.MOUNT)
+			assert_eq(order.target, piece.index, "x %.0f" % x)
+	var outside := BattleSpace.project(Vector2(ring.line_of(piece) - 80.0, y), _wall.height)
+	assert_eq(SiegePicking.pick_garrison_wall(_siege, outside), -1, "the field beyond is ground")
+	assert_true(_siege.mount(_world, squad, piece))
+	for member in squad.members:
+		assert_true(
+			ring.rect(piece).grow(1.0).has_point(member.pos) or squad.wall_modules.size() > 1
+		)
+		assert_true(absf(member.pos.x - ring.line_of(piece)) <= _wall.half_width)
 
 
 func test_artillery_shares_its_horizontal_mirror_with_cannon_launches_and_picking() -> void:

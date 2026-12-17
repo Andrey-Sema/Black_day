@@ -151,6 +151,7 @@ static func field_wall(state: CampaignState, db: GameDB, point: Vector2) -> Stri
 	var refund := field_wall_refund(state, wall)
 	siege.works.walls.erase(wall)
 	siege.works.revision += 1
+	CampaignDeployment.drop_field_posts(state)
 	return _done(state, siege, refund)
 
 

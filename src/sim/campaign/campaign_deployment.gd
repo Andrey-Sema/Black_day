@@ -191,6 +191,15 @@ static func wall_of(row: Dictionary, wall: SiegeFortress, def: UnitDef = null) -
 	return index if wall.segment(index) != null else -1
 
 
+## Clears every post on a field wall: field walls are numbered in the order they were built,
+## so pulling one down renumbers the rest (FieldRamparts).
+static func drop_field_posts(state: CampaignState) -> void:
+	for row in state.roster:
+		if row.has(WALL) and FieldRamparts.is_field(DataConvert.to_int(row[WALL], -1)):
+			row.erase(WALL)
+			row.erase(MODULES)
+
+
 ## Exact player-chosen run; legacy rows contain only the primary section.
 static func modules_of(row: Dictionary) -> PackedInt32Array:
 	var result := PackedInt32Array()
