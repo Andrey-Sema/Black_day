@@ -71,3 +71,57 @@ func test_minimap_switches_between_authored_water_and_dry_fields() -> void:
 	assert_true(map._water_areas.is_empty())
 	assert_eq(river.water.areas.size(), 2, "switching maps must not clear simulation terrain")
 	map.free()
+
+
+## Draws of the map, its camera frame and its squad marks since the counters were made.
+func _count_draws(map: Minimap) -> Array[int]:
+	var draws: Array[int] = [0, 0, 0]
+	map.draw.connect(func() -> void: draws[0] += 1)
+	map._frame.draw.connect(func() -> void: draws[1] += 1)
+	map._marks.draw.connect(func() -> void: draws[2] += 1)
+	return draws
+
+
+func test_the_camera_redraws_only_its_frame_and_a_tick_only_what_moved() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.open_field(db, 29, {&"pikeman": 1}, {&"archer": 1})
+	var map := Minimap.new()
+	var draws := _count_draws(map)
+	tree.root.add_child(map)
+	map.size = Vector2(220, 140)
+	var view := Rect2(400, 200, 1200, 700)
+	map.update_map(world, view, [])
+	await frames(2)
+	assert_true(draws[0] > 0 and draws[1] > 0 and draws[2] > 0, "everything draws at first")
+	var start: Array[int] = draws.duplicate()
+	for i in 4:
+		view.position += Vector2(15, 5)
+		map.update_map(world, view, [])
+		await frames(1)
+	assert_eq(draws[1], start[1] + 4, "the frame follows the camera on every frame")
+	assert_eq(draws[0], start[0], "panning does not redraw the map")
+	assert_eq(draws[2], start[2], "panning does not redraw the squads")
+	start = draws.duplicate()
+	world.squads[0].anchor += Vector2(30, 0)
+	world.tick += 1
+	map.update_map(world, view, [])
+	await frames(1)
+	assert_eq(draws[2], start[2] + 1, "a tick moves the squads")
+	assert_eq(draws[0], start[0], "the field and its works did not change")
+	assert_eq(draws[1], start[1], "nor did the camera")
+	start = draws.duplicate()
+	map.update_map(world, view, PackedInt32Array([world.squads[0].id]))
+	await frames(1)
+	assert_eq(draws[2], start[2] + 1, "a new selection redraws the squads")
+	assert_eq(draws[0] + draws[1], start[0] + start[1])
+	start = draws.duplicate()
+	var other := BattleSetup.open_field(db, 31, {&"pikeman": 1}, {&"archer": 1})
+	other.bounds = Rect2(other.bounds.position, other.bounds.size * 1.25)
+	map.update_map(other, view, [])
+	await frames(1)
+	assert_eq(draws, [start[0] + 1, start[1] + 1, start[2] + 1], "a new field redraws it all")
+	start = draws.duplicate()
+	map.size += Vector2(12, 10)
+	await frames(2)
+	assert_true(draws[0] > start[0] and draws[1] > start[1] and draws[2] > start[2], "resizing")
+	map.free()

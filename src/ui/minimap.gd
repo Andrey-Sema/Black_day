@@ -1,6 +1,11 @@
 class_name Minimap
 extends Control
 ## A read-only view of the field, squad anchors and the current camera rectangle.
+##
+## Three canvases, each redrawn on its own cadence: the map itself (ground, walls, towers,
+## engines) on a simulation tick; the camera frame above it as the camera moves (every frame
+## while the player pans); the squads and heroes on top on a tick or a new selection. The
+## camera used to redraw the whole map (docs/performance/FRAME_GAP.md).
 
 signal centered(point: Vector2)
 
@@ -24,6 +29,31 @@ var _world_id: int = 0
 var _world_tick: int = -1
 var _squad_ids: PackedInt32Array = []
 var _selection_ids: PackedInt32Array = []
+## The camera rectangle, and the squads and heroes over it (children: drawn after the map).
+var _frame := Layer.new(_draw_frame)
+var _marks := Layer.new(_draw_marks)
+
+
+## A see-through canvas over the whole map, drawn by [member paint].
+class Layer:
+	extends Control
+	var paint: Callable
+
+	func _init(painter: Callable) -> void:
+		paint = painter
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		paint.call(self)
+
+
+func _init() -> void:
+	_frame.name = "Frame"
+	_marks.name = "Marks"
+	add_child(_frame)
+	add_child(_marks)
 
 
 func _ready() -> void:
@@ -36,7 +66,13 @@ func update_map(world: SimWorld, visible_world: Rect2, ids: PackedInt32Array) ->
 	if _world_id != world_id or _world_tick != world.tick:
 		_world_id = world_id
 		_world_tick = world.tick
+		var bounds := _bounds
+		var ground := _ground_key()
 		_capture_world(world)
+		if _bounds != bounds:
+			_frame.queue_redraw()
+		if _ground_key() != ground:
+			queue_redraw()
 		_update_selection(ids)
 	elif ids != _selection_ids:
 		_update_selection(ids)
@@ -46,7 +82,7 @@ func update_map(world: SimWorld, visible_world: Rect2, ids: PackedInt32Array) ->
 func update_view(visible_world: Rect2) -> void:
 	if _visible != visible_world:
 		_visible = visible_world
-		queue_redraw()
+		_frame.queue_redraw()
 
 
 func _capture_world(world: SimWorld) -> void:
@@ -100,12 +136,26 @@ func _capture_world(world: SimWorld) -> void:
 					break
 
 
+## What the map under the frame and the squads shows: it is redrawn only when this changes.
+func _ground_key() -> Array:
+	# Copies: the capture clears these arrays in place.
+	return [
+		_bounds,
+		_terrain,
+		_terrain_uv,
+		_water_areas.duplicate(),
+		_towers.duplicate(),
+		_wall_lines.duplicate(),
+		_engines.duplicate(),
+	]
+
+
 func _update_selection(ids: PackedInt32Array) -> void:
 	_selection_ids = ids
 	_selected.resize(_squad_ids.size())
 	for i in _squad_ids.size():
 		_selected[i] = int(ids.has(_squad_ids[i]))
-	queue_redraw()
+	_marks.queue_redraw()
 
 
 func _draw() -> void:
@@ -132,17 +182,25 @@ func _draw() -> void:
 		draw_rect(Rect2(_to_map(point) - Vector2(2, 2), Vector2(4, 4)), Color("ffdc90"))
 	for point in _engines:
 		draw_circle(_to_map(point), 3.0, Color("f3a357"))
+
+
+func _draw_frame(canvas: Control) -> void:
 	var camera := _visible.intersection(_bounds)
-	if camera.has_area():
-		var outline := Rect2(_to_map(camera.position), camera.size / _bounds.size * area.size)
-		draw_rect(outline, Color("d8dec5"), false, 1.5)
+	if not _bounds.has_area() or not camera.has_area():
+		return
+	var outline := Rect2(_to_map(camera.position), camera.size / _bounds.size * _area().size)
+	canvas.draw_rect(outline, Color("d8dec5"), false, 1.5)
+
+
+func _draw_marks(canvas: Control) -> void:
+	if not _bounds.has_area():
+		return
 	for index in _points.size():
 		var radius := 4.0 if _selected[index] else 2.5
 		var color := TEAM_COLORS[posmod(_teams[index], TEAM_COLORS.size())]
-		draw_circle(_to_map(_points[index]), radius, color)
-
+		canvas.draw_circle(_to_map(_points[index]), radius, color)
 	for point in _heroes:
-		HeroMarker.draw_on(self, _to_map(point), 5.5)
+		HeroMarker.draw_on(canvas, _to_map(point), 5.5)
 
 
 ## The part of the valley picture that lies on the map: [destination in [param area], its
