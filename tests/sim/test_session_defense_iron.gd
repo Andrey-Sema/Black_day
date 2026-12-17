@@ -2,6 +2,7 @@ extends TestCase
 ## First faction frontier; verify campaign, not just a hand-made recruit wave.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
+const Diff = preload("res://tests/sim/checked_snapshot_difference.gd")
 const GEN := 33039
 const ROUTE := [
 	"raven_keep",
@@ -264,8 +265,14 @@ func _pair(mission: String) -> void:
 	assert_true(rec.capture(w, GEN) == owner.snapshot())
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
-		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
-			fail("%s mismatch at tick %d" % [mission, tick])
+		if not owner.step():
+			fail("Native step refused at tick %d" % tick)
+			return
+		var expected_words := rec.capture(w, GEN)
+		var actual_words := owner.snapshot()
+		if expected_words != actual_words:
+			var difference := Diff.describe(expected_words, actual_words)
+			fail(("%s mismatch at tick %d" % [mission, tick]) + ": " + difference)
 			return
 		match tick:
 			1:

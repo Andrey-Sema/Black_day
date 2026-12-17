@@ -2,6 +2,7 @@ extends TestCase
 ## Purse routes: round-trip each legal predecessor chain before beginning the battle.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
+const Diff = preload("res://tests/sim/checked_snapshot_difference.gd")
 const GEN := 22141
 
 
@@ -52,8 +53,14 @@ func test_column_and_wheel_after_ladder_match_and_settle() -> void:
 	assert_true(rec.capture(w, GEN) == owner.snapshot())
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
-		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
-			fail("White Mill mismatch at tick %d" % tick)
+		if not owner.step():
+			fail("Native step refused at tick %d" % tick)
+			return
+		var expected_words := rec.capture(w, GEN)
+		var actual_words := owner.snapshot()
+		if expected_words != actual_words:
+			var difference := Diff.describe(expected_words, actual_words)
+			fail(("White Mill mismatch at tick %d" % tick) + ": " + difference)
 			return
 		match tick:
 			669:
