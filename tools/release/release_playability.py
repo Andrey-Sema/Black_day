@@ -18,23 +18,36 @@ def need(ok, reason):
         raise rc.CheckError(reason)
 
 
+def title_evidence(trace, log):
+    def tail(p):
+        if not p.is_file():
+            return []
+        return p.read_text(encoding='utf-8', errors='replace').splitlines()[-20:]
+    return {'trace_tail': tail(trace), 'log_tail': tail(log)}
+
+
 def menu(exe, out, n):
     profile = out / 'profiles' / f'title-{n}'
     profile.mkdir(parents=True)
     log = out / f'title-{n}.log'
     trace = log.with_suffix('.trace')
     argv = [str(exe), '--windowed', '--resolution', '640x360', '--audio-driver',
-            'Dummy', '--log-file', str(log), '--max-fps', '60', '--quit-after',
-            '240', '--', '--release-playability-title', f'--bench-startup-trace={trace}']
-    proc = subprocess.run(argv, cwd=exe.parent, env=rc.profile_env(profile),
-                          capture_output=True, timeout=90, check=False)
+            'Dummy', '--log-file', str(log), '--', '--release-playability-title',
+            f'--bench-startup-trace={trace}']
+    try:
+        proc = subprocess.run(argv, cwd=exe.parent, env=rc.profile_env(profile),
+                              capture_output=True, timeout=120, check=False)
+    except subprocess.TimeoutExpired as exc:
+        log.with_suffix('.console.txt').write_bytes((exc.stdout or b'') + (exc.stderr or b''))
+        raise rc.CheckError(f'title launch {n} timed out: {title_evidence(trace, log)}') from exc
     log.with_suffix('.console.txt').write_bytes(proc.stdout + proc.stderr)
     rendered = sum(s.endswith(' release.title_rendered') for s in
                    trace.read_text(encoding='utf-8').splitlines()) if trace.is_file() else 0
     lines = log.read_text(encoding='utf-8', errors='replace') if log.is_file() else ''
     errors = rc.ERRORS.search(lines + (proc.stdout + proc.stderr).decode('utf-8', 'replace'))
     need(proc.returncode == 0 and rendered == 1 and not errors,
-         f'title launch {n}: exit {proc.returncode}, menu markers {rendered}, errors {bool(errors)}')
+         f'title launch {n}: exit {proc.returncode}, menu markers {rendered}, errors {bool(errors)}; '
+         f'{title_evidence(trace, log)}')
     return {'launch': n, 'menu_rendered': True, 'exit': proc.returncode}
 
 

@@ -140,6 +140,9 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		if _hud.menu.visible:
 			preload("res://src/core/bench/bench_startup_trace.gd").mark("release.title_rendered")
+			get_tree().call_deferred("quit")
+		else:
+			get_tree().call_deferred("quit", 3)
 
 
 func _new_battle() -> void:

@@ -117,14 +117,18 @@ def test_final_title(exe, out):
         d = out/key; d.mkdir(parents=True)
         env[key] = str(d.resolve())
     trace, log = out/'title.trace', out/'title.log'
-    checked(exe, '--windowed', '--resolution', '640x360', '--audio-driver', 'Dummy',
-            '--log-file', log.resolve(), '--max-fps', '60', '--quit-after', '240', '--',
-            '--release-playability-title', '--bench-startup-trace='+str(trace.resolve()),
-            cwd=exe.parent, env=env, timeout=120, stdout=subprocess.DEVNULL,
-            stderr=subprocess.STDOUT)
+    from release_playability import title_evidence
+    try:
+        checked(exe, '--windowed', '--resolution', '640x360', '--audio-driver', 'Dummy',
+                '--log-file', log.resolve(), '--',
+                '--release-playability-title', '--bench-startup-trace='+str(trace.resolve()),
+                cwd=exe.parent, env=env, timeout=120, stdout=subprocess.DEVNULL,
+                stderr=subprocess.STDOUT)
+    except subprocess.SubprocessError as exc:
+        raise ValueError(f'final title launch: {exc}; {title_evidence(trace, log)}') from exc
     marks = [line.split()[-1:] for line in trace.read_text('utf-8').splitlines()]
     if marks.count(['release.title_rendered'])!=1 or re.search(r'SCRIPT ERROR|Parse Error|(?:^|\n)\s*ERROR:', log.read_text('utf-8',errors='replace')):
-        raise ValueError('final distributed ZIP did not render the startup menu cleanly')
+        raise ValueError(f'final distributed ZIP did not render the startup menu cleanly; {title_evidence(trace, log)}')
 
 def report(folder):
     try: return json.loads((folder/'report.json').read_text('utf-8'))
