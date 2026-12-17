@@ -215,6 +215,7 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool) -> bool:
 		return false
 	if (
 		s.wall_section < -1
+		or s.shares_wall_slots  # the experimental owner still uses exclusive modules
 		or (s.wall_section < 0) != s.wall_modules.is_empty()
 		or s.wall_walk_target != -1
 		or not s.wall_walk_path.is_empty()

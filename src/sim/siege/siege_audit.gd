@@ -156,6 +156,8 @@ static func checksum(world: SimWorld) -> int:
 		)
 		if not squad.wall_modules.is_empty():
 			data.append(squad.wall_modules)
+		if squad.shares_wall_slots:
+			data.append("shared_ranged_wall_slots")
 		if not squad.wall_walk_path.is_empty():
 			data.append([squad.wall_walk_path, squad.wall_walk_target, squad.wall_walk_end])
 		var task: SiegeTask = siege.tasks.get(squad.id)
@@ -198,6 +200,7 @@ static func validate(world: SimWorld) -> PackedStringArray:
 			problems.append("invalid field tower")
 	var positions: Dictionary[Vector2, bool] = {}
 	var reserved: Dictionary[int, bool] = {}
+	var shared: Dictionary[int, bool] = {}
 	for squad in world.squads:
 		var primary := wall.segment(squad.wall_section)
 		if squad.wall_section < -1 or (squad.wall_section >= 0 and primary == null):
@@ -205,7 +208,7 @@ static func validate(world: SimWorld) -> PackedStringArray:
 			continue
 		if primary != null and primary.hp == 0:
 			problems.append("squad %d on a breached wall" % squad.id)
-		if not _valid_reservation(wall, squad, reserved):
+		if not _valid_reservation(wall, squad, reserved, shared):
 			problems.append("invalid wall modules for squad %d" % squad.id)
 		var height := wall.deck_height(squad.wall_section) if squad.wall_section >= 0 else 0.0
 		for unit in squad.members:
@@ -222,13 +225,16 @@ static func validate(world: SimWorld) -> PackedStringArray:
 
 
 static func _valid_reservation(
-	wall: SiegeFortress, squad: SimSquad, taken: Dictionary[int, bool]
+	wall: SiegeFortress,
+	squad: SimSquad,
+	taken: Dictionary[int, bool],
+	shared: Dictionary[int, bool]
 ) -> bool:
 	var modules := squad.wall_modules
 	if wall.ring == null or squad.wall_section < 0:
 		return modules.is_empty()
 	if (
-		modules.size() < 2
+		modules.size() < (1 if squad.shares_wall_slots else 2)
 		or modules[0] != squad.wall_section
 		or modules.size() * WallPlaces.MODULE_POSITIONS < squad.members.size()
 	):
@@ -245,9 +251,14 @@ static func _valid_reservation(
 			or section.gate
 			or section.tower_profile != &""
 			or taken.has(id)
-			or (i > 0 and DataConvert.to_int(ordered[i - 1]) != id - 1)
+			or (not squad.shares_wall_slots and shared.has(id))
+			or (
+				not squad.shares_wall_slots and i > 0 and DataConvert.to_int(ordered[i - 1]) != id - 1
+			)
 		):
 			return false
+	if squad.shares_wall_slots:
+		return _valid_shared_seats(wall, squad, shared)
 	if squad.wall_walk_path.is_empty():
 		for id in modules:
 			taken[id] = true
@@ -261,8 +272,26 @@ static func _valid_reservation(
 			not wall.same_run(primary, section)
 			or not WallPlaces.eligible(section)
 			or taken.has(id)
+			or shared.has(id)
 			or (i > 0 and squad.wall_walk_path[i - 1] != id - 1)
 		):
 			return false
 		taken[id] = true
+	return true
+
+
+
+static func _valid_shared_seats(
+	wall: SiegeFortress, squad: SimSquad, shared: Dictionary[int, bool]
+) -> bool:
+	if not squad.wall_walk_path.is_empty() or not RangedWallSlots.eligible(squad.def):
+		return false
+	var seats: Dictionary[Vector2, bool] = {}
+	for id in squad.wall_modules:
+		shared[id] = true
+		for i in WallPlaces.MODULE_POSITIONS:
+			seats[WallPlaces.module_slot(wall, wall.segment(id), i)] = true
+	for member in squad.members:
+		if not seats.has(member.rampart_slot):
+			return false
 	return true

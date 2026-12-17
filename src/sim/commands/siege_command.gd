@@ -32,6 +32,7 @@ enum Action {
 	AIM_TOWER,
 	## Exact original turret site in target, including ruined foundations.
 	REPAIR_RING_TURRET,
+	COMPACT_RANGED_POST,
 }
 
 const PREPARATION_ACTIONS: Array[Action] = [
@@ -111,8 +112,23 @@ func validate(world: SimWorld) -> String:
 	var siege := world.siege
 	if siege == null or world.assault_player != null:
 		return "requires a fortress" if siege == null else "requires a friendly fortress"
-	if operation < Action.OPEN_GATE or operation > Action.REPAIR_RING_TURRET:
+	if operation < Action.OPEN_GATE or operation > Action.COMPACT_RANGED_POST:
 		return "unknown siege action"
+	if operation == Action.COMPACT_RANGED_POST:
+		return _validate_compact(world)
+	return _validate_order(world)
+
+
+func _validate_compact(world: SimWorld) -> String:
+	if squad_ids.size() != 1:
+		return "select defending squads"
+	var shooter := world.get_squad(squad_ids[0])
+	if shooter == null or shooter.wall_section < 0 or not RangedWallSlots.applies(world, shooter):
+		return "This action needs eligible defenders"
+	return ""
+
+
+func _validate_order(world: SimWorld) -> String:
 	if operation in [Action.REPAIR_TOWER, Action.REPAIR_RING_TURRET]:
 		return _validate_tower_repair(world)
 	if operation == Action.AIM_TOWER:
@@ -321,6 +337,20 @@ func apply(world: SimWorld) -> void:
 	match operation:
 		Action.OPEN_GATE, Action.CLOSE_GATE, Action.RAISE_GRATE, Action.LOWER_GRATE:
 			siege.set_gate(world, operation, target)
+		Action.COMPACT_RANGED_POST:
+			_compact(world)
+
+
+func _compact(world: SimWorld) -> void:
+	if squad_ids.size() != 1:
+		return
+	var shooter := world.get_squad(squad_ids[0])
+	if shooter == null or shooter.wall_section < 0:
+		return
+	var siege := world.siege
+	var section := siege.fortress.segment(shooter.wall_section)
+	if not WallGarrison.mount_shared(world, shooter, section, PackedInt32Array(), true):
+		siege.message("No free wall positions for this squad.")
 
 
 func _aim(world: SimWorld) -> void:

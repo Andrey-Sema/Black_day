@@ -60,6 +60,8 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 	if cmd == null or cmd.tick != world.tick + 1 or not cmd.validate(world).is_empty():
 		return p
 	if world.assault_player == null:
+		if _requests_shared_post(world, cmd):
+			return p  # the old native owner must not silently reserve two full modules
 		return _defense(cmd)
 	if cmd is AssaultPlayerCommand:
 		return _support(cmd as AssaultPlayerCommand, owner)
@@ -106,6 +108,21 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 		for id in fire.squad_ids:
 			p.append_array(PackedInt64Array([FIRES[fire.fire_mode], id]))
 	return p
+
+
+static func _requests_shared_post(world: SimWorld, cmd: SimCommand) -> bool:
+	var order := cmd as SiegeCommand
+	if order == null:
+		return false
+	if order.operation == SiegeCommand.Action.COMPACT_RANGED_POST:
+		return true
+	if order.operation != SiegeCommand.Action.MOUNT:
+		return false
+	for id in order.squad_ids:
+		var squad := world.get_squad(id)
+		if squad != null and RangedWallSlots.applies(world, squad):
+			return true
+	return false
 
 
 static func queue(

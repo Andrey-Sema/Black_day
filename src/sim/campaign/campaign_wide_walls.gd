@@ -213,6 +213,7 @@ static func roster(state: CampaignState, siege: SiegeBattle, old_side: int) -> v
 		var i := DataConvert.to_int(row[CampaignDeployment.WALL], -1)
 		var old := wall.segment(_module(i, count, old_side, wall.ring.side_pieces))
 		row.erase(CampaignDeployment.MODULES)
+		row.erase(CampaignDeployment.SEATS)
 		row.erase(CampaignDeployment.WALL)
 		if old == null:
 			continue

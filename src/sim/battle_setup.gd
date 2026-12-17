@@ -137,6 +137,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		var adaptive := replay.setup.has("commander")
 		var stronger := DataConvert.to_bool(replay.setup.get(TOUGHER_ENGINES))
 		SiegeSetup.install(world, not adaptive and not reverse, stronger and not reverse)
+		world.siege.shared_ranged_wall_slots = DataConvert.to_bool(
+			replay.setup.get(CampaignDeployment.SHARED_RANGED_SLOTS)
+		)
 		world.siege.auto_guns = DataConvert.to_bool(replay.setup.get(SiegeBattle.AUTO_GUNS))
 		world.siege.west_support_v2 = (
 			world.siege.fortress.west_field

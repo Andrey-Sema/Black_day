@@ -46,7 +46,51 @@ static func _mount_ring(
 	):
 		return false
 	var slots := WallPlaces.positions(siege, chosen, squad.members.size())
+	_deploy_ring(world, siege, squad, section, chosen, slots)
+	return true
+
+
+static func mount_shared(
+	world: SimWorld,
+	squad: SimSquad,
+	section: SiegeSegment,
+	requested := PackedInt32Array(),
+	compact := false
+) -> bool:
+	if not RangedWallSlots.applies(world, squad) or section == null:
+		return false
+	var siege := world.siege
+	var wall := siege.fortress
+	var occupied := RangedWallSlots.world_reservations(world, squad)
+	var seats := requested.slice(0, squad.members.size())
+	if (
+		seats.size() != squad.members.size()
+		or not RangedWallSlots.valid(wall, seats, occupied)
+	):
+		seats = RangedWallSlots.plan(wall, section.index, squad.members.size(), occupied, not compact)
+	if seats.is_empty():
+		return false
+	var modules := RangedWallSlots.modules_of(seats)
+	var positions := PackedVector2Array()
+	for seat in seats:
+		positions.append(RangedWallSlots.position(wall, seat))
+	_deploy_ring(world, siege, squad, wall.segment(modules[0]), modules, positions)
+	squad.shares_wall_slots = true
+	if world.army_balance:
+		squad.rampart_reach = siege.catalog.number("wall_shooter_reach")
+	return true
+
+
+static func _deploy_ring(
+	world: SimWorld,
+	siege: SiegeBattle,
+	squad: SimSquad,
+	section: SiegeSegment,
+	chosen: PackedInt32Array,
+	slots: PackedVector2Array
+) -> void:
 	WallPlaces.cancel_walk(squad)
+	squad.shares_wall_slots = false
 	squad.wall_modules = chosen.duplicate()
 	squad.wall_section = section.index
 	squad.wall_place = 0
@@ -68,7 +112,6 @@ static func _mount_ring(
 		member.z = deck
 		member.rampart_slot = slots[member.slot_index]
 		siege._relocate(world, member, member.rampart_slot)
-	return true
 
 
 static func _mount_legacy(
@@ -128,9 +171,11 @@ static func dismount(world: SimWorld, siege: SiegeBattle, squad: SimSquad, side_
 	if section == null:
 		return
 	var previous := squad.wall_modules
+	var shared := squad.shares_wall_slots
 	var old_files := squad.file_cap
 	var old_spacing := squad.spacing_cap
 	squad.wall_section = -1
+	squad.shares_wall_slots = false
 	squad.wall_modules = PackedInt32Array()
 	squad.file_cap = 0
 	squad.spacing_cap = 0.0
@@ -148,6 +193,7 @@ static func dismount(world: SimWorld, siege: SiegeBattle, squad: SimSquad, side_
 	var held := previous if squad.wall_walk_path.is_empty() else squad.wall_walk_path
 	if side_team == 0 and _holdable(wall, section, held):
 		squad.wall_section = index
+		squad.shares_wall_slots = shared
 		squad.wall_modules = previous
 		squad.file_cap = old_files
 		squad.spacing_cap = old_spacing
