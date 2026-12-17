@@ -21,6 +21,8 @@ const FLIGHT_SPEED: float = 150.0
 const RESTLESS := Vector2(35.0, 80.0)
 ## Kept this far inside the field, and off the fortress (projected px).
 const MARGIN: float = 70.0
+## How far past the screen's edge birds and drift are drawn (projected px).
+const SEEN_MARGIN: float = 40.0
 ## The air's drift is laid in tiles anchored to the field, so it does not swim with the camera.
 const TILE := Vector2(1024.0, 640.0)
 
@@ -78,6 +80,10 @@ var _keep_off := Rect2()
 var _troops := PackedVector2Array()
 var _view := Rect2()
 var _sky := Airborne.new()
+## Redrawn at most RedrawPace.MAX_RATE times a second, and only when something has changed
+## since the last drawing (the clock, the night, the view).
+var _pace := RedrawPace.new()
+var _stale: bool = true
 
 
 func _init() -> void:
@@ -130,14 +136,13 @@ func watch(at: float, troops: PackedVector2Array, is_night: bool) -> void:
 	# the battle clock (so a paused battle holds still) without jumping back.
 	_battle_started = at > 0.0
 	var step := clampf(_prelude + at - seconds, 0.0, 0.25)
+	_stale = _stale or seconds != _prelude + at or night != is_night
 	seconds = _prelude + at
 	_troops = troops
 	night = is_night
 	if step > 0.0:
 		for flock in flocks:
 			_advance(flock, step)
-	queue_redraw()
-	_sky.queue_redraw()
 
 
 ## A click at [param point]: a flock there takes wing. Returns whether one did.
@@ -147,6 +152,7 @@ func poke(point: Vector2) -> bool:
 		if not flock.flying and flock.at.distance_to(point) < ALARM_RADIUS * 1.2:
 			_take_off(flock, point)
 			startled = true
+	_stale = _stale or startled
 	return startled
 
 
@@ -262,18 +268,36 @@ func bird_at(flock: Flock, i: int) -> Vector3:
 func _process(delta: float) -> void:
 	if not _battle_started:
 		_prelude += delta
-	if not flocks.is_empty() or _zone.has_area():
-		queue_redraw()
-		_sky.queue_redraw()
+	pace(Time.get_ticks_usec())
+
+
+## Redraws the flocks and the sky if they changed and it is time (real [param now_usec]), or
+## at once if the view has moved past the last drawing. Returns whether it redraws.
+func pace(now_usec: int) -> bool:
+	if flocks.is_empty() and not _zone.has_area():
+		return false
+	var screen := _screen()
+	_stale = _stale or screen.grow(SEEN_MARGIN) != _view
+	if not _stale or not _pace.due(now_usec, not _view.encloses(screen)):
+		return false
+	_stale = false
+	queue_redraw()
+	_sky.queue_redraw()
+	return true
 
 
 ## The part of the field on screen (projected px), from the canvas this node is drawn on.
-func _seen() -> Rect2:
+func _screen() -> Rect2:
 	var viewport := get_viewport()
 	if viewport == null:
 		return Rect2()
 	var screen := Rect2(Vector2.ZERO, viewport.get_visible_rect().size)
-	return (get_global_transform_with_canvas().affine_inverse() * screen).grow(40.0)
+	return get_global_transform_with_canvas().affine_inverse() * screen
+
+
+## The part drawn: the screen and a margin, so a short pan between redraws shows no edge.
+func _seen() -> Rect2:
+	return _screen().grow(SEEN_MARGIN)
 
 
 func _draw() -> void:
