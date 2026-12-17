@@ -51,6 +51,8 @@ var _jobs_seen: int = 0
 var _dropped_seen: int = 0
 var _world_seen: int = 0
 var _probe_first: Dictionary = {}
+## Whether the C++ core was asked for, admitted and kept, and why not (SimRoute).
+var _route: SimRoute
 ## The battle window runs from this tick for config.measure_ticks() ticks.
 var _battle_from: int = 0
 var _day_changes: int = 0
@@ -386,11 +388,13 @@ func _start_battle(world: SimWorld) -> void:
 	_segment.start_tick = world.tick
 	_segment.notes["checksum"] = str(world.checksum())
 	_probe_first = SimPathProbe.sample(world)
+	_route = SimRoute.started(_session.runner)
 
 
 func _end_battle(world: SimWorld, over: bool) -> void:
 	var route := SimPathProbe.verdict(_probe_first, SimPathProbe.sample(world))
 	_segment.notes.merge(route)
+	_segment.notes.merge(_route.window_notes(_session.runner))
 	if _qa_headless:
 		var proof := "%s %s ticks" % [route.sim_path, route.sim_cpp_ticks]
 		print("BENCH_QA_WINDOW %s" % proof)
@@ -402,7 +406,9 @@ func _end_battle(world: SimWorld, over: bool) -> void:
 			return
 	_segment.notes["ended_early"] = over
 	_close()
-	if over:
+	if config.stop_after_window:
+		_done()
+	elif over:
 		_settle(Time.get_ticks_usec())
 	else:
 		_finish()
@@ -429,6 +435,14 @@ func _wait_night(campaign: CampaignState, story_open: bool, now: int) -> void:
 		if phase not in [PHASE.ASSAULT, PHASE.RAID] or story_open:
 			_mark_switch(now, phase)
 			_segment.name = ("raid_to_" if _raid else "battle_to_") + _phase_name(phase)
+			if OS.get_cmdline_user_args().has("--bench-release-playability") and not _raid:
+				_segment.notes["settled_day"] = campaign.day
+				var assault_dawn := (
+					campaign.story_assault and phase == PHASE.MORNING and campaign.day == 2
+				)
+				if phase in [PHASE.NIGHT, PHASE.VICTORY, PHASE.DEFEAT] or assault_dawn:
+					_close()
+					_done()
 		elif (now - _requested) / 1_000_000.0 > config.switch_max_s:
 			_fail("the battle's end did not reach the night")
 		return

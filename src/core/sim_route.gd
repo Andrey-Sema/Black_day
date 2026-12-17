@@ -52,6 +52,28 @@ func observe(runner: SimRunner) -> void:
 		_stopped = runner.live.stopped
 
 
+## A route that observes [param runner] from now on (a measured window, BenchRun).
+static func started(runner: SimRunner) -> SimRoute:
+	var route := SimRoute.new()
+	route.observe(runner)
+	return route
+
+
+## The C++ core over the window since the first observe: asked for, admitted, its state and
+## the reason for any fallback to GDScript ("" when every tick ran in C++).
+func window_notes(runner: SimRunner) -> Dictionary:
+	observe(runner)
+	var out := report()
+	if out.is_empty():
+		return {}
+	return {
+		"cpp_core_requested": out.cpp_core_requested,
+		"cpp_core_admitted": out.cpp_core_admitted,
+		"cpp_core_status": out.cpp_core_status,
+		"cpp_core_reason": str(out.get("cpp_core_reason", "")),
+	}
+
+
 ## The report section; empty before the first battle was observed.
 func report() -> Dictionary:
 	if _first.is_empty():

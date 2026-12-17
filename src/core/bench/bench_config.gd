@@ -23,6 +23,10 @@ var skip_speed: float = 3.0
 var battle_speed: float = 1.0
 var warmup_s: float = 5.0
 var measure_s: float = 60.0
+## battle.stop_after_window: the run ends right after the measured window (a short release
+## check, tools/release/release_check.py); the rest of the battle, night and morning are
+## not played.
+var stop_after_window: bool = false
 ## After the measured window the battle is played out at finish_speed (not compared).
 var finish_speed: float = 3.0
 var finish_max_s: float = 900.0
@@ -74,6 +78,7 @@ static func parse(text: String, base_dir: String) -> BenchConfig:
 	config.battle_speed = config._float(battle, "speed", 1.0, 1.0, 3.0)
 	config.warmup_s = config._float(battle, "warmup_s", 5.0, 0.0, 120.0)
 	config.measure_s = config._float(battle, "measure_s", 60.0, 1.0, 1800.0)
+	config.stop_after_window = DataConvert.to_bool(battle.get("stop_after_window", false))
 	var finish: Dictionary = _section(data, "finish", config.errors)
 	config.finish_speed = config._float(finish, "speed", 3.0, 1.0, 3.0)
 	config.finish_max_s = config._float(finish, "max_s", 900.0, 10.0, 7200.0)

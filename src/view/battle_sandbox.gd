@@ -135,6 +135,11 @@ func _ready() -> void:
 		_camera.center_on(_camera.position + Vector2(_screenshot_view.x, _screenshot_view.y))
 	if _story.open:
 		_hud.menu.open(GameMenu.Mode.MAIN, _can_continue())
+	if OS.get_cmdline_user_args().has("--release-playability-title"):
+		await get_tree().create_timer(0.35).timeout
+		await RenderingServer.frame_post_draw
+		if _hud.menu.visible:
+			preload("res://src/core/bench/bench_startup_trace.gd").mark("release.title_rendered")
 
 
 func _new_battle() -> void:

@@ -227,3 +227,24 @@ func test_defense_has_its_own_flag_and_reports_the_core() -> void:
 	assert_eq(route.get("mode"), SimRoute.CPP)
 	assert_eq(DataConvert.to_int(route.get("cpp_ticks")), 20)
 	assert_eq(route.get("cpp_core_status"), "running")
+
+
+func test_a_measured_window_reports_the_core_and_why_it_is_off() -> void:
+	# BenchRun takes these notes for the release check's report (cpp_core_* fields).
+	var db := GameDB.load_default(20)
+	var ridge := _ridge(db)
+	var runner := SimRunner.new(ridge.world, false)
+	runner.start(4)
+	runner.collect()
+	var route := SimRoute.started(runner)
+	route.asked_assault = false
+	route.requested = false
+	for i in 3:
+		runner.start(4)
+		runner.collect()
+	var notes := route.window_notes(runner)
+	assert_eq(notes.get("cpp_core_requested"), false)
+	assert_eq(notes.get("cpp_core_admitted"), false)
+	assert_eq(notes.get("cpp_core_status"), "not_running")
+	assert_true(str(notes.get("cpp_core_reason")).begins_with("not requested"))
+	assert_eq(SimRoute.new().window_notes(null), {}, "nothing observed")

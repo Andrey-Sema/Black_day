@@ -1,0 +1,121 @@
+name: Private Black Day Windows beta
+
+on:
+  push:
+    branches: [release/windows-beta-raven-ridge]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: private-blackday-windows-beta
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/release/windows-beta-raven-ridge'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GODOT_VERSION: '4.7.2'
+      LLVM_MINGW_TAG: '20260616'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.8'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the exact Godot exporter and LLVM-MinGW
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          sudo install "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dir"
+          unzip -jo "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" 'templates/windows_release_x86_64.exe' -d "$dir"
+          gh release download "$LLVM_MINGW_TAG" --repo mstorsjo/llvm-mingw --pattern "llvm-mingw-${LLVM_MINGW_TAG}-ucrt-ubuntu-*-x86_64.tar.xz" --dir "$RUNNER_TEMP"
+          tar -xf "$RUNNER_TEMP"/llvm-mingw-*.tar.xz -C "$RUNNER_TEMP"
+          root="$(ls -d "$RUNNER_TEMP"/llvm-mingw-*-x86_64 | head -1)"
+          test -x "$root/bin/clang"
+          echo "LLVM_MINGW_ROOT=$root" >> "$GITHUB_ENV"
+          python -m pip install scons
+      - name: Run release tool tests and build stamped runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python -m unittest discover -s tests/tools -p 'test_release*.py'
+          bash tests/tools/test_release_build.sh
+          tools/release/build_checked_windows.sh "$GITHUB_SHA" "$RUNNER_TEMP/candidate"
+          dll=bin/libblackday.windows.template_release.x86_64.dll
+          bump="$(git log -n1 --format=%H -S'VERSION: int = 22' -- src/sim/siege/siege_session.gd)"
+          test -n "$bump"
+          git show "$bump^:$dll" > "$RUNNER_TEMP/candidate/release/old.dll"
+      - name: Seal candidate for THIS waiting Windows runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/release/private_beta_courier.py seal-candidate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bd-ciphertext-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bd-private/candidate.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  windows:
+    if: github.ref == 'refs/heads/release/windows-beta-raven-ridge'
+    # Intentionally parallel: the decryption key is born and remains on THIS runner.
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate disposable run recipient
+        run: python tools/release/private_beta_courier.py key
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bd-public-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bd-private/ephemeral/verify.crt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Obtain the encrypted candidate; decrypt only here
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/release/private_beta_courier.py open-candidate
+      - name: Independent identity, native simulation and terminal checks
+        run: python tools/release/private_beta_courier.py verify
+      - name: Exact final ZIP, clean Windows relaunch, private evidence for the owner
+        run: python tools/release/private_beta_courier.py finish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bd-owner-encrypted-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bd-private/owner.cms
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Keep unsuccessful checks red (an independently checked one-map build may exist)
+        run: python tools/release/private_beta_courier.py gate
+
