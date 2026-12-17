@@ -51,6 +51,14 @@ def menu(exe, out, n):
     return {'launch': n, 'menu_rendered': True, 'exit': proc.returncode}
 
 
+def prepare_scenario(source, out, key):
+    scenario = rc.write_scenario(source, out, key, 8, 60)
+    spec = json.loads(scenario.read_bytes())
+    need(re.fullmatch(r"[a-z0-9_-]{1,28}", spec["name"]),
+         "generated scenario name is outside the game's story ID limit")
+    return scenario, spec
+
+
 def verify(a, out, result):
     need(os.name == 'nt', 'requires actual hosted Windows, not Wine')
     mission, mode, seed, expedition, count, domain = CASES[a.mission]
@@ -63,8 +71,7 @@ def verify(a, out, result):
     _, problems = rc.identity(exe.read_bytes(), dll, commit)
     need(not problems, '; '.join(problems))
     source = Path(__file__).resolve().parents[1] / 'bench' / 'scenarios' / f'{mission}_contact.json'
-    scenario = rc.write_scenario(source, out, mission, 8, 60)
-    spec = json.loads(scenario.read_bytes())
+    scenario, spec = prepare_scenario(source, out, a.mission)
     signed = json.loads(Path(spec['save']).read_bytes())['profile']
     state = json.loads(signed['battle'])['state']
     orders = spec['journal']['orders']
