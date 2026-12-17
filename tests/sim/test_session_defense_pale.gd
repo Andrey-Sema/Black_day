@@ -312,15 +312,13 @@ func _double(mission: String) -> void:
 	var owner := day.session
 	assert_true(rec.capture(w, GEN) == owner.snapshot())
 	for tick in range(1, w.siege.assault_end + 1):
-		w.step()
+		var log := Diff.step(w, mission)
 		if not owner.step():
 			fail("Native step refused at tick %d" % tick)
 			return
-		var expected_words := rec.capture(w, GEN)
-		var actual_words := owner.snapshot()
-		if expected_words != actual_words:
-			var difference := Diff.describe(expected_words, actual_words)
-			fail(("%s mismatch at tick %d" % [mission, tick]) + ": " + difference)
+		var words: Array[PackedInt64Array] = [rec.capture(w, GEN), owner.snapshot()]
+		if words[0] != words[1]:
+			fail("%s t%d: %s" % [mission, tick, Diff.describe(words[0], words[1], log)])
 			return
 		match tick:
 			1:

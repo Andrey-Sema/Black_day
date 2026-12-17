@@ -16,6 +16,10 @@ const MIN_SPREAD_SHARE: float = 0.2
 ## A target faster than this (px/s) counts as moving for a miss (miss_offset).
 const MOVING_SPEED: float = 8.0
 
+# Diagnostic fork only: test fixtures enable this while stepping one exact
+# reference tick. The tap observes locals; it never draws or replays RNG.
+static var diagnostic_launch_probe: Callable
+
 
 static func charge_of(unit: SimUnit) -> float:
 	if unit.def.charge_bonus <= 0.0:
@@ -157,8 +161,11 @@ static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit, keep_clear 
 
 
 static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit, keep_clear: Rect2) -> void:
+	var traced := diagnostic_launch_probe.is_valid()
+	var rng_start := world.rng.state if traced else 0
 	var speed := shooter.def.projectile_speed
 	var aim := lead_point(shooter.pos, target, speed) if world.aim_lead else target.pos
+	var led := aim
 	var distance := shooter.pos.distance_to(aim)
 	var rules := world.db.rules.combat
 	var drill := SquadDrill.of(world, shooter)
@@ -171,23 +178,38 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit, keep_cle
 	var spread := shooter.def.spread * FactionDoctrine.spread_factor(world, shooter)
 	if drill != null:
 		spread = drill.spread(spread)
-	var error := spread * share * sqrt(world.rng.randf())
-	if world.commander != null and world.commander.obscures(world, target.pos):
+	var radius_sample := world.rng.randf()
+	var error := spread * share * sqrt(radius_sample)
+	var smoke := world.commander != null and world.commander.obscures(world, target.pos)
+	if smoke:
 		error += rules.smoke_spread
-	aim += Vector2.from_angle(world.rng.randf() * TAU) * error
+	var angle_sample := world.rng.randf()
+	var angle := angle_sample * TAU
+	var direction := Vector2.from_angle(angle)
+	var spread_offset := direction * error
+	aim += spread_offset
+	var spread_aim := aim
+	var rng_before_miss := world.rng.state if traced else 0
+	var miss := Vector2.ZERO
 	if world.siege != null and shooter.team == 0:
-		aim += miss_offset(world, rules.miss_percent, target)
+		miss = miss_offset(world, rules.miss_percent, target)
+		aim += miss
+	var wind := 0.0
 	if (
 		world.front != null
 		and world.front.weather == "wind"
 		and shooter.def.projectile == UnitDef.Projectile.ARROW
 	):
-		aim.y += minf(rules.wind_drift_max, distance * rules.wind_drift_share)
+		wind = minf(rules.wind_drift_max, distance * rules.wind_drift_share)
+		aim.y += wind
+	var unclamped := aim
 	aim = world.clamp_to_field(aim)
-	if (
+	var clamped := aim
+	var blocked := (
 		keep_clear.has_area()
 		and (keep_clear.has_point(aim) or FieldWorks._entry(keep_clear, shooter.pos, aim) >= 0.0)
-	):
+	)
+	if blocked:
 		aim = target.pos
 	var flight_ticks := maxi(1, ceili(shooter.pos.distance_to(aim) / speed * SimWorld.TICK_RATE))
 	var projectile := world.projectiles.acquire()
@@ -204,6 +226,49 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit, keep_cle
 	var event := SimEvent.between(SimEvent.Type.FIRE, shooter, target)
 	event.ranged = true
 	world.events.append(event)
+	if traced:
+		(
+			diagnostic_launch_probe
+			. call(
+				world,
+				projectile.id,
+				{
+					"source": shooter.id,
+					"target_id": target.id,
+					"team": shooter.team,
+					"kind": projectile.kind,
+					"origin": shooter.pos,
+					"target": target.pos,
+					"velocity": target.velocity,
+					"speed": speed,
+					"aim_lead": world.aim_lead,
+					"led": led,
+					"distance": distance,
+					"reach": shooter.def.attack_range + extra_reach,
+					"share": share,
+					"spread": spread,
+					"smoke": smoke,
+					"radius_sample": radius_sample,
+					"error": error,
+					"angle_sample": angle_sample,
+					"angle": angle,
+					"direction": direction,
+					"spread_offset": spread_offset,
+					"spread_aim": spread_aim,
+					"miss": miss,
+					"miss_percent": rules.miss_percent,
+					"moving_threshold": MOVING_SPEED,
+					"rng_start": rng_start,
+					"rng_before_miss": rng_before_miss,
+					"rng_end": world.rng.state,
+					"wind": wind,
+					"unclamped": unclamped,
+					"clamped": clamped,
+					"blocked": blocked,
+					"aim": aim,
+				}
+			)
+		)
 
 
 ## Where a defender's shot strays when it misses (0.19.0): Vector2.ZERO on a hit. It misses

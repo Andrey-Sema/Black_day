@@ -52,14 +52,14 @@ func test_column_and_wheel_after_ladder_match_and_settle() -> void:
 	var owner := day.session
 	assert_true(rec.capture(w, GEN) == owner.snapshot())
 	for tick in range(1, w.siege.assault_end + 1):
-		w.step()
+		var log := Diff.step(w, "white_mill")
 		if not owner.step():
 			fail("Native step refused at tick %d" % tick)
 			return
 		var expected_words := rec.capture(w, GEN)
 		var actual_words := owner.snapshot()
 		if expected_words != actual_words:
-			var difference := Diff.describe(expected_words, actual_words)
+			var difference := Diff.describe(expected_words, actual_words, log)
 			fail(("White Mill mismatch at tick %d" % tick) + ": " + difference)
 			return
 		match tick:

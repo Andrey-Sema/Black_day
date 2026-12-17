@@ -264,14 +264,14 @@ func _pair(mission: String) -> void:
 	var owner := day.session
 	assert_true(rec.capture(w, GEN) == owner.snapshot())
 	for tick in range(1, w.siege.assault_end + 1):
-		w.step()
+		var log := Diff.step(w, mission)
 		if not owner.step():
 			fail("Native step refused at tick %d" % tick)
 			return
 		var expected_words := rec.capture(w, GEN)
 		var actual_words := owner.snapshot()
 		if expected_words != actual_words:
-			var difference := Diff.describe(expected_words, actual_words)
+			var difference := Diff.describe(expected_words, actual_words, log)
 			fail(("%s mismatch at tick %d" % [mission, tick]) + ": " + difference)
 			return
 		match tick:
