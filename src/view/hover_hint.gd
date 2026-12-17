@@ -56,7 +56,7 @@ func update(
 ) -> void:
 	_world = world
 	_alpha = alpha
-	_point = get_local_mouse_position()
+	_point = FramePointer.local(self)
 	_drawn = drawn
 	var team := 1 if world.attacker_controlled else 0
 	var found: Array[int] = [Kind.NONE, -1]

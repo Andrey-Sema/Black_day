@@ -27,6 +27,14 @@ func test_west_tower_preview_uses_the_drawn_rampart_and_points_outside() -> void
 		var walk := BattleSpace.project(at, _wall.height)
 		assert_eq(SiegeView.pick_wall(_siege, walk), block.index)
 		assert_eq(placement.tower_wall(_siege, walk), block)
+		assert_eq(placement.preview_operation(_siege, walk), SiegeCommand.Action.BUILD_WALL_TOWER)
+		placement.cancel()
+		assert_eq(
+			placement.preview_operation(_siege, walk),
+			SiegeCommand.Action.BUILD_TOWER,
+			"nothing armed: no wall pick on every frame"
+		)
+		placement.arm(SiegeCommand.Action.BUILD_TOWER, &"cannon")
 		var order := placement.command(_world, walk)
 		assert_eq(order.operation, SiegeCommand.Action.BUILD_WALL_TOWER)
 		assert_eq(order.target, block.index)

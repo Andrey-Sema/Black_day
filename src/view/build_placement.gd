@@ -68,8 +68,11 @@ func command(world: SimWorld, canvas_point: Vector2) -> SiegeCommand:
 	return order
 
 
-## The action quoted in the current preview; the placement click uses the same pick.
+## The action quoted in the current preview; the placement click uses the same pick. Nothing
+## armed: the armed operation as it is (picking the wall walks every field wall, each frame).
 func preview_operation(siege: SiegeBattle, canvas_point: Vector2) -> SiegeCommand.Action:
+	if not active:
+		return operation
 	return (
 		SiegeCommand.Action.BUILD_WALL_TOWER
 		if tower_wall(siege, canvas_point) != null

@@ -71,8 +71,8 @@ func is_dragging() -> bool:
 
 
 func draw_preview() -> void:
-	var mouse := _battle.get_local_mouse_position()
-	var viewport_mouse := _battle.get_viewport().get_mouse_position()
+	var mouse := FramePointer.local(_battle)
+	var viewport_mouse := FramePointer.in_viewport(_battle.get_viewport())
 	var preview := _gesture
 	_touch_preview.cancel()
 	var hud := _battle._hud
