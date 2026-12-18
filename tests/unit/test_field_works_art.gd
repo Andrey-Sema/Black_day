@@ -63,3 +63,39 @@ func test_doubled_walk_uses_the_real_slots_and_invalidates_on_demolition() -> vo
 	works.damage_wall(world, piece, piece.max_hp)
 	assert_true(FortressChunks.key(world) != damaged, "the old inner coping must return")
 	assert_eq(works.rampart_capacity(block), 8)
+
+
+func test_wide_field_preview_hits_and_snap_follow_the_curtain() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
+	var wall := siege.fortress
+	var works := siege.works
+	var block := wall.segments[wall.gate_index + 1]
+	var point := wall.face(block, 1, 75.0) + Vector2.DOWN * 6.0
+	var joined := works.snap(point, true)
+	assert_eq(joined.y, block.center())
+	var piece := works.build_wall(joined, true)
+	assert_true(piece != null)
+	if piece == null:
+		return
+	var span := wall.half_width * 2
+	var area := works.wall_rect(piece)
+	assert_eq(area, works.footprint(FieldWorks.WALL, joined, true))
+	assert_eq(area.size.y, span)
+	assert_eq(area.position.x, wall.x + wall.half_width)
+	assert_true(FieldWorksArt.pick_wall(siege, BattleSpace.project(joined, wall.height)) == piece)
+	assert_true(works.wall_at(joined + Vector2.UP * (wall.half_width - 1.0)) == piece)
+	var elbow := area.end + Vector2(wall.half_width, area.size.x * 0.5 - span)
+	assert_eq(works.snap(elbow + Vector2(3, 2), false), elbow)
+	var post := works.build_wall(works.snap(elbow, false), false)
+	assert_true(post != null)
+	if post != null:
+		assert_eq(works.wall_rect(post).size.x, span)
+		assert_eq(FieldWorksArt.joint(area, works.wall_rect(post)).size.y, span)
+		var second := elbow + Vector2.RIGHT * span
+		assert_true(works.build_wall(second - Vector2.RIGHT, false) == null)
+		assert_eq(works.snap(second + Vector2(2, 3), false), second)
+		assert_eq(works.snap(second + Vector2(19, 0), false), second + Vector2(19, 0))
+		assert_true(works.build_wall(second, false) != null)
+		var out := second + Vector2.RIGHT * wall.half_width
+		assert_true(works.step(out + Vector2(32, 0), second, 9.0).x >= out.x + 9.0)

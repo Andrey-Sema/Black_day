@@ -149,7 +149,9 @@ static func works_of(works: FieldWorks) -> Dictionary:
 					"hp": trap.hp
 				}
 			)
-	return {"walls": walls, "towers": towers, "traps": traps}
+	var data := {"walls": walls, "towers": towers, "traps": traps}
+	data[FieldWorks.UNIFIED_WALLS] = works.unified_walls
+	return data
 
 
 ## Restore signed field works, including old pieces now overlapping the new foundations.
@@ -170,6 +172,11 @@ static func _restore_works(siege: SiegeBattle, raw: Variant) -> bool:
 	for list: Variant in lists:
 		if not list is Array or (list as Array).size() > MAX_WORKS:
 			return false
+	# An old layout overrides a fresh battle before the first piece is rebuilt.
+	var layout: Variant = data.get(FieldWorks.UNIFIED_WALLS, false)
+	if not layout is bool:
+		return false
+	siege.works.unified_walls = layout as bool
 	for row: Variant in data.get("walls", []) as Array:
 		if not row is Dictionary or not _restore_wall(siege, row as Dictionary):
 			return false
@@ -262,7 +269,9 @@ static func restore(siege: SiegeBattle, data: Dictionary, ring_turrets: bool = t
 	siege.ring_turrets = null
 	siege.towers.clear()
 	siege.traps.clear()
+	var unified := siege.works.unified_walls
 	siege.works = FieldWorks.new(siege.catalog, siege.fortress)
+	siege.works.unified_walls = unified
 	restore_works(siege, data.get("works"))
 	CampaignBuildings.restore(siege, data)
 	siege.powder_hp = DataConvert.to_int(data["warehouse"])

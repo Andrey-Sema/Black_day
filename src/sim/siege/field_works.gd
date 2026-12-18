@@ -2,6 +2,8 @@ class_name FieldWorks
 extends RefCounted
 ## SiegeBattle.works: soldiers detour around field walls and towers, slide or strike.
 
+## A recorded layout is never inflated on restore: neighbouring thin walls may be touching.
+const UNIFIED_WALLS := "unified_field_walls_v1"
 const WALL := &"wall"
 const TOWER := &"tower"
 const TRAP := &"trap"
@@ -28,6 +30,7 @@ const TRAP_SIZE: float = 44.0
 
 var catalog: SiegeCatalog
 var fortress: SiegeFortress
+var unified_walls := true
 var restoring_saved: bool = false
 var walls: Array[FieldWall] = []
 var towers: Array[SiegeTower] = []
@@ -62,19 +65,12 @@ func is_empty() -> bool:
 	return walls.is_empty() and towers.is_empty() and traps.is_empty() and standing_ring == 0
 
 
+func wall_thickness() -> float:
+	return fortress.half_width * 2.0 if unified_walls else catalog.number("field_wall_thickness")
+
+
 func wall_rect(wall: FieldWall) -> Rect2:
-	return _wall_area(wall.center, wall.across)
-
-
-func _wall_area(point: Vector2, across: bool) -> Rect2:
-	var attached := attached_section(point, across)
-	if attached != null:
-		var size := Vector2(fortress.half_width * 2.0, attached.band.y - attached.band.x)
-		return Rect2(point - size * 0.5, size)
-	var length := catalog.number("field_wall_length")
-	var width := catalog.number("field_wall_thickness")
-	var size := Vector2(length, width) if across else Vector2(width, length)
-	return Rect2(point - size * 0.5, size)
+	return FortificationJoints.wall_area(self, wall.center, wall.across)
 
 
 func attached_center(section: SiegeSegment, row: int) -> Vector2:
@@ -180,7 +176,7 @@ func footprint(kind: StringName, point: Vector2, across: bool = false) -> Rect2:
 		BUILDING:
 			return SiegeBuilding.footprint(point)
 		WALL:
-			return _wall_area(point, across)
+			return FortificationJoints.wall_area(self, point, across)
 		TOWER:
 			var size := catalog.number("field_tower_size")
 			return Rect2(point - Vector2(size, size) * 0.5, Vector2(size, size))
@@ -223,11 +219,12 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 func _crowded(kind: StringName, area: Rect2) -> bool:
 	var gap := catalog.number("work_gap")
 	var room := 0.0 if kind == WALL else gap
+	var inset := 0.0 if unified_walls and kind == WALL else 2.0
 	for tower in ring_towers:
 		if tower.hp > 0 and not tower.ring_masked and tower_rect(tower).grow(gap).intersects(area):
 			return true
 	for wall in walls:
-		if wall_rect(wall).grow(room - 2.0).intersects(area):
+		if wall_rect(wall).grow(room - inset).intersects(area):
 			return true
 	for tower in towers:
 		var tower_gap := catalog.number("tower_gap") if kind == TOWER else gap
@@ -280,7 +277,7 @@ func snap(point: Vector2, across: bool) -> Vector2:
 			continue
 		var shift := length * signf(along)
 		return wall.center + (Vector2(shift, 0.0) if across else Vector2(0.0, shift))
-	return point
+	return FortificationJoints.flush(self, point, across) if unified_walls else point
 
 
 func build_wall(point: Vector2, across: bool) -> FieldWall:
@@ -355,7 +352,7 @@ func step(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
 		elif origin.y >= area.end.y:
 			result.y = area.end.y + 0.01
 		else:
-			result = _push_out(area, result)
+			result = FortificationJoints.push_out(self, area, result, radius)
 	return result
 
 
@@ -378,18 +375,31 @@ func detour(
 	# Preserve edge contact and leave extreme coordinates on the original slab test.
 	var bounded := origin.length_squared() < 1.0e12 and destination.length_squared() < 1.0e12
 	var route := Rect2(origin, destination - origin).abs().grow(1.0)
+	var walking := unified_walls and not walls.is_empty() and danger == null and not cut_through
 	for block in _blocks:
 		var area := block.grow(radius + 1.0)
 		if bounded and not area.intersects(route, true):
 			continue
 		if area.has_point(origin):
-			continue
+			# A body sliding right on the face is inside the extra one-pixel
+			# routing margin, not inside the masonry. Keep its way round.
+			if not walking:
+				continue
+			area = block.grow(radius)
+			if area.has_point(origin):
+				continue
 		var entry := _entry(area, origin, destination)
 		if entry >= 0.0 and entry < nearest:
 			nearest = entry
 			blocking = area
 	if nearest == INF:
 		return destination
+	# Ranks turning beside masonry can put a slot inside it. No corner leads
+	# to an occupied point; route to its nearest clear face instead.
+	if walking and blocking.has_point(destination):
+		destination = FortificationJoints.push_out(self, blocking, destination, radius)
+		if _entry(blocking, origin, destination) < 0.0:
+			return destination
 	var straight := origin.distance_to(destination)
 	if cut_through and straight > 1.0:
 		return origin.lerp(destination, maxf(0.0, nearest - 2.0 / straight))  # hack through
@@ -571,18 +581,3 @@ static func _entry(area: Rect2, a: Vector2, b: Vector2) -> float:
 		if low > high:
 			return -1.0
 	return low
-
-
-static func _push_out(area: Rect2, point: Vector2) -> Vector2:
-	var left := point.x - area.position.x
-	var right := area.end.x - point.x
-	var top := point.y - area.position.y
-	var bottom := area.end.y - point.y
-	var least := minf(minf(left, right), minf(top, bottom))
-	if least == left:
-		return Vector2(area.position.x - 0.01, point.y)
-	if least == right:
-		return Vector2(area.end.x + 0.01, point.y)
-	if least == top:
-		return Vector2(point.x, area.position.y - 0.01)
-	return Vector2(point.x, area.end.y + 0.01)

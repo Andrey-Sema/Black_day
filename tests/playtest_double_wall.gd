@@ -22,7 +22,7 @@ class Work:
 static func plan(siege: SiegeBattle) -> Array[Work]:
 	var wall := siege.fortress
 	var length := siege.catalog.number("field_wall_length")
-	var thickness := siege.catalog.number("field_wall_thickness")
+	var thickness := siege.works.wall_thickness()
 	var x := wall.x + OUTER_OFFSET
 	var y := wall.bounds.position.y + length * 0.5
 	var orders: Array[Work] = []
@@ -36,7 +36,9 @@ static func plan(siege: SiegeBattle) -> Array[Work]:
 	orders.append(Work.new(ACTION.BUILD_WALL, SiegeCommand.WALL_ACROSS, tip))
 	orders.append(Work.new(ACTION.BUILD_TRAP, &"moat", tip + Vector2(-113.0, 38.0)))
 	orders.append(Work.new(ACTION.BUILD_TRAP, &"stakes", tip + Vector2(-7.0, 106.0)))
-	orders.append(Work.new(ACTION.BUILD_TOWER, &"arrow", tip + Vector2(-70.0, -75.0)))
+	orders.append(
+		Work.new(ACTION.BUILD_TOWER, &"arrow", tip + Vector2(-70.0, -55.0 - thickness * 0.5))
+	)
 	orders.append(Work.new(ACTION.BUILD_TOWER, &"arrow", tip + Vector2(-60.0, -234.0)))
 	return orders
 
