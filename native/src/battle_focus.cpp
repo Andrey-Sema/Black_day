@@ -112,6 +112,12 @@ void NativeSiegeSession::Core::autonomous(size_t i, bool decide) {
 		idle_engine_fire(i);
 		if (o.stance || o.hold_point) return;
 		o.mode = 0;
+		// Wall defenders have team advance = 0. Aggressive targeting
+		// does not march troops toward the edge with no enemy in sight.
+		if (defense.active && s.team == 0) {
+			o.kite = s.anchor;
+			return;
+		}
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
 		o.kite = turn_back(s,!airborne(a) && s.anchor.x >= map.x ? keep : s.anchor - Vec(1000,0));
 	}

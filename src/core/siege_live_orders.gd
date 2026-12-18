@@ -45,6 +45,16 @@ static func _defense(cmd: SimCommand) -> PackedInt64Array:
 		var fire := cmd as SetFireModeCommand
 		if fire.squad_ids.size() == 1:
 			return PackedInt64Array([FIRES[fire.fire_mode], fire.squad_ids[0]])
+	if cmd is SetFormationCommand or cmd is SetStanceCommand:
+		var selected := cmd as SquadCommand
+		var p := PackedInt64Array()
+		if cmd is SetStanceCommand:
+			p.append_array(PackedInt64Array([C.SET_STANCE, (cmd as SetStanceCommand).stance]))
+		else:
+			p.append_array(PackedInt64Array([C.SET_RANKS, (cmd as SetFormationCommand).formation]))
+		for id in selected.squad_ids:
+			p.append_array(PackedInt64Array([id, 0]))
+		return p
 	if cmd is AttackCommand:
 		var attack := cmd as AttackCommand
 		if not attack.queued and attack.squad_ids.size() == 1:
