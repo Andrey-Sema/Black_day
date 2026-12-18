@@ -250,7 +250,7 @@ func set_detail_scale(share: float) -> void:
 			_painter.material = _surface
 			_port.add_child(_painter)
 			add_child(_port)
-			if DisplayServer.get_name() != "headless":
+			if DisplayServer.get_name() != "headless" and RenderingServer.is_on_render_thread():
 				RenderingServer.viewport_set_measure_render_time(_port.get_viewport_rid(), true)
 		material = null
 		_shown = Rect2()
