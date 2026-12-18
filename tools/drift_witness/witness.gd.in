@@ -1,0 +1,100 @@
+extends SceneTree
+## Draws the drift of the baseline FieldLife and of FieldDrift on probes over the same views
+## and compares every command whose mark reaches the drawn part (the screen and FieldLife's
+## SEEN_MARGIN: what can be on screen before the next redraw). Then times both.
+
+const BEFORE = preload("res://field_life_before.gd")
+const AFTER = preload("res://field_drift_after.gd")
+const SEEN_MARGIN: float = 40.0
+
+var _base := BEFORE.new()
+var _fast := AFTER.new()
+
+
+func _initialize() -> void:
+	var verified: int = 0
+	var commands: int = 0
+	var cases: Array[Rect2] = [
+		Rect2(-1520, -790, 3556, 2000), Rect2(-1047, -652, 1024, 640),
+		Rect2(1000, 620, 84, 91), Rect2(-7681, -4032, 13232, 6896),
+	]
+	for season: String in ["winter", "summer", "ash", "autumn", "summer", "ash", "autumn"]:
+		for rect in cases:
+			for i in 24:
+				var screen := Rect2(rect.position + Vector2(i * 19, -i * 7), rect.size)
+				var drawn := screen.grow(SEEN_MARGIN)
+				var first := DriftProbe.new()
+				var last := DriftProbe.new()
+				first.rect = drawn
+				last.rect = drawn
+				first.capture = true
+				last.capture = true
+				var seconds := i * 83.001 + 1.95
+				var night := i % 7 == 0
+				_base.season = season
+				_base.seconds = seconds
+				_base.night = night
+				_base._view = drawn
+				_fast.season = season
+				_fast.seconds = seconds
+				_fast.night = night
+				_base._drift(first)
+				_fast.draw(last, drawn)
+				if first.marks != last.marks:
+					print("MISMATCH ", season, " ", screen, " ", i, " ", first.marks.size(), " ", last.marks.size())
+					for j in mini(first.marks.size(), last.marks.size()):
+						if first.marks[j] != last.marks[j]:
+							print(j, " ", first.marks[j], " != ", last.marks[j])
+							break
+					_finish(1)
+					return
+				verified += 1
+				commands += first.marks.size()
+	print("parity ", verified, "/", verified, ", commands reaching the drawn part ", commands)
+	for season: String in ["summer", "autumn", "ash"]:
+		var first: Array[float] = []
+		var last: Array[float] = []
+		var draws_base: int = 0
+		var draws_fast: int = 0
+		for use_new: bool in [false, true, true, false, false, true, true, false]:
+			var canvas := DriftProbe.new()
+			var drawn := Rect2(-1520, -790, 3556, 2000).grow(SEEN_MARGIN)
+			_base.season = season
+			_base.night = false
+			_fast.season = season
+			_fast.night = false
+			for i in 100:
+				_base.seconds = i * 0.03
+				_fast.seconds = i * 0.03
+				_base._view = drawn
+				if use_new:
+					_fast.draw(canvas, drawn)
+				else:
+					_base._drift(canvas)
+			canvas.drawn = 0
+			const REPEATS: int = 1400
+			var start := Time.get_ticks_usec()
+			for i in REPEATS:
+				drawn.position.x = -1520.0 - SEEN_MARGIN + sin(float(i) * 0.01) * 700.0
+				if use_new:
+					_fast.seconds = i * 0.02
+					_fast.draw(canvas, drawn)
+				else:
+					_base.seconds = i * 0.02
+					_base._view = drawn
+					_base._drift(canvas)
+			var micros := float(Time.get_ticks_usec() - start) / REPEATS
+			if use_new:
+				last.append(micros)
+				draws_fast = canvas.drawn
+			else:
+				first.append(micros)
+				draws_base = canvas.drawn
+		print(JSON.stringify({"season":season, "baseline_us":first, "cached_us":last,
+			"baseline_primitives":draws_base, "cached_primitives":draws_fast, "frames": 1400}))
+	_finish(0)
+
+
+func _finish(code: int) -> void:
+	_base.free()
+	quit(code)

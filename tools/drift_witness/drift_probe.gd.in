@@ -1,0 +1,35 @@
+class_name DriftProbe
+extends RefCounted
+
+var rect := Rect2()
+var capture: bool = false
+var drawn: int = 0
+var marks: Array[Array] = []
+var _transform := Transform2D.IDENTITY
+
+
+func draw_set_transform(
+	position: Vector2, angle: float = 0.0, scale: Vector2 = Vector2.ONE
+) -> void:
+	if capture:
+		_transform = Transform2D(angle, scale, 0.0, position)
+
+
+func draw_circle(point: Vector2, radius: float, color: Color) -> void:
+	drawn += 1
+	if not capture:
+		return
+	var margin := radius * maxf(_transform.x.length(), _transform.y.length()) + 2.0
+	if rect.grow(margin).has_point(_transform * point):
+		marks.append(["circle", _transform, point, radius, color])
+
+
+func draw_line(a: Vector2, b: Vector2, color: Color, width: float) -> void:
+	drawn += 1
+	if not capture:
+		return
+	var left := _transform * a
+	var right := _transform * b
+	var bounds := Rect2(left, right - left).abs().grow(width + 2.0)
+	if bounds.intersects(rect, true):
+		marks.append(["line", _transform, a, b, color, width])

@@ -23,8 +23,8 @@ const RESTLESS := Vector2(35.0, 80.0)
 const MARGIN: float = 70.0
 ## How far past the screen's edge birds and drift are drawn (projected px).
 const SEEN_MARGIN: float = 40.0
-## The air's drift is laid in tiles anchored to the field, so it does not swim with the camera.
-const TILE := Vector2(1024.0, 640.0)
+## A bird's beak.
+const BEAK := Color("4a4036")
 
 ## Per kind: body, head and wing colours, body length (px).
 const LOOKS: Array[Array] = [
@@ -40,10 +40,6 @@ const SEASON_BIRDS: Dictionary[String, Array] = {
 	"winter": [Kind.CORVID, Kind.CORVID, Kind.SPARROW],
 	"ash": [Kind.CORVID, Kind.CORVID, Kind.CORVID],
 }
-const LEAVES: Array[Color] = [
-	Color("b5632c"), Color("c88a2e"), Color("8e3b22"), Color("a7782f"), Color("6f5a2a")
-]
-const WINGS: Array[Color] = [Color("efe9d2"), Color("e6cf62"), Color("d88d3c")]
 
 
 class Flock:
@@ -57,6 +53,15 @@ class Flock:
 	var since: float = 0.0  ## seconds in this state
 	var span: float = 1.0  ## seconds the flight takes
 	var restless: float = 60.0  ## seconds on the ground before it hops on by itself
+	## Per bird, what stays the same until the flock lands somewhere new (a new seed): its
+	## place in the flock, when it pecks and turns, which way it faces and how fast it flaps.
+	## Worked out by FieldLife.shape, not on each drawing.
+	var shaped_seed: int = 0
+	var shaped_count: int = -1
+	var offsets := PackedVector2Array()
+	var phases := PackedFloat64Array()
+	var facings := PackedFloat64Array()
+	var flaps := PackedFloat64Array()
 
 
 ## The flying birds and the drift, over the troops (the flocks on the ground are under them).
@@ -84,6 +89,8 @@ var _sky := Airborne.new()
 ## since the last drawing (the clock, the night, the view).
 var _pace := RedrawPace.new()
 var _stale: bool = true
+## The season's drift in the air, its seeds kept per tile (FieldDrift).
+var _drift := FieldDrift.new()
 
 
 func _init() -> void:
@@ -115,6 +122,7 @@ func take(field: Rect2, fortress: Rect2, season_name: String, seed: int) -> void
 		flock.at = _spot(flock.seed, 2, PackedVector2Array())
 		flock.to = flock.at
 		flock.restless = lerpf(RESTLESS.x, RESTLESS.y, _h(flock.seed, 3))
+		shape(flock)
 		flocks.append(flock)
 	queue_redraw()
 
@@ -165,6 +173,7 @@ func _advance(flock: Flock, step: float) -> void:
 			flock.since = 0.0
 			flock.seed += 7
 			flock.restless = lerpf(RESTLESS.x, RESTLESS.y, _h(flock.seed, 3))
+			shape(flock)
 		return
 	if night:
 		return
@@ -243,11 +252,35 @@ func _nearest_troop(point: Vector2) -> Vector2:
 	return best
 
 
+## Works out what stays the same for each bird of [param flock] until it lands somewhere new
+## (its seed changes): when it is taken or lands, or its seed or size is set by hand.
+static func shape(flock: Flock) -> void:
+	flock.shaped_seed = flock.seed
+	flock.shaped_count = flock.count
+	flock.offsets.resize(flock.count)
+	flock.phases.resize(flock.count)
+	flock.facings.resize(flock.count)
+	flock.flaps.resize(flock.count)
+	var radius := 14.0 + flock.count * 2.2
+	for i in flock.count:
+		var offset := Vector2(_h(flock.seed, 100 + i) - 0.5, (_h(flock.seed, 120 + i) - 0.5) * 0.6)
+		offset *= radius * 2.0
+		flock.offsets[i] = offset
+		flock.phases[i] = _h(flock.seed, 200 + i) * TAU
+		flock.facings[i] = 1.0 if _h(flock.seed, 220 + i) > 0.5 else -1.0
+		flock.flaps[i] = 16.0 + _h(flock.seed, 300 + i) * 5.0
+
+
+## Shapes [param flock] again if its seed or size changed since it was last shaped.
+static func _shaped(flock: Flock) -> void:
+	if flock.shaped_seed != flock.seed or flock.shaped_count != flock.count:
+		shape(flock)
+
+
 ## Where flock bird [param i] is: on the ground (z 0) or in the air (z its height).
 func bird_at(flock: Flock, i: int) -> Vector3:
-	var radius := 14.0 + flock.count * 2.2
-	var offset := Vector2(_h(flock.seed, 100 + i) - 0.5, (_h(flock.seed, 120 + i) - 0.5) * 0.6)
-	offset *= radius * 2.0
+	_shaped(flock)
+	var offset := flock.offsets[i]
 	if not flock.flying:
 		return Vector3(flock.at.x + offset.x, flock.at.y + offset.y, 0.0)
 	var p := clampf(flock.since / flock.span, 0.0, 1.0)
@@ -326,8 +359,8 @@ func _pecking(flock: Flock, i: int, at: Vector2) -> void:
 	var body_colour: Color = look[0]
 	var head_colour: Color = look[1]
 	var wing_colour: Color = look[2]
-	var phase := _h(flock.seed, 200 + i) * TAU
-	var facing := 1.0 if _h(flock.seed, 220 + i) > 0.5 else -1.0
+	var phase := flock.phases[i]
+	var facing := flock.facings[i]
 	# Turns about now and then, pecks in short bursts.
 	if sin(seconds * 0.37 + phase) > 0.7:
 		facing = -facing
@@ -349,7 +382,7 @@ func _pecking(flock: Flock, i: int, at: Vector2) -> void:
 	)
 	var head := body + Vector2(facing * length * 0.48, -length * 0.32 + peck * length * 0.55)
 	draw_circle(head, length * 0.26, head_colour)
-	draw_line(head, head + Vector2(facing * length * 0.28, peck * 0.6), Color("4a4036"), 0.8)
+	draw_line(head, head + Vector2(facing * length * 0.28, peck * 0.6), BEAK, 0.8)
 
 
 ## Draws the birds in the air and the season's drift on [param canvas] (the Airborne child).
@@ -364,7 +397,10 @@ func draw_sky(canvas: Node2D) -> void:
 				var at := Vector2(bird.x, bird.y - bird.z)
 				if _view.has_point(at):
 					_flying(canvas, flock, i, at)
-	_drift(canvas)
+	_drift.season = season
+	_drift.seconds = seconds
+	_drift.night = night
+	_drift.draw(canvas, _view)
 
 
 func _flying(canvas: Node2D, flock: Flock, i: int, at: Vector2) -> void:
@@ -375,7 +411,7 @@ func _flying(canvas: Node2D, flock: Flock, i: int, at: Vector2) -> void:
 	var wing_colour: Color = look[2]
 	var heading := signf(flock.to.x - flock.at.x)
 	heading = heading if heading != 0.0 else 1.0
-	var flap := sin(seconds * (16.0 + _h(flock.seed, 300 + i) * 5.0) + i)
+	var flap := sin(seconds * flock.flaps[i] + i)
 	var span := length * 1.25
 	var tip := Vector2(0.0, -flap * span * 0.75)
 	canvas.draw_line(at, at + Vector2(-span * 0.9, 0.0) + tip, wing_colour, 1.2)
@@ -384,97 +420,6 @@ func _flying(canvas: Node2D, flock: Flock, i: int, at: Vector2) -> void:
 	canvas.draw_circle(Vector2.ZERO, length * 0.45, body_colour)
 	canvas.draw_set_transform(Vector2.ZERO)
 	canvas.draw_circle(at + Vector2(heading * length * 0.5, -0.3), length * 0.22, head_colour)
-
-
-## What drifts in the air this season, in field-anchored tiles over the view.
-func _drift(canvas: Node2D) -> void:
-	if not _view.has_area() or season == "winter":
-		return  # winter's snow falls with the weather (BattleAtmosphere)
-	var first := (_view.position / TILE).floor()
-	var last := (_view.end / TILE).floor()
-	for ty in range(int(first.y), int(last.y) + 1):
-		for tx in range(int(first.x), int(last.x) + 1):
-			var origin := Vector2(tx, ty) * TILE
-			var cell := tx * 7919 + ty * 104729
-			match season:
-				"autumn":
-					_leaves(canvas, origin, cell)
-				"ash":
-					_ash(canvas, origin, cell)
-				_:
-					_summer(canvas, origin, cell)
-
-
-## Position of drift particle [param k] in its tile at [param velocity] (px/s), wrapping,
-## and how far through its pass it is (0..1, for fading in and out).
-func _drifting(origin: Vector2, cell: int, k: int, velocity: Vector2) -> Vector3:
-	var base := Vector2(_h(cell, k), _h(cell, k + 500)) * TILE
-	var moved := base + velocity * (seconds + _h(cell, k + 900) * 40.0)
-	var wrapped := Vector2(fposmod(moved.x, TILE.x), fposmod(moved.y, TILE.y))
-	var along := absf(velocity.y) > absf(velocity.x)
-	var through := (wrapped.y / TILE.y) if along else (wrapped.x / TILE.x)
-	return Vector3(origin.x + wrapped.x, origin.y + wrapped.y, through)
-
-
-func _leaves(canvas: Node2D, origin: Vector2, cell: int) -> void:
-	for k in 16:
-		var fall := Vector2(16.0 + _h(cell, k + 40) * 10.0, 13.0 + _h(cell, k + 60) * 8.0)
-		var p := _drifting(origin, cell, k, fall)
-		var sway := sin(seconds * (1.2 + _h(cell, k + 80)) + k) * 7.0
-		var at := Vector2(p.x + sway, p.y)
-		var fade := sin(PI * p.z)
-		var spin := seconds * (2.0 + _h(cell, k + 120) * 3.0) + k
-		var colour: Color = LEAVES[int(_h(cell, k + 140) * LEAVES.size()) % LEAVES.size()]
-		colour.a = 0.9 * fade
-		canvas.draw_set_transform(at, spin, Vector2(1.3, 0.45 + 0.85 * absf(sin(spin * 0.7))))
-		canvas.draw_circle(Vector2.ZERO, 2.2, colour)
-		canvas.draw_line(Vector2(-2.6, 0.0), Vector2(2.6, 0.0), colour.darkened(0.35), 0.6)
-		canvas.draw_set_transform(Vector2.ZERO)
-
-
-func _ash(canvas: Node2D, origin: Vector2, cell: int) -> void:
-	for k in 14:
-		var fall := Vector2(9.0 + _h(cell, k + 40) * 6.0, 7.0 + _h(cell, k + 60) * 6.0)
-		var p := _drifting(origin, cell, k, fall)
-		var sway := sin(seconds * 0.8 + k * 1.3) * 5.0
-		var grey := 0.55 + _h(cell, k + 70) * 0.3
-		canvas.draw_circle(
-			Vector2(p.x + sway, p.y),
-			1.1 + _h(cell, k + 90) * 0.7,
-			Color(grey, grey * 0.97, grey * 0.94, 0.55 * sin(PI * p.z))
-		)
-	for k in 4:
-		# Embers rise from the burnt ground, flicker and go out.
-		var rise := Vector2(6.0, -18.0 - _h(cell, k + 300) * 10.0)
-		var p := _drifting(origin, cell, k + 200, rise)
-		var flicker := 0.55 + 0.45 * sin(seconds * 9.0 + k * 2.1)
-		var glow := Color(1.0, 0.55 + 0.25 * flicker, 0.18, 0.85 * sin(PI * p.z) * flicker)
-		canvas.draw_circle(Vector2(p.x + sin(seconds * 2.0 + k) * 4.0, p.y), 1.2, glow)
-		canvas.draw_circle(Vector2(p.x, p.y), 3.2, Color(glow, glow.a * 0.18))
-
-
-func _summer(canvas: Node2D, origin: Vector2, cell: int) -> void:
-	if night:
-		return
-	for k in 6:
-		# Thistledown riding the wind.
-		var p := _drifting(origin, cell, k, Vector2(20.0 + _h(cell, k + 40) * 8.0, 3.0))
-		var lift := sin(seconds * 0.9 + k * 2.0) * 6.0
-		canvas.draw_circle(
-			Vector2(p.x, p.y + lift), 1.1, Color(0.98, 0.97, 0.9, 0.7 * sin(PI * p.z))
-		)
-	for k in 3:
-		# Butterflies about a patch of flowers.
-		var home := origin + Vector2(_h(cell, k + 600), _h(cell, k + 650)) * TILE
-		var t := seconds * (0.6 + _h(cell, k + 700) * 0.4) + k * 3.0
-		var at := home + Vector2(cos(t) * 34.0 + sin(t * 2.7) * 8.0, sin(t * 1.3) * 14.0)
-		var beat := absf(sin(seconds * 14.0 + k * 1.9))
-		var colour: Color = WINGS[k % WINGS.size()]
-		canvas.draw_set_transform(at, 0.0, Vector2(0.35 + 0.65 * beat, 1.0))
-		canvas.draw_circle(Vector2(-1.4, 0.0), 1.6, colour)
-		canvas.draw_circle(Vector2(1.4, 0.0), 1.6, colour)
-		canvas.draw_set_transform(Vector2.ZERO)
-		canvas.draw_line(at + Vector2(0.0, -1.2), at + Vector2(0.0, 1.2), Color("3a2e24"), 0.7)
 
 
 static func _h(seed: int, salt: int) -> float:

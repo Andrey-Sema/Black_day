@@ -20,12 +20,44 @@ const HERD_KINDS: Array[Array] = [
 ## How far past the screen's edge something is still drawn (projected px): the smoke rises and
 ## the birds circle well above their own point.
 const SEEN_MARGIN: float = 180.0
+## A circling bird's mark reaches less than this from its point (wings and stroke).
+const BIRD_REACH: float = 8.0
 const FLAMES: Array[Color] = [
 	Color(1.0, 0.42, 0.12, 0.85), Color(1.0, 0.7, 0.25, 0.8), Color(1.0, 0.92, 0.6)
 ]
 
+
+## A moving part of the countryside and what stays the same about it from drawing to drawing
+## (0.26.2: worked out in take, not on each drawing; docs/performance/FRAME_GAP.md).
+class Live:
+	extends RefCounted
+	var item: CountrysideLayout.Item
+	## Where the part sits: the foot plus the anchor (smoke, fire, glow, sails).
+	var spot := Vector2.ZERO
+	## Smoke's weight, or a fire's flicker phase.
+	var amount: float = 0.0
+	## A blaze's second fire's flicker phase, or a boat's bob phase.
+	var other: float = 0.0
+	## A mill's sails: drawn size and the frame at the axle; a boat's sheet.
+	var size := Vector2.ZERO
+	var frame := Transform2D.IDENTITY
+	var entry: EnvironmentKit.Sheet
+
+
 var seconds: float = 0.0
 var _plan: CountrysideLayout.Plan
+## The plan's moving parts in its order (most items do not move), and how many items the
+## plan had when they were picked out (a plan grown since is looked through again).
+var _live: Array[Live] = []
+var _live_from: int = -1
+## Per animal: its sheet, cell and size (null sheet: nothing to draw); per circling bird
+## (BIRDS_PER_FLOCK): its phase, speed, radius in the circle.
+var _herd_entries: Array[EnvironmentKit.Sheet] = []
+var _herd_cells := PackedInt32Array()
+var _herd_sizes := PackedFloat64Array()
+var _bird_phases := PackedFloat64Array()
+var _bird_speeds := PackedFloat64Array()
+var _bird_radii := PackedFloat64Array()
 ## Per animal: where it ran to from its grazing spot, and when the fright fades.
 var _flight: PackedVector2Array = []
 var _calm_at: PackedFloat32Array = []
@@ -50,6 +82,25 @@ func take(plan: CountrysideLayout.Plan) -> void:
 	_calm_at.fill(-99.0)
 	_scattered.resize(roosts)
 	_scattered.fill(-99.0)
+	_live.clear()
+	_live_from = -1
+	_herd_entries.clear()
+	_herd_cells.resize(herds)
+	_herd_sizes.resize(herds)
+	for i in herds:
+		var kind: Array = HERD_KINDS[clampi(roundi(plan.herds[i].z), 0, HERD_KINDS.size() - 1)]
+		var cells := EnvironmentKit.cells(str(kind[0]), str(kind[1]))
+		var entry := EnvironmentKit.sheet(str(kind[0]))
+		_herd_entries.append(null if cells.is_empty() else entry)
+		_herd_cells[i] = cells[0] if not cells.is_empty() else -1
+		_herd_sizes[i] = DataConvert.to_float(kind[2])
+	_bird_phases.resize(BIRDS_PER_FLOCK)
+	_bird_speeds.resize(BIRDS_PER_FLOCK)
+	_bird_radii.resize(BIRDS_PER_FLOCK)
+	for b in BIRDS_PER_FLOCK:
+		_bird_phases[b] = float(b) * TAU / BIRDS_PER_FLOCK
+		_bird_speeds[b] = 0.55 + 0.08 * (b % 3)
+		_bird_radii[b] = 34.0 + 10.0 * (b % 4)
 	queue_redraw()
 
 
@@ -114,45 +165,74 @@ func _draw() -> void:
 		return
 	_view = _seen()
 	var tick := seconds * SimWorld.TICK_RATE
-	for item in _plan.items:
-		if item.life.is_empty() or not _view.has_point(item.foot):
+	for live in _moving():
+		var item := live.item
+		if not _view.has_point(item.foot):
 			continue
 		match item.life:
 			"smoke":
-				var heavy := 1.6 if item.anchor.y < -70.0 else 0.85
-				CitadelCourt.paint_chimney_smoke(self, item.foot + item.anchor, tick, heavy)
+				CitadelCourt.paint_chimney_smoke(self, live.spot, tick, live.amount)
 			"sails":
-				_sails(item)
+				_sails(live)
 			"fire":
-				_fire(item.foot + item.anchor, item.size, hash(item.foot))
+				_fire(live.spot, item.size, live.amount)
 			"blaze":  # a plundered cottage (CountrysideVillage): flames in the roof, black smoke
-				var roof := item.foot + item.anchor
+				var roof := live.spot
 				CitadelCourt.paint_chimney_smoke(self, roof + Vector2(0.0, -10.0), tick, 2.2)
-				_fire(roof, item.size * 2.0, hash(item.foot))
-				_fire(roof + Vector2(-22.0, 6.0) * item.size, item.size * 1.4, hash(item.foot) + 7)
+				_fire(roof, item.size * 2.0, live.amount)
+				_fire(roof + Vector2(-22.0, 6.0) * item.size, item.size * 1.4, live.other)
 			"glow":
 				var pulse := 0.55 + 0.25 * sin(seconds * 3.1) + 0.12 * sin(seconds * 7.7)
-				var spot := item.foot + item.anchor
-				_light(spot, 46.0, Color(1.0, 0.55, 0.2, 0.32 * pulse))
+				_light(live.spot, 46.0, Color(1.0, 0.55, 0.2, 0.32 * pulse))
 			"bob":
-				_boat(item)
+				_boat(live)
 	_herds()
 	_birds()
 
 
-func _sails(item: CountrysideLayout.Item) -> void:
-	var axle := item.foot + item.anchor
-	var turn := fposmod(0.35 + seconds * SAIL_SPEED + item.foot.x * 0.01, TAU)
-	var span := SAIL_SPAN * item.size / CountrysideSets.BUILDING_SIZE
-	var size := SAILS.get_size() * (span / SAILS.get_width())
-	var frame := Transform2D(0.0, Vector2(1.0, BattleSpace.HEIGHT), 0.0, axle)
-	draw_set_transform_matrix(frame * Transform2D(turn, Vector2.ZERO))
+## The plan's moving parts, picked out of its items once (again if the plan has grown).
+func _moving() -> Array[Live]:
+	if _live_from == _plan.items.size():
+		return _live
+	_live.clear()
+	_live_from = _plan.items.size()
+	for item in _plan.items:
+		if item.life.is_empty():
+			continue
+		var live := Live.new()
+		live.item = item
+		live.spot = item.foot + item.anchor
+		match item.life:
+			"smoke":
+				live.amount = 1.6 if item.anchor.y < -70.0 else 0.85
+			"fire", "blaze":
+				live.amount = _phase(hash(item.foot))
+				live.other = _phase(hash(item.foot) + 7)
+			"sails":
+				var span := SAIL_SPAN * item.size / CountrysideSets.BUILDING_SIZE
+				live.size = SAILS.get_size() * (span / SAILS.get_width())
+				live.frame = Transform2D(0.0, Vector2(1.0, BattleSpace.HEIGHT), 0.0, live.spot)
+			"bob":
+				live.other = float(hash(item.foot) % 628) * 0.01
+				live.entry = EnvironmentKit.sheet(item.sheet)
+		_live.append(live)
+	return _live
+
+
+func _sails(live: Live) -> void:
+	var turn := fposmod(0.35 + seconds * SAIL_SPEED + live.item.foot.x * 0.01, TAU)
+	var size := live.size
+	draw_set_transform_matrix(live.frame * Transform2D(turn, Vector2.ZERO))
 	draw_texture_rect(SAILS, Rect2(-size * 0.5, size), false, Color(0.86, 0.84, 0.8))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
-func _fire(at: Vector2, size: float, seed: int) -> void:
-	var phase := float(seed % 997) * 0.37
+## A fire's flicker phase for [param seed].
+static func _phase(seed: int) -> float:
+	return float(seed % 997) * 0.37
+
+
+func _fire(at: Vector2, size: float, phase: float) -> void:
 	var flicker := 0.8 + 0.2 * sin(seconds * 9.0 + phase) * sin(seconds * 5.3 + phase * 2.0)
 	_light(at, 60.0 * size, Color(1.0, 0.58, 0.22, 0.22 * flicker))
 	for i in 3:
@@ -171,11 +251,12 @@ func _light(at: Vector2, radius: float, color: Color) -> void:
 	draw_texture_rect(_glow, box, false, color)
 
 
-func _boat(item: CountrysideLayout.Item) -> void:
-	var phase := float(hash(item.foot) % 628) * 0.01
+func _boat(live: Live) -> void:
+	var item := live.item
+	var phase := live.other
 	var rise := sin(seconds * 1.3 + phase) * 1.6
 	var roll := sin(seconds * 0.9 + phase) * 0.025
-	var entry := EnvironmentKit.sheet(item.sheet)
+	var entry := live.entry
 	if entry == null:
 		return
 	var ripple := Rect2(item.foot - Vector2(48, 7) * item.size, Vector2(96, 14) * item.size)
@@ -188,7 +269,8 @@ func _boat(item: CountrysideLayout.Item) -> void:
 func _herds() -> void:
 	# Where each animal on screen stands, worked out once (the sort used to redo it per compare).
 	var order: Array[int] = []
-	var spots: Dictionary[int, Vector2] = {}
+	var spots := PackedVector2Array()
+	spots.resize(_plan.herds.size())
 	for i in _plan.herds.size():
 		var spot := _animal_at(i)
 		if _view.has_point(spot):
@@ -196,16 +278,15 @@ func _herds() -> void:
 			spots[i] = spot
 	order.sort_custom(func(a: int, b: int) -> bool: return spots[a].y < spots[b].y)
 	for i in order:
-		var kind: Array = HERD_KINDS[clampi(roundi(_plan.herds[i].z), 0, HERD_KINDS.size() - 1)]
-		var cells := EnvironmentKit.cells(str(kind[0]), str(kind[1]))
-		var entry := EnvironmentKit.sheet(str(kind[0]))
-		if cells.is_empty() or entry == null:
+		var entry := _herd_entries[i]
+		if entry == null:
 			continue
 		var hop := 0.0
 		if seconds < _calm_at[i]:
 			hop = absf(sin(seconds * 14.0 + i)) * 3.0
-		var size := DataConvert.to_float(kind[2])
-		EnvironmentKit.stamp(self, entry, cells[0], spots[i] - Vector2(0, hop), size)
+		EnvironmentKit.stamp(
+			self, entry, _herd_cells[i], spots[i] - Vector2(0, hop), _herd_sizes[i]
+		)
 
 
 ## Where animal [param i] stands now: it ambles round its grazing spot and, after a fright,
@@ -229,18 +310,21 @@ func _roosts() -> PackedVector2Array:
 
 func _birds() -> void:
 	var roosts := _roosts()
+	var near := _view.grow(BIRD_REACH)
 	for r in roosts.size():
 		if not _view.has_point(roosts[r]):
 			continue
 		var since := seconds - _scattered[r]
 		var alarm := clampf(1.0 - since / 9.0, 0.0, 1.0) if since >= 0.0 else 0.0
 		for b in BIRDS_PER_FLOCK:
-			var phase := float(b) * TAU / BIRDS_PER_FLOCK + r * 0.7
-			var speed := 0.55 + 0.08 * (b % 3) + alarm * 0.9
-			var radius := 34.0 + 10.0 * (b % 4) + alarm * 140.0
+			var phase := _bird_phases[b] + r * 0.7
+			var speed := _bird_speeds[b] + alarm * 0.9
+			var radius := _bird_radii[b] + alarm * 140.0
 			var angle := seconds * speed + phase
 			var lift := 30.0 + 8.0 * sin(seconds * 0.8 + b) + alarm * 90.0
 			var at := roosts[r] + Vector2(cos(angle) * radius, sin(angle) * radius * 0.4 - lift)
+			if not near.has_point(at):
+				continue  # circling off the drawn part
 			var flap := sin(seconds * (9.0 + alarm * 8.0) + b * 1.3)
 			var tip := -2.6 * flap
 			draw_polyline(
