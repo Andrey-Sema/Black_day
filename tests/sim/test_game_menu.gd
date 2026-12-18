@@ -304,3 +304,35 @@ func test_mode_grid_reflows_and_keeps_real_click_targets() -> void:
 	tree.root.push_input(release, true)
 	assert_eq(heard, [&"endless"] as Array[StringName], "card art does not eat pointer input")
 	menu.free()
+
+
+func test_unit_pick_matches_interpolated_body_edges_and_custom_projection() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var field := BattleSetup.open_field(db, 7, {&"pikeman": 1}, {&"archer": 1})
+	var unit := field.units[0]
+	var only: Array[SimUnit] = [unit]
+	unit.prev_pos = Vector2(220, 250)
+	unit.pos = Vector2(780, 360)
+	unit.z = 48.0
+	var transforms: Array[Transform2D] = [
+		BattleSpace.PROJECTION, Transform2D(0.31, Vector2(55.0, 13.0))
+	]
+	for projection in transforms:
+		for alpha: float in [0.0, 0.35, 1.0, 1.15]:
+			var foot := (
+				projection * unit.prev_pos.lerp(unit.pos, alpha)
+				- Vector2(0.0, unit.z * BattleSpace.HEIGHT)
+			)
+			var body := BattleSpace.body_rect(unit, foot)
+			var center := body.get_center()
+			var inside := Vector2(body.position.x + 0.05, center.y)
+			var outside := Vector2(body.end.x + 0.05, center.y)
+			assert_eq(Selection.unit_at(only, inside, projection, alpha, unit.team), unit)
+			assert_eq(Selection.unit_at(only, outside, projection, alpha, unit.team), null)
+	unit.player_selectable = false
+	var foot := BattleSpace.unit_position(unit, 1.0)
+	var body_point := BattleSpace.body_rect(unit, foot).get_center()
+	assert_eq(Selection.unit_at(only, body_point, BattleSpace.PROJECTION, 1.0, unit.team), unit)
+	assert_eq(
+		Selection.unit_at(only, body_point, BattleSpace.PROJECTION, 1.0, unit.team, true), null
+	)
