@@ -39,8 +39,8 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 		const auto &b = defense.barn;
 		if (!defense.ferry || b.gold <= 0 || b.taken || b.armed || destination != b.point ||
 				s.members.size() != 1 || s.spirit.role != BattleSpirit::CAPTAIN) return false;
-		const auto gate = size_t(water.primary_gate());
-		if (gate >= map.front.size() || !map.front[gate].open || w.sections[gate].hp <= 0) return false;
+		const auto primary_gate_index = size_t(water.primary_gate());
+		if (primary_gate_index >= map.front.size() || !map.front[primary_gate_index].open || w.sections[primary_gate_index].hp <= 0) return false;
 	}
 	const auto &d = roster[size_t(a->def_id)];
 	const auto files = orders[size_t(id-1)].files;

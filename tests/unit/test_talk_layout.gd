@@ -113,3 +113,34 @@ func test_rough_dialogue_is_a_visual_opt_in_and_clears_on_revoke() -> void:
 	assert_eq(event.plain, normal, "the simulation keeps the canonical event")
 	assert_eq(world.checksum(), baseline, "substitution changes neither gameplay nor replay")
 	view.free()
+
+
+func test_crowd_cells_match_both_samples_at_edges_and_between_ticks() -> void:
+	var bounds := Rect2(10, 10, 640, 360)
+	var drawn: Dictionary[int, Vector2] = {
+		1: Vector2(10, 10), 2: Vector2(650, 60), 3: Vector2(25, 370), 4: Vector2(9, 75)
+	}
+	for i in 96:
+		drawn[i + 5] = Vector2(32 * (i % 20), 32 * (i % 10) + 25.9)
+	for zoom: float in [0.72, 1.0, 1.5]:
+		for shift: Vector2 in [Vector2.ZERO, Vector2(0.01, -0.01), Vector2(-700, 0)]:
+			var canvas := Transform2D.IDENTITY.scaled(Vector2.ONE * zoom)
+			canvas.origin = shift
+			var height := TalkView.HEAD * canvas.y.length()
+			var expected: Dictionary[Vector2i, bool] = {}
+			for foot: Vector2 in drawn.values():
+				var at := canvas * foot
+				if bounds.has_point(at):
+					expected[TalkLayout.cell_of(at - Vector2(0, height * 0.35))] = true
+					expected[TalkLayout.cell_of(at - Vector2(0, height * 0.7))] = true
+			assert_eq(TalkLayout.crowd_cells(drawn, canvas, bounds, height), expected)
+	assert_true(TalkLayout.crowd_cells({}, Transform2D.IDENTITY, bounds, TalkView.HEAD).is_empty())
+
+
+func test_equal_scores_keep_the_first_free_lane() -> void:
+	var anchor := Vector2(320, 200)
+	var size := Vector2(100, 80)
+	var bounds := Rect2(0, 0, 640, 400)
+	var occupied: Array[Rect2] = [Rect2(318, 145, 4, 4)]
+	var placed := TalkLayout.place(anchor, size, bounds, occupied)
+	assert_true(placed.position.is_equal_approx(Vector2(270 - 106 * 0.67, 114)))
