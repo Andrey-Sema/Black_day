@@ -18,6 +18,8 @@ const ARTILLERY_WIDTH: float = 98.0
 const GUN_EXIT := Vector2(327.0, 140.0) / CELL
 const BOLT_EXIT := Vector2(315.0, 132.0) / CELL
 const POWDER_LOOKS: Array[StringName] = [&"arquebus", &"cannon", &"bombard", &"mortar"]
+## Towers whose weapon moves over the tower and is painted on its own layer (paint_weapon).
+const WEAPONS: Array[StringName] = [&"catapult", &"ballista"]
 ## Alpha bounds of each grounded atlas cell at source scale. Center the masonry itself,
 ## not the asymmetric transparent canvas, when a tower replaces a curtain module.
 const CELL_SILHOUETTES: Array[Vector2] = [
@@ -265,10 +267,15 @@ static func artillery_body(
 	return Rect2(foot - anchor * (size / size.x) * fit, (size / size.x) * fit)
 
 
+## Whether [param entry] shows a moving weapon (paint_weapon): a standing catapult or ballista.
+static func has_weapon(entry: SiegeTower) -> bool:
+	return entry.hp > 0 and entry.profile.id in WEAPONS
+
+
 static func paint_weapon(
 	canvas: Node2D, foot: Vector2, entry: SiegeTower, siege: SiegeBattle, time: float, light: Color
 ) -> void:
-	if entry.hp <= 0 or entry.profile.id not in [&"catapult", &"ballista"]:
+	if not has_weapon(entry):
 		return
 	var width := module_width(siege, entry)
 	var block := siege.fortress.segment(entry.section)

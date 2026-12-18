@@ -73,6 +73,8 @@ var _snapshot := BattleSnapshot.new()
 var _index_marks: bool = true
 var _captured: SimWorld
 var _tower_weapons: Node2D
+## The tower-weapon layer has something on it (a catapult or ballista was drawn last time).
+var _weapons_drawn: bool = false
 var _atmosphere := BattleAtmosphere.new()
 var _expedition_signs := ExpeditionCampArt.Signs.new()
 
@@ -305,7 +307,11 @@ func update(
 	_atmosphere.render(camera.visible_area(), world, world.tick + _alpha)
 	_tower_weapons.visible = world.siege != null
 	if _tower_weapons.visible:
-		_tower_weapons.queue_redraw()
+		# Most keeps have no catapult or ballista: then the layer is cleared once and left.
+		var armed := has_tower_weapons(world.siege)
+		if armed or _weapons_drawn:
+			_tower_weapons.queue_redraw()
+		_weapons_drawn = armed
 	queue_redraw()
 
 
@@ -523,6 +529,17 @@ func _paint_flyers() -> void:
 		)
 
 
+## A standing catapult or ballista on the wall or the field: the weapon layer has work.
+static func has_tower_weapons(siege: SiegeBattle) -> bool:
+	for tower: SiegeTower in siege.towers.values():
+		if TowerArt.has_weapon(tower):
+			return true
+	for tower in siege.works.towers:
+		if TowerArt.has_weapon(tower):
+			return true
+	return false
+
+
 func _paint_tower_weapons() -> void:
 	if _world == null or _world.siege == null:
 		return
@@ -532,6 +549,9 @@ func _paint_tower_weapons() -> void:
 	var sites := siege.towers.keys()
 	sites.sort()
 	for site: int in sites:
+		# A tower's foot costs ~20 us (its place in the row): only for the towers drawn here.
+		if not TowerArt.has_weapon(siege.towers[site]):
+			continue
 		var foot := MarchFortress.tower_foot(siege, site)
 		if area.has_point(foot):
 			TowerArt.paint_weapon(
@@ -539,6 +559,8 @@ func _paint_tower_weapons() -> void:
 			)
 
 	for tower in siege.works.towers:
+		if not TowerArt.has_weapon(tower):
+			continue
 		var foot := FieldWorksArt.tower_foot(siege, tower)
 		if area.has_point(foot):
 			TowerArt.paint_weapon(_tower_weapons, foot, tower, siege, _world.tick + _alpha, light)
