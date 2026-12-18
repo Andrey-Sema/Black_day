@@ -244,13 +244,8 @@ func _draw() -> void:
 	var canvas := get_global_transform_with_canvas()
 	var bounds := get_viewport_rect().grow(-EDGE)
 	var occupied := _hud_areas.duplicate()
-	var crowd: Dictionary[Vector2i, bool] = {}
 	var head_height := HEAD * canvas.y.length()
-	for foot: Vector2 in _drawn.values():
-		var screen_foot := canvas * foot
-		if bounds.has_point(screen_foot):
-			crowd[TalkLayout.cell_of(screen_foot - Vector2(0.0, head_height * 0.35))] = true
-			crowd[TalkLayout.cell_of(screen_foot - Vector2(0.0, head_height * 0.7))] = true
+	var crowd := TalkLayout.crowd_cells(_drawn, canvas, bounds, head_height)
 	var order := bubbles.duplicate()
 	order.sort_custom(_before)
 	for bubble: Bubble in order:
