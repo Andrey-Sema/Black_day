@@ -6,13 +6,11 @@ enum Oath { DOUBLE_FRONT = 1, NIGHT_RAIDS = 2, DREAD = 4 }
 
 const HARD_OATHS: int = Oath.DOUBLE_FRONT | Oath.DREAD
 
-## Reinforcement rows keep this far from the field's far edge (px), and wrapped columns
-## stand this far apart across the field.
+## Field-edge margin for reinforcement rows and spacing for wrapped columns (px).
 const REINFORCE_MARGIN: float = 60.0
 const REINFORCE_COLUMN_GAP: float = 70.0
-## Waves form up towards the far edge of the field: a squad this far from the wall (px)
-## enters at the very edge, closer ones as much nearer as they stand to the wall, so the
-## formation is kept on the march in (they used to appear in the middle of a wide field).
+## Waves form towards the edge: this far from the wall (px) enters at the field edge,
+## the closer rows preserve their spacing on the march in.
 const SPAWN_DEPTH: float = 900.0
 ## Squads keep their place in the wave's formation (lane_offset) while farther than this from
 ## the wall (px); closer in they gather on their ladder, breach or gate as before.
@@ -42,6 +40,9 @@ var west_front: bool:
 		return west_budget > 0
 var waves: int = 0
 var next_wave: int = 1
+var shield_break_enabled: bool = false
+var shield_break_fired: bool = false
+var shield_break_revision: int = -1
 var smoke: Vector2
 var smoke_until: int = 0
 ## A raid smoke charge is carried in, not spent while still at the field edge.
@@ -54,9 +55,7 @@ var main_section: int = 0
 var extra_squads: int = 0
 ## Ladders each wave adds beside its main engine (rules.director.extra_ladders).
 var extra_ladders: int = 0
-## Enemy captains of this assault (EnemyCaptains.plan, rolled once): the wave each one marches
-## with, by captain kind. [member captain_assault] is the assault they were planned for
-## (endless sieges plan again for every wave).
+## EnemyCaptains.plan: wave and kind per captain, planned once per assault (every endless wave).
 var captain_kinds: Array[StringName] = []
 var captain_waves: PackedInt32Array = []
 var captain_assault: int = -1
@@ -139,6 +138,7 @@ func update(world: SimWorld) -> void:
 			camp.wave_sent(world.tick, waves)
 		if world.talk != null and world.squads.size() > before and waves > 1:
 			world.talk.note(world.squads[world.squads.size() - 1], &"reinforce")
+	ShieldBreak.update(world, self)
 
 
 func _send_wave(world: SimWorld) -> void:

@@ -411,13 +411,15 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	motion[i].attacking = true;
 	if (a.cooldown_ticks) return true;
 	a.cooldown_ticks = d.attack_interval;
-	const int64_t damage = std::max<int64_t>(1, int64_t(std::round(double(d.damage) * wall_rate)));
-	if (!wall_damage(wall->key, damage)) return false;
+	const bool full = full_sappers && (d.tags & BattleEvents::SAPPER);
+	const int64_t damage = full ? d.damage :
+			std::max<int64_t>(1, int64_t(std::round(double(d.damage) * wall_rate)));
+	if (!wall_damage(wall->key, damage, !full)) return false;
 	blow(a, face);
 	return true;
 }
 
-bool NativeSiegeSession::Core::wall_damage(BattleKey key, int64_t damage) {
+bool NativeSiegeSession::Core::wall_damage(BattleKey key, int64_t damage, bool guarded) {
 	auto breach = [&](BattleState &, BattleSection &s) {
 		if (talk.active()) {
 			size_t nearest_id = w.squads.size();
@@ -441,7 +443,7 @@ bool NativeSiegeSession::Core::wall_damage(BattleKey key, int64_t damage) {
 				dismount(squad, w.sections[size_t(squad.wall_section)]);
 	};
 	BattleEvents events(w);
-	return BattleStructures(events).damage_wall(key, damage, breach, land) != BattleEvents::INVALID;
+	return BattleStructures(events).damage_wall(key, damage, breach, land, guarded) != BattleEvents::INVALID;
 }
 
 void NativeSiegeSession::Core::blow(const BattleActor &a, Vec point) {

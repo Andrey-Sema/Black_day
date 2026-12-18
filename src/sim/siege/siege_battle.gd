@@ -154,9 +154,9 @@ func message(template: String, args: Array = []) -> void:
 		notices.remove_at(0)
 
 
-func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
+func damage_wall(world: SimWorld, section: SiegeSegment, amount: int, guarded := true) -> void:
 	var already_broken := section.hp == 0
-	if wall_guard > 0 and amount > 0:
+	if guarded and wall_guard > 0 and amount > 0:
 		amount = maxi(1, amount * (100 - wall_guard) / 100)
 	section.damage(amount)
 	if not already_broken and section.hp == 0:

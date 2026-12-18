@@ -90,11 +90,12 @@ public:
 	// A callback failure after the passage changed poisons the tick. The caller
 	// must discard the entire run or restore a checkpoint, never fall back in place.
 	template <class Passage, class Dismount>
-	Result damage_wall(BattleKey key, int64_t damage, Passage open, Dismount dismount) {
+	Result damage_wall(BattleKey key, int64_t damage, Passage open, Dismount dismount,
+			bool guarded = true) {
 		auto *s = events.lookup(w.sections, key.id);
 		if (!events.writable() || !s || s->key != key) return BattleEvents::INVALID;
 		if (s->hp <= 0 || damage <= 0) return BattleEvents::IGNORED;
-		if (w.combat.wall_guard > 0) {
+		if (guarded && w.combat.wall_guard > 0) {
 			damage = events.positive(damage * (100 - w.combat.wall_guard) / 100);
 		}
 		s->hp = std::max<int64_t>(0, s->hp - damage);
