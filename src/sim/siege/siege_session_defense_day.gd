@@ -99,6 +99,16 @@ static func restore_well(world: SimWorld, row: Dictionary) -> bool:
 		or (f.well_lost and not row.well_lost)
 	):
 		return false
+	if f.faction_id == "undead":
+		if (
+			not row.get("raised") is int
+			or row.raised < f.raised
+			or row.raised > f.raise_limit(world)
+		):
+			return false
+		f.raised = row.raised
+	elif row.has("raised"):
+		return false
 	f.well_taint = row.well_taint
 	f.well_lost = row.well_lost
 	return true

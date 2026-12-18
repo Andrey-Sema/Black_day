@@ -574,6 +574,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		values.push_back(int64_t(c.defense.sabotaged.size()));
 		for (const auto name : c.defense.sabotaged) values.push_back(name);
 	}
+	if (c.defense.well.hollow) values.push_back(c.front_abilities.raised);
 	if (c.front_abilities.tunnel_ticks || c.defense.barons()) {
 		values.push_back(c.front_abilities.raised);
 		for (const auto &n : w.notices) {

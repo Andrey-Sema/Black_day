@@ -546,6 +546,15 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			out.append(incidents.sabotaged.size())
 			for kind in incidents.sabotaged:
 				out.append(incidents.buildings.find(kind))
+	# An undead defense also produces ordinary director announcements, which
+	# evict older notices from the six-line HUD at different points. Its
+	# ordered summons are checked via the publication cursor, not that cache.
+	if (
+		w.front != null
+		and w.front.faction_id == "undead"
+		and SiegeSession.Defense.Orchard.company_profile(w)
+	):
+		out.append(w.front.raised)
 	if w.front != null and w.morale != null and w.front.faction_id == "barons":
 		out.append(w.front.raised)
 		for n: Array in w.siege.notices:

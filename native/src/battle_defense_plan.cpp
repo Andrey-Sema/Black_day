@@ -341,12 +341,12 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 	const auto flank = weakest(d,w,map,false,main);
 	if (flank < 0) return false;
 	const auto middle = clip(map.front[size_t(main)].middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0);
-	auto hire = [&](int64_t kind) {
+	auto hire = [&](int64_t kind, bool flank_order = false) {
 		const auto price = f.cost[size_t(kind)];
 		if (spent+price > limit) return false;
 		spent += price;
 		++squads;
-		if (kind == f.flank) {
+		if (flank_order) {
 			const auto shift = std::max(double(d.rules.approach),edge-60-map.x-900.0);
 			const auto at = vec(std::min(edge-60,first+245+shift),map.front[size_t(flank)].middle());
 			entries.push_back({false,kind,flank,at,first+245,0,-1});
@@ -396,7 +396,9 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 		entries.push_back({false,kind,main,at,first+140+offset,0,-1,true});
 		return true;
 	};
-	for (const auto kind : {f.line,f.special,f.flank}) hire(kind);
+	hire(f.line);
+	hire(f.special);
+	hire(f.flank,true);
 	if (!d.sortie.enabled && d.field_front() && (d.company.enabled || d.veteran.flank_seed[size_t(d.waves)]%100 < d.rules.split ||
 			observed[size_t(main)]*18 >= 135)) {
 		const auto &row = map.front[size_t(flank)];

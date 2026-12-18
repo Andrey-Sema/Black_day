@@ -398,7 +398,9 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var p := w.supplies
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
 	if w.front != null:
-		if d.hard and w.front.faction_id == "empire" and w.front.layout == "hill":
+		if d.hard and w.front.faction_id == "undead" and Orchard.company_profile(w):
+			mode = 23
+		elif d.hard and w.front.faction_id == "empire" and w.front.layout == "hill":
 			mode = 20
 		elif (
 			d.hard
