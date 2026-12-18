@@ -43,8 +43,11 @@ static func _defense(cmd: SimCommand) -> PackedInt64Array:
 		if action.operation in SiegeCommand.GATE_ACTIONS:
 			var gates := [C.OPEN, C.CLOSE, C.RAISE, C.LOWER]
 			return PackedInt64Array([gates[action.operation], action.target])
-		if action.operation == SiegeCommand.Action.MOUNT and action.squad_ids.size() == 1:
-			return PackedInt64Array([C.MOUNT, action.squad_ids[0], action.target, 0])
+		if action.squad_ids.size() == 1:
+			if action.operation == SiegeCommand.Action.MOUNT:
+				return PackedInt64Array([C.MOUNT, action.squad_ids[0], action.target, 0])
+			if action.operation == SiegeCommand.Action.ATTACK_ENGINE:
+				return PackedInt64Array([C.DEFENDER_ENGINE, action.squad_ids[0], action.target, 0])
 	if cmd is SetFireModeCommand:
 		var fire := cmd as SetFireModeCommand
 		if fire.squad_ids.size() == 1:

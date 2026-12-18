@@ -49,6 +49,8 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (op == FREE_FIRE || op == HOLD_FIRE || op == VOLLEY)
 		return commands.size()==2 && (tags & BattleEvents::RANGED);
 	if (commands.size()!=4 || airborne(*a)) return false;
+	if (op == DEFENDER_ENGINE)
+		return commands[3] == 0 && defense_engine_allowed(size_t(id-1),commands[2]);
 	const bool descent = defense.town && op == MOVE && s.wall_section >= 0;
 	if (s.wall_section >= 0 && !descent) return false;
 	if (op == MOUNT) {
@@ -125,6 +127,98 @@ bool NativeSiegeSession::Core::hero_rally(int64_t id) {
 		}
 	}
 	return true;
+}
+
+bool NativeSiegeSession::Core::defense_engine_allowed(size_t i, int64_t target) {
+	if (!defense.town || target <= 0 || size_t(target) > w.machines.size()) return false;
+	const auto &s = w.squads[i];
+	const auto &m = w.machines[size_t(target-1)];
+	if (m.key.id != target || m.hp <= 0 || m.action != BattleMachine::ACCESS_WORK) return false;
+	if (m.phase == BattleMachine::APPROACH) {
+		const auto *crew = first(m.bearers);
+		if (!crew || crew->team != 1 || s.wall_section >= 0 || airborne(*crew)) return false;
+	} else {
+		if (m.phase >= BattleMachine::SPENT || m.target_section < 0 ||
+				size_t(m.target_section) >= w.sections.size()) return false;
+		const auto &post = w.sections[size_t(m.target_section)];
+		if (post.hp <= 0 || post.captured || s.wall_section < 0 || s.wall_modules.empty() ||
+				(s.wall_section != m.target_section &&
+				std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) == s.wall_modules.end())) return false;
+		const auto &a = w.actors[size_t(s.members.front().id-1)];
+		if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::RANGED)) return false;
+	}
+	return std::any_of(s.members.begin(),s.members.end(),[&](const auto &key) {
+		const auto &a = w.actors[size_t(key.id-1)];
+		return a.alive && !a.withdrawing;
+	});
+}
+
+void NativeSiegeSession::Core::defense_engine(size_t i) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	s.think_now = false;
+	s.thought_tick = s.thought_pass = w.tick;
+	o.mode = 2;
+	o.every_tick = true;
+	auto &m = w.machines[size_t(o.defender_engine-1)];
+	if (m.phase >= BattleMachine::SPENT || std::none_of(s.members.begin(),s.members.end(),[&](const auto &key) {
+		const auto &u = w.actors[size_t(key.id-1)];
+		return u.alive && !u.withdrawing;
+	})) {
+		o.defender_engine = -1;
+		return;
+	}
+	if (m.phase == BattleMachine::APPROACH && m.bearers > 0) {
+		// A carried ladder has no hittable device yet. The job becomes a
+		// normal focus without a second journal entry or a fake device hit.
+		o.defender_engine = -1;
+		if (first(m.bearers)) {
+			const Intent attack{w.squads[size_t(m.bearers-1)].anchor,s.facing,m.bearers};
+			start_order(i,attack);
+		}
+		return;
+	}
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const auto &d = w.definitions[size_t(a.def_id)];
+	const bool posted = s.wall_section >= 0 && (s.wall_section == m.target_section ||
+			std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) != s.wall_modules.end()) &&
+			w.sections[size_t(m.target_section)].hp > 0 && !w.sections[size_t(m.target_section)].captured;
+	if (!o.hold_fire) {
+		const auto reach = d.reach+a.radius+12+(s.wall_section >= 0 ? wall_reach : 0);
+		if (posted || (s.anchor.distance_to(m.position) <= reach*0.9 &&
+				!map.blocked(s.anchor,m.position,s.wall_section >= 0 ? a.z : 0)))
+			shoot_engine(i,&m,reach);
+		else if (s.wall_section < 0)
+			move_anchor(i,m.position,reach*0.9*0.7);
+		return;
+	}
+	// Holding fire switches the same direct order to the archer's sidearm.
+	// A ladder docked at this post is inside the wall melee reach.
+	const double reach = (posted ? 150.0 : 22.0 + 12) + a.radius;
+	if (!posted) {
+		if (s.wall_section >= 0 && !dismount(s,w.sections[size_t(s.wall_section)])) { w.aborted = true; return; }
+		if (s.anchor.distance_to(m.position) > reach*0.9 || map.blocked(s.anchor,m.position,0)) {
+			move_anchor(i,m.position,reach*0.9*0.7);
+			return;
+		}
+	}
+	BattleEvents combat(w);
+	BattleStructures structures(combat);
+	for (const auto &key : s.members) {
+		auto &u = w.actors[size_t(key.id-1)];
+		if (!u.alive || u.withdrawing || u.cooldown_ticks || u.position.distance_to(m.position) > reach ||
+				map.blocked(u.position,m.position,u.z)) continue;
+		u.cooldown_ticks = 20;
+		if (m.phase >= BattleMachine::SPENT) continue;
+		const auto damage = std::max<int64_t>(1,int64_t(std::round(double(d.melee_damage)*defense.melee_factor)));
+		if (structures.hit_machine(m.key,damage,false) == BattleEvents::INVALID) { w.aborted = true; return; }
+		blow(u,m.position);
+		auto &swing = w.events.back();
+		swing.kind = BattleEvents::SWING;
+		swing.ranged = false;
+		swing.projectile_kind = 0;
+	}
+	if (m.phase >= BattleMachine::SPENT) o.defender_engine = -1;
 }
 
 void NativeSiegeSession::Core::to_wall(size_t index) {

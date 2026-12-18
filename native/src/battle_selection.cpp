@@ -158,6 +158,7 @@ void NativeSiegeSession::Core::prepare_intent(Orders &o, const Intent &next, siz
 		o.frontage = next.frontage;
 		o.files = std::min(next.frontage,members);
 	}
+	o.defender_engine = -1;
 	o.focus = next.focus;
 	o.destination = next.point;
 	o.facing = next.facing;
