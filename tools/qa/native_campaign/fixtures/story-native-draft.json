@@ -1,0 +1,332 @@
+{
+  "start": "northwatch_lesson",
+  "finale": "citadel_witness",
+  "act_opponents": [
+    "local_lord",
+    "imperial_king",
+    "field_marshal",
+    "black_shafrano",
+    "black_shafrano",
+    "field_marshal",
+    "black_shafrano",
+    "imperial_king",
+    "black_shafrano"
+  ],
+  "entries": [
+    {
+      "id": "northwatch_lesson",
+      "name": "Первая оборона",
+      "act": 1,
+      "at": [
+        0,
+        1
+      ],
+      "next": [
+        "river_expedition"
+      ],
+      "seed": 2015534728,
+      "difficulty": 0,
+      "oaths": 0,
+      "budget": 1360,
+      "seconds": 51,
+      "days": 5,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ]
+    },
+    {
+      "id": "river_expedition",
+      "name": "Речной штурм",
+      "act": 1,
+      "at": [
+        2,
+        2
+      ],
+      "next": [
+        "nightwatch_trial"
+      ],
+      "seed": 1487141268,
+      "difficulty": 0,
+      "oaths": 1,
+      "budget": 1392,
+      "seconds": 52,
+      "days": 5,
+      "palette": 2,
+      "reward": "troops",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ]
+    },
+    {
+      "id": "nightwatch_trial",
+      "name": "Ночная стража",
+      "act": 2,
+      "at": [
+        0,
+        0
+      ],
+      "next": [
+        "stonefield_trial"
+      ],
+      "seed": 1318591077,
+      "difficulty": 0,
+      "oaths": 2,
+      "budget": 1360,
+      "seconds": 51,
+      "days": 5,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ]
+    },
+    {
+      "id": "stonefield_trial",
+      "name": "Каменное поле",
+      "act": 2,
+      "at": [
+        3,
+        0
+      ],
+      "next": [
+        "ford_expedition"
+      ],
+      "seed": 421900762,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1520,
+      "seconds": 53,
+      "days": 10,
+      "palette": 1,
+      "reward": "powder",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ]
+    },
+    {
+      "id": "ford_expedition",
+      "name": "Штурм брода",
+      "act": 3,
+      "at": [
+        0,
+        2
+      ],
+      "next": [
+        "orchard_challenge"
+      ],
+      "seed": 2081179128,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1507,
+      "seconds": 61,
+      "days": 5,
+      "palette": 2,
+      "reward": "powder",
+      "relic": "",
+      "faction": "horde",
+      "weather": "rain",
+      "terrain": "ford",
+      "objective": "gates",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ]
+    },
+    {
+      "id": "orchard_challenge",
+      "name": "Испытание барона",
+      "act": 3,
+      "at": [
+        2,
+        1
+      ],
+      "next": [
+        "ford_sentinel"
+      ],
+      "seed": 1752026324,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1603,
+      "seconds": 79,
+      "days": 7,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "barons",
+      "weather": "rain",
+      "terrain": "plain",
+      "objective": "boss",
+      "layout": "hill",
+      "boss": true,
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ]
+    },
+    {
+      "id": "ford_sentinel",
+      "name": "Страж у брода",
+      "act": 3,
+      "at": [
+        4,
+        1
+      ],
+      "next": [
+        "citadel_witness"
+      ],
+      "seed": 1769865313,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1635,
+      "seconds": 79,
+      "days": 10,
+      "palette": 2,
+      "reward": "powder",
+      "relic": "",
+      "faction": "horde",
+      "weather": "night",
+      "terrain": "ford",
+      "objective": "boss",
+      "boss": true,
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ]
+    },
+    {
+      "id": "citadel_witness",
+      "name": "Последний рубеж",
+      "act": 4,
+      "at": [
+        6,
+        0
+      ],
+      "next": [],
+      "seed": 787116081,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1667,
+      "seconds": 62,
+      "days": 8,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "",
+      "faction": "empire",
+      "weather": "wind",
+      "terrain": "port",
+      "objective": "sortie",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Черновая записка дозора. Заменить при написании сюжета."
+        }
+      ]
+    }
+  ],
+  "research": [
+    [
+      {
+        "id": "reserve",
+        "name": "Reserve powder",
+        "effect": "powder",
+        "at": 1
+      },
+      {
+        "id": "apothecary",
+        "name": "Field medicine",
+        "effect": "medicine",
+        "at": 1
+      }
+    ],
+    [
+      {
+        "id": "field_orders",
+        "name": "Field orders",
+        "effect": "training",
+        "at": 3
+      },
+      {
+        "id": "silver_coin",
+        "name": "Silver coinage",
+        "effect": "gold",
+        "at": 3
+      }
+    ],
+    [
+      {
+        "id": "stonework",
+        "name": "Dressed stone",
+        "effect": "armor",
+        "at": 6
+      },
+      {
+        "id": "mana_loom",
+        "name": "Mana looms",
+        "effect": "mana",
+        "at": 6
+      }
+    ]
+  ],
+  "relics": [
+    {
+      "id": "moon_glass",
+      "name": "Moon glass",
+      "effect": "mana"
+    },
+    {
+      "id": "forged_bell",
+      "name": "Forged bell",
+      "effect": "powder"
+    },
+    {
+      "id": "silver_spur",
+      "name": "Silver spur",
+      "effect": "training"
+    }
+  ],
+  "specialties": [
+    {
+      "id": "artillery",
+      "name": "Artillery keep",
+      "effect": "powder"
+    },
+    {
+      "id": "cavalry",
+      "name": "Cavalry keep",
+      "effect": "horses"
+    },
+    {
+      "id": "magic",
+      "name": "Arcane keep",
+      "effect": "mana"
+    }
+  ]
+}
