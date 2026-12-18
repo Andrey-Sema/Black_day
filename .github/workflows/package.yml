@@ -9,7 +9,7 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 75
     env:
       GODOT_VERSION: 4.7.2
     steps:
