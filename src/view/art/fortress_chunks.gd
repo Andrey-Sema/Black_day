@@ -122,40 +122,43 @@ static func key(world: SimWorld) -> int:
 	return hash(data)
 
 
-## What a section's art shows: its damage stage, not its hit points (the health bar is drawn
-## over the fortress on every tick).
-static func section_row(section: SiegeSegment, tick: int) -> Array:
-	return [
-		section.state(),
-		section.level,
-		section.dismantled,
-		section.leaves_open,
-		section.grate_raised,
-		section.captured,
-		section.heat_until > tick,
-		section.tower_profile,
-	]
+## What a section's art shows: its damage stage (SiegeSegment.state()), not its hit points (the
+## health bar is drawn over the fortress on every tick), its level, gate, capture, fire and
+## tower. One integer, not an array: key() reads ~90 sections on every frame.
+static func section_row(section: SiegeSegment, tick: int) -> int:
+	var hp := section.hp
+	var most := section.max_hp
+	return (
+		int(hp == 0)
+		| int(hp * 3 <= most) << 1
+		| int(hp * 3 <= most * 2) << 2
+		| int(section.dismantled) << 3
+		| int(section.leaves_open) << 4
+		| int(section.grate_raised) << 5
+		| int(section.captured) << 6
+		| int(section.heat_until > tick) << 7
+		| (section.level & 0xFFFFFF) << 8
+		| section.tower_profile.hash() << 32
+	)
 
 
 ## A tower's art changes when it falls, below half and below a fifth of its hit points
 ## (TowerArt, GatehouseTurretArt, SiegeView._gate_tower_has_flag).
-static func tower_row(tower: SiegeTower, tick: int, catalog: SiegeCatalog) -> Array:
+static func tower_row(tower: SiegeTower, tick: int, catalog: SiegeCatalog) -> int:
 	var most := tower.max_hp(catalog)
-	return [
-		tower.section,
-		tower.site,
-		tower.profile.id,
-		tower.hp > 0,
-		tower.hp * 2 < most,
-		tower.hp * 2 > most,
-		tower.hp * 5 > most,
-		tower.level,
-		tower.branch,
-		tower.aim,
-		tower.heat_until > tick,
-		tower.ring_masked,
-		tower.ground,
-	]
+	var hp := tower.hp
+	var marks := (
+		int(hp > 0)
+		| int(hp * 2 < most) << 1
+		| int(hp * 2 > most) << 2
+		| int(hp * 5 > most) << 3
+		| int(tower.heat_until > tick) << 4
+		| int(tower.ring_masked) << 5
+		| tower.branch << 6
+	)
+	return hash(
+		[marks, tower.section, tower.site, tower.profile.id, tower.level, tower.aim, tower.ground]
+	)
 
 
 static func _ring_steps(
@@ -265,11 +268,11 @@ static func _turrets_key(siege: SiegeBattle, tick: int) -> int:
 	return hash(data)
 
 
-static func _gatehouse_row(siege: SiegeBattle, section: SiegeSegment, tick: int) -> Array:
+static func _gatehouse_row(siege: SiegeBattle, section: SiegeSegment, tick: int) -> int:
 	if not section.gate or siege.ring_turrets == null:
-		return []
+		return -1
 	var turret: SiegeTower = siege.ring_turrets.gatehouses.get(section.index)
-	return [] if turret == null else tower_row(turret, tick, siege.catalog)
+	return -1 if turret == null else tower_row(turret, tick, siege.catalog)
 
 
 static func _towers_on(siege: SiegeBattle, section: SiegeSegment, tick: int) -> Array:
