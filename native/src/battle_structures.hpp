@@ -45,6 +45,7 @@ class BattleStructures {
 public:
 	explicit BattleStructures(BattleEvents &owner) : events(owner), w(owner.w) {}
 	void tunnel_detected(int64_t section) { notice(BattleNotice::TUNNEL,section); }
+	void defender_rallied(int64_t id) { notice(BattleNotice::DEFENDER_RALLIED,id); }
 	void gate_occupied(int64_t section) { notice(BattleNotice::GATE_OCCUPIED,section); }
 	void dead_rising(int64_t squad = -1) { notice(BattleNotice::RAISED,squad); }
 

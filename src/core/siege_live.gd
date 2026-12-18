@@ -190,6 +190,8 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 		w.siege.message("The dead are rising")
 	elif kind == SiegeDisplayEvent.GATE_OCCUPIED and object_id >= 0:
 		w.siege.message("Gate passage occupied")
+	elif kind == SiegeDisplayEvent.DEFENDER_RALLIED and object_id > 0:
+		w.siege.message("A routed squad rallies")
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:

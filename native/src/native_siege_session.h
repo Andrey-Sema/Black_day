@@ -52,7 +52,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -165,6 +165,7 @@ private:
 		bool occupied(const BattleSection &s) const;
 		bool gate_change(int64_t id, bool door, bool opening, Latch &latch, bool *blocked = nullptr) const;
 		void operate_gate(int64_t id, bool door, bool opening);
+		bool hero_rally(int64_t id);
 		void set_standing(BattleSection &s, bool standing);
 		bool at_keep(const BattleActor &a) const;
 		BattleSection *near_wall(godot::Vector2 point, double reach, godot::Vector2 &face);
