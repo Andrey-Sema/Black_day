@@ -380,7 +380,10 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 	w.siege.crown_reserves_left = p.reserves
 	w.supplies.mana = p.mana
 	w.supplies.found_gold = p.found_gold
-	if w.front != null and w.front.objective == "commander":
+	if (
+		(w.front != null and w.front.objective == "commander")
+		or SiegeSession.Defense.Baron.leader(w.front)
+	):
 		if not p.get("boss_squad") is int or not p.get("boss_enraged") is bool:
 			return false
 		if (p.boss_squad <= 0) != (p.tick == 0):

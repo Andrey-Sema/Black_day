@@ -318,8 +318,8 @@ static func append_marshal_rules(
 	out.append_array(
 		PackedFloat64Array(
 			[
-				troops.find(&"imperial_marshal"),
-				world.db.get_unit(&"imperial_marshal").cost_gold,
+				troops.find(world.front.boss_kind),
+				world.db.get_unit(world.front.boss_kind).cost_gold,
 				chief.command_range,
 				chief.command_resolve,
 				chief.enrage_hp_percent,

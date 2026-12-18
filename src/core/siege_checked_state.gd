@@ -419,7 +419,10 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		if w.front != null and w.front.objective == "evacuate":
 			out.append(int(w.front.evac_started))
 			out.append(w.front.evacuated)
-		if w.front != null and w.front.objective == "commander":
+		if (
+			(w.front != null and w.front.objective == "commander")
+			or SiegeSession.Defense.Baron.leader(w.front)
+		):
 			var leader := w.get_squad(w.front.boss_squad)
 			out.append(w.front.boss_squad)
 			out.append(int(leader != null))

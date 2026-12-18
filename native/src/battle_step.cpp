@@ -902,10 +902,12 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	const bool slain = chief.squad > 0 && w.squads[size_t(chief.squad-1)].members.empty();
 	// General death wins a simultaneous tie. The rival's fall ends
 	// the objective before ordinary keep progress, even if waves remain.
-	if (!slain && !defense.general_fell && !defense.well.lost()) held = holding == 2 ? held + 1 : 0;
+	// A boss is a required kill at settlement, not a sudden-death objective.
+	const bool early = slain && !defense.baron_boss;
+	if (!early && !defense.general_fell && !defense.well.lost()) held = holding == 2 ? held + 1 : 0;
 	const bool pending = defense.active && defense.waves < defense.wave_count;
 	if (defense.general_fell || defense.well.lost()) winner = 1;
-	else if (slain) winner = 0;
+	else if (early) winner = 0;
 	else if (!keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
 	else if ((!pending && morale.routed_since[1] >= 0 && (teams & 2) && w.tick - morale.routed_since[1] >= morale.rout_victory) ||
 			w.tick >= end || (!pending && !(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
