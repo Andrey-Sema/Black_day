@@ -41,13 +41,14 @@ func _enter_tree() -> void:
 	info(
 		"app",
 		(
-			"%s %s | Godot %s | %s | debug=%s"
+			"%s %s | Godot %s | %s | debug=%s | commit=%s"
 			% [
 				ProjectSettings.get_setting("application/config/name"),
 				ProjectSettings.get_setting("application/config/version", "dev"),
 				Engine.get_version_info()["string"],
 				OS.get_name(),
-				OS.is_debug_build()
+				OS.is_debug_build(),
+				BuildIdentity.commit(),
 			]
 		)
 	)

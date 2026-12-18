@@ -7,6 +7,7 @@
 # godot-cpp lives in native/godot-cpp (git submodule, pinned). api_version and precision are
 # fixed here so every platform builds the same way.
 import os
+import re
 
 ARGUMENTS.setdefault("api_version", "4.7")
 ARGUMENTS.setdefault("precision", "single")
@@ -18,6 +19,11 @@ if ARGUMENTS.get("disable_exceptions", "no").lower() not in ("no", "false", "0")
 ARGUMENTS["disable_exceptions"] = "no"
 sanitize = ARGUMENTS.pop("blackday_sanitize", "no") == "yes"
 llvm_mingw = ARGUMENTS.pop("blackday_llvm_mingw", "no") == "yes"
+# Release builds stamp the full Git SHA they were built from into the library
+# (NativeKernels.build_commit, tools/release/release_check.py). Without it the stamp is empty.
+build_commit = ARGUMENTS.pop("blackday_commit", "")
+if build_commit and not re.fullmatch(r"[0-9a-f]{40}", build_commit):
+    raise RuntimeError("blackday_commit must be a full lowercase Git SHA")
 bindings_env = {}
 if sanitize:
     if ARGUMENTS.get("platform", "linux") != "linux":
@@ -62,6 +68,8 @@ if env["platform"] == "android":
     env.Append(LINKFLAGS=["-Wl,-z,max-page-size=16384", "-static-libstdc++"])
 
 env.Append(CPPPATH=["src/"])
+if build_commit:
+    env.Append(CPPDEFINES=[("BLACKDAY_BUILD_COMMIT", '\\"%s\\"' % build_commit)])
 sources = Glob("src/*.cpp")
 target = "../bin/libblackday{}{}".format(env["suffix"], env["SHLIBSUFFIX"])
 library = env.SharedLibrary(target, source=sources)
