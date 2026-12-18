@@ -125,3 +125,47 @@ func test_the_camera_redraws_only_its_frame_and_a_tick_only_what_moved() -> void
 	await frames(2)
 	assert_true(draws[0] > start[0] and draws[1] > start[1] and draws[2] > start[2], "resizing")
 	map.free()
+
+
+## The castle's ring is worked out once a world (Minimap._ring_ends): its lines are those the
+## walls give on every tick, and a breach takes its section off the map.
+func test_the_castle_ring_lines_follow_the_walls() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := CampaignState.start(db, 23, AssaultDirector.Difficulty.RECRUIT, 0)
+	state.fort["west_field"] = true
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var wall := world.siege.fortress
+	assert_true(wall.west_field and wall.ring != null, "a castle with a ring")
+	var map := Minimap.new()
+	tree.root.add_child(map)
+	var view := Rect2(400, 200, 1200, 700)
+	map.update_map(world, view, [])
+	assert_eq(map._wall_lines, _walls(world), "the ring as the walls give it")
+	var piece: SiegeSegment
+	for section in wall.ring.pieces:
+		if not section.passable():
+			piece = section
+	var standing := map._wall_lines.size()
+	piece.hp = 0
+	world.tick += 1
+	map.update_map(world, view, [])
+	assert_eq(map._wall_lines, _walls(world), "a breach leaves the map")
+	assert_eq(map._wall_lines.size(), standing - 2)
+	var other := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	map.update_map(other, view, [])
+	assert_eq(map._wall_lines, _walls(other), "a new world, its own ring")
+	assert_false(map._ring_ends.has(piece), "and nothing of the old one")
+	map.free()
+
+
+func _walls(world: SimWorld) -> Array[Vector2]:
+	var wall := world.siege.fortress
+	var lines: Array[Vector2] = []
+	for section in wall.segments:
+		if not section.passable():
+			lines.append_array([Vector2(wall.x, section.band.x), Vector2(wall.x, section.band.y)])
+	for section in wall.ring.pieces:
+		if not section.passable():
+			lines.append(wall.position_on(section, section.band.x))
+			lines.append(wall.position_on(section, section.band.y))
+	return lines

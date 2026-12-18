@@ -28,6 +28,10 @@ var _engines: Array[Vector2] = []
 var _world_id: int = 0
 var _world_tick: int = -1
 var _squad_ids: PackedInt32Array = []
+## Where each section of the castle's ring starts and ends on the map (SiegeFortress.position_on):
+## the walls do not move, so a world's are worked out once, not on every tick.
+var _ring_ends: Dictionary[SiegeSegment, PackedVector2Array] = {}
+var _ring_world: int = 0
 var _selection_ids: PackedInt32Array = []
 ## The camera rectangle, and the squads and heroes over it (children: drawn after the map).
 var _frame := Layer.new(_draw_frame)
@@ -118,10 +122,18 @@ func _capture_world(world: SimWorld) -> void:
 				_wall_lines.append(Vector2(wall.x, section.band.x))
 				_wall_lines.append(Vector2(wall.x, section.band.y))
 		if wall.west_field:
+			if _ring_world != world.get_instance_id():
+				_ring_world = world.get_instance_id()
+				_ring_ends.clear()
 			for section in wall.ring.pieces:
 				if not section.passable():
-					_wall_lines.append(wall.position_on(section, section.band.x))
-					_wall_lines.append(wall.position_on(section, section.band.y))
+					var ends: PackedVector2Array = _ring_ends.get(section, PackedVector2Array())
+					if ends.is_empty():
+						ends.append(wall.position_on(section, section.band.x))
+						ends.append(wall.position_on(section, section.band.y))
+						_ring_ends[section] = ends
+					_wall_lines.append(ends[0])
+					_wall_lines.append(ends[1])
 		for machine in siege.machines:
 			if machine.active():
 				_engines.append(machine.pos)
