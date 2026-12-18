@@ -137,18 +137,22 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 static func queue(
 	world: SimWorld, owner: SiegeSession, cmd: SimCommand, packet: PackedInt64Array
 ) -> bool:
-	if world.assault_player == null and not packet.is_empty():
-		return false
 	var part := encode(world, owner, cmd)
 	if part.is_empty():
 		return false
-	var candidate := packet + part
-	if not packet.is_empty() and packet[0] >= C.LINE_MOVE and part[0] >= C.LINE_MOVE:
-		if packet[0] == C.SQUAD_BATCH:
-			candidate = packet.duplicate()
+	var first := packet
+	if not packet.is_empty() and world.assault_player == null:
+		first = _as_batched_squad(packet)
+		part = _as_batched_squad(part)
+		if first.is_empty() or part.is_empty():
+			return false
+	var candidate := first + part
+	if not first.is_empty() and first[0] >= C.LINE_MOVE and part[0] >= C.LINE_MOVE:
+		if first[0] == C.SQUAD_BATCH:
+			candidate = first.duplicate()
 			candidate[1] += 1
 		else:
-			candidate = PackedInt64Array([C.SQUAD_BATCH, 2, packet.size(), 0]) + packet
+			candidate = PackedInt64Array([C.SQUAD_BATCH, 2, first.size(), 0]) + first
 		candidate.append_array(PackedInt64Array([part.size(), 0]))
 		candidate.append_array(part)
 	if not owner._native.call(&"accepts", owner._generation, world.tick + 1, candidate):
@@ -158,3 +162,32 @@ static func queue(
 	packet.clear()
 	packet.append_array(candidate)
 	return true
+
+
+## Old compact inputs stay compact when sent alone. Inside a squad batch,
+## use the native formation ABI so the dry-run and real issue share one planner.
+static func _as_batched_squad(p: PackedInt64Array) -> PackedInt64Array:
+	if p[0] in [C.MOVE, C.ATTACK_MOVE, C.RETREAT]:
+		var op := {C.MOVE: C.LINE_MOVE, C.ATTACK_MOVE: C.LINE_ATTACK, C.RETREAT: C.LINE_RETREAT}
+		var bits := PackedFloat32Array([p[2], p[3]]).to_byte_array().to_int32_array()
+		return PackedInt64Array(
+			[op[p[0]], 1, bits[0], bits[1], p[1], FormationPlan.Arrangement.LINE]
+		)
+	if p[0] == C.ATTACK:
+		return PackedInt64Array([C.SELECT_TARGET, p[2], p[1], 0])
+	if (
+		p[0]
+		in [
+			C.LINE_MOVE,
+			C.LINE_ATTACK,
+			C.LINE_RETREAT,
+			C.NEXT_LINE,
+			C.NEXT_ASSAULT,
+			C.NEXT_RETREAT,
+			C.SELECT_TARGET,
+			C.NEXT_TARGET,
+			C.SQUAD_BATCH
+		]
+	):
+		return p
+	return PackedInt64Array()
