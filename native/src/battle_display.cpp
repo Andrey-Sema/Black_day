@@ -120,6 +120,13 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["defender_powder"] = w.defender_powder;
 	if (c.defense.active) {
 		const auto &d = c.defense;
+		if (d.town) {
+			I hp, disabled;
+			for (const auto &site : d.yard) hp.push_back(site.hp);
+			for (auto id : d.sabotaged) disabled.push_back(id);
+			out["yard_hp"] = hp;
+			out["disabled_sites"] = disabled;
+		}
 		I caps;
 		for (auto cap : d.engine_caps) caps.push_back(cap);
 		out["engine_caps"] = caps;

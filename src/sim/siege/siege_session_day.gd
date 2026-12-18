@@ -213,6 +213,15 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 			and source.siege.incidents.barn_bandits == guarded
 			and source.siege.incidents.barn_gold > 0
 		)
+	if (
+		not state.story_assault
+		and source != null
+		and source.siege != null
+		and source.commander != null
+		and SiegeSession.Defense.Town.first(source)
+		and (not rebuilt or not SiegeSession.Defense.Town.campaign(state, source))
+	):
+		return false
 	session = (
 		SiegeSession.start_expedition(source, generation)
 		if state.story_assault

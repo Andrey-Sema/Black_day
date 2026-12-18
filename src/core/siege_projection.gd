@@ -341,6 +341,8 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 		return false
 	if w.front != null and w.front.faction_id == "horde" and not _tunnels(w, p):
 		return false
+	if not SiegeSession.Defense.Town.project(w, p):
+		return false
 	if not SiegeSession.Defense.Orchard.Horde.project_boss(w, p):
 		return false
 	if w.front != null and not p.get("general_fell") is bool:

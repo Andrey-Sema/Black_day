@@ -53,6 +53,8 @@ struct NativeDefense {
 		int64_t hp = 0, name = -1;
 	};
 	std::vector<Outbuilding> yard;
+	bool town = false;
+	int64_t named_sites = 0, extra_rallies = 0, infirmary_heal = 0, infirmary_return = 0;
 	int64_t decoy_ticks = 0;
 	double decoy_distance = 0, decoy_sweep = 0;
 	std::vector<int64_t> sabotaged;

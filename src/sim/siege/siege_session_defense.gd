@@ -1,4 +1,5 @@
 extends RefCounted
+const Town = preload("res://src/sim/siege/siege_session_town.gd")
 
 const Quay = preload("res://src/sim/siege/siege_session_quay.gd")
 const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
@@ -98,7 +99,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or s.keep.held_ticks
 		or s.keep.hp != s.keep.max_hp
 		or not s.night_repair_enabled()
-		or p.armor
+		or (p.armor and not Town.first(w))
 		or p.powder_spent
 		or p.warehouse_lost
 		or p.kills
@@ -108,7 +109,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or not p.books.is_empty()
 		or not p.doctrine.is_empty()
 		or p.bow_school_stage
-		or not _courtyard(w)
+		or not Town.courtyard(w)
 		or p.found_gold
 		or w.camp.opened
 	):
@@ -287,39 +288,6 @@ static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: 
 	)
 
 
-# Forge-enabled day two: no upgraded smithy, additional named targets
-# or story modifiers. Authored placement order is not the sabotage order.
-static func _courtyard(w: SimWorld) -> bool:
-	var rows := w.siege.works.buildings
-	var inc := w.siege.incidents
-	if not inc.sabotaged.is_empty():
-		return false
-	if rows.is_empty():
-		return not w.supplies.smithy_working and inc.buildings.is_empty()
-	if (
-		not w.supplies.smithy_working
-		or w.commander.raid
-		or w.commander.camp_day != 2
-		or w.siege.powder_hp != 0
-		or inc.buildings != PackedStringArray(["market", "smithy"])
-		or rows.size() != 3
-	):
-		return false
-	var expected := PackedStringArray(["house", "market", "smithy"])
-	for b in rows:
-		var index := expected.find(b.kind)
-		if (
-			index < 0
-			or not b.point.is_finite()
-			or b.hp <= 0
-			or b.hp > b.max_hp
-			or not w.siege.fortress.courtyard_bounds().encloses(SiegeBuilding.footprint(b.point))
-		):
-			return false
-		expected.remove_at(index)
-	return expected.is_empty()
-
-
 static func _day_camp(w: SimWorld) -> bool:
 	var d := w.commander
 	var p := w.supplies
@@ -329,7 +297,7 @@ static func _day_camp(w: SimWorld) -> bool:
 	if d.camp_day == 1:
 		return (
 			not p.hungry
-			and p.buildings == PackedStringArray(["warehouse"])
+			and (Town.first(w) or p.buildings == PackedStringArray(["warehouse"]))
 			and c.buildings.is_empty()
 			and c.tents.is_empty()
 		)
@@ -398,7 +366,9 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var s := w.siege
 	var p := w.supplies
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
-	if w.front != null:
+	if Town.first(w):
+		mode = 37
+	elif w.front != null:
 		if Orchard.Horde.bank(w):
 			mode = 36
 		elif d.hard and w.front.faction_id == "horde" and Orchard.company_profile(w):

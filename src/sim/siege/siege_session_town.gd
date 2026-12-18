@@ -1,0 +1,160 @@
+extends RefCounted
+## Fresh Raven day one only. Building targets are in incident order, not site order.
+const SITES := ["market", "tenement", "smithy", "infirmary", "house", "barracks"]
+const STOCK := ["barracks", "infirmary", "warehouse"]
+
+
+static func first(w: SimWorld) -> bool:
+	return w.commander.camp_day == 1 and not w.siege.works.buildings.is_empty()
+
+
+static func campaign(state: CampaignState, w: SimWorld) -> bool:
+	if state.story_id != "raven_keep" or state.day != 1 or state.challenge:
+		return false
+	if state.buildings.size() != w.siege.works.buildings.size() + 1:
+		return false
+	for kind: String in state.buildings:
+		if state.building_count(kind) != 1 or (kind != "warehouse" and kind not in SITES):
+			return false
+	return state.buildings.has("warehouse")
+
+
+static func fits(w: SimWorld) -> bool:
+	var d := w.commander
+	var p := w.supplies
+	var s := w.siege
+	var rows := s.works.buildings
+	var full := rows.size() == SITES.size()
+	var stock := PackedStringArray(STOCK if full else ["warehouse"])
+	var held := p.buildings.duplicate()
+	held.sort()
+	if (
+		not first(w)
+		or d.raid
+		or d.escalation
+		or d.difficulty
+		or d.oaths not in [0, AssaultDirector.Oath.NIGHT_RAIDS]
+		or d.wave_count != 3
+		or w.front != null
+		or w.opening == null
+		or w.opening.kind != "reserve"
+		or w.squads.size() != 12
+		or s.ring_turrets == null
+		or s.ring_turrets.act_id != 1
+		or s.powder_hp != 135
+		or not p.town_forge_rules
+		or held != stock
+		or (not full and (rows.size() != 1 or p.smithy_working))
+		or (p.armor and not (full and p.armor == 2 and p.smithy_working))
+		or s.incidents.buildings != PackedStringArray(SITES.slice(0, 4 if full else 1))
+	):
+		return false
+	var expected := SITES.slice(0, rows.size())
+	var boxes: Array[Rect2] = []
+	for b in rows:
+		var rect := SiegeBuilding.footprint(b.point)
+		if (
+			b.kind not in expected
+			or b.hp != 160
+			or b.max_hp != b.hp
+			or not b.point.is_finite()
+			or not s.fortress.courtyard_bounds().encloses(rect)
+		):
+			return false
+		for other in boxes:
+			if rect.intersects(other):
+				return false
+		expected.erase(b.kind)
+		boxes.append(rect)
+	return expected.is_empty()
+
+
+static func append_sites(w: SimWorld, out: PackedFloat64Array) -> void:
+	var yard := w.siege.works.buildings
+	var first_day := first(w)
+	if first_day:
+		var rules := w.db.rules.buildings
+		out.append(w.supplies.armor)
+		out.append(rules.barracks_rallies)
+		out.append(rules.infirmary_heal)
+		out.append(rules.infirmary_return_percent)
+	out.append(yard.size())
+	if yard.is_empty():
+		return
+	out.append(SiegeBuilding.SIZE.x * 0.5)
+	out.append(SiegeBuilding.SIZE.y * 0.5)
+	for b in yard:
+		if first_day:
+			out.append(SITES.find(b.kind))
+		else:
+			out.append(w.siege.incidents.buildings.find(b.kind))
+		out.append(b.point.x)
+		out.append(b.point.y)
+		out.append(b.hp)
+
+
+static func project(w: SimWorld, p: Dictionary) -> bool:
+	if not first(w):
+		return not p.has("yard_hp") and not p.has("disabled_sites")
+	if not p.get("yard_hp") is PackedInt64Array or not p.get("disabled_sites") is PackedInt64Array:
+		return false
+	var hp: PackedInt64Array = p.yard_hp
+	var ids: PackedInt64Array = p.disabled_sites
+	var yard := w.siege.works.buildings
+	var inc := w.siege.incidents
+	if hp.size() != yard.size() or ids.size() < inc.sabotaged.size():
+		return false
+	var seen := PackedStringArray()
+	for i in ids.size():
+		var index := ids[i]
+		if index < 0 or index >= inc.buildings.size() or inc.buildings[index] in seen:
+			return false
+		if i < inc.sabotaged.size() and inc.buildings[index] != inc.sabotaged[i]:
+			return false
+		seen.append(inc.buildings[index])
+	for i in hp.size():
+		if hp[i] < 0 or hp[i] > yard[i].hp:
+			return false
+	for i in hp.size():
+		if yard[i].hp and not hp[i]:
+			w.siege.message("%s was destroyed", [yard[i].kind.capitalize()])
+		yard[i].hp = hp[i]
+	for i in range(inc.sabotaged.size(), seen.size()):
+		inc.sabotaged.append(seen[i])
+		w.siege.message("Saboteurs! %s is out of action tomorrow", [seen[i].capitalize()])
+	return true
+
+
+# Forge-enabled day two: no upgraded smithy, additional named targets
+# or story modifiers. Authored placement order is not the sabotage order.
+static func courtyard(w: SimWorld) -> bool:
+	var rows := w.siege.works.buildings
+	var inc := w.siege.incidents
+	if not inc.sabotaged.is_empty():
+		return false
+	if first(w):
+		return fits(w)
+	if rows.is_empty():
+		return not w.supplies.smithy_working and inc.buildings.is_empty()
+	if (
+		not w.supplies.smithy_working
+		or w.commander.raid
+		or w.commander.camp_day != 2
+		or w.siege.powder_hp != 0
+		or inc.buildings != PackedStringArray(["market", "smithy"])
+		or rows.size() != 3
+	):
+		return false
+	var expected := PackedStringArray(["house", "market", "smithy"])
+	for b in rows:
+		var index := expected.find(b.kind)
+		if (
+			index < 0
+			or not b.point.is_finite()
+			or b.hp <= 0
+			or b.hp > b.max_hp
+			or not w.siege.fortress.courtyard_bounds().encloses(SiegeBuilding.footprint(b.point))
+		):
+			return false
+		expected.remove_at(index)
+	return expected.is_empty()

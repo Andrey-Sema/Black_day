@@ -1,4 +1,5 @@
 extends RefCounted
+const Town = preload("res://src/sim/siege/siege_session_town.gd")
 ## Input only. The trial director must spend both purses itself, without
 ## stepping the reference SimWorld, advancing its dice or touching its camp.
 const HARD_VETERANS := [
@@ -164,7 +165,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		or inc.barn_taken
 		or world.supplies.found_gold
 		or inc.find_ready_at
-		or inc.buildings.size() > 2
+		or (inc.buildings.size() > 2 and not Town.fits(world))
 		or not inc.sabotaged.is_empty()
 	):
 		return PackedFloat64Array()
@@ -362,18 +363,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			out.append(DataConvert.to_int(t["spent"]))
 		for weight in d.intel.lanes:
 			out.append(weight)
-		# Building HP and footprint order are the battle's. The named
-		# sabotage targets use the separate CampaignBattle ordering.
-		var yard := world.siege.works.buildings
-		out.append(yard.size())
-		if not yard.is_empty():
-			out.append(SiegeBuilding.SIZE.x * 0.5)
-			out.append(SiegeBuilding.SIZE.y * 0.5)
-			for b in yard:
-				out.append(inc.buildings.find(b.kind))
-				out.append(b.point.x)
-				out.append(b.point.y)
-				out.append(b.hp)
+	if not d.raid and (d.camp_day == 2 or Town.first(world)):
+		Town.append_sites(world, out)
 	if d.raid:
 		out.append_array(
 			PackedFloat64Array(
