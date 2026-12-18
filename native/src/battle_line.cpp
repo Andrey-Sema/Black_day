@@ -232,11 +232,18 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		if (!defense.town) continue;
 		const auto &s = w.squads[r.index];
 		const bool descent = s.wall_section >= 0;
-		const bool crossing = !descent && p[1]==1 && p[5]==LINE && (!plan || sortie) &&
+		const auto &intent = intents[r.index];
+		// Queue intake uses the previous planned position, not the soldier's
+		// current side. Every slot must resolve through a real open aperture;
+		// no arbitrary exterior-to-exterior march is accepted here.
+		const bool gate_move = (p[0]==LINE_MOVE || p[0]==NEXT_LINE) && p[1]<=8 &&
+				(p[5]==LINE || p[5]==COLUMN) && intent.defender_engine<0 && intent.tar_job<0 &&
+				curtain::gate_crossing(map,r.anchor,r.point,r.body);
+		const bool captain_advance = p[1]==1 && p[5]==LINE && (!plan || sortie) &&
 				s.spirit.role==BattleSpirit::CAPTAIN && s.members.size()==1 &&
-				((p[0]==LINE_MOVE && curtain::gate_crossing(map,s.anchor,r.point,r.body)) ||
-				((p[0]==LINE_ATTACK || (sortie && p[0]==NEXT_ASSAULT)) &&
-					curtain::east_advance(map,r.anchor,r.point,r.body)));
+				(p[0]==LINE_ATTACK || (sortie && p[0]==NEXT_ASSAULT)) &&
+				curtain::east_advance(map,r.anchor,r.point,r.body);
+		const bool crossing = !descent && (gate_move || captain_advance);
 		if (!crossing && ((!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,r.anchor))) ||
 				curtain::outside(map,r.point) || r.point.x >= map.x ||
 				(descent ? r.point.x > map.x-map.half-r.body :

@@ -187,7 +187,11 @@ bool NativeSiegeSession::Core::approach(size_t i, const BattleActor &target, Vec
 	}
 	const auto offset = wanted - point;
 	if (offset.length() > leash) wanted = point + offset.normalized() * real_t(leash);
-	return walk_body(i, wanted, 0.5, formation_speed(size_t(a.squad_id-1),d));
+	// UnitAI._melee steps at squad.pace(), including an active wave march
+	// multiplier. It matters when a Raven defender exits to meet that wave
+	// before the host has reached its ordinary rally point.
+	const auto speed = formation_speed(j,d) * (defense.town ? o.wave.pace : 1.0);
+	return walk_body(i, wanted, 0.5, speed);
 }
 
 // UnitAI.fire_volley. If any live member is reloading, in melee or out of
