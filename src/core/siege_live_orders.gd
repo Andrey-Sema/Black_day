@@ -31,7 +31,7 @@ static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedIn
 
 ## Defense ABI accepts a single unambiguous order per tick. Do not flatten
 ## a group order, discard a fractional destination or reinterpret a queue.
-static func _defense(cmd: SimCommand) -> PackedInt64Array:
+static func _defense(w: SimWorld, cmd: SimCommand) -> PackedInt64Array:
 	if cmd is HeroCommand:
 		return PackedInt64Array([C.HERO_RALLY, (cmd as HeroCommand).squad_id])
 	if cmd is SortieCommand:
@@ -43,11 +43,22 @@ static func _defense(cmd: SimCommand) -> PackedInt64Array:
 		if action.operation in SiegeCommand.GATE_ACTIONS:
 			var gates := [C.OPEN, C.CLOSE, C.RAISE, C.LOWER]
 			return PackedInt64Array([gates[action.operation], action.target])
+		if action.operation == SiegeCommand.Action.AIM_TOWER and not action.point.is_finite():
+			var settings := w.siege.catalog
+			if (
+				settings.number("tower_aim_step") == 15
+				and settings.number("tower_aim_limit") == 60
+				and settings.number("tower_aim_seconds") * SimWorld.TICK_RATE == 30
+			):
+				var turn := -1 if action.profile == SiegeCommand.AIM_LEFT else 1
+				return PackedInt64Array([C.TURN_BATTERY, action.target, action.spot, turn])
 		if action.squad_ids.size() == 1:
 			if action.operation == SiegeCommand.Action.MOUNT:
 				return PackedInt64Array([C.MOUNT, action.squad_ids[0], action.target, 0])
 			if action.operation == SiegeCommand.Action.ATTACK_ENGINE:
 				return PackedInt64Array([C.DEFENDER_ENGINE, action.squad_ids[0], action.target, 0])
+			if action.operation == SiegeCommand.Action.IGNITE_TRAP:
+				return PackedInt64Array([C.LIGHT_TAR, action.squad_ids[0], action.target, 0])
 	if cmd is SetFireModeCommand:
 		var fire := cmd as SetFireModeCommand
 		if fire.squad_ids.size() == 1:
@@ -142,7 +153,7 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 	if cmd == null or cmd.tick != world.tick + 1 or not cmd.validate(world).is_empty():
 		return p
 	if world.assault_player == null:
-		return _defense(cmd)
+		return _defense(world, cmd)
 	if cmd is AssaultPlayerCommand:
 		return _support(cmd as AssaultPlayerCommand, owner)
 	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move", "retreat"]:

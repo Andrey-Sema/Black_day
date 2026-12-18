@@ -14,6 +14,9 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	const auto op = commands[0];
 	if (defense.town && (op == SQUAD_BATCH || op == SORTIE_PLAN)) return squad_batch(commands,false);
 	if (op == DRAW_FRONT) return draw_front(commands,false);
+	if (op == TURN_BATTERY)
+		return defense.town && commands.size()==4 && (commands[3]==1 || commands[3]==-1) &&
+				manual_battery(commands[1],commands[2]);
 	if (op == FIRE_GROUP) {
 		if (!defense.town || commands.size() < 6 || commands.size() > 130 || commands.size()%2) return false;
 		const auto fire = commands[1];
@@ -51,6 +54,8 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (commands.size()!=4 || airborne(*a)) return false;
 	if (op == DEFENDER_ENGINE)
 		return commands[3] == 0 && defense_engine_allowed(size_t(id-1),commands[2]);
+	if (op == LIGHT_TAR)
+		return commands[3] == 0 && light_tar_allowed(size_t(id-1),commands[2]);
 	const bool descent = defense.town && op == MOVE && s.wall_section >= 0;
 	if (s.wall_section >= 0 && !descent) return false;
 	if (op == MOUNT) {
@@ -219,6 +224,69 @@ void NativeSiegeSession::Core::defense_engine(size_t i) {
 		swing.projectile_kind = 0;
 	}
 	if (m.phase >= BattleMachine::SPENT) o.defender_engine = -1;
+}
+
+BattleTower *NativeSiegeSession::Core::manual_battery(int64_t section, int64_t site) {
+	if (section < 0 || site < 0 || size_t(section) >= w.sections.size()) return nullptr;
+	for (auto &t : w.towers) {
+		if (t.key.id != site || t.section != section) continue;
+		return !t.on_field && t.hp > 0 && !t.masked && t.sector && !t.rotating ? &t : nullptr;
+	}
+	return nullptr;
+}
+
+void NativeSiegeSession::Core::turn_battery(BattleTower &t, int64_t direction) {
+	// Authored 15° step, ±60° wall sector and 30-tick aiming hold.
+	// The bridge refuses this operation if its catalogue rules differ.
+	const auto next = std::clamp<int64_t>(t.aim+direction*15,-60,60);
+	if (next == t.aim) return;
+	t.aim = next;
+	t.facing = t.outward.rotated(real_t(double(next) * (3.14159265358979323846 / 180)));
+	t.ready_at = std::max(t.ready_at,w.tick+30);
+}
+
+BattleTrap *NativeSiegeSession::Core::tar_at(int64_t section) {
+	if (section < 0 || size_t(section) >= w.sections.size()) return nullptr;
+	for (auto &t : w.traps) {
+		if (t.key.id != section) continue;
+		return !t.field && t.hp > 0 && t.wood && t.mode == BattleTrap::TAR ? &t : nullptr;
+	}
+	return nullptr;
+}
+
+bool NativeSiegeSession::Core::light_tar_allowed(size_t i, int64_t section) {
+	const auto *t = tar_at(section);
+	const auto &s = w.squads[i];
+	return defense.town && t && s.anchor.distance_to(t->position) <= 195 &&
+			!map.blocked(s.anchor,t->position,s.wall_section >= 0 ? map.height : 0);
+}
+
+void NativeSiegeSession::Core::light_tar(size_t i) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	s.think_now = false;
+	s.thought_tick = s.thought_pass = w.tick;
+	o.mode = 2;
+	o.every_tick = true;
+	auto *tar = tar_at(o.tar_job);
+	if (!tar) { o.tar_job = -2; return; }
+	constexpr double reach = 195;
+	if (s.anchor.distance_to(tar->position) > reach ||
+			map.blocked(s.anchor,tar->position,s.wall_section >= 0 ? map.height : 0)) {
+		if (s.wall_section >= 0 && !dismount(s,w.sections[size_t(s.wall_section)])) {
+			w.aborted = true;
+			return;
+		}
+		move_anchor(i,tar->position,reach*0.7);
+		return;
+	}
+	if (tar->heat_until <= w.tick) {
+		tar->heat_until = w.tick+w.combat.fire_ticks;
+		BattleEvents events(w);
+		BattleStructures(events).tar_ignited(tar->key.id);
+	}
+	// The completed task grants one fresh decision, not permanent every-tick thinking.
+	o.tar_job = -2;
 }
 
 void NativeSiegeSession::Core::to_wall(size_t index) {

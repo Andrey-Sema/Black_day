@@ -36,7 +36,9 @@ enum Command {
 	FIRE_GROUP,
 	SORTIE_PLAN,
 	DRAW_FRONT,
-	DEFENDER_ENGINE
+	DEFENDER_ENGINE,
+	TURN_BATTERY,
+	LIGHT_TAR
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
