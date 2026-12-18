@@ -99,6 +99,8 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 		return commands[3] == 0 && defense_engine_allowed(size_t(id-1),commands[2]);
 	if (op == LIGHT_TAR)
 		return commands[3] == 0 && light_tar_allowed(size_t(id-1),commands[2]);
+	if (op == SAPPER_REPAIR)
+		return commands[3] == 0 && repair_allowed(size_t(id-1),commands[2]);
 	const bool descent = defense.town && op == MOVE && s.wall_section >= 0;
 	if (op == MOUNT) {
 		const auto section = commands[2];
@@ -124,7 +126,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	if (!geometry.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
 	const auto &intent = orders[size_t(id-1)];
 	const bool crossing = defense.town && !descent && intent.task<=0 && intent.defender_engine<0 &&
-			intent.tar_job<0 && intent.mount<0 &&
+			intent.tar_job<0 && intent.repair_job<0 && intent.mount<0 &&
 			((op == MOVE && curtain::gate_crossing(geometry,s.anchor,destination,a->radius)) ||
 			(op == ATTACK_MOVE && s.spirit.role == BattleSpirit::CAPTAIN && s.members.size()==1 &&
 				curtain::east_advance(map,s.anchor,destination,a->radius)));
@@ -369,6 +371,63 @@ void NativeSiegeSession::Core::light_tar(size_t i) {
 	o.tar_job = -2;
 }
 
+// A pre-existing sapper at ground level can mend standing west masonry
+// from the court. The player does not set the repair amount or its cadence.
+bool NativeSiegeSession::Core::repair_allowed(size_t i, int64_t section) {
+	if (!defense.town || section<0 || size_t(section)>=w.sections.size() || repairs<=0 ||
+			curtain::run(map,size_t(section))!=curtain::WEST) return false;
+	const auto &part = w.sections[size_t(section)];
+	const auto &s = w.squads[i];
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::SAPPER) || s.wall_section>=0 ||
+			s.climb_machine>=0 || orders[i].wave.royal || curtain::outside(map,s.anchor) ||
+			s.anchor.x>=map.x || part.flammable_gate || part.captured || part.hp<=0 ||
+			part.hp>=part.max_hp || part.heat_until>w.tick || part.tower_bonus ||
+			std::any_of(w.towers.begin(),w.towers.end(),[&](const auto &t) { return t.section==section; }))
+		return false;
+	const auto site = repair_point(section,a);
+	return s.anchor.distance_to(site)<=100 &&
+			map.goal(s.anchor,site,a.radius).is_equal_approx(site) &&
+			map.detour(s.anchor,site,a.radius).is_equal_approx(site) &&
+			map.step(s.anchor,site,a.radius).is_equal_approx(site) &&
+			map.slide(s.anchor,site,a.radius).is_equal_approx(site);
+}
+
+V NativeSiegeSession::Core::repair_point(int64_t section, const BattleActor &a) const {
+	return V(real_t(map.rear+map.half+a.radius+4),w.sections[size_t(section)].center.y);
+}
+
+void NativeSiegeSession::Core::repair_stone(size_t i) {
+	auto &o = orders[i];
+	auto &s = w.squads[i];
+	s.think_now = false;
+	s.thought_tick = s.thought_pass = w.tick;
+	o.mode = 2;
+	o.every_tick = true;
+	auto &part = w.sections[size_t(o.repair_job)];
+	if (part.captured || part.hp>=part.max_hp) {
+		o.repair_job = -2;
+		return;
+	}
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const auto site = repair_point(o.repair_job,a);
+	constexpr double reach = 45;
+	if (s.anchor.distance_to(site)>reach) {
+		move_anchor(i,site,reach*0.6);
+		return;
+	}
+	if (w.tick < o.repair_due) return;
+	o.repair_due = w.tick+20;
+	const bool rebuilding = part.hp == 0;
+	if (part.heat_until>w.tick || (rebuilding && occupied(part))) return;
+	part.hp = std::min(part.max_hp,part.hp+repairs);
+	if (rebuilding && part.hp>0) {
+		++w.passage_revision;
+		set_standing(part,true);
+	}
+	if (part.hp == part.max_hp) o.repair_job = -2;
+}
+
 // Short straight east-curtain transfers only: both members of the selection
 // must already be on the wall. On a common destination, later decisions see
 // the earlier squad's full corridor, not just its old or eventual slots.
@@ -407,7 +466,7 @@ bool NativeSiegeSession::Core::mount_company(const I &p, bool apply) {
 void NativeSiegeSession::Core::order_mount(size_t index, int64_t section) {
 	auto &o = orders[index];
 	if (talk.active()) TalkTurn(talk,w,bodies).heard(index,false);
-	o.defender_engine = o.tar_job = -1;
+	o.defender_engine = o.tar_job = o.repair_job = -1;
 	o.mount = section;
 	if (w.squads[index].wall_section >= 0) { o.next.clear(); o.target = -1; }
 	o.marching = o.direct = o.retreat = o.seeking = false;
