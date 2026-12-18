@@ -10,7 +10,20 @@ func _advance_to(tick: int) -> void:
 	assert_eq(scene.world.tick, tick)
 
 
-func _move_down(native: bool, expected: Array[PackedInt64Array]) -> Array[PackedInt64Array]:
+func _right_click(point: Vector2) -> void:
+	var canvas := scene.get_global_transform_with_canvas() * BattleSpace.project(point)
+	for pressed: bool in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_RIGHT
+		mouse.position = canvas
+		mouse.pressed = pressed
+		var input := BattleSandboxInput.BattleInput.new(mouse)
+		(scene.get("_battle_input") as Object).call("_handle_pointer", &"order", input)
+
+
+func _move_down(
+	native: bool, at: Vector2, expected: Array[PackedInt64Array]
+) -> Array[PackedInt64Array]:
 	await _open(native, "raven_keep", SIX)
 	scene.ticker.paused = true
 	var w := scene.world
@@ -26,10 +39,19 @@ func _move_down(native: bool, expected: Array[PackedInt64Array]) -> Array[Packed
 	var archers := w.get_squad(5)
 	assert_eq(archers.wall_section, 10)
 	assert_true(archers.members[0].z > 0)
-	var target := Vector2(620, 718)
-	var planner: BattleOrders = scene.get("_orders")
-	scene.call("_submit", planner.click(w, ids, target, -1, false))
+	_right_click(at)
 	assert_eq(scene.replay.commands.size(), 2)
+	var command := scene.replay.commands.back() as MoveCommand
+	if command == null:
+		fail("native pointer route refused")
+		scene.queue_free()
+		await frames(2)
+		return []
+	assert_eq(command.tick, 366)
+	var target := command.point
+	assert_true(at.is_equal_approx(target))
+	if at != at.round():
+		assert_true(target != target.round())
 	var rec := Recorder.new()
 	var rows: Array[PackedInt64Array] = []
 	for t: int in [366, 367, 370, 396, 430, 450]:
@@ -75,4 +97,5 @@ func _move_down(native: bool, expected: Array[PackedInt64Array]) -> Array[Packed
 func test_wall_mass_to_open_yard_with_native_replay() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	await _move_down(true, await _move_down(false, []))
+	for point: Vector2 in [Vector2(620, 718), Vector2(620.125, 718.25)]:
+		await _move_down(true, point, await _move_down(false, point, []))

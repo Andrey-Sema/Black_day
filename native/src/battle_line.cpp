@@ -198,8 +198,9 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 		const auto &s = w.squads[i];
 		const auto *a = first(id);
 		const auto files = orders[i].files;
-		if (picked[i] || !a || !files || s.team != (defense.town ? 0 : 1) || s.routed || s.wall_section >= 0 ||
-				s.climb_machine >= 0) return false;
+		const bool descent = defense.town && p[0] == LINE_MOVE && p[1] == 1 && p[5] == LINE && s.wall_section >= 0;
+		if (picked[i] || !a || !files || s.team != (defense.town ? 0 : 1) || s.routed ||
+				(s.wall_section >= 0 && !descent) || s.climb_machine >= 0) return false;
 		if (p[5] == WEDGE && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::CAVALRY)) return false;
 		picked[i] = true;
 		const auto spacing = formation_spacing(i, roster[size_t(a->def_id)]);
@@ -210,7 +211,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 		origin += from;
 		direction += tail ? tail->facing : (has_order ? o.facing : s.facing);
 		if (defense.town && (airborne(*a) || o.mount >= 0 || o.task > 0 ||
-				curtain::outside(map,s.anchor) || curtain::outside(map,from))) return false;
+				(!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,from))))) return false;
 		ranks.push_back({i, from, double(files)*spacing,
 				double((s.members.size()-1)/files)*spacing + a->radius, a->radius, {}, {}});
 	}
@@ -228,8 +229,11 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 			(direction.is_zero_approx() ? w.squads[ranks.front().index].facing : direction.normalized());
 	arrange(ranks,center,origin,facing,lo,hi,p[5]);
 	for (const auto &r : ranks) {
-		if (defense.town && (curtain::outside(map,r.point) || r.point.x >= map.x ||
-				!map.step(r.anchor,r.point,r.body).is_equal_approx(r.point))) return false;
+		if (!defense.town) continue;
+		const bool descent = w.squads[r.index].wall_section >= 0;
+		if (curtain::outside(map,r.point) || r.point.x >= map.x ||
+				(descent ? r.point.x > map.x-map.half-r.body :
+					!map.step(r.anchor,r.point,r.body).is_equal_approx(r.point))) return false;
 	}
 	if (!apply) return true;
 	for (const auto &r : ranks) {
