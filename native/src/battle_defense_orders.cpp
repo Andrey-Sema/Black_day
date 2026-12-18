@@ -9,8 +9,13 @@ using V = godot::Vector2;
 // draw or crossing of the commit point (including a new wave).
 bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (commands.is_empty()) return true;
-	if (defense.raid || (commands.size()!=2 && commands.size()!=4)) return false;
-	const auto op = commands[0], id = commands[1];
+	if (defense.raid) return false;
+	const auto op = commands[0];
+	if (defense.town && (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
+			(op >= NEXT_LINE && op <= NEXT_RETREAT))) return line_move(commands,false);
+	if (defense.town && (op == SELECT_TARGET || op == NEXT_TARGET)) return selection(commands,false);
+	if (commands.size()!=2 && commands.size()!=4) return false;
+	const auto id = commands[1];
 	if (op >= OPEN && op <= LOWER)
 		return commands.size()==2 && valid_gate(id) && w.sections[size_t(id)].hp > 0;
 	auto *a = first(id);

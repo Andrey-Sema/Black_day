@@ -37,3 +37,18 @@ point, and again on native restore. Compare meaningful motion/target/result,
 not just the absence of an error. Gate notice is a separate presentation
 contract: denied closure must not create a geometry change or a duplicate
 notice on restoring an already replayed tick.
+
+## Verified development increments
+
+The first candidate adds one unqueued ground attack and single LINE attack-move
+or retreat to an integral point in the courtyard. An occupied gate closure
+now reports its denial once while leaving the gate and its route unchanged.
+
+The next candidate reuses the existing typed coordinate and formation packets
+for Raven: a fractional single move, line/column/square selections, direct
+group focus, and Shift movement or focus queued on a subsequent tick. The
+queue remains an ordered battlefield command journal; save at t6 restores the
+same pending plan. Wedge still requires cavalry (not covered by this roster).
+Same-tick multiple defense orders, outdoor relocation, wall departure,
+formations that fail to fit inside the keep, and grouped fire modes are
+separate cases and not claimed by this increment.
