@@ -44,6 +44,21 @@ static func cell_of(point: Vector2) -> Vector2i:
 	return Vector2i((point / CELL).floor())
 
 
+## Sample both heights from the current interpolated feet, including between simulation ticks.
+static func crowd_cells(
+	drawn: Dictionary[int, Vector2], canvas: Transform2D, bounds: Rect2, head_height: float
+) -> Dictionary[Vector2i, bool]:
+	var crowd: Dictionary[Vector2i, bool] = {}
+	var low := Vector2(0.0, head_height * 0.35)
+	var high := Vector2(0.0, head_height * 0.7)
+	for foot: Vector2 in drawn.values():
+		var at := canvas * foot
+		if bounds.has_point(at):
+			crowd[Vector2i(((at - low) / CELL).floor())] = true
+			crowd[Vector2i(((at - high) / CELL).floor())] = true
+	return crowd
+
+
 static func _cover_cost(rect: Rect2, crowd: Dictionary[Vector2i, bool]) -> float:
 	if crowd.is_empty():
 		return 0.0
