@@ -41,6 +41,10 @@ func _show(squads: Array[SimSquad]) -> void:
 	panel.update_selection(squads, orders, 0, db.rules.heroes)
 
 
+func _assert_reason(button: Button, reason: String) -> void:
+	assert_true(button.tooltip_text.contains(TranslationServer.translate(reason)))
+
+
 func test_ranged_buttons_ignore_infantry_but_not_conflicting_shooters() -> void:
 	archer.fire_mode = SimSquad.FireMode.VOLLEY
 	other_archer.fire_mode = SimSquad.FireMode.HOLD_FIRE
@@ -52,9 +56,9 @@ func test_ranged_buttons_ignore_infantry_but_not_conflicting_shooters() -> void:
 	assert_false(panel._buttons[&"fire_hold_fire"].button_pressed)
 	_show([foot])
 	assert_true(panel._buttons[&"fire_hold_fire"].disabled)
-	assert_true(panel._buttons[&"fire_hold_fire"].tooltip_text.contains(UiHints.NEEDS_SHOOTERS))
+	_assert_reason(panel._buttons[&"fire_hold_fire"], UiHints.NEEDS_SHOOTERS)
 	_show([])
-	assert_true(panel._buttons[&"fire_hold_fire"].tooltip_text.contains(UiHints.NO_SQUAD))
+	_assert_reason(panel._buttons[&"fire_hold_fire"], UiHints.NO_SQUAD)
 
 
 func test_mixed_stance_and_formation_change_without_advancing_a_tick() -> void:
@@ -68,7 +72,7 @@ func test_mixed_stance_and_formation_change_without_advancing_a_tick() -> void:
 	assert_false(wedge.disabled)
 	_show([rider, foot])
 	assert_true(wedge.disabled)
-	assert_true(wedge.tooltip_text.contains(UiHints.NEEDS_CAVALRY))
+	_assert_reason(wedge, UiHints.NEEDS_CAVALRY)
 	assert_true(formation.button_pressed)
 	assert_true(stance.button_pressed)
 	foot.formation = FormationDef.Kind.LOOSE
