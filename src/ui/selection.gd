@@ -132,13 +132,20 @@ static func unit_at(
 ) -> SimUnit:
 	var closest: SimUnit
 	var closest_distance := INF
+	var reject_by_world_x := projection == BattleSpace.PROJECTION and alpha >= 0.0 and alpha <= 1.0
 	for unit in units:
 		if unit.team != team or (selectable_only and not unit.player_selectable):
 			continue
-		var foot := _foot(unit, projection, alpha)
-		# Cheap test on the box's half-width first (padded a pixel, so rounding at the box
-		# edge cannot differ): the hover hint picks every frame, far from nearly every soldier.
 		var reach := maxf(unit.def.radius * 1.2, BattleSpace.MIN_HALF_WIDTH) + 1.0
+		# Battlefield projection and height leave X unchanged. Between the two tick
+		# endpoints, the interpolated body cannot reach past this conservative slab.
+		if reject_by_world_x:
+			if (
+				point.x < minf(unit.prev_pos.x, unit.pos.x) - reach
+				or point.x > maxf(unit.prev_pos.x, unit.pos.x) + reach
+			):
+				continue
+		var foot := _foot(unit, projection, alpha)
 		if absf(point.x - foot.x) > reach:
 			continue
 		var body := BattleSpace.body_rect(unit, foot)
