@@ -119,9 +119,8 @@ func _award(world: SimWorld, replay: Replay) -> void:
 func report(
 	world: SimWorld, replay: Replay, options: GameOptions, issues: PackedStringArray
 ) -> String:
-	var performance := (
-		{} if frame_history == null else frame_history.snapshot(Time.get_ticks_usec())
-	)
+	var now := Time.get_ticks_usec()
+	var performance := {} if frame_history == null else frame_history.snapshot(now)
 	performance["memory"] = MemorySnapshot.capture()
 	performance["tick_rate"] = SimWorld.TICK_RATE
 	if DisplayServer.get_name() != "headless":
@@ -159,6 +158,10 @@ func report(
 		if not route.is_empty():
 			route["timing"] = timing(performance)
 			performance["simulation"] = route
+	var pane := (
+		{"reason": "no_frame_history"} if frame_history == null else frame_history.ab_window(now)
+	)
+	performance["f9_comparison"] = F9Comparison.capture(replay, options, performance, pane)
 	var saved := BugReport.save(
 		replay, world.tick, issues, Log.log_path, options.snapshot(), performance
 	)

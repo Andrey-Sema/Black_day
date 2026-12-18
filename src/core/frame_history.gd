@@ -26,6 +26,7 @@ const BUCKET_USEC: int = 1_000_000
 const WINDOW_SECONDS: int = 300
 const HISTORY_USEC: int = WINDOW_SECONDS * BUCKET_USEC
 const MAX_TIMINGS: int = 4096
+const AB_BUCKETS: int = 10
 const STAGES: Array[String] = [
 	"collect_review", "campaign", "hud", "terrain", "sprites", "feedback", "held"
 ]
@@ -58,6 +59,11 @@ class Interval:
 	var draw_calls: int = 0
 	var context: Dictionary = {}
 	var mixed: bool = false
+	var ab_camera := Vector2.INF
+	var ab_view := Vector2.ZERO
+	var ab_zoom: float = 0.0
+	var ab_view_changed: bool = false
+	var ab_draw_known: bool = true
 	var phases: Dictionary[StringName, int] = {}
 	var stage_totals := PackedInt64Array()
 	var worst: Dictionary = {}
@@ -124,6 +130,8 @@ var _start_usec: int = -1
 var _last_usec: int = -1
 var _samples: Array[Dictionary] = []
 var _current := Interval.new()
+var _ab_times: Array[PackedInt64Array] = []
+var _ab_camera := Vector2.INF
 var _runner_id: int = 0
 var _jobs_seen: int = 0
 var _pre_draw: int = 0
@@ -220,7 +228,10 @@ func scene(world: SimWorld, mode: String, day: int, speed: float) -> void:
 	_frame_speed = speed
 
 
-func view(zoom: float, size: Vector2, drawn: int, calls: int, held: bool) -> void:
+func view(
+	zoom: float, size: Vector2, drawn: int, calls: int, held: bool, origin := Vector2.INF
+) -> void:
+	_ab_camera = origin
 	_frame_zoom = zoom
 	_frame_area = size
 	_frame_drawn = drawn
@@ -238,11 +249,15 @@ func _frame(usec: int) -> void:
 	b.frames += 1
 	b.held += int(_frame_held)
 	b.draw_calls += _frame_calls
+	b.ab_draw_known = b.ab_draw_known and _frame_calls >= 0
 	b.over_33 += int(usec > 33_333)
 	b.over_100 += int(usec > 100_000)
 	if b.frames <= MAX_TIMINGS:
 		b.frame_times.append(usec)
 	if b.frames == 1:
+		b.ab_camera = _ab_camera
+		b.ab_view = _frame_area
+		b.ab_zoom = _frame_zoom
 		b.context = {
 			"mode": _frame_mode, "day": _frame_day, "speed": _frame_speed, "tick_start": _frame_tick
 		}
@@ -251,6 +266,10 @@ func _frame(usec: int) -> void:
 			str(b.context.mode) != _frame_mode
 			or DataConvert.to_int(b.context.day) != _frame_day
 			or DataConvert.to_float(b.context.speed) != _frame_speed
+		)
+	if not b.ab_view_changed:
+		b.ab_view_changed = (
+			_ab_camera != b.ab_camera or _frame_area != b.ab_view or _frame_zoom != b.ab_zoom
 		)
 	var measured := 0
 	for i in _parts.size():
@@ -385,12 +404,21 @@ func _close(now: int) -> void:
 	var b := _current
 	var elapsed := now - _start_usec
 	var row := _row(elapsed)
+	_ab_times.append(b.frame_times)
+	if _ab_times.size() > AB_BUCKETS:
+		_ab_times.pop_front()
 	# Keep only totals needed for correct duration- and sample-weighted summaries.
 	_samples.append(
 		{
 			"end": now,
 			"elapsed": elapsed,
 			"row": row,
+			"ab_camera": b.ab_camera,
+			"ab_view": b.ab_view,
+			"ab_zoom": b.ab_zoom,
+			"ab_view_changed": b.ab_view_changed,
+			"ab_draw_known": b.ab_draw_known,
+			"ab_draw_calls": b.draw_calls,
 			"root": b.root,
 			"ground": b.ground,
 			"tick_usec": b.tick_usec,
@@ -512,6 +540,17 @@ func snapshot(now_usec: int) -> Dictionary:
 		result["max_sample_fps"] = highest
 		_costs(result, total, duration)
 	return result
+
+
+## Last ten full buckets only. Sorting and aggregation run on F9, not on each frame.
+func ab_window(now_usec: int) -> Dictionary:
+	if _ab_times.size() < AB_BUCKETS or _samples.size() < AB_BUCKETS:
+		return {"reason": "not_enough_seconds"}
+	if now_usec - DataConvert.to_int(_samples.back().end) > 1_250_000:
+		return {"reason": "stale_window"}
+	if _current.mixed:
+		return {"reason": "mixed_battle"}
+	return F9Window.summarize(_samples.slice(-AB_BUCKETS), _ab_times, _generation)
 
 
 static func _costs(row: Dictionary, b: Interval, elapsed: int) -> void:
