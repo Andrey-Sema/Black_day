@@ -100,7 +100,8 @@ static func _strike_masonry(
 	unit.cooldown_ticks = unit.def.attack_interval_ticks
 	var rate := "rider_wall_strike_damage" if unit.def.has_tag(&"cavalry") else "wall_strike_damage"
 	var amount := maxi(1, roundi(unit.def.damage * siege.catalog.number(rate)))
-	siege.damage_wall(world, section, amount)
+	var full := ShieldBreak.full_wall_damage(world, unit)
+	siege.damage_wall(world, section, unit.def.damage if full else amount, not full)
 	_show_blow(world, unit, face)
 	return true
 

@@ -9429,3 +9429,6 @@ msgstr "Донжон: %d/%d ОЗ · штурмов осталось: %d"
 
 msgid "OPEN"
 msgstr "ОТКРЫТО"
+
+msgid "Pry the Shield! Enemy siege engines and sappers advance on section %d"
+msgstr "Лом в щите! Вражеские осадные машины и сапёры идут к секции %d"

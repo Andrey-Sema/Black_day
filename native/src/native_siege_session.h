@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 22; }
+	int64_t owner_version() const { return 23; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -150,7 +150,7 @@ private:
 		double max_radius = 0, wall_rate = 0;
 		bool night_repair = true;
 		bool wake = false;
-		bool balanced = false;
+		bool balanced = false, full_sappers = false;
 		struct Latch { bool leaves = false, raised = true; };
 		std::vector<Latch> latches;
 		bool walls(const I &hp, bool inherited);
@@ -311,7 +311,7 @@ private:
 		double max_body_radius = 0;
 		bool separate();
 		void squeeze(size_t i);
-		bool wall_damage(BattleKey key, int64_t amount);
+		bool wall_damage(BattleKey key, int64_t amount, bool guarded = true);
 	};
 	Core core_;
 	static constexpr size_t DISPLAY_HIGH_WATER = 65536;
