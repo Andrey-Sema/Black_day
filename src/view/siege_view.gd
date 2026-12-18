@@ -127,6 +127,8 @@ static func _ring_piece(
 		MarchFortress.return_section(
 			canvas, wall, section, light, maxi(masonry, section.level - 1), look
 		)
+	if wall.ring.run_of(section) == SiegeRing.REAR:
+		FieldWorksArt.curtain(canvas, siege.works, section, light)
 	var center := BattleSpace.project(ground, wall.height)
 	if section.gate:
 		var heraldry := palette.y if section.captured else palette.x
@@ -278,6 +280,7 @@ static func _wall(
 	var center := BattleSpace.project(wall.center(section), wall.height)
 	if not _paint_gatehouse(canvas, siege, section, light, look):
 		MarchFortress.section(canvas, wall, section, light, maxi(masonry, section.level - 1), look)
+		FieldWorksArt.curtain(canvas, siege.works, section, light)
 	if section.gate:
 		var heraldry := palette.y if section.captured else palette.x
 		if _gate_tower_has_flag(siege, section):
