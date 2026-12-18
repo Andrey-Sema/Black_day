@@ -44,6 +44,9 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	const bool checks_water = !airborne(a) && a.z <= 0;
 	const bool bypass_wall = airborne(a) || orders[size_t(a.squad_id-1)].tunnel_open;
 	const bool high = s.wall_section >= 0;
+	// SiegeBattle.unit_goal/unit_step: a ring rampart position is a
+	// fixed seat, even while an adjacent elevated enemy is targeted.
+	if (defense.town && high && !s.wall_modules.empty()) return true;
 	const auto goal = high ? map.walk(a.position,point,a.radius) : (bypass_wall ? point : map.detour(a.position, map.goal(a.position, point, a.radius), a.radius));
 	auto waypoint = goal;
 	if (checks_water && water.active()) waypoint = water.goal(a.position, waypoint.clamp(w.combat.field_min, w.combat.field_max), a.radius);
@@ -695,6 +698,19 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			o.target = -1;
 			w.squads[size_t(id - 1)].think_now = true;
 			continue;
+		}
+		if (op == FIRE_GROUP) {
+			const auto fire = commands[1];
+			for (int64_t at=2; at<commands.size(); at+=2) {
+				const auto i = size_t(commands[at]-1);
+				if (talk.active()) TalkTurn(talk,w,bodies).heard(i,false);
+				auto *soldier = first(commands[at]);
+				if (w.definitions[size_t(soldier->def_id)].tags & BattleEvents::RANGED) {
+					orders[i].hold_fire = fire == HOLD_FIRE;
+					orders[i].volley = fire == VOLLEY;
+				}
+			}
+			break;
 		}
 		if (op == HERO_RALLY) {
 			if (!hero_rally(id)) { w.aborted = true; return false; }

@@ -13,6 +13,23 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (defense.raid) return false;
 	const auto op = commands[0];
 	if (defense.town && op == SQUAD_BATCH) return squad_batch(commands,false);
+	if (op == FIRE_GROUP) {
+		if (!defense.town || commands.size() < 6 || commands.size() > 130 || commands.size()%2) return false;
+		const auto fire = commands[1];
+		if (fire != FREE_FIRE && fire != VOLLEY && fire != HOLD_FIRE) return false;
+		bool ranged = false;
+		std::vector<bool> selected(w.squads.size());
+		for (int64_t at=2; at<commands.size(); at+=2) {
+			const auto who = commands[at];
+			const auto *soldier = first(who);
+			if (!soldier || soldier->team != 0 || commands[at+1]) return false;
+			const auto i = size_t(who-1);
+			if (selected[i] || w.squads[i].routed) return false;
+			selected[i] = true;
+			ranged |= (w.definitions[size_t(soldier->def_id)].tags & BattleEvents::RANGED) != 0;
+		}
+		return ranged;
+	}
 	if (defense.town && (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
 			(op >= NEXT_LINE && op <= NEXT_RETREAT))) return line_move(commands,false);
 	if (defense.town && (op == SELECT_TARGET || op == NEXT_TARGET || op == SET_RANKS || op == SET_STANCE)) return selection(commands,false);

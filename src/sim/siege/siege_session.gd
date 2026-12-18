@@ -32,7 +32,8 @@ enum Command {
 	NEXT_RETREAT,
 	NEXT_TARGET,
 	SQUAD_BATCH,
-	HERO_RALLY
+	HERO_RALLY,
+	FIRE_GROUP
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
@@ -379,7 +380,6 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
 
 
-## One supported defense order per tick; see SiegeLiveOrders.
 static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
 	return _begin_defense(source, generation, false)
 
