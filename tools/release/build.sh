@@ -8,6 +8,39 @@ engine="${GODOT:-godot}"
 version="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)"
 output="${BLACK_DAY_OUTPUT:-$PWD/export/$version}"
 target="${1:-desktop}"
+expected_commit="${BLACK_DAY_EXPECT_COMMIT:-}"
+require_native="${BLACK_DAY_REQUIRE_NATIVE:-0}"
+windows_dll="libblackday.windows.template_release.x86_64.dll"
+
+# A published build should be auditable and must not reuse artifacts from a previous export.
+check_checkout() {
+    local actual
+    actual="$(git rev-parse --verify HEAD)"
+    if [ "$actual" != "$expected_commit" ] || [ -n "$(git status --porcelain)" ]; then
+        printf 'Expected a clean checkout at %s (found %s)\n' "$expected_commit" "$actual" >&2
+        return 1
+    fi
+}
+
+if [ -n "$expected_commit" ]; then
+    [[ "$expected_commit" =~ ^[0-9a-f]{40}$ ]] || {
+        printf 'BLACK_DAY_EXPECT_COMMIT must be a full lowercase Git SHA\n' >&2
+        exit 2
+    }
+    check_checkout
+    if [ -d "$output" ] && [ -n "$(find "$output" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+        printf 'Use a new or empty output directory for the verified build\n' >&2
+        exit 1
+    fi
+fi
+
+if [ "$require_native" = 1 ] && [[ "$target" = windows || "$target" = desktop ]]; then
+    test -s "bin/$windows_dll" || {
+        printf 'Missing required Windows Release native library: bin/%s\n' "$windows_dll" >&2
+        exit 1
+    }
+fi
+
 mkdir -p "$output"
 output="$(realpath "$output")"
 export GODOT_SILENCE_ROOT_WARNING=1
@@ -23,6 +56,12 @@ native_library() {
         return
     fi
     test -s "$output/$file"
+    if [ "$require_native" = 1 ] && [ "$file" = "$windows_dll" ]; then
+        cmp -s "bin/$file" "$output/$file" || {
+            printf 'Exported Windows DLL differs from the verified checkout\n' >&2
+            return 1
+        }
+    fi
     (cd "$output" && sha256sum "$file" > "$file.sha256")
 }
 
@@ -70,14 +109,14 @@ case "$target" in
         ;;
     windows)
         build Windows --export-release BlackDay.exe
-        native_library libblackday.windows.template_release.x86_64.dll
+        native_library "$windows_dll"
         windows_updater
         ;;
     desktop)
         build Linux --export-release BlackDay.x86_64
         native_library libblackday.linux.template_release.x86_64.so
         build Windows --export-release BlackDay.exe
-        native_library libblackday.windows.template_release.x86_64.dll
+        native_library "$windows_dll"
         windows_updater
         ;;
     android-preview)
@@ -104,3 +143,11 @@ case "$target" in
         exit 2
         ;;
 esac
+
+if [ -n "$expected_commit" ]; then
+    check_checkout
+    {
+        printf 'commit=%s\nversion=%s\ntarget=%s\n' "$expected_commit" "$version" "$target"
+        printf 'godot=%s\n' "$("$engine" --version)"
+    } > "$output/BlackDay.build.txt"
+fi
