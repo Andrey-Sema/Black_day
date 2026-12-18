@@ -111,6 +111,15 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 			out["well_lost"] = d.well.lost();
 		}
 		if (d.evacuation.enabled) out["evacuated"] = d.evacuation.escaped;
+		if (d.ram_objective) {
+			if (d.boss_engine <= 0 || size_t(d.boss_engine) > w.machines.size()) return {};
+			const auto &ram = w.machines[size_t(d.boss_engine - 1)];
+			if (ram.action != BattleMachine::RAM || ram.key.id != d.boss_engine) return {};
+			I boss;
+			for (int64_t value : {ram.key.id, ram.look, ram.target_section, ram.hp, int64_t(ram.phase)}) boss.append(value);
+			out["boss_engine"] = boss;
+			out["boss_position"] = ram.position;
+		}
 		if (d.marshal.enabled) {
 			out["boss_squad"] = d.marshal.squad;
 			out["boss_fell"] = d.marshal.squad > 0 && w.squads[size_t(d.marshal.squad-1)].members.empty();

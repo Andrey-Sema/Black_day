@@ -43,6 +43,8 @@ static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) ->
 		world.corpses.append(SimCorpse.new(graves[i], profile, team, when))
 	if not _courtyard(world, r) or not _camp(world, r, kinds):
 		return false
+	if not SiegeSession.Defense.Orchard.Horde.restore_boss(world, r):
+		return false
 	world.supplies.mana = r.mana
 	world.supplies.found_gold = r.found_gold
 	if (world.opening != null) != r.has("opening_complete"):

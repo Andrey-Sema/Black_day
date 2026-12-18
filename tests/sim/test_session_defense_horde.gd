@@ -194,3 +194,90 @@ func test_hearth_well_and_four_captains() -> void:
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_citadel_ram_is_an_objective_not_an_instant_win() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "dawn_citadel")
+	var expected := _story_profile(db, "dawn_citadel")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	assert_eq(w.rng_seed, 50713)
+	assert_eq(w.commander.escalation, 31)
+	assert_eq(w.siege.incidents.barn_gold, 0)
+	assert_eq(w.front.objective, "boss")
+	assert_eq(w.front.boss_engine, -1)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.boss_kind = &"grave_lord"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.boss_kind = &"ogre_ram"
+	w.siege.incidents.barn_gold = 1
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_gold = 0
+	for mission: String in ["hearthward", "burnt_gatehouse"]:
+		var other := _story_profile(db, mission)
+		var ow := BattleSetup.from_replay(db, CampaignBattle.scenario(other.battle, db))
+		assert_false(Day.new().begin(other.battle, db, GEN, w))
+		assert_false(Day.new().begin(p.battle, db, GEN, ow))
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Dawn Citadel not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Dawn Citadel mismatch at tick %d" % tick)
+			return
+		if tick == 1:
+			assert_eq(w.commander.spent, 6695)
+			assert_eq(w.commander.west_spent, 3155)
+			for id: int in [15, 17]:
+				assert_eq(w.get_squad(id).escort_id, id - 1)
+		if tick == 1370:
+			assert_true(w.siege.fortress.segment(13).captured)
+			assert_eq(EnemyBattery.wanted(w, w.commander), 0)
+		if tick == 1371:
+			assert_eq(w.commander.spent, 16420)
+			assert_eq(w.siege.get_machine(28).profile.id, &"ladder")
+		assert_eq(w.front.boss_engine, 9)
+		assert_eq(w.front.objective_met(w), tick >= 926)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 1725)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	var boss: PackedInt64Array = r.boss_engine
+	assert_eq(boss[0], 9)
+	assert_eq(boss[2], 7)
+	assert_eq(boss[3], 0)
+	assert_eq(boss[4], SiegeMachine.State.DESTROYED)
+	for variant: int in [0, 1, 2, 3]:
+		var broken := r.duplicate(true)
+		var ram := boss.duplicate()
+		match variant:
+			0:
+				ram[0] -= 1
+			1:
+				ram[1] = &"ladder".hash()
+			2:
+				ram[3] = 114
+				ram[4] = SiegeMachine.State.WORK
+				broken.winner = 0
+			3:
+				ram[4] = SiegeMachine.State.APPROACH
+		broken.boss_engine = ram
+		var terminal := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+		assert_true(Day._fort(terminal, r))
+		assert_false(Day.DefenseDay.restore(terminal, broken, owner._types))
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))

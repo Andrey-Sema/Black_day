@@ -499,6 +499,10 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
 		if (c.defense.well.enabled) put({c.defense.well.taint, c.defense.well.lost()});
 		if (c.defense.evacuation.enabled) put({c.defense.evacuation.started,c.defense.evacuation.escaped});
+		if (c.defense.ram_objective) {
+			const auto id = c.defense.boss_engine;
+			put({id, id > 0 && size_t(id) <= w.machines.size() && w.machines[size_t(id-1)].phase < BattleMachine::SPENT});
+		}
 		if (c.defense.marshal.enabled) {
 			const auto &chief = c.defense.marshal;
 			const bool alive = chief.squad > 0 && !w.squads[size_t(chief.squad-1)].members.empty();

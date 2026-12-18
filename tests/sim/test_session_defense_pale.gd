@@ -38,21 +38,9 @@ static func predecessors(mission: String) -> Array:
 		"tarn_crossroads":
 			return predecessors("tarn_orchards") + ["tarn_orchards"]
 		"tarn_orchards":
-			return (
-				predecessors("hushed_gates")
-				+ [
-					"hushed_gates",
-					"broken_belfry",
-					"river_ash",
-					"troll_causeway",
-					"crown_gate",
-					"last_ember",
-					"tarn_bridge",
-					"ferrymen_bank",
-					"tarn_mill",
-					"floodgate_watch"
-				]
-			)
+			return predecessors("floodgate_watch") + ["floodgate_watch"]
+		"dawn_citadel":
+			return predecessors("hearthward") + ["hearthward"]
 		"bracken_rise":
 			return predecessors("daybreak") + ["daybreak"]
 		"hushed_gates":
