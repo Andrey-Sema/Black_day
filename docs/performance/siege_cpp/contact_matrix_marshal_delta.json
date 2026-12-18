@@ -1,0 +1,365 @@
+{
+  "baseline": "8c6ee40e390123e02852a3727cbdec0ffc1dc29d",
+  "events": 105435,
+  "matrix_total": 52,
+  "native_build_sha256": "141910dc0596e7837f08ae080b3bdec2a271bda3b38bf3f74642f1485222b13e",
+  "native_matched": 31,
+  "opening_gates": [
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 53,
+          "tick": 5
+        },
+        {
+          "gate": 60,
+          "tick": 5
+        }
+      ],
+      "id": "storm_breakwater",
+      "ok": true,
+      "seed": 47713
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 51,
+          "tick": 5
+        },
+        {
+          "gate": 62,
+          "tick": 5
+        }
+      ],
+      "id": "last_lock",
+      "ok": true,
+      "seed": 41910
+    }
+  ],
+  "refused_before_step": 21,
+  "restored_without_orders": [
+    {
+      "events": 1286,
+      "gate": 0,
+      "gate_checks": 19,
+      "id": "storm_breakwater",
+      "in_window": 302,
+      "journal": "",
+      "milestones": {
+        "1094": [
+          73,
+          1331.11938476562,
+          783.236022949219,
+          969,
+          0.45,
+          false
+        ],
+        "1100": [
+          73,
+          1326.14526367188,
+          784.013061523438,
+          969,
+          0.45,
+          false
+        ],
+        "1150": [
+          73,
+          1287.88427734375,
+          789.990173339844,
+          969,
+          1.0,
+          false
+        ],
+        "1200": [
+          73,
+          1251.26440429688,
+          792.018249511719,
+          969,
+          1.0,
+          false
+        ],
+        "first": [
+          13,
+          73,
+          969,
+          [
+            [
+              16,
+              15
+            ],
+            [
+              18,
+              17
+            ]
+          ]
+        ],
+        "receipt": [
+          "live_marshal_13",
+          "wrong_id",
+          "false_death",
+          "illicit_win_rejected"
+        ]
+      },
+      "orders": 0,
+      "restored": 1100,
+      "save_sha256": "e8f0d428ec3afe8195b1334193c00a398eae01494c48d7075bd8a3b50bf277dd",
+      "seed": 47713,
+      "settlement_sha256": "f6a3b977941a45eca4418e975dc1f6f7bd0ec56225856e6ab27d161bb062ba9f",
+      "snapshot_sha256": "fa0d099e62780fd20306901be9ab1eade0830f0aa784c8c68f2f064a9524cf30",
+      "tick": 1466,
+      "winner": 1
+    },
+    {
+      "events": 1764,
+      "gate": 0,
+      "gate_checks": 19,
+      "id": "last_lock",
+      "in_window": 271,
+      "journal": "",
+      "milestones": {
+        "1125": [
+          73,
+          1307.37438964844,
+          669.154052734375,
+          969,
+          1.0,
+          false
+        ],
+        "1325": [
+          73,
+          1197.01354980469,
+          674.766662597656,
+          969,
+          1.0,
+          false
+        ],
+        "first": [
+          13,
+          73,
+          969,
+          [
+            [
+              16,
+              15
+            ],
+            [
+              18,
+              17
+            ]
+          ]
+        ],
+        "receipt": [
+          "live_marshal_13",
+          "wrong_id",
+          "false_death",
+          "illicit_win_rejected"
+        ]
+      },
+      "orders": 0,
+      "restored": 1125,
+      "save_sha256": "a407d0d1756f0891cf3a9271167304e19ec1dcc26be51e2da643b5a1c70d6f2d",
+      "seed": 41910,
+      "settlement_sha256": "81bf0b793a17a7b08b9c9e0f6d49635e5d227fb8b51073d884bbf6b95e5c881a",
+      "snapshot_sha256": "812f7d6bbe3bcc817c2d9bf3d2eec206c151c04b1f6ce2ca2f47c53bd0a24a8c",
+      "tick": 1693,
+      "winner": 1
+    }
+  ],
+  "source": "e7a2bae84913158053d11fa91ec7a321c1d9c75c",
+  "ticks": 77795,
+  "tree": "b695ded52b1f8e847ae88917cf72edd70eb3d768",
+  "unchanged_rows": 50,
+  "with_gate_order": [
+    {
+      "events": 1687,
+      "gate": 9,
+      "gate_checks": 19,
+      "id": "storm_breakwater",
+      "in_window": 470,
+      "journal": "794390609620ff8f72da18d0224bb6c9bba06e4f59640f43da217a0e3f7d9e05",
+      "milestones": {
+        "first": [
+          13,
+          73,
+          969,
+          [
+            [
+              16,
+              15
+            ],
+            [
+              18,
+              17
+            ]
+          ]
+        ],
+        "receipt": [
+          "live_marshal_13",
+          "wrong_id",
+          "false_death",
+          "illicit_win_rejected"
+        ]
+      },
+      "orders": 1,
+      "restored": 1100,
+      "save_sha256": "e8f0d428ec3afe8195b1334193c00a398eae01494c48d7075bd8a3b50bf277dd",
+      "seed": 47713,
+      "settlement_sha256": "f6a3b977941a45eca4418e975dc1f6f7bd0ec56225856e6ab27d161bb062ba9f",
+      "snapshot_sha256": "f3421183439dc17943cbd1c296abcac3b90c1b3248632fa9a4b856a327bd0701",
+      "tick": 1452,
+      "winner": 1
+    },
+    {
+      "events": 2487,
+      "gate": 9,
+      "gate_checks": 19,
+      "id": "last_lock",
+      "in_window": 428,
+      "journal": "a68bcf5b9b29a9189ebe0ad7404898bb0fede83644771a0bff71e043414cde66",
+      "milestones": {
+        "first": [
+          13,
+          73,
+          969,
+          [
+            [
+              16,
+              15
+            ],
+            [
+              18,
+              17
+            ]
+          ]
+        ],
+        "receipt": [
+          "live_marshal_13",
+          "wrong_id",
+          "false_death",
+          "illicit_win_rejected"
+        ]
+      },
+      "orders": 1,
+      "restored": 1125,
+      "save_sha256": "a407d0d1756f0891cf3a9271167304e19ec1dcc26be51e2da643b5a1c70d6f2d",
+      "seed": 41910,
+      "settlement_sha256": "81bf0b793a17a7b08b9c9e0f6d49635e5d227fb8b51073d884bbf6b95e5c881a",
+      "snapshot_sha256": "5a67fbe3b74bd280ee9aa5737dc29026d37fa4dfe8b39219d8dd575c3d2ffcc8",
+      "tick": 1751,
+      "winner": 1
+    }
+  ],
+  "without_orders": [
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 2,
+      "east_unit_ticks": 13330,
+      "events": 1764,
+      "id": "last_lock",
+      "max_machine_shots": 30,
+      "oaths": 5,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "chalk_port",
+        "silver_quay",
+        "hushed_gates",
+        "broken_belfry",
+        "river_ash",
+        "troll_causeway",
+        "crown_gate",
+        "last_ember",
+        "tarn_bridge",
+        "ferrymen_bank",
+        "tarn_mill",
+        "floodgate_watch",
+        "tarn_orchards",
+        "tarn_crossroads"
+      ],
+      "save_sha256": "a407d0d1756f0891cf3a9271167304e19ec1dcc26be51e2da643b5a1c70d6f2d",
+      "seed": 41910,
+      "settled": true,
+      "sha256": "bf6e08e7465737b323eefce230440ec98069a92d85e8ba791827952418d2e2ce",
+      "status": "matched",
+      "tick": 1693,
+      "west_unit_ticks": 18957
+    },
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 2,
+      "east_unit_ticks": 14224,
+      "events": 1286,
+      "id": "storm_breakwater",
+      "max_machine_shots": 26,
+      "oaths": 5,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "winter_road",
+        "pale_bastion",
+        "saltbreak_pier",
+        "harbor_refuge",
+        "tidevault",
+        "shale_beacon",
+        "cargo_wall"
+      ],
+      "save_sha256": "e8f0d428ec3afe8195b1334193c00a398eae01494c48d7075bd8a3b50bf277dd",
+      "seed": 47713,
+      "settled": true,
+      "sha256": "fdad1c663a789faa7626cda2e8ac8d0f9bae0fc1e883284ea4bf79df60b361d6",
+      "status": "matched",
+      "tick": 1466,
+      "west_unit_ticks": 25924
+    }
+  ]
+}
