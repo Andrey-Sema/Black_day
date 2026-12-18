@@ -232,7 +232,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	if (d.evacuation.enabled || d.company.enabled) {
 		const bool ford = d.company.enabled && d.evacuation.beasts;
 		int company_tail = 6+12+6+2+17;
-		if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
+		if (d.horde) company_tail += 4; // wight, war officer, tunnel and frenzy replace six imperial fields
+		else if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
 		else if (d.crossroads) company_tail += 6+2; // camp, wind
 		else if (d.reed) company_tail += 3+4+4-6; // crossing, two officer types and summons replace the six standard fields.
 		else if (d.fen || d.crown) company_tail += 1+3+2+(d.sunken ? 6-5 : 0); // A six-field camp replaces the five war-captain fields.
@@ -245,7 +246,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
 		} else if (d.crossroads || d.crown) {
 			if (!water.palisade_plain() || water.primary_gate() != q.gate) return false;
-		} else if (d.beacon) {
+		} else if (d.beacon || d.horde) {
 			if (!water.hill_pass() || water.primary_gate() != q.gate) return false;
 		} else if (d.lock_ford || d.bell) {
 			if (!water.palisade_ford() || water.primary_gate() != q.gate) return false;
@@ -260,7 +261,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		} else if (water.active()) return false;
 		// No barn packet on the bridges or at the dry sortie. Do not
 		// mistake captain RNG or the real sortie objective for a purse.
-		const bool has_barn = !d.crown && !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && (!d.fen || d.rain_company());
+		const bool has_barn = !d.horde && !d.crown && !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && (!d.fen || d.rain_company());
 		if (p.size()-at != (has_barn ? 5 : 0)+3+tail+d.wave_count) return false;
 		if (has_barn) {
 			auto &barn = d.barn;
@@ -315,9 +316,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				while (sample < (0u-3u)%3u);
 				// Empire roster has *two* entries for drill captain.
 				// The Hollow Host rolls shield, drill and war in that order.
-				group.picks[size_t(i)] = d.hollow ? (sample%3 == 2 ? 1 : sample%3 ? 0 : 2) : (sample%3 == 2 ? 2 : 0);
+				group.picks[size_t(i)] = d.hollow ? (sample%3 == 2 ? 1 : sample%3 ? 0 : 2) : (sample%3 == 2 ? 2 : d.horde ? 1 : 0);
 			}
-			if (d.crown) {
+			if (d.horde) {
+				if (group.count != 2 || group.picks[0]!=1 || group.picks[1]!=1) return false;
+			} else if (d.crown) {
 				if (group.count != 4 || group.picks != std::array<int,4>{1,2,1,1}) return false;
 			} else if (d.reed) {
 				if (group.count != 4 || group.picks != std::array<int,4>{0,0,0,2}) return false;
@@ -434,7 +437,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	} else if (d.company.enabled && !d.evacuation.beasts) {
 		auto &f = d.sortie;
 		for (auto *kind : {&f.line,&f.special,&f.flank}) {
-			*kind = count(n-(d.hollow ? 2 : 3));
+			*kind = count(n-((d.hollow || d.horde) ? 2 : 3));
 			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return false;
 			f.cost[size_t(*kind)] = count(10000,1);
 		}
@@ -488,7 +491,31 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.reserve_percent = count(100,1);
 		v.reserve_delay = count(10000,1);
 		d.dressing_period = count(10000,1);
-		if (d.hollow) {
+		if (d.horde) {
+			if (n != 24 || f.line != 18 || f.special != 21 || f.flank != 22) return false;
+			if (!(w.definitions[size_t(d.troops[21].type)].tags & BattleEvents::SABOTEUR) ||
+					!(w.definitions[size_t(d.troops[22].type)].tags & BattleEvents::BURROWER)) return false;
+			d.wight = count(n-1);
+			d.wight_cost = count(10000,1);
+			if (!ok || d.wight != 20 || d.troops[20].type < 0) return false;
+			f.cost[20] = d.wight_cost;
+			auto &leader = d.company.slots[0];
+			leader = drill;
+			leader.kind = count(n-1);
+			leader.cost = count(10000,1);
+			leader.cry_shock = count(100,1);
+			leader.cry_ticks = count(10000,1);
+			const auto charge = read(10);
+			if (!ok || leader.kind != 23 || d.troops[23].type < 0) return false;
+			auto &unit = w.definitions[size_t(d.troops[23].type)];
+			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+			unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
+			unit.charge_bonus = charge;
+			d.company.slots[1] = leader;
+			front_abilities.tunnel_ticks = count(10000,1);
+			d.frenzy_percent = count(100,1);
+			d.frenzy_speed = read(10,1);
+		} else if (d.hollow) {
 			// This doctrine reuses the flank troop in the formed DREAD reserve.
 			// Roster indices are stable and distinct from the resurrection template.
 			if (n != ((d.fen && !d.sunken) || d.crown ? 24 : 23) || f.line != 19 || f.flank != 20 || f.special != 21 ||
@@ -582,7 +609,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		q.hp[P::BOMBARD] = count(100000,1);
 		if (!ok || at+17 != p.size()) return false;
 		auto &m = d.machines[P::BOMBARD];
-		if (!decode_machine(m,p.ptr()+at) || m.action != (d.hollow ? M::ACCESS_WORK : M::BALL) || p[at+4] != q.hp[P::BOMBARD]) return false;
+		if (!decode_machine(m,p.ptr()+at) || m.action != (d.hollow ? M::ACCESS_WORK : d.horde ? M::RAM : M::BALL) || p[at+4] != q.hp[P::BOMBARD]) return false;
 		at += 17;
 	} else if (d.evacuation.beasts) {
 		if (war || shield || n != (d.company.enabled ? 26 : 25) || d.wave_count != 3) return false;
@@ -885,7 +912,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		}
 		const auto &type = d.troops[size_t(e.kind)];
 		const auto &stats = roster[size_t(type.type)];
-		const bool loose = !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special;
+		const bool loose = !d.horde && !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special;
 		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size,{},loose) ||
 				!talk.enlist(w,size_t(type.type))) return false;
 		auto &s = w.squads.back();
@@ -1038,6 +1065,18 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			return;
 		}
 	}
+	if (defense.horde && decide && !march.formed && !rear && march.lane >= 0 &&
+			s.wall_section < 0 && s.anchor.x >= map.x && (d.tags & BattleEvents::SABOTEUR)) {
+		const auto &lane = w.sections[size_t(march.lane)];
+		if (lane.hp > 0) {
+			const auto goal = lane.center + vec(map.half+25,0);
+			if (s.anchor.distance_to(goal)>30) {
+				move_anchor(i,goal,20);
+				return;
+			}
+			if ((w.tick+s.key.id)%80 == 0) wall_damage(lane.key,65);
+		}
+	}
 	// AssaultDirector._infantry_screen: follow the nearest non-ranged
 	// infantry of the same lane, not the closest wounded ally. Ties use
 	// squad order. Selection is only on a decision, before arrival.
@@ -1063,6 +1102,10 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		}
 	}
 	if (!march.formed && s.carried_engine < 0) {
+		// Opening falls through the current SiegeOrders decision. On later
+		// decisions the tunneling squad skips the entry/keep tasks entirely.
+		const bool through = o.tunnel_open;
+		if (defense.horde && decide && !through && (d.tags & BattleEvents::BURROWER) && tunnel(i)) return;
 		const bool mounted = s.wall_section >= 0;
 		const bool outside = rear ? s.anchor.x < map.rear : s.anchor.x >= map.x;
 		const auto &lanes = rear ? map.back : map.front;
@@ -1070,9 +1113,9 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			const auto band = part.band(map.opening);
 			return part.open && band.y-band.x > 2*a.radius;
 		});
-		const bool entry = outside && entrance(i,vec(line,s.anchor.y));
+		const bool entry = !through && outside && entrance(i,vec(line,s.anchor.y));
 		if ((mounted || entry) && decide && step_access(i)) return;
-		if (!outside && !mounted && decide && storm_keep(i)) return;
+		if (!through && !outside && !mounted && decide && storm_keep(i)) return;
 		// A destroyed ladder changes the waypoint immediately. The next
 		// full decision, not this continuation, reassigns the escort.
 		// SiegeOrders._await_entry never holds eastern shooters. A
@@ -1088,7 +1131,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 				}
 			}
 		}
-		if (mounted || breach || entry || sortie || !outside || s.key.id == defense.marshal.squad || (!rear && (d.tags & BattleEvents::RANGED)) ||
+		if (through || mounted || breach || entry || sortie || !outside || s.key.id == defense.marshal.squad || (!rear && (d.tags & BattleEvents::RANGED)) ||
 				(!decide && !o.every_tick)) {
 			o.every_tick = false;
 			if (decide) {
@@ -1122,7 +1165,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 					o.destination = rear || s.anchor.x > map.x ? keep : s.anchor-vec(1000,0);
 					// Risen have no lane. They can arrive behind the last
 					// defenders; preserve the dismount wake and travel cadence.
-					if (o.risen) o.destination = turn_back(s,o.destination);
+					if (o.risen || o.tunnel_open) o.destination = turn_back(s,o.destination);
 				}
 				move_anchor(i,o.destination,0);
 			}

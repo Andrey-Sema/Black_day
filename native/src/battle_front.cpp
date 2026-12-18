@@ -1,4 +1,5 @@
 #include "battle_structures.hpp"
+#include "battle_ring.hpp"
 #include "native_siege_session.h"
 
 namespace blackday {
@@ -8,17 +9,18 @@ namespace blackday {
 bool NativeSiegeSession::Core::tunnel(size_t i) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
-	if (s.team != 1 || o.tunnel_open || !(o.direct || o.focus > 0)) return false;
+	if (s.team != 1 || o.tunnel_open || !(defense.horde || o.direct || o.focus > 0)) return false;
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::BURROWER)) return false;
-	const auto hole = w.sections.front().center + siege_shadow::vec(map.half + a.radius + 10, 0);
+	const auto lane = defense.horde && o.wave.lane >= 0 ? size_t(o.wave.lane) : size_t(0);
+	const auto hole = w.sections[lane].center + curtain::outward(curtain::run(map,lane))*(map.half+a.radius+10);
 	if (s.anchor.distance_squared_to(hole) > 31 * 31) {
 		move_anchor(i,hole,22.0);
 	} else {
 		if (o.tunnel_ready == 0) {
 			o.tunnel_ready = w.tick + front_abilities.tunnel_ticks;
 			BattleEvents events(w);
-			BattleStructures(events).tunnel_detected(0);
+			BattleStructures(events).tunnel_detected(int64_t(lane));
 		}
 		if (w.tick >= o.tunnel_ready) {
 			o.tunnel_open = true;

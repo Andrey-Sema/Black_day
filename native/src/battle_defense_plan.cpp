@@ -354,7 +354,7 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 		}
 		const int index = placed++;
 		const bool air = d.evacuation.beasts && kind == f.special;
-		const double role = d.evacuation.beasts ? (air || kind == d.wight ? 45.0 : 0.0) :
+		const double role = d.horde ? 45.0 : d.evacuation.beasts ? (air || kind == d.wight ? 45.0 : 0.0) :
 				(kind == f.special ? 155.0 : (d.barons() || kind == d.wight ? 45.0 : 0.0));
 		double offset = role, across = 0;
 		if (d.company.enabled && two_front_shape(shape,index,offset,across)) {

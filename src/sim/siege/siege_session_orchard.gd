@@ -1,4 +1,5 @@
 extends RefCounted
+const Horde = preload("res://src/sim/siege/siege_session_horde.gd")
 const Quay = preload("res://src/sim/siege/siege_session_quay.gd")
 ## Oathbound field formations. Its captain packet carries the cost
 ## and effect tables, never the outcome of the roll or which escort lives.
@@ -11,6 +12,14 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
+	if f.faction_id == "horde":
+		return (
+			d.escalation == 26
+			and f.terrain == "pass"
+			and f.layout == "hill"
+			and f.objective == "hold"
+			and f.weather == "clear"
+		)
 	if d.escalation == 24 and f.faction_id == "undead":
 		return (
 			f.terrain == "plain"
@@ -143,7 +152,11 @@ static func _terrain(w: SimWorld) -> bool:
 	if f.objective == "well" and f.layout == "plain":
 		return f.weather == ("night" if f.faction_id == "undead" else "rain") and w.water == null
 	if f.layout == "hill":
-		return f.terrain == "pass" and f.weather == "wind" and w.water == null
+		return (
+			f.terrain == "pass"
+			and f.weather == ("clear" if f.faction_id == "horde" else "wind")
+			and w.water == null
+		)
 	if f.objective == "sortie":
 		if f.faction_id == "undead":
 			return river_layout(w, "fog", "ford")
@@ -194,7 +207,7 @@ static func fits(w: SimWorld) -> bool:
 	var d := w.commander
 	var s := w.siege
 	return (
-		f.faction_id in ["empire", "undead"]
+		f.faction_id in ["empire", "undead", "horde"]
 		and company_profile(w)
 		and f.boss == (f.objective == "commander")
 		and (
@@ -227,6 +240,7 @@ static func fits(w: SimWorld) -> bool:
 					and f.faction_id == "empire"
 					and f.objective in ["gates", "commander"]
 				)
+				or f.faction_id == "horde"
 				or (f.faction_id == "undead" and d.escalation in [24, 33, 34])
 				or f.objective in ["sortie", "well"]
 			)
@@ -238,7 +252,11 @@ static func fits(w: SimWorld) -> bool:
 		)
 		and not s.incidents.barn_taken
 		and not s.incidents.barn_bandits
-		and (_hollow_fits(w) if f.faction_id == "undead" else _empire_fits(w))
+		and (
+			_hollow_fits(w)
+			if f.faction_id == "undead"
+			else Horde.fits(w) if f.faction_id == "horde" else _empire_fits(w)
+		)
 	)
 
 
@@ -378,7 +396,9 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 		)
 	)
 	var hollow := w.front.faction_id == "undead"
-	if hollow:
+	if w.front.faction_id == "horde":
+		Horde.append(w, troops, out)
+	elif hollow:
 		if w.front.objective in ["hold", "gates", "sortie"]:
 			var first := _first_hollow_officer(w)
 			out.append(troops.find(first))
@@ -418,7 +438,9 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 	for wave in d.wave_count:
 		out.append(hash([w.rng_seed, wave, "split"]))
 
-	var engine := &"great_tower" if hollow else &"bombard"
+	var engine := (
+		&"great_tower" if hollow else &"ogre_ram" if w.front.faction_id == "horde" else &"bombard"
+	)
 	var model := w.siege.catalog.machines[engine]
 	out.append(DataConvert.to_int(d.rules.engine_cost.get(String(engine), -1)))
 	out.append(model.hp)
@@ -436,7 +458,7 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		return false
 	var d := w.commander
 	var slots: PackedInt32Array = p.company
-	var war := w.front.faction_id in ["beasts", "undead"]
+	var war := w.front.faction_id in ["beasts", "undead", "horde"]
 	var crown := w.front.faction_id == "undead" and d.escalation == 24
 	var count := (
 		2
@@ -467,7 +489,9 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		var retinue := slots[3 * i + 2]
 		var flank := 2 if d.escalation in [36, 37] else 0
 		var expected := flank if w.front.objective in ["hold", "gates"] and i == 0 else 1
-		if d.escalation == 38:
+		if w.front.faction_id == "horde":
+			expected = 1
+		elif d.escalation == 38:
 			expected = 2
 		elif d.escalation == 34:
 			expected = 2 if i == 3 else 0
@@ -541,7 +565,11 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 					!= (
 						&"bone_guard"
 						if w.front.faction_id == "undead"
-						else (&"troll" if war else &"imperial_guard")
+						else (
+							&"orc_raider"
+							if w.front.faction_id == "horde"
+							else (&"troll" if war else &"imperial_guard")
+						)
 					)
 				)
 				or guard.team != 1
@@ -549,3 +577,12 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 				return false
 			guard.look = EnemyCaptains.faction_look(w)
 	return true
+
+
+static func line_kinds(front: Battlefront) -> Array[StringName]:
+	var units: Array[StringName] = [&"imperial_guard", &"musketeer", &"reiter"]
+	if front.faction_id == "undead":
+		units = [&"bone_guard", &"necromancer", &"wight"]
+	elif front.faction_id == "horde":
+		units = [&"orc_raider", &"goblin_sapper", &"tunneler"]
+	return units

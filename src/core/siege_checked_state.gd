@@ -565,6 +565,13 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				out.append(2)
 				out.append(0)
 		out.append(0)
+	if (
+		w.front != null
+		and (
+			(w.morale != null and w.front.faction_id == "barons")
+			or (w.front.faction_id == "horde" and SiegeSession.Defense.Orchard.company_profile(w))
+		)
+	):
 		for s in w.squads:
 			out.append(int(s.tunnel_open))
 			out.append(s.tunnel_ready)

@@ -66,7 +66,7 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 		stop = 8;
 	}
 	if (a.z > 0) return; // assigned rampart slot
-	const bool flies = airborne(a);
+	const bool flies = airborne(a) || (defense.horde && orders[size_t(a.squad_id-1)].tunnel_open);
 	auto destination = flies ? point : map.detour(a.position,map.goal(a.position,point,a.radius),a.radius);
 	if (destination != point) stop = 0;
 	if (!flies && water.active()) {
@@ -78,7 +78,11 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 	const double length = delta.length();
 	if (length <= stop) return;
 	double slow = a.slow_until > w.tick ? a.slow_factor : 1;
-	if (!flies) slow *= water.speed(a.position);
+	if (!airborne(a)) slow *= water.speed(a.position);
+	// Withdrawal uses the same body stride as a regular move, not the
+	// squad anchor pace. Frenzy therefore still applies to wounded units.
+	if (defense.horde && a.team == 1 && a.hp*100 <= a.max_hp*defense.frenzy_percent)
+		slow *= defense.frenzy_speed;
 	const double stride = d.speed*(s.routed ? 1.2 : 0.9)*slow/20.0;
 	const auto old = a.position;
 	const auto request = (old+delta/real_t(length)*real_t(std::min(stride,length-stop))).clamp(

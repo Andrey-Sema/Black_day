@@ -51,7 +51,9 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	if (waypoint != goal) stop = 0;
 	if (length <= stop) return waypoint == goal;
 	double slow = a.slow_until > w.tick ? a.slow_factor : 1.0;
-	if (!flies) slow *= water.speed(a.position);
+	if (!airborne(a)) slow *= water.speed(a.position);
+	if (defense.horde && a.team == 1 && a.hp*100 <= a.max_hp*defense.frenzy_percent)
+		slow *= defense.frenzy_speed;
 	const double step = d.speed * pace * slow / 20.0;
 	const double travel = std::min(length - stop, step);
 	const Vec old = a.position;

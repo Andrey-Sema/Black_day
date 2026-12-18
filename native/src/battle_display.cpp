@@ -1,4 +1,5 @@
 #include "native_siege_session.h"
+#include "battle_events.hpp"
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <cstring>
 
@@ -150,6 +151,21 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		out["king_arrived"] = d.incident.arrived;
 		out["king_at"] = d.incident.king_at;
 		if (d.barn.gold) out["barn_taken"] = d.barn.taken;
+		if (d.horde) {
+			godot::PackedInt32Array tunnels;
+			for (size_t i=0;i<w.squads.size();++i) {
+				const auto &s = w.squads[i];
+				if (s.members.empty()) continue;
+				const auto &a = w.actors[size_t(s.members.front().id-1)];
+				if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::BURROWER)) continue;
+				const auto &o = c.orders[i];
+				tunnels.append(int32_t(s.key.id));
+				tunnels.append(int32_t(o.wave.lane));
+				tunnels.append(int32_t(o.tunnel_ready));
+				tunnels.append(o.tunnel_open ? 1 : 0);
+			}
+			out["tunnels"] = tunnels;
+		}
 		if (d.hollow) out["raised"] = c.front_abilities.raised;
 		if (d.well.enabled) {
 			out["well_taint"] = d.well.taint;
@@ -184,10 +200,10 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 				officers.append(d.company.picks[size_t(i)]);
 				officers.append(int32_t(a.captain));
 				officers.append(int32_t(a.escort));
-				if (d.evacuation.beasts || d.hollow) cooldowns.append(int32_t(a.cry_ready));
+				if (d.evacuation.beasts || d.hollow || d.horde) cooldowns.append(int32_t(a.cry_ready));
 			}
 			out["company"] = officers;
-			if (d.evacuation.beasts || d.hollow) out["company_cooldowns"] = cooldowns;
+			if (d.evacuation.beasts || d.hollow || d.horde) out["company_cooldowns"] = cooldowns;
 		}
 		if (d.oathbound()) {
 			out["war_first"] = d.war_first;

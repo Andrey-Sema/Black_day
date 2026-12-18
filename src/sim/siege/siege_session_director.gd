@@ -49,6 +49,9 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 			list.append(&"war_captain")
 		elif world.commander.escalation == 9:
 			list.append(&"war_captain")
+	if world.front != null and world.front.faction_id == "horde":
+		list.append_array(SiegeSession.Defense.Orchard.Horde.TROOPS)
+		return list
 	if world.front != null and world.front.faction_id == "undead":
 		SiegeSession.Defense.Orchard.append_hollow(world, list)
 		return list
@@ -248,6 +251,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				and world.front.faction_id == "undead"
 				and kind in [&"necromancer", &"war_captain"]
 			)
+			and not SiegeSession.Defense.Orchard.Horde.allowed(world.front, kind)
 			and not SiegeSession.Defense.Quay.allowed(world.front, kind)
 			and not (
 				world.front != null
@@ -564,10 +568,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		if world.front.faction_id == "barons" and world.front.objective == "evacuate":
 			SiegeSession.Defense.append_evacuation(world, troops, out)
 			return out
-		var units: Array[StringName] = [&"imperial_guard", &"musketeer", &"reiter"]
-		if world.front.faction_id == "undead":
-			units = [&"bone_guard", &"necromancer", &"wight"]
-		for kind: StringName in units:
+		for kind: StringName in SiegeSession.Defense.Orchard.line_kinds(world.front):
 			out.append(troops.find(kind))
 			out.append(world.db.get_unit(kind).cost_gold)
 		if d.hard:

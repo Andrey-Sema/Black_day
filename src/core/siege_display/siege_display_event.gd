@@ -11,6 +11,7 @@ const BREACH: int = 0
 const CAPTURE: int = 1
 const RETAKE: int = 2
 const TOWER_FELL: int = 3
+const TUNNEL: int = 18
 const RAISED: int = 19  ## Object is the summoned squad id on campaign defense.
 
 var kind: Kind = Kind.COMBAT
