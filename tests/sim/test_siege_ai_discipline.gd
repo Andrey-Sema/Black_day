@@ -68,7 +68,7 @@ func test_the_foot_shields_a_ram_breaking_a_wall_and_waits_for_the_breach() -> v
 	# The foot sets out behind the ram (60 px: 120 before the enemy marched slower, 0.20.0).
 	var foot := _world.spawn_squad(&"swordsman", 1, Vector2(x + 320.0, y), Vector2.LEFT)
 	foot.assault_lane = lane
-	var face := x + _db.siege.number("field_wall_thickness") * 0.5
+	var face := x + _siege.works.wall_thickness() * 0.5
 	var shielded := false
 	var second := 0
 	while _siege.works.walls.size() == 5 and second < 40:
