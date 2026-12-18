@@ -191,3 +191,7 @@ func test_dawn_live_tunnel_on_section_twelve() -> void:
 
 func test_ashwatch_live_independent_diggers() -> void:
 	await _play_day("ashwatch_pass", "Ashwatch Pass", 1705, 1339)
+
+
+func test_snowbound_live_frozen_crossing() -> void:
+	await _play_day("snowbound_road", "Snowbound Road", 1722, 1268)

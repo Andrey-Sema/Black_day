@@ -21,7 +21,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	// 6 = Baron pass with an evacuation and an unguarded barn.
 	// 7 = Oathbound imperial field company; 8 = Wild Host port evacuation.
 	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
-	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 31 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
+	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 32 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
 	veteran.enabled = p[0] == 4;
 	crossroads = p[0] == 17; // dry palisade with a field camp, no barn or water
 	sunken = p[0] == 27; // Fogged river, field camp, two independent shield escorts.
@@ -32,7 +32,8 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	evacuation.beasts = p[0] == 8 || p[0] == 9 || p[0] == 10; // fogbound shore or sworn ford
 	ferry = p[0] == 15; // fogbound river ford with a barn and a refugee column
 	reed = p[0] == 28; // A civilian column and summonable undead share a night ford.
-	evacuation.enabled = reed || ferry || p[0] == 6 || p[0] == 12 || (evacuation.beasts && !sortie.enabled);
+	snowbound = p[0] == 32; // Winter pass with a civilian crossing, not the Iron Pass sortie.
+	evacuation.enabled = snowbound || reed || ferry || p[0] == 6 || p[0] == 12 || (evacuation.beasts && !sortie.enabled);
 	dark_ford = p[0] == 14; // dedicated night weather, not a raid
 	bridge = p[0] == 13 || dark_ford; // river ford without a barn
 	cargo = p[0] == 16; // coastal palisade with wind and a mixed escort
@@ -46,7 +47,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	well.inland = p[0] == 23 || p[0] == 22;
 	well.enabled = well.inland || p[0] == 21; // no barn
 	ashwatch = p[0] == 31; // Fog, a barn and a mixed escort pair.
-	horde = ashwatch || p[0] == 30;
+	horde = snowbound || ashwatch || p[0] == 30;
 	company.enabled = horde || hollow || well.enabled || beacon || lock_ford || breakwater || crossroads || ferry || gates || p[0] == 12 || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
 	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
 	raid = p[4] == 1;

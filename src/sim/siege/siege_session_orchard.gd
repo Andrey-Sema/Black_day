@@ -13,6 +13,13 @@ static func company_profile(w: SimWorld) -> bool:
 	if f == null or d == null or not d.hard:
 		return false
 	if f.faction_id == "horde":
+		if d.escalation == 27:
+			return (
+				f.terrain == "pass"
+				and f.layout == "hill"
+				and f.objective == "evacuate"
+				and f.weather == "winter"
+			)
 		return (
 			d.escalation in [26, 29]
 			and f.terrain == "pass"
@@ -364,7 +371,10 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 				else w.db.rules.weather.rain_misfire_chance
 			)
 		)
-	elif w.front.objective in ["gates", "sortie", "commander"] or w.front.layout == "hill":
+	elif (
+		w.front.objective in ["gates", "sortie", "commander"]
+		or (w.front.layout == "hill" and w.front.objective != "evacuate")
+	):
 		if w.front.objective == "commander":
 			append_marshal_rules(w, troops, out)
 		if w.front.objective == "sortie":
@@ -465,7 +475,8 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 	var count := (
 		2
 		if (
-			(not crown and w.front.objective in ["sortie", "well", "hold", "gates"])
+			w.front.faction_id == "horde"
+			or (not crown and w.front.objective in ["sortie", "well", "hold", "gates"])
 			or (not war and w.front.layout in ["river", "double", "hill"])
 		)
 		else 4

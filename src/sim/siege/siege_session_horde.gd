@@ -1,5 +1,5 @@
 extends RefCounted
-## Dawn Outwork and Ashwatch Pass. The raid roster and the drill regiments use different templates.
+## Day-one Horde routes. The raid roster and the drill regiments use different templates.
 const TROOPS := [&"goblin_sapper", &"tunneler", &"war_captain"]
 
 
