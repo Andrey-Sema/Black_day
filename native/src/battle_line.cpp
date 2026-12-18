@@ -232,9 +232,10 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		if (!defense.town) continue;
 		const auto &s = w.squads[r.index];
 		const bool descent = s.wall_section >= 0;
-		const bool crossing = !descent && p[0]==LINE_MOVE && p[1]==1 && p[5]==LINE && !plan &&
+		const bool crossing = !descent && p[1]==1 && p[5]==LINE && !plan &&
 				s.spirit.role==BattleSpirit::CAPTAIN && s.members.size()==1 &&
-				curtain::gate_crossing(map,s.anchor,r.point,r.body);
+				((p[0]==LINE_MOVE && curtain::gate_crossing(map,s.anchor,r.point,r.body)) ||
+				(p[0]==LINE_ATTACK && curtain::east_advance(map,s.anchor,r.point,r.body)));
 		if (!crossing && ((!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,r.anchor))) ||
 				curtain::outside(map,r.point) || r.point.x >= map.x ||
 				(descent ? r.point.x > map.x-map.half-r.body :

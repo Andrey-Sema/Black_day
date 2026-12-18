@@ -70,9 +70,10 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (active_travel && orders[size_t(id-1)].mount >= 0) return false;
 	const V destination{real_t(commands[2]),real_t(commands[3])};
 	if (!map.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
-	const bool crossing = defense.town && op == MOVE && !descent &&
-			s.spirit.role == BattleSpirit::CAPTAIN && s.members.size()==1 && orders[size_t(id-1)].task<=0 &&
-			orders[size_t(id-1)].mount<0 && curtain::gate_crossing(map,s.anchor,destination,a->radius);
+	const bool crossing = defense.town && !descent && s.spirit.role == BattleSpirit::CAPTAIN &&
+			s.members.size()==1 && orders[size_t(id-1)].task<=0 && orders[size_t(id-1)].mount<0 &&
+			((op == MOVE && curtain::gate_crossing(map,s.anchor,destination,a->radius)) ||
+			(op == ATTACK_MOVE && curtain::east_advance(map,s.anchor,destination,a->radius)));
 	if (!descent && !crossing && (curtain::outside(map,s.anchor) || s.anchor.x >= map.x)) return false;
 	// A lone captain may ride from the yard to an unclaimed purse via
 	// the open ford gate. No general outside orders, group or queue ABI.
