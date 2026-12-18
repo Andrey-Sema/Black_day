@@ -53,6 +53,8 @@ var menu := GameMenu.new()
 var field_guide := FieldGuide.new()
 var first_sight := FirstSight.new()
 var side_menu := SideMenu.new()
+## Which panels refreshed on every frame have something new to show (refresh_campaign).
+var refresh := HudRefresh.new()
 ## Hires asked for on the army page (the tutorial's first step).
 var hires: int = 0
 ## Formation orders the player gave (buttons or keys), for the tutorial.
@@ -76,6 +78,7 @@ func build(input_config: InputConfig) -> void:
 	_overlay = overlay
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(overlay)
+	add_child(refresh)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	status = Label.new()
 	status.position = Vector2(16, 12)
@@ -434,6 +437,13 @@ func show_outcome(
 
 ## Lights the speed button of the current [param time_scale] and the pause button and
 ## banner while [param paused].
+## The campaign panel's update_state, on the frames HudRefresh finds it due ([param changes]:
+## CampaignFlow.changes, a request or battle that changed the campaign without a new tick).
+func refresh_campaign(state: CampaignState, world: SimWorld, notice: String, changes: int) -> void:
+	if refresh.due(&"campaign", [state, world, world.tick, notice, changes]):
+		campaign_panel.update_state(state, world, notice)
+
+
 func show_speed(time_scale: float, paused: bool = false) -> void:
 	for index in speed_buttons.size():
 		speed_buttons[index].set_pressed_no_signal(is_equal_approx(time_scale, index + 1.0))

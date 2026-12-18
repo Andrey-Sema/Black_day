@@ -115,6 +115,7 @@ func _bind_campaign() -> void:
 		history.event(FrameHistory.Event.SCENARIO, start)
 		start = Time.get_ticks_usec()
 	_hud.campaign_panel.bind(db, _campaign.state)
+	_hud.refresh.forget(&"campaign")
 	if history != null:
 		history.event(FrameHistory.Event.PANEL_BIND, start)
 

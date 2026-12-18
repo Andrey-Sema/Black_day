@@ -8,6 +8,8 @@ var state: CampaignState
 var requests: Array[PackedStringArray] = []
 var db: GameDB
 var notice: String = ""
+## How many times process() changed the campaign (CampaignPanel.refresh_if_due).
+var changes: int = 0
 var retry: String = ""
 ## Roster ids to select once the preparation world is rebuilt (a new hire, posted squads).
 var focus: PackedInt32Array = []
@@ -83,6 +85,8 @@ func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) 
 			_:
 				applied = _apply(request[0], request[1], menu)
 		changed = applied or changed
+	if changed:
+		changes += 1
 	return changed
 
 

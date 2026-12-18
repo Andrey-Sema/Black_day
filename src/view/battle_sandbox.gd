@@ -368,7 +368,7 @@ func _process(delta: float) -> void:
 		delta
 	)
 	if scenario == 0:
-		_hud.campaign_panel.update_state(_campaign.state, world, _campaign.notice)
+		_hud.refresh_campaign(_campaign.state, world, _campaign.notice, _campaign.changes)
 	var view := _camera.visible_area()
 	_hud.minimap.update_map(world, BATTLE_PROJECTION.affine_inverse() * view, ids)
 	_schedule_ticks(delta)

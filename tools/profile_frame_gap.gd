@@ -11,6 +11,8 @@ extends SceneTree
 ##   deferred     deferred calls after _process: queued CanvasItem._draw, call_deferred
 ##   tree_tail    delete queue, idle callbacks, timers, tweens, servers -> frame_pre_draw
 ##   draw         frame_pre_draw -> frame_post_draw (RenderingServer)
+## then the battle scene's own stages (FrameHistory.STAGES), the frame's p50/p95/p99 and the
+## mean of the frames that showed a new simulation tick apart from the others,
 ## and the processing nodes after the battle scene, by class/script.
 ## --gap-no-render: keep the main window from rasterizing (CanvasItem._draw still runs). A
 ## software renderer (llvmpipe) otherwise holds a frame for ~0.25 s, so every frame gets a
@@ -48,6 +50,14 @@ var _last_at: int = -1
 var _flush_at: int = -1
 var _pre_at: int = -1
 var _totals := PackedInt64Array()
+## The battle scene's stages (FrameHistory._parts) summed over the counted frames.
+var _stage_totals := PackedInt64Array()
+var _stage_names: Array = []
+var _frame_usec := PackedInt64Array()
+var _tick_frames: int = 0
+var _tick_usec: int = 0
+var _held_frames: int = 0
+var _last_tick: int = -1
 var _frames: int = 0
 var _skipped: int = 0
 var _active: bool = false
@@ -187,7 +197,62 @@ func _add_frame(post: int) -> void:
 	for i in PARTS.size():
 		_totals[i] += points[i + 1] - points[i]
 	_frames += 1
+	_add_stages(post - points[0])
 	_add_redraws()
+
+
+func _add_stages(frame: int) -> void:
+	_frame_usec.append(frame)
+	var parts: PackedInt64Array = _history.get("_parts")
+	if _stage_totals.is_empty():
+		_stage_totals.resize(parts.size())
+		_stage_names = (_history.get_script() as Script).get_script_constant_map()["STAGES"]
+	for i in mini(parts.size(), _stage_totals.size()):
+		_stage_totals[i] += parts[i]
+	if parts.size() > 0 and parts[parts.size() - 1] > 0:
+		_held_frames += 1
+	var world: Object = _bench.get_parent().get("world")
+	var tick: int = world.get("tick") if world != null else -1
+	if _last_tick >= 0 and tick != _last_tick:
+		_tick_frames += 1
+		_tick_usec += frame
+	_last_tick = tick
+
+
+func _report_stages() -> void:
+	var line := "  battle stages:"
+	for i in _stage_totals.size():
+		line += " %s %.3f" % [_stage_names[i], _stage_totals[i] / 1000.0 / _frames]
+	print(line + " ms")
+	var sorted := _frame_usec.duplicate()
+	sorted.sort()
+	var at := func(share: float) -> float:
+		return sorted[mini(sorted.size() - 1, int(share * sorted.size()))] / 1000.0
+	var others := _frames - _tick_frames
+	print(
+		(
+			(
+				"  frame p50 %.3f  p95 %.3f  p99 %.3f ms · held %d · new tick %d frames %.3f ms"
+				+ " · others %.3f ms"
+			)
+			% [
+				at.call(0.5),
+				at.call(0.95),
+				at.call(0.99),
+				_held_frames,
+				_tick_frames,
+				_tick_usec / 1000.0 / maxi(1, _tick_frames),
+				(_total_usec() - _tick_usec) / 1000.0 / maxi(1, others),
+			]
+		)
+	)
+
+
+func _total_usec() -> int:
+	var total := 0
+	for value in _frame_usec:
+		total += value
+	return total
 
 
 func _add_redraws() -> void:
@@ -289,6 +354,7 @@ func _report() -> void:
 				% [PARTS[i], _totals[i] / 1000.0 / _frames, 100.0 * _totals[i] / total]
 			)
 		)
+	_report_stages()
 	if _redraws:
 		_report_redraws()
 	_list_processing()

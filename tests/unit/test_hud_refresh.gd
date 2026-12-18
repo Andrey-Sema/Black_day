@@ -1,0 +1,68 @@
+extends TestCase
+## HudRefresh: a panel the battle refreshes on every frame skips the frames on which nothing it
+## shows can have changed (the campaign panel, BattleHud.refresh_campaign).
+
+
+func test_a_panel_refreshes_when_its_key_language_or_input_changes() -> void:
+	var refresh := HudRefresh.new()
+	tree.root.add_child(refresh)
+	assert_true(refresh.due(&"a", [1]), "the first frame refreshes")
+	assert_false(refresh.due(&"a", [1]), "the same key does not")
+	assert_true(refresh.due(&"b", [1]), "every panel keeps its own key")
+	assert_true(refresh.due(&"a", [2]), "a new key refreshes")
+	assert_false(refresh.due(&"a", [2]))
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru" if locale != "ru" else "en")
+	assert_true(refresh.due(&"a", [2]), "another language refreshes")
+	TranslationServer.set_locale(locale)
+	assert_true(refresh.due(&"a", [2]))
+	refresh._input(InputEventMouseMotion.new())
+	assert_false(refresh.due(&"a", [2]), "moving the mouse changes nothing a panel shows")
+	refresh._input(InputEventKey.new())
+	assert_true(refresh.due(&"a", [2]), "a key or press refreshes on its frame...")
+	assert_true(refresh.due(&"b", [1]), "...every panel...")
+	await frames(1)
+	assert_true(refresh.due(&"a", [2]), "...and on the next frames")
+	await frames(HudRefresh.INPUT_FRAMES + 1)
+	assert_false(refresh.due(&"a", [2]), "then it stops")
+	refresh.forget(&"a")
+	assert_true(refresh.due(&"a", [2]), "forget() refreshes one panel")
+	assert_false(refresh.due(&"b", [1]))
+	refresh.forget()
+	assert_true(refresh.due(&"b", [1]), "or all of them")
+	await tree.create_timer((HudRefresh.STALE_MSEC + 50) / 1000.0).timeout
+	assert_true(refresh.due(&"b", [1]), "a panel never goes longer than STALE_MSEC unrefreshed")
+	refresh.queue_free()
+	await frames(1)
+
+
+func test_a_campaign_request_counts_as_a_change_without_a_tick() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := CampaignState.start(db, 7, 1, 0)
+	state.open_balance("test", 10000)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var flow := CampaignFlow.new()
+	flow.db = db
+	flow.state = state
+	var panel := CampaignPanel.new()
+	tree.root.add_child(panel)
+	panel.bind(db, state)
+	var refresh := HudRefresh.new()
+	tree.root.add_child(refresh)
+	var key := func() -> Array: return [state, world, world.tick, flow.notice, flow.changes]
+	assert_true(refresh.due(&"campaign", key.call() as Array))
+	assert_false(flow.process(world, null), "nothing asked, nothing changed")
+	assert_false(refresh.due(&"campaign", key.call() as Array))
+	var gold := state.gold
+	flow.receive("hire", str(panel._hire_buttons[0].get_meta("unit")))
+	assert_true(flow.process(world, null))
+	assert_true(state.gold < gold, "the hire is paid")
+	assert_eq(flow.changes, 1)
+	assert_true(refresh.due(&"campaign", key.call() as Array), "the panel shows the new gold")
+	world.step()
+	assert_true(refresh.due(&"campaign", key.call() as Array), "and refreshes on a new tick")
+	flow.notice = "Order unavailable in this simulation."
+	assert_true(refresh.due(&"campaign", key.call() as Array), "or a new notice")
+	panel.free()
+	refresh.queue_free()
+	await frames(1)
