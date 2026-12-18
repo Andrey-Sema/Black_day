@@ -1,5 +1,5 @@
 extends RefCounted
-## Dawn Outwork. The raid roster and the drill regiments use different templates.
+## Dawn Outwork and Ashwatch Pass. The raid roster and the drill regiments use different templates.
 const TROOPS := [&"goblin_sapper", &"tunneler", &"war_captain"]
 
 
@@ -37,7 +37,16 @@ static func append(w: SimWorld, troops: Array[StringName], out: PackedFloat64Arr
 				officer.cost_gold,
 				c.cry_shock,
 				c.cry_cooldown_ticks,
-				officer.charge_bonus,
+				officer.charge_bonus
+			]
+		)
+	)
+	if w.commander.escalation == 29:
+		out.append(troops.find(&"shield_captain"))
+		out.append(w.db.get_unit(&"shield_captain").cost_gold)
+	out.append_array(
+		PackedFloat64Array(
+			[
 				w.front.front_rules.tunnel_ticks,
 				traits.horde_frenzy_hp_percent,
 				traits.horde_frenzy_speed

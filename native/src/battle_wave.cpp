@@ -232,7 +232,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	if (d.evacuation.enabled || d.company.enabled) {
 		const bool ford = d.company.enabled && d.evacuation.beasts;
 		int company_tail = 6+12+6+2+17;
-		if (d.horde) company_tail += 4; // wight, war officer, tunnel and frenzy replace six imperial fields
+		if (d.horde) company_tail += d.ashwatch ? 7 : 4; // wight, war officer, tunnel and frenzy replace six imperial fields
 		else if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
 		else if (d.crossroads) company_tail += 6+2; // camp, wind
 		else if (d.reed) company_tail += 3+4+4-6; // crossing, two officer types and summons replace the six standard fields.
@@ -261,7 +261,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		} else if (water.active()) return false;
 		// No barn packet on the bridges or at the dry sortie. Do not
 		// mistake captain RNG or the real sortie objective for a purse.
-		const bool has_barn = !d.horde && !d.crown && !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && (!d.fen || d.rain_company());
+		const bool has_barn = (!d.horde || d.ashwatch) && !d.crown && !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && (!d.fen || d.rain_company());
 		if (p.size()-at != (has_barn ? 5 : 0)+3+tail+d.wave_count) return false;
 		if (has_barn) {
 			auto &barn = d.barn;
@@ -319,7 +319,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				group.picks[size_t(i)] = d.hollow ? (sample%3 == 2 ? 1 : sample%3 ? 0 : 2) : (sample%3 == 2 ? 2 : d.horde ? 1 : 0);
 			}
 			if (d.horde) {
-				if (group.count != 2 || group.picks[0]!=1 || group.picks[1]!=1) return false;
+				if (group.count != 2 || group.picks[0]!=1 || group.picks[1]!=(d.ashwatch ? 2 : 1)) return false;
 			} else if (d.crown) {
 				if (group.count != 4 || group.picks != std::array<int,4>{1,2,1,1}) return false;
 			} else if (d.reed) {
@@ -443,7 +443,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		if (d.rain_company()) {
 			w.combat.rain_misfire = read(1);
-		} else if (d.dark_ford || d.crown || (d.fen && !d.reed)) {
+		} else if (d.ashwatch || d.dark_ford || d.crown || (d.fen && !d.reed)) {
 			if (d.sunken && !field_camp()) return false;
 			// Sight, not a wet weapon roll. No refugee packet on this map.
 			d.visibility = read(1,0.01);
@@ -492,7 +492,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.reserve_delay = count(10000,1);
 		d.dressing_period = count(10000,1);
 		if (d.horde) {
-			if (n != 24 || f.line != 18 || f.special != 21 || f.flank != 22) return false;
+			if (n != (d.ashwatch ? 25 : 24) || f.line != 18 || f.special != 21 || f.flank != 22) return false;
 			if (!(w.definitions[size_t(d.troops[21].type)].tags & BattleEvents::SABOTEUR) ||
 					!(w.definitions[size_t(d.troops[22].type)].tags & BattleEvents::BURROWER)) return false;
 			d.wight = count(n-1);
@@ -511,7 +511,18 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
 			unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
 			unit.charge_bonus = charge;
-			d.company.slots[1] = leader;
+			if (d.ashwatch) {
+				auto &guard = d.company.slots[1];
+				guard = drill;
+				guard.kind = count(n-1);
+				guard.cost = count(10000,1);
+				guard.bulwark_rallies = rallies;
+				if (!ok || guard.kind != 24 || d.troops[24].type < 0) return false;
+				auto &shield_unit = w.definitions[size_t(d.troops[24].type)];
+				if (!(shield_unit.tags & BattleEvents::INFANTRY) ||
+						(shield_unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED))) return false;
+				shield_unit.tags |= BattleEvents::DRILL;
+			} else d.company.slots[1] = leader;
 			front_abilities.tunnel_ticks = count(10000,1);
 			d.frenzy_percent = count(100,1);
 			d.frenzy_speed = read(10,1);
