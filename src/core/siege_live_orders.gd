@@ -5,6 +5,7 @@ const C = SiegeSession.Command
 const A = AssaultPlayerCommand.Action
 # Internal envelope; the public Replay stores the original commands, not this opcode.
 const DEFENSE_PAIR := C.LIGHT_TAR + 1
+const MOUNT_COMPANY := DEFENSE_PAIR + 1
 const PAIR_CONTROLS := [C.OPEN, C.CLOSE, C.HOLD_FIRE]
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
@@ -55,6 +56,10 @@ static func _defense(w: SimWorld, cmd: SimCommand) -> PackedInt64Array:
 			):
 				var turn := -1 if action.profile == SiegeCommand.AIM_LEFT else 1
 				return PackedInt64Array([C.TURN_BATTERY, action.target, action.spot, turn])
+		if action.operation == SiegeCommand.Action.MOUNT and action.squad_ids.size() == 2:
+			return PackedInt64Array(
+				[MOUNT_COMPANY, action.target, action.squad_ids[0], 0, action.squad_ids[1], 0]
+			)
 		if action.squad_ids.size() == 1:
 			if action.operation == SiegeCommand.Action.MOUNT:
 				return PackedInt64Array([C.MOUNT, action.squad_ids[0], action.target, 0])

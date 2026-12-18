@@ -53,6 +53,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	if (defense.raid) return false;
 	const auto op = commands[0];
 	if (op == DEFENSE_PAIR) return defense_pair(commands);
+	if (op == MOUNT_COMPANY) return mount_company(commands,false);
 	const auto &geometry = preview ? *preview : map;
 	if (defense.town && (op == SQUAD_BATCH || op == SORTIE_PLAN)) return squad_batch(commands,false);
 	if (op == DRAW_FRONT) return draw_front(commands,false);
@@ -351,11 +352,60 @@ void NativeSiegeSession::Core::light_tar(size_t i) {
 	o.tar_job = -2;
 }
 
-int64_t NativeSiegeSession::Core::wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path) {
+// Short straight east-curtain transfers only: both members of the selection
+// must already be on the wall. On a common destination, later decisions see
+// the earlier squad's full corridor, not just its old or eventual slots.
+bool NativeSiegeSession::Core::mount_company(const I &p, bool apply) {
+	if (!defense.town || defense.raid || p.size()!=6 || p[3] || p[5] || p[2]==p[4] ||
+			p[1]<0 || size_t(p[1])>=map.front.size()) return false;
+	const auto wanted = p[1];
+	const auto &section = w.sections[size_t(wanted)];
+	if (section.hp<=0 || section.captured || section.flammable_gate || section.tower_bonus) return false;
+	const int64_t ids[] = {p[2],p[4]};
+	int64_t target[2];
+	std::vector<int64_t> reserved;
+	const int first_decision = ids[0]<ids[1] ? 0 : 1;
+	for (const int j : {first_decision,1-first_decision}) {
+		const auto *a = first(ids[j]);
+		if (!a || a->team!=0 || airborne(*a) || a->radius>15) return false;
+		const auto tags = w.definitions[size_t(a->def_id)].tags;
+		if (!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::CAVALRY)) return false;
+		const auto i = size_t(ids[j]-1);
+		const auto &s = w.squads[i];
+		if (s.routed || s.wall_section<0 || size_t(s.wall_section)>=map.front.size() ||
+				s.wall_modules.empty() || !s.wall_walk_path.empty() || s.climb_machine>=0 ||
+				orders[i].mount>=0 || orders[i].wave.royal) return false;
+		std::vector<int64_t> corridor;
+		target[j] = wall_walk_plan(i,wanted,&corridor,&reserved);
+		if (target[j]<0) return false; // A dismount, detour, or new climb isn't this order.
+		reserved.insert(reserved.end(),corridor.begin(),corridor.end());
+	}
+	// The selection order is used for acknowledgments/chatter. Squad
+	// decisions and reservation priority are by the simulation order above.
+	if (apply)
+		for (int j=0;j<2;++j) order_mount(size_t(ids[j]-1),target[j]);
+	return true;
+}
+
+void NativeSiegeSession::Core::order_mount(size_t index, int64_t section) {
+	auto &o = orders[index];
+	if (talk.active()) TalkTurn(talk,w,bodies).heard(index,false);
+	o.defender_engine = o.tar_job = -1;
+	o.mount = section;
+	if (w.squads[index].wall_section >= 0) { o.next.clear(); o.target = -1; }
+	o.marching = o.direct = o.retreat = o.seeking = false;
+	o.focus = -1;
+	o.detour = 0;
+	o.progress = {};
+	w.squads[index].think_now = true;
+}
+
+int64_t NativeSiegeSession::Core::wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path,
+		const std::vector<int64_t> *preview) {
 	auto &s = w.squads[index];
 	const int64_t source = s.wall_section;
 	if (source < 0 || wanted < 0 || size_t(wanted) >= w.sections.size() || s.wall_modules.empty() ||
-			!s.wall_walk_path.empty() || std::abs(wanted-source) > int64_t(s.wall_modules.size())) return -1;
+			!s.wall_walk_path.empty() || std::abs(wanted-source) > (preview ? 4 : int64_t(s.wall_modules.size()))) return -1;
 	const auto run = curtain::run(map,size_t(source));
 	if (curtain::run(map,size_t(wanted)) != run) return -1;
 	const auto occupies = [&](int64_t piece) {
@@ -366,7 +416,7 @@ int64_t NativeSiegeSession::Core::wall_walk_plan(size_t index, int64_t wanted, s
 	for (int64_t turn=0; turn<int64_t(w.sections.size())*2; ++turn) {
 		const auto target = wanted + (turn+1)/2*(turn%2 ? 1 : -1);
 		if (target<0 || size_t(target)>=w.sections.size() || curtain::run(map,size_t(target))!=run ||
-				!reserve_modules(s,body,size_t(target),false,true)) continue;
+				!reserve_modules(s,body,size_t(target),false,true,preview)) continue;
 		// With a full requested section, the reference can choose one of
 		// our own modules and keep us there without dismounting or retrying.
 		if (occupies(target)) return source;
@@ -381,7 +431,7 @@ int64_t NativeSiegeSession::Core::wall_walk_plan(size_t index, int64_t wanted, s
 		for (auto p=lo; p<=hi; ++p) {
 			const auto &piece = w.sections[size_t(p)];
 			if (curtain::run(map,size_t(p))!=run || piece.hp<=0 || piece.flammable_gate ||
-					piece.tower_bonus || piece.captured || !wall_reservation_free(size_t(p),&s)) return -1;
+					piece.tower_bonus || piece.captured || !wall_reservation_free(size_t(p),&s,preview)) return -1;
 		}
 		if (path) for (auto p=lo; p<=hi; ++p) path->push_back(p);
 		return target;
