@@ -132,19 +132,15 @@ static func unit_at(
 ) -> SimUnit:
 	var closest: SimUnit
 	var closest_distance := INF
-	var reject_by_world_x := projection == BattleSpace.PROJECTION and alpha >= 0.0 and alpha <= 1.0
+	var upright := _upright(projection)
 	for unit in units:
 		if unit.team != team or (selectable_only and not unit.player_selectable):
 			continue
+		# Cheap test on the box's half-width first (padded a pixel, so rounding at the box
+		# edge cannot differ): the hover hint picks every frame, far from nearly every soldier.
 		var reach := maxf(unit.def.radius * 1.2, BattleSpace.MIN_HALF_WIDTH) + 1.0
-		# Battlefield projection and height leave X unchanged. Between the two tick
-		# endpoints, the interpolated body cannot reach past this conservative slab.
-		if reject_by_world_x:
-			if (
-				point.x < minf(unit.prev_pos.x, unit.pos.x) - reach
-				or point.x > maxf(unit.prev_pos.x, unit.pos.x) + reach
-			):
-				continue
+		if upright and absf(point.x - lerpf(unit.prev_pos.x, unit.pos.x, alpha)) > reach + 1.0:
+			continue
 		var foot := _foot(unit, projection, alpha)
 		if absf(point.x - foot.x) > reach:
 			continue
@@ -156,6 +152,40 @@ static func unit_at(
 			closest = unit
 			closest_distance = distance
 	return closest
+
+
+## [method unit_at] for both sides in one pass (the hover hint picks every frame): the closest
+## soldier of [param team] at [param point] and the closest of the other side (or nulls).
+static func units_at(
+	units: Array[SimUnit], point: Vector2, projection: Transform2D, alpha: float, team: int
+) -> Array[SimUnit]:
+	var closest: Array[SimUnit] = [null, null]
+	var distances := PackedFloat64Array([INF, INF])
+	var upright := _upright(projection)
+	for unit in units:
+		var side := 0 if unit.team == team else 1
+		if side == 1 and unit.team != 1 - team:
+			continue
+		var reach := maxf(unit.def.radius * 1.2, BattleSpace.MIN_HALF_WIDTH) + 1.0
+		if upright and absf(point.x - lerpf(unit.prev_pos.x, unit.pos.x, alpha)) > reach + 1.0:
+			continue
+		var foot := _foot(unit, projection, alpha)
+		if absf(point.x - foot.x) > reach:
+			continue
+		var body := BattleSpace.body_rect(unit, foot)
+		if not body.has_point(point):
+			continue
+		var distance := point.distance_squared_to(body.get_center())
+		if distance < distances[side]:
+			closest[side] = unit
+			distances[side] = distance
+	return closest
+
+
+## Whether [param projection] keeps a field point's x on screen (BattleSpace.PROJECTION): then a
+## soldier's x alone, before its box, tells it is out of reach (with a pixel more for rounding).
+static func _upright(projection: Transform2D) -> bool:
+	return projection.x == Vector2.RIGHT and projection.y.x == 0.0 and projection.origin.x == 0.0
 
 
 ## Where [param unit] is drawn on screen (see BattleSpace.body_rect).

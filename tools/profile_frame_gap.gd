@@ -331,6 +331,16 @@ func _script_of(node: Node) -> String:
 		return node.get_class()
 	if not script.resource_path.is_empty():
 		return script.resource_path.get_file()
+	# An inner class: named by the constant that holds it in the nearest script above.
+	var above := node.get_parent()
+	while above != null:
+		var outer := above.get_script() as Script
+		if outer != null:
+			var constants := outer.get_script_constant_map()
+			for key: String in constants:
+				if constants[key] == script:
+					return "%s/%s" % [_script_of(above), key]
+		above = above.get_parent()
 	return _script_of(node.get_parent()) + "/inner"
 
 
