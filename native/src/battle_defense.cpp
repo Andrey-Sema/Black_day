@@ -21,7 +21,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	// 6 = Baron pass with an evacuation and an unguarded barn.
 	// 7 = Oathbound imperial field company; 8 = Wild Host port evacuation.
 	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
-	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 27 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
+	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 28 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
 	veteran.enabled = p[0] == 4;
 	crossroads = p[0] == 17; // dry palisade with a field camp, no barn or water
 	sunken = p[0] == 27; // Fogged river, field camp, two independent shield escorts.
@@ -31,7 +31,8 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	marshal.enabled = p[0] == 5 || breakwater || lock_ford;
 	evacuation.beasts = p[0] == 8 || p[0] == 9 || p[0] == 10; // fogbound shore or sworn ford
 	ferry = p[0] == 15; // fogbound river ford with a barn and a refugee column
-	evacuation.enabled = ferry || p[0] == 6 || p[0] == 12 || (evacuation.beasts && !sortie.enabled);
+	reed = p[0] == 28; // A civilian column and summonable undead share a night ford.
+	evacuation.enabled = reed || ferry || p[0] == 6 || p[0] == 12 || (evacuation.beasts && !sortie.enabled);
 	dark_ford = p[0] == 14; // dedicated night weather, not a raid
 	bridge = p[0] == 13 || dark_ford; // river ford without a barn
 	cargo = p[0] == 16; // coastal palisade with wind and a mixed escort
@@ -39,7 +40,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	gates = p[0] == 11 || bridge || cargo || bell;
 	beacon = p[0] == 20; // windy hill/pass, hold, two drill officers
 	sluice = p[0] == 25; // Rain, an inland barn and a shield/war company.
-	fen = sunken || bell || sluice || p[0] == 24; // Hollow Host: a company on the ford.
+	fen = reed || sunken || bell || sluice || p[0] == 24; // Hollow Host: a company on the ford.
 	hollow = fen || p[0] == 23;
 	well.inland = p[0] == 23 || p[0] == 22;
 	well.enabled = well.inland || p[0] == 21; // no barn

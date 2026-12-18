@@ -91,6 +91,7 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 				"fen_lantern",
 				"black_sluice",
 				"fen_bell",
+				"reed_refuge",
 				"fen_sunken_road",
 				"floodgate_watch",
 				"pale_bridge",

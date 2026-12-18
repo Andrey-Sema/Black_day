@@ -194,7 +194,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		if (v[VS_HORSE] > 1) d.bonus_vs.push_back({BattleEvents::CAVALRY,v[VS_HORSE]});
 		if (v[VS_FOOT] > 1) d.bonus_vs.push_back({BattleEvents::INFANTRY,v[VS_FOOT]});
 		if (v[VS_RANGED] > 1) d.bonus_vs.push_back({BattleEvents::RANGED,v[VS_RANGED]});
-		const bool civilian = defense.evacuation.enabled && i+2*ROW == data.size() &&
+		const bool civilian = defense.evacuation.enabled && i+defense.civilian_tail()*ROW == data.size() &&
 				!v[TEAM] && !v[TAGS] && v[COUNT] == 8;
 		if (!civilian && !beast && d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
 		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return false;

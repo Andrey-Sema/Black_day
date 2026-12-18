@@ -11,6 +11,14 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
+	if d.escalation == 34:
+		return (
+			f.faction_id == "undead"
+			and f.terrain == "ford"
+			and f.layout == "river"
+			and f.objective == "evacuate"
+			and f.weather == "night"
+		)
 	if d.escalation == 38:
 		return (
 			f.faction_id == "undead"
@@ -132,6 +140,8 @@ static func _terrain(w: SimWorld) -> bool:
 			return river_layout(w, "fog", "ford")
 		return f.weather == "wind" and w.water == null
 	if f.terrain == "ford":
+		if f.objective == "evacuate" and f.faction_id == "undead":
+			return river_layout(w, "night", "ford")
 		if f.layout == "double":
 			if (
 				f.weather != ("rain" if w.commander.escalation == 36 else "clear")
@@ -208,7 +218,7 @@ static func fits(w: SimWorld) -> bool:
 					and f.faction_id == "empire"
 					and f.objective in ["gates", "commander"]
 				)
-				or d.escalation == 33
+				or d.escalation in [33, 34]
 				or f.objective in ["sortie", "well"]
 			)
 			else s.incidents.barn_gold > 0
@@ -227,6 +237,9 @@ static func fits(w: SimWorld) -> bool:
 ## would require a brace are not admitted by the formation guard.
 static func append_hollow(w: SimWorld, troops: Array[StringName]) -> void:
 	troops.append(&"necromancer")
+	if w.front.objective == "evacuate":
+		troops.append_array([&"drill_captain", &"shield_captain"])
+		return
 	if w.front.objective in ["hold", "gates", "sortie"]:
 		troops.append(_first_hollow_officer(w))
 	if w.front.objective != "sortie":
@@ -361,7 +374,11 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 			var first := _first_hollow_officer(w)
 			out.append(troops.find(first))
 			out.append(w.db.get_unit(first).cost_gold)
-		if w.front.objective != "sortie":
+		if w.front.objective == "evacuate":
+			for kind: StringName in [&"drill_captain", &"shield_captain"]:
+				out.append(troops.find(kind))
+				out.append(w.db.get_unit(kind).cost_gold)
+		elif w.front.objective != "sortie":
 			var war := w.db.get_unit(&"war_captain")
 			out.append_array(
 				PackedFloat64Array(
@@ -442,6 +459,8 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		var expected := flank if w.front.objective in ["hold", "gates"] and i == 0 else 1
 		if d.escalation == 38:
 			expected = 2
+		elif d.escalation == 34:
+			expected = 2 if i == 3 else 0
 		if (
 			(war and (mode != expected or cooldowns[i] < 0))
 			or (not war and mode not in [0, 2])
