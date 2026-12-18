@@ -108,13 +108,27 @@ func test_pointer_pick_matches_a_test_of_every_box() -> void:
 		for team in 2:
 			var fast := Selection.unit_at(_world.units, point, PROJECTION, 1.0, team)
 			assert_eq(fast, _plain_pick(point, team), "point %s team %d" % [point, team])
+			var both := Selection.units_at(_world.units, point, PROJECTION, 1.0, team)
+			assert_eq(both[0], fast, "one pass for both sides: %s" % point)
+			assert_eq(both[1], _plain_pick(point, 1 - team), "and the other side: %s" % point)
+	# Soldiers on the move, drawn between ticks: the x test before the box reads the same x.
+	for unit in _world.units:
+		unit.prev_pos = unit.pos - Vector2(13.7, 4.1)
+	for point in points:
+		for team in 2:
+			var moving := Selection.unit_at(_world.units, point, PROJECTION, 0.37, team)
+			assert_eq(moving, _plain_pick(point, team, 0.37), "moving, point %s" % point)
+			var both := Selection.units_at(_world.units, point, PROJECTION, 0.37, team)
+			assert_eq(both[0], moving, "moving, both sides: %s" % point)
+			assert_eq(both[1], _plain_pick(point, 1 - team, 0.37), "moving, other: %s" % point)
 
 
-func _plain_pick(point: Vector2, team: int) -> SimUnit:
+func _plain_pick(point: Vector2, team: int, alpha: float = 1.0) -> SimUnit:
 	var closest: SimUnit
 	var closest_distance := INF
 	for unit in _world.units:
-		var foot := PROJECTION * unit.pos - Vector2(0.0, unit.z * BattleSpace.HEIGHT)
+		var at := unit.pos if alpha == 1.0 else unit.prev_pos.lerp(unit.pos, alpha)
+		var foot := PROJECTION * at - Vector2(0.0, unit.z * BattleSpace.HEIGHT)
 		var body := BattleSpace.body_rect(unit, foot)
 		if unit.team != team or not body.has_point(point):
 			continue
