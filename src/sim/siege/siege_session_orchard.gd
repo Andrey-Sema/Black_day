@@ -11,6 +11,13 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
+	if d.escalation == 24 and f.faction_id == "undead":
+		return (
+			f.terrain == "plain"
+			and f.layout == "double"
+			and f.objective == "hold"
+			and f.weather == "night"
+		)
 	if d.escalation == 34:
 		return (
 			f.faction_id == "undead"
@@ -131,6 +138,8 @@ static func river_layout(w: SimWorld, weather: String, terrain := "port") -> boo
 
 static func _terrain(w: SimWorld) -> bool:
 	var f := w.front
+	if f.faction_id == "undead" and f.terrain == "plain" and f.layout == "double":
+		return f.weather == "night" and w.water == null
 	if f.objective == "well" and f.layout == "plain":
 		return f.weather == ("night" if f.faction_id == "undead" else "rain") and w.water == null
 	if f.layout == "hill":
@@ -218,7 +227,7 @@ static func fits(w: SimWorld) -> bool:
 					and f.faction_id == "empire"
 					and f.objective in ["gates", "commander"]
 				)
-				or d.escalation in [33, 34]
+				or (f.faction_id == "undead" and d.escalation in [24, 33, 34])
 				or f.objective in ["sortie", "well"]
 			)
 			else s.incidents.barn_gold > 0
@@ -247,7 +256,7 @@ static func append_hollow(w: SimWorld, troops: Array[StringName]) -> void:
 
 
 static func _first_hollow_officer(w: SimWorld) -> StringName:
-	return &"shield_captain" if w.commander.escalation in [36, 37, 38] else &"drill_captain"
+	return &"shield_captain" if w.commander.escalation in [24, 36, 37, 38] else &"drill_captain"
 
 
 static func _hollow_fits(w: SimWorld) -> bool:
@@ -428,10 +437,11 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 	var d := w.commander
 	var slots: PackedInt32Array = p.company
 	var war := w.front.faction_id in ["beasts", "undead"]
+	var crown := w.front.faction_id == "undead" and d.escalation == 24
 	var count := (
 		2
 		if (
-			w.front.objective in ["sortie", "well", "hold", "gates"]
+			(not crown and w.front.objective in ["sortie", "well", "hold", "gates"])
 			or (not war and w.front.layout in ["river", "double", "hill"])
 		)
 		else 4
@@ -461,6 +471,8 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 			expected = 2
 		elif d.escalation == 34:
 			expected = 2 if i == 3 else 0
+		elif crown:
+			expected = 2 if i == 1 else 1
 		if (
 			(war and (mode != expected or cooldowns[i] < 0))
 			or (not war and mode not in [0, 2])

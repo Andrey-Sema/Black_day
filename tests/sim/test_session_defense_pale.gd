@@ -25,6 +25,8 @@ static func predecessors(mission: String) -> Array:
 			return predecessors("fen_bell") + ["fen_bell"]
 		"fen_bell":
 			return predecessors("silt_well") + ["silt_well"]
+		"crown_gate":
+			return predecessors("troll_causeway") + ["troll_causeway"]
 		"reed_refuge":
 			return predecessors("fen_lantern") + ["fen_lantern"]
 		"fen_lantern":

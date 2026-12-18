@@ -179,3 +179,7 @@ func test_drowned_road_live_pair_and_summon() -> void:
 
 func test_reed_live_columns_and_officers() -> void:
 	await _play_day("reed_refuge", "Reed Refuge", 3419, 520)
+
+
+func test_crown_live_perimeter_and_officers() -> void:
+	await _play_day("crown_gate", "Crown Gate", 2095, 1000)

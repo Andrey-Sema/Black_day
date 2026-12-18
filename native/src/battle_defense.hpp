@@ -166,7 +166,7 @@ struct NativeDefense {
 	bool barons() const { return evacuation.enabled && !evacuation.beasts && !company.enabled; }
 	int64_t civilian_tail() const { return hollow ? 3 : 2; } // civilians precede optional risen and the ring emitter
 	bool company_evacuation() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
-	bool hollow = false, fen = false, sluice = false, bell = false, sunken = false, reed = false; // faction is independent of the well objective
+	bool hollow = false, fen = false, sluice = false, bell = false, sunken = false, reed = false, crown = false; // faction is independent of the well objective
 	bool gates = false, bridge = false, dark_ford = false, ferry = false, cargo = false, crossroads = false, lock_ford = false, beacon = false;
 	bool rain_company() const { return sluice || bell; }
 	bool gate_survives(const BattleState &w) const {

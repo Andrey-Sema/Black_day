@@ -1,5 +1,5 @@
 extends TestCase
-## Double perimeters with an eastern gate objective: Cargo Wall and Fen Bell.
+## Double perimeters: Cargo Wall, Fen Bell and the dry night at Crown Gate.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 33039
@@ -228,6 +228,101 @@ func test_fen_bell_gate_ledger() -> void:
 	receipt.walls[16] = 1
 	assert_true(Day._fort(terminal, receipt))
 	assert_true(terminal.front.objective_met(terminal))
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_crown_escorts_and_hold() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "crown_gate")
+	var expected := _story_profile(db, "crown_gate")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 18506)
+	assert_eq(d.escalation, 24)
+	assert_eq(w.siege.incidents.barn_gold, 0)
+	assert_true(w.water == null)
+	assert_eq(w.siege.fortress.gates.size(), 3)
+	assert_eq(w.front.objective, "hold")
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "fog"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "night"
+	w.front.layout = "plain"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.layout = "double"
+	w.front.objective = "gates"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.objective = "hold"
+	w.front.faction_id = "empire"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.faction_id = "undead"
+	var other := _story_profile(db, "cargo_wall")
+	var other_world := BattleSetup.from_replay(db, CampaignBattle.scenario(other.battle, db))
+	assert_eq(d.escalation, other_world.commander.escalation)
+	assert_false(SiegeSession.Defense.configuration(other_world, true).is_empty())
+	assert_false(Day.new().begin(other.battle, db, GEN, w))
+	assert_false(Day.new().begin(p.battle, db, GEN, other_world))
+	w.siege.incidents.barn_gold = 1
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_gold = 0
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Crown Gate not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Crown Gate mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(d.spent, 3060)
+				assert_eq(d.west_spent, 1585)
+			686:
+				assert_eq(d.spent, 6015)
+				assert_eq(d.west_spent, 3140)
+				assert_eq(
+					d.captain_kinds,
+					[&"war_captain", &"shield_captain", &"war_captain", &"war_captain"]
+				)
+				for id: int in [15, 17, 36, 38]:
+					assert_eq(w.get_squad(id).escort_id, id - 1)
+			734:
+				assert_eq(w.siege.fortress.segment(56).hp, 0)
+				assert_true(w.front.objective_met(w))
+			1000, 1160:
+				assert_eq(w.front.layout_speed(w.get_unit(76).pos), 0.45 if tick == 1000 else 1.0)
+		if tick == 1700:
+			assert_eq(w.front.raised, 4)
+			for id: int in [69, 70]:
+				assert_eq(w.get_squad(id).def.id, &"risen")
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 2095)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_false(r.has("evacuated"))
+	assert_eq(r.raised, 6)
+	assert_false(r.has("barn_taken"))
+	for key: String in ["raised", "evacuated"]:
+		var corrupt := r.duplicate(true)
+		corrupt[key] = -1 if key == "raised" else 0
+		var world := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+		assert_true(day._army(world, r))
+		assert_true(Day._fort(world, r))
+		assert_false(Day.DefenseDay.restore(world, corrupt, owner._types))
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
