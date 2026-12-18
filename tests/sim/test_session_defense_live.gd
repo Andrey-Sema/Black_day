@@ -195,3 +195,7 @@ func test_ashwatch_live_independent_diggers() -> void:
 
 func test_snowbound_live_frozen_crossing() -> void:
 	await _play_day("snowbound_road", "Snowbound Road", 1722, 1268)
+
+
+func test_burnt_live_west_then_east() -> void:
+	await _play_day("burnt_gatehouse", "Burnt Gatehouse", 1717, 1269)

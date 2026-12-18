@@ -13,20 +13,7 @@ static func company_profile(w: SimWorld) -> bool:
 	if f == null or d == null or not d.hard:
 		return false
 	if f.faction_id == "horde":
-		if d.escalation == 27:
-			return (
-				f.terrain == "pass"
-				and f.layout == "hill"
-				and f.objective == "evacuate"
-				and f.weather == "winter"
-			)
-		return (
-			d.escalation in [26, 29]
-			and f.terrain == "pass"
-			and f.layout == "hill"
-			and f.objective == "hold"
-			and f.weather == ("fog" if d.escalation == 29 else "clear")
-		)
+		return Horde.profile(f, d.escalation)
 	if d.escalation == 24 and f.faction_id == "undead":
 		return (
 			f.terrain == "plain"
@@ -154,6 +141,8 @@ static func river_layout(w: SimWorld, weather: String, terrain := "port") -> boo
 
 static func _terrain(w: SimWorld) -> bool:
 	var f := w.front
+	if f.faction_id == "horde" and f.layout == "double":
+		return f.terrain == "plain" and f.weather == "wind" and w.water == null
 	if f.faction_id == "undead" and f.terrain == "plain" and f.layout == "double":
 		return f.weather == "night" and w.water == null
 	if f.objective == "well" and f.layout == "plain":
@@ -247,7 +236,7 @@ static func fits(w: SimWorld) -> bool:
 					and f.faction_id == "empire"
 					and f.objective in ["gates", "commander"]
 				)
-				or (f.faction_id == "horde" and d.escalation == 26)
+				or (f.faction_id == "horde" and d.escalation in [26, 28])
 				or (f.faction_id == "undead" and d.escalation in [24, 33, 34])
 				or f.objective in ["sortie", "well"]
 			)
@@ -503,7 +492,7 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		var flank := 2 if d.escalation in [36, 37] else 0
 		var expected := flank if w.front.objective in ["hold", "gates"] and i == 0 else 1
 		if w.front.faction_id == "horde":
-			expected = 2 if d.escalation == 29 and i == 1 else 1
+			expected = 2 if d.escalation == 28 or (d.escalation == 29 and i == 1) else 1
 		elif d.escalation == 38:
 			expected = 2
 		elif d.escalation == 34:

@@ -1,0 +1,108 @@
+extends TestCase
+## Horde posts on the dry double perimeter.
+const Day = preload("res://src/sim/siege/siege_session_day.gd")
+const Recorder = preload("res://src/core/siege_checked_state.gd")
+const GEN := 33039
+
+
+func _story_profile(db: GameDB, mission: String) -> StoryProfile:
+	const Veteran = preload("res://tests/sim/test_session_defense_pale.gd")
+	var p := StoryProfile.new()
+	p.completed = PackedStringArray(Veteran.predecessors(mission))
+	if p.prepare(db, mission) == null:
+		return null
+	p = StoryCodec.decode(StoryCodec.encode(p), db)
+	if p == null or not CampaignBattle.begin(p.battle, false):
+		return null
+	return p
+
+
+func test_burnt_shields_on_dry_perimeter() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "burnt_gatehouse")
+	var expected := _story_profile(db, "burnt_gatehouse")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	assert_eq(w.rng_seed, 49728)
+	assert_eq(w.commander.escalation, 28)
+	assert_eq(w.siege.incidents.barn_gold, 0)
+	assert_eq(w.front.layout, "double")
+	assert_eq(w.front.visibility(), 1.0)
+	assert_eq(w.front.faction_id, "horde")
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "clear"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "wind"
+	w.siege.incidents.barn_gold = 1
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_gold = 0
+	for mission: String in ["snowbound_road", "ashwatch_pass"]:
+		var other := _story_profile(db, mission)
+		var ow := BattleSetup.from_replay(db, CampaignBattle.scenario(other.battle, db))
+		assert_false(Day.new().begin(other.battle, db, GEN, w))
+		assert_false(Day.new().begin(p.battle, db, GEN, ow))
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Burnt Gatehouse not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Burnt Gatehouse mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(w.commander.spent, 6415)
+				assert_eq(w.commander.west_spent, 3155)
+				assert_eq(w.commander.captain_kinds, [&"shield_captain", &"shield_captain"])
+				for id: int in [15, 17]:
+					assert_eq(w.get_squad(id).escort_id, id - 1)
+				assert_eq(w.get_squad(26).assault_lane, 11)
+			304:
+				assert_eq(w.siege.fortress.gates[3].hp, 1186)
+			674:
+				assert_eq(w.siege.fortress.gates[3].hp, 0)
+				assert_true(w.front.objective_met(w))
+			1531, 1535:
+				assert_eq(w.siege.fortress.gates[0].hp, 3 if tick == 1531 else 0)
+				assert_true(w.front.objective_met(w))
+			686:
+				assert_eq(w.commander.spent, 11105)
+				assert_eq(w.commander.west_spent, 5380)
+				assert_eq(w.get_squad(60).assault_lane, 5)
+			1268, 1269, 1388, 1389, 1500:
+				var digger := w.get_squad(26)
+				assert_eq(digger.tunnel_ready, 0 if tick < 1269 else 1389)
+				assert_eq(digger.tunnel_open, tick >= 1389)
+				assert_false(w.get_squad(60).tunnel_open)
+				if tick == 1500:
+					assert_true(digger.anchor.x < 1091.0)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 1717)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_false(r.has("raised"))
+	assert_false(r.has("barn_taken"))
+	assert_eq(r.walls[9], 0)
+	assert_eq(r.walls[16], 1190)
+	assert_eq(r.walls[61], 0)
+	var false_win := r.duplicate(true)
+	false_win.winner = 0
+	false_win.walls[16] = 0
+	var terminal := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+	assert_true(Day._fort(terminal, false_win))
+	assert_false(terminal.front.objective_met(terminal))
+	assert_false(Day.DefenseDay.restore(terminal, false_win, owner._types))
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))

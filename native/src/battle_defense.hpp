@@ -168,7 +168,7 @@ struct NativeDefense {
 	bool company_evacuation() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
 	bool hollow = false, fen = false, sluice = false, bell = false, sunken = false, reed = false, crown = false; // faction is independent of the well objective
 	bool gates = false, bridge = false, dark_ford = false, ferry = false, cargo = false, crossroads = false, lock_ford = false, beacon = false;
-	bool horde = false, ashwatch = false, snowbound = false;
+	bool horde = false, ashwatch = false, snowbound = false, burnt = false;
 	int64_t frenzy_percent = 0;
 	double frenzy_speed = 1;
 	bool rain_company() const { return sluice || bell; }
