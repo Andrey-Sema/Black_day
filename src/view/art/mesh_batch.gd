@@ -8,6 +8,16 @@ extends RefCounted
 const FEATHER: float = 1.0
 const SEGMENTS: int = 32
 
+## The cosine and sine of each segment's angle (_edge's), and the triangles of an ellipse and a
+## ring from their first vertex: built once, where each shape took 64 trigonometric calls and an
+## index array per segment (the battle's live layer adds some 25 shapes on every tick).
+static var _cos := PackedFloat64Array()
+static var _sin := PackedFloat64Array()
+static var _ellipse_indices := PackedInt32Array()
+static var _ring_indices := PackedInt32Array()
+## _normal's results by squash.
+static var _normals: Dictionary[float, PackedVector2Array] = {}
+
 var points := PackedVector2Array()
 var colors := PackedColorArray()
 var indices := PackedInt32Array()
@@ -20,39 +30,45 @@ func is_empty() -> bool:
 ## A filled ellipse round [param center]: [param radius] across, [param radius] *
 ## [param squash] up and down (a circle on the ground seen in the battle's projection).
 func ellipse(center: Vector2, radius: float, color: Color, squash: float = 1.0) -> void:
+	_tables()
 	var first := points.size()
-	_vertex(center, color)
+	points.append(center)
+	colors.append(color)
 	var faded := Color(color, 0.0)
+	var normals := _normals_of(squash)
 	for i in SEGMENTS:
-		var edge := _edge(center, radius, squash, i)
-		_vertex(edge, color)
-		_vertex(edge + _normal(squash, i) * FEATHER, faded)
-	for i in SEGMENTS:
-		var a := first + 1 + i * 2
-		var b := first + 1 + (i + 1) % SEGMENTS * 2
-		indices.append_array(PackedInt32Array([first, a, b, a, a + 1, b + 1, a, b + 1, b]))
+		var edge := center + Vector2(_cos[i] * radius, _sin[i] * radius * squash)
+		points.append(edge)
+		colors.append(color)
+		points.append(edge + normals[i] * FEATHER)
+		colors.append(faded)
+	for index in _ellipse_indices:
+		indices.append(first + index)
 
 
 ## A ring [param width] px wide along the ellipse of [method ellipse] (the width is squashed
 ## with it, as a stroke drawn under the same transform was).
 func ring(center: Vector2, radius: float, width: float, color: Color, squash: float = 1.0) -> void:
+	_tables()
 	var first := points.size()
 	var faded := Color(color, 0.0)
+	var normals := _normals_of(squash)
+	var near := radius - width * 0.5
+	var far := radius + width * 0.5
 	for i in SEGMENTS:
-		var inner := _edge(center, radius - width * 0.5, squash, i)
-		var outer := _edge(center, radius + width * 0.5, squash, i)
-		var normal := _normal(squash, i) * FEATHER
-		_vertex(inner - normal, faded)
-		_vertex(inner, color)
-		_vertex(outer, color)
-		_vertex(outer + normal, faded)
-	for i in SEGMENTS:
-		var a := first + i * 4
-		var b := first + (i + 1) % SEGMENTS * 4
-		for band in 3:
-			var near := a + band
-			var far := b + band
-			indices.append_array(PackedInt32Array([near, near + 1, far + 1, near, far + 1, far]))
+		var inner := center + Vector2(_cos[i] * near, _sin[i] * near * squash)
+		var outer := center + Vector2(_cos[i] * far, _sin[i] * far * squash)
+		var normal := normals[i] * FEATHER
+		points.append(inner - normal)
+		points.append(inner)
+		points.append(outer)
+		points.append(outer + normal)
+		colors.append(faded)
+		colors.append(color)
+		colors.append(color)
+		colors.append(faded)
+	for index in _ring_indices:
+		indices.append(first + index)
 
 
 ## A straight stroke from [param from] to [param to], [param width] px wide.
@@ -110,3 +126,37 @@ static func _edge(center: Vector2, radius: float, squash: float, i: int) -> Vect
 static func _normal(squash: float, i: int) -> Vector2:
 	var angle := TAU * i / SEGMENTS
 	return Vector2(cos(angle) * squash, sin(angle)).normalized()
+
+
+static func _normals_of(squash: float) -> PackedVector2Array:
+	var known: Variant = _normals.get(squash)
+	if known != null:
+		return known
+	var normals := PackedVector2Array()
+	for i in SEGMENTS:
+		normals.append(_normal(squash, i))
+	if _normals.size() < 64:
+		_normals[squash] = normals
+	return normals
+
+
+static func _tables() -> void:
+	if not _cos.is_empty():
+		return
+	for i in SEGMENTS:
+		var angle := TAU * i / SEGMENTS
+		_cos.append(cos(angle))
+		_sin.append(sin(angle))
+	for i in SEGMENTS:
+		var a := 1 + i * 2
+		var b := 1 + (i + 1) % SEGMENTS * 2
+		_ellipse_indices.append_array(PackedInt32Array([0, a, b, a, a + 1, b + 1, a, b + 1, b]))
+	for i in SEGMENTS:
+		var a := i * 4
+		var b := (i + 1) % SEGMENTS * 4
+		for band in 3:
+			var near := a + band
+			var far := b + band
+			_ring_indices.append_array(
+				PackedInt32Array([near, near + 1, far + 1, near, far + 1, far])
+			)
