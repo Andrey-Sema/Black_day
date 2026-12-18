@@ -28,7 +28,17 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 				(tags & BattleEvents::INFANTRY) &&
 				!(tags & BattleEvents::CAVALRY) && a->radius <= 15;
 	}
-	if (op != MOVE) return false;
+	// These added orders are proven in the ordinary Raven morning first,
+	// not automatically across all defense, water or attack routes.
+	if (defense.town && op == ATTACK) {
+		const auto target = commands[2];
+		const auto *other = first(target);
+		return commands[3] == 0 && other && other->team != a->team && !airborne(*other) &&
+				w.squads[size_t(target-1)].wall_section < 0 && orders[size_t(id-1)].mount < 0;
+	}
+	const bool active_travel = defense.town && (op == ATTACK_MOVE || op == RETREAT);
+	if (op != MOVE && !active_travel) return false;
+	if (active_travel && orders[size_t(id-1)].mount >= 0) return false;
 	const V destination{real_t(commands[2]),real_t(commands[3])};
 	if (!map.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
 	if (curtain::outside(map,s.anchor) || s.anchor.x >= map.x) return false;

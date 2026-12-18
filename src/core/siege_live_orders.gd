@@ -43,7 +43,11 @@ static func _defense(cmd: SimCommand) -> PackedInt64Array:
 		var fire := cmd as SetFireModeCommand
 		if fire.squad_ids.size() == 1:
 			return PackedInt64Array([FIRES[fire.fire_mode], fire.squad_ids[0]])
-	if cmd is MoveCommand and cmd.get_kind() == "move":
+	if cmd is AttackCommand:
+		var attack := cmd as AttackCommand
+		if not attack.queued and attack.squad_ids.size() == 1:
+			return PackedInt64Array([C.ATTACK, attack.squad_ids[0], attack.target_id, 0])
+	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move", "retreat"]:
 		var move := cmd as MoveCommand
 		if (
 			not move.queued
@@ -51,7 +55,12 @@ static func _defense(cmd: SimCommand) -> PackedInt64Array:
 			and move.squad_ids.size() == 1
 			and move.point == move.point.round()
 		):
-			return PackedInt64Array([C.MOVE, move.squad_ids[0], move.point.x, move.point.y])
+			var op := C.MOVE
+			if move is AttackMoveCommand:
+				op = C.ATTACK_MOVE
+			elif move is RetreatCommand:
+				op = C.RETREAT
+			return PackedInt64Array([op, move.squad_ids[0], move.point.x, move.point.y])
 	return PackedInt64Array()
 
 

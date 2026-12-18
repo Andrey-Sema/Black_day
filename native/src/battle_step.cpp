@@ -147,7 +147,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		intercept_engine(i);
 		return;
 	}
-	if (!expedition.enabled && o.seeking && decide && storm_keep(i)) return;
+	if (!expedition.enabled && !defense.active && o.seeking && decide && storm_keep(i)) return;
 	const bool promoted = decide && !o.active() && !o.next.empty();
 	if (promoted) {
 		start_order(i,o.next.front());
@@ -651,6 +651,12 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			auto &o = orders[size_t(id - 1)];
 			o.next.clear();
 			o.focus = commands[2];
+			if (defense.active) {
+				o.destination = w.squads[size_t(o.focus - 1)].anchor;
+				o.facing = w.squads[size_t(id - 1)].facing;
+				o.detour = 0;
+				o.progress = {};
+			}
 			o.marching = o.direct = o.every_tick = o.seeking = o.retreat = false;
 			o.target = -1;
 			w.squads[size_t(id - 1)].think_now = true;
