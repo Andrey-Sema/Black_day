@@ -522,7 +522,9 @@ func _allow(button: Button, allowed: bool, reason: String) -> void:
 	if not button.has_meta("hint"):
 		button.set_meta("hint", button.tooltip_text)
 	var hint: String = button.get_meta("hint")
-	button.tooltip_text = UiHints.compose(hint, "" if allowed else reason)
+	var tooltip := UiHints.compose(hint, "" if allowed else reason)
+	if button.tooltip_text != tooltip:  # every frame, for every tile: write only a change
+		button.tooltip_text = tooltip
 
 
 func _button(

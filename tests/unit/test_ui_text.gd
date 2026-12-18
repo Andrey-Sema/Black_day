@@ -68,3 +68,24 @@ func test_each_support_unit_card_says_its_own_job() -> void:
 	var drum := UiHints.support_role(db.get_unit(&"drummer"), db)
 	assert_true(drum.contains(str(roundi(db.rules.morale.drum_range))), drum)
 	TranslationServer.set_locale(before)
+
+
+func test_composed_hints_follow_the_language_and_do_not_grow_without_end() -> void:
+	var before := TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var english := UiHints.compose(UiHints.TABS[&"army"], UiHints.MANAGE_ONLY)
+	assert_eq(english, UiHints._composed_text(UiHints.TABS[&"army"], UiHints.MANAGE_ONLY))
+	assert_true(english.contains("Unavailable"), english)
+	assert_eq(UiHints.compose(UiHints.TABS[&"army"], UiHints.MANAGE_ONLY), english, "kept")
+	assert_eq(
+		UiHints.compose(UiHints.TABS[&"army"]),
+		str(TranslationServer.translate(UiHints.TABS[&"army"]))
+	)
+	TranslationServer.set_locale("ru")
+	var russian := UiHints.compose(UiHints.TABS[&"army"], UiHints.MANAGE_ONLY)
+	assert_true(russian != english, "a new language composes anew")
+	assert_eq(russian, UiHints._composed_text(UiHints.TABS[&"army"], UiHints.MANAGE_ONLY))
+	for i in UiHints.COMPOSED_LIMIT + 10:
+		UiHints.compose("hint %d" % i)
+	assert_true(UiHints._composed.size() <= UiHints.COMPOSED_LIMIT, "bounded")
+	TranslationServer.set_locale(before)

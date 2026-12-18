@@ -285,10 +285,30 @@ const NOT_NOW: String = "Available while the assault is on."
 const NOTHING_YESTERDAY: String = "Nothing was hired on the previous morning."
 const HIRE_MORNING: String = "Squads are hired in the morning, before the assault."
 const MANAGE_ONLY: String = "Available between battles: in the morning or at night."
+## compose() answers kept for the current language: the panels ask again for every button on
+## every frame (about a hundred a frame), and translating anew each time showed in the frame
+## profile (docs/performance/FRAME_GAP.md). Translations change only with the language.
+const COMPOSED_LIMIT: int = 2048
+
+static var _composed: Dictionary[String, String] = {}
+static var _composed_locale: String = ""
 
 
 ## [param hint] followed, when [param reason] is not empty, by why the button is disabled.
 static func compose(hint: String, reason: String = "") -> String:
+	var locale := TranslationServer.get_locale()
+	if locale != _composed_locale or _composed.size() >= COMPOSED_LIMIT:
+		_composed.clear()
+		_composed_locale = locale
+	var key := hint + "\n\u0001" + reason  # neither text holds U+0001
+	if _composed.has(key):
+		return _composed[key]
+	var text := _composed_text(hint, reason)
+	_composed[key] = text
+	return text
+
+
+static func _composed_text(hint: String, reason: String) -> String:
 	var text := TranslationServer.translate(hint)
 	if not reason.is_empty():
 		text += (
