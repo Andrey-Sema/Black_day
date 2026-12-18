@@ -16,20 +16,32 @@ static func save(
 	problems: PackedStringArray,
 	log_path: String,
 	settings: Dictionary = {},
-	performance: Dictionary = {}
+	performance: Dictionary = {},
+	manual: Dictionary = {}
 ) -> String:
 	DirAccess.make_dir_recursive_absolute(REPORT_DIR)
 	replay.build = build_version()
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
-	var path := REPORT_DIR.path_join("report_%s_seed%d_t%d.json" % [stamp, replay.rng_seed, tick])
+	var seq := "-flight" if not manual.is_empty() else ""
+	var path := REPORT_DIR.path_join(
+		(
+			"report_%s_seed%d_t%d%s.json"
+			% [
+				stamp,
+				DataConvert.to_int(manual.get("seed", replay.rng_seed)),
+				DataConvert.to_int(manual.get("tick", tick)),
+				seq
+			]
+		)
+	)
 	var data := {
 		"version": build_version(),
 		"created": Time.get_datetime_string_from_system(),
-		"tick": tick,
+		"tick": DataConvert.to_int(manual.get("tick", tick)),
 		"problems": Array(problems),
 		"log_file": ProjectSettings.globalize_path(log_path) if log_path != "" else "",
-		"replay": replay.to_dict(),
-		"settings": settings,
+		"replay": replay.to_dict() if manual.is_empty() else manual["replay"],
+		"settings": settings if manual.is_empty() else manual["settings"],
 		"log_tail": _tail(log_path),
 	}
 	if not performance.is_empty():

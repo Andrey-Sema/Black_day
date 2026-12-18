@@ -1,6 +1,7 @@
+# gdlint: disable=max-file-lines
 class_name FrameHistory
 extends RefCounted
-## One row per completed wall-clock second. Only the current second keeps raw timings.
+## One row per completed wall-clock second plus an optional bounded F9 flight recorder.
 ## Time runs from the beginning of one sandbox _process to the beginning of the next.
 
 enum Stage { COLLECT_REVIEW, CAMPAIGN, HUD, TERRAIN, SPRITES, FEEDBACK, HELD }
@@ -21,6 +22,8 @@ enum Event {
 	LANDSCAPE,
 	VILLAGE,
 }
+
+const Flight = preload("res://src/core/f9_flight.gd")
 
 const BUCKET_USEC: int = 1_000_000
 const WINDOW_SECONDS: int = 300
@@ -120,6 +123,10 @@ class RenderTimes:
 
 ## Which simulation actually ran (GDScript, native modules or the C++ core), for F9.
 var route := SimRoute.new()
+var flight: Flight
+var trace_camera := Vector2.ZERO
+var trace_landscape_usec: int = -1
+var trace_ground_usec: int = -1
 var _start_usec: int = -1
 var _last_usec: int = -1
 var _samples: Array[Dictionary] = []
@@ -147,17 +154,31 @@ var _frame_zoom: float = 0.0
 var _frame_area := Vector2.ZERO
 var _frame_drawn: int = 0
 var _frame_calls: int = 0
+var _trace_draw_calls: int = -1
+var _trace_metrics := PackedInt64Array([-1, -1, -1, -1])
+var _job_ticks: int = 0
+var _job_total: int = 0
+var _job_sim: int = 0
+var _job_handover: int = 0
+var _native_live: bool = false
 
 
 func _init() -> void:
 	_parts.resize(STAGES.size())
 
 
-func observe(now_usec: int) -> void:
+func observe(now_usec: int, viewport: RID = RID(), ground: RID = RID()) -> void:
+	if now_usec <= _last_usec:
+		return
+	if viewport.is_valid():
+		# These are engine readings available at the start of this callback, not a
+		# same-frame GPU fence. Associate with the preceding row and label latest.
+		observe_render(viewport, ground)
+		_trace_draw_calls = roundi(
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		)
 	if _last_usec < 0:
 		_start_usec = now_usec
-	elif now_usec <= _last_usec:
-		return
 	else:
 		_frame(now_usec - _last_usec)
 		if now_usec - _start_usec >= BUCKET_USEC:
@@ -168,6 +189,17 @@ func observe(now_usec: int) -> void:
 	_pre_draw = 0
 	_post_draw = 0
 	_signals = 0
+	trace_landscape_usec = -1
+	trace_ground_usec = -1
+	_job_ticks = 0
+	_job_total = 0
+	_job_sim = 0
+	_job_handover = 0
+
+
+func trace(at: int, kind: String, fields: Dictionary) -> void:
+	if flight != null:
+		flight.event(at, _generation, _frame_tick, kind, fields)
 
 
 func pre_draw(at_usec: int = -1) -> void:
@@ -263,6 +295,51 @@ func _frame(usec: int) -> void:
 		and _post_draw <= _last_usec + usec
 	)
 	b.measured += measured
+	if flight != null:
+		var end := _last_usec + usec
+		(
+			flight
+			. frame(
+				PackedInt64Array(
+					[
+						end,
+						usec,
+						_generation,
+						_frame_day,
+						_frame_tick,
+						int(_frame_held),
+						roundi(trace_camera.x),
+						roundi(trace_camera.y),
+						roundi(_frame_zoom * 1000.0),
+						_frame_units,
+						_frame_drawn,
+						_trace_draw_calls,
+						measured,
+						_pre_draw - _stage_start if valid else -1,
+						_post_draw - _pre_draw if valid else -1,
+						end - _post_draw if valid else -1,
+						_trace_metrics[0],
+						_trace_metrics[1],
+						_trace_metrics[2],
+						_trace_metrics[3],
+						_job_ticks,
+						_job_total,
+						_job_sim,
+						_job_handover,
+						int(_native_live),
+						_parts[0],
+						_parts[1],
+						_parts[2],
+						_parts[3],
+						_parts[4],
+						_parts[5],
+						_parts[6],
+						trace_landscape_usec,
+						trace_ground_usec,
+					]
+				)
+			)
+		)
 	if valid:
 		b.spans += 1
 		b.to_pre += _pre_draw - _stage_start
@@ -408,15 +485,23 @@ func _close(now: int) -> void:
 
 
 func observe_render(viewport: RID, ground: RID = RID()) -> void:
-	observe_render_times(
-		RenderingServer.viewport_get_measured_render_time_cpu(viewport),
-		RenderingServer.viewport_get_measured_render_time_gpu(viewport)
-	)
+	var cpu := RenderingServer.viewport_get_measured_render_time_cpu(viewport)
+	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+	var ground_cpu := 0.0
+	var ground_gpu := 0.0
+	observe_render_times(cpu, gpu)
 	if ground.is_valid():
-		_current.ground.add(
-			RenderingServer.viewport_get_measured_render_time_cpu(ground),
-			RenderingServer.viewport_get_measured_render_time_gpu(ground)
-		)
+		ground_cpu = RenderingServer.viewport_get_measured_render_time_cpu(ground)
+		ground_gpu = RenderingServer.viewport_get_measured_render_time_gpu(ground)
+		_current.ground.add(ground_cpu, ground_gpu)
+	_trace_metrics[0] = _render_us(cpu)
+	_trace_metrics[1] = _render_us(gpu)
+	_trace_metrics[2] = _render_us(ground_cpu)
+	_trace_metrics[3] = _render_us(ground_gpu)
+
+
+static func _render_us(value: float) -> int:
+	return maxi(1, roundi(value * 1000.0)) if is_finite(value) and value > 0.0 else -1
 
 
 func observe_render_times(cpu_ms: float, gpu_ms: float) -> void:
@@ -426,6 +511,7 @@ func observe_render_times(cpu_ms: float, gpu_ms: float) -> void:
 ## Only after collect(), once per job even when the next battle restarts its counter.
 func observe_runner(runner: SimRunner) -> void:
 	route.observe(runner)
+	_native_live = runner.live != null and runner.live.stopped.is_empty()
 	if _runner_id != runner.get_instance_id():
 		_runner_id = runner.get_instance_id()
 		_jobs_seen = 0
@@ -443,6 +529,10 @@ func observe_runner(runner: SimRunner) -> void:
 	for value in runner.last_ticks_usec:
 		ticks_only += value
 	var handover := maxi(0, runner.last_job_usec - ticks_only) + runner.last_after_job_usec
+	_job_ticks = runner.last_tick_count
+	_job_total = runner.last_job_usec + runner.last_after_job_usec
+	_job_sim = ticks_only
+	_job_handover = handover
 	b.handover_usec += handover
 	b.handover_max = maxi(b.handover_max, handover)
 	b.after_usec += runner.last_after_job_usec

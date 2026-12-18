@@ -117,7 +117,11 @@ func _award(world: SimWorld, replay: Replay) -> void:
 ## Saves a bug report and returns its path ("" on failure). Where sending is set up
 ## (autoload Reports), the caller offers to send it; otherwise Android copies it to Downloads.
 func report(
-	world: SimWorld, replay: Replay, options: GameOptions, issues: PackedStringArray
+	world: SimWorld,
+	replay: Replay,
+	options: GameOptions,
+	issues: PackedStringArray,
+	manual: Dictionary = {}
 ) -> String:
 	var performance := (
 		{} if frame_history == null else frame_history.snapshot(Time.get_ticks_usec())
@@ -159,8 +163,10 @@ func report(
 		if not route.is_empty():
 			route["timing"] = timing(performance)
 			performance["simulation"] = route
+	if not manual.is_empty():
+		performance["f9_flight"] = manual["flight"]
 	var saved := BugReport.save(
-		replay, world.tick, issues, Log.log_path, options.snapshot(), performance
+		replay, world.tick, issues, Log.log_path, options.snapshot(), performance, manual
 	)
 	notice = "Report saved in user data" if not saved.is_empty() else "Could not save report"
 	if not saved.is_empty():
