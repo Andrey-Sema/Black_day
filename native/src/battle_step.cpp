@@ -135,9 +135,13 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	const auto *opponent = o.target > 0 ? first(o.target) : nullptr;
 	const bool pike_watch = opponent && (w.definitions[size_t(opponent->def_id)].tags & BattleEvents::CAVALRY) &&
 			(w.definitions[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].tags & BattleEvents::BRACE);
-	const bool finished_tar = o.tar_job == -2;
-	if (finished_tar) { o.tar_job = -1; o.every_tick = false; }
-	const bool decide = finished_tar || pike_watch || s.think_now || lost || routed_target || wake || o.every_tick || due(w.tick, s.key.id, think);
+	const bool finished_work = o.tar_job == -2 || o.defender_engine == -2;
+	if (finished_work) {
+		if (o.tar_job == -2) o.tar_job = -1;
+		if (o.defender_engine == -2) o.defender_engine = -1;
+		o.every_tick = false;
+	}
+	const bool decide = finished_work || pike_watch || s.think_now || lost || routed_target || wake || o.every_tick || due(w.tick, s.key.id, think);
 	if (defense.active && s.team == 1) {
 		move_column(i,decide);
 		return;
