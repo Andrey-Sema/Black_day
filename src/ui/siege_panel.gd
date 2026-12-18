@@ -4,6 +4,7 @@ extends PanelContainer
 signal order_requested(operation: SiegeCommand.Action, target: int, profile: StringName, site: int)
 signal place_requested(operation: SiegeCommand.Action, profile: StringName)
 
+const PANEL_TEXT = preload("res://src/ui/siege_panel_text.gd")
 const ACTION := SiegeCommand.Action
 const PHASE := SiegeBattle.Phase
 
@@ -38,6 +39,8 @@ var _economy: RulesCatalog.Economy  ## set while fortification work is for sale
 var _gold: int = -1
 var _described_tower: SiegeProfile
 var _described_trap: SiegeProfile
+var _fixed_profile_reasons: Dictionary[int, String] = {}
+var _fixed_profile_locale := ""
 
 
 func _ready() -> void:
@@ -126,6 +129,7 @@ func bind_scenario(siege: SiegeBattle) -> void:
 	if siege == null:
 		return
 	if _sources != siege.catalog:
+		_fixed_profile_reasons.clear()
 		_sources = siege.catalog
 		_profile_buttons(_tower_row, _sources.towers, _tower_buttons, ACTION.BUILD_TOWER)
 		_profile_buttons(_trap_row, _sources.traps, _trap_buttons, ACTION.BUILD_TRAP)
@@ -140,7 +144,7 @@ func bind_scenario(siege: SiegeBattle) -> void:
 			button.text = (
 				tr("Gate %d") % (segment.index + 1) if segment.gate else str(segment.index + 1)
 			)
-			button.tooltip_text = _section_name(segment)
+			button.tooltip_text = PANEL_TEXT.section_name(segment)
 			button.custom_minimum_size = Vector2(34, 28)
 			UiTiles.paint(button, &"gate" if segment.gate else &"neutral")
 			button.toggle_mode = true
@@ -261,7 +265,10 @@ func _choose_section(index: int) -> void:
 
 func _mark_sections() -> void:
 	for index in _section_buttons.size():
-		_section_buttons[index].set_pressed_no_signal(index == _section_id)
+		var button := _section_buttons[index]
+		var pressed := index == _section_id
+		if button.button_pressed != pressed:
+			button.set_pressed_no_signal(pressed)
 
 
 func update_scenario(
@@ -283,26 +290,7 @@ func update_scenario(
 		gate = wall.segments[wall.gate_index]
 	_active_gate = gate.index
 	_gates.mark(wall, _active_gate)
-	var gate_state: String = SiegeSegment.GateState.keys()[gate.gate_state()]
-	var heading := gate_state.capitalize()
-	if phase == PHASE.NIGHT:
-		heading = "Night repairs"
-	elif phase == PHASE.FINISHED:
-		heading = "Keep defended" if siege.winner == 0 else "Keep lost"
-	var deadline := siege.night_end if phase == PHASE.NIGHT else siege.assault_end
-	var time := (
-		ceili(float(maxi(0, deadline - world.tick)) / SimWorld.TICK_RATE)
-		if phase != PHASE.FINISHED
-		else 0
-	)
-	_status.text = (
-		tr("%s   ·   %ds   ·   %d threats") % [tr(heading), time, siege.active_engine_count()]
-	)
-	if world.commander != null and world.commander.endless:
-		_status.text = UiText.wave(world.commander, endless_record)
-	_status.text += "\n" + tr("Castle %d/%d") % [siege.keep.hp, siege.keep.max_hp]
-	if siege.keep.hold_left() > 0:
-		_status.text += "   ·   " + tr("enemy at the castle: %d s") % siege.keep.hold_left()
+	_status.text = PANEL_TEXT.format_heading(world, siege, gate, endless_record)
 	_buttons[ACTION.OPEN_GATE].text = "Close gate" if gate.leaves_open else "Open gate"
 	_buttons[ACTION.LOWER_GRATE].text = "Lower grate" if gate.grate_raised else "Raise grate"
 	_buttons[ACTION.NIGHT_REPAIR].text = (
@@ -338,8 +326,7 @@ func update_scenario(
 		_buttons[action].disabled = not reason.is_empty()
 		var hint: String = UiHints.SIEGE.get(action, "")
 		_buttons[action].tooltip_text = UiHints.compose(hint, reason) + _costs.get(action, "")
-	_profile_state(_tower_buttons, ACTION.BUILD_TOWER, _sources.towers, UiHints.TOWERS)
-	_profile_state(_trap_buttons, ACTION.BUILD_TRAP, _sources.traps, UiHints.TRAPS)
+	_refresh_profile_buttons()
 	_describe(siege)
 	_update_gate_repair(world, gate, squads, management)
 
@@ -359,6 +346,32 @@ func _update_gate_repair(
 func _repair_gate() -> void:
 	if _active_gate >= 0 and not _gate_repair.disabled:
 		order_requested.emit(ACTION.REPAIR, _active_gate, &"", -1)
+
+
+## During a live fight with neither a shop nor a campaign account, the panel's action
+## blocker is the only thing that can affect a tile. Morning prices and stock stay live.
+func _refresh_profile_buttons() -> void:
+	if _preparation != null or _economy != null or _gold >= 0:
+		_fixed_profile_reasons.clear()
+		_profile_state(_tower_buttons, ACTION.BUILD_TOWER, _sources.towers, UiHints.TOWERS)
+		_profile_state(_trap_buttons, ACTION.BUILD_TRAP, _sources.traps, UiHints.TRAPS)
+		return
+	var locale := TranslationServer.get_locale()
+	if locale != _fixed_profile_locale:
+		_fixed_profile_locale = locale
+		_fixed_profile_reasons.clear()
+	if _fixed_tiles_changed(ACTION.BUILD_TOWER):
+		_profile_state(_tower_buttons, ACTION.BUILD_TOWER, _sources.towers, UiHints.TOWERS)
+	if _fixed_tiles_changed(ACTION.BUILD_TRAP):
+		_profile_state(_trap_buttons, ACTION.BUILD_TRAP, _sources.traps, UiHints.TRAPS)
+
+
+func _fixed_tiles_changed(action: SiegeCommand.Action) -> bool:
+	var reason: String = _reasons.get(action, "")
+	if _fixed_profile_reasons.has(action) and _fixed_profile_reasons[action] == reason:
+		return false
+	_fixed_profile_reasons[action] = reason
+	return true
 
 
 func _profile_state(
@@ -501,24 +514,8 @@ func _can_upgrade(tower: SiegeTower, section: SiegeSegment, branch: SiegeTower.B
 
 func _describe(siege: SiegeBattle) -> void:
 	var section := siege.fortress.segments[_section_id]
-	var tower := chosen_tower(siege)
 	var trap: SiegeTrap = siege.traps.get(section.index)
-	var wall_status: String = SiegeSegment.State.keys()[section.state()]
-	var text := (
-		"%s · %s · %d/%d HP"
-		% [_section_name(section), tr(wall_status.capitalize()), section.hp, section.max_hp]
-	)
-	if section.captured:
-		text += " · " + tr("captured")
-	text += (
-		" · "
-		+ (
-			tr("%s, level %d") % [tr(tower.profile.title), tower.level]
-			if tower != null and tower.hp > 0
-			else tr("no tower")
-		)
-	)
-	text += " · " + (tr(trap.profile.title) if trap != null and not trap.spent else tr("no trap"))
+	var text := PANEL_TEXT.format_section(section, chosen_tower(siege), trap)
 	for label in _section_info:
 		label.text = text
 
@@ -563,10 +560,6 @@ func _show_profile(profile: SiegeProfile, tower: bool) -> void:
 	var card := _tower_card if tower else _trap_card
 	card.show_fortification(profile, tower, _price(action, profile).strip_edges())
 	card.show_blocker(reason_for(action, profile.id))
-
-
-func _section_name(segment: SiegeSegment) -> String:
-	return tr("Gate %d" if segment.gate else "Section %d") % (segment.index + 1)
 
 
 func _button(
