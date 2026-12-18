@@ -4,7 +4,6 @@ extends TestCase
 ## (glide without a render), new ticks before the predicted cell and resets. Without the
 ## library there is no kernel to prefetch with.
 
-
 var _saved_prefetch_enabled: bool
 
 

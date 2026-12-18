@@ -1,3 +1,4 @@
+# gdlint: disable=max-returns
 extends Node
 ## Run one legitimate fresh campaign start, never a sweep. Uses the real game
 ## admission and submission methods instead of a standalone C++ shadow.
@@ -7,8 +8,22 @@ const Checked = preload("res://src/core/siege_checked_state.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const OrderCodec = preload("res://src/core/siege_live_orders.gd")
 const FIELDS := [
-	"type", "source_id", "source_team", "target_id", "from", "to", "amount", "ranged",
-	"critical", "source_z", "target_z", "projectile_kind", "line", "plain", "priority", "wink"
+	"type",
+	"source_id",
+	"source_team",
+	"target_id",
+	"from",
+	"to",
+	"amount",
+	"ranged",
+	"critical",
+	"source_z",
+	"target_z",
+	"projectile_kind",
+	"line",
+	"plain",
+	"priority",
+	"wink"
 ]
 var _scenes: Array[BattleSession] = []
 
@@ -45,12 +60,25 @@ func _probe(args: PackedStringArray) -> Dictionary:
 	var db := GameDB.load_default(20)
 	if not db.story.nodes.has(id) or DataConvert.to_int(db.story.nodes[id]["act"]) > 3:
 		return {"status": "invalid_arguments", "error": "Specify a single current Act I–III --node"}
-	if check not in ["baseline", "gate", "group", "fractional", "queued", "hero", "engine", "fractional-camp"]:
+	if (
+		check
+		not in [
+			"baseline", "gate", "group", "fractional", "queued", "hero", "engine", "fractional-camp"
+		]
+	):
 		return {"status": "invalid_arguments", "error": "Unknown --check"}
 	if full and (id != "raven_keep" or check != "gate" or not prep.is_empty()):
-		return {"status": "invalid_arguments", "error": "Only Raven Keep with --check=gate is the one full witness"}
-	var row := {"id": id, "check": check, "preparation": prep, "requested_ticks": 2,
-		"mode": "assault" if db.story.is_assault(id) else "defense"}
+		return {
+			"status": "invalid_arguments",
+			"error": "Only Raven Keep with --check=gate is the one full witness"
+		}
+	var row := {
+		"id": id,
+		"check": check,
+		"preparation": prep,
+		"requested_ticks": 2,
+		"mode": "assault" if db.story.is_assault(id) else "defense"
+	}
 	var profile := Trials.start_profile(db, id)
 	if profile == null or profile.prepare(db, id) == null:
 		return _end(row, "invalid_fixture", "StoryProfile.prepare")
@@ -95,7 +123,9 @@ func _probe(args: PackedStringArray) -> Dictionary:
 		if t == 0 and check != "baseline":
 			var command := _choose(a.world, check)
 			if command == null or not command.validate(a.world).is_empty():
-				return _end(row, "invalid_fixture", "No legal reference command for this state", t + 1)
+				return _end(
+					row, "invalid_fixture", "No legal reference command for this state", t + 1
+				)
 			var mirrored := SimCommand.from_dict(command.to_dict())
 			var legal_b := mirrored.validate(b.world).is_empty()
 			var packet := OrderCodec.encode(b.world, b.runner.live.owner, mirrored)
@@ -110,7 +140,11 @@ func _probe(args: PackedStringArray) -> Dictionary:
 				if not legal_b:
 					gate = "command.validate on native projection"
 				elif packet.is_empty():
-					gate = "SiegeLiveOrders._defense: no codec" if row.mode == "defense" else "SiegeLiveOrders.encode: no codec"
+					gate = (
+						"SiegeLiveOrders._defense: no codec"
+						if row.mode == "defense"
+						else "SiegeLiveOrders.encode: no codec"
+					)
 				return _end(row, "command_refused", gate, t + 1)
 		a.runner.start(1)
 		b.runner.start(1)
@@ -122,7 +156,12 @@ func _probe(args: PackedStringArray) -> Dictionary:
 		for i in events_a.size():
 			for field: String in FIELDS:
 				if events_a[i].get(field) != events_b[i].get(field):
-					row.diff = {"event": i, "field": field, "a": str(events_a[i].get(field)), "b": str(events_b[i].get(field))}
+					row.diff = {
+						"event": i,
+						"field": field,
+						"a": str(events_a[i].get(field)),
+						"b": str(events_b[i].get(field))
+					}
 					return _end(row, "diverged", "event field", t + 1)
 		event_count += events_a.size()
 	row.events = event_count
@@ -193,7 +232,15 @@ func _choose(w: SimWorld, check: String) -> SimCommand:
 	match check:
 		"gate":
 			for g in w.siege.fortress.gates:
-				return SiegeCommand.create(1, SiegeCommand.Action.CLOSE_GATE if g.leaves_open else SiegeCommand.Action.OPEN_GATE, g.index)
+				return SiegeCommand.create(
+					1,
+					(
+						SiegeCommand.Action.CLOSE_GATE
+						if g.leaves_open
+						else SiegeCommand.Action.OPEN_GATE
+					),
+					g.index
+				)
 		"group":
 			if allies.size() < 2:
 				return null
@@ -224,7 +271,11 @@ func _choose(w: SimWorld, check: String) -> SimCommand:
 			var land := StoryFieldCamp.zone(w)
 			for dy in range(65, int(land.size.y) - 65, 33):
 				for dx in range(65, int(land.size.x) - 65, 33):
-					var c := AssaultPlayerCommand.build_camp(1, &"workshop", (land.position + Vector2(dx, dy)).round() + Vector2(0.25, 0.5))
+					var c := AssaultPlayerCommand.build_camp(
+						1,
+						&"workshop",
+						(land.position + Vector2(dx, dy)).round() + Vector2(0.25, 0.5)
+					)
 					if c.validate(w).is_empty():
 						return c
 	return null
@@ -238,7 +289,11 @@ func _diagnose(b: BattleSession) -> String:
 	if not ClassDB.class_exists(&"NativeSiegeSession"):
 		return "extension missing: NativeSiegeSession"
 	var kernel: Object = ClassDB.instantiate(&"NativeSiegeSession")
-	if kernel == null or not kernel.has_method("owner_version") or kernel.call("owner_version") != SiegeSession.VERSION:
+	if (
+		kernel == null
+		or not kernel.has_method("owner_version")
+		or kernel.call("owner_version") != SiegeSession.VERSION
+	):
 		return "extension owner_version mismatch"
 	if state.story_assault:
 		if w.water != null:
@@ -248,9 +303,16 @@ func _diagnose(b: BattleSession) -> String:
 		return "SiegeSessionDay.begin/assault bootstrap refused; subcondition unclassified"
 	var attempt := Day.new()
 	if not attempt.begin(state, w.db, b._generation):
-		return "SiegeLive._defense_day: campaign owner's transaction.begin refused; subcondition unclassified"
+		return (
+			"SiegeLive._defense_day: campaign owner's transaction.begin refused;"
+			+ " subcondition unclassified"
+		)
 	var info := attempt.session.frame()
-	if not info.has("first_wave") or info.get("defense_revision") != 1 or info.get("defense_display") != 1:
+	if (
+		not info.has("first_wave")
+		or info.get("defense_revision") != 1
+		or info.get("defense_display") != 1
+	):
 		return "SiegeLive._defense_day: first_wave/revision/display attestation refused"
 	if info.snapshot != Checked.new().capture(w, b._generation):
 		return "SiegeLive._defense_day: reconstructed opening snapshot refused"
