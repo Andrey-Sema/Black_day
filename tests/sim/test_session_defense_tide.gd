@@ -401,18 +401,27 @@ func _check_restored_log(live: Live, restored: SimWorld) -> void:
 
 
 func test_fen_hold_with_mixed_retinues() -> void:
+	_hold_ford("fen_lantern")
+
+
+func test_sluice_wet_ford_and_shield_officer() -> void:
+	_hold_ford("black_sluice")
+
+
+func _hold_ford(mission: String) -> void:
+	var rain := mission == "black_sluice"
 	var db := GameDB.load_default(20)
-	var p := _story_profile(db, "fen_lantern")
-	var expected := _story_profile(db, "fen_lantern")
+	var p := _story_profile(db, mission)
+	var expected := _story_profile(db, mission)
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
 	w.native = null
 	w.grid.target_mirror = null
 	w.soldier_batch = null
 	var d := w.commander
-	assert_eq(w.rng_seed, 43137)
-	assert_eq(w.front.visibility(), 0.71)
+	assert_eq(w.rng_seed, 44319 if rain else 43137)
+	assert_eq(w.front.visibility(), 1.0 if rain else 0.71)
 	assert_eq(w.front.objective, "hold")
-	assert_eq(w.siege.incidents.barn_gold, 0)
+	assert_eq(w.siege.incidents.barn_gold, 1355 if rain else 0)
 	assert_eq(w.water.areas.size(), 4)
 	for i in 4:
 		var area := w.water.areas[i]
@@ -423,7 +432,16 @@ func test_fen_hold_with_mixed_retinues() -> void:
 	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
 	w.front.weather = "night"
 	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
-	w.front.weather = "fog"
+	w.front.weather = "rain" if rain else "fog"
+	if rain:
+		var inc := w.siege.incidents
+		assert_eq(inc.barn_spot, Vector2(2070, 1618))
+		inc.barn_spot.x += 1.0
+		assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+		inc.barn_spot.x -= 1.0
+		inc.barn_gold = 0
+		assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+		inc.barn_gold = 1355
 	w.front.raised = 1
 	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
 	w.front.raised = 0
@@ -436,7 +454,7 @@ func test_fen_hold_with_mixed_retinues() -> void:
 		assert_false(admitted)
 		return
 	if not admitted:
-		fail("Fen Lantern not admitted")
+		fail(mission + " not admitted")
 		return
 	var rec := Recorder.new()
 	var owner := day.session
@@ -453,7 +471,7 @@ func test_fen_hold_with_mixed_retinues() -> void:
 			assert_eq(squad.def.id, &"risen")
 			expected_log.append([tick, squad.id])
 		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
-			fail("Fen Lantern mismatch at tick %d" % tick)
+			fail("%s mismatch at tick %d" % [mission, tick])
 			return
 		if tick % 50 == 0 or w.get_winner() != SimWorld.NO_WINNER:
 			var batch := publications.pending()
@@ -465,36 +483,54 @@ func test_fen_hold_with_mixed_retinues() -> void:
 			assert_eq(publications.pending().order, [])
 		match tick:
 			1:
-				assert_eq(d.spent, 8890)
+				assert_eq(d.spent, 6340 if rain else 8890)
 				assert_eq(d.west_spent, 3090)
-				assert_eq(d.captain_kinds, [&"drill_captain", &"war_captain"])
+				assert_eq(
+					d.captain_kinds,
+					[&"shield_captain" if rain else &"drill_captain", &"war_captain"]
+				)
 				assert_eq(w.get_squad(15).escort_id, 14)
 				assert_eq(w.get_squad(17).escort_id, 16)
 			686:
-				assert_eq(d.spent, 16820)
+				assert_eq(d.spent, 11730 if rain else 16820)
 				assert_eq(d.west_spent, 5690)
 			1371:
-				assert_eq(d.spent, 24260)
+				assert_eq(d.spent, 16425 if rain else 24260)
 				assert_eq(d.west_spent, 7850)
 			1419:
-				assert_eq(expected_log, [[1320, 108]])
+				assert_eq(expected_log, [] if rain else [[1320, 108]])
 			1420:
-				assert_eq(expected_log, [[1320, 108], [1420, 150], [1420, 151]])
+				assert_eq(
+					expected_log, [[1420, 112]] if rain else [[1320, 108], [1420, 150], [1420, 151]]
+				)
 			1750:
 				for id: int in [15, 17]:
 					var officer := w.get_squad(id)
 					assert_eq(officer.escort_id, id - 1)
-					assert_true(officer.anchor.x > 1250.0 and officer.anchor.x < 1350.0)
+					assert_true(
+						(
+							officer.anchor.x > (1217.0 if rain else 1250.0)
+							and officer.anchor.x < 1350.0
+						)
+					)
 			2020:
-				assert_eq(w.front.raised, 16)
+				assert_eq(w.front.raised, 4 if rain else 16)
 			2450:
-				assert_true(w.get_squad(15).anchor.x < 1100.0)
+				assert_eq(w.get_squad(15).anchor.x < 1100.0, not rain)
 				assert_true(w.get_squad(17).anchor.x < 1100.0)
+			2660:
+				assert_eq(w.front.raised, 16)
+			3199:
+				if rain:
+					assert_eq(w.get_squad(17).members[0].hp, 416)
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(w.tick, 3395)
+	assert_eq(w.tick, 3206 if rain else 3395)
 	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
 	assert_eq(r.raised, 16)
+	assert_eq(r.has("barn_taken"), rain)
+	if rain:
+		assert_eq(r.barn_taken, false)
 	assert_false(r.has("well_taint") or r.has("well_lost"))
 	assert_eq(w.front.raised, r.raised)
 	for bad: Variant in [15, 17, "16"]:

@@ -81,6 +81,21 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 	if (arrived && !decide) s.think_now = true;
 }
 
+// SquadAI._nearest_enemy_behind for a leftward advance. The first enemy
+// still ahead cancels the turn, even if another is much closer behind.
+// Match the ordered opposing_squads scan, including ties.
+Vec NativeSiegeSession::Core::turn_back(const BattleSquad &s, Vec fallback) const {
+	double nearest_sq = siege_shadow::inf;
+	Vec goal = fallback;
+	for (const auto &b : w.squads) {
+		if (b.team == s.team || b.members.empty() || b.routed) continue;
+		if (b.anchor.x < s.anchor.x) return fallback;
+		const double d2 = b.anchor.distance_squared_to(s.anchor);
+		if (d2 < nearest_sq) { nearest_sq = d2; goal = b.anchor; }
+	}
+	return goal;
+}
+
 // The player's stance affects idle behaviour only. Keep the remembered
 // advance goal between scheduled decisions, as SquadCadence does.
 void NativeSiegeSession::Core::autonomous(size_t i, bool decide) {
@@ -98,16 +113,7 @@ void NativeSiegeSession::Core::autonomous(size_t i, bool decide) {
 		if (o.stance || o.hold_point) return;
 		o.mode = 0;
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
-		o.kite = !airborne(a) && s.anchor.x >= map.x ? keep : s.anchor - Vec(1000,0);
-		double nearest_sq = siege_shadow::inf;
-		Vec behind;
-		for (const auto &b : w.squads) {
-			if (b.team == s.team || b.members.empty() || b.routed) continue;
-			if (b.anchor.x < s.anchor.x) { nearest_sq = siege_shadow::inf; break; }
-			const double d2 = b.anchor.distance_squared_to(s.anchor);
-			if (d2 < nearest_sq) { nearest_sq = d2; behind = b.anchor; }
-		}
-		if (nearest_sq < siege_shadow::inf) o.kite = behind;
+		o.kite = turn_back(s,!airborne(a) && s.anchor.x >= map.x ? keep : s.anchor - Vec(1000,0));
 	}
 	if (o.mode == 0 && move_anchor(i,o.kite,0) && !decide) s.think_now = true;
 }

@@ -165,7 +165,7 @@ struct NativeDefense {
 	// a refugee column need not be defended by the baronial roster.
 	bool barons() const { return evacuation.enabled && !evacuation.beasts && !company.enabled; }
 	bool imperial_evacuation() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
-	bool hollow = false, fen = false; // faction is independent of the well objective
+	bool hollow = false, fen = false, sluice = false; // faction is independent of the well objective
 	bool gates = false, bridge = false, dark_ford = false, ferry = false, cargo = false, crossroads = false, lock_ford = false, beacon = false;
 	bool gate_survives(const BattleState &w) const {
 		for (const auto &m : w.sections) if (m.front && m.flammable_gate && m.hp > 0) return true;

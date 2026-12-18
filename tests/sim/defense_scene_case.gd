@@ -124,7 +124,7 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 		fail("%s not admitted: %s" % [mission, SimRoute.refusal(w, true)])
 		return
 	var start := SimPathProbe.sample(w)
-	if mission == "Ferrymen Bank":
+	if mission in ["Ferrymen Bank", "Black Sluice"]:
 		await _ride_to_barn()
 	if mission == "Tidevault recovery":
 		await _expose_well()
@@ -166,6 +166,34 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			assert_eq(mounted.wall_since, 1471)
 			assert_eq(mounted.target_squad_id, -1)
 			assert_eq(world.get_unit(123).pos, Vector2(1116, 720))
+	if mission == "Black Sluice":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.siege.incidents.barn_gold, 1355)
+			assert_false(world.siege.incidents.barn_taken)
+			assert_eq(world.supplies.found_gold, 0)
+			assert_eq(world.commander.captain_kinds, [&"shield_captain", &"war_captain"])
+			assert_eq(world.get_squad(15).escort_id, 14)
+			assert_eq(world.get_squad(17).escort_id, 16)
+		sim.start(1)
+		sim.collect()
+		await _frames(1)
+		replayed.step()
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.tick, 585)
+			assert_true(world.siege.incidents.barn_taken)
+			assert_eq(world.supplies.found_gold, 1355)
+			assert_eq(world.get_squad(10).anchor, replayed.get_squad(10).anchor)
+		# At t1880 the newly raised squad is already inside the ring.
+		# With every defender to its right it must not march west.
+		sim.start(1880 - w.tick)
+		sim.collect()
+		await _frames(1)
+		var risen := w.get_squad(125)
+		assert_eq(risen.def.id, &"risen")
+		assert_eq(risen.members[0].id, 663)
+		assert_eq(risen.target_squad_id, -1)
+		assert_eq(risen.anchor, Vector2(200.83049, 598.0202))
+		assert_true(risen.anchor.x > risen.prev_anchor.x)
 	if mission == "Fen Lantern":
 		for world: SimWorld in [w, replayed]:
 			assert_eq(world.front.raised, 1)
@@ -402,9 +430,9 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	assert_true(sim.live.stopped.is_empty(), sim.live.stopped)
 	assert_eq(verdict.sim_path, "cpp")
 	assert_eq(verdict.sim_cpp_ticks, terminal)
-	if mission == "Ferrymen Bank":
+	if mission in ["Ferrymen Bank", "Black Sluice"]:
 		assert_true(w.siege.incidents.barn_taken)
-		assert_eq(w.supplies.found_gold, 1113)
+		assert_eq(w.supplies.found_gold, 1355 if mission == "Black Sluice" else 1113)
 	if mission in ["Harbor Refuge", "Ferrymen Bank"]:
 		assert_eq(w.front.evacuated, 16)
 	if mission == "Iron Pass":
