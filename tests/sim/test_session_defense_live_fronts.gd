@@ -1,6 +1,10 @@
 extends "res://tests/sim/defense_scene_case.gd"
 
 
+func test_fen_live_mixed_escorts() -> void:
+	await _play_day("fen_lantern", "Fen Lantern", 3395, 1419)
+
+
 func test_silt_live_risen() -> void:
 	await _play_day("silt_well", "Silt Well", 2627, 1431)
 

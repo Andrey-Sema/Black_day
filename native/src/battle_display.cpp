@@ -150,8 +150,8 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		out["king_arrived"] = d.incident.arrived;
 		out["king_at"] = d.incident.king_at;
 		if (d.barn.gold) out["barn_taken"] = d.barn.taken;
+		if (d.hollow) out["raised"] = c.front_abilities.raised;
 		if (d.well.enabled) {
-			if (d.well.hollow) out["raised"] = c.front_abilities.raised;
 			out["well_taint"] = d.well.taint;
 			out["well_lost"] = d.well.lost();
 		}
@@ -184,10 +184,10 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 				officers.append(d.company.picks[size_t(i)]);
 				officers.append(int32_t(a.captain));
 				officers.append(int32_t(a.escort));
-				if (d.evacuation.beasts || d.well.hollow) cooldowns.append(int32_t(a.cry_ready));
+				if (d.evacuation.beasts || d.hollow) cooldowns.append(int32_t(a.cry_ready));
 			}
 			out["company"] = officers;
-			if (d.evacuation.beasts || d.well.hollow) out["company_cooldowns"] = cooldowns;
+			if (d.evacuation.beasts || d.hollow) out["company_cooldowns"] = cooldowns;
 		}
 		if (d.oathbound()) {
 			out["war_first"] = d.war_first;

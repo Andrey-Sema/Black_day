@@ -1,5 +1,6 @@
 extends TestCase
-## Day-one well objectives: the rainy port and mill, then the Hollow Host at night.
+## Day-one well objectives and the Hollow Host with or without a well.
+const Publication = preload("res://src/sim/siege/siege_publication.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 33052
@@ -262,7 +263,7 @@ func test_silt_night_and_summoning() -> void:
 		return
 	var rec := Recorder.new()
 	var owner := day.session
-	var publications := preload("res://src/sim/siege/siege_publication.gd").new()
+	var publications := Publication.new()
 	assert_true(publications.connect_owner(owner, w))
 	var expected_log := []
 	var actual_log := []
@@ -397,3 +398,111 @@ func _check_restored_log(live: Live, restored: SimWorld) -> void:
 	assert_eq(heard, [2280, 2360, 2400, 2480, 2480, 2560, 2600])
 	assert_eq(restored.front.raised, 12)
 	assert_eq(live.display.stats()[&"repeated_events"], 0)
+
+
+func test_fen_hold_with_mixed_retinues() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "fen_lantern")
+	var expected := _story_profile(db, "fen_lantern")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 43137)
+	assert_eq(w.front.visibility(), 0.71)
+	assert_eq(w.front.objective, "hold")
+	assert_eq(w.siege.incidents.barn_gold, 0)
+	assert_eq(w.water.areas.size(), 4)
+	for i in 4:
+		var area := w.water.areas[i]
+		w.water.areas.remove_at(i)
+		assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+		w.water.areas.insert(i, area)
+	assert_eq(w.front.raise_limit(w), 16)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "night"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "fog"
+	w.front.raised = 1
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.raised = 0
+	d.escalation -= 1
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	d.escalation += 1
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Fen Lantern not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	var publications := Publication.new()
+	assert_true(publications.connect_owner(owner, w))
+	var expected_log := []
+	var actual_log := []
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		var before := w.front.raised
+		w.step()
+		for i in range(before, w.front.raised):
+			var squad := w.squads[i - w.front.raised]
+			assert_eq(squad.def.id, &"risen")
+			expected_log.append([tick, squad.id])
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Fen Lantern mismatch at tick %d" % tick)
+			return
+		if tick % 50 == 0 or w.get_winner() != SimWorld.NO_WINNER:
+			var batch := publications.pending()
+			for entry: Array in batch.order:
+				if entry[2] == &"notice" and entry[3] == SiegeDisplayEvent.RAISED:
+					actual_log.append([entry[1], entry[4]])
+			assert_eq(actual_log, expected_log)
+			assert_true(publications.acknowledge(GEN, DataConvert.to_int(batch.through)))
+			assert_eq(publications.pending().order, [])
+		match tick:
+			1:
+				assert_eq(d.spent, 8890)
+				assert_eq(d.west_spent, 3090)
+				assert_eq(d.captain_kinds, [&"drill_captain", &"war_captain"])
+				assert_eq(w.get_squad(15).escort_id, 14)
+				assert_eq(w.get_squad(17).escort_id, 16)
+			686:
+				assert_eq(d.spent, 16820)
+				assert_eq(d.west_spent, 5690)
+			1371:
+				assert_eq(d.spent, 24260)
+				assert_eq(d.west_spent, 7850)
+			1419:
+				assert_eq(expected_log, [[1320, 108]])
+			1420:
+				assert_eq(expected_log, [[1320, 108], [1420, 150], [1420, 151]])
+			1750:
+				for id: int in [15, 17]:
+					var officer := w.get_squad(id)
+					assert_eq(officer.escort_id, id - 1)
+					assert_true(officer.anchor.x > 1250.0 and officer.anchor.x < 1350.0)
+			2020:
+				assert_eq(w.front.raised, 16)
+			2450:
+				assert_true(w.get_squad(15).anchor.x < 1100.0)
+				assert_true(w.get_squad(17).anchor.x < 1100.0)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 3395)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_eq(r.raised, 16)
+	assert_false(r.has("well_taint") or r.has("well_lost"))
+	assert_eq(w.front.raised, r.raised)
+	for bad: Variant in [15, 17, "16"]:
+		var forged := r.duplicate()
+		forged.raised = bad
+		assert_false(Day.DefenseDay.restore_well(w, forged))
+		assert_eq(w.front.raised, 16)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))

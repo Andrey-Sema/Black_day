@@ -347,7 +347,7 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 			if boss.def.id != w.front.boss_kind or boss.team != 1:
 				return false
 			boss.enraged = p.boss_enraged
-	if w.front != null and w.front.objective == "well":
+	if w.front != null and (w.front.objective == "well" or w.front.faction_id == "undead"):
 		var lost := w.front.well_lost
 		if not Day.DefenseDay.restore_well(w, p):
 			return false

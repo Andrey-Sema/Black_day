@@ -50,8 +50,7 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 		elif world.commander.escalation == 9:
 			list.append(&"war_captain")
 	if world.front != null and world.front.faction_id == "undead":
-		# Formation guard rejects a cavalry threat before a brace can be requested.
-		list.append_array([&"necromancer", &"war_captain"])
+		SiegeSession.Defense.Orchard.append_hollow(world, list)
 		return list
 	if world.front != null and world.front.faction_id in ["barons", "beasts"]:
 		list.append_array(SiegeSession.Defense.Quay.evacuation_kinds(world.front))

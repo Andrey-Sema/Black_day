@@ -79,7 +79,7 @@ struct NativeDefense {
 	// The courtyard objective reads formations before this tick's travel,
 	// then counts individual living ground bodies (not squad anchors).
 	struct Well {
-		bool enabled = false, inland = false, hollow = false;
+		bool enabled = false, inland = false;
 		godot::Vector2 point;
 		double reach = 0;
 		int64_t limit = 0, recover = 0, taint = 0;
@@ -165,6 +165,7 @@ struct NativeDefense {
 	// a refugee column need not be defended by the baronial roster.
 	bool barons() const { return evacuation.enabled && !evacuation.beasts && !company.enabled; }
 	bool imperial_evacuation() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
+	bool hollow = false, fen = false; // faction is independent of the well objective
 	bool gates = false, bridge = false, dark_ford = false, ferry = false, cargo = false, crossroads = false, lock_ford = false, beacon = false;
 	bool gate_survives(const BattleState &w) const {
 		for (const auto &m : w.sections) if (m.front && m.flammable_gate && m.hp > 0) return true;
