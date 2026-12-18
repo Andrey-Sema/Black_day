@@ -25,7 +25,9 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	const auto tags = w.definitions[size_t(a->def_id)].tags;
 	if (op == FREE_FIRE || op == HOLD_FIRE || op == VOLLEY)
 		return commands.size()==2 && (tags & BattleEvents::RANGED);
-	if (commands.size()!=4 || s.wall_section >= 0 || airborne(*a)) return false;
+	if (commands.size()!=4 || airborne(*a)) return false;
+	const bool descent = defense.town && op == MOVE && s.wall_section >= 0;
+	if (s.wall_section >= 0 && !descent) return false;
 	if (op == MOUNT) {
 		const auto section = commands[2];
 		return !commands[3] && section>=0 && size_t(section)<w.sections.size() &&
@@ -46,7 +48,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (active_travel && orders[size_t(id-1)].mount >= 0) return false;
 	const V destination{real_t(commands[2]),real_t(commands[3])};
 	if (!map.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
-	if (curtain::outside(map,s.anchor) || s.anchor.x >= map.x) return false;
+	if (!descent && (curtain::outside(map,s.anchor) || s.anchor.x >= map.x)) return false;
 	// A lone captain may ride from the yard to an unclaimed purse via
 	// the open ford gate. No general outside orders, group or queue ABI.
 	const bool outside = curtain::outside(map,destination) || destination.x >= map.x;
@@ -57,6 +59,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 		const auto primary_gate_index = size_t(water.primary_gate());
 		if (primary_gate_index >= map.front.size() || !map.front[primary_gate_index].open || w.sections[primary_gate_index].hp <= 0) return false;
 	}
+	if (descent && (outside || destination.x > map.x-map.half-a->radius || orders[size_t(id-1)].mount >= 0)) return false;
 	const auto &d = roster[size_t(a->def_id)];
 	const auto files = orders[size_t(id-1)].files;
 	const double width = a->radius + double(files-1)*d.spacing*0.5;
@@ -65,7 +68,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (!map.bounds.grow(real_t(-clearance)).has_point(destination)) return false;
 	for (const auto &body : s.members)
 		if (w.actors[size_t(body.id-1)].engaged_ticks) return false;
-	return outside || map.step(s.anchor,destination,a->radius).is_equal_approx(destination);
+	return descent || outside || map.step(s.anchor,destination,a->radius).is_equal_approx(destination);
 }
 
 void NativeSiegeSession::Core::to_wall(size_t index) {
