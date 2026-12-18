@@ -332,7 +332,7 @@ static func append_marshal_rules(
 
 
 static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
-	if w.front.faction_id == "horde" and w.front.weather == "fog":
+	if w.front.faction_id == "horde" and w.front.weather in ["fog", "night"]:
 		out.append(w.front.visibility())
 	elif w.front.objective == "well":
 		var rules := w.front.front_rules

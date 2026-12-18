@@ -207,3 +207,7 @@ func test_hearth_live_second_company() -> void:
 
 func test_citadel_live_ram_fall() -> void:
 	await _play_day("dawn_citadel", "Dawn Citadel", 1725, 925)
+
+
+func test_bank_live_night_crossing() -> void:
+	await _play_day("hollow_bank", "Hollow Bank", 2592, 826)

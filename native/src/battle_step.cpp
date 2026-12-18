@@ -40,11 +40,13 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	auto &a = w.actors[i];
 	const auto &s = w.squads[size_t(a.squad_id - 1)];
 	const auto &d = roster[size_t(a.def_id)];
-	const bool flies = airborne(a) || orders[size_t(a.squad_id-1)].tunnel_open;
+	// Burrowing bypasses the rampart, not a river bank or the ford.
+	const bool checks_water = !airborne(a) && a.z <= 0;
+	const bool bypass_wall = airborne(a) || orders[size_t(a.squad_id-1)].tunnel_open;
 	const bool high = s.wall_section >= 0;
-	const auto goal = high ? map.walk(a.position,point,a.radius) : (flies ? point : map.detour(a.position, map.goal(a.position, point, a.radius), a.radius));
+	const auto goal = high ? map.walk(a.position,point,a.radius) : (bypass_wall ? point : map.detour(a.position, map.goal(a.position, point, a.radius), a.radius));
 	auto waypoint = goal;
-	if (!flies && water.active()) waypoint = water.goal(a.position, waypoint.clamp(w.combat.field_min, w.combat.field_max), a.radius);
+	if (checks_water && water.active()) waypoint = water.goal(a.position, waypoint.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	const Vec delta = waypoint - a.position;
 	const double length = delta.length();
 	if (high && s.team == 0) return true;
@@ -58,8 +60,8 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	const double travel = std::min(length - stop, step);
 	const Vec old = a.position;
 	const auto at = (old + delta / real_t(length) * real_t(travel)).clamp(w.combat.field_min, w.combat.field_max);
-	const auto moved = high ? map.walk(a.position, at, a.radius) : (flies ? at : map.slide(old, map.step(old, at, a.radius), a.radius));
-	a.position = flies ? moved : water.step(old, moved, a.radius);
+	const auto moved = high ? map.walk(a.position, at, a.radius) : (bypass_wall ? at : map.slide(old, map.step(old, at, a.radius), a.radius));
+	a.position = checks_water ? water.step(old,moved,a.radius) : moved;
 	bodies.move(old, a.position, i);
 	return waypoint == goal && travel < step;
 }

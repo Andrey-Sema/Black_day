@@ -110,7 +110,7 @@ struct NativeDefense {
 	} evacuation;
 	bool sworn_marshal() const { return marshal.enabled && company.enabled; }
 	bool faction_wave() const { return sortie.enabled || field_front(); }
-	bool field_front() const { return marshal.enabled || evacuation.enabled || company.enabled; }
+	bool field_front() const { return marshal.enabled || evacuation.enabled || company.enabled || bank; }
 	ExpeditionDanger west_losses;
 	struct Veteran {
 		bool enabled = false;
@@ -170,6 +170,7 @@ struct NativeDefense {
 	bool gates = false, bridge = false, dark_ford = false, ferry = false, cargo = false, crossroads = false, lock_ford = false, beacon = false;
 	// Unlike a marshal, destroying the ram satisfies the objective but
 	// is not an instant win. Its ID never belongs to the squad namespace.
+	bool bank = false;
 	bool ram_objective = false;
 	int64_t boss_engine = -1;
 	bool horde = false, ashwatch = false, snowbound = false, burnt = false, hearth = false;

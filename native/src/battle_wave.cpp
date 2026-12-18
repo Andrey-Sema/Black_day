@@ -229,10 +229,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		d.engine_caps.push_back(m.hp);
 		return true;
 	};
-	if (d.evacuation.enabled || d.company.enabled) {
+	if (d.evacuation.enabled || d.company.enabled || d.bank) {
 		const bool ford = d.company.enabled && d.evacuation.beasts;
 		int company_tail = 6+12+6+2+17;
-		if (d.horde) company_tail += d.burnt ? 8 : d.ram_objective ? 6 : (d.ashwatch || d.snowbound || d.hearth) ? 7 : 4; // wight, war officer, tunnel and frenzy replace six imperial fields
+		if (d.horde) company_tail += d.bank ? 5 : d.burnt ? 8 : d.ram_objective ? 6 : (d.ashwatch || d.snowbound || d.hearth) ? 7 : 4; // wight, war officer, tunnel and frenzy replace six imperial fields
 		else if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
 		else if (d.crossroads) company_tail += 6+2; // camp, wind
 		else if (d.reed) company_tail += 3+4+4-6; // crossing, two officer types and summons replace the six standard fields.
@@ -241,9 +241,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		else if (d.bridge) company_tail += 1;        // sight or rain
 		else if (d.gates || d.beacon) company_tail += 2;         // wind
 		else if (d.company_evacuation()) company_tail += 3;
-		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : (d.company.enabled ? company_tail : (d.evacuation.beasts ? 7+8 : 14+8));
+		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : ((d.company.enabled || d.bank) ? company_tail : (d.evacuation.beasts ? 7+8 : 14+8));
 		if (d.evacuation.beasts) {
 			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
+		} else if (d.bank) {
+			if (!water.plain_ford() || water.primary_gate() != q.gate) return false;
 		} else if (d.ram_objective) {
 			if (!water.palisade_pass() || water.primary_gate() != q.gate) return false;
 		} else if (d.crossroads || d.crown || d.burnt || d.hearth) {
@@ -440,7 +442,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
 		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
-	} else if (d.company.enabled && !d.evacuation.beasts) {
+	} else if ((d.company.enabled || d.bank) && !d.evacuation.beasts) {
 		auto &f = d.sortie;
 		for (auto *kind : {&f.line,&f.special,&f.flank}) {
 			*kind = count(n-((d.hollow || d.horde) ? 2 : 3));
@@ -449,7 +451,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		if (d.rain_company()) {
 			w.combat.rain_misfire = read(1);
-		} else if (d.ashwatch || d.dark_ford || d.crown || (d.fen && !d.reed)) {
+		} else if (d.bank || d.ashwatch || d.dark_ford || d.crown || (d.fen && !d.reed)) {
 			if (d.sunken && !field_camp()) return false;
 			// Sight, not a wet weapon roll. No refugee packet on this map.
 			d.visibility = read(1,0.01);
@@ -498,7 +500,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.reserve_delay = count(10000,1);
 		d.dressing_period = count(10000,1);
 		if (d.horde) {
-			if (n != ((d.ashwatch || d.burnt || d.ram_objective) ? 25 : 24) || f.line != 18 || f.special != 21 || f.flank != 22) return false;
+			if (n != ((d.ashwatch || d.burnt || (d.ram_objective && !d.bank)) ? 25 : 24) || f.line != 18 || f.special != 21 || f.flank != 22) return false;
 			if (!(w.definitions[size_t(d.troops[21].type)].tags & BattleEvents::SABOTEUR) ||
 					!(w.definitions[size_t(d.troops[22].type)].tags & BattleEvents::BURROWER)) return false;
 			d.wight = count(n-1);
@@ -517,7 +519,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
 			unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
 			unit.charge_bonus = charge;
-			if (d.ashwatch || d.burnt || d.ram_objective) {
+			if (d.ashwatch || d.burnt || (d.ram_objective && !d.bank)) {
 				auto &guard = d.company.slots[1];
 				guard = drill;
 				guard.kind = count(n-1);

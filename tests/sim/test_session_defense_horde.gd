@@ -281,3 +281,105 @@ func test_citadel_ram_is_an_objective_not_an_instant_win() -> void:
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_bank_ram_night_and_no_officer_company() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "hollow_bank")
+	var expected := _story_profile(db, "hollow_bank")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	assert_eq(w.rng_seed, 12159)
+	assert_eq(w.commander.escalation, 17)
+	assert_eq(w.siege.incidents.barn_gold, 0)
+	assert_eq(w.front.objective, "boss")
+	assert_eq(w.front.boss_engine, -1)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	assert_eq(w.front.visibility(), 0.71)
+	assert_false(w.commander.hard)
+	assert_eq(w.commander.oaths, 0)
+	w.front.weather = "clear"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "night"
+	var water := w.water.areas.pop_back() as Rect2
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.water.areas.append(water)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	for mission: String in ["dawn_citadel", "hearthward"]:
+		var other := _story_profile(db, mission)
+		var ow := BattleSetup.from_replay(db, CampaignBattle.scenario(other.battle, db))
+		assert_false(Day.new().begin(other.battle, db, GEN, w))
+		assert_false(Day.new().begin(p.battle, db, GEN, ow))
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Hollow Bank not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Hollow Bank mismatch at tick %d" % tick)
+			return
+		assert_eq(w.front.boss_engine, 7)
+		assert_eq(w.front.objective_met(w), tick >= 827)
+		assert_true(w.commander.captain_kinds.is_empty())
+		match tick:
+			1, 686, 1371:
+				assert_eq(w.commander.spent, {1: 2665, 686: 5580, 1371: 8495}[tick])
+				assert_eq(w.commander.west_spent, {1: 1365, 686: 2695, 1371: 4025}[tick])
+			654:
+				assert_eq(w.siege.fortress.segment(49).hp, 0)
+			1990, 1991, 2110, 2111:
+				var dig := w.get_squad(36)
+				assert_eq(dig.assault_lane, 11)
+				assert_eq(dig.tunnel_ready, 0 if tick == 1990 else 2111)
+				assert_eq(dig.tunnel_open, tick >= 2111)
+				assert_false(w.get_squad(53).tunnel_open)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 2592)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	var ram: PackedInt64Array = r.boss_engine
+	assert_eq(ram[0], 7)
+	assert_eq(ram[4], SiegeMachine.State.DESTROYED)
+	assert_false(r.has("barn_taken"))
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_bank_opening_changes_second_wave_shape() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var profile := _story_profile(db, "hollow_bank")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(profile.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var day := Day.new()
+	if not day.begin(profile.battle, db, GEN):
+		fail("Hollow Bank not admitted")
+		return
+	assert_true(w.queue_command(SiegeCommand.create(1, SiegeCommand.Action.OPEN_GATE, 16)))
+	var rec := Recorder.new()
+	for tick in range(1, 687):
+		var input := (
+			PackedInt64Array([SiegeSession.Command.OPEN, 16]) if tick == 1 else PackedInt64Array()
+		)
+		w.step()
+		if not day.session.step(input) or rec.capture(w, GEN) != day.session.snapshot():
+			fail("Open-gate Horde mismatch at tick %d" % tick)
+			return
+	assert_eq(w.commander.main_section, 16)
+	assert_eq(w.commander.spent, 5550)
+	assert_eq(w.commander.west_spent, 2695)
