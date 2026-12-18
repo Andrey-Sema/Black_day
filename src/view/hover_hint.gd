@@ -31,8 +31,7 @@ func _ready() -> void:
 ## [param team] is the player's side; its soldiers are found first, then enemies, then
 ## engines, then the wall.
 static func pick(world: SimWorld, point: Vector2, alpha: float, team: int) -> Array[int]:
-	for side: int in [team, 1 - team]:
-		var unit := Selection.unit_at(world.units, point, BattleSpace.PROJECTION, alpha, side)
+	for unit in Selection.units_at(world.units, point, BattleSpace.PROJECTION, alpha, team):
 		if unit != null:
 			return [Kind.SQUAD, unit.squad_id]
 	if world.siege != null and not world.attacker_controlled:
