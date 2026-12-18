@@ -176,7 +176,8 @@ private:
 		bool relief_complete = false;
 		bool read_relief(const F &initial, int64_t &at);
 		bool deploy_relief(const Relief &task);
-		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit = true);
+		bool wall_reservation_free(size_t slot, const BattleSquad *except = nullptr) const;
+		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit = true, bool exempt_self = false);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
 				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -266,6 +267,8 @@ private:
 		void light_tar(size_t i);
 		bool defense_order(const I &commands);
 		void to_wall(size_t index);
+		int64_t wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path = nullptr);
+		void wall_walk_step(size_t index);
 		godot::Vector2 around(size_t index, godot::Vector2 goal, godot::Vector2 geometric);
 		bool advance(const I &commands);
 		void think_squad(size_t index);

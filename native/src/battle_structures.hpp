@@ -71,6 +71,8 @@ public:
 		s.wall_section = -1;
 		s.wall_modules.clear();
 		s.wall_walk_path.clear();
+		s.wall_walk_target = -1;
+		s.wall_walk_end = {};
 		s.previous = s.anchor = at;
 		for (size_t i = 0; i < s.members.size(); ++i) {
 			auto *b = events.find_actor(s.members[i]);

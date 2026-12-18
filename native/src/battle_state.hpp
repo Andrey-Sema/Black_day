@@ -137,6 +137,8 @@ struct BattleSquad {
 	int64_t carried_engine = -1;
 	int64_t climb_machine = -1, climb_at = 0, wall_since = 0, engine_ready = 0;
 	std::vector<int64_t> wall_modules, wall_walk_path;
+	int64_t wall_walk_target = -1;
+	godot::Vector2 wall_walk_end;
 	std::vector<BattleKey> members;
 };
 
