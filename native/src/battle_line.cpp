@@ -180,7 +180,9 @@ void arrange(std::vector<Rank> &line, Vec center, Vec origin, Vec facing, Vec lo
 // [LINE_MOVE|LINE_ATTACK, count, x_bits, y_bits, (id, layout)...].
 // No placement input from a second solver. Complete every check before
 // touching the first squad, including ownership of the last selected id.
-bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Orders> *plan, bool sortie) {
+bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Orders> *plan, bool sortie,
+		const siege_shadow::Map *preview) {
+	const auto &geometry = preview ? *preview : map;
 	if ((!expedition.imported && !defense.town) || p.size() < 6 || p[1] <= 0 || p[1] > 4094 ||
 			p.size() != 4 + 2 * p[1] || p[5] < LINE || p[5] > SQUARE) return false;
 	const auto &intents = plan ? *plan : orders;
@@ -238,7 +240,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		// no arbitrary exterior-to-exterior march is accepted here.
 		const bool gate_move = (p[0]==LINE_MOVE || p[0]==NEXT_LINE) && p[1]<=8 &&
 				(p[5]==LINE || p[5]==COLUMN) && intent.defender_engine<0 && intent.tar_job<0 &&
-				curtain::gate_crossing(map,r.anchor,r.point,r.body);
+				curtain::gate_crossing(geometry,r.anchor,r.point,r.body);
 		const bool captain_advance = p[1]==1 && p[5]==LINE && (!plan || sortie) &&
 				s.spirit.role==BattleSpirit::CAPTAIN && s.members.size()==1 &&
 				(p[0]==LINE_ATTACK || (sortie && p[0]==NEXT_ASSAULT)) &&
@@ -247,7 +249,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		if (!crossing && ((!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,r.anchor))) ||
 				curtain::outside(map,r.point) || r.point.x >= map.x ||
 				(descent ? r.point.x > map.x-map.half-r.body :
-					!map.step(r.anchor,r.point,r.body).is_equal_approx(r.point)))) return false;
+					!geometry.step(r.anchor,r.point,r.body).is_equal_approx(r.point)))) return false;
 	}
 	if (!apply && !plan) return true;
 	for (const auto &r : ranks) {
