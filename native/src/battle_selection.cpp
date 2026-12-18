@@ -49,7 +49,7 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Ord
 			const auto i = size_t(p[j]-1);
 			auto &order = (*plan)[i];
 			const Intent next{w.squads[size_t(arg-1)].anchor,w.squads[i].facing,arg};
-			if (!queue_intent(order,next,p[0] == NEXT_TARGET)) prepare_intent(order,next);
+			if (!queue_intent(order,next,p[0] == NEXT_TARGET)) prepare_intent(order,next,w.squads[i].members.size());
 		}
 		return true;
 	}
@@ -83,6 +83,9 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Ord
 bool NativeSiegeSession::Core::squad_batch(const I &p, bool apply) {
 	if ((!expedition.imported && !defense.town) || p.size() < 2 || p[1] < 2 ||
 			p[1] > (defense.town ? 16 : 1024)) return false;
+	const bool sortie = p[0] == SORTIE_PLAN;
+	if (sortie && (!defense.town || p[1] != 2)) return false;
+	std::vector<int64_t> sortie_ids;
 	// Formation placement for a Shift click uses the *planned* destination
 	// of the immediately preceding order. Dry-run only a separate order
 	// ledger: never advance the tick, move a unit or publish any speech.
@@ -97,16 +100,37 @@ bool NativeSiegeSession::Core::squad_batch(const I &p, bool apply) {
 		if (width < 4 || width%2 || width > p.size()-at) return false;
 		const auto op = p[at];
 		const auto cmd = p.slice(at,at+width);
+		if (sortie) {
+			if (width < 6 || cmd[1] < 1 || cmd[1] > 4094 || width != 4+2*cmd[1] ||
+					(j == 0 ? (op != LINE_RETREAT && op != NEXT_RETREAT) : op != NEXT_ASSAULT)) return false;
+			if (j == 0) {
+				for (int64_t k=4;k<width;k+=2) {
+					if (cmd[k+1] != 0) return false;
+					sortie_ids.push_back(cmd[k]);
+				}
+			} else {
+				if (size_t(cmd[1]) != sortie_ids.size()) return false;
+				for (int64_t k=4;k<width;k+=2)
+					if (cmd[k] != sortie_ids[size_t((k-4)/2)]) return false;
+			}
+		}
 		if (op == SELECT_TARGET || op == SET_RANKS || op == SET_STANCE || op == NEXT_TARGET) {
 			if (defense.town && op != SELECT_TARGET && op != NEXT_TARGET) return false;
 			if (!selection(cmd,apply,preview)) return false;
 		} else if (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
 				(op >= NEXT_LINE && op <= NEXT_RETREAT)) {
-			if (!line_move(cmd,apply,preview)) return false;
+			if (!line_move(cmd,apply,preview,sortie)) return false;
+		} else if (!sortie && op == DRAW_FRONT) {
+			if (!draw_front(cmd,apply,preview)) return false;
 		} else return false;
 		at += width;
 	}
-	return at == p.size();
+	if (at != p.size()) return false;
+	// SimWorld hears SortieCommand itself, not two separate messages
+	// (including no retreat bark for the internal rally leg).
+	if (sortie && apply && talk.active())
+		for (const auto id : sortie_ids) TalkTurn(talk,w,bodies).heard(size_t(id-1),false);
+	return true;
 }
 
 void NativeSiegeSession::Core::issue(size_t i, const Intent &next, bool queued) {
@@ -125,11 +149,15 @@ bool NativeSiegeSession::Core::queue_intent(Orders &order, const Intent &next, b
 // A queued command retains the placement planned when the player clicked.
 // Only SquadAI._decide may take the next item, never the arrival itself.
 void NativeSiegeSession::Core::start_order(size_t i, const Intent &next) {
-	prepare_intent(orders[i],next);
+	prepare_intent(orders[i],next,w.squads[i].members.size());
 	w.squads[i].think_now = true;
 }
 
-void NativeSiegeSession::Core::prepare_intent(Orders &o, const Intent &next) {
+void NativeSiegeSession::Core::prepare_intent(Orders &o, const Intent &next, size_t members) {
+	if (next.frontage) {
+		o.frontage = next.frontage;
+		o.files = std::min(next.frontage,members);
+	}
 	o.focus = next.focus;
 	o.destination = next.point;
 	o.facing = next.facing;

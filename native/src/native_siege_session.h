@@ -52,11 +52,12 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
 		bool seeking = false, retreat = false, keep_priority = false;
+		size_t frontage = 0;
 	};
 	struct Orders {
 		std::vector<Intent> next;
@@ -77,7 +78,7 @@ private:
 		bool hold_fire = false, volley = false;
 		bool marching = false, every_tick = false;
 		int64_t mode = 0;
-		size_t files = 1, wall_files = 1;
+		size_t files = 1, wall_files = 1, frontage = 0;
 		double wall_spacing = 0;
 		int wall_place = 0;
 		int64_t mount = -1;
@@ -276,16 +277,19 @@ private:
 		godot::Vector2 turn_back(const BattleSquad &s, godot::Vector2 fallback) const;
 		void autonomous(size_t i, bool decide);
 		bool squad_batch(const I &p, bool apply);
-		bool line_move(const I &p, bool apply, std::vector<Orders> *plan = nullptr);
+		bool line_move(const I &p, bool apply, std::vector<Orders> *plan = nullptr, bool sortie = false);
 		struct Layout { double spacing=1, speed=1, cover=1; };
 		Layout layouts[3];
 		int64_t loose_penalty = 0;
 		bool configure_formations(const F &rules);
 		bool selection(const I &p, bool apply, std::vector<Orders> *plan = nullptr);
 		static bool queue_intent(Orders &o, const Intent &next, bool queued);
-		static void prepare_intent(Orders &o, const Intent &next);
+		static void prepare_intent(Orders &o, const Intent &next, size_t members);
+		bool draw_front(const I &p, bool apply, std::vector<Orders> *plan = nullptr);
 		double formation_spacing(size_t index, const Definition &d) const {
-			return d.spacing * layouts[orders[index].layout].spacing;
+			const auto spacing = d.spacing * layouts[orders[index].layout].spacing;
+			return orders[index].frontage && w.squads[index].wall_section < 0 ?
+					std::max(spacing,d.radius*2) : spacing;
 		}
 		double formation_speed(size_t index, const Definition &d) const {
 			return d.pace * layouts[orders[index].layout].speed;

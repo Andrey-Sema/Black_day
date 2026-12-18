@@ -108,6 +108,7 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 		s.rally_until = int(r[at + 24])
 		s.wall_place = int(r[at + 25])
 		s.order_queue.clear()
+		s.front_files = 0
 		s.order = SimSquad.Order.NONE
 		s.order_target_id = -1
 		if s.formation != FormationDef.Kind.TIGHT:
@@ -563,6 +564,10 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 		or not _squads(w, p.squads as PackedFloat64Array)
 		or not _postures(w, p.postures as PackedFloat64Array, p.pending as PackedFloat64Array)
 		or not _orders(w, p.intents as PackedFloat64Array, p.stances as PackedFloat64Array)
+		or (
+			p.has("frontages")
+			and not preload("res://src/core/siege_frontage.gd").apply(w, p.frontages)
+		)
 	):
 		return false
 	var modules: PackedFloat64Array = p.modules

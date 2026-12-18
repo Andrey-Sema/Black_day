@@ -33,7 +33,9 @@ enum Command {
 	NEXT_TARGET,
 	SQUAD_BATCH,
 	HERO_RALLY,
-	FIRE_GROUP
+	FIRE_GROUP,
+	SORTIE_PLAN,
+	DRAW_FRONT
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
@@ -283,7 +285,6 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 	return [definitions, actors, indexes]
 
 
-## Offers carry quoted prices, not preselected spawn points or target decisions.
 static func _expedition(
 	world: SimWorld, roster: Array, works: Dictionary, shop: StoryAssault
 ) -> PackedFloat64Array:
@@ -593,7 +594,6 @@ func snapshot() -> PackedInt64Array:
 	return _native.call(&"snapshot")
 
 
-## Do not poll during a running step. The result does not expose writable state.
 func frame() -> Dictionary:
 	if _native == null:
 		return {}
