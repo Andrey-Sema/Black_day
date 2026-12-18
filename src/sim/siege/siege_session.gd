@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name SiegeSession
 extends RefCounted
 ## Experimental owner ABI v22. Never switch solvers after tick one.
