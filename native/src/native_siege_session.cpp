@@ -2,6 +2,7 @@
 #include "battle_events.hpp"
 #include "battle_ring.hpp"
 #include "siege_map_io.hpp"
+#include "field_rampart_kernel.hpp"
 
 #include <godot_cpp/core/class_db.hpp>
 #include <cstring>
@@ -30,6 +31,9 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
+	ClassDB::bind_method(D_METHOD("field_rampart_version"), &NativeSiegeSession::field_rampart_version);
+	ClassDB::bind_method(D_METHOD("field_rampart_modules", "walls", "keep"),
+			&NativeSiegeSession::field_rampart_modules);
 	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
 	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
 	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
@@ -42,6 +46,19 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("receipt", "generation", "tick"), &NativeSiegeSession::receipt);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
+}
+
+NativeSiegeSession::F NativeSiegeSession::field_rampart_modules(const F &walls, godot::Vector2 keep) const {
+	F result;
+	if (!field_rampart::modules(walls, keep.x, keep.y,
+			[&](int64_t id, double lo, double hi, double nx, double ny) {
+				result.append(double(id));
+				result.append(lo);
+				result.append(hi);
+				result.append(nx);
+				result.append(ny);
+			})) return {};
+	return result;
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
