@@ -1,0 +1,137 @@
+[
+  {
+    "id": "ACT3-NATIVE-ROUTE",
+    "input": "Fresh authored Orchard Camp or Hollow Bank, day 1, original stage seed",
+    "main_stop": "src/core/siege_live.gd:_defense_day: state.story_id not in live-defense allowlist",
+    "next_contracts": [
+      "preserve Barons/Horde boss objectives",
+      "Hollow Bank has authored ford/night; measure actual water/visibility"
+    ],
+    "status": "runtime_confirmed",
+    "previous_prs": [],
+    "observed_probes": [
+      "orchard_camp:baseline",
+      "hollow_bank:baseline"
+    ]
+  },
+  {
+    "id": "NATIVE-PREPARED-DEFENSE",
+    "input": "Raven Keep, legitimate paid new courtyard work; independent side fixture with one built field wall and a posted archer",
+    "main_stop": "Day-one _day_camp in siege_session_defense.gd expects exactly [warehouse], before _courtyard; if configuration and roster preconditions pass, siege_session_roster.gd:_turrets explicitly rejects nonempty field walls/towers/traps. Geometry helper is not battle-owner admission.",
+    "status": "static_blocked_when_legal_fixture_meets_condition; exact first runtime rejection unverified",
+    "previous_prs": [
+      {
+        "number": 233,
+        "head": "eca96508975285492140fbf89de30249583d1fef",
+        "verified_scope": "Draft, built Raven courtyard ownership on that exact branch; inspect and port only the supported preparation slice."
+      },
+      {
+        "number": 280,
+        "head": "38eed2456cbf4eff43e34afa21a7a85814af3574",
+        "verified_scope": "FieldRamparts module geometry helper only, explicitly no owner support. Wall worker owns this path; do not duplicate."
+      }
+    ]
+  },
+  {
+    "id": "DEFENSE-MOVE-SHAPE-QUEUE",
+    "input": "One actual legal BattleOrders.click ground Move: two friendly squads, fractional destination, or Shift queue; separate legal same-tick pair",
+    "main_stop": "src/core/siege_live_orders.gd:_defense encodes only a single nonqueued integer LINE Move; queue refuses second defense packet for the same tick. Main also excludes drawn frontage, group mount, and group fire.",
+    "status": "group_fractional_and_shift_runtime_confirmed_other_shapes_static",
+    "previous_prs": [
+      {
+        "number": 237,
+        "head": "6dc6519ec78f7338180a9f86943295b8cb79177f",
+        "verified_scope": "Prepared Raven fractional/group/queued courtyard moves."
+      },
+      {
+        "number": 241,
+        "head": "3c6a3b3331169654ba08d8a5951711ce5777044e",
+        "verified_scope": "Narrow paired clicks; not arbitrary command batching."
+      },
+      {
+        "number": 244,
+        "head": "9e700e8339486ba3aa493925574e333740469904",
+        "verified_scope": "Raven group fire and fixed rampart seats."
+      },
+      {
+        "number": 247,
+        "head": "12d751cb95012ced9c32bfce994722881d4e67b2",
+        "verified_scope": "Raven drawn frontage and sortie."
+      },
+      {
+        "number": 252,
+        "head": "748cb3e531a5327edc67e825447cfef8d912c64b",
+        "verified_scope": "Raven east gate outward+Shift return, west two clicks + column; matched through t345/t447; replay checkpoint restored."
+      },
+      {
+        "number": 255,
+        "head": "b5c7ead9093b5f8c9def6492f802c487716b1ac7",
+        "verified_scope": "Raven a gate or Hold Fire plus Move/Shift in one tick; third order negative control."
+      },
+      {
+        "number": 256,
+        "head": "69d54bd7f662530e1354b97fbb337201bd7e30ec",
+        "verified_scope": "Raven two already posted squads along one straight eastern wall, no corners/climb/reassignment; exact to t104."
+      }
+    ],
+    "observed_probes": [
+      "raven_keep:group",
+      "raven_keep:fractional",
+      "raven_keep:queued"
+    ]
+  },
+  {
+    "id": "ACTIVE-HERO-COMMAND",
+    "input": "Living own captain/marshal/warden, fresh cooldown; actual battle ability action, HeroCommand.create(world.tick+1,id)",
+    "main_stop": "BattleSandbox creates/submits HeroCommand; SiegeLiveOrders.encode contains no HeroCommand handler in either assault or defense. A legal command cannot be enqueued into current native owner.",
+    "status": "defense_runtime_confirmed_assault_static",
+    "previous_prs": [
+      {
+        "number": 239,
+        "head": "c18cd52ae3f8e76253345de9b2d49d6649c2d76b",
+        "verified_scope": "Real HUD captain Rally in prepared Raven seed 1026; cooldown and support, refusal of immediate recast, exact replay. Routed ally return not observed; marshal Guard and warden Smite not included. Different draft stack, independent review pending as noted there."
+      }
+    ],
+    "observed_probes": [
+      "raven_keep:hero"
+    ]
+  },
+  {
+    "id": "ACTIVE-ENGINEERING-ORDERS",
+    "input": "One legal ATTACK_ENGINE, AIM_TOWER, IGNITE_TRAP or REPAIR after its real target/range prerequisites",
+    "main_stop": "src/core/siege_live_orders.gd:_defense only accepts gates, single MOUNT, single fire mode and one restricted Move; no encoding for these engineering commands.",
+    "status": "static_blocked_after_reference_validate; local current runtime unverified",
+    "previous_prs": [
+      {
+        "number": 249,
+        "head": "003de9c62c60cddfa6dbac2399f29e5bb53359c4",
+        "verified_scope": "Real Raven pointer against carried/docked ladders (bearer redirect, archer/projectile and sidearm)."
+      },
+      {
+        "number": 251,
+        "head": "67d87b784c8eba368b523364d7992e31ad0b918d",
+        "verified_scope": "Raven legally bought catapult aim and wall archer lights an existing tar pit."
+      },
+      {
+        "number": 253,
+        "head": "25e1b402acb6d72d65d6fa2d632e7e9fb315b7ec",
+        "verified_scope": "Raven living archers target natural ram/catapult from field, Hold Fire switches to melee."
+      },
+      {
+        "number": 254,
+        "head": "b7586a6788e987ac901bd617dbfe88f95d02517f",
+        "verified_scope": "Single rampart transfer, existing MOUNT transport, not general field engineering."
+      },
+      {
+        "number": 257,
+        "head": "370c9ccaf3174925a6d07c1b8f0f711fd4736608",
+        "verified_scope": "Captain approaches a tar pit to ignite; no generic obstacle detour or group."
+      },
+      {
+        "number": 258,
+        "head": "29038e03021fb0b50e9671159fc99865920256bd",
+        "verified_scope": "Standing-roster sapper approaches and repairs naturally damaged standing masonry; no towers, paid morning repair or rebuild."
+      }
+    ]
+  }
+]

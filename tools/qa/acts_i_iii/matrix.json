@@ -1,0 +1,2495 @@
+{
+  "catalog": {
+    "assault_camp_buildings": [
+      "barracks",
+      "infirmary",
+      "workshop",
+      "warehouse"
+    ],
+    "assault_engines": [
+      "ram",
+      "ladder",
+      "bombard",
+      "catapult"
+    ],
+    "assault_hires": [
+      "militia",
+      "swordsman",
+      "pikeman",
+      "halberdier",
+      "archer",
+      "crossbowman",
+      "arquebusier",
+      "scout_rider",
+      "gendarme",
+      "rondashier",
+      "sapper",
+      "pavise",
+      "medic",
+      "standard",
+      "drummer",
+      "wight",
+      "saboteur",
+      "fire_mage",
+      "greatsword",
+      "swordmaster",
+      "spearman",
+      "billman",
+      "guard_pike",
+      "slinger",
+      "musketeer",
+      "dragoon",
+      "reiter",
+      "winged_hussar",
+      "grenadier",
+      "frost_mage",
+      "life_mage",
+      "curse_mage",
+      "witch_hunter",
+      "faith_sword",
+      "badh_rodakh",
+      "patriarch"
+    ],
+    "catalog_qualification": "List of rules allows candidates, not proof of affordability/site/reachable XP at every authored start. Check condition using real preparation API.",
+    "decorated_doctrine_branches": {
+      "castle": [
+        {
+          "masonry_repair": 10,
+          "wall_guard": 8
+        },
+        {
+          "repair_percent": 8,
+          "tower_reach": 8
+        },
+        {
+          "keep_health": 10,
+          "tower_health": 15
+        },
+        {
+          "fort_percent": 12,
+          "masonry_repair": 10
+        },
+        {
+          "masonry_repair": 15,
+          "repair_percent": 20,
+          "tower_damage": 15
+        },
+        {
+          "building_percent": 15,
+          "free_building": "infirmary"
+        },
+        {
+          "keep_health": 25,
+          "tower_health": 25
+        },
+        {
+          "tower_damage": 15,
+          "tower_reach": 12
+        },
+        {
+          "tower_damage": 15,
+          "wall_guard": 18
+        },
+        {
+          "fort_percent": 20,
+          "free_building": "smithy",
+          "keep_health": 25,
+          "masonry_repair": 15
+        }
+      ],
+      "house": [
+        {
+          "hero_morale": 12
+        },
+        {
+          "hero_damage": 10
+        },
+        {
+          "hero_armor": 4
+        },
+        {
+          "hero_xp": 12
+        },
+        {
+          "hero_health": 20
+        },
+        {
+          "hero_crit": 10,
+          "hero_damage": 12
+        },
+        {
+          "hero_aura": 10
+        },
+        {
+          "hero_cooldown": 30
+        },
+        {
+          "hero_damage": 20,
+          "hero_health": 20
+        },
+        {
+          "free_squad": "halberdier",
+          "hero_cleave": 1,
+          "hero_damage": 10
+        }
+      ],
+      "ledger": [
+        {
+          "income": 100
+        },
+        {
+          "crystal_percent": 12
+        },
+        {
+          "bounty_percent": 12
+        },
+        {
+          "upkeep_percent": 12
+        },
+        {
+          "hire_percent": 12,
+          "upkeep_percent": 12
+        },
+        {
+          "building_percent": 12,
+          "repair_percent": 17
+        },
+        {
+          "income": 150,
+          "reward_percent": 17
+        },
+        {
+          "battle_crystals": 1,
+          "crystal_percent": 17
+        },
+        {
+          "bounty_percent": 25,
+          "reward_percent": 25
+        },
+        {
+          "battle_gold": 850
+        }
+      ],
+      "lies": [
+        {
+          "enemy_morale": 4
+        },
+        {
+          "enemy_budget": 5
+        },
+        {
+          "enemy_aim": 12
+        },
+        {
+          "enemy_damage": 5
+        },
+        {
+          "camp_tents": 1,
+          "enemy_budget": 6
+        },
+        {
+          "enemy_health": 8,
+          "enemy_morale": 7
+        },
+        {
+          "camp_buildings": 1,
+          "enemy_ladders": 1
+        },
+        {
+          "enemy_aim": 15,
+          "enemy_damage": 8
+        },
+        {
+          "camp_tents": 1,
+          "enemy_budget": 12
+        },
+        {
+          "enemy_budget": 10,
+          "enemy_damage": 5,
+          "enemy_morale": 10
+        }
+      ],
+      "war": [
+        {
+          "damage": 2
+        },
+        {
+          "health": 20
+        },
+        {
+          "armor": 3
+        },
+        {
+          "morale": 6
+        },
+        {
+          "crit": 3,
+          "morale": 10
+        },
+        {
+          "ranged_aim": 40,
+          "ranged_damage_percent": 12
+        },
+        {
+          "free_squad": "swordsman",
+          "squad_slots": 1
+        },
+        {
+          "damage_percent": 8,
+          "health": 25
+        },
+        {
+          "armor": 2,
+          "damage_percent": 10,
+          "morale": 10
+        },
+        {
+          "cavalry_damage_percent": 15,
+          "free_squad": "gendarme",
+          "squad_slots": 1
+        }
+      ]
+    },
+    "defense_hires": {
+      "arbalester": {
+        "branch": "shooters",
+        "cap": null,
+        "gold": 315,
+        "ordinary_requirement": "working mercenary_camp and daily cap",
+        "tier": 3
+      },
+      "archer": {
+        "branch": "shooters",
+        "cap": null,
+        "gold": 180,
+        "ordinary_requirement": "none",
+        "tier": 2
+      },
+      "arquebusier": {
+        "branch": "shooters",
+        "cap": null,
+        "gold": 200,
+        "ordinary_requirement": "war_school",
+        "tier": 4
+      },
+      "badh_rodakh": {
+        "branch": "shooters",
+        "cap": 2,
+        "gold": 330,
+        "ordinary_requirement": "castle>=2",
+        "tier": 5
+      },
+      "billman": {
+        "branch": "polearms",
+        "cap": null,
+        "gold": 220,
+        "ordinary_requirement": "none",
+        "tier": 2
+      },
+      "crossbowman": {
+        "branch": "shooters",
+        "cap": null,
+        "gold": 210,
+        "ordinary_requirement": "barracks",
+        "tier": 3
+      },
+      "cuirassier": {
+        "branch": "cavalry",
+        "cap": null,
+        "gold": 390,
+        "ordinary_requirement": "working mercenary_camp and daily cap",
+        "tier": 5
+      },
+      "curse_mage": {
+        "branch": "mages",
+        "cap": null,
+        "gold": 255,
+        "ordinary_requirement": "war_school",
+        "tier": 4
+      },
+      "dragoon": {
+        "branch": "cavalry",
+        "cap": null,
+        "gold": 325,
+        "ordinary_requirement": "none",
+        "tier": 2
+      },
+      "drummer": {
+        "branch": "special",
+        "cap": null,
+        "gold": 200,
+        "ordinary_requirement": "none",
+        "tier": 1
+      },
+      "faith_sword": {
+        "branch": "swords",
+        "cap": 2,
+        "gold": 330,
+        "ordinary_requirement": "castle>=2",
+        "tier": 5
+      },
+      "fire_mage": {
+        "branch": "mages",
+        "cap": null,
+        "gold": 370,
+        "ordinary_requirement": "none",
+        "tier": 1
+      },
+      "frost_mage": {
+        "branch": "mages",
+        "cap": null,
+        "gold": 370,
+        "ordinary_requirement": "none",
+        "tier": 2
+      },
+      "gallowglass": {
+        "branch": "polearms",
+        "cap": null,
+        "gold": 330,
+        "ordinary_requirement": "working mercenary_camp and daily cap",
+        "tier": 2
+      },
+      "gendarme": {
+        "branch": "cavalry",
+        "cap": null,
+        "gold": 260,
+        "ordinary_requirement": "castle>=2",
+        "tier": 5
+      },
+      "greatsword": {
+        "branch": "swords",
+        "cap": null,
+        "gold": 265,
+        "ordinary_requirement": "war_school",
+        "tier": 4
+      },
+      "grenadier": {
+        "branch": "special",
+        "cap": null,
+        "gold": 270,
+        "ordinary_requirement": "barracks",
+        "tier": 3
+      },
+      "guard_pike": {
+        "branch": "polearms",
+        "cap": null,
+        "gold": 300,
+        "ordinary_requirement": "castle>=2",
+        "tier": 5
+      },
+      "halberdier": {
+        "branch": "polearms",
+        "cap": null,
+        "gold": 275,
+        "ordinary_requirement": "war_school",
+        "tier": 4
+      },
+      "hobelar": {
+        "branch": "cavalry",
+        "cap": null,
+        "gold": 270,
+        "ordinary_requirement": "working mercenary_camp and daily cap",
+        "tier": 1
+      },
+      "janissary": {
+        "branch": "shooters",
+        "cap": null,
+        "gold": 300,
+        "ordinary_requirement": "working mercenary_camp and daily cap",
+        "tier": 4
+      },
+      "landsknecht": {
+        "branch": "swords",
+        "cap": null,
+        "gold": 400,
+        "ordinary_requirement": "working mercenary_camp and daily cap",
+        "tier": 4
+      },
+      "life_mage": {
+        "branch": "mages",
+        "cap": null,
+        "gold": 250,
+        "ordinary_requirement": "barracks",
+        "tier": 3
+      },
+      "longbowman": {
+        "branch": "shooters",
+        "cap": null,
+        "gold": 270,
+        "ordinary_requirement": "working mercenary_camp and daily cap",
+        "tier": 2
+      },
+      "medic": {
+        "branch": "special",
+        "cap": null,
+        "gold": 165,
+        "ordinary_requirement": "war_school",
+        "tier": 4
+      },
+      "militia": {
+        "branch": "swords",
+        "cap": null,
+        "gold": 100,
+        "ordinary_requirement": "none",
+        "tier": 1
+      },
+      "musketeer": {
+        "branch": "shooters",
+        "cap": null,
+        "gold": 325,
+        "ordinary_requirement": "castle>=2",
+        "tier": 5
+      },
+      "patriarch": {
+        "branch": "mages",
+        "cap": 1,
+        "gold": 600,
+        "ordinary_requirement": "castle>=2",
+        "tier": 5
+      },
+      "pavise": {
+        "branch": "special",
+        "cap": null,
+        "gold": 220,
+        "ordinary_requirement": "barracks",
+        "tier": 3
+      },
+      "pikeman": {
+        "branch": "polearms",
+        "cap": null,
+        "gold": 210,
+        "ordinary_requirement": "barracks",
+        "tier": 3
+      },
+      "reiter": {
+        "branch": "cavalry",
+        "cap": null,
+        "gold": 320,
+        "ordinary_requirement": "barracks",
+        "tier": 3
+      },
+      "rondashier": {
+        "branch": "swords",
+        "cap": null,
+        "gold": 210,
+        "ordinary_requirement": "barracks",
+        "tier": 3
+      },
+      "routier": {
+        "branch": "swords",
+        "cap": null,
+        "gold": 150,
+        "ordinary_requirement": "working mercenary_camp and daily cap",
+        "tier": 1
+      },
+      "saboteur": {
+        "branch": "special",
+        "cap": null,
+        "gold": 230,
+        "ordinary_requirement": "barracks",
+        "tier": 3
+      },
+      "sapper": {
+        "branch": "special",
+        "cap": null,
+        "gold": 205,
+        "ordinary_requirement": "none",
+        "tier": 2
+      },
+      "scout_rider": {
+        "branch": "cavalry",
+        "cap": null,
+        "gold": 180,
+        "ordinary_requirement": "none",
+        "tier": 1
+      },
+      "slinger": {
+        "branch": "shooters",
+        "cap": null,
+        "gold": 130,
+        "ordinary_requirement": "none",
+        "tier": 1
+      },
+      "spearman": {
+        "branch": "polearms",
+        "cap": null,
+        "gold": 135,
+        "ordinary_requirement": "none",
+        "tier": 1
+      },
+      "standard": {
+        "branch": "special",
+        "cap": null,
+        "gold": 135,
+        "ordinary_requirement": "castle>=2",
+        "tier": 5
+      },
+      "stradiot": {
+        "branch": "cavalry",
+        "cap": null,
+        "gold": 480,
+        "ordinary_requirement": "working mercenary_camp and daily cap",
+        "tier": 3
+      },
+      "swordmaster": {
+        "branch": "swords",
+        "cap": null,
+        "gold": 365,
+        "ordinary_requirement": "castle>=2",
+        "tier": 5
+      },
+      "swordsman": {
+        "branch": "swords",
+        "cap": null,
+        "gold": 220,
+        "ordinary_requirement": "none",
+        "tier": 2
+      },
+      "wight": {
+        "branch": "monsters",
+        "cap": null,
+        "gold": 245,
+        "ordinary_requirement": "war_school",
+        "tier": 4
+      },
+      "winged_hussar": {
+        "branch": "cavalry",
+        "cap": null,
+        "gold": 235,
+        "ordinary_requirement": "war_school",
+        "tier": 4
+      },
+      "witch_hunter": {
+        "branch": "special",
+        "cap": null,
+        "gold": 235,
+        "ordinary_requirement": "war_school",
+        "tier": 4
+      }
+    },
+    "defense_towers": [
+      "arrow",
+      "crossbow",
+      "arquebus",
+      "cannon",
+      "mortar",
+      "ballista",
+      "catapult",
+      "tar",
+      "watch",
+      "arcane",
+      "frost",
+      "flame",
+      "healing",
+      "bombard",
+      "trapper"
+    ],
+    "defense_town_buildings": [
+      "castle",
+      "market",
+      "tenement",
+      "smithy",
+      "warehouse",
+      "guild",
+      "infirmary",
+      "barracks",
+      "house",
+      "quarry",
+      "tiltyard",
+      "school",
+      "war_school",
+      "cathedral",
+      "armory",
+      "mercenary_camp"
+    ],
+    "defense_traps": [
+      "stakes",
+      "caltrops",
+      "tar_pit",
+      "mine",
+      "moat",
+      "ward_rune"
+    ],
+    "hero_candidate_types": {
+      "captain": [
+        "hero",
+        "hero_rally"
+      ],
+      "marshal": [
+        "hero",
+        "hero_guard"
+      ],
+      "warden": [
+        "hero",
+        "hero_smite"
+      ]
+    },
+    "ranked_town_buildings": [
+      "castle",
+      "market",
+      "warehouse",
+      "infirmary",
+      "smithy"
+    ],
+    "story_relics": [
+      {
+        "effect": "mana",
+        "id": "moon_glass",
+        "name": "Moon glass"
+      },
+      {
+        "effect": "powder",
+        "id": "forged_bell",
+        "name": "Forged bell"
+      },
+      {
+        "effect": "training",
+        "id": "silver_spur",
+        "name": "Silver spur"
+      }
+    ],
+    "story_research": {
+      "apothecary": {
+        "effect": "medicine",
+        "requires_route_depth": 1
+      },
+      "field_orders": {
+        "effect": "training",
+        "requires_route_depth": 3
+      },
+      "mana_loom": {
+        "effect": "mana",
+        "requires_route_depth": 6
+      },
+      "reserve": {
+        "effect": "powder",
+        "requires_route_depth": 1
+      },
+      "silver_coin": {
+        "effect": "gold",
+        "requires_route_depth": 3
+      },
+      "stonework": {
+        "effect": "armor",
+        "requires_route_depth": 6
+      }
+    },
+    "story_specialties": [
+      {
+        "effect": "powder",
+        "id": "artillery",
+        "name": "Artillery keep"
+      },
+      {
+        "effect": "horses",
+        "id": "cavalry",
+        "name": "Cavalry keep"
+      },
+      {
+        "effect": "mana",
+        "id": "magic",
+        "name": "Arcane keep"
+      }
+    ]
+  },
+  "commit": "702c81ef85d9ce8907b3c5f1d34cb8fc724081c4",
+  "mode_rule": "StoryCatalog.is_assault: at[1] == 2",
+  "nodes": [
+    {
+      "act": 1,
+      "authored_oaths": 2,
+      "current_runtime_evidence": [
+        {
+          "authored_oaths": 2,
+          "battle_seed": 1026,
+          "check": "baseline",
+          "code_commit": "702c81ef85d9ce8907b3c5f1d34cb8fc724081c4",
+          "events": 0,
+          "front": "",
+          "id": "raven_keep",
+          "native_binary_sha256": "5c69c6ed35f96fd073beaa22b47e56b4c83adcbf02d56ebfdb42249980eed13b",
+          "native_slot": "debug",
+          "owner_ticks_a": 0,
+          "owner_ticks_b": 2,
+          "preparation": "",
+          "replay_oaths": 2,
+          "requested_ticks": 2,
+          "squads": 12,
+          "status": "matched_t2",
+          "story_seed": 889,
+          "tick": 2,
+          "water": false
+        },
+        {
+          "authored_oaths": 2,
+          "battle_seed": 1026,
+          "check": "fractional",
+          "checkpoint_unchanged": true,
+          "code_commit": "702c81ef85d9ce8907b3c5f1d34cb8fc724081c4",
+          "command_result": {
+            "accepted_native": false,
+            "accepted_reference": true,
+            "arrangement": 0,
+            "integral_destination": false,
+            "kind": "move",
+            "native_validation_ok": true,
+            "queued": false,
+            "selected_squad_count": 1,
+            "tick": 1
+          },
+          "first_refusal": "SiegeLiveOrders._defense: no codec",
+          "front": "",
+          "id": "raven_keep",
+          "native_binary_sha256": "5c69c6ed35f96fd073beaa22b47e56b4c83adcbf02d56ebfdb42249980eed13b",
+          "native_slot": "debug",
+          "notice_b": "Order unavailable in this simulation.",
+          "preparation": "",
+          "refusal_tick": 1,
+          "replay_oaths": 2,
+          "requested_ticks": 2,
+          "squads": 12,
+          "status": "command_refused",
+          "story_seed": 889,
+          "water": false
+        },
+        {
+          "authored_oaths": 2,
+          "battle_seed": 1026,
+          "check": "group",
+          "checkpoint_unchanged": true,
+          "code_commit": "702c81ef85d9ce8907b3c5f1d34cb8fc724081c4",
+          "command_result": {
+            "accepted_native": false,
+            "accepted_reference": true,
+            "arrangement": 0,
+            "integral_destination": true,
+            "kind": "move",
+            "native_validation_ok": true,
+            "queued": false,
+            "selected_squad_count": 2,
+            "tick": 1
+          },
+          "first_refusal": "SiegeLiveOrders._defense: no codec",
+          "front": "",
+          "id": "raven_keep",
+          "native_binary_sha256": "5c69c6ed35f96fd073beaa22b47e56b4c83adcbf02d56ebfdb42249980eed13b",
+          "native_slot": "debug",
+          "notice_b": "Order unavailable in this simulation.",
+          "preparation": "",
+          "refusal_tick": 1,
+          "replay_oaths": 2,
+          "requested_ticks": 2,
+          "squads": 12,
+          "status": "command_refused",
+          "story_seed": 889,
+          "water": false
+        },
+        {
+          "authored_oaths": 2,
+          "battle_seed": 1026,
+          "check": "hero",
+          "checkpoint_unchanged": true,
+          "code_commit": "702c81ef85d9ce8907b3c5f1d34cb8fc724081c4",
+          "command_result": {
+            "accepted_native": false,
+            "accepted_reference": true,
+            "kind": "hero",
+            "native_validation_ok": true,
+            "selected_squad_count": 1,
+            "tick": 1
+          },
+          "first_refusal": "SiegeLiveOrders._defense: no codec",
+          "front": "",
+          "id": "raven_keep",
+          "native_binary_sha256": "5c69c6ed35f96fd073beaa22b47e56b4c83adcbf02d56ebfdb42249980eed13b",
+          "native_slot": "debug",
+          "notice_b": "Order unavailable in this simulation.",
+          "preparation": "",
+          "refusal_tick": 1,
+          "replay_oaths": 2,
+          "requested_ticks": 2,
+          "squads": 12,
+          "status": "command_refused",
+          "story_seed": 889,
+          "water": false
+        },
+        {
+          "authored_oaths": 2,
+          "battle_seed": 1026,
+          "check": "queued",
+          "checkpoint_unchanged": true,
+          "code_commit": "702c81ef85d9ce8907b3c5f1d34cb8fc724081c4",
+          "command_result": {
+            "accepted_native": false,
+            "accepted_reference": true,
+            "arrangement": 0,
+            "integral_destination": true,
+            "kind": "move",
+            "native_validation_ok": true,
+            "queued": true,
+            "selected_squad_count": 1,
+            "tick": 1
+          },
+          "first_refusal": "SiegeLiveOrders._defense: no codec",
+          "front": "",
+          "id": "raven_keep",
+          "native_binary_sha256": "5c69c6ed35f96fd073beaa22b47e56b4c83adcbf02d56ebfdb42249980eed13b",
+          "native_slot": "debug",
+          "notice_b": "Order unavailable in this simulation.",
+          "preparation": "",
+          "refusal_tick": 1,
+          "replay_oaths": 2,
+          "requested_ticks": 2,
+          "squads": 12,
+          "status": "command_refused",
+          "story_seed": 889,
+          "water": false
+        }
+      ],
+      "day1_battle_seed": 1026,
+      "day1_replay_oaths_difficulty_only": 2,
+      "defense_allowlist_member": true,
+      "difficulty": 0,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "CONTACT_TRIALS.md",
+          "events": 7150,
+          "save_sha256": "5af5e3a8ea7ebb7058be762d018bfdb3926c660338d35216154d9a85c92188ff",
+          "scope": "historical complete first battle, no orders",
+          "seed": 1026,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix.jsonl",
+          "status": "matched",
+          "tick": 6285
+        }
+      ],
+      "id": "raven_keep",
+      "lane": 1,
+      "map_opening_annotation": {
+        "kind": "reserve",
+        "radius": 100,
+        "reward": 24,
+        "seconds": 6
+      },
+      "map_seconds_data": 62,
+      "max_days": 3,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Raven Keep",
+      "native_admission": "observed_admitted",
+      "native_status": "matched_t2",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 889
+    },
+    {
+      "act": 1,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 1337,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 0,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "CONTACT_TRIALS.md",
+          "events": 6315,
+          "save_sha256": "f611a487e4c19176a813a20f272a3d7393d80c5d1737cee3578acadac97f1b21",
+          "scope": "historical complete first battle, no orders",
+          "seed": 1337,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_salt_delta.json",
+          "status": "matched",
+          "tick": 3907
+        }
+      ],
+      "id": "salt_road",
+      "lane": 0,
+      "map_opening_annotation": {
+        "kind": "escort",
+        "radius": 136,
+        "reward": 90,
+        "speed": 72
+      },
+      "map_seconds_data": 50,
+      "max_days": 5,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "The Salt Road",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 1200
+    },
+    {
+      "act": 1,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [
+        {
+          "authored_oaths": 0,
+          "battle_seed": 1648,
+          "check": "engine",
+          "code_commit": "702c81ef85d9ce8907b3c5f1d34cb8fc724081c4",
+          "command_result": {
+            "accepted_native": true,
+            "accepted_reference": true,
+            "expedition_action": "advance_engine",
+            "kind": "story_assault",
+            "native_validation_ok": true,
+            "tick": 1
+          },
+          "events": 0,
+          "front": "",
+          "id": "ridge_pass",
+          "native_binary_sha256": "5c69c6ed35f96fd073beaa22b47e56b4c83adcbf02d56ebfdb42249980eed13b",
+          "native_slot": "debug",
+          "owner_ticks_a": 0,
+          "owner_ticks_b": 2,
+          "preparation": "",
+          "replay_oaths": 0,
+          "requested_ticks": 2,
+          "squads": 29,
+          "status": "matched_t2",
+          "story_seed": 1511,
+          "tick": 2,
+          "water": false
+        }
+      ],
+      "day1_battle_seed": 1648,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": null,
+      "difficulty": 0,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "7d825b236627041a343dcf3287e1252491cc35f0ed414a67acc4105e473d3d8d",
+          "scope": "t0..t2; no orders",
+          "seed": 1648,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "ridge_pass",
+      "lane": 2,
+      "map_opening_annotation": {
+        "kind": "relief",
+        "reward": 18,
+        "seconds": 90,
+        "squads": 2
+      },
+      "map_seconds_data": 50,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Ridge Pass",
+      "native_admission": "observed_admitted",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 1511
+    },
+    {
+      "act": 1,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 1959,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 0,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "CONTACT_TRIALS.md",
+          "events": 6432,
+          "save_sha256": "0d1a6c6407ed70a87f50a2d3cf63b4e06266f945e6e7db49c76a2bb32dbb16c2",
+          "scope": "historical complete first battle, no orders",
+          "seed": 1959,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_white_delta.json",
+          "status": "matched",
+          "tick": 3255
+        }
+      ],
+      "id": "white_mill",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 51,
+      "max_days": 5,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "White Mill",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 1822
+    },
+    {
+      "act": 1,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 2270,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": null,
+      "difficulty": 0,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "1535617b59f45233c9ada3df47ef56f4116d86261253bd0f48bbc4fcabccf00b",
+          "scope": "t0..t2; no orders",
+          "seed": 2270,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "iron_chapel",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 51,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Iron Chapel",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 2133
+    },
+    {
+      "act": 1,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 2581,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 0,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "CONTACT_TRIALS.md",
+          "events": 5009,
+          "save_sha256": "3e3a317e4c71acdc2874981eca5152d3e1ae2bb6923f2ad4f7c071bb158fc28a",
+          "scope": "historical complete first battle, no orders",
+          "seed": 2581,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix.jsonl",
+          "status": "matched",
+          "tick": 3189
+        }
+      ],
+      "id": "linden_gate",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 51,
+      "max_days": 5,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Linden Gate",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 2444
+    },
+    {
+      "act": 1,
+      "authored_oaths": 1,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 2892,
+      "day1_replay_oaths_difficulty_only": 1,
+      "defense_allowlist_member": null,
+      "difficulty": 0,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "d3456816a641184c446a89014c0069cc811440f8117a1e46f8542c436a70d785",
+          "scope": "t0..t2; no orders",
+          "seed": 2892,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "watch_ford",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 52,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Watch Ford",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 2755
+    },
+    {
+      "act": 1,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 3203,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 0,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "CONTACT_TRIALS.md",
+          "events": 5469,
+          "save_sha256": "b8f99659d9ef3230df5729dc837d2df86269f8a7649e5ad4af0796dba59d8092",
+          "scope": "historical complete first battle, no orders",
+          "seed": 3203,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix.jsonl",
+          "status": "matched",
+          "tick": 3231
+        }
+      ],
+      "id": "cinder_yard",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 52,
+      "max_days": 5,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Cinder Yard",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 3066
+    },
+    {
+      "act": 1,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 3514,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": null,
+      "difficulty": 0,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "f7afcdc92ddb052a3f7b2ce1a0644cabf15075be34aa8b19df344d2e9a026fdd",
+          "scope": "t0..t2; no orders",
+          "seed": 3514,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "reed_tower",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 52,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Reed Tower",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 3377
+    },
+    {
+      "act": 1,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 3825,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "PALE_BRIDGE_ACCEPTANCE.md",
+          "events": 4217,
+          "save_sha256": "dc2e051a6cbb45eaa6b2ef86b2dd2a8fcefa62e60ded058e80394bccf4164dea",
+          "scope": "historical complete first battle, no orders",
+          "seed": 3825,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_pale_delta.json",
+          "status": "matched",
+          "tick": 2447
+        }
+      ],
+      "id": "pale_bridge",
+      "lane": 1,
+      "map_opening_annotation": null,
+      "map_seconds_data": 53,
+      "max_days": 5,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Pale Bridge",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 3688
+    },
+    {
+      "act": 1,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 4136,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "BELLFOUNDRY_ACCEPTANCE.md",
+          "events": 3588,
+          "save_sha256": "eaa9c33b0f99cd7533a1915f0b97de826fea5cbdf38905214a89260731532473",
+          "scope": "historical complete first battle, no orders",
+          "seed": 4136,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_bell_delta.json",
+          "status": "matched",
+          "tick": 2442
+        }
+      ],
+      "id": "bellfoundry",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 53,
+      "max_days": 10,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "The Bellfoundry",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 3999
+    },
+    {
+      "act": 1,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 4447,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": null,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "65ae1e6af4e9b7e286a3338109b2789ae76933696d2ea8bd667f85eaa4c9432c",
+          "scope": "t0..t2; no orders",
+          "seed": 4447,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "oak_barrier",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 53,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Oak Barrier",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 4310
+    },
+    {
+      "act": 2,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 4758,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASH_CITADEL_ACCEPTANCE.md",
+          "events": 4565,
+          "save_sha256": "2ab21237b50ee510919043eae9faee6f709f28178f06fb3d1380cdcf1ecf3723",
+          "scope": "historical complete first battle, no orders",
+          "seed": 4758,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_ash_delta.json",
+          "status": "matched",
+          "tick": 2274
+        }
+      ],
+      "id": "ash_citadel",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 54,
+      "max_days": 6,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Ash Citadel",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 4621
+    },
+    {
+      "act": 2,
+      "authored_oaths": 4,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 5069,
+      "day1_replay_oaths_difficulty_only": 4,
+      "defense_allowlist_member": null,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "afd5398990d7d935f4bf7b6f8284a6db4ec4dc58d3eadc1c4750f7dc35b18f81",
+          "scope": "t0..t2; no orders",
+          "seed": 5069,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "silver_march",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 54,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Silver March",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 4932
+    },
+    {
+      "act": 2,
+      "authored_oaths": 1,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 5380,
+      "day1_replay_oaths_difficulty_only": 1,
+      "defense_allowlist_member": true,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "DOUBLE_FRONT_ACCEPTANCE.md",
+          "events": 3825,
+          "save_sha256": "4d95ac38983c141985240422dca9f104f2982295ec1a39ff4975d3536c9499fe",
+          "scope": "historical complete first battle, no orders",
+          "seed": 5380,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_double_delta.json",
+          "status": "matched",
+          "tick": 2109
+        }
+      ],
+      "id": "torch_vale",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 54,
+      "max_days": 6,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Torch Vale",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 5243
+    },
+    {
+      "act": 2,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 5691,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": null,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "cfff82b10a41846fa78ace8a957c28a0d653ebe48933fbec25d8bcd39bf799d1",
+          "scope": "t0..t2; no orders",
+          "seed": 5691,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "glass_marsh",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 55,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Glass Marsh",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 5554
+    },
+    {
+      "act": 2,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 6002,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "MARROW_GATE_ACCEPTANCE.md",
+          "events": 3080,
+          "save_sha256": "e6ed7730288de385487269322c329980ed5048b7f4098c428a358cdb7ec78d94",
+          "scope": "historical complete first battle, no orders",
+          "seed": 6002,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_marrow_delta.json",
+          "status": "matched",
+          "tick": 2108
+        }
+      ],
+      "id": "marrow_gate",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 55,
+      "max_days": 6,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Marrow Gate",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 5865
+    },
+    {
+      "act": 2,
+      "authored_oaths": 4,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 6313,
+      "day1_replay_oaths_difficulty_only": 4,
+      "defense_allowlist_member": null,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "671163d487d92e968cf649fffdeaefebb7241d5e271762bcaf821d4f520c501e",
+          "scope": "t0..t2; no orders",
+          "seed": 6313,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "ivory_redoubt",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 55,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Ivory Redoubt",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 6176
+    },
+    {
+      "act": 2,
+      "authored_oaths": 1,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 6624,
+      "day1_replay_oaths_difficulty_only": 1,
+      "defense_allowlist_member": true,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "DOUBLE_FRONT_ACCEPTANCE.md",
+          "events": 3260,
+          "save_sha256": "5a6f54e7ec5f2164219fa70b7c047d778d4e0227383ee6f0dbfcd42142dea09c",
+          "scope": "historical complete first battle, no orders",
+          "seed": 6624,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_double_delta.json",
+          "status": "matched",
+          "tick": 2073
+        }
+      ],
+      "id": "drum_keep",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 56,
+      "max_days": 6,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Drum Keep",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 6487
+    },
+    {
+      "act": 2,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 6935,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": null,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "e890a4e06f50ecca46de53d7096875665d708c62db320b0a544e6625fb7c4210",
+          "scope": "t0..t2; no orders",
+          "seed": 6935,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "sunken_road",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 56,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Sunken Road",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 6798
+    },
+    {
+      "act": 2,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 7246,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 1,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "NEEDLE_FORT_ACCEPTANCE.md",
+          "events": 3382,
+          "save_sha256": "7a79a41da3b0e43028d167619c43cc3cfa7efb4e7fca3765ee4403841449d4ab",
+          "scope": "historical complete first battle, no orders",
+          "seed": 7246,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_needle_delta.json",
+          "status": "matched",
+          "tick": 2170
+        }
+      ],
+      "id": "needle_fort",
+      "lane": 1,
+      "map_opening_annotation": null,
+      "map_seconds_data": 56,
+      "max_days": 6,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Needle Fort",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 7109
+    },
+    {
+      "act": 2,
+      "authored_oaths": 1,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 7557,
+      "day1_replay_oaths_difficulty_only": 5,
+      "defense_allowlist_member": true,
+      "difficulty": 2,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "DUAL_OFFICER_ACCEPTANCE.md",
+          "events": 2878,
+          "save_sha256": "1218055b88966df7744845267e9578b91645ef7cc40392c5c729002b91d2c288",
+          "scope": "historical complete first battle, no orders",
+          "seed": 7557,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_oath_delta.json",
+          "status": "matched",
+          "tick": 2049
+        }
+      ],
+      "id": "brass_gate",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 57,
+      "max_days": 6,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Brass Gate",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 7420
+    },
+    {
+      "act": 2,
+      "authored_oaths": 4,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 7868,
+      "day1_replay_oaths_difficulty_only": 5,
+      "defense_allowlist_member": null,
+      "difficulty": 2,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "ec9d28ef7d3444909c335dbd1d783f2920b850aea3a028dff461c78f9fcfecaf",
+          "scope": "t0..t2; no orders",
+          "seed": 7868,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "storm_hall",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 57,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Storm Hall",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 7731
+    },
+    {
+      "act": 2,
+      "authored_oaths": 4,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 8179,
+      "day1_replay_oaths_difficulty_only": 5,
+      "defense_allowlist_member": true,
+      "difficulty": 2,
+      "feature_annotations": {},
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "DUAL_OFFICER_ACCEPTANCE.md",
+          "events": 3182,
+          "save_sha256": "feb9b3f054957f1b8298f335fa4c43752fd8b6a68739a1a94bb9a3886a30a2fd",
+          "scope": "historical complete first battle, no orders",
+          "seed": 8179,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_oath_delta.json",
+          "status": "matched",
+          "tick": 2104
+        }
+      ],
+      "id": "daybreak",
+      "lane": 1,
+      "map_opening_annotation": null,
+      "map_seconds_data": 57,
+      "max_days": 10,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Daybreak Bastion",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 8042
+    },
+    {
+      "act": 3,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 9274,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 1,
+      "feature_annotations": {
+        "boss": false,
+        "faction": "barons",
+        "objective": "evacuate",
+        "terrain": "pass",
+        "weather": "wind"
+      },
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "BRACKEN_RISE_ACCEPTANCE.md",
+          "events": 3756,
+          "save_sha256": "ca30bad45e459c56e4ef716d3e336c70c01c0131e83b40110f99579822726c11",
+          "scope": "historical live first battle with evacuation; saved replay",
+          "source": "docs/performance/siege_cpp/bracken_rise_validation.json",
+          "tick": 3185
+        }
+      ],
+      "id": "bracken_rise",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 61,
+      "max_days": 7,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Bracken Rise",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 9137
+    },
+    {
+      "act": 3,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 9851,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": null,
+      "difficulty": 1,
+      "feature_annotations": {
+        "boss": false,
+        "faction": "horde",
+        "layout": "river",
+        "objective": "gates",
+        "terrain": "ford",
+        "weather": "rain"
+      },
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "6f06e4f293d68523a911b44e0dbf2b29222c3074eb30f9ea805eaeadef034878",
+          "scope": "t0..t2; no orders",
+          "seed": 9851,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "sable_ford",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 61,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Sable Ford",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 9714
+    },
+    {
+      "act": 3,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 10428,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": true,
+      "difficulty": 1,
+      "feature_annotations": {
+        "boss": false,
+        "faction": "empire",
+        "objective": "sortie",
+        "terrain": "pass",
+        "weather": "winter"
+      },
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "IRON_PASS_ACCEPTANCE.md",
+          "events": 3183,
+          "save_sha256": "9d86972e50cf971475d39ff448b53c490db63869a8017a0e2c9a72577fce9d0e",
+          "scope": "historical complete first battle, no orders",
+          "seed": 10428,
+          "settled": true,
+          "source": "docs/performance/siege_cpp/contact_matrix_iron_delta.json",
+          "status": "matched",
+          "tick": 2457
+        }
+      ],
+      "id": "iron_pass",
+      "lane": 0,
+      "map_opening_annotation": null,
+      "map_seconds_data": 61,
+      "max_days": 7,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Iron Pass",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 10291
+    },
+    {
+      "act": 3,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [],
+      "day1_battle_seed": 11005,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": null,
+      "difficulty": 1,
+      "feature_annotations": {
+        "boss": false,
+        "faction": "horde",
+        "objective": "gates",
+        "terrain": "ford",
+        "weather": "fog"
+      },
+      "first_refusal": null,
+      "historical_evidence": [
+        {
+          "baseline_ref": "ASSAULT_STARTS.md",
+          "save_sha256": "df30a58da3f342e78facb3bccbedc5a1534ed26653e3f012c71eec539e758492",
+          "scope": "t0..t2; no orders",
+          "seed": 11005,
+          "source": "docs/performance/siege_cpp/assault_starts.jsonl",
+          "status": "initial"
+        }
+      ],
+      "id": "twin_mills",
+      "lane": 2,
+      "map_opening_annotation": null,
+      "map_seconds_data": 61,
+      "max_days": 5,
+      "mode": "assault",
+      "mode_flag": "--experimental-native-assault",
+      "name": "Twin Mills",
+      "native_admission": "unverified",
+      "native_status": "unverified",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 10868
+    },
+    {
+      "act": 3,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [
+        {
+          "authored_oaths": 0,
+          "battle_seed": 11582,
+          "check": "baseline",
+          "code_commit": "702c81ef85d9ce8907b3c5f1d34cb8fc724081c4",
+          "first_refusal": "SiegeLive._defense_day: state.story_id not in live-defense allowlist",
+          "front": "barons",
+          "id": "orchard_camp",
+          "native_binary_sha256": "5c69c6ed35f96fd073beaa22b47e56b4c83adcbf02d56ebfdb42249980eed13b",
+          "native_slot": "debug",
+          "preparation": "",
+          "refusal_tick": null,
+          "replay_oaths": 0,
+          "requested_ticks": 2,
+          "squads": 12,
+          "status": "runtime_refused",
+          "story_seed": 11445,
+          "water": false
+        }
+      ],
+      "day1_battle_seed": 11582,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": false,
+      "difficulty": 1,
+      "feature_annotations": {
+        "boss": true,
+        "faction": "barons",
+        "layout": "hill",
+        "objective": "boss",
+        "terrain": "plain",
+        "weather": "rain"
+      },
+      "first_refusal": "SiegeLive._defense_day: state.story_id not in live-defense allowlist",
+      "historical_evidence": [],
+      "id": "orchard_camp",
+      "lane": 1,
+      "map_opening_annotation": null,
+      "map_seconds_data": 79,
+      "max_days": 7,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Orchard Camp",
+      "native_admission": "observed_refused",
+      "native_status": "runtime_refused",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 11445
+    },
+    {
+      "act": 3,
+      "authored_oaths": 0,
+      "current_runtime_evidence": [
+        {
+          "authored_oaths": 0,
+          "battle_seed": 12159,
+          "check": "baseline",
+          "code_commit": "702c81ef85d9ce8907b3c5f1d34cb8fc724081c4",
+          "first_refusal": "SiegeLive._defense_day: state.story_id not in live-defense allowlist",
+          "front": "horde",
+          "id": "hollow_bank",
+          "native_binary_sha256": "5c69c6ed35f96fd073beaa22b47e56b4c83adcbf02d56ebfdb42249980eed13b",
+          "native_slot": "debug",
+          "preparation": "",
+          "refusal_tick": null,
+          "replay_oaths": 0,
+          "requested_ticks": 2,
+          "squads": 12,
+          "status": "runtime_refused",
+          "story_seed": 12022,
+          "water": true
+        }
+      ],
+      "day1_battle_seed": 12159,
+      "day1_replay_oaths_difficulty_only": 0,
+      "defense_allowlist_member": false,
+      "difficulty": 1,
+      "feature_annotations": {
+        "boss": true,
+        "faction": "horde",
+        "objective": "boss",
+        "terrain": "ford",
+        "weather": "night"
+      },
+      "first_refusal": "SiegeLive._defense_day: state.story_id not in live-defense allowlist",
+      "historical_evidence": [],
+      "id": "hollow_bank",
+      "lane": 1,
+      "map_opening_annotation": null,
+      "map_seconds_data": 79,
+      "max_days": 10,
+      "mode": "defense",
+      "mode_flag": "--experimental-native-defense",
+      "name": "Hollow Bank",
+      "native_admission": "observed_refused",
+      "native_status": "runtime_refused",
+      "stock_no_flag_owner": "gdscript",
+      "story_seed": 12022
+    }
+  ],
+  "oath_bits": {
+    "double_front": 1,
+    "dread": 4,
+    "night_raids": 2
+  },
+  "planned_scenarios": [
+    {
+      "candidate_nodes": [
+        "raven_keep",
+        "ridge_pass",
+        "sable_ford",
+        "twin_mills",
+        "orchard_camp",
+        "hollow_bank"
+      ],
+      "covered_features": [
+        "t0..t2",
+        "current exact binary/owner",
+        "default without flag",
+        "first refusal"
+      ],
+      "design": "30 standard authored profiles; use only one --node per invocation, never all automatically",
+      "id": "fresh_starts",
+      "procedure": "probe baseline; keep remaining pending independently",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "raven_keep"
+      ],
+      "covered_features": [
+        "every tick and 16 event fields",
+        "live owner",
+        "campaign settlement",
+        "duplicate refusal"
+      ],
+      "design": "One full baseline only: Raven gate + scripted initial contact",
+      "id": "native_first_battle_one",
+      "procedure": "probe --full only with shared CPU slot; nothing else is a full battle in opening batch",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "raven_keep",
+        "iron_pass"
+      ],
+      "covered_features": [
+        "gate/grate",
+        "single mount",
+        "single fire mode",
+        "group move",
+        "hero ability"
+      ],
+      "design": "One action per legal target; also two orders at one tick and regular fractional/queued/group moves",
+      "id": "defense_officer_commands",
+      "procedure": "probe --check=group or hero; enumerate every other command via SiegeLiveOrders, not the shape of the scenario",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "raven_keep",
+        "white_mill",
+        "bracken_rise"
+      ],
+      "covered_features": [
+        "castle",
+        "market",
+        "tenement",
+        "smithy",
+        "warehouse",
+        "guild",
+        "infirmary",
+        "barracks",
+        "house",
+        "quarry",
+        "tiltyard",
+        "school",
+        "war_school",
+        "cathedral",
+        "armory",
+        "mercenary_camp"
+      ],
+      "design": "One valid purchase per ID, isolated by clone of a genuine preparation state; house first for tenement, upgrades separate",
+      "id": "town_economy",
+      "procedure": "CampaignState.build; prove actual site/price/refusal, then morning income, casualties and in-battle modifiers in representative groups",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "raven_keep",
+        "pale_bridge",
+        "iron_pass"
+      ],
+      "covered_features": [
+        "arrow",
+        "crossbow",
+        "arquebus",
+        "cannon",
+        "mortar",
+        "ballista",
+        "catapult",
+        "tar",
+        "watch",
+        "arcane",
+        "frost",
+        "flame",
+        "healing",
+        "bombard",
+        "trapper",
+        "stakes",
+        "caltrops",
+        "tar_pit",
+        "mine",
+        "moat",
+        "ward_rune",
+        "field wall along/across",
+        "wall-platform tower",
+        "built-in ring",
+        "repair/rebuild",
+        "power/range upgrade",
+        "catapult aim"
+      ],
+      "design": "One purchase per type; use representative free legal site of each surface and shape",
+      "id": "fortification",
+      "procedure": "CampaignFort.change and SiegeCommand; test legal placement, folded state, effects and signed carry; wall agent owns implementation",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "white_mill",
+        "bellfoundry",
+        "iron_pass"
+      ],
+      "covered_features": [
+        "militia",
+        "swordsman",
+        "pikeman",
+        "halberdier",
+        "archer",
+        "crossbowman",
+        "arquebusier",
+        "scout_rider",
+        "gendarme",
+        "rondashier",
+        "sapper",
+        "pavise",
+        "medic",
+        "standard",
+        "drummer",
+        "wight",
+        "saboteur",
+        "fire_mage",
+        "greatsword",
+        "swordmaster",
+        "spearman",
+        "billman",
+        "guard_pike",
+        "slinger",
+        "musketeer",
+        "dragoon",
+        "reiter",
+        "winged_hussar",
+        "grenadier",
+        "frost_mage",
+        "life_mage",
+        "curse_mage",
+        "witch_hunter",
+        "routier",
+        "hobelar",
+        "longbowman",
+        "gallowglass",
+        "arbalester",
+        "stradiot",
+        "landsknecht",
+        "janissary",
+        "cuirassier",
+        "faith_sword",
+        "badh_rodakh",
+        "patriarch"
+      ],
+      "design": "One genuine hire per offer on an affordable preparation with its actual requirement",
+      "id": "defense_roster",
+      "procedure": "CampaignState.hire. Group by movement/combat/stat ABI; clerical cap, flyer, caster, mercenary expiry, level/gear remain separate positive or negative controls",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "ridge_pass",
+        "iron_chapel",
+        "sable_ford"
+      ],
+      "covered_features": [
+        "militia",
+        "swordsman",
+        "pikeman",
+        "halberdier",
+        "archer",
+        "crossbowman",
+        "arquebusier",
+        "scout_rider",
+        "gendarme",
+        "rondashier",
+        "sapper",
+        "pavise",
+        "medic",
+        "standard",
+        "drummer",
+        "wight",
+        "saboteur",
+        "fire_mage",
+        "greatsword",
+        "swordmaster",
+        "spearman",
+        "billman",
+        "guard_pike",
+        "slinger",
+        "musketeer",
+        "dragoon",
+        "reiter",
+        "winged_hussar",
+        "grenadier",
+        "frost_mage",
+        "life_mage",
+        "curse_mage",
+        "witch_hunter",
+        "faith_sword",
+        "badh_rodakh",
+        "patriarch"
+      ],
+      "design": "One quote/paid hire per viable offer, don't copy the defensively gated offer list",
+      "id": "assault_roster",
+      "procedure": "Test morning hire and in-battle AssaultPlayerCommand.HIRE separately; allowlisted native quote is not the same as legal morning squad",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "ridge_pass",
+        "glass_marsh",
+        "twin_mills"
+      ],
+      "covered_features": [
+        "barracks",
+        "infirmary",
+        "workshop",
+        "warehouse",
+        "ram",
+        "ladder",
+        "bombard",
+        "catapult",
+        "build before and during battle",
+        "integer and fractional legal sites",
+        "line/column/square/wedge",
+        "queued attack",
+        "hold engine",
+        "buy engine"
+      ],
+      "design": "One assault cluster per legal action/category; optional prepared works do not act like in-battle purchases",
+      "id": "assault_orders_logistics",
+      "procedure": "ExpeditionPlan.buy, AssaultPlayerCommand, BattleOrders; mark unsupported commands instead of changing coordinates/inputs",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "raven_keep",
+        "linden_gate",
+        "silver_march",
+        "daybreak"
+      ],
+      "covered_features": [
+        "ledger",
+        "war",
+        "castle",
+        "lies",
+        "house"
+      ],
+      "design": "Reach one rank for each newly active effect family; one valid rank-1 purchase per branch on fresh mana, no direct rank injection",
+      "id": "doctrine_branches",
+      "procedure": "Doctrine.buy, real crystal costs, group passive economy/army stats/keep geometry/enemy/hero; hard-only ranks need an earned signed save",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "salt_road",
+        "linden_gate",
+        "pale_bridge",
+        "iron_pass"
+      ],
+      "covered_features": [
+        "reserve",
+        "apothecary",
+        "field_orders",
+        "silver_coin",
+        "stonework",
+        "mana_loom",
+        "specialties",
+        "named relic from won node",
+        "carry funds, gear, XP and army"
+      ],
+      "design": "Each research branch once on genuine route, separately specializations, unlocked relics and KeepWorks",
+      "id": "story_unlocks_and_carry",
+      "procedure": "StoryProfile.research, equip, upgrade_keep, prepare after actual VICTORY. Do not present synthetic completed ancestry as earned campaign continuity",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "raven_keep",
+        "iron_pass",
+        "ridge_pass"
+      ],
+      "covered_features": [
+        "rally",
+        "guard",
+        "smite",
+        "vest/sword/seal",
+        "Veteran steady/inspiring",
+        "Legend lvl5"
+      ],
+      "design": "Baseline hero actions through real UI action; separate gear, mastery paths and legendary range",
+      "id": "heroes",
+      "procedure": "HeroCommand, HeroProgress.equip/choose_mastery; require real route/XP for later thresholds, no edited save",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "raven_keep",
+        "salt_road",
+        "bellfoundry",
+        "brass_gate",
+        "ridge_pass"
+      ],
+      "covered_features": [
+        "Raven oath raid when due",
+        "even-night ordinary raid",
+        "no raid on last day",
+        "defense day2 carry",
+        "Salt escort final day",
+        "assault same day t0 and day2..5",
+        "budget/death/lazarus aftermath",
+        "checkpoint resume"
+      ],
+      "design": "Distinct real boundaries, not every type against every day",
+      "id": "night_and_dawn",
+      "procedure": "CampaignBattle.settle/advance/begin, signed StoryCodec; do not synthesize days. Later full fights only after representative has passed and CPU authorized",
+      "status": "unverified"
+    },
+    {
+      "candidate_nodes": [
+        "bracken_rise",
+        "iron_pass",
+        "sable_ford",
+        "twin_mills",
+        "orchard_camp",
+        "hollow_bank"
+      ],
+      "covered_features": [
+        "evacuation",
+        "sortie with siege",
+        "expedition authored ford vs w.water",
+        "boss",
+        "water",
+        "weather"
+      ],
+      "design": "One per different mode/objective/water contract, not a name-based water test",
+      "id": "act3_faction_contracts",
+      "procedure": "Keep production allowlist on; collect exact first guard and actual w.front/w.water, never shadow success as admission",
+      "status": "unverified"
+    }
+  ],
+  "priority_blockers": [
+    {
+      "id": "ACT3-NATIVE-ROUTE",
+      "input": "Fresh authored Orchard Camp or Hollow Bank, day 1, original stage seed",
+      "main_stop": "src/core/siege_live.gd:_defense_day: state.story_id not in live-defense allowlist",
+      "next_contracts": [
+        "preserve Barons/Horde boss objectives",
+        "Hollow Bank has authored ford/night; measure actual water/visibility"
+      ],
+      "observed_probes": [
+        "orchard_camp:baseline",
+        "hollow_bank:baseline"
+      ],
+      "previous_prs": [],
+      "status": "runtime_confirmed"
+    },
+    {
+      "id": "NATIVE-PREPARED-DEFENSE",
+      "input": "Raven Keep, legitimate paid new courtyard work; independent side fixture with one built field wall and a posted archer",
+      "main_stop": "Day-one _day_camp in siege_session_defense.gd expects exactly [warehouse], before _courtyard; if configuration and roster preconditions pass, siege_session_roster.gd:_turrets explicitly rejects nonempty field walls/towers/traps. Geometry helper is not battle-owner admission.",
+      "previous_prs": [
+        {
+          "head": "eca96508975285492140fbf89de30249583d1fef",
+          "number": 233,
+          "verified_scope": "Draft, built Raven courtyard ownership on that exact branch; inspect and port only the supported preparation slice."
+        },
+        {
+          "head": "38eed2456cbf4eff43e34afa21a7a85814af3574",
+          "number": 280,
+          "verified_scope": "FieldRamparts module geometry helper only, explicitly no owner support. Wall worker owns this path; do not duplicate."
+        }
+      ],
+      "status": "static_blocked_when_legal_fixture_meets_condition; exact first runtime rejection unverified"
+    },
+    {
+      "id": "DEFENSE-MOVE-SHAPE-QUEUE",
+      "input": "One actual legal BattleOrders.click ground Move: two friendly squads, fractional destination, or Shift queue; separate legal same-tick pair",
+      "main_stop": "src/core/siege_live_orders.gd:_defense encodes only a single nonqueued integer LINE Move; queue refuses second defense packet for the same tick. Main also excludes drawn frontage, group mount, and group fire.",
+      "observed_probes": [
+        "raven_keep:group",
+        "raven_keep:fractional",
+        "raven_keep:queued"
+      ],
+      "previous_prs": [
+        {
+          "head": "6dc6519ec78f7338180a9f86943295b8cb79177f",
+          "number": 237,
+          "verified_scope": "Prepared Raven fractional/group/queued courtyard moves."
+        },
+        {
+          "head": "3c6a3b3331169654ba08d8a5951711ce5777044e",
+          "number": 241,
+          "verified_scope": "Narrow paired clicks; not arbitrary command batching."
+        },
+        {
+          "head": "9e700e8339486ba3aa493925574e333740469904",
+          "number": 244,
+          "verified_scope": "Raven group fire and fixed rampart seats."
+        },
+        {
+          "head": "12d751cb95012ced9c32bfce994722881d4e67b2",
+          "number": 247,
+          "verified_scope": "Raven drawn frontage and sortie."
+        },
+        {
+          "head": "748cb3e531a5327edc67e825447cfef8d912c64b",
+          "number": 252,
+          "verified_scope": "Raven east gate outward+Shift return, west two clicks + column; matched through t345/t447; replay checkpoint restored."
+        },
+        {
+          "head": "b5c7ead9093b5f8c9def6492f802c487716b1ac7",
+          "number": 255,
+          "verified_scope": "Raven a gate or Hold Fire plus Move/Shift in one tick; third order negative control."
+        },
+        {
+          "head": "69d54bd7f662530e1354b97fbb337201bd7e30ec",
+          "number": 256,
+          "verified_scope": "Raven two already posted squads along one straight eastern wall, no corners/climb/reassignment; exact to t104."
+        }
+      ],
+      "status": "group_fractional_and_shift_runtime_confirmed_other_shapes_static"
+    },
+    {
+      "id": "ACTIVE-HERO-COMMAND",
+      "input": "Living own captain/marshal/warden, fresh cooldown; actual battle ability action, HeroCommand.create(world.tick+1,id)",
+      "main_stop": "BattleSandbox creates/submits HeroCommand; SiegeLiveOrders.encode contains no HeroCommand handler in either assault or defense. A legal command cannot be enqueued into current native owner.",
+      "observed_probes": [
+        "raven_keep:hero"
+      ],
+      "previous_prs": [
+        {
+          "head": "c18cd52ae3f8e76253345de9b2d49d6649c2d76b",
+          "number": 239,
+          "verified_scope": "Real HUD captain Rally in prepared Raven seed 1026; cooldown and support, refusal of immediate recast, exact replay. Routed ally return not observed; marshal Guard and warden Smite not included. Different draft stack, independent review pending as noted there."
+        }
+      ],
+      "status": "defense_runtime_confirmed_assault_static"
+    },
+    {
+      "id": "ACTIVE-ENGINEERING-ORDERS",
+      "input": "One legal ATTACK_ENGINE, AIM_TOWER, IGNITE_TRAP or REPAIR after its real target/range prerequisites",
+      "main_stop": "src/core/siege_live_orders.gd:_defense only accepts gates, single MOUNT, single fire mode and one restricted Move; no encoding for these engineering commands.",
+      "previous_prs": [
+        {
+          "head": "003de9c62c60cddfa6dbac2399f29e5bb53359c4",
+          "number": 249,
+          "verified_scope": "Real Raven pointer against carried/docked ladders (bearer redirect, archer/projectile and sidearm)."
+        },
+        {
+          "head": "67d87b784c8eba368b523364d7992e31ad0b918d",
+          "number": 251,
+          "verified_scope": "Raven legally bought catapult aim and wall archer lights an existing tar pit."
+        },
+        {
+          "head": "25e1b402acb6d72d65d6fa2d632e7e9fb315b7ec",
+          "number": 253,
+          "verified_scope": "Raven living archers target natural ram/catapult from field, Hold Fire switches to melee."
+        },
+        {
+          "head": "b7586a6788e987ac901bd617dbfe88f95d02517f",
+          "number": 254,
+          "verified_scope": "Single rampart transfer, existing MOUNT transport, not general field engineering."
+        },
+        {
+          "head": "370c9ccaf3174925a6d07c1b8f0f711fd4736608",
+          "number": 257,
+          "verified_scope": "Captain approaches a tar pit to ignite; no generic obstacle detour or group."
+        },
+        {
+          "head": "29038e03021fb0b50e9671159fc99865920256bd",
+          "number": 258,
+          "verified_scope": "Standing-roster sapper approaches and repairs naturally damaged standing masonry; no towers, paid morning repair or rebuild."
+        }
+      ],
+      "status": "static_blocked_after_reference_validate; local current runtime unverified"
+    }
+  ],
+  "proof_rule": "Historical evidence has a different code/binary. Only exact commit+fingerprint tagged smoke can change runtime status. Static allowlist is not observed admission; t0..t2 is not whole-battle proof.",
+  "schema": 1,
+  "scope": "Acts I–III authored nodes only",
+  "seed_formula": "story_seed + 137*day + 71*raid"
+}
