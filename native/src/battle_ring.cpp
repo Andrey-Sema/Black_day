@@ -53,8 +53,9 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		// the authored ring, never a constant or a claimed packet count.
 		const int west = defense.barons() ? 3 : (defense.evacuation.beasts && defense.company.enabled ? 1 : 2);
 		const bool rear = defense.hollow ? rear_gates == 3 :
+				(defense.gates || defense.sworn_marshal()) ? rear_gates == 2 :
 				defense.evacuation.enabled ? rear_gates == west : (rear_gates >= 1 && rear_gates <= 2);
-		if (front_gates != 2 || !rear || ((defense.gates || defense.sworn_marshal()) && rear_gates != 2) || gate != defense.rules.gate) return false;
+		if (front_gates != 2 || !rear || gate != defense.rules.gate) return false;
 		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
 	}
 	if (!map.west && water.river()) {

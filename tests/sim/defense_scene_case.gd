@@ -166,6 +166,27 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			assert_eq(mounted.wall_since, 1471)
 			assert_eq(mounted.target_squad_id, -1)
 			assert_eq(world.get_unit(123).pos, Vector2(1116, 720))
+	if mission == "Fen Bell":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.siege.fortress.segment(47).hp, 0)
+			assert_true(world.front.objective_met(world))
+			assert_eq(world.commander.spent, 11730)
+			assert_eq(world.commander.ruses.reserve_at, 1046)
+			assert_eq(world.front.layout_speed(world.get_unit(157).pos), 0.45)
+			assert_eq(world.get_unit(157).pos, replayed.get_unit(157).pos)
+		for at: int in [1046, 1090]:
+			sim.start(at - w.tick)
+			sim.collect()
+			await _frames(1)
+			for tick in range(replayed.tick, at):
+				replayed.step()
+			for world: SimWorld in [w, replayed]:
+				assert_eq(world.commander.spent, 14025)
+				assert_eq(world.commander.ruses.reserve_gold, 0)
+				assert_eq(world.get_unit(157).pos, replayed.get_unit(157).pos)
+				assert_eq(
+					world.front.layout_speed(world.get_unit(157).pos), 0.45 if at == 1046 else 1.0
+				)
 	if mission == "Black Sluice":
 		for world: SimWorld in [w, replayed]:
 			assert_eq(world.siege.incidents.barn_gold, 1355)
