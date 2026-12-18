@@ -37,6 +37,9 @@ const SPEED_FLOOR: float = 10.0
 ## The culled area is snapped to this grid (px), so a slowly panning camera regroups the
 ## soldiers only when it crosses a cell, not every frame.
 const CULL_GRID: float = 128.0
+## Soldiers this far (px) outside the shown rect are still grouped, so a sprite straddling
+## the edge is drawn whole.
+const CULL_MARGIN: float = 104.0
 
 var history: FrameHistory
 var palette_pair := Vector2i(0, 1)
@@ -106,6 +109,12 @@ class Batch:
 func _init(instance_limit: int = LIMIT) -> void:
 	_instance_limit = clampi(instance_limit, LIMIT, EXPERIMENT_LIMIT)
 	_native = SoldierArtNative.create()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _native != null:
+		# A prefetch job reads this art's columns: let it finish before they go.
+		_native.drain()
 
 
 ## True when the C++ kernels draw the soldiers.
@@ -178,11 +187,14 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 		for batch: Batch in _batches.values():
 			var material := batch.node.material as ShaderMaterial
 			material.set_shader_parameter("battle_light", _light)
-	var cull := _snapped(shown.grow(104.0))
+	var cull := cull_of(shown)
 	if world != _grouped_world or world.tick != _grouped_tick or cull != _grouped_cull:
 		_regroup(world, cull)
 		_previous_atlases.clear()
 	glide(alpha, delta)
+	if _native != null:
+		# Starts the next camera-only regroup on the worker pool (SoldierPrefetch).
+		_native.ahead(self, world, shown, alpha, delta)
 
 
 ## Draws the soldiers grouped at the last render() at [param alpha] of their step, without
@@ -337,6 +349,11 @@ func _batch_for(def: UnitDef) -> Batch:
 	_def_batch[def] = batch
 	_def_size[def] = 1.18 if _legacy_rider(def) else 1.0
 	return batch
+
+
+## The area grouped for [param shown]: the shown rect and a margin, snapped to the grid.
+static func cull_of(shown: Rect2) -> Rect2:
+	return _snapped(shown.grow(CULL_MARGIN))
 
 
 static func _snapped(area: Rect2) -> Rect2:
