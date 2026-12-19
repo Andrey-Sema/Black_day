@@ -58,13 +58,13 @@ func test_snapshot_difference_ignores_generation_and_reports_first_word() -> voi
 	)
 
 
-func test_authored_order_fixture_commits_in_both_native_replays() -> void:
+func test_authored_order_fixture_continues_on_a_fresh_native_owner() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	assert_true(db.is_valid())
 	var check := ReplayCheck.Checker.new(db)
-	var result := check.command_fixture()
+	var result := check.command_fixture(true)
 	assert_false(result.failed, result.message)
 	assert_true(result.complete, result.message)
 	assert_eq(result.tick, 104)
@@ -72,6 +72,7 @@ func test_authored_order_fixture_commits_in_both_native_replays() -> void:
 	assert_eq(result.fixture_accepted_at, PackedInt32Array([98, 101]))
 	assert_eq(result.fixture_committed_at, PackedInt32Array([99, 102]))
 	assert_eq(result.fixture_checkpoint_commands, 1)
+	assert_eq(result.fixture_handoff_tick, 100)
 	assert_eq(result.first_differing_tick, -1)
-	assert_eq(result.checksums, 105)
-	assert_eq(result.validations, 4)
+	assert_eq(result.checksums, 106)
+	assert_eq(result.validations, 6)

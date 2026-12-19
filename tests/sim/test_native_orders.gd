@@ -450,3 +450,78 @@ func _verify_shift_queue(scene: BattleSession) -> void:
 			% [start_tick + 1, start_tick + 2]
 		)
 	)
+
+
+func test_engine_panel_dispatches_native_ram_approach_to_gate() -> void:
+	if not _native_available():
+		return
+	var scene := await _ridge_scene()
+	await _verify_gate_approach(scene)
+	scene.queue_free()
+	await frames(3)
+
+
+func _verify_gate_approach(scene: BattleSession) -> void:
+	if scene.runner == null or scene.runner.live == null or not scene._battle_active():
+		fail("the Ridge Pass battle did not start with a C++ owner")
+		return
+	var w := scene.world
+	var owner := scene.runner.live.owner
+	var start_tick := w.tick
+	var ram: SiegeMachine
+	for machine in w.siege.machines:
+		if machine.profile.id == &"ram" and machine.active():
+			ram = machine
+			break
+	assert_true(ram != null, "the authored assault must have a player ram")
+	if ram == null:
+		return
+	assert_false(ram.player_ordered)
+	var wall := w.siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	var gate_center := wall.center(gate)
+	var origin := ram.pos
+	var before := owner.snapshot()
+	var engines := scene._hud.engines
+	assert_true(engines.select_engine(ram.id), "the ram appears in the real engine panel")
+	engines._aim.pressed.emit()
+	assert_true(engines.aiming)
+	var screen := (
+		scene.get_global_transform_with_canvas() * BattleSpace.project(gate_center, wall.height)
+	)
+	_click_order(scene, screen)
+	await _scene_frames(scene, 3)
+	assert_false(engines.aiming)
+	assert_eq(scene.replay.commands.size(), 1, "the gate click records one engine command")
+	if scene.replay.commands.size() != 1:
+		return
+	var command := scene.replay.commands[0] as AssaultPlayerCommand
+	assert_true(command != null)
+	if command == null:
+		return
+	assert_eq(command.action, AssaultPlayerCommand.Action.ADVANCE)
+	assert_eq(command.engine_id, ram.id)
+	assert_eq(command.section, gate.index)
+	assert_eq(command.tick, start_tick + 1)
+	assert_eq(owner.snapshot(), before)
+	scene.runner.start(8)
+	scene.runner.collect()
+	assert_true(scene.runner.live.owner == owner and w.cpp_owner == owner)
+	assert_eq(w.cpp_ticks, start_tick + 8)
+	assert_false(w.cpp_failed)
+	assert_eq(owner.frame().commands, 1)
+	assert_true(ram.player_ordered)
+	assert_eq(ram.target_section, gate.index)
+	assert_true(ram.pos.distance_squared_to(gate_center) < origin.distance_squared_to(gate_center))
+	print(
+		(
+			"native orders: ram %d approached gate %d by C++ t%d (distance %.2f -> %.2f)"
+			% [
+				ram.id,
+				gate.index,
+				w.cpp_ticks,
+				origin.distance_to(gate_center),
+				ram.pos.distance_to(gate_center)
+			]
+		)
+	)

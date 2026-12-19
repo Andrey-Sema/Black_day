@@ -254,15 +254,17 @@ func _morning_case(id: String, action: String) -> Dictionary:
 	var bought := _authored_state(id)
 	if baseline == null or bought == null:
 		return {"status": "error", "detail": "could not open authored morning"}
-	var base_notice := _morning_prerequisites(baseline, action)
-	var bought_notice := _morning_prerequisites(bought, action)
-	if base_notice != bought_notice:
+	var setup: Array[String] = []
+	var other_setup: Array[String] = []
+	var base_notice := _morning_prerequisites(baseline, action, setup)
+	var bought_notice := _morning_prerequisites(bought, action, other_setup)
+	if base_notice != bought_notice or setup != other_setup:
 		return {"status": "error", "detail": "prerequisite differed between fresh states"}
 	if not base_notice.is_empty():
-		return {"status": "unavailable", "detail": "prerequisite: " + base_notice}
+		return {"status": "unavailable", "detail": "prerequisite: " + base_notice, "setup": setup}
 	var notice := _morning_action(bought, action)
 	if not notice.is_empty():
-		return {"status": "unavailable", "detail": notice}
+		return {"status": "unavailable", "detail": notice, "setup": setup}
 	var gold_delta := bought.gold - baseline.gold
 	var mana_delta := bought.mana - baseline.mana
 	var hires_delta := bought.roster.size() - baseline.roster.size()
@@ -287,10 +289,12 @@ func _morning_case(id: String, action: String) -> Dictionary:
 		"current": current,
 		"added": added,
 		"cleared": cleared,
+		"setup": setup,
+		"gold_delta": gold_delta,
 	}
 
 
-func _morning_prerequisites(state: CampaignState, action: String) -> String:
+func _morning_prerequisites(state: CampaignState, action: String, setup: Array[String]) -> String:
 	var buildings := PackedStringArray()
 	var doctrine_cost := Doctrine.next_cost(db.rules.doctrine, state.doctrine, "war")
 	var needs_crystals := action == "doctrine:war" and state.mana < doctrine_cost
@@ -305,17 +309,23 @@ func _morning_prerequisites(state: CampaignState, action: String) -> String:
 		buildings.append("market")
 	for kind: String in buildings:
 		if state.building_count(kind) == 0:
+			setup.append("build:" + kind)
 			var notice := state.build(db, kind)
 			if not notice.is_empty():
 				return "%s: %s" % [kind, notice]
-	var detail := state.stock("mana") if needs_crystals else ""
+	var detail := ""
+	if needs_crystals:
+		setup.append("stock:mana")
+		detail = state.stock("mana")
 	if action == "fort:cannon" and not CampaignSmithy.staffed(state):
+		setup.append("crew:smithy+1")
 		detail = CampaignSmithy.crew(state, 1)
 	if (
 		detail.is_empty()
 		and action in ["fort:crossbow", "fort:cannon"]
 		and state.metal < state.town_rules.tower_metal
 	):
+		setup.append("stock:metal")
 		detail = state.stock("metal")
 	return detail
 
@@ -416,6 +426,8 @@ func _capability_case(scene: String, mode: String, preparation: String, data: Di
 				"cleared_gate_ids": _gate_ids(data, "cleared"),
 				"detail": data.get("detail", ""),
 				"startup": data.get("startup", {}),
+				"setup": data.get("setup", []),
+				"gold_delta": data.get("gold_delta"),
 			}
 		)
 	)
@@ -572,21 +584,9 @@ func _predecessor(id: String) -> PackedStringArray:
 	return PackedStringArray()
 
 
-## Feature-level support cannot be inferred solely from a scene's t0 admission. These
-## conservative categories describe the current adapter contract, not battle results.
+## Capability scope is qualitative, never a battle or mission verdict.
 func _capability_notes() -> void:
-	print("\nFeature support in current native adapter (scope is limited):")
-	print(
-		"- Walls/gates/towers and traps: conditional; defense validates exact geometry and state."
-	)
-	print("- Moat: a trap mode; support depends on the native trap and matching setup.")
-	print(
-		"- Ford/water: conditional front support; absent front/water is not evidence for later days."
-	)
-	print("- Bridge artwork in scenes.json is view-only, not proof of a collision bridge.")
-	print("- Raids: defense admission has a constrained first-night contract, not all nights.")
-	print("- Convoys/openings: constrained; authored opening may appear on a later day.")
-	print("- Sappers, captains and heroes: roster and command capabilities are distinct.")
-	print("- Infirmary and morning purchases: prep is data/state; battle import is conditional.")
-	print("- A listed prefilter failure independently prevents defense admission for this sample.")
-	print("- No prefilter failure does NOT prove native admission or feature-complete gameplay.")
+	print("\nConditional: walls, gates, towers, traps, ford and raid/opening contracts.")
+	print("Bridge art is not a collision bridge; troop types do not prove command support.")
+	print("Camp buildings and supplies have their own import checks; see ACT1_FEATURES.md.")
+	print("No listed failure does NOT prove native admission or feature-complete gameplay.")

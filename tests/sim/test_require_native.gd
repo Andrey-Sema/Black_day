@@ -31,6 +31,19 @@ class QuietSession:
 			runner = _make_runner()
 
 
+class RefusalSandbox:
+	extends "res://src/view/battle_sandbox.gd"
+
+	const EXPECTED_REFUSAL: String = "Native battle refused: native code switched off (--no-native)"
+	var expected_refusals: int = 0
+
+	func _log_native_error(message: String) -> void:
+		if message == EXPECTED_REFUSAL:
+			expected_refusals += 1
+		else:
+			super._log_native_error(message)
+
+
 func _raven() -> QuietSession:
 	var scene := QuietSession.new()
 	scene.add_child(scene._hud)
@@ -478,3 +491,61 @@ func test_default_flag_matches_the_actual_command_line() -> void:
 	var scene := _raven()
 	assert_eq(scene.require_native, OS.get_cmdline_user_args().has("--require-native"))
 	scene.free()
+
+
+func test_title_and_story_map_reach_a_deliberate_refusal_without_starting_a_battle() -> void:
+	const PROFILE := "require_native_new_encounter_check"
+	var scene := RefusalSandbox.new()
+	var hud := scene._hud
+	hud.menu.allow_quit = false
+	if not OS.get_cmdline_user_args().has("--require-native"):
+		scene.require_native = true
+	assert_true(scene.require_native)
+	tree.root.add_child(scene)
+	await frames(2)
+	scene._battle_input.show_debug = true
+	var story := scene._story
+	story.profile = StoryProfile.new()
+	story.profile.name = PROFILE
+	story.dirty = true
+	assert_true(story.profile.completed.is_empty())
+	hud.menu.choose(&"story")
+	await frames(2)
+	var first_stage := scene.db.story.start
+	hud.story._select(first_stage)
+	assert_false(hud.story._deploy.disabled)
+	hud.story._deploy.pressed.emit()
+	await frames(2)
+	assert_eq(scene._campaign.state.story_id, first_stage)
+	assert_eq(scene._campaign.state.phase, CampaignState.Phase.MORNING)
+	assert_eq(scene._native_error, "")
+	assert_eq(scene.expected_refusals, 0)
+	var was_enabled := NativeBridge.enabled
+	NativeBridge.enabled = false
+	hud.campaign_panel._advance.pressed.emit()
+	await frames(3)
+	NativeBridge.enabled = was_enabled
+	assert_eq(scene._campaign.state.phase, CampaignState.Phase.ASSAULT)
+	assert_true(scene.runner.live == null)
+	assert_eq(scene.expected_refusals, 1)
+	assert_eq(scene._native_error, "native code switched off (--no-native)")
+	assert_true(
+		scene._native_error_label != null and scene._native_error_label.is_visible_in_tree()
+	)
+	if scene._native_error_label != null:
+		assert_eq(scene._native_error_label.text, UiText.t(RefusalSandbox.EXPECTED_REFUSAL))
+	var stopped := "Battle: stopped (%s)" % scene._native_error
+	assert_true(hud.status.text.contains(UiText.t(stopped)), hud.status.text)
+	scene.ticker.paused = false
+	scene._schedule_ticks(scene.ticker.get_tick_duration())
+	scene._on_frame_pre_draw()
+	scene.runner.collect()
+	assert_eq(scene.world.tick, 0)
+	assert_eq(scene.world.cpp_ticks, 0)
+	assert_true(story.profile.completed.is_empty(), "the test earns no campaign progress")
+	var profile_path := StoryFlow.DIRECTORY % PROFILE
+	if FileAccess.file_exists(profile_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(profile_path))
+	SaveJournal.forget(profile_path)
+	scene.queue_free()
+	await frames(2)
