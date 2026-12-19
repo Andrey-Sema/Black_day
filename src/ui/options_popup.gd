@@ -23,6 +23,7 @@ const GOLD := UiTheme.GOLD
 const MUTED := UiTheme.MUTED
 const LINE := Color("8d714a")
 const CONTROL_WIDTH: float = OptionRows.CONTROL_WIDTH
+const NATIVE_HINT := "Battles the new core admits run on it; the rest stay on the old simulation."
 
 var options: GameOptions
 var _language := OptionButton.new()
@@ -44,6 +45,7 @@ var _volumes: Array[HSlider] = []
 var _window := OptionButton.new()
 var _confine := CheckButton.new()
 var _hints := CheckButton.new()
+var _native := CheckButton.new()
 var _selected_oaths: int = 0
 var _awards := AcceptDialog.new()
 var _tabs := TabContainer.new()
@@ -228,6 +230,7 @@ func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 			["Full", "75%", "50%"],
 			state.desktop_ground_detail
 		)
+	_toggle(body, _native, "C++ battle core (experimental)", NATIVE_HINT, state.native_battles)
 	_heading(body, "Readability")
 	_toggle(body, _fps, "Show frames per second", "A small counter in the corner.", state.show_fps)
 	_toggle(
@@ -461,6 +464,7 @@ func _show_values(source: GameOptions) -> void:
 	_captions.set_pressed_no_signal(source.captions)
 	_tutorial.set_pressed_no_signal(not source.tutorial_done)
 	_hints.set_pressed_no_signal(source.battle_hints)
+	_native.set_pressed_no_signal(source.native_battles)
 	_palette.set_pressed_no_signal(source.color_safe)
 	_meta.set_pressed_no_signal(source.talk_meta)
 	_mumble.set_pressed_no_signal(source.talk_voices)
@@ -539,6 +543,7 @@ func _write(target: GameOptions) -> void:
 	if _hints.button_pressed and not target.battle_hints:
 		target.seen_hints.clear()  # switched on again: every hint once more
 	target.battle_hints = _hints.button_pressed
+	target.native_battles = _native.button_pressed
 	target.language = "ru" if _language.selected == 1 else "en"
 	target.interface_scale = _scale.selected
 	target.challenge = _difficulty.selected - 1
