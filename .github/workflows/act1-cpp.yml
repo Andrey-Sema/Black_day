@@ -1,0 +1,77 @@
+name: Act 1 C++ ownership
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  act1-cpp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Test the summary parser
+        run: tools/act1_summary.sh --self-test
+
+      - name: Install SCons and Godot
+        run: |
+          set -euo pipefail
+          python3 -m pip install scons
+          archive="$RUNNER_TEMP/godot.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
+            -o "$archive"
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/act1-cpp-data" >> "$GITHUB_ENV"
+          mv "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+
+      - name: Build fresh Linux libraries
+        run: |
+          set -euo pipefail
+          rm -f bin/libblackday.linux.template_debug.x86_64.so bin/libblackday.linux.template_release.x86_64.so
+          JOBS=4 tools/build_native.sh linux
+          test -s bin/libblackday.linux.template_debug.x86_64.so
+          test -s bin/libblackday.linux.template_release.x86_64.so
+
+      - name: Import project
+        run: |
+          set -euo pipefail
+          mkdir -p act1-cpp-results "$XDG_DATA_HOME"
+          godot --headless --path . --import 2>&1 | tee act1-cpp-results/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:|Assertion failed' act1-cpp-results/import.log; then
+            exit 1
+          fi
+
+      - name: Run with preparation
+        run: |
+          set -euo pipefail
+          godot --headless --path . -s res://tools/act1_cpp.gd 2>&1 | tee act1-cpp-results/prepared.log
+
+      - name: Run without preparation
+        run: |
+          set -euo pipefail
+          godot --headless --path . -s res://tools/act1_cpp.gd -- --no-prep 2>&1 | tee act1-cpp-results/no-prep.log
+
+      - name: Summarize both scene tables
+        run: |
+          set -euo pipefail
+          tools/act1_summary.sh docs/ACT1_CPP.md act1-cpp-results/prepared.log \
+            act1-cpp-results/no-prep.log act1-cpp-results/summary.md
+          cat act1-cpp-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload tables and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: act1-cpp-results
+          path: act1-cpp-results/
+          if-no-files-found: warn

@@ -9429,3 +9429,47 @@ msgstr "Донжон: %d/%d ОЗ · штурмов осталось: %d"
 
 msgid "OPEN"
 msgstr "ОТКРЫТО"
+msgid "Battle: C++"
+msgstr "Бой: C++"
+
+msgid "Battle: GDScript (%s)"
+msgstr "Бой: GDScript (%s)"
+
+msgid "Battle: stopped (%s)"
+msgstr "Бой: остановлен (%s)"
+
+msgid "Native battle refused: %s"
+msgstr "Бой C++ не запущен: %s"
+
+msgid "not requested: the C++ core is opt-in (%s)"
+msgstr "ядро C++ не запрошено (%s)"
+
+msgid "native code switched off (--no-native)"
+msgstr "нативный код отключён (--no-native)"
+
+msgid "native library not loaded (no library for this platform)"
+msgstr "нативная библиотека для этой платформы не загружена"
+
+msgid "the native library has no %s"
+msgstr "нативная библиотека не содержит %s"
+
+msgid "native owner version %d, the game expects %d"
+msgstr "версия нативного владельца %d, игра ожидает %d"
+
+msgid "not a campaign siege: only a fresh story assault or defense runs in C++"
+msgstr "в C++ запускается только новый сюжетный штурм или оборона"
+
+msgid "resumed at tick %d: a battle in progress continues on GDScript"
+msgstr "бой продолжен с тика %d на GDScript"
+
+msgid "a previous C++ attempt failed on this world"
+msgstr "предыдущая попытка C++ для этого боя завершилась ошибкой"
+
+msgid "the owner's admission checks refused this battle (state, roster or rules)"
+msgstr "проверка C++ отклонила бой: состояние, состав или правила не поддерживаются"
+
+msgid "could not open the scene display"
+msgstr "не удалось открыть отображение боя"
+
+msgid "C++ owner could not restore the saved battle"
+msgstr "ядро C++ не смогло восстановить сохранённый бой"
