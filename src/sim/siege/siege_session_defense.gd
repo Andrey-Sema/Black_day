@@ -7,6 +7,19 @@ const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 ## A defense imports the actual deployed day boundary, never an invented
 ## mirrored attack. No commander update, shop order or RNG draw during capture.
 
+# Doctrines whose whole battle effect is the garrison's drill at deployment
+# (imported with the roster) or the attackers' weakness on hiring (director inputs).
+const DOCTRINE: Array[String] = [
+	"damage",
+	"damage_percent",
+	"armor",
+	"crit",
+	"enemy_damage",
+	"enemy_health",
+	"enemy_aim",
+	"enemy_morale",
+]
+
 
 static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 	if (
@@ -109,7 +122,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or p.crystals
 		or p.shooter_gold
 		or not p.books.is_empty()
-		or not p.doctrine.is_empty()
+		or not _doctrine(p.doctrine)
 		or p.bow_school_stage
 		or not Town.courtyard(w)
 		or p.found_gold
@@ -290,6 +303,13 @@ static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: 
 	)
 
 
+static func _doctrine(effects: Dictionary[String, int]) -> bool:
+	for key: String in effects:
+		if key not in DOCTRINE or effects[key] < 0 or effects[key] > 100:
+			return false
+	return true
+
+
 static func _day_camp(w: SimWorld) -> bool:
 	var d := w.commander
 	var p := w.supplies
@@ -368,9 +388,7 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var s := w.siege
 	var p := w.supplies
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
-	if Town.first(w):
-		mode = 37
-	elif w.front != null:
+	if w.front != null:
 		if Baron.leader(w.front):
 			mode = 38
 		elif Orchard.Horde.bank(w):
@@ -412,6 +430,8 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 			mode = 8 if w.front.faction_id == "beasts" else 6
 		else:
 			mode = 5 if w.front.objective == "commander" else 3
+	if Town.first(w):
+		mode += Town.YARD_MODE
 	var payload := PackedFloat64Array(
 		[
 			mode,

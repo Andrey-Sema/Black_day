@@ -13,7 +13,7 @@ bool NativeSiegeSession::Core::tunnel(size_t i) {
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::BURROWER)) return false;
 	const auto lane = defense.horde && o.wave.lane >= 0 ? size_t(o.wave.lane) : size_t(0);
-	const auto hole = w.sections[lane].center + curtain::outward(curtain::run(map,lane))*(map.half+a.radius+10);
+	const auto hole = w.sections[lane].center + curtain::outward(curtain::run(map,lane))*real_t(map.half+a.radius+10);
 	if (s.anchor.distance_squared_to(hole) > 31 * 31) {
 		move_anchor(i,hole,22.0);
 	} else {

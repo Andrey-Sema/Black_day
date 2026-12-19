@@ -270,13 +270,13 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 	if (!defense.town || defense.raid || p.size()<10 || p[1]<1 || p[1]>64 ||
 			p.size()!=8+2*p[1] || p[2]<0 || p[2]>1 || p[3]) return false;
 	const bool queued = p[2]!=0;
-	Vec start, end;
-	if (!coordinate(p[4],start.x) || !coordinate(p[5],start.y) || !coordinate(p[6],end.x) ||
-			!coordinate(p[7],end.y) || start.is_equal_approx(end)) return false;
-	const Vec lateral = (end-start).normalized();
+	Vec start, stop;
+	if (!coordinate(p[4],start.x) || !coordinate(p[5],start.y) || !coordinate(p[6],stop.x) ||
+			!coordinate(p[7],stop.y) || start.is_equal_approx(stop)) return false;
+	const Vec lateral = (stop-start).normalized();
 	if (lateral.is_zero_approx()) return false;
 	const auto &intent = plan ? *plan : orders;
-	auto center = (start*real_t(0.5)+end*real_t(0.5)).clamp(map.bounds.position,map.bounds.get_end());
+	auto center = (start*real_t(0.5)+stop*real_t(0.5)).clamp(map.bounds.position,map.bounds.get_end());
 	struct FrontRank { size_t i, count, files=0; Vec from, at; double body, spacing, width=0, depth=0; };
 	std::vector<FrontRank> ranks;
 	std::vector<bool> seen(w.squads.size());
@@ -310,7 +310,7 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 	});
 	const auto capacity = std::min(double(map.bounds.size.x)/std::max(0.001,std::abs(double(right.x))),
 			double(map.bounds.size.y)/std::max(0.001,std::abs(double(right.y))));
-	const auto span = siege_shadow::clip(start.distance_to(end),1,capacity*0.85);
+	const auto span = siege_shadow::clip(start.distance_to(stop),1,capacity*0.85);
 	const auto usable = std::max(0.0,span - GAP*double(ranks.size()-1));
 	for (auto &r:ranks) {
 		const auto share = usable*double(r.count)/double(bodies_in_line);
@@ -329,10 +329,10 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 			depth=std::max(depth,r.depth);
 		}
 		double left=-width*0.5;
-		const auto line=center-facing*real_t(rear+front);
+		const auto row_at=center-facing*real_t(rear+front);
 		for (size_t i=begin;i<finish;++i) {
 			auto &r=ranks[i];
-			r.at=line+right*real_t(left+r.width*0.5);
+			r.at=row_at+right*real_t(left+r.width*0.5);
 			left+=r.width+GAP;
 		}
 		rear+=front+depth+GAP;
