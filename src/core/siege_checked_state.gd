@@ -419,11 +419,18 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		if w.front != null and w.front.objective == "evacuate":
 			out.append(int(w.front.evac_started))
 			out.append(w.front.evacuated)
-		if w.front != null and w.front.objective == "commander":
+		if (
+			(w.front != null and w.front.objective == "commander")
+			or SiegeSession.Defense.Baron.leader(w.front)
+		):
 			var leader := w.get_squad(w.front.boss_squad)
 			out.append(w.front.boss_squad)
 			out.append(int(leader != null))
 			out.append(int(leader != null and leader.enraged))
+		if w.front != null and w.front.objective == "boss" and w.front.boss_kind == &"ogre_ram":
+			var engine := w.siege.get_machine(w.front.boss_engine)
+			out.append(w.front.boss_engine)
+			out.append(int(engine != null and engine.active()))
 		var pair := w.commander.hard and w.front == null and w.commander.escalation in [12, 13]
 		var formation := SiegeSession.Defense.Orchard.company_profile(w)
 		if formation:
@@ -546,6 +553,15 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			out.append(incidents.sabotaged.size())
 			for kind in incidents.sabotaged:
 				out.append(incidents.buildings.find(kind))
+	# An undead defense also produces ordinary director announcements, which
+	# evict older notices from the six-line HUD at different points. Its
+	# ordered summons are checked via the publication cursor, not that cache.
+	if (
+		w.front != null
+		and w.front.faction_id == "undead"
+		and SiegeSession.Defense.Orchard.company_profile(w)
+	):
+		out.append(w.front.raised)
 	if w.front != null and w.morale != null and w.front.faction_id == "barons":
 		out.append(w.front.raised)
 		for n: Array in w.siege.notices:
@@ -556,6 +572,24 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				out.append(2)
 				out.append(0)
 		out.append(0)
+	if (
+		w.front != null
+		and (
+			(w.morale != null and w.front.faction_id == "barons")
+			or (
+				w.front.faction_id == "horde"
+				and (
+					SiegeSession.Defense.Orchard.company_profile(w)
+					or (
+						w.commander != null
+						and w.commander.escalation == 17
+						and w.front.objective == "boss"
+						and w.front.boss_kind == &"ogre_ram"
+					)
+				)
+			)
+		)
+	):
 		for s in w.squads:
 			out.append(int(s.tunnel_open))
 			out.append(s.tunnel_ready)

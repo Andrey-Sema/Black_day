@@ -21,27 +21,46 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	// 6 = Baron pass with an evacuation and an unguarded barn.
 	// 7 = Oathbound imperial field company; 8 = Wild Host port evacuation.
 	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
-	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 22 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
+	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 38 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
 	veteran.enabled = p[0] == 4;
 	crossroads = p[0] == 17; // dry palisade with a field camp, no barn or water
-	sortie.enabled = p[0] == 3 || p[0] == 10 || crossroads;
+	sunken = p[0] == 27; // Fogged river, field camp, two independent shield escorts.
+	sortie.enabled = p[0] == 3 || p[0] == 10 || crossroads || sunken;
 	const bool breakwater = p[0] == 18; // coastal Oathbound marshal and two officers
 	lock_ford = p[0] == 19; // dry weather, two shield officers, no barn
-	marshal.enabled = p[0] == 5 || breakwater || lock_ford;
+	baron_boss = p[0] == 38;
+	if (baron_boss && (p[1] != 1 || p[2] != 1 || p[3] || p[4] || p[17] != 3)) return false;
+	marshal.enabled = baron_boss || p[0] == 5 || breakwater || lock_ford;
 	evacuation.beasts = p[0] == 8 || p[0] == 9 || p[0] == 10; // fogbound shore or sworn ford
 	ferry = p[0] == 15; // fogbound river ford with a barn and a refugee column
-	evacuation.enabled = ferry || p[0] == 6 || p[0] == 12 || (evacuation.beasts && !sortie.enabled);
+	reed = p[0] == 28; // A civilian column and summonable undead share a night ford.
+	snowbound = p[0] == 32; // Winter pass with a civilian crossing, not the Iron Pass sortie.
+	evacuation.enabled = snowbound || reed || ferry || p[0] == 6 || p[0] == 12 || (evacuation.beasts && !sortie.enabled);
 	dark_ford = p[0] == 14; // dedicated night weather, not a raid
 	bridge = p[0] == 13 || dark_ford; // river ford without a barn
 	cargo = p[0] == 16; // coastal palisade with wind and a mixed escort
-	gates = p[0] == 11 || bridge || cargo;
+	bell = p[0] == 26; // Hollow Host, wet outer palisade, two eastern gates.
+	burnt = p[0] == 33; // Wind on a dry double perimeter with two shield captains.
+	gates = burnt || p[0] == 11 || bridge || cargo || bell;
 	beacon = p[0] == 20; // windy hill/pass, hold, two drill officers
-	well.inland = p[0] == 22; // Tarn Mill: dry ground, shield then drill
-	well.enabled = well.inland || p[0] == 21; // both rainy, without a barn
-	company.enabled = well.enabled || beacon || lock_ford || breakwater || crossroads || ferry || gates || p[0] == 12 || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
+	sluice = p[0] == 25; // Rain, an inland barn and a shield/war company.
+	fen = reed || sunken || bell || sluice || p[0] == 24; // Hollow Host: a company on the ford.
+	crown = p[0] == 29; // Night on the dry double perimeter, without a sortie.
+	hollow = crown || fen || p[0] == 23;
+	hearth = p[0] == 34; // A winter well can coexist with the barn on this dry perimeter.
+	well.inland = hearth || p[0] == 23 || p[0] == 22;
+	well.enabled = well.inland || p[0] == 21;
+	ashwatch = p[0] == 31; // Fog, a barn and a mixed escort pair.
+	bank = p[0] == 36;
+	if (bank && (p[2] != 1 || p[3] || p[17] != 3)) return false;
+	ram_objective = bank || p[0] == 35;
+	horde = ram_objective || hearth || burnt || snowbound || ashwatch || p[0] == 30;
+	company.enabled = (horde && !bank) || hollow || well.enabled || beacon || lock_ford || breakwater || crossroads || ferry || gates || p[0] == 12 || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
 	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
 	raid = p[4] == 1;
-	reserve_task = p[0] == 1 && !raid;
+	town = p[0] == 37;
+	if (town && (p[1] != 1 || p[2] || (p[3] && p[3] != 2) || p[17] != 3)) return false;
+	reserve_task = (town || p[0] == 1) && !raid;
 	if (p[4] != int(raid) || (raid && p[0] != 1)) return false;
 	for (int j = 1; j < 28; ++j) {
 		if (!(std::abs(p[j]) <= 1000000)) return false;

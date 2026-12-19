@@ -46,6 +46,11 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 	a.target_id = -1;
 	m.attacking = m.moving = false;
 	m.withdrawal = s.routed ? 6 : 5;
+	// Dressing happens before the wall-slot early return and never during a rout.
+	if (!s.routed && a.team == 0 && defense.infirmary_heal && (w.tick + a.key.id) % 20 == 0) {
+		a.hp = std::min(a.max_hp,a.hp+defense.infirmary_heal);
+		if (a.hp*100 >= a.max_hp*defense.infirmary_return) a.withdrawing = false;
+	}
 	if (s.routed) {
 		const bool shelter = s.team == 0 && map.west;
 		const auto lane = orders[size_t(a.squad_id-1)].wave.lane;
@@ -66,10 +71,12 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 		stop = 8;
 	}
 	if (a.z > 0) return; // assigned rampart slot
-	const bool flies = airborne(a);
-	auto destination = flies ? point : map.detour(a.position,map.goal(a.position,point,a.radius),a.radius);
+	// Burrowing bypasses the rampart, not a river bank or the ford.
+	const bool checks_water = !airborne(a) && a.z <= 0;
+	const bool bypass_wall = airborne(a) || orders[size_t(a.squad_id-1)].tunnel_open;
+	auto destination = bypass_wall ? point : map.detour(a.position,map.goal(a.position,point,a.radius),a.radius);
 	if (destination != point) stop = 0;
-	if (!flies && water.active()) {
+	if (checks_water && water.active()) {
 		auto leg = water.goal(a.position,destination.clamp(w.combat.field_min,w.combat.field_max),a.radius);
 		if (leg != destination) stop = 0;
 		destination = leg;
@@ -78,12 +85,17 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 	const double length = delta.length();
 	if (length <= stop) return;
 	double slow = a.slow_until > w.tick ? a.slow_factor : 1;
-	if (!flies) slow *= water.speed(a.position);
+	if (!airborne(a)) slow *= water.speed(a.position);
+	// Withdrawal uses the same body stride as a regular move, not the
+	// squad anchor pace. Frenzy therefore still applies to wounded units.
+	if (defense.horde && a.team == 1 && a.hp*100 <= a.max_hp*defense.frenzy_percent)
+		slow *= defense.frenzy_speed;
 	const double stride = d.speed*(s.routed ? 1.2 : 0.9)*slow/20.0;
 	const auto old = a.position;
 	const auto request = (old+delta/real_t(length)*real_t(std::min(stride,length-stop))).clamp(
 			w.combat.field_min,w.combat.field_max);
-	a.position = flies ? request : water.step(old,map.slide(old,map.step(old,request,a.radius),a.radius),a.radius);
+	const auto moved = bypass_wall ? request : map.slide(old,map.step(old,request,a.radius),a.radius);
+	a.position = checks_water ? water.step(old,moved,a.radius) : moved;
 	bodies.move(old,a.position,i);
 }
 

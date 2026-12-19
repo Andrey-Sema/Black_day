@@ -1,6 +1,22 @@
 extends "res://tests/sim/defense_scene_case.gd"
 
 
+func test_fen_bell_live_palisade_reserve() -> void:
+	await _play_day("fen_bell", "Fen Bell", 3404, 1045)
+
+
+func test_sluice_live_ride_and_restore() -> void:
+	await _play_day("black_sluice", "Black Sluice", 3336, 584)
+
+
+func test_fen_live_mixed_escorts() -> void:
+	await _play_day("fen_lantern", "Fen Lantern", 3395, 1419)
+
+
+func test_silt_live_risen() -> void:
+	await _play_day("silt_well", "Silt Well", 2627, 1431)
+
+
 func test_mill_live_mount() -> void:
 	await _play_day("tarn_mill", "Tarn Mill open", 1749, 1471)
 

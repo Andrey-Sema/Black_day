@@ -40,24 +40,28 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	auto &a = w.actors[i];
 	const auto &s = w.squads[size_t(a.squad_id - 1)];
 	const auto &d = roster[size_t(a.def_id)];
-	const bool flies = airborne(a) || orders[size_t(a.squad_id-1)].tunnel_open;
+	// Burrowing bypasses the rampart, not a river bank or the ford.
+	const bool checks_water = !airborne(a) && a.z <= 0;
+	const bool bypass_wall = airborne(a) || orders[size_t(a.squad_id-1)].tunnel_open;
 	const bool high = s.wall_section >= 0;
-	const auto goal = high ? map.walk(a.position,point,a.radius) : (flies ? point : map.detour(a.position, map.goal(a.position, point, a.radius), a.radius));
+	const auto goal = high ? map.walk(a.position,point,a.radius) : (bypass_wall ? point : map.detour(a.position, map.goal(a.position, point, a.radius), a.radius));
 	auto waypoint = goal;
-	if (!flies && water.active()) waypoint = water.goal(a.position, waypoint.clamp(w.combat.field_min, w.combat.field_max), a.radius);
+	if (checks_water && water.active()) waypoint = water.goal(a.position, waypoint.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	const Vec delta = waypoint - a.position;
 	const double length = delta.length();
 	if (high && s.team == 0) return true;
 	if (waypoint != goal) stop = 0;
 	if (length <= stop) return waypoint == goal;
 	double slow = a.slow_until > w.tick ? a.slow_factor : 1.0;
-	if (!flies) slow *= water.speed(a.position);
+	if (!airborne(a)) slow *= water.speed(a.position);
+	if (defense.horde && a.team == 1 && a.hp*100 <= a.max_hp*defense.frenzy_percent)
+		slow *= defense.frenzy_speed;
 	const double step = d.speed * pace * slow / 20.0;
 	const double travel = std::min(length - stop, step);
 	const Vec old = a.position;
 	const auto at = (old + delta / real_t(length) * real_t(travel)).clamp(w.combat.field_min, w.combat.field_max);
-	const auto moved = high ? map.walk(a.position, at, a.radius) : (flies ? at : map.slide(old, map.step(old, at, a.radius), a.radius));
-	a.position = flies ? moved : water.step(old, moved, a.radius);
+	const auto moved = high ? map.walk(a.position, at, a.radius) : (bypass_wall ? at : map.slide(old, map.step(old, at, a.radius), a.radius));
+	a.position = checks_water ? water.step(old,moved,a.radius) : moved;
 	bodies.move(old, a.position, i);
 	return waypoint == goal && travel < step;
 }
@@ -304,7 +308,7 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	const bool outside = curtain::outside(map, a.position);
 	if (!outside && a.position.x < map.x) {
 		// WallAssault: a closer living outbuilding takes precedence over
-		// the keep. This day-two courtyard has no powder store.
+		// the keep. The powder store must be strictly nearer to win a tie.
 		if (!defense.yard.empty()) {
 			const double reach = d.reach + a.radius + defense.half_size.x;
 			double best = reach*reach;
@@ -315,7 +319,7 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 				best = distance;
 				target = &b;
 			}
-			if (target) {
+			if (target && !(w.powder_hp > 0 && a.position.distance_squared_to(w.powder_position) < best)) {
 				motion[i].attacking = true;
 				if (!a.cooldown_ticks) {
 					a.cooldown_ticks = d.attack_interval;
@@ -325,7 +329,10 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 				return true;
 			}
 		}
-		if (w.powder_hp > 0 && dist(a.position, w.powder_position) < d.reach + a.radius + store_radius) {
+		const double store_reach = d.reach + a.radius + store_radius;
+		if (w.powder_hp > 0 && (defense.town
+				? a.position.distance_squared_to(w.powder_position) < store_reach*store_reach
+				: dist(a.position,w.powder_position) < store_reach)) {
 			motion[i].attacking = true;
 			if (!a.cooldown_ticks) {
 				a.cooldown_ticks = d.attack_interval;
@@ -895,10 +902,12 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	const bool slain = chief.squad > 0 && w.squads[size_t(chief.squad-1)].members.empty();
 	// General death wins a simultaneous tie. The rival's fall ends
 	// the objective before ordinary keep progress, even if waves remain.
-	if (!slain && !defense.general_fell && !defense.well.lost()) held = holding == 2 ? held + 1 : 0;
+	// A boss is a required kill at settlement, not a sudden-death objective.
+	const bool early = slain && !defense.baron_boss;
+	if (!early && !defense.general_fell && !defense.well.lost()) held = holding == 2 ? held + 1 : 0;
 	const bool pending = defense.active && defense.waves < defense.wave_count;
 	if (defense.general_fell || defense.well.lost()) winner = 1;
-	else if (slain) winner = 0;
+	else if (early) winner = 0;
 	else if (!keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
 	else if ((!pending && morale.routed_since[1] >= 0 && (teams & 2) && w.tick - morale.routed_since[1] >= morale.rout_victory) ||
 			w.tick >= end || (!pending && !(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
@@ -909,6 +918,9 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	// cannot substitute for an intact eastern gate at settlement.
 	if (winner == 0 && defense.gates && !defense.gate_survives(w)) winner = 1;
 	if (winner == 0 && chief.enabled && !slain) winner = 1;
+	if (winner == 0 && defense.ram_objective && (defense.boss_engine < 1 ||
+			size_t(defense.boss_engine) > w.machines.size() ||
+			w.machines[size_t(defense.boss_engine-1)].phase < BattleMachine::SPENT)) winner = 1;
 	if (winner == 0 && evac.enabled && evac.escaped < evac.required) winner = 1;
 	if (winner != -1) {
 		if (talk.active()) TalkTurn(talk,w,bodies).finish(int(winner));

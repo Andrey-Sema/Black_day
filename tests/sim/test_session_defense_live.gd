@@ -171,3 +171,43 @@ func test_marrow_checkpoint_before_reserve() -> void:
 func test_orchard_live_second_retinue_and_reserve() -> void:
 	await _play_day("tarn_orchards", "Tarn Orchards", 1729, 1371)
 	await frames(3)
+
+
+func test_drowned_road_live_pair_and_summon() -> void:
+	await _play_day("fen_sunken_road", "The Drowned Road", 3452, 1159)
+
+
+func test_reed_live_columns_and_officers() -> void:
+	await _play_day("reed_refuge", "Reed Refuge", 3419, 520)
+
+
+func test_crown_live_perimeter_and_officers() -> void:
+	await _play_day("crown_gate", "Crown Gate", 2095, 1000)
+
+
+func test_dawn_live_tunnel_on_section_twelve() -> void:
+	await _play_day("dawn_outwork", "Dawn Outwork", 1732, 1340)
+
+
+func test_ashwatch_live_independent_diggers() -> void:
+	await _play_day("ashwatch_pass", "Ashwatch Pass", 1705, 1339)
+
+
+func test_snowbound_live_frozen_crossing() -> void:
+	await _play_day("snowbound_road", "Snowbound Road", 1722, 1268)
+
+
+func test_burnt_live_west_then_east() -> void:
+	await _play_day("burnt_gatehouse", "Burnt Gatehouse", 1717, 1269)
+
+
+func test_hearth_live_second_company() -> void:
+	await _play_day("hearthward", "Hearthward", 1517, 1272)
+
+
+func test_citadel_live_ram_fall() -> void:
+	await _play_day("dawn_citadel", "Dawn Citadel", 1725, 925)
+
+
+func test_bank_live_night_crossing() -> void:
+	await _play_day("hollow_bank", "Hollow Bank", 2592, 826)

@@ -1,4 +1,5 @@
 #include "native_siege_session.h"
+#include "battle_events.hpp"
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <cstring>
 
@@ -119,6 +120,13 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["defender_powder"] = w.defender_powder;
 	if (c.defense.active) {
 		const auto &d = c.defense;
+		if (d.town) {
+			I hp, disabled;
+			for (const auto &site : d.yard) hp.push_back(site.hp);
+			for (auto id : d.sabotaged) disabled.push_back(id);
+			out["yard_hp"] = hp;
+			out["disabled_sites"] = disabled;
+		}
 		I caps;
 		for (auto cap : d.engine_caps) caps.push_back(cap);
 		out["engine_caps"] = caps;
@@ -150,11 +158,28 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		out["king_arrived"] = d.incident.arrived;
 		out["king_at"] = d.incident.king_at;
 		if (d.barn.gold) out["barn_taken"] = d.barn.taken;
+		if (d.horde) {
+			godot::PackedInt32Array tunnels;
+			for (size_t i=0;i<w.squads.size();++i) {
+				const auto &s = w.squads[i];
+				if (s.members.empty()) continue;
+				const auto &a = w.actors[size_t(s.members.front().id-1)];
+				if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::BURROWER)) continue;
+				const auto &o = c.orders[i];
+				tunnels.append(int32_t(s.key.id));
+				tunnels.append(int32_t(o.wave.lane));
+				tunnels.append(int32_t(o.tunnel_ready));
+				tunnels.append(o.tunnel_open ? 1 : 0);
+			}
+			out["tunnels"] = tunnels;
+		}
+		if (d.hollow) out["raised"] = c.front_abilities.raised;
 		if (d.well.enabled) {
 			out["well_taint"] = d.well.taint;
 			out["well_lost"] = d.well.lost();
 		}
 		if (d.evacuation.enabled) out["evacuated"] = d.evacuation.escaped;
+		if (d.ram_objective) out["boss_engine"] = d.boss_engine;
 		if (d.marshal.enabled) {
 			out["boss_squad"] = d.marshal.squad;
 			out["boss_enraged"] = d.marshal.enraged;
@@ -183,10 +208,10 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 				officers.append(d.company.picks[size_t(i)]);
 				officers.append(int32_t(a.captain));
 				officers.append(int32_t(a.escort));
-				if (d.evacuation.beasts) cooldowns.append(int32_t(a.cry_ready));
+				if (d.evacuation.beasts || d.hollow || d.horde) cooldowns.append(int32_t(a.cry_ready));
 			}
 			out["company"] = officers;
-			if (d.evacuation.beasts) out["company_cooldowns"] = cooldowns;
+			if (d.evacuation.beasts || d.hollow || d.horde) out["company_cooldowns"] = cooldowns;
 		}
 		if (d.oathbound()) {
 			out["war_first"] = d.war_first;

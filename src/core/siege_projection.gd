@@ -306,8 +306,44 @@ static func _resources(w: SimWorld, p: Dictionary) -> void:
 			m.expedition_work = k
 
 
+## One row per living tunneling squad, in the same order as the projected army.
+static func _tunnels(w: SimWorld, p: Dictionary) -> bool:
+	if not p.get("tunnels") is PackedInt32Array:
+		return false
+	var rows: PackedInt32Array = p.tunnels
+	var at := 0
+	for squad in w.squads:
+		if not squad.def.burrower:
+			continue
+		if squad.team != 1 or at + 4 > rows.size() or rows[at] != squad.id:
+			return false
+		var lane := rows[at + 1]
+		var ready := rows[at + 2]
+		if (
+			lane < 0
+			or w.siege.fortress.segment(lane) == null
+			or ready < 0
+			or ready > (p.tick as int) + w.front.front_rules.tunnel_ticks
+			or rows[at + 3] not in [0, 1]
+		):
+			return false
+		if rows[at + 3] == 1 and (ready == 0 or ready > (p.tick as int)):
+			return false
+		squad.assault_lane = lane
+		squad.tunnel_ready = ready
+		squad.tunnel_open = bool(rows[at + 3])
+		at += 4
+	return at == rows.size()
+
+
 static func _defense(w: SimWorld, p: Dictionary) -> bool:
 	if not p.get("gates") is PackedInt64Array or w.commander == null:
+		return false
+	if w.front != null and w.front.faction_id == "horde" and not _tunnels(w, p):
+		return false
+	if not SiegeSession.Defense.Town.project(w, p):
+		return false
+	if not SiegeSession.Defense.Orchard.Horde.project_boss(w, p):
 		return false
 	if w.front != null and not p.get("general_fell") is bool:
 		return false
@@ -344,7 +380,10 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 	w.siege.crown_reserves_left = p.reserves
 	w.supplies.mana = p.mana
 	w.supplies.found_gold = p.found_gold
-	if w.front != null and w.front.objective == "commander":
+	if (
+		(w.front != null and w.front.objective == "commander")
+		or SiegeSession.Defense.Baron.leader(w.front)
+	):
 		if not p.get("boss_squad") is int or not p.get("boss_enraged") is bool:
 			return false
 		if (p.boss_squad <= 0) != (p.tick == 0):
@@ -355,7 +394,7 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 			if boss.def.id != w.front.boss_kind or boss.team != 1:
 				return false
 			boss.enraged = p.boss_enraged
-	if w.front != null and w.front.objective == "well":
+	if w.front != null and (w.front.objective == "well" or w.front.faction_id == "undead"):
 		var lost := w.front.well_lost
 		if not Day.DefenseDay.restore_well(w, p):
 			return false

@@ -14,7 +14,7 @@ func _frames(n: int) -> void:
 			scene.call("_on_frame_pre_draw")
 
 
-func _open(native: bool, mission := "raven_keep") -> void:
+func _open(native: bool, mission := "raven_keep", purchases := []) -> void:
 	scene = (load(SCENE) as PackedScene).instantiate() as BattleSession
 	scene.experimental_defense = native
 	scene.experimental_assault = true  # This flag alone must never select defense.
@@ -46,6 +46,13 @@ func _open(native: bool, mission := "raven_keep") -> void:
 	await _frames(3)
 	assert_true(scene.runner.live == null)
 	scene.ticker.paused = true
+	for key: String in purchases:
+		scene._campaign.receive("build", key)
+		await _frames(2)
+	if "smithy" in purchases:
+		for i in 2:
+			scene._campaign.receive("smithy_crew", "1")
+			await _frames(2)
 	await _advance()
 
 
@@ -124,7 +131,7 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 		fail("%s not admitted: %s" % [mission, SimRoute.refusal(w, true)])
 		return
 	var start := SimPathProbe.sample(w)
-	if mission == "Ferrymen Bank":
+	if mission in ["Ferrymen Bank", "Black Sluice"]:
 		await _ride_to_barn()
 	if mission == "Tidevault recovery":
 		await _expose_well()
@@ -146,6 +153,32 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Raven town":
+		assert_eq(w.supplies.armor, 2)
+		assert_eq(w.supplies.armor, replayed.supplies.armor)
+		assert_eq(w.siege.works.buildings.size(), 6)
+		for i in w.siege.works.buildings.size():
+			assert_eq(w.siege.works.buildings[i].hp, replayed.siege.works.buildings[i].hp)
+		assert_eq(w.siege.incidents.sabotaged, replayed.siege.incidents.sabotaged)
+	if mission in ["Dawn Citadel", "Hollow Bank"]:
+		var bank := mission == "Hollow Bank"
+		var boss := 7 if bank else 9
+		var hp := 64 if bank else 114
+		for at: int in [checkpoint, checkpoint + 1, 1000]:
+			if w.tick < at:
+				sim.start(at - w.tick)
+				sim.collect()
+				await _frames(1)
+				for tick in range(replayed.tick, at):
+					replayed.step()
+			for world: SimWorld in [w, replayed]:
+				assert_eq(world.front.boss_engine, boss)
+				var ram := world.siege.get_machine(boss)
+				assert_eq(ram.profile.id, &"ogre_ram")
+				assert_eq(ram.target_section, 7)
+				assert_eq(ram.hp, hp if at == checkpoint else 0)
+				assert_eq(world.front.objective_met(world), at > checkpoint)
+				assert_eq(world.get_winner(), SimWorld.NO_WINNER)
 	if mission == "Tidevault recovery":
 		assert_eq(w.front.well_taint, 1)
 		assert_eq(replayed.front.well_taint, 1)
@@ -166,6 +199,173 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			assert_eq(mounted.wall_since, 1471)
 			assert_eq(mounted.target_squad_id, -1)
 			assert_eq(world.get_unit(123).pos, Vector2(1116, 720))
+	if mission == "Reed Refuge":
+		assert_eq(w.front.evacuated, 5)
+		assert_eq(w.front.evacuated, replayed.front.evacuated)
+		for at: int in [600, 686]:
+			sim.start(at - w.tick)
+			sim.collect()
+			await _frames(1)
+			for tick in range(replayed.tick, at):
+				replayed.step()
+			assert_eq(w.front.evacuated, 16)
+			assert_eq(w.front.evacuated, replayed.front.evacuated)
+		for world: SimWorld in [w, replayed]:
+			assert_eq(
+				world.commander.captain_kinds,
+				[&"drill_captain", &"drill_captain", &"drill_captain", &"shield_captain"]
+			)
+			for id: int in [15, 17, 59, 61]:
+				assert_eq(world.get_squad(id).escort_id, id - 1)
+				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
+	# Ready deadline, independent second digger, its lane, max x after the crossing.
+	var tunnels := {
+		"Dawn Outwork": [1460, 72, 5, 1170.0],
+		"Ashwatch Pass": [1459, 61, 11, 1157.0],
+		"Snowbound Road": [1388, 74, 5, 1121.0],
+		"Burnt Gatehouse": [1389, 60, 5, 1091.0],
+		"Hearthward": [1392, 65, 11, 1100.0]
+	}
+	if mission in tunnels:
+		var route: Array = tunnels[mission]
+		var opens: int = route[0]
+		for at: int in [opens - 120, opens - 1, opens, 1500]:
+			if w.tick < at:
+				sim.start(at - w.tick)
+				sim.collect()
+				await _frames(1)
+				for tick in range(replayed.tick, at):
+					replayed.step()
+			for world: SimWorld in [w, replayed]:
+				var digger := world.get_squad(26)
+				assert_eq(digger.assault_lane, 11)
+				assert_eq(digger.tunnel_ready, opens)
+				assert_eq(digger.tunnel_open, at >= opens)
+				assert_eq(digger.anchor, replayed.get_squad(26).anchor)
+				var other := world.get_squad(route[1] as int)
+				assert_eq(other.assault_lane, route[2])
+				assert_eq(other.tunnel_ready, 0)
+			if mission == "Snowbound Road":
+				assert_eq(w.front.evacuated, 16)
+			if mission == "Burnt Gatehouse":
+				assert_eq(w.siege.fortress.gates[3].hp, 0)
+			if at == opens - 120:
+				assert_eq(w.siege.notices.count(["Tunnel detected at section %d", [12]]), 1)
+				assert_empty(sim.live.take_display(w))
+				assert_eq(w.siege.notices.count(["Tunnel detected at section %d", [12]]), 1)
+		assert_true(w.get_squad(26).anchor.x < (route[3] as float))
+	if mission == "Crown Gate":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.visibility(), 0.71)
+			assert_eq(world.commander.spent, 6015)
+			assert_eq(world.siege.fortress.segment(56).hp, 0)
+			assert_true(world.front.objective_met(world))
+			for id: int in [15, 17, 36, 38]:
+				assert_eq(world.get_squad(id).escort_id, id - 1)
+				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
+			assert_eq(world.front.layout_speed(world.get_unit(76).pos), 0.45)
+			assert_eq(world.get_unit(76).pos, replayed.get_unit(76).pos)
+		sim.start(160)
+		sim.collect()
+		await _frames(1)
+		for tick in 160:
+			replayed.step()
+		assert_eq(w.front.layout_speed(w.get_unit(76).pos), 1.0)
+		assert_eq(w.get_unit(76).pos, replayed.get_unit(76).pos)
+	if mission == "The Drowned Road":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.raised, 0)
+			assert_eq(world.front.visibility(), 0.71)
+			assert_eq(world.front.camp_id, 1)
+			assert_eq(world.siege.get_machine(1).hp, 225)
+			assert_false(world.front.objective_met(world))
+			assert_eq(world.commander.captain_kinds, [&"shield_captain", &"shield_captain"])
+			for id: int in [14, 16]:
+				assert_eq(world.get_squad(id).escort_id, id - 1)
+				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
+		sim.start(1)
+		sim.collect()
+		await _frames(1)
+		replayed.step()
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.raised, 1)
+			assert_eq(world.get_squad(74).def.id, &"risen")
+			assert_eq(world.get_squad(74).anchor, replayed.get_squad(74).anchor)
+	if mission == "Fen Bell":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.siege.fortress.segment(47).hp, 0)
+			assert_true(world.front.objective_met(world))
+			assert_eq(world.commander.spent, 11730)
+			assert_eq(world.commander.ruses.reserve_at, 1046)
+			assert_eq(world.front.layout_speed(world.get_unit(157).pos), 0.45)
+			assert_eq(world.get_unit(157).pos, replayed.get_unit(157).pos)
+		for at: int in [1046, 1090]:
+			sim.start(at - w.tick)
+			sim.collect()
+			await _frames(1)
+			for tick in range(replayed.tick, at):
+				replayed.step()
+			for world: SimWorld in [w, replayed]:
+				assert_eq(world.commander.spent, 14025)
+				assert_eq(world.commander.ruses.reserve_gold, 0)
+				assert_eq(world.get_unit(157).pos, replayed.get_unit(157).pos)
+				assert_eq(
+					world.front.layout_speed(world.get_unit(157).pos), 0.45 if at == 1046 else 1.0
+				)
+	if mission == "Black Sluice":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.siege.incidents.barn_gold, 1355)
+			assert_false(world.siege.incidents.barn_taken)
+			assert_eq(world.supplies.found_gold, 0)
+			assert_eq(world.commander.captain_kinds, [&"shield_captain", &"war_captain"])
+			assert_eq(world.get_squad(15).escort_id, 14)
+			assert_eq(world.get_squad(17).escort_id, 16)
+		sim.start(1)
+		sim.collect()
+		await _frames(1)
+		replayed.step()
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.tick, 585)
+			assert_true(world.siege.incidents.barn_taken)
+			assert_eq(world.supplies.found_gold, 1355)
+			assert_eq(world.get_squad(10).anchor, replayed.get_squad(10).anchor)
+		# At t1880 the newly raised squad is already inside the ring.
+		# With every defender to its right it must not march west.
+		sim.start(1880 - w.tick)
+		sim.collect()
+		await _frames(1)
+		var risen := w.get_squad(125)
+		assert_eq(risen.def.id, &"risen")
+		assert_eq(risen.members[0].id, 663)
+		assert_eq(risen.target_squad_id, -1)
+		assert_eq(risen.anchor, Vector2(200.83049, 598.0202))
+		assert_true(risen.anchor.x > risen.prev_anchor.x)
+	if mission == "Fen Lantern":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.raised, 1)
+			assert_eq(world.front.objective, "hold")
+			assert_eq(world.commander.captain_kinds, [&"drill_captain", &"war_captain"])
+			for id: int in [15, 17]:
+				assert_eq(world.get_squad(id).escort_id, id - 1)
+				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
+		sim.start(1)
+		sim.collect()
+		await _frames(1)
+		replayed.step()
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.raised, 3)
+			for id: int in [150, 151]:
+				assert_eq(world.get_squad(id).def.id, &"risen")
+				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
+	if mission == "Silt Well":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.raised, 5)
+			assert_eq(world.get_squad(94).def.id, &"risen")
+			assert_eq(world.get_squad(94).order, SimSquad.Order.ATTACK_MOVE)
+			assert_eq(world.get_squad(94).order_point, world.front.well_point(world))
+			assert_eq(world.get_squad(15).escort_id, 14)
+			assert_eq(world.get_squad(17).escort_id, 16)
+		assert_eq(w.get_squad(15).anchor, replayed.get_squad(15).anchor)
 	if mission == "Tarn Mill":
 		for world: SimWorld in [w, replayed]:
 			assert_true(world.water == null)
@@ -192,6 +392,13 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 		assert_eq(w.siege.incidents.barn_gold, 1222)
 		assert_false(w.siege.incidents.barn_taken)
 		assert_eq(w.commander.captain_kinds, [&"drill_captain", &"drill_captain"])
+	if mission == "Orchard Camp":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.boss_squad, 13)
+			assert_eq(world.get_squad(13).def.id, &"baron_general")
+			assert_eq(world.get_squad(13).members[0].hp, 852)
+			assert_false(world.front.objective_met(world))
+			assert_false(world.get_squad(13).enraged)
 	if mission == "Last Lock":
 		assert_eq(w.front.boss_squad, 13)
 		assert_eq(w.siege.incidents.barn_gold, 0)
@@ -376,14 +583,14 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	assert_true(sim.live.stopped.is_empty(), sim.live.stopped)
 	assert_eq(verdict.sim_path, "cpp")
 	assert_eq(verdict.sim_cpp_ticks, terminal)
-	if mission == "Ferrymen Bank":
+	if mission in ["Ferrymen Bank", "Black Sluice"]:
 		assert_true(w.siege.incidents.barn_taken)
-		assert_eq(w.supplies.found_gold, 1113)
+		assert_eq(w.supplies.found_gold, 1355 if mission == "Black Sluice" else 1113)
 	if mission in ["Harbor Refuge", "Ferrymen Bank"]:
 		assert_eq(w.front.evacuated, 16)
 	if mission == "Iron Pass":
 		assert_true(w.player_captain_fell)
 	assert_eq(sim.live.display.stats()[&"delivered"], sim.live.display.cursor())
 	assert_eq(sim.live.display.stats()[&"repeated_events"], 0)
-	assert_eq(scene._campaign.state.phase, PHASE.DEFEAT)
+	assert_eq(scene._campaign.state.phase, PHASE.NIGHT if mission == "Raven town" else PHASE.DEFEAT)
 	assert_empty(w.validate())

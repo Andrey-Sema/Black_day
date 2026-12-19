@@ -43,6 +43,8 @@ static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) ->
 		world.corpses.append(SimCorpse.new(graves[i], profile, team, when))
 	if not _courtyard(world, r) or not _camp(world, r, kinds):
 		return false
+	if not SiegeSession.Defense.Orchard.Horde.restore_boss(world, r):
+		return false
 	world.supplies.mana = r.mana
 	world.supplies.found_gold = r.found_gold
 	if (world.opening != null) != r.has("opening_complete"):
@@ -87,7 +89,9 @@ static func _courtyard(world: SimWorld, r: Dictionary) -> bool:
 static func restore_well(world: SimWorld, row: Dictionary) -> bool:
 	var f := world.front
 	if f == null or f.objective != "well":
-		return not row.has("well_taint") and not row.has("well_lost")
+		return (
+			not row.has("well_taint") and not row.has("well_lost") and _restore_summons(world, row)
+		)
 	var limit := f.front_rules.well_poison_ticks
 	if (
 		not row.get("well_taint") is int
@@ -99,8 +103,25 @@ static func restore_well(world: SimWorld, row: Dictionary) -> bool:
 		or (f.well_lost and not row.well_lost)
 	):
 		return false
+	if not _restore_summons(world, row):
+		return false
 	f.well_taint = row.well_taint
 	f.well_lost = row.well_lost
+	return true
+
+
+static func _restore_summons(world: SimWorld, row: Dictionary) -> bool:
+	var f := world.front
+	if f != null and f.faction_id == "undead":
+		if (
+			not row.get("raised") is int
+			or row.raised < f.raised
+			or row.raised > f.raise_limit(world)
+		):
+			return false
+		f.raised = row.raised
+	elif row.has("raised"):
+		return false
 	return true
 
 
@@ -125,7 +146,10 @@ static func _camp(world: SimWorld, r: Dictionary, kinds: Array[StringName]) -> b
 		world.front.evac_started = true
 		world.front.evacuated = r.evacuated
 	var sortie := world.front != null and world.front.objective == "sortie"
-	var marshal := world.front != null and world.front.objective == "commander"
+	var marshal := (
+		(world.front != null and world.front.objective == "commander")
+		or SiegeSession.Defense.Baron.leader(world.front)
+	)
 	if sortie != r.has("sortie_hp") or marshal != r.has("boss_squad"):
 		return false
 	if marshal:
@@ -161,6 +185,8 @@ static func _camp(world: SimWorld, r: Dictionary, kinds: Array[StringName]) -> b
 			or not r.sortie_hp is int
 			or r.sortie_hp < 0
 			or r.sortie_hp > objective.max_hp
+			# A surviving objective makes a sortie hold impossible.
+			or (r.winner == 0 and r.sortie_hp > 0)
 		):
 			return false
 		objective.hp = r.sortie_hp

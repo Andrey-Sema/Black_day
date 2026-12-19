@@ -105,7 +105,7 @@ static func _definition(
 	var d := squad.def
 	if war_officer and (d.id != &"war_captain" or squad.team != 1):
 		return PackedFloat64Array()
-	if marshal and (d.id != &"imperial_marshal" or squad.team != 1):
+	if marshal and (d.id not in [&"imperial_marshal", &"baron_general"] or squad.team != 1):
 		return PackedFloat64Array()
 	var beast := squad.team == 1 and d.id in [&"troll", &"hill_giant", &"wyvern"]
 	var table := db.rules.economy.kill_bounty
@@ -145,7 +145,7 @@ static func _definition(
 			continue
 		if d.id == &"refugees" and squad.team == 0 and tag in [&"civilian", &"enemy_only"]:
 			continue
-		if marshal and tag in [&"hero", &"boss", &"enemy_only"]:
+		if marshal and Defense.Baron.leader_tag(d.id, tag):
 			continue
 		if d.id == &"captain" and tag in [&"hero", &"hero_rally", &"champion"]:
 			continue

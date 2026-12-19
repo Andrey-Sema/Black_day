@@ -72,16 +72,15 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		var same_tier := mission in ["shale_beacon", "troll_causeway"]
 		if same_tier or mission in ["river_ash", "tidevault", "tarn_orchards", "hearthward"]:
 			duplicate_levels += 1
-			var supported := mission != "hearthward"
 			assert_eq(
 				w.commander.escalation,
 				23 if same_tier else 22 if mission in ["river_ash", "tidevault"] else 30
 			)
-			assert_eq(SiegeSession.Defense.Orchard.company_profile(w), supported, mission)
+			assert_eq(SiegeSession.Defense.Orchard.company_profile(w), true, mission)
 			var entry := Day.new()
 			var native := NativeBridge.enabled and NativeBridge.available()
-			assert_eq(entry.begin(p.battle, db, GEN), supported and native, mission)
-			assert_eq(entry.session != null, supported and native, mission)
+			assert_eq(entry.begin(p.battle, db, GEN), native, mission)
+			assert_eq(entry.session != null, native, mission)
 			if entry.session != null:
 				assert_eq(entry.session._tick, 0)
 		if (
@@ -101,6 +100,20 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 				"floodgate_watch",
 				"ferrymen_bank",
 				"tarn_mill",
+				"silt_well",
+				"fen_lantern",
+				"black_sluice",
+				"fen_bell",
+				"reed_refuge",
+				"crown_gate",
+				"dawn_outwork",
+				"ashwatch_pass",
+				"snowbound_road",
+				"burnt_gatehouse",
+				"hearthward",
+				"dawn_citadel",
+				"hollow_bank",
+				"fen_sunken_road",
 				"tidevault",
 				"shale_beacon",
 				"cargo_wall",
@@ -126,9 +139,9 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		hard += int(w.commander.hard)
 	assert_eq(duplicate_levels, 6)
 	assert_eq(total, 38)
-	assert_eq(refusals, {"faction": 18, "terrain": 0, "layout": 0})
-	assert_eq(wet, 6)
-	assert_eq(hard, 15)
+	assert_eq(refusals, {"faction": 4, "terrain": 0, "layout": 0})
+	assert_eq(wet, 0)
+	assert_eq(hard, 2)
 
 
 func test_weather_objective_layout_and_camp_are_not_interchangeable() -> void:

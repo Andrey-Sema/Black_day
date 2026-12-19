@@ -87,6 +87,8 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 			state.day == 1
 			and source.commander != null
 			and source.commander.escalation == empire[state.story_id]
+			and source.front != null
+			and source.front.faction_id == "empire"
 			and SiegeSession.Defense.Orchard.company_profile(source)
 			and source.siege != null
 			and source.siege.ring_turrets != null
@@ -109,6 +111,51 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 					else 8
 				)
 			)
+		)
+	if rebuilt and state.story_id == "orchard_camp":
+		pilot = state.day == 1 and SiegeSession.Defense.Baron.fits(source)
+	if rebuilt and state.story_id == "hollow_bank":
+		pilot = state.day == 1 and SiegeSession.Defense.Orchard.Horde.bank(source)
+	var horde := {
+		"dawn_outwork": 26,
+		"snowbound_road": 27,
+		"ashwatch_pass": 29,
+		"burnt_gatehouse": 28,
+		"hearthward": 30,
+		"dawn_citadel": 31
+	}
+	if rebuilt and state.story_id in horde:
+		pilot = (
+			state.day == 1
+			and source.front != null
+			and source.front.faction_id == "horde"
+			and source.commander != null
+			and source.commander.escalation == horde[state.story_id]
+			and SiegeSession.Defense.Orchard.company_profile(source)
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 9
+		)
+	var hollow := {
+		"silt_well": 35,
+		"fen_lantern": 33,
+		"fen_bell": 36,
+		"black_sluice": 37,
+		"fen_sunken_road": 38,
+		"reed_refuge": 34,
+		"crown_gate": 24
+	}
+	if rebuilt and hollow.has(state.story_id):
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == hollow[state.story_id]
+			and SiegeSession.Defense.Orchard.company_profile(source)
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.front != null
+			and source.front.faction_id == "undead"
+			and source.siege.ring_turrets.act_id == (5 if state.story_id == "crown_gate" else 7)
 		)
 	if rebuilt and state.story_id in ["river_ash", "troll_causeway"]:
 		var sortie := state.story_id == "troll_causeway"
@@ -168,6 +215,15 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 			and source.siege.incidents.barn_bandits == guarded
 			and source.siege.incidents.barn_gold > 0
 		)
+	if (
+		not state.story_assault
+		and source != null
+		and source.siege != null
+		and source.commander != null
+		and SiegeSession.Defense.Town.first(source)
+		and (not rebuilt or not SiegeSession.Defense.Town.campaign(state, source))
+	):
+		return false
 	session = (
 		SiegeSession.start_expedition(source, generation)
 		if state.story_assault

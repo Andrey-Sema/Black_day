@@ -272,6 +272,7 @@ private:
 		bool storm_keep(size_t i);
 		void issue(size_t i, const Intent &next, bool queued);
 		void start_order(size_t i, const Intent &next);
+		godot::Vector2 turn_back(const BattleSquad &s, godot::Vector2 fallback) const;
 		void autonomous(size_t i, bool decide);
 		bool squad_batch(const I &p, bool apply);
 		bool line_move(const I &p, bool apply);

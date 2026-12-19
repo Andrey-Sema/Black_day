@@ -198,10 +198,12 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	// Occupied ring modules pin each body and the anchor even during
 	// an active fight; the formation can still turn towards its opponent.
 	if (s.wall_section >= 0 && !s.wall_modules.empty()) return s.anchor.is_equal_approx(point);
-	const bool flies = airborne(a) || orders[i].tunnel_open;
-	if (!flies && orders[i].direct && water.active()) point = water.dry(point, a.radius);
-	auto via = flies ? point : map.goal(s.anchor, point, a.radius);
-	if (defense.active && !flies && s.team == 1) {
+	// Burrowing bypasses the rampart, not a river bank or the ford.
+	const bool checks_water = !airborne(a) && s.wall_section < 0;
+	const bool bypass_wall = airborne(a) || orders[i].tunnel_open;
+	if (checks_water && orders[i].direct && water.active()) point = water.dry(point, a.radius);
+	auto via = bypass_wall ? point : map.goal(s.anchor, point, a.radius);
+	if (defense.active && !bypass_wall && s.team == 1) {
 		const bool west = s.anchor.x < map.rear && point.x >= map.rear;
 		if (west || (s.anchor.x >= map.x && point.x < map.x)) {
 			if (const auto *m = entrance(i,point)) {
@@ -211,7 +213,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	}
 	// A completed ladder can redirect a distant column before any of its
 	// squads reserve a climbing slot. Breaches still compete on path length.
-	if (expedition.enabled && !flies && s.team == 1 && s.anchor.x >= map.x && point.x < map.x &&
+	if (expedition.enabled && !bypass_wall && s.team == 1 && s.anchor.x >= map.x && point.x < map.x &&
 			!(w.definitions[size_t(a.def_id)].tags & BattleEvents::CAVALRY)) {
 		double best = siege_shadow::inf;
 		for (const auto &part : map.front) {
@@ -231,14 +233,14 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 			}
 		}
 	}
-	if (!flies) via = s.team == 1 && (expedition.imported || defense.active) ? map.route(s.anchor,via,a.radius,danger,true) :
+	if (!bypass_wall) via = s.team == 1 && (expedition.imported || defense.active) ? map.route(s.anchor,via,a.radius,danger,true) :
 			map.detour(s.anchor, via, a.radius);
-	if (orders[i].direct && !flies && ((defense.active && s.team == 0) ||
+	if (orders[i].direct && !bypass_wall && ((defense.active && s.team == 0) ||
 			(expedition.imported && s.team == 1 && point == orders[i].destination))) {
 		if (siege_shadow::side(s.anchor.x,map.x) != siege_shadow::side(point.x,map.x)) orders[i].detour = 0;
 		else via = around(i,point,via);
 	}
-	if (!flies && water.active()) via = water.goal(s.anchor, via.clamp(w.combat.field_min, w.combat.field_max), a.radius);
+	if (checks_water && water.active()) via = water.goal(s.anchor, via.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	orders[i].progress.waypoint = via;
 	const bool routed = !via.is_equal_approx(point);
 	if (routed) stop = 0;
@@ -262,7 +264,8 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 		engaged |= body.engaged_ticks > 0;
 	}
 	const double scatter = total / double(std::max<size_t>(active, 1));
-	const bool transit = !flies && scatter >= 15.0 && (water.blocked(s.anchor, point, a.radius) || formation::narrow_gate(map, s.anchor, via,
+	const bool transit = scatter >= 15.0 && ((checks_water && water.blocked(s.anchor, point, a.radius)) ||
+			(!bypass_wall && formation::narrow_gate(map, s.anchor, via,
 			a.radius, double(files) * formation_spacing(i,d), [&](bool side, double line_x) {
 				for (const auto &key : s.members) {
 					// SquadRouting._through_gate ignores a withdrawing
@@ -271,7 +274,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 					if (!member.withdrawing && (member.position.x < line_x) != side) return true;
 				}
 				return false;
-			}));
+			})));
 	const bool wild = w.combat.morale && (airborne(a) || (w.definitions[size_t(a.def_id)].tags & BattleEvents::WILD));
 	if (wild || scatter < 70.0 || transit) s.straggler_wait = 0;
 	else if (s.straggler_wait < 60) {
@@ -282,11 +285,12 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	if (wild) factor *= morale.wild_pace;
 	else if (!transit) factor *= 1.0 - 0.5 * clip((scatter - 15.0) / 15.0, 0.0, 1.0);
 	if (engaged) factor *= 0.4;
-	if (!flies) factor *= water.speed(s.anchor);
+	if (!airborne(a)) factor *= water.speed(s.anchor);
 	const double travel = std::min(d.speed * (formation_speed(i,d) * orders[i].wave.pace) * factor / 20.0, distance - stop);
 	const auto request = (s.anchor + delta / real_t(distance) * real_t(travel)).clamp(
 			map.bounds.position, map.bounds.get_end());
-	s.anchor = flies ? request : water.step(s.anchor, map.slide(s.anchor, map.step(s.anchor, request, a.radius), a.radius), a.radius);
+	const auto moved = bypass_wall ? request : map.slide(s.anchor, map.step(s.anchor, request, a.radius), a.radius);
+	s.anchor = checks_water ? water.step(s.anchor,moved,a.radius) : moved;
 	if (face && distance > 1.0) s.facing = delta / real_t(distance);
 	anchors.move(s.previous, s.anchor, i);
 	return !routed && travel >= distance - stop && s.anchor.is_equal_approx(request);

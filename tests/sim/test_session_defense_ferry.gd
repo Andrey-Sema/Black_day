@@ -171,3 +171,89 @@ func test_ferry_purse_is_reachable_once_through_the_open_ford() -> void:
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_reed_escorts_and_evacuation() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "reed_refuge")
+	var expected := _story_profile(db, "reed_refuge")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 43334)
+	assert_eq(d.escalation, 34)
+	assert_eq(w.siege.incidents.barn_gold, 0)
+	assert_eq(w.water.areas.size(), 4)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "fog"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "night"
+	for i in 4:
+		var region := w.water.areas[i]
+		w.water.areas[i] = region.grow(-1.0)
+		assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+		w.water.areas[i] = region
+	w.front.objective = "hold"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.objective = "evacuate"
+	w.siege.incidents.barn_gold = 1
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_gold = 0
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Reed Refuge not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Reed Refuge mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(d.spent, 6340)
+				assert_eq(d.west_spent, 3090)
+				for id: int in [52, 53]:
+					assert_eq(w.get_squad(id).def.id, &"refugees")
+					assert_eq(w.get_squad(id).members.size(), 8)
+			520:
+				assert_eq(w.front.evacuated, 5)
+			598:
+				assert_eq(w.front.evacuated, 15)
+			600:
+				assert_eq(w.front.evacuated, 16)
+			686:
+				assert_eq(d.spent, 12670)
+				assert_eq(d.west_spent, 5690)
+				assert_eq(
+					d.captain_kinds,
+					[&"drill_captain", &"drill_captain", &"drill_captain", &"shield_captain"]
+				)
+				for id: int in [15, 17, 59, 61]:
+					assert_eq(w.get_squad(id).escort_id, id - 1)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 3419)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_eq(r.evacuated, 16)
+	assert_eq(r.raised, 16)
+	assert_false(r.has("barn_taken"))
+	for key: String in ["evacuated", "raised"]:
+		var corrupt := r.duplicate(true)
+		corrupt[key] = -1
+		var world := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+		assert_true(day._army(world, r))
+		assert_true(Day._fort(world, r))
+		assert_false(Day.DefenseDay.restore(world, corrupt, owner._types))
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))

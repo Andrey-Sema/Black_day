@@ -1,4 +1,6 @@
 extends RefCounted
+const Baron = preload("res://src/sim/siege/siege_session_baron.gd")
+const Town = preload("res://src/sim/siege/siege_session_town.gd")
 ## Input only. The trial director must spend both purses itself, without
 ## stepping the reference SimWorld, advancing its dice or touching its camp.
 const HARD_VETERANS := [
@@ -49,6 +51,17 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 			list.append(&"war_captain")
 		elif world.commander.escalation == 9:
 			list.append(&"war_captain")
+	if world.front != null and world.front.faction_id == "horde":
+		list.append_array(SiegeSession.Defense.Orchard.Horde.TROOPS)
+		if world.commander.escalation in [28, 29, 31]:
+			list.append(&"shield_captain")
+		return list
+	if world.front != null and world.front.faction_id == "undead":
+		SiegeSession.Defense.Orchard.append_hollow(world, list)
+		return list
+	if Baron.leader(world.front):
+		list.append_array(Baron.KINDS)
+		return list
 	if world.front != null and world.front.faction_id in ["barons", "beasts"]:
 		list.append_array(SiegeSession.Defense.Quay.evacuation_kinds(world.front))
 		return list
@@ -156,7 +169,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		or inc.barn_taken
 		or world.supplies.found_gold
 		or inc.find_ready_at
-		or inc.buildings.size() > 2
+		or (inc.buildings.size() > 2 and not Town.fits(world))
 		or not inc.sabotaged.is_empty()
 	):
 		return PackedFloat64Array()
@@ -240,7 +253,14 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				and kind in [&"life_mage", &"bone_guard"]
 			)
 			and not (world.front != null and kind in [&"imperial_guard", &"life_mage"])
+			and not (
+				world.front != null
+				and world.front.faction_id == "undead"
+				and kind in [&"necromancer", &"war_captain"]
+			)
+			and not SiegeSession.Defense.Orchard.Horde.allowed(world.front, kind)
 			and not SiegeSession.Defense.Quay.allowed(world.front, kind)
+			and not Baron.allowed(world.front, kind)
 			and not (
 				world.front != null
 				and world.front.objective == "commander"
@@ -253,7 +273,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		if s == null:
 			return PackedFloat64Array()
 		var stats := SiegeSession._definition(
-			s, world.db, kind == &"war_captain", kind == &"imperial_marshal"
+			s, world.db, kind == &"war_captain", kind in [&"imperial_marshal", &"baron_general"]
 		)
 		if stats.is_empty():
 			return PackedFloat64Array()
@@ -275,20 +295,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				]
 			)
 		)
-	# Relief is a fresh, full-strength levy, not a copy of a veteran
-	# or hungry squad that happened to be present at dawn.
-	for kind: StringName in [&"guard_pike", &"winged_hussar"]:
-		var s := samples.spawn_squad(kind, 0, samples.bounds.get_center(), Vector2.RIGHT, 1)
-		if s == null:
-			return PackedFloat64Array()
-		var stats := SiegeSession._definition(s, world.db)
-		if stats.is_empty():
-			return PackedFloat64Array()
-		defs.append_array(stats)
-		out.append_array(PackedFloat64Array([samples.squads.size() - 1, s.def.morale]))
-	if world.front != null and world.front.objective == "evacuate":
-		if not SiegeSession.Defense.append_refugees(world, samples, defs, out):
-			return PackedFloat64Array()
+	if not SiegeSession.Roster.append_reinforcements(world, samples, defs, out):
+		return PackedFloat64Array()
 	tables[0] = defs
 	var tactic := world.db.rules.stratagems
 	var bolt := &"ballista"
@@ -360,18 +368,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			out.append(DataConvert.to_int(t["spent"]))
 		for weight in d.intel.lanes:
 			out.append(weight)
-		# Building HP and footprint order are the battle's. The named
-		# sabotage targets use the separate CampaignBattle ordering.
-		var yard := world.siege.works.buildings
-		out.append(yard.size())
-		if not yard.is_empty():
-			out.append(SiegeBuilding.SIZE.x * 0.5)
-			out.append(SiegeBuilding.SIZE.y * 0.5)
-			for b in yard:
-				out.append(inc.buildings.find(b.kind))
-				out.append(b.point.x)
-				out.append(b.point.y)
-				out.append(b.hp)
+	if not d.raid and (d.camp_day == 2 or Town.first(world)):
+		Town.append_sites(world, out)
 	if d.raid:
 		out.append_array(
 			PackedFloat64Array(
@@ -565,13 +563,16 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		if world.front.faction_id == "beasts":
 			SiegeSession.Defense.Quay.append(world, troops, out)
 			return out
+		if Baron.leader(world.front):
+			Baron.append(world, troops, out)
+			return out
 		if world.front.faction_id == "barons" and world.front.objective == "evacuate":
 			SiegeSession.Defense.append_evacuation(world, troops, out)
 			return out
-		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
+		for kind: StringName in SiegeSession.Defense.Orchard.line_kinds(world.front):
 			out.append(troops.find(kind))
 			out.append(world.db.get_unit(kind).cost_gold)
-		if d.hard:
+		if d.hard or SiegeSession.Defense.Orchard.Horde.bank(world):
 			SiegeSession.Defense.Orchard.append_front(world, troops, out)
 			return out
 		if world.front.objective == "commander":

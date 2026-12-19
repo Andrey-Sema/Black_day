@@ -87,6 +87,21 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 				"tarn_bridge",
 				"ferrymen_bank",
 				"tarn_mill",
+				"silt_well",
+				"fen_lantern",
+				"black_sluice",
+				"fen_bell",
+				"reed_refuge",
+				"crown_gate",
+				"dawn_outwork",
+				"ashwatch_pass",
+				"snowbound_road",
+				"burnt_gatehouse",
+				"hearthward",
+				"dawn_citadel",
+				"orchard_camp",
+				"hollow_bank",
+				"fen_sunken_road",
 				"floodgate_watch",
 				"pale_bridge",
 				"needle_fort",
@@ -102,6 +117,14 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 		or not w.db.story.nodes.has(state.story_id)
 		or state.seed_value != DataConvert.to_int(w.db.story.nodes[state.story_id]["seed"])
 		or w.rng_seed != CampaignBattle.scenario(state, w.db).rng_seed
+		or (
+			SiegeSession.Defense.Town.first(w)
+			and (
+				not SiegeSession.Defense.Town.fits(w)
+				or w.supplies.armor != (2 if CampaignSmithy.full(state) else 0)
+				or w.supplies.smithy_working != CampaignSmithy.staffed(state)
+			)
+		)
 		or not transaction.begin(state, w.db, generation)
 	):
 		return false
@@ -153,13 +176,18 @@ func take_display(w: SimWorld) -> Array[SimEvent]:
 			continue
 		if item.kind == SiegeDisplayEvent.Kind.COMBAT:
 			messages.append(item.event)
-		elif item.notice == SiegeDisplayEvent.BREACH:
-			_breach(w, item.section)
+		else:
+			_notice(w, item.notice, item.section)
 	return messages
 
 
-static func _breach(w: SimWorld, section: int) -> void:
-	w.siege.message("Breach at section %d", [section + 1])
+static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
+	if kind == SiegeDisplayEvent.BREACH:
+		w.siege.message("Breach at section %d", [object_id + 1])
+	elif kind == SiegeDisplayEvent.TUNNEL and object_id >= 0:
+		w.siege.message("Tunnel detected at section %d", [object_id + 1])
+	elif kind == SiegeDisplayEvent.RAISED and object_id > 0:
+		w.siege.message("The dead are rising")
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:
@@ -213,8 +241,8 @@ func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool
 		var messages: Array[SimEvent] = batch.events
 		for item: Array in batch.order:
 			if item[2] == &"notice":
-				if display == null and item[3] == SiegeDisplayEvent.BREACH:
-					_breach(w, item[4] as int)
+				if display == null:
+					_notice(w, item[3] as int, item[4] as int)
 			elif item[1] == w.tick:
 				w.events.append(messages[item[3]])
 		if display == null:

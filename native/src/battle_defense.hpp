@@ -53,6 +53,8 @@ struct NativeDefense {
 		int64_t hp = 0, name = -1;
 	};
 	std::vector<Outbuilding> yard;
+	bool town = false;
+	int64_t named_sites = 0, extra_rallies = 0, infirmary_heal = 0, infirmary_return = 0;
 	int64_t decoy_ticks = 0;
 	double decoy_distance = 0, decoy_sweep = 0;
 	std::vector<int64_t> sabotaged;
@@ -110,7 +112,7 @@ struct NativeDefense {
 	} evacuation;
 	bool sworn_marshal() const { return marshal.enabled && company.enabled; }
 	bool faction_wave() const { return sortie.enabled || field_front(); }
-	bool field_front() const { return marshal.enabled || evacuation.enabled || company.enabled; }
+	bool field_front() const { return marshal.enabled || evacuation.enabled || company.enabled || bank; }
 	ExpeditionDanger west_losses;
 	struct Veteran {
 		bool enabled = false;
@@ -163,9 +165,21 @@ struct NativeDefense {
 	}
 	// Keep the objective independent of the faction's drill and purchases:
 	// a refugee column need not be defended by the baronial roster.
-	bool barons() const { return evacuation.enabled && !evacuation.beasts && !company.enabled; }
-	bool imperial_evacuation() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
+	bool baron_boss = false;
+	bool barons() const { return baron_boss || (evacuation.enabled && !evacuation.beasts && !company.enabled); }
+	int64_t civilian_tail() const { return hollow ? 3 : 2; } // civilians precede optional risen and the ring emitter
+	bool company_evacuation() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
+	bool hollow = false, fen = false, sluice = false, bell = false, sunken = false, reed = false, crown = false; // faction is independent of the well objective
 	bool gates = false, bridge = false, dark_ford = false, ferry = false, cargo = false, crossroads = false, lock_ford = false, beacon = false;
+	// Unlike a marshal, destroying the ram satisfies the objective but
+	// is not an instant win. Its ID never belongs to the squad namespace.
+	bool bank = false;
+	bool ram_objective = false;
+	int64_t boss_engine = -1;
+	bool horde = false, ashwatch = false, snowbound = false, burnt = false, hearth = false;
+	int64_t frenzy_percent = 0;
+	double frenzy_speed = 1;
+	bool rain_company() const { return sluice || bell; }
 	bool gate_survives(const BattleState &w) const {
 		for (const auto &m : w.sections) if (m.front && m.flammable_gate && m.hp > 0) return true;
 		return false;

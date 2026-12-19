@@ -79,7 +79,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		auto &evac = d.evacuation;
 		evac.type = count(int64_t(roster.size())-1);
 		evac.morale = count();
-		if (!ok || evac.type != int64_t(roster.size())-2 || roster[size_t(evac.type)].team ||
+		// The optional summon template is between the civilians and the ring emitter.
+		const int64_t tail = d.civilian_tail();
+		if (!ok || int64_t(roster.size()) < tail || evac.type != int64_t(roster.size())-tail || roster[size_t(evac.type)].team ||
 				roster[size_t(evac.type)].size != 8 || w.definitions[size_t(evac.type)].tags) return false;
 		w.definitions[size_t(evac.type)].tags |= BattleEvents::CIVILIAN;
 	}
@@ -145,22 +147,49 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.inherited_tents.push_back({branch,count(3,1),count(6000)});
 		}
 		for (size_t j = 0; j < map.front.size(); ++j) d.intel.push_back(count(120,-210));
-		const auto sites = count(3);
+	}
+	if (d.town || (!d.raid && d.day == 2)) {
+		int64_t rallies = 0, heal = 0, threshold = 0;
+		if (d.town) {
+			w.combat.supply_armor = count(2);
+			rallies = count(10);
+			heal = count(1000,1);
+			threshold = count(100,1);
+		}
+		const auto sites = count(d.town ? 6 : 3, d.town ? 1 : 0);
 		if (sites) {
-			if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return false;
+			if (d.town) {
+				const auto armor = w.combat.supply_armor;
+				if (w.powder_hp != 135 || (sites != 1 && sites != 6) || (armor && (sites != 6 || armor != 2))) return false;
+				d.named_sites = sites == 6 ? 4 : 1;
+				if (sites == 6) {
+					d.extra_rallies = rallies;
+					d.infirmary_heal = heal;
+					d.infirmary_return = threshold;
+				}
+			} else {
+				if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return false;
+				d.named_sites = 2;
+			}
+			int seen = 0;
 			const double half_width = read(200,1), half_height = read(200,1);
+			if (d.town && (half_width != 46 || half_height != 35)) return false;
 			d.half_size = vec(half_width,half_height);
 			const auto yard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 					map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
 			for (int64_t j = 0; j < sites; ++j) {
-				const auto name = count(1,-1);
+				const auto kind = d.town ? count(sites-1) : count(1,-1);
+				if (!ok || (seen & (1 << (kind+1)))) return false;
+				seen |= 1 << (kind+1);
+				// Houses and barracks are physical targets, but are never sabotage tickets.
+				const auto name = kind < d.named_sites ? kind : -1;
 				const double x = read(100000,-100000), y = read(100000,-100000);
 				const auto hp = count(100000,1);
 				const auto point = vec(x,y);
 				const godot::Rect2 rect(point-d.half_size,d.half_size*2.0f);
-				if (!ok || !yard.encloses(rect)) return false;
+				if (!ok || (d.town && hp != 160) || !yard.encloses(rect)) return false;
 				for (const auto &other : d.yard) {
-					if (name == other.name || rect.intersects({other.point-d.half_size,d.half_size*2.0f})) return false;
+					if (rect.intersects({other.point-d.half_size,d.half_size*2.0f})) return false;
 				}
 				d.yard.push_back({point,hp,name});
 			}
@@ -209,6 +238,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		const auto type = size_t(d.troops[size_t(chief.kind)].type);
 		if (roster[type].size != 1 || roster[type].team != 1) return false;
 		w.definitions[type].tags |= BattleEvents::LEADER;
+		if (d.baron_boss) w.definitions[type].tags |= BattleEvents::FEAR;
 		return true;
 	};
 	auto field_camp = [&]() {
@@ -227,34 +257,44 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		d.engine_caps.push_back(m.hp);
 		return true;
 	};
-	if (d.evacuation.enabled || d.company.enabled) {
+	if (d.evacuation.enabled || d.company.enabled || d.bank) {
 		const bool ford = d.company.enabled && d.evacuation.beasts;
 		int company_tail = 6+12+6+2+17;
-		if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
+		if (d.horde) company_tail += d.bank ? 5 : d.burnt ? 8 : d.ram_objective ? 6 : (d.ashwatch || d.snowbound || d.hearth) ? 7 : 4; // wight, war officer, tunnel and frenzy replace six imperial fields
+		else if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
 		else if (d.crossroads) company_tail += 6+2; // camp, wind
-		else if (d.well.enabled) company_tail += 4; // rain + well rules
+		else if (d.reed) company_tail += 3+4+4-6; // crossing, two officer types and summons replace the six standard fields.
+		else if (d.fen || d.crown) company_tail += 1+3+2+(d.sunken ? 6-5 : 0); // A six-field camp replaces the five war-captain fields.
+		else if (d.well.enabled) company_tail += d.hollow ? 7 : 4; // weather + well, Hollow officer/summoning delta
 		else if (d.bridge) company_tail += 1;        // sight or rain
 		else if (d.gates || d.beacon) company_tail += 2;         // wind
-		else if (d.imperial_evacuation()) company_tail += 3;
-		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : (d.company.enabled ? company_tail : (d.evacuation.beasts ? 7+8 : 14+8));
+		else if (d.company_evacuation()) company_tail += 3;
+		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : ((d.company.enabled || d.bank) ? company_tail : (d.evacuation.beasts ? 7+8 : 14+8));
 		if (d.evacuation.beasts) {
 			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
-		} else if (d.crossroads) {
+		} else if (d.bank) {
+			if (!water.plain_ford() || water.primary_gate() != q.gate) return false;
+		} else if (d.ram_objective) {
+			if (!water.palisade_pass() || water.primary_gate() != q.gate) return false;
+		} else if (d.crossroads || d.crown || d.burnt || d.hearth) {
 			if (!water.palisade_plain() || water.primary_gate() != q.gate) return false;
-		} else if (d.beacon) {
+		} else if (d.beacon || d.horde) {
 			if (!water.hill_pass() || water.primary_gate() != q.gate) return false;
-		} else if (d.lock_ford) {
+		} else if (d.lock_ford || d.bell) {
 			if (!water.palisade_ford() || water.primary_gate() != q.gate) return false;
+		} else if (d.fen) {
+			if (!water.braided_ford() || water.primary_gate() != q.gate) return false;
 		} else if (d.well.inland) {
 			if (water.active()) return false;
-		} else if (d.gates || d.well.enabled || d.sworn_marshal() || d.imperial_evacuation()) {
+		} else if (d.gates || d.well.enabled || d.sworn_marshal() || d.company_evacuation()) {
 			const bool valid = (d.cargo || d.well.enabled || d.sworn_marshal()) ? water.palisade_port() :
 					(d.bridge || d.ferry) ? water.braided_ford() : water.coastal_river();
 			if (!valid || water.primary_gate() != q.gate) return false;
 		} else if (water.active()) return false;
 		// No barn packet on the bridges or at the dry sortie. Do not
 		// mistake captain RNG or the real sortie objective for a purse.
-		const bool has_barn = !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled;
+		const bool has_barn = d.horde ? d.ashwatch || d.snowbound || d.hearth :
+				!d.crown && !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && (!d.fen || d.rain_company());
 		if (p.size()-at != (has_barn ? 5 : 0)+3+tail+d.wave_count) return false;
 		if (has_barn) {
 			auto &barn = d.barn;
@@ -267,10 +307,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!ok || !map.bounds.has_point(barn.point) || x <= map.x+map.half+200) return false;
 		}
 	} else if (d.marshal.enabled) {
-		// This route has one guarded barn. Reject an unaccounted door,
-		// missing bandits or a partial episode before consuming any dice.
-		if (!water.plain_ford() || water.primary_gate() != q.gate || d.troops[P::RONDASH].type < 0 ||
-				p.size()-at != 5+3+6+14+d.wave_count+17) return false;
+		// The Empire ford and the Baron hill have different barn and weather contracts.
+		if (d.baron_boss) {
+			// Orchard Camp: an unguarded purse and no ford.
+			if (water.active() || n != 24 || p.size()-at != 5+3+8+8+4+d.wave_count) return false;
+		} else if (!water.plain_ford() || water.primary_gate() != q.gate ||
+				d.troops[P::RONDASH].type < 0 || p.size()-at != 5+3+6+14+d.wave_count+17) return false;
 		auto &barn = d.barn;
 		barn.gold = count(10000,1);
 		const double x = read(100000,-100000), y = read(100000,-100000);
@@ -278,7 +320,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		barn.reach = read(1000,1);
 		const auto text = count(4294967295LL);
 		if (!ok || !map.bounds.has_point(barn.point) || barn.point.x <= map.x+map.half+200) return false;
-		if (talk.active()) {
+		barn.armed = !d.baron_boss;
+		if (barn.armed && talk.active()) {
 			barn.line = int64_t(talk.words.size());
 			talk.words.push_back(text);
 		}
@@ -308,16 +351,29 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
 				while (sample < (0u-3u)%3u);
 				// Empire roster has *two* entries for drill captain.
-				group.picks[size_t(i)] = sample%3 == 2 ? 2 : 0;
+				// The Hollow Host rolls shield, drill and war in that order.
+				group.picks[size_t(i)] = d.hollow ? (sample%3 == 2 ? 1 : sample%3 ? 0 : 2) : (sample%3 == 2 ? 2 : d.horde ? 1 : 0);
 			}
-			if (d.bridge || d.cargo || d.well.inland) {
+			if (d.hearth) {
+				if (group.count != 4 || group.picks != std::array<int,4>{1,1,1,1}) return false;
+			} else if (d.horde) {
+				if (group.count != 2 || group.picks[0]!=((d.burnt || d.ram_objective) ? 2 : 1) ||
+						group.picks[1]!=((d.ashwatch || d.burnt) ? 2 : 1)) return false;
+			} else if (d.crown) {
+				if (group.count != 4 || group.picks != std::array<int,4>{1,2,1,1}) return false;
+			} else if (d.reed) {
+				if (group.count != 4 || group.picks != std::array<int,4>{0,0,0,2}) return false;
+			} else if (d.hollow) {
+				const int first = d.sunken || d.rain_company() ? 2 : d.fen ? 0 : 1;
+				if (group.count != 2 || group.picks[0] != first || group.picks[1] != (d.sunken ? 2 : 1)) return false;
+			} else if (d.bridge || d.cargo || d.well.inland) {
 				if (group.count != 2 || group.picks[0] != (d.dark_ford ? 0 : 2) || group.picks[1] != 0) return false;
 			} else if (d.well.enabled || d.beacon || d.gates || d.crossroads || d.sworn_marshal()) {
 				const int expect = d.lock_ford ? 2 : 0;
 				if (group.count != 2 || group.picks[0] != expect || group.picks[1] != expect) return false;
 			} else if (d.ferry) {
 				if (group.count != 2 || group.picks[0] != 0 || group.picks[1] != 2) return false;
-			} else if (d.imperial_evacuation()) {
+			} else if (d.company_evacuation()) {
 				if (group.count != 2 || group.picks[0] != 2 || group.picks[1] != 2) return false;
 			} else if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return false;
 		} else if (d.oathbound()) {
@@ -417,19 +473,25 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
 		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
-	} else if (d.company.enabled && !d.evacuation.beasts) {
+	} else if ((d.company.enabled || d.bank) && !d.evacuation.beasts) {
 		auto &f = d.sortie;
 		for (auto *kind : {&f.line,&f.special,&f.flank}) {
-			*kind = count(n-3);
+			*kind = count(n-((d.hollow || d.horde) ? 2 : 3));
 			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return false;
 			f.cost[size_t(*kind)] = count(10000,1);
 		}
-		if (d.dark_ford) {
+		if (d.rain_company()) {
+			w.combat.rain_misfire = read(1);
+		} else if (d.bank || d.ashwatch || d.dark_ford || d.crown || (d.fen && !d.reed)) {
+			if (d.sunken && !field_camp()) return false;
 			// Sight, not a wet weapon roll. No refugee packet on this map.
 			d.visibility = read(1,0.01);
 			if (d.visibility >= 1) return false;
 		} else if (d.bridge || d.well.enabled) {
-			w.combat.rain_misfire = read(1);
+			if (d.hollow) {
+				d.visibility = read(1,0.01);
+				if (d.visibility >= 1) return false;
+			} else if (!d.hearth) w.combat.rain_misfire = read(1);
 			if (d.well.enabled) {
 				auto &well = d.well;
 				well.point = vec((line+map.x)*0.5, map.bounds.get_center().y);
@@ -447,13 +509,13 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				w.combat.wind_share = read(1);
 			}
 		}
-		if (d.imperial_evacuation()) {
+		if (d.company_evacuation()) {
 			auto &evac = d.evacuation;
 			evac.crossing = read(100000,1);
 			evac.required = count(16,1);
 			d.visibility = read(1,0.01);
 			if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165 ||
-					d.visibility >= 1 || q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
+					(d.snowbound ? d.visibility != 1.0 : d.visibility >= 1) || q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
 		}
 		if (count(2) != 2 || count(2) != 2) return false;
 		auto &drill = d.drill;
@@ -468,24 +530,132 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.reserve_percent = count(100,1);
 		v.reserve_delay = count(10000,1);
 		d.dressing_period = count(10000,1);
-		d.wight = count(n-3,P::ARCHER+1);
-		d.wight_cost = count(10000,1);
-		if (!ok || n < 12 || d.troops[size_t(d.wight)].type < 0 || f.cost[size_t(d.wight)] ||
-				(d.sworn_marshal() && d.wight == d.marshal.kind)) return false;
-		f.cost[size_t(d.wight)] = d.wight_cost;
-		for (int kind=0; kind<=2; kind+=2) {
-			const auto slot = count(n-1);
-			const auto price = count(10000,1);
-			if (!ok || slot != n-2+kind/2 || d.troops[size_t(slot)].type < 0) return false;
-			auto &unit = w.definitions[size_t(d.troops[size_t(slot)].type)];
+		if (d.horde) {
+			if (n != ((d.ashwatch || d.burnt || (d.ram_objective && !d.bank)) ? 25 : 24) || f.line != 18 || f.special != 21 || f.flank != 22) return false;
+			if (!(w.definitions[size_t(d.troops[21].type)].tags & BattleEvents::SABOTEUR) ||
+					!(w.definitions[size_t(d.troops[22].type)].tags & BattleEvents::BURROWER)) return false;
+			d.wight = count(n-1);
+			d.wight_cost = count(10000,1);
+			if (!ok || d.wight != 20 || d.troops[20].type < 0) return false;
+			f.cost[20] = d.wight_cost;
+			auto &leader = d.company.slots[0];
+			leader = drill;
+			leader.kind = count(n-1);
+			leader.cost = count(10000,1);
+			leader.cry_shock = count(100,1);
+			leader.cry_ticks = count(10000,1);
+			const auto charge = read(10);
+			if (!ok || leader.kind != 23 || d.troops[23].type < 0) return false;
+			auto &unit = w.definitions[size_t(d.troops[23].type)];
 			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
-			unit.tags |= BattleEvents::DRILL;
-			for (int i=0; i<d.company.count; ++i) if (d.company.picks[size_t(i)] == kind) {
-				auto &officer = d.company.slots[size_t(i)];
-				officer = drill;
-				officer.kind = slot;
-				officer.cost = price;
-				if (kind) officer.bulwark_rallies = rallies;
+			unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
+			unit.charge_bonus = charge;
+			if (d.ashwatch || d.burnt || (d.ram_objective && !d.bank)) {
+				auto &guard = d.company.slots[1];
+				guard = drill;
+				guard.kind = count(n-1);
+				guard.cost = count(10000,1);
+				guard.bulwark_rallies = rallies;
+				if (!ok || guard.kind != 24 || d.troops[24].type < 0) return false;
+				auto &shield_unit = w.definitions[size_t(d.troops[24].type)];
+				if (!(shield_unit.tags & BattleEvents::INFANTRY) ||
+						(shield_unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED))) return false;
+				shield_unit.tags |= BattleEvents::DRILL;
+				if (d.burnt) leader = guard;
+				else if (d.ram_objective) std::swap(leader,guard);
+			} else {
+				for (int k = 1; k < d.company.count; ++k) d.company.slots[size_t(k)] = leader;
+			}
+			front_abilities.tunnel_ticks = count(10000,1);
+			d.frenzy_percent = count(100,1);
+			d.frenzy_speed = read(10,1);
+		} else if (d.hollow) {
+			// This doctrine reuses the flank troop in the formed DREAD reserve.
+			// Roster indices are stable and distinct from the resurrection template.
+			if (n != ((d.fen && !d.sunken) || d.crown ? 24 : 23) || f.line != 19 || f.flank != 20 || f.special != 21 ||
+					roster.size() < 2 || roster[roster.size()-2].team != 1 ||
+					w.definitions[roster.size()-2].tags != (BattleEvents::INFANTRY|BattleEvents::UNDEAD)) return false;
+			const auto mage = BattleEvents::MAGE|BattleEvents::UNDEAD;
+			if ((w.definitions[size_t(d.troops[size_t(f.special)].type)].tags & mage) != mage) return false;
+			d.wight = f.flank;
+			d.wight_cost = f.cost[size_t(f.flank)];
+			if (d.fen || d.crown) {
+				const auto kind = count(n-1), cost = count(10000,1);
+				if (!ok || kind != 22 || d.troops[size_t(kind)].type < 0) return false;
+				auto &guard = w.definitions[size_t(d.troops[size_t(kind)].type)];
+				if (!(guard.tags & BattleEvents::INFANTRY) || guard.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				guard.tags |= BattleEvents::DRILL;
+				auto &first = d.company.slots[0];
+				first = drill;
+				first.kind = kind;
+				first.cost = cost;
+				if (d.crown || d.sunken || d.rain_company()) first.bulwark_rallies = rallies;
+			}
+			if (d.reed) {
+				// The first three positions use the same drill template, but
+				// retain distinct payments, escort IDs and survival state.
+				auto &slots = d.company.slots;
+				slots[1] = slots[2] = slots[0];
+				auto &shield_officer = slots[3];
+				shield_officer = drill;
+				shield_officer.kind = count(n-1);
+				shield_officer.cost = count(10000,1);
+				shield_officer.bulwark_rallies = rallies;
+				if (!ok || shield_officer.kind != n-1 || d.troops.back().type < 0) return false;
+				auto &unit = w.definitions[size_t(d.troops.back().type)];
+				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				unit.tags |= BattleEvents::DRILL;
+			} else if (d.sunken) {
+				// Copy the template, not the identity assigned later on purchase.
+				d.company.slots[1] = d.company.slots[0];
+			} else {
+				auto &captain = d.company.slots[1];
+				captain = drill;
+				captain.kind = count(n-1);
+				captain.cost = count(10000,1);
+				captain.cry_shock = count(100,1);
+				captain.cry_ticks = count(10000,1);
+				const auto charge = read(10);
+				if (!ok || captain.kind != n-1 || d.troops[size_t(captain.kind)].type < 0) return false;
+				auto &unit = w.definitions[size_t(d.troops[size_t(captain.kind)].type)];
+				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
+				unit.charge_bonus = charge;
+				if (d.crown) {
+					// The wire templates are shield, war. The paid roll is
+					// war-shield, then two independent war officers.
+					auto &slots = d.company.slots;
+					std::swap(slots[0],slots[1]);
+					slots[2] = slots[3] = slots[0];
+				} else if (!d.fen) d.company.slots[0] = captain;
+			}
+			auto &rise = front_abilities;
+			rise.reach = read(10000,1);
+			rise.cooldown = count(10000,1);
+			rise.limit = count(100,1);
+			rise.baseline = count(1000);
+			if (!ok || w.actors.size()+size_t(rise.limit) > 2400) return false;
+			rise.summoning = true;
+		} else {
+			d.wight = count(n-3,P::ARCHER+1);
+			d.wight_cost = count(10000,1);
+			if (!ok || n < 12 || d.troops[size_t(d.wight)].type < 0 || f.cost[size_t(d.wight)] ||
+					(d.sworn_marshal() && d.wight == d.marshal.kind)) return false;
+			f.cost[size_t(d.wight)] = d.wight_cost;
+			for (int kind=0; kind<=2; kind+=2) {
+				const auto slot = count(n-1);
+				const auto price = count(10000,1);
+				if (!ok || slot != n-2+kind/2 || d.troops[size_t(slot)].type < 0) return false;
+				auto &unit = w.definitions[size_t(d.troops[size_t(slot)].type)];
+				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				unit.tags |= BattleEvents::DRILL;
+				for (int i=0; i<d.company.count; ++i) if (d.company.picks[size_t(i)] == kind) {
+					auto &officer = d.company.slots[size_t(i)];
+					officer = drill;
+					officer.kind = slot;
+					officer.cost = price;
+					if (kind) officer.bulwark_rallies = rallies;
+				}
 			}
 		}
 		for (int64_t i=0;i<d.wave_count;++i) v.flank_seed[size_t(i)] = count(4294967295LL);
@@ -493,7 +663,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		q.hp[P::BOMBARD] = count(100000,1);
 		if (!ok || at+17 != p.size()) return false;
 		auto &m = d.machines[P::BOMBARD];
-		if (!decode_machine(m,p.ptr()+at) || m.action != M::BALL || p[at+4] != q.hp[P::BOMBARD]) return false;
+		if (!decode_machine(m,p.ptr()+at) || m.action != (d.hollow ? M::ACCESS_WORK : d.horde ? M::RAM : M::BALL) || p[at+4] != q.hp[P::BOMBARD]) return false;
 		at += 17;
 	} else if (d.evacuation.beasts) {
 		if (war || shield || n != (d.company.enabled ? 26 : 25) || d.wave_count != 3) return false;
@@ -551,6 +721,22 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			for (int j=1;j<d.company.count;++j) d.company.slots[size_t(j)] = captain;
 		}
 		for (int64_t i=0;i<d.wave_count;++i) d.veteran.flank_seed[size_t(i)] = count(4294967295LL);
+	} else if (d.baron_boss) {
+		auto &front = d.sortie;
+		for (auto *kind : {&front.line,&front.special,&front.flank,&front.screen}) {
+			*kind = count(n-2);
+			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return false;
+			front.cost[size_t(*kind)] = count(10000,1);
+		}
+		if (front.line != P::SWORD || front.special != P::CROSSBOW || front.flank != 21 || front.screen != 22 ||
+				front.cost[P::SWORD] != q.troops[P::SWORD] || front.cost[P::CROSSBOW] != q.troops[P::CROSSBOW] ||
+				!marshal(n-1)) return false;
+		w.combat.rain_misfire = read(1);
+		d.dressing_period = count(10000,1);
+		d.veteran.sappers = count(8);
+		d.veteran.traps_per_sapper = count(100,1);
+		for (int64_t i=0;i<d.wave_count;++i) d.veteran.flank_seed[size_t(i)] = count(4294967295LL);
+		morale.barons = true;
 	} else if (d.evacuation.enabled) {
 		if (!war || n < P::ARCHER+5 || d.troops[size_t(n-1)].type < 0) return false;
 		auto &evac = d.evacuation;
@@ -781,6 +967,10 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		if (e.engine) {
 			auto &m = w.machines.emplace_back(d.machines[size_t(e.kind)]);
 			m.key = {int64_t(w.machines.size()),w.generation};
+			if (d.ram_objective && e.kind == P::BOMBARD) {
+				if (d.boss_engine > 0 || m.action != M::RAM) return false;
+				d.boss_engine = m.key.id;
+			}
 			m.target_section = e.lane;
 			// AssaultRuses.launch starts after the camp has been built.
 			// Its fixtures are part of t1, not members of the ordered wave.
@@ -796,7 +986,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		}
 		const auto &type = d.troops[size_t(e.kind)];
 		const auto &stats = roster[size_t(type.type)];
-		const bool loose = !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special;
+		const bool loose = !d.horde && !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special;
 		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size,{},loose) ||
 				!talk.enlist(w,size_t(type.type))) return false;
 		auto &s = w.squads.back();
@@ -949,6 +1139,18 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			return;
 		}
 	}
+	if (defense.horde && decide && !march.formed && !rear && march.lane >= 0 &&
+			s.wall_section < 0 && s.anchor.x >= map.x && (d.tags & BattleEvents::SABOTEUR)) {
+		const auto &lane = w.sections[size_t(march.lane)];
+		if (lane.hp > 0) {
+			const auto goal = lane.center + vec(map.half+25,0);
+			if (s.anchor.distance_to(goal)>30) {
+				move_anchor(i,goal,20);
+				return;
+			}
+			if ((w.tick+s.key.id)%80 == 0) wall_damage(lane.key,65);
+		}
+	}
 	// AssaultDirector._infantry_screen: follow the nearest non-ranged
 	// infantry of the same lane, not the closest wounded ally. Ties use
 	// squad order. Selection is only on a decision, before arrival.
@@ -974,6 +1176,10 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		}
 	}
 	if (!march.formed && s.carried_engine < 0) {
+		// Opening falls through the current SiegeOrders decision. On later
+		// decisions the tunneling squad skips the entry/keep tasks entirely.
+		const bool through = o.tunnel_open;
+		if (defense.horde && decide && !through && (d.tags & BattleEvents::BURROWER) && tunnel(i)) return;
 		const bool mounted = s.wall_section >= 0;
 		const bool outside = rear ? s.anchor.x < map.rear : s.anchor.x >= map.x;
 		const auto &lanes = rear ? map.back : map.front;
@@ -981,9 +1187,9 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			const auto band = part.band(map.opening);
 			return part.open && band.y-band.x > 2*a.radius;
 		});
-		const bool entry = outside && entrance(i,vec(line,s.anchor.y));
+		const bool entry = !through && outside && entrance(i,vec(line,s.anchor.y));
 		if ((mounted || entry) && decide && step_access(i)) return;
-		if (!outside && !mounted && decide && storm_keep(i)) return;
+		if (!through && !outside && !mounted && decide && storm_keep(i)) return;
 		// A destroyed ladder changes the waypoint immediately. The next
 		// full decision, not this continuation, reassigns the escort.
 		// SiegeOrders._await_entry never holds eastern shooters. A
@@ -999,7 +1205,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 				}
 			}
 		}
-		if (mounted || breach || entry || sortie || !outside || s.key.id == defense.marshal.squad || (!rear && (d.tags & BattleEvents::RANGED)) ||
+		if (through || mounted || breach || entry || sortie || !outside || s.key.id == defense.marshal.squad || (!rear && (d.tags & BattleEvents::RANGED)) ||
 				(!decide && !o.every_tick)) {
 			o.every_tick = false;
 			if (decide) {
@@ -1029,7 +1235,12 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			if (s.wall_section < 0) {
 				// SquadAI._no_target after dismount: already inside on the
 				// eastern lane, carry a straight advance until the next decision.
-				if (decide) o.destination = rear || s.anchor.x > map.x ? keep : s.anchor-vec(1000,0);
+				if (decide) {
+					o.destination = rear || s.anchor.x > map.x ? keep : s.anchor-vec(1000,0);
+					// Risen have no lane. They can arrive behind the last
+					// defenders; preserve the dismount wake and travel cadence.
+					if (o.risen || o.tunnel_open) o.destination = turn_back(s,o.destination);
+				}
 				move_anchor(i,o.destination,0);
 			}
 			return;
@@ -1264,7 +1475,7 @@ void NativeSiegeSession::Core::incidents() {
 		const auto fixed = w.towers.size()-size_t(turrets.count);
 		int64_t standing = 0;
 		for (size_t i = 0; i < fixed; ++i) if (w.towers[i].hp > 0) ++standing;
-		auto picked = dice.surge_wait(0,standing + (d.yard.empty() ? 0 : 2));
+		auto picked = dice.surge_wait(0,standing + d.named_sites);
 		const bool blast = dice.surge_wait(0,1) == 0;
 		for (size_t i = 0; i < fixed; ++i) {
 			auto &t = w.towers[i];

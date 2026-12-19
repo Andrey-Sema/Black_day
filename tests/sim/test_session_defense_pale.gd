@@ -5,28 +5,8 @@ const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 33041
 const ROUTE := ["raven_keep", "salt_road", "white_mill", "linden_gate", "cinder_yard"]
 
-const ASH := [
-	"raven_keep",
-	"salt_road",
-	"white_mill",
-	"linden_gate",
-	"cinder_yard",
-	"pale_bridge",
-	"bellfoundry"
-]
-const NEEDLE := [
-	"raven_keep",
-	"salt_road",
-	"white_mill",
-	"linden_gate",
-	"cinder_yard",
-	"pale_bridge",
-	"bellfoundry",
-	"ash_citadel",
-	"torch_vale",
-	"marrow_gate",
-	"drum_keep"
-]
+const ASH := ROUTE + ["pale_bridge", "bellfoundry"]
+const NEEDLE := ASH + ["ash_citadel", "torch_vale", "marrow_gate", "drum_keep"]
 
 
 static func predecessors(mission: String) -> Array:
@@ -39,26 +19,28 @@ static func predecessors(mission: String) -> Array:
 			return NEEDLE.slice(0, 9)
 		"brass_gate":
 			return NEEDLE + ["needle_fort"]
+		"fen_sunken_road":
+			return predecessors("black_sluice") + ["black_sluice"]
+		"black_sluice":
+			return predecessors("fen_bell") + ["fen_bell"]
+		"fen_bell":
+			return predecessors("silt_well") + ["silt_well"]
+		"crown_gate":
+			return predecessors("troll_causeway") + ["troll_causeway"]
+		"reed_refuge":
+			return predecessors("fen_lantern") + ["fen_lantern"]
+		"fen_lantern":
+			return predecessors("last_lock") + ["last_lock"]
+		"silt_well":
+			return predecessors("last_lock") + ["last_lock", "fen_lantern", "reed_refuge"]
 		"last_lock":
 			return predecessors("tarn_crossroads") + ["tarn_crossroads"]
 		"tarn_crossroads":
 			return predecessors("tarn_orchards") + ["tarn_orchards"]
 		"tarn_orchards":
-			return (
-				predecessors("hushed_gates")
-				+ [
-					"hushed_gates",
-					"broken_belfry",
-					"river_ash",
-					"troll_causeway",
-					"crown_gate",
-					"last_ember",
-					"tarn_bridge",
-					"ferrymen_bank",
-					"tarn_mill",
-					"floodgate_watch"
-				]
-			)
+			return predecessors("floodgate_watch") + ["floodgate_watch"]
+		"dawn_citadel":
+			return predecessors("hearthward") + ["hearthward"]
 		"bracken_rise":
 			return predecessors("daybreak") + ["daybreak"]
 		"hushed_gates":
@@ -71,6 +53,16 @@ static func predecessors(mission: String) -> Array:
 			return predecessors("tarn_mill") + ["tarn_mill"]
 		"tarn_bridge":
 			return predecessors("troll_causeway") + ["troll_causeway", "crown_gate", "last_ember"]
+		"burnt_gatehouse":
+			return predecessors("snowbound_road") + ["snowbound_road"]
+		"snowbound_road":
+			return predecessors("dawn_outwork") + ["dawn_outwork"]
+		"hearthward":
+			return predecessors("ashwatch_pass") + ["ashwatch_pass"]
+		"ashwatch_pass":
+			return predecessors("burnt_gatehouse") + ["burnt_gatehouse"]
+		"dawn_outwork":
+			return predecessors("storm_breakwater") + ["storm_breakwater"]
 		"storm_breakwater":
 			return predecessors("cargo_wall") + ["cargo_wall"]
 		"cargo_wall":
@@ -90,18 +82,11 @@ static func predecessors(mission: String) -> Array:
 		"silver_quay":
 			return predecessors("chalk_port") + ["chalk_port"]
 		"chalk_port":
-			return (
-				NEEDLE
-				+ [
-					"needle_fort",
-					"brass_gate",
-					"daybreak",
-					"bracken_rise",
-					"iron_pass",
-					"orchard_camp",
-					"hollow_bank"
-				]
-			)
+			return predecessors("hollow_bank") + ["hollow_bank"]
+		"hollow_bank":
+			return predecessors("orchard_camp") + ["orchard_camp"]
+		"orchard_camp":
+			return predecessors("bracken_rise") + ["bracken_rise", "iron_pass"]
 		"daybreak":
 			return NEEDLE + ["needle_fort", "brass_gate"]
 		"drum_keep":
