@@ -245,8 +245,10 @@ class BattleSiege {
 			}
 			double threat = 1;
 			if (u.z > 0) threat += 2;
-			else if (std::abs(double(u.position.x) - map.x) <= 90 ||
-					(map.west && std::abs(double(u.position.x) - map.rear) <= 90)) threat += 1.5;
+			else if (std::abs(double(u.position.x) - map.x) <= 90 || (map.west && !map.back.empty() &&
+					// SiegeRing.rear_line_at: a bastion stands out of the curtain.
+					std::abs(double(u.position.x) - map.back[size_t(siege_shadow::clip(std::floor((u.position.y-map.back.front().lo)/map.span),
+							0,double(map.back.size()-1)))].line) <= 90)) threat += 1.5;
 			const auto tags = e.def(u).tags;
 			if (tags & e.VITAL) threat += 2;
 			if (tags & (e.LEADER | e.DRILL)) threat += 1;

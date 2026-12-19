@@ -38,6 +38,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	d.tent_damage = count(); d.tent_guard = count(); d.extra_level = count();
 	d.armor = count(); d.guild = count(); d.rallies = count(); d.spacing = read();
 	d.lie_damage = count(100); d.lie_guard = count(100); d.lie_aim = count(100); d.lie_morale = count(100);
+	d.extra_spacing = read(1000,1);
 	auto &incident = d.incident;
 	incident.period = count(100000,1); incident.percent = count(1000);
 	incident.base = count(10000); incident.cap = count(10000); incident.bonus = count(10000);
@@ -1310,7 +1311,9 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			constexpr int64_t stall_ticks = 6 * 20;
 			if (m.phase == M::APPROACH && (w.tick - m.moved_at > stall_ticks ||
 					(m.bearers >= 0 && (!m.bearers || size_t(m.bearers) > w.squads.size() ||
-					w.squads[size_t(m.bearers-1)].routed)))) continue;
+					w.squads[size_t(m.bearers-1)].routed ||
+					// world.get_squad: a crew whose last bearer fell is already gone.
+					w.squads[size_t(m.bearers-1)].members.empty())))) continue;
 			double gap = std::abs(double(m.position.y)-s.anchor.y);
 			if (m.target_section == march.lane) gap = std::max(0.0,gap-defense.spacing*0.5);
 			if (gap >= best) continue;
@@ -1354,8 +1357,15 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		}
 		if (best == siege_shadow::inf) {
 			pressing = true;
-			goal = vec(map.x+map.half+a.radius+2,
-					siege_shadow::clip(s.anchor.y,map.bounds.position.y+a.radius,map.bounds.get_end().y-a.radius));
+			const auto lane = foot_lane(i);
+			const auto &section = w.sections[lane];
+			goal = vec(map.x+map.half+a.radius+2,section.center.y);
+			if (o.detour_lane != int64_t(lane)) {
+				// A short masonry seam is not a manoeuvre target: keep the
+				// frontage unless an observed threat selected another lane.
+				const auto band = map.west ? godot::Vector2(map.bounds.position.y,map.bounds.get_end().y) : section.band;
+				goal.y = real_t(siege_shadow::clip(s.anchor.y,band.x+a.radius,band.y-a.radius));
+			}
 		}
 		goal = formation::line_up(*this,i,goal,1,pressing);
 		if (dist(s.anchor,goal) <= 5) {
@@ -1363,6 +1373,51 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			s.facing = vec(-1,0);
 		} else move_anchor(i,goal,2.5);
 	}
+}
+
+// SiegeThreats.recover_foot_lane: a stationary squad with nobody striking and
+// no engine to follow may switch to a neighbouring section whose approach saw
+// fewer of its own losses and hits. Checks are staggered by squad id.
+size_t NativeSiegeSession::Core::foot_lane(size_t i) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const size_t here = size_t(&map.at(s.anchor.y) - map.front.data());
+	auto open = [&](size_t k) { return w.sections[k].hp == 0 || w.sections[k].open_gate; };
+	const auto held = o.detour_lane;
+	if (held >= 0 && w.tick < o.detour_until && !open(size_t(held)) && !w.sections[size_t(held)].captured)
+		return size_t(held);
+	o.detour_lane = -1;
+	if ((w.tick + s.key.id) % 20 != 0) return here;
+	auto face = [&](size_t k) { return vec(map.x+map.half+a.radius+2,w.sections[k].center.y); };
+	constexpr int64_t stall = 6 * 20;
+	const bool taking_fire = danger.fire_along(s.anchor,face(here)) >= 7;
+	for (const auto &key : s.members) {
+		const auto &unit = w.actors[size_t(key.id-1)];
+		if (unit.alive && (motion[size_t(key.id-1)].attacking || (!taking_fire && unit.still_ticks < stall)))
+			return here;
+	}
+	auto cost = [&](size_t k) {
+		const auto point = face(k);
+		return double(s.anchor.distance_to(point)) + danger.observed_along(s.anchor,point) * 9.0;
+	};
+	size_t best = here;
+	double best_cost = cost(here) + 3.0 * 9.0;
+	for (int offset = -2; offset <= 2; ++offset) {
+		const auto k = int64_t(here) + offset;
+		if (!offset || k < 0 || k >= int64_t(map.front.size())) continue;
+		if (w.sections[size_t(k)].captured || open(size_t(k))) continue;
+		const auto price = cost(size_t(k));
+		if (price < best_cost) {
+			best = size_t(k);
+			best_cost = price;
+		}
+	}
+	if (best != here) {
+		o.detour_lane = int64_t(best);
+		o.detour_until = w.tick + stall;
+	}
+	return best;
 }
 
 bool NativeSiegeSession::Core::carried(BattleMachine &m) {

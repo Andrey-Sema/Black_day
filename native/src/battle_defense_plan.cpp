@@ -705,6 +705,81 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	} else {
 		const int64_t regular[] = {SWORD,RONDASH,d.veteran.medic,CROSSBOW,MILITIA};
 		int screen[3] = {0,0,0}; // squads per AttackPlan._screen row
+		// AttackPlan.place for one paid squad. COLUMN takes the requested
+		// hire distance; other drills place by index and skip it.
+		auto hire = [&](int64_t kind, double distance) {
+			if (kind < 0 || d.troops[size_t(kind)].type < 0) return false;
+			const auto tags = w.definitions[size_t(d.troops[size_t(kind)].type)].tags;
+			const bool back = (tags & BattleEvents::RANGED) || kind == d.veteran.medic;
+			const int index = formed++;
+			double depth = 140, lateral = 0;
+			if (shape == 6) {
+				// AttackPlan._screen: shields and armour up front, shooters and
+				// healers behind, everyone else between; no role offset.
+				const int row = (tags & BattleEvents::SHIELD) || ((tags & BattleEvents::ARMORED) && !(tags & BattleEvents::CAVALRY)) ? 0 : back ? 2 : 1;
+				const int placed = screen[row]++;
+				depth = 140.0+row*110.0+(placed/5)*110.0*0.6;
+				lateral = abreast(placed%5)*150.0;
+			} else {
+				// _role_offset: heavier foot lead, light foot follow,
+				// shooters and healers work from behind them.
+				double role = 45;
+				if (tags & BattleEvents::CAVALRY) {
+					role = 90;
+					lateral = index%2 == 0 ? -110 : 110;
+				} else if (back) role = 155;
+				else if (tags & (BattleEvents::SHIELD|BattleEvents::ARMORED|BattleEvents::POLEARM)) role = 0;
+				double x = 140, y = 0;
+				if (shape == 0) x = distance;
+				else if (shape == 5 || shape == 7 || shape == 12) {
+					// Both specialist and regular slots share the same files;
+					// the role offset comes before the shared fan.
+					x += role;
+					role = 0;
+					if (!two_front_shape(shape,index,x,y)) return false;
+				} else if (shape == 1 || shape == 4) {
+					const int file = abreast(index%5);
+					x += (index/5)*110.0;
+					if (shape == 4) x += 110*1.1-std::abs(file)*110*0.55;
+					y = file*150.0;
+				} else if (shape == 2 || shape == 8 || shape == 11) {
+					int row = 0, start = 0;
+					while (start+row+1 <= index) { start += row+1; ++row; }
+					x += row*110*0.8;
+					y = (index-start-row*0.5)*150;
+					if (shape == 8 && index >= 3 && index%3 == 0) y *= 0.5;
+					if (shape == 11) {
+						if (index < 6) y *= 1.2;
+						else {
+							x = 140+(index-3)*110.0;
+							y = abreast(index%3)*150*0.55;
+						}
+					}
+				} else if (shape == 3) {
+					x += index*110*0.6;
+					y = (index-2)*150*0.7;
+				} else if (shape == 9) {
+					if (index < 5) y = abreast(index)*150.0;
+					else {
+						x += (index-4)*110.0;
+						y = abreast(index%2)*150*0.6;
+					}
+				} else if (shape == 10) {
+					static constexpr int cx[]{0,1,1,2,2,3,3,4}, cy[]{0,-1,1,-2,2,-1,1,0};
+					x += (cx[index%8]+(index/8)*4)*110.0;
+					y = cy[index%8]*150.0;
+				} else return false;
+				depth = x+role;
+				lateral += y;
+			}
+			depth = std::min(depth,780.0);
+			lateral = std::clamp(lateral,-390.0,390.0);
+			const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)+lateral;
+			const auto point = shape ? vec(edge+60-900+8+depth-140,y) : entry(vec(first+depth,y));
+			entries.push_back({false,kind,main,point,first+depth,0,-1,true});
+			++squads;
+			return true;
+		};
 		for (auto kind : regular) {
 			if (kind < 0) continue;
 			if (kind == CROSSBOW && d.veteran.enabled) {
@@ -732,49 +807,39 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			if (spent+cost > limit) continue;
 			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
 			spent += cost;
-			// AttackPlan.place: at most four ranks are paid by this drill.
-			// A rondashier leads with a shield, ranged units stay 155px back.
-			double depth = 140+(kind == RONDASH ? 0 : (kind == CROSSBOW || kind == d.veteran.medic) ? 155 : 45), lateral = 0;
-			if (shape==0) {
-				// AttackPlan.COLUMN uses the requested hire distance plus
-				// the role offset, and skips the common formation marker.
-				depth += (kind == SWORD ? 135 : kind == RONDASH ? 223 : kind == CROSSBOW ? 360 : 405)-140;
-			} else if (two && jaws(formed,depth,lateral)) {
-				// Both specialist and regular slots share the same files.
-			} else if (shape==2 || shape==8 || shape==11) {
-				const int row = formed == 3 ? 2 : (formed == 0 ? 0 : 1);
-				depth += row*88;
-				lateral = (formed-(row+1)*row/2-row*0.5)*150;
-				if (shape==11) lateral *= 1.2;
-				if (shape==8 && formed==3) lateral *= 0.5;
-			} else if (shape==6) {
-				// AttackPlan._screen: shields and armour up front, shooters and
-				// healers behind, everyone else between; no role offset.
-				if (d.troops[size_t(kind)].type < 0) return false;
-				const auto tags = w.definitions[size_t(d.troops[size_t(kind)].type)].tags;
-				const int row = (tags & BattleEvents::SHIELD) || ((tags & BattleEvents::ARMORED) && !(tags & BattleEvents::CAVALRY)) ? 0 :
-						((tags & BattleEvents::RANGED) || kind == d.veteran.medic) ? 2 : 1;
-				const int placed = screen[row]++;
-				depth = std::min(140.0+row*110.0+(placed/5)*110.0*0.6,780.0);
-				lateral = std::clamp(abreast(placed%5)*150.0,-390.0,390.0);
-			} else if (shape==9 && formed>=5) {
-				depth += (formed-4)*110;
-				lateral = (formed%2)*150*0.6;
-			} else if (shape==3) {
-				depth += formed*110*0.6;
-				lateral = (formed-2)*150*0.7;
-			} else {
-				const int file = abreast(formed);
-				lateral = file*150;
-				if (shape==4) depth += 110*1.1-std::abs(file)*110*0.55;
+			if (!hire(kind,shape ? 0.0 : double(kind == SWORD ? 135 : kind == RONDASH ? 223 : kind == CROSSBOW ? 360 : 405)))
+				return false;
+		}
+		// AssaultDirector._reinforce: up to `extra` more squads from the
+		// leftover purse, cycling front, reserve and swordsman. Counter
+		// picks (EnemyAdaptation.counters) need pavises and pikes.
+		if (d.extra && d.difficulty && (ranged || riders)) return false;
+		const int64_t reserve = d.oathbound() ? d.wight : int64_t(CROSSBOW);
+		const int64_t mix[] = {SWORD,reserve,SWORD};
+		auto price = [&](int64_t kind) { return kind == d.wight ? d.wight_cost : r.troops[size_t(kind)]; };
+		const auto front = first+450.0;
+		const auto room = edge-shift-front;
+		const int64_t rows = std::max<int64_t>(1,int64_t(std::floor(room/d.extra_spacing))+1);
+		for (int64_t i = 0; i < d.extra; ++i) {
+			int64_t kind = -1;
+			for (int64_t step = 0; step < 3 && kind < 0; ++step) {
+				const auto candidate = mix[(i+step)%3];
+				if (spent+price(candidate) <= limit) kind = candidate;
 			}
-			++formed;
-			const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)+lateral;
-			const auto point = shape ? vec(edge+60-900+8+depth-140,y) : entry(vec(first+depth,y));
-			entries.push_back({false,kind,main,point,first+depth,0,-1,true});
+			if (kind < 0) break;
+			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
+			spent += price(kind);
+			if (shape) {
+				if (!hire(kind,0)) return false;
+				continue;
+			}
+			const auto column = i/rows;
+			const double side = column == 0 ? 0.0 : (column%2 == 1 ? 1.0 : -1.0);
+			const auto at = vec(front+double(i%rows)*d.extra_spacing,gate.middle()+side*double((column+1)/2)*70.0)
+					.clamp(map.bounds.position,map.bounds.get_end());
+			entries.push_back({false,kind,main,entry(at),at.x,0,-1});
 			++squads;
 		}
-		if (d.extra && limit-spent >= *std::min_element(r.troops.begin(),r.troops.end())) return false;
 	}
 	east = entries.size();
 	if (!send_west(*this,d,w,map,squads)) return false;

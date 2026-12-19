@@ -50,6 +50,7 @@ struct NativeDefense {
 	int64_t tent_guard = 0, extra_level = 0, armor = 0, guild = 0, rallies = 0;
 	// DoctrineDrill._weaken: the Science of Lies on every hired attacker.
 	int64_t lie_damage = 0, lie_guard = 0, lie_aim = 0, lie_morale = 0;
+	double extra_spacing = 45; // director.extra_squad_spacing (AssaultDirector._reinforce)
 	double melee_factor = 0, march = 1, formation = 1, side = 1, wait = 0, spacing = 0;
 	struct Outbuilding {
 		godot::Vector2 point;

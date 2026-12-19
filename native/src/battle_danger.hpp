@@ -9,39 +9,62 @@ class ExpeditionDanger {
 	using Vec = godot::Vector2;
 	struct Cell { int x, y, score; };
 	std::vector<Cell> cells;
+	// DangerMap._observed_losses and _current_fire: what infantry saw itself,
+	// without the scouted traps that cells also count.
+	std::vector<Cell> losses, fire;
 
-	void add(Vec point, int score) {
+	static void add(std::vector<Cell> &into, Vec point, int score) {
 		const int x = int(std::floor(point.x/64)), y = int(std::floor(point.y/64));
-		for (auto &cell : cells) {
+		for (auto &cell : into) {
 			if (cell.x != x || cell.y != y) continue;
 			cell.score += score;
 			return;
 		}
-		cells.push_back({x,y,score});
+		into.push_back({x,y,score});
+	}
+	void add(Vec point, int score) { add(cells,point,score); }
+
+	static int along(const std::vector<Cell> &from_cells, Vec from, Vec to) {
+		if (from_cells.empty()) return 0;
+		const int steps = std::max(1,int(std::ceil(double(from.distance_to(to))/64)));
+		int total = 0;
+		for (int i = 1; i <= steps; ++i) {
+			const auto p = from.lerp(to, real_t(double(i)/steps));
+			const int x = int(std::floor(p.x/64)), y = int(std::floor(p.y/64));
+			for (const auto &cell : from_cells) {
+				if (cell.x == x && cell.y == y) total += cell.score;
+			}
+		}
+		return total;
 	}
 public:
 	void refresh(BattleState &w, const siege_shadow::Map &map) {
 		if ((w.tick - 1) % 40) return;
 		cells.clear();
+		losses.clear();
+		fire.clear();
 		// SiegeFortress.open_approach includes the western field. The
 		// director also keeps a loss-only view for choosing a western
 		// lane; infantry detours must see both losses and visible traps.
 		auto approach = [&](Vec p) { return p.x >= map.x || (map.west && p.x <= map.rear); };
 		for (const auto &body : w.corpses) {
-			if (body.team == 1 && body.tick >= w.tick - 1800 && approach(body.position))
+			if (body.team == 1 && body.tick >= w.tick - 1800 && approach(body.position)) {
 				add(body.position,3);
+				add(losses,body.position,3);
+			}
 		}
-		auto &fire = w.pressure.recent;
-		for (size_t i=0; i<fire.size();) {
-			const auto &hit = fire[i];
+		auto &recent = w.pressure.recent;
+		for (size_t i=0; i<recent.size();) {
+			const auto &hit = recent[i];
 			const auto age = w.tick-hit.tick;
 			const auto strength = hit.points-age/20;
 			if (age >= 160 || strength <= 0) {
-				fire[i] = fire.back();
-				fire.pop_back();
+				recent[i] = recent.back();
+				recent.pop_back();
 				continue;
 			}
 			add({real_t(hit.x*64),real_t(hit.y*64)},int(strength));
+			add(fire,{real_t(hit.x*64),real_t(hit.y*64)},int(strength));
 			++i;
 		}
 		for (const auto &trap : w.traps) {
@@ -61,6 +84,9 @@ public:
 				add(body.position,3);
 		}
 	}
+
+	int fire_along(Vec from, Vec to) const { return along(fire,from,to); }
+	int observed_along(Vec from, Vec to) const { return along(losses,from,to) + along(fire,from,to); }
 
 	double operator()(Vec from, Vec to) const {
 		const double length = siege_shadow::dist(from,to);

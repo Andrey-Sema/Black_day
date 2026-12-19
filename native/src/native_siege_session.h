@@ -84,6 +84,8 @@ private:
 		int wall_place = 0;
 		int64_t mount = -1;
 		int detour = 0;
+		// SimSquad.siege_detour_lane / siege_detour_until (SiegeThreats.recover_foot_lane).
+		int64_t detour_lane = -1, detour_until = 0;
 		godot::Vector2 side, exit;
 	};
 	struct Motion {
@@ -103,6 +105,7 @@ private:
 		bool deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered, bool announce = true);
 		bool aid_groups();
 		void move_column(size_t i, bool decide);
+		size_t foot_lane(size_t i);
 		bool carried(BattleMachine &m);
 		void escort();
 		void incidents();

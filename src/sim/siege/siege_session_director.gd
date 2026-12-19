@@ -202,6 +202,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			Doctrine.amount(world.supplies.doctrine, "enemy_health"),
 			Doctrine.amount(world.supplies.doctrine, "enemy_aim"),
 			Doctrine.amount(world.supplies.doctrine, "enemy_morale"),
+			d.rules.extra_squad_spacing,
 			rules.traitor_hard_period_ticks if d.hard else rules.traitor_period_ticks,
 			inc.traitor_frequency_percent,
 			rules.traitor_hard_chance if d.hard else rules.traitor_chance,
