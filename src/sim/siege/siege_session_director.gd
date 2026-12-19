@@ -41,6 +41,15 @@ static func _veteran(world: SimWorld) -> bool:
 	)
 
 
+## A kind an enemy camp tent sends (mages and monsters from day two's higher tents):
+## the owner hires it by its imported definition, as on the faction fronts.
+static func _tent_kind(kind: StringName) -> bool:
+	for branch: StringName in EnemyCamp.BRANCHES:
+		if kind in EnemyCamp.TENT_SQUADS[branch]:
+			return true
+	return false
+
+
 static func _troops(world: SimWorld) -> Array[StringName]:
 	var list := kinds(world.commander.raid)
 	if _veteran(world):
@@ -75,13 +84,14 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 	if world.front != null and world.commander.hard:
 		list.append_array([&"drill_captain", &"shield_captain"])
 		return list
-	var inc := world.siege.incidents
-	if inc != null and inc.barn_gold and not inc.barn_bandits and not _veteran(world):
-		list.append(&"drill_captain")
 	# AssaultDirector._send_wave fronts the second day's wave with pavises
 	# against yesterday's shooters (pikemen are already a tent kind).
 	if not world.commander.raid and world.commander.intel != null and not list.has(&"pavise"):
 		list.append(&"pavise")
+	# The barn's recruited captain stays the last kind: the owner reads it as kind n - 1.
+	var inc := world.siege.incidents
+	if inc != null and inc.barn_gold and not inc.barn_bandits and not _veteran(world):
+		list.append(&"drill_captain")
 	return list
 
 
@@ -236,6 +246,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	for kind in _troops(world):
 		if (
 			kind not in SiegeSession.ADMITTED
+			and not _tent_kind(kind)
 			and not (
 				inc.barn_gold
 				and not _veteran(world)

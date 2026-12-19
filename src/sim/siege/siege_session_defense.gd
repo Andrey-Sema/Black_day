@@ -10,7 +10,8 @@ const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 # Doctrines whose whole battle effect is the garrison's drill at deployment
 # (imported with the roster) or the attackers' weakness on hiring (director inputs).
 # Garrison drill (DoctrineDrill.equip) is baked into the squads at import: no ordinary
-# defense fields a new garrison squad mid-battle. wall_guard is sent with the director.
+# defense fields a new garrison squad mid-battle. wall_guard is sent with the director;
+# enemy_budget is already cut from the director's purse (DoctrineDrill.deceive).
 const DOCTRINE: Array[String] = [
 	"damage",
 	"damage_percent",
@@ -19,6 +20,7 @@ const DOCTRINE: Array[String] = [
 	"health",
 	"morale",
 	"wall_guard",
+	"enemy_budget",
 	"enemy_damage",
 	"enemy_health",
 	"enemy_aim",

@@ -52,7 +52,12 @@ func _play(db: GameDB, state: CampaignState, generation: int, require_damage: bo
 			or world.siege.keep.hp < 0
 			or world.siege.keep.hp > cap
 		):
-			fail("Salt Road owner stopped or published invalid keep HP")
+			fail(
+				(
+					"Salt Road Day %d owner stopped at tick %d (%s) or published keep HP %d"
+					% [state.day, world.tick, runner.live.stopped, world.siege.keep.hp]
+				)
+			)
 			return null
 	assert_true(world.validate().is_empty())
 	assert_true(world.tick > 100)
