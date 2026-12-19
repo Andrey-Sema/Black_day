@@ -469,7 +469,12 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		2
 		if (
 			(w.front.faction_id == "horde" and not four)
-			or (not four and w.front.objective in ["sortie", "well", "hold", "gates"])
+			or (not four and w.front.objective in ["sortie", "well"])
+			or (
+				not four
+				and w.front.faction_id == "undead"
+				and w.front.objective in ["hold", "gates"]
+			)
 			or (not war and w.front.layout in ["river", "double", "hill"])
 		)
 		else 4
