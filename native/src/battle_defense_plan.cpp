@@ -1,6 +1,7 @@
 #include "battle_defense.hpp"
 #include "battle_events.hpp"
 #include <cstring>
+#include <tuple>
 
 namespace blackday {
 namespace {
@@ -275,58 +276,6 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	return ok && i == 90;
 }
 
-// First-night raid with an exposed, already breached gate. No supporting
-// attack, visible artillery or forward garrison is admitted by the importer.
-// With no overlap, losses or exposed defenders the gate has minimum score 0.
-bool DefensePlan::night(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
-	const auto &r = d.rules;
-	if (!d.active || d.difficulty || d.day != 1 || d.waves || d.oaths != 2 || r.intel || !map.west ||
-			size_t(r.gate) >= map.front.size() || !map.front[size_t(r.gate)].gate ||
-			!map.front[size_t(r.gate)].open || r.seed % 3 != 2) return false;
-	for (const auto &s : w.squads)
-		if (s.team || s.wall_section >= 0 || s.anchor.x >= map.x) return false;
-	main = r.gate;
-	shape = 11; // Wedge, third variant (spade).
-	budget = d.budget;
-	const auto edge = map.bounds.get_end().x - 60.0;
-	const auto shift = std::max(double(r.approach),edge-map.x-900.0);
-	const auto first = map.x + map.half;
-	const auto middle = map.front[size_t(main)].middle();
-	int rank = 0;
-	auto buy = [&](int64_t kind) {
-		const bool smoke = kind == d.saboteur;
-		const auto price = smoke ? d.raid_cost : r.troops[size_t(kind)];
-		if (spent + price > budget) return false;
-		spent += price;
-		if (smoke) {
-			entries.push_back({false,kind,main,vec(std::min(edge,first+120+shift),middle),first+120,0,-1});
-			return true;
-		}
-		const int index = rank++;
-		const int row = index < 1 ? 0 : (index < 3 ? 1 : 2);
-		const double depth = 140.0 + (index < 6 ? row*88.0 : (index-3)*110.0) + (kind == CROSSBOW ? 155 : 0);
-		const double across = index < 6 ? (index-row*(row+1)/2-0.5*row)*180.0 :
-				(index%3 == 0 ? 0.0 : (index%3 == 1 ? 82.5 : -82.5));
-		const double x = std::min(depth,780.0);
-		const auto y = std::clamp(middle,map.bounds.position.y+410.0,map.bounds.get_end().y-410.0);
-		const auto point = vec(std::min(edge+20,edge+60-900+8+x-140),y+across);
-		entries.push_back({false,kind,main,point,first+x,0,-1,true});
-		return true;
-	};
-	buy(RONDASH);
-	buy(CROSSBOW);
-	buy(d.saboteur);
-	constexpr int follow[]{RONDASH,RONDASH,CROSSBOW};
-	for (int64_t j = 0; j < d.raid_extra; ++j) {
-		int offset = 0;
-		while (offset < 3 && !buy(follow[(j+offset)%3])) ++offset;
-		if (offset == 3) break;
-	}
-	east = entries.size();
-	next_wave = d.next + r.interval*100/r.speed;
-	return !entries.empty();
-}
-
 static int abreast(int file) { return ((file+1)/2)*(file%2 == 1 ? 1 : -1); }
 
 static bool two_front_shape(int64_t shape,int index,double &depth,double &across) {
@@ -450,6 +399,56 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 	return true;
 }
 
+// NightRaid._threat: exposed defenders within SCOUT_WIDTH of the lane's
+// middle that the scouts can see (rampart and the approach before it).
+std::pair<int64_t,int64_t> DefensePlan::raid_threat(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map, int64_t lane) const {
+	const auto middle = map.front[size_t(lane)].middle();
+	int64_t ranged = 0, riders = 0;
+	for (const auto &s : w.squads) {
+		if (s.team || s.routed || s.members.empty() || std::abs(double(s.anchor.y)-middle) > 140) continue;
+		const auto &a = w.actors[size_t(s.members.front().id-1)];
+		if (a.def_id == d.evacuation.type) continue;
+		if (s.wall_section < 0 ? (s.anchor.x < map.x || s.anchor.x > map.x+260) : size_t(s.wall_section) >= map.front.size()) continue;
+		const auto tags = w.definitions[size_t(a.def_id)].tags;
+		if (tags & BattleEvents::RANGED) ranged += int64_t(s.members.size());
+		if (tags & BattleEvents::CAVALRY) riders += int64_t(s.members.size());
+	}
+	return {ranged,riders};
+}
+
+// NightRaid._lane: the cheapest lane by masonry, travel from the gate, a
+// manned firing tower, recent losses, crossfire and exposed defenders.
+int64_t DefensePlan::raid_lane(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) const {
+	const auto gate = map.front[size_t(d.rules.gate)].middle();
+	int64_t winner = -1;
+	double best = inf;
+	for (size_t i = 0; i < map.front.size(); ++i) {
+		const auto y = map.front[i].middle();
+		const bool passable = map.front[i].open || w.sections[i].hp <= 0;
+		double score = (passable ? 0.0 : double(w.sections[i].hp)) + std::abs(double(y)-gate)*0.65;
+		double pressure = 0;
+		for (size_t j=0;j+d.fixed_towers<w.towers.size();++j) {
+			const auto &tower = w.towers[j];
+			if (tower.hp <= 0 || tower.base_damage <= 0) continue;
+			if (!tower.on_field && tower.section == int64_t(i)) {
+				score += 150;
+				continue;
+			}
+			// AttackPlan.crossfire: a courtyard tower shows only by its shots.
+			if (tower.on_field && tower.position.x < map.x) continue;
+			if (tower.reach <= 0) continue;
+			const auto delta = vec(map.x+map.half+180,y)-tower.position;
+			if (tower.sector && delta.length_squared() >= 1 && delta.normalized().dot(tower.facing) < tower.arc_cos) continue;
+			pressure += std::clamp(1.0-delta.length()/(tower.reach*0.8),0.0,1.0)*100.0;
+		}
+		score += std::min(pressure,220.0) + std::min(270,18*observed[i]);
+		const auto seen = raid_threat(d,w,map,int64_t(i));
+		score += double(seen.first)*8.0 + double(seen.second)*5.0;
+		if (score < best) { best = score; winner = int64_t(i); }
+	}
+	return winner;
+}
+
 bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
 	const auto &r = d.rules;
 	if (!d.active || w.tick+1 != d.next || (d.day != 1 && d.day != 2) || d.waves >= d.wave_count ||
@@ -457,16 +456,19 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			(d.oaths & 5 && !(d.veteran.enabled && d.oaths == 1) && !d.oathbound() && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers) return false;
+	// NightRaid.send: one wave from the raid purse, no ruses, captains,
+	// battery or second front (a split needs veterans or two fronts).
+	if (d.raid && (d.faction_wave() || d.waves || d.difficulty || d.oaths != 2 || d.wave_count != 1)) return false;
 	// AssaultDirector.observe_wave_losses samples at wave entry, not
 	// again at reserve release. Avoid one full corpse scan per lane.
 	observed.assign(map.front.size(),0);
 	for (const auto &b : w.corpses) if (b.team == 1 && b.tick >= d.next-1800 && b.position.x > map.x &&
 			b.position.x < map.x+2*d.wait)
 		++observed[size_t(&map.at(b.position.y) - map.front.data())];
-	const auto ploy = ruse(r,d.waves);
+	const auto ploy = d.raid ? 0 : ruse(r,d.waves);
 	if (d.field_front() && !d.company.enabled && ploy && !(d.baron_boss && ploy == 2)) return false;
 	const bool reserve = ploy == 3 && d.veteran.reserve_delay;
-	main = (d.veteran.enabled || d.faction_wave()) ? weakest(d,w,map,true,d.sortie.enabled ? r.gate : -1) : r.gate;
+	main = d.raid ? raid_lane(d,w,map) : (d.veteran.enabled || d.faction_wave()) ? weakest(d,w,map,true,d.sortie.enabled ? r.gate : -1) : r.gate;
 	const auto chief_lane = main; // boss is deployed before any feint changes the formation lane
 	if (main < 0 || (d.difficulty && ploy != 0 && ploy != 2 && !(d.ordered_ruses() && ploy == 1) && !reserve)) return false;
 	if (ploy == 1) {
@@ -486,7 +488,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (!gate.gate && main == r.gate) return false;
 	const bool opening = gate.open || segment.hp*3 <= segment.max_hp;
 	int64_t ranged = 0, riders = 0;
-	for (const auto &s : w.squads) {
+	if (d.raid) std::tie(ranged,riders) = raid_threat(d,w,map,main);
+	else for (const auto &s : w.squads) {
 		if (s.team || s.routed || s.members.empty()) continue;
 		if (w.actors[size_t(s.members.front().id-1)].def_id == d.evacuation.type) continue;
 		if (s.wall_section < 0 ? (s.anchor.x < map.x || s.anchor.x > map.x+260) : size_t(s.wall_section) >= map.front.size()) continue;
@@ -495,7 +498,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		if (tags & BattleEvents::RANGED) ranged += int64_t(s.members.size());
 		if (tags & BattleEvents::CAVALRY) riders += int64_t(s.members.size());
 	}
-	if (r.intel) {
+	if (r.intel && !d.raid) {
 		// No exposed defenders were seen yesterday (checked at import).
 		ranged = ranged*3/4;
 		riders = riders*3/4;
@@ -549,7 +552,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			!(two && (shape == 5 || shape == 7 || shape == 12)) &&
 			!(d.drill.bulwark_rallies && (shape == 0 || shape == 3)) &&
 			!(opening && (shape == 2 || shape == 8)) && !(d.veteran.reserve_delay && shape == 8)))) return false;
-	if (!d.waves) purchases(*this,d);
+	if (d.raid) budget = d.budget;
+	else if (!d.waves) purchases(*this,d);
 	else {
 		budget = d.budget;
 		spent = d.spent;
@@ -602,7 +606,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		reserve_at = d.next+d.veteran.reserve_delay;
 		limit -= reserve_gold;
 	}
-	const auto lane = d.sortie.enabled ? -1 : battery_lane(d,w,map);
+	const auto lane = (d.sortie.enabled || d.raid) ? -1 : battery_lane(d,w,map);
 	if (lane < -1) return false;
 	if (lane >= 0) {
 		const auto used = std::count_if(w.machines.begin(),w.machines.end(),[](const auto &m) {
@@ -661,7 +665,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	const auto escort = d.company.enabled ? d.sortie.line : int64_t(SWORD);
 	const auto charge = d.company.enabled ? d.sortie.cost[size_t(escort)] : r.troops[SWORD];
 	for (int i=0; i<(d.company.enabled ? d.company.count : d.oathbound() ? 2 : 1); ++i) {
-		if (d.waves != i/2) continue;
+		if (d.raid || d.waves != i/2) continue;
 		const auto &officer = d.company.enabled ? d.company.slots[size_t(i)] : d.officer(i);
 		if (officer.kind < 0 || spent+charge+officer.cost > limit) continue;
 		spent += charge+officer.cost;
@@ -672,6 +676,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		squads += 2;
 	}
 	for (const auto &trap : w.traps) {
+		if (d.raid) break;
 		if (((d.veteran.enabled || d.field_front()) && !trap.hp) || trap.mode == BattleTrap::MINE || (trap.position.x < map.x && trap.position.x > map.rear) ||
 				trap.position.distance_squared_to(vec(first+130,gate.middle())) >= 310*310) continue;
 		if (spent+r.troops[SAPPER] <= limit) {
@@ -691,7 +696,15 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		entries.push_back({true,kind,buy_lane,entry(at),at.x,(r.hp[kind]*d.hp_percent+50)/100,crew});
 		if (crew > 0) entries.push_back({false,CREW,buy_lane,entry(at),at.x,0,-1});
 	};
-	if (!d.sortie.enabled) {
+	if (d.raid) {
+		// NightRaid._open: no engine for a passable lane; a charge only
+		// finishes fragile masonry, otherwise a ram or a ladder at 88.
+		const auto &section = w.sections[size_t(main)];
+		if (!gate.open && section.hp > 0) {
+			if (section.hp <= (gate.gate ? d.petard_damage : d.miner_damage)) return false;
+			buy(gate.gate ? RAM : LADDER,main,88);
+		}
+	} else if (!d.sortie.enabled) {
 		if (d.field_front()) {
 			if (!gate.open) buy((d.evacuation.beasts || d.ram_objective) ? LADDER : (d.barons() ? RAM : BOMBARD),main,180);
 		} else buy(gate.gate ? RAM : LADDER,main,175);
@@ -780,7 +793,34 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			++squads;
 			return true;
 		};
+		int64_t mix[] = {SWORD,d.oathbound() ? d.wight : int64_t(CROSSBOW),SWORD};
+		double behind = 450.0;
+		auto extra = d.extra;
+		if (d.raid) {
+			// NightRaid: the escort answers the lane's observed role. Pikes
+			// against riders and pavises against shooters are not imported.
+			if ((riders >= d.adapt_riders && riders > ranged) || ranged >= d.adapt_ranged) return false;
+			for (const auto &[kind,distance] : {std::pair<int64_t,double>{RONDASH,110.0},{CROSSBOW,155.0}}) {
+				if (spent+r.troops[size_t(kind)] > limit) continue;
+				if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
+				spent += r.troops[size_t(kind)];
+				if (!hire(kind,shape ? 0.0 : distance)) return false;
+			}
+			// The saboteur keeps out of the formation and carries the smoke.
+			if (spent+d.raid_cost <= limit) {
+				spent += d.raid_cost;
+				const auto at = vec(first+120,gate.middle());
+				entries.push_back({false,d.saboteur,main,entry(at),at.x,0,-1});
+				++squads;
+			}
+			mix[0] = RONDASH;
+			mix[1] = RONDASH;
+			mix[2] = CROSSBOW;
+			behind = 195.0;
+			extra = d.raid_extra;
+		}
 		for (auto kind : regular) {
+			if (d.raid) break;
 			if (kind < 0) continue;
 			if (kind == CROSSBOW && d.veteran.enabled) {
 				// AssaultDirector._contest_flank pays for the entire
@@ -813,14 +853,12 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		// AssaultDirector._reinforce: up to `extra` more squads from the
 		// leftover purse, cycling front, reserve and swordsman. Counter
 		// picks (EnemyAdaptation.counters) need pavises and pikes.
-		if (d.extra && d.difficulty && (ranged || riders)) return false;
-		const int64_t spare = d.oathbound() ? d.wight : int64_t(CROSSBOW);
-		const int64_t mix[] = {SWORD,spare,SWORD};
+		if (!d.raid && d.extra && d.difficulty && (ranged || riders)) return false;
 		auto price = [&](int64_t kind) { return kind == d.wight ? d.wight_cost : r.troops[size_t(kind)]; };
-		const auto front = first+450.0;
+		const auto front = first+behind;
 		const auto room = edge-shift-front;
 		const int64_t rows = std::max<int64_t>(1,int64_t(std::floor(room/d.extra_spacing))+1);
-		for (int64_t i = 0; i < d.extra; ++i) {
+		for (int64_t i = 0; i < extra; ++i) {
 			int64_t kind = -1;
 			for (int64_t step = 0; step < 3 && kind < 0; ++step) {
 				const auto candidate = mix[(i+step)%3];
@@ -842,7 +880,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		}
 	}
 	east = entries.size();
-	if (!send_west(*this,d,w,map,squads)) return false;
+	if (!d.raid && !send_west(*this,d,w,map,squads)) return false;
 	for (size_t i = 0; !d.waves && i < tents.size(); ++i) {
 		const auto &t = tents[i];
 		const auto kind = r.muster[size_t(3*t.branch+t.level-1)];

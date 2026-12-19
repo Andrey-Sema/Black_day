@@ -374,7 +374,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			out.append(DataConvert.to_int(t["spent"]))
 		for weight in d.intel.lanes:
 			out.append(weight)
-	if not d.raid and (d.camp_day == 2 or Town.first(world)):
+	if (not d.raid and d.camp_day == 2) or Town.first(world):
 		Town.append_sites(world, out)
 	if d.raid:
 		out.append_array(
@@ -385,6 +385,10 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					d.rules.extra_squads[d.difficulty],
 					d.rules.smoke_radius,
 					world.db.rules.combat.smoke_spread,
+					world.db.rules.stratagems.adapt_ranged,
+					world.db.rules.stratagems.adapt_riders,
+					world.siege.catalog.machines[&"petardier"].damage,
+					world.siege.catalog.machines[&"miner"].damage,
 					world.siege.machines.size()
 				]
 			)

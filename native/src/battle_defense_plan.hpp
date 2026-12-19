@@ -4,6 +4,7 @@
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <array>
+#include <utility>
 
 namespace blackday {
 struct NativeDefense;
@@ -30,7 +31,8 @@ struct DefensePlan {
 	std::vector<int> observed;
 	int64_t weakest(const NativeDefense &,const BattleState &,const siege_shadow::Map &,bool,int64_t = -1) const;
 	size_t east = 0;
-	bool night(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
+	std::pair<int64_t,int64_t> raid_threat(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t lane) const;
+	int64_t raid_lane(const NativeDefense &,const BattleState &,const siege_shadow::Map &) const;
 	bool faction(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t limit,int64_t &squads,int placed);
 	bool make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
 	godot::PackedInt64Array trace() const;
