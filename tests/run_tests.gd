@@ -65,6 +65,9 @@ func _run() -> void:
 			)
 			quit(1)
 			return
+	# In this entry point, --require-native verifies kernels but does not force
+	# the game mode in every scene fixture. Strict game tests opt in explicitly.
+	BattleSession.native_launch_default = false
 	var files := _collect(TEST_ROOT)
 	files.sort()
 	var tests: Array[PackedStringArray] = []  # [path, method]

@@ -1,0 +1,163 @@
+name: Act 1 C++ ownership
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  act1-cpp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        side: ${{ fromJSON(github.event_name == 'pull_request' && '["before","after"]' || '["main"]') }}
+    env:
+      ACT1_SOURCE_SHA: ${{ matrix.side == 'before' && github.event.pull_request.base.sha || matrix.side == 'after' && github.event.pull_request.head.sha || github.sha }}
+      ARTIFACT_SUFFIX: ${{ github.event_name == 'pull_request' && format('-{0}', matrix.side) || '' }}
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ACT1_SOURCE_SHA }}
+          submodules: ${{ github.event_name == 'push' }}
+          persist-credentials: false
+
+      - name: Check out PR diagnostics for the baseline only
+        if: matrix.side == 'before'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: .act1-pr-tools
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/act1_features.gd
+            /tools/act1_summary.sh
+
+      - name: Verify inputs and test summary parser
+        env:
+          DIAGNOSTIC_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          ACT1_SIDE: ${{ matrix.side }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$ACT1_SOURCE_SHA"
+          mkdir -p act1-cpp-results
+          if [[ "$ACT1_SIDE" == before ]]; then
+            test "$(git -C .act1-pr-tools rev-parse HEAD)" = "$DIAGNOSTIC_SHA"
+            cp .act1-pr-tools/tools/act1_features.gd tools/act1_features.gd
+            cp .act1-pr-tools/tools/act1_summary.sh "$RUNNER_TEMP/act1_summary.sh"
+            rm -rf .act1-pr-tools
+          else
+            cp tools/act1_summary.sh "$RUNNER_TEMP/act1_summary.sh"
+          fi
+          printf 'source=%s\ndiagnostics=%s\nside=%s\n' "$ACT1_SOURCE_SHA" "$DIAGNOSTIC_SHA" "$ACT1_SIDE" \
+            > act1-cpp-results/revisions.log
+          bash "$RUNNER_TEMP/act1_summary.sh" --self-test
+
+      - name: Install SCons and Godot
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then python3 -m pip install scons; fi
+          archive="$RUNNER_TEMP/godot.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
+            -o "$archive"
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          echo "XDG_DATA_HOME=$RUNNER_TEMP/act1-cpp-data" >> "$GITHUB_ENV"
+          mv "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+
+      - name: Build fresh Linux libraries
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          rm -f bin/libblackday.linux.template_debug.x86_64.so bin/libblackday.linux.template_release.x86_64.so
+          JOBS=4 tools/build_native.sh linux
+          test -s bin/libblackday.linux.template_debug.x86_64.so
+          test -s bin/libblackday.linux.template_release.x86_64.so
+
+      - name: Verify tracked Linux library for PR counter
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          library=bin/libblackday.linux.template_debug.x86_64.so
+          test "$(git hash-object "$library")" = "$(git rev-parse "HEAD:$library")"
+          test -s "$library"
+          sha256sum "$library" | tee -a act1-cpp-results/revisions.log
+          ldd "$library" | tee act1-cpp-results/native-link.log
+          ! grep -q 'not found' act1-cpp-results/native-link.log
+
+      - name: Import project
+        run: |
+          set -euo pipefail
+          mkdir -p act1-cpp-results "$XDG_DATA_HOME"
+          godot --headless --path . --import 2>&1 | tee act1-cpp-results/import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:|Assertion failed' act1-cpp-results/import.log; then
+            exit 1
+          fi
+
+      - name: Run with preparation
+        id: prepared
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/act1-prepared"
+          godot --headless --path . -s res://tools/act1_cpp.gd 2>&1 | tee act1-cpp-results/prepared.log
+
+      - name: Run without preparation
+        id: no_prep
+        if: ${{ !cancelled() && (steps.prepared.outcome == 'success' || steps.prepared.outcome == 'failure') }}
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/act1-no-prep"
+          godot --headless --path . -s res://tools/act1_cpp.gd -- --no-prep 2>&1 | tee act1-cpp-results/no-prep.log
+
+      - name: Measure morning refusal categories
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/act1-morning"
+          godot --headless --path . -s res://tools/act1_features.gd -- --morning-categories \
+            2>&1 | tee act1-cpp-results/morning.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:|Assertion failed' act1-cpp-results/morning.log; then
+            exit 1
+          fi
+
+      - name: Summarize both scene tables
+        if: always()
+        env:
+          PREPARED_OUTCOME: ${{ steps.prepared.outcome }}
+          NO_PREP_OUTCOME: ${{ steps.no_prep.outcome }}
+        run: |
+          set -euo pipefail
+          mkdir -p act1-cpp-results
+          summary_status=0
+          bash "$RUNNER_TEMP/act1_summary.sh" docs/ACT1_CPP.md act1-cpp-results/prepared.log \
+            act1-cpp-results/no-prep.log act1-cpp-results/summary.md act1-cpp-results/scenes.json \
+            "$ACT1_SOURCE_SHA" "$PREPARED_OUTCOME" "$NO_PREP_OUTCOME" || summary_status=$?
+          if [[ -f act1-cpp-results/summary.md ]]; then
+            cat act1-cpp-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$summary_status"
+
+      - name: Upload tables and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: act1-cpp-results${{ env.ARTIFACT_SUFFIX }}
+          path: |
+            act1-cpp-results/summary.md
+            act1-cpp-results/*.log
+          if-no-files-found: warn
+
+      - name: Upload machine-readable scene list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: act1-cpp-scenes-json${{ env.ARTIFACT_SUFFIX }}
+          path: act1-cpp-results/scenes.json
+          if-no-files-found: warn
