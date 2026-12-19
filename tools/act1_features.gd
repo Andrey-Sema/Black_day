@@ -7,6 +7,7 @@ extends SceneTree
 
 const Bot = preload("res://tests/story_bot.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
+const Director = preload("res://src/sim/siege/siege_session_director.gd")
 const ACT: int = 1
 const FIRST_GENERATION: int = 71000
 const GATE_IDS: Dictionary[String, String] = {
@@ -191,7 +192,46 @@ func _sample(id: String, prepared: bool) -> Dictionary:
 			else runner.begin_defense(state, generation)
 		)
 		native = "admitted t0" if ok else "refused t0"
-	return {"features": "; ".join(features), "blockers": blockers, "native": native}
+	var result := {"features": "; ".join(features), "blockers": blockers, "native": native}
+	if capability_json and not prepared and not state.story_assault:
+		result["startup"] = _authored_startup(world)
+	return result
+
+
+## Inspect only source-side stages; reaching native_start_unverified is not admission.
+func _authored_stage(world: SimWorld, ordinary_trial: bool) -> String:
+	var config := Defense.configuration(world, ordinary_trial)
+	if config.is_empty():
+		return "defense_configuration"
+	var template := SiegeSession.Ring.fresh(world.db, world.rng_seed, world.army_balance, config)
+	if template == null:
+		return "fortress_template"
+	template.attacker_controlled = false
+	template.siege_tuning = world.siege_tuning
+	template.castle_balance = world.castle_balance
+	var captured := SiegeSession.Roster.capture(world, template)
+	if captured.is_empty():
+		return "roster_capture"
+	if Director.roster(world, template, captured.roster as Array).is_empty():
+		return "director_roster"
+	return "native_start_unverified"
+
+
+func _authored_startup(world: SimWorld) -> Dictionary:
+	var d := world.commander
+	return {
+		"ordinary_false": _authored_stage(world, false),
+		"ordinary_true": _authored_stage(world, true),
+		"opening_with_ordinary": Defense._opening(d, world.opening, true),
+		"veteran_contract": Defense._veteran(world),
+		"difficulty": int(d.difficulty),
+		"hard": d.hard,
+		"escalation": d.escalation,
+		"oaths": d.oaths,
+		"west_front": d.west_front,
+		"barn_gold": world.siege.incidents.barn_gold,
+		"barn_bandits": world.siege.incidents.barn_bandits,
+	}
 
 
 func _authored_state(id: String) -> CampaignState:
@@ -375,6 +415,7 @@ func _capability_case(scene: String, mode: String, preparation: String, data: Di
 				"introduced_gate_ids": _gate_ids(data, "added"),
 				"cleared_gate_ids": _gate_ids(data, "cleared"),
 				"detail": data.get("detail", ""),
+				"startup": data.get("startup", {}),
 			}
 		)
 	)

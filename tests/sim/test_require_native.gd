@@ -6,9 +6,20 @@ extends TestCase
 class QuietSession:
 	extends BattleSession
 	var logged_message: String = ""
+	var test_input: BattleSandboxInput
 
 	func _log_native_error(message: String) -> void:
 		logged_message = message
+
+	func _request_action(action: StringName) -> void:
+		if test_input != null:
+			test_input.request_action(action)
+
+	func _new_battle() -> void:
+		if scenario == 1:
+			replay = BattleSetup.commander_replay(314, 1, 0)
+			world = BattleSetup.from_replay(db, replay)
+			runner = _make_runner()
 
 	func _open_scenario() -> void:
 		# Use the same restore handoff as the sandbox, without rebuilding its art.
@@ -206,19 +217,19 @@ func test_strict_assault_distinguishes_preparation_refusal_and_a_runtime_stop() 
 func _assert_assault_lifecycle(scene: QuietSession, state: CampaignState) -> void:
 	scene._campaign.state = state
 	NativeBridge.enabled = false
-	_open_assault_world(scene)
+	_open_campaign_world(scene)
 	assert_eq(state.phase, CampaignState.Phase.MORNING)
 	assert_true(scene.runner.live == null)
 	assert_eq(scene._native_error, "", "preparation never needs a combat owner")
 	assert_true(scene._native_error_label == null)
 	assert_true(CampaignBattle.begin(state, false))
-	_open_assault_world(scene)
+	_open_campaign_world(scene)
 	assert_true(scene.runner.live == null)
 	assert_eq(scene.world.tick, 0)
 	assert_eq(scene._native_error, "native code switched off (--no-native)")
 	assert_true(scene.logged_message.begins_with("Native battle refused:"))
 	NativeBridge.enabled = true
-	_open_assault_world(scene)
+	_open_campaign_world(scene)
 	assert_true(scene.runner.live != null, scene._native_error)
 	if scene.runner.live == null:
 		return
@@ -243,10 +254,93 @@ func _assert_assault_lifecycle(scene: QuietSession, state: CampaignState) -> voi
 	assert_eq(scene.world.tick, 1, "a runtime failure cannot switch to GDScript")
 
 
-func _open_assault_world(scene: QuietSession) -> void:
+func _open_campaign_world(scene: QuietSession) -> void:
 	scene.replay = CampaignBattle.scenario(scene._campaign.state, scene.db)
 	scene.world = BattleSetup.from_replay(scene.db, scene.replay)
 	scene.runner = scene._make_runner()
+
+
+func test_stopped_owner_can_be_left_without_leaking_its_pause_or_reason() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var scene := _raven()
+	scene.require_native = true
+	var campaign := scene._campaign
+	campaign.db = scene.db
+	campaign.state = StoryProfile.new().prepare(scene.db, scene.db.story.start)
+	assert_true(campaign.state != null)
+	if campaign.state == null:
+		scene.free()
+		return
+	_open_campaign_world(scene)
+	campaign.receive("advance", "")
+	assert_true(campaign.process(scene.world, scene._hud.commander_menu))
+	assert_false(campaign.retry.is_empty())
+	_open_campaign_world(scene)
+	assert_true(scene.runner.live != null, scene._native_error)
+	if scene.runner.live != null:
+		_assert_stop_exit(scene)
+	scene.free()
+
+
+func _assert_stop_exit(scene: QuietSession) -> void:
+	var campaign := scene._campaign
+	var stopped_world := scene.world
+	var stopped_state := campaign.state
+	scene.runner.start(1)
+	scene.runner.collect()
+	assert_eq(stopped_world.cpp_ticks, 1)
+	scene.runner.live._halt(stopped_world, "test stop before retry")
+	scene._review_battle()
+	assert_true(scene.ticker.paused)
+	assert_true(scene._native_error_label.visible)
+	scene.test_input = BattleSandboxInput.new(scene, BattleOrders.new(), SiegeRequests.new())
+	scene._hud.menu_requested.connect(scene._menu_action)
+	var menu := scene._hud.menu
+	menu.open(GameMenu.Mode.PAUSE)
+	menu.choose(&"restart")
+	scene.test_input.flush()
+	assert_true(campaign.requests.has(PackedStringArray(["retry", ""])))
+	# The existing campaign flow does not consume Retry while an owner is stopped.
+	# This reproduces the boundary without silently retrying in the client.
+	assert_false(campaign.process(stopped_world, scene._hud.commander_menu, scene.runner.live))
+	assert_true(campaign.requests.has(PackedStringArray(["retry", ""])))
+	assert_true(campaign.state == stopped_state)
+	scene.ticker.paused = false
+	scene._schedule_ticks(scene.ticker.get_tick_duration())
+	scene._on_frame_pre_draw()
+	scene.runner.collect()
+	assert_eq(stopped_world.tick, 1)
+	scene._review_battle()
+	menu.open(GameMenu.Mode.MAIN)
+	menu.choose(&"commander")
+	assert_eq(scene.scenario, 1)
+	assert_true(scene.world != stopped_world)
+	assert_false(scene.ticker.paused, "the new battle should not inherit the failure's pause")
+	assert_false(scene._native_error_label.visible)
+	assert_eq(scene._native_error, "")
+	assert_true(SimRoute.owner_label(scene.world).begins_with("Battle: GDScript ("))
+	scene._schedule_ticks(scene.ticker.get_tick_duration())
+	scene._on_frame_pre_draw()
+	scene.runner.collect()
+	assert_eq(scene.world.tick, 1)
+	assert_eq(scene.world.cpp_ticks, 0)
+	assert_eq(stopped_world.tick, 1)
+	# A second owner stops while a manual pause already exists. Leaving this one
+	# must preserve the pause instead of treating it as the failure's own pause.
+	scene.ticker.paused = true
+	scene.scenario = 0
+	_open_campaign_world(scene)
+	assert_true(scene.runner.live != null, scene._native_error)
+	if scene.runner.live == null:
+		return
+	scene.runner.live._halt(scene.world, "test stop during a tactical pause")
+	scene._review_battle()
+	menu.open(GameMenu.Mode.MAIN)
+	menu.choose(&"commander")
+	assert_eq(scene.scenario, 1)
+	assert_eq(scene._native_error, "")
+	assert_true(scene.ticker.paused, "a normal tactical pause remains the player's choice")
 
 
 func test_continue_keeps_a_refused_story_save_and_does_not_redeploy() -> void:

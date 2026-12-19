@@ -303,13 +303,18 @@ func _verify_refused_orders(scene: BattleSession) -> void:
 	print("native orders: only the accepted order was applied on C++ tick %d" % next_tick)
 
 
-func _click_order(scene: BattleSession, screen: Vector2) -> void:
+func _click_order(scene: BattleSession, screen: Vector2, shifted := false) -> void:
+	if shifted:
+		Input.action_press(&"add_to_selection")
 	for down: bool in [true, false]:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_RIGHT
 		click.position = screen
 		click.pressed = down
+		click.shift_pressed = shifted
 		scene.call("_unhandled_input", click)
+	if shifted:
+		Input.action_release(&"add_to_selection")
 
 
 func test_right_click_enemy_dispatches_native_attack() -> void:
@@ -330,14 +335,11 @@ func _verify_attack_click(scene: BattleSession) -> void:
 	var start_tick := w.tick
 	var selected := w.allied_squads(1)[0]
 	var enemy := w.allied_squads(0)[0]
-	var member := enemy.members[0]
 	var ids := PackedInt32Array([selected.id])
-	var foot := BattleSpace.project(member.pos, member.z)
-	var hit_point := BattleSpace.body_rect(member, foot).get_center()
 	scene.selection.select_ids(ids)
 	await _scene_frames(scene, 2)
 	var before := owner.snapshot()
-	_click_order(scene, scene.get_global_transform_with_canvas() * hit_point)
+	_click_order(scene, _body_screen(scene, enemy.members[0]))
 	await _scene_frames(scene, 2)
 	assert_eq(scene.replay.commands.size(), 1, "one accepted enemy click must enter the replay")
 	if scene.replay.commands.size() != 1:
@@ -363,5 +365,88 @@ func _verify_attack_click(scene: BattleSession) -> void:
 		(
 			"native orders: enemy click recorded ATTACK on squad %d and applied on C++ tick %d"
 			% [enemy.id, w.cpp_ticks]
+		)
+	)
+
+
+func _body_screen(scene: BattleSession, member: SimUnit) -> Vector2:
+	var foot := BattleSpace.project(member.pos, member.z)
+	var hit := BattleSpace.body_rect(member, foot).get_center()
+	return scene.get_global_transform_with_canvas() * hit
+
+
+func test_shift_click_queues_native_attack_and_plain_click_replaces_it() -> void:
+	if not _native_available():
+		return
+	var scene := await _ridge_scene()
+	await _verify_shift_queue(scene)
+	scene.queue_free()
+	await frames(3)
+
+
+func _verify_shift_queue(scene: BattleSession) -> void:
+	if scene.runner == null or scene.runner.live == null or not scene._battle_active():
+		fail("the Ridge Pass battle did not start with a C++ owner")
+		return
+	var w := scene.world
+	var owner := scene.runner.live.owner
+	var start_tick := w.tick
+	var squad := w.allied_squads(1)[0]
+	var target := w.allied_squads(0)[0]
+	var move_to := squad.anchor + Vector2(-183.375, 63.125)
+	scene.selection.select_ids(PackedInt32Array([squad.id]))
+	await _scene_frames(scene, 2)
+	_click_order(scene, scene.get_global_transform_with_canvas() * BattleSpace.project(move_to))
+	_click_order(scene, _body_screen(scene, target.members[0]), true)
+	await _scene_frames(scene, 2)
+	assert_eq(scene.replay.commands.size(), 2, "MOVE and Shift+ATTACK must both enter the replay")
+	if scene.replay.commands.size() != 2:
+		return
+	var move := scene.replay.commands[0] as MoveCommand
+	var attack := scene.replay.commands[1] as AttackCommand
+	assert_true(move != null and attack != null, "replay must preserve MOVE then ATTACK")
+	if move == null or attack == null:
+		return
+	assert_eq(move.get_kind(), "move")
+	assert_false(move.queued)
+	assert_eq(attack.target_id, target.id)
+	assert_true(attack.queued)
+	assert_eq(move.tick, start_tick + 1)
+	assert_eq(attack.tick, move.tick)
+	scene.runner.start(1)
+	scene.runner.collect()
+	assert_true(scene.runner.live.owner == owner and w.cpp_owner == owner)
+	assert_eq(w.cpp_ticks, start_tick + 1)
+	assert_false(w.cpp_failed)
+	assert_eq(owner.frame().commands, 2)
+	assert_eq(squad.order, SimSquad.Order.MOVE)
+	assert_eq(squad.order_queue.size(), 1)
+	if squad.order_queue.size() == 1:
+		assert_eq(squad.order_queue[0].kind, SimSquad.Order.ATTACK)
+		assert_eq(squad.order_queue[0].target_id, target.id)
+	var replace_to := move_to + Vector2(-50.0, 38.0)
+	_click_order(scene, scene.get_global_transform_with_canvas() * BattleSpace.project(replace_to))
+	await _scene_frames(scene, 2)
+	assert_eq(scene.replay.commands.size(), 3, "replacement MOVE must also enter the replay")
+	if scene.replay.commands.size() != 3:
+		return
+	var replace := scene.replay.commands[2] as MoveCommand
+	assert_true(replace != null and replace.get_kind() == "move" and not replace.queued)
+	if replace == null:
+		return
+	assert_eq(replace.tick, start_tick + 2)
+	scene.runner.start(1)
+	scene.runner.collect()
+	assert_true(scene.runner.live.owner == owner and w.cpp_owner == owner)
+	assert_eq(w.cpp_ticks, start_tick + 2)
+	assert_false(w.cpp_failed)
+	assert_eq(owner.frame().commands, 3)
+	assert_eq(squad.order, SimSquad.Order.MOVE)
+	assert_true(squad.order_point.is_equal_approx(replace_to))
+	assert_true(squad.order_queue.is_empty())
+	print(
+		(
+			"native orders: Shift+ATTACK was queued at C++ t%d, replaced by MOVE at t%d"
+			% [start_tick + 1, start_tick + 2]
 		)
 	)

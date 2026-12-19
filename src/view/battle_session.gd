@@ -5,6 +5,8 @@ extends Node2D
 ## scenario), the campaign and story flows, and the title/pause menu actions that open, save
 ## and restore battles. The scene (battle_sandbox.gd) adds input, drawing and the HUD loop.
 
+enum NativeStopPause { NONE, PLAYER, FORCED }
+
 var db: GameDB
 var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var scenario: int = 0
@@ -20,6 +22,7 @@ var selection := Selection.new(0)  ## the player's squads (team 0)
 var _native_error: String = ""
 var _native_error_id: int = 0
 var _native_error_label: Label
+var _native_stop_pause: NativeStopPause = NativeStopPause.NONE
 var _generation := 0
 var _hud := BattleHud.new()
 var _camera: BattleCamera
@@ -97,6 +100,9 @@ func _clear_native_error() -> void:
 	_native_error = ""
 	if _native_error_label != null:
 		_native_error_label.hide()
+	if _native_stop_pause == NativeStopPause.FORCED:
+		ticker.paused = false
+	_native_stop_pause = NativeStopPause.NONE
 
 
 func _set_native_error(reason: String, started: bool = false) -> void:
@@ -450,12 +456,12 @@ func _finish_manual_report(early: bool = false) -> void:
 func _review_battle() -> void:
 	if runner.live != null and not runner.live.stopped.is_empty():
 		world.set_meta(&"native_refusal", runner.live.stopped)
+		var strict := DataConvert.to_bool(world.get_meta(&"require_native_act1", false))
+		if strict and _native_stop_pause == NativeStopPause.NONE:
+			_native_stop_pause = NativeStopPause.PLAYER if ticker.paused else NativeStopPause.FORCED
 		ticker.paused = true
 		_campaign.notice = runner.live.stopped
-		if (
-			_native_error.is_empty()
-			and DataConvert.to_bool(world.get_meta(&"require_native_act1", false))
-		):
+		if strict and _native_error.is_empty():
 			_set_native_error(runner.live.stopped, true)
 		return
 	if scenario == 0 and _campaign.state.verified and not Integrity.is_clean():

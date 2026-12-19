@@ -166,7 +166,68 @@ with tempfile.TemporaryDirectory() as directory:
     admitted = [g for g in data["modes"]["prepared"]["reason_groups"] if g["outcome"] == "admission_refusal"]
     assert len(admitted) == 2 and {tuple(g["scene_ids"]) for g in admitted} == {(first,), (third,)}
     assert fourth in output.split("No comparable verdict: ")[-1]
-print("19/19 act1_summary checks passed")
+    # The Act 1 tool checks the first tick of a successor, not its outcome. In
+    # particular, a refused successor defense is not a refusal of a won assault.
+    notes = {
+        "ridge_pass": "iron_chapel C++",
+        "iron_chapel": "watch_ford C++",
+        "watch_ford": "reed_tower C++",
+        "reed_tower": "pale_bridge not admitted (defense)",
+        "oak_barrier": "silver_march C++",
+    }
+    assert set(notes) == {name for name, kind in ids if kind == "штурм"}
+    five = zero.replace("Итог: 0 из 12", "Итог: 5 из 12")
+    refusal = "d1: refused at tick 0: the owner's admission checks refused this battle (state, roster or rules)"
+    prep_rows = {name: ("C++", 1) if name in notes else (refusal, 0) for name, _ in ids}
+    raw_rows = {**prep_rows, "raven_keep": (refusal.replace("d1:", "d2:"), 2)}
+    for name in ("salt_road", "linden_gate", "cinder_yard"):
+        raw_rows[name] = ("d1: lost (C++ ran up to here)", 1)
+    p_log, n_log = log(5, prep_rows, notes), log(5, raw_rows, notes)
+    data, output = check("exact Next cells and first-tick-only admission in both modes",
+                         five, p_log, n_log, (5, 5))
+    for mode in ("prepared", "no_prep"):
+        run = data["modes"][mode]
+        rows = {row["scene_id"]: row for row in run["scenes"]}
+        assert rows["reed_tower"]["next_scenes"] == [
+            {"scene_id": "pale_bridge", "admission": "defense_not_admitted"}]
+        assert rows["reed_tower"]["status"] == "complete"
+        assert rows["pale_bridge"]["status"] == "not_complete"
+        assert rows["oak_barrier"]["next_scenes"] == [
+            {"scene_id": "silver_march", "admission": "cpp_first_tick"}]
+        assert rows["raven_keep"]["next_scenes"] == []
+        assert rows["raven_keep"]["native_battles"] == (0 if mode == "prepared" else 2)
+        assert rows["raven_keep"]["observed"]["day"] == (1 if mode == "prepared" else 2)
+        assert rows["salt_road"]["observed"]["outcome"] == (
+            "admission_refusal" if mode == "prepared" else "defeat")
+    assert "first tick only, not a victory" in output
+
+    failed = "the next scene reed_tower is not admitted on C++: " + refusal.split("tick 0: ", 1)[1]
+    blocked = log(4, {**prep_rows, "watch_ford": (failed, 2)},
+                  {name: value for name, value in notes.items() if name != "watch_ford"})
+    data, _ = check("required successor refusal is not a complete scene",
+                    five, blocked, n_log, (4, 5), warning=True)
+    watch = next(row for row in data["modes"]["prepared"]["scenes"] if row["scene_id"] == "watch_ford")
+    assert watch["observed"]["outcome"] == "next_assault_refusal" and watch["next_scenes"] == []
+    assert watch["native_battles"] == 2
+
+    for bad, good in (("prepared", "no_prep"), ("no_prep", "prepared")):
+        bad_outcome = "SCRIPT ERROR: scene engine failure\n"
+        one, two = (p_log + bad_outcome, n_log) if bad == "prepared" else (p_log, n_log + bad_outcome)
+        counts = (None, 5) if bad == "prepared" else (5, None)
+        data, _ = check("engine error invalidates the " + bad + " mode even after its full table",
+                        five, one, two, counts)
+        run = data["modes"][bad]
+        assert run["failure_kind"] == "engine_error" and run["ready_delta"] is None
+        assert not run["reason_groups"] and all(row["next_scenes"] is None for row in run["scenes"])
+        assert data["modes"][good]["ready_scenes"] == 5
+
+    check("malformed successor is not trusted", five,
+          p_log.replace("iron_chapel C++", "iron_chapel won"), n_log, (None, 5))
+    check("duplicate successor is not trusted", five,
+          p_log.replace("iron_chapel C++", "iron_chapel C++, iron_chapel C++"), n_log, (None, 5))
+    check("a shifted legacy header is not accepted", five,
+          p_log.replace(" | Result | Next |", " | Result |"), n_log, (None, 5))
+print("26/26 act1_summary checks passed")
 PYTEST
   exit 0
 fi

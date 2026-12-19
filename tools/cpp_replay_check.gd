@@ -89,6 +89,10 @@ class Result:
 	var checksums := 0
 	var validations := 0
 	var fixture_commands := 0
+	var fixture_accepted_at := PackedInt32Array()
+	var fixture_committed_at := PackedInt32Array()
+	var fixture_checkpoint_commands := -1
+	var first_differing_tick := -1
 	var bot_commands := 0
 
 	func label() -> String:
@@ -105,7 +109,7 @@ class Checker:
 	const CHECKPOINT_TICKS: int = 100
 	const SNAPSHOT_GENERATION_WORD: int = 1
 	const FIXTURE_SCENE: String = "ridge_pass"
-	const FIXTURE_TICKS: int = 4
+	const FIXTURE_TICKS: int = CHECKPOINT_TICKS + 4
 	var db: GameDB
 	var generation: int = 52000
 
@@ -167,6 +171,7 @@ class Checker:
 			return result
 		var runners := playback.runners
 		if not _compare(runners, result, FIXTURE_SCENE, 1):
+			_mark_exact_fixture_difference(runners, result, 0)
 			return result
 		var stream := _fixture_stream(runners[0].world)
 		if stream.is_empty():
@@ -177,8 +182,17 @@ class Checker:
 			return result
 		result.verdict = Result.Verdict.COMPLETE
 		result.message = (
-			"fixture passed at tick %d: %d commands committed in each C++ replay (not a full scene)"
-			% [result.tick, result.fixture_commands]
+			(
+				"fixture passed at tick %d (not a full scene); accepted at %s, committed at %s "
+				+ "in each C++ replay; tick %d committed count=%d"
+			)
+			% [
+				result.tick,
+				str(Array(result.fixture_accepted_at)),
+				str(Array(result.fixture_committed_at)),
+				CHECKPOINT_TICKS,
+				result.fixture_checkpoint_commands
+			]
 		)
 		return result
 
@@ -187,7 +201,7 @@ class Checker:
 			if machine.profile.mode != &"ram":
 				continue
 			var advance := AssaultPlayerCommand.order_engine(
-				1, machine.id, world.siege.fortress.gate_index
+				CHECKPOINT_TICKS - 1, machine.id, world.siege.fortress.gate_index
 			)
 			if not advance.validate(world).is_empty():
 				continue
@@ -195,7 +209,7 @@ class Checker:
 			stream.setup_id = FIXTURE_SCENE
 			stream.rng_seed = world.rng_seed
 			stream.record(advance)
-			stream.record(AssaultPlayerCommand.hold_engine(3, machine.id))
+			stream.record(AssaultPlayerCommand.hold_engine(CHECKPOINT_TICKS + 2, machine.id))
 			return stream.to_json()
 		return ""
 
@@ -204,37 +218,68 @@ class Checker:
 			if replay == null or replay.commands.size() != 2:
 				return _fail(result, FIXTURE_SCENE, 1, 0, "fixture command stream did not decode")
 		for tick in range(1, FIXTURE_TICKS + 1):
+			var incoming := _fixture_orders_at(replays[0], tick).size()
 			for i in runners.size():
-				if not _step_fixture(runners[i], replays[i], tick):
+				var problem := _step_fixture(
+					runners[i], replays[i], tick, result.fixture_commands, incoming
+				)
+				if not problem.is_empty():
 					return _fail(
-						result,
-						FIXTURE_SCENE,
-						1,
-						tick,
-						"fixture command refused by replay %d" % (i + 1)
+						result, FIXTURE_SCENE, 1, tick, "fixture replay %d: %s" % [i + 1, problem]
 					)
 			if not _compare(runners, result, FIXTURE_SCENE, 1, tick == FIXTURE_TICKS):
+				_mark_exact_fixture_difference(runners, result, tick)
 				return false
 			if result.tick != tick:
 				return _fail(
 					result, FIXTURE_SCENE, 1, result.tick, "fixture did not reach scheduled tick"
 				)
-		for runner in runners:
-			var amount := DataConvert.to_int(runner.live.owner.frame().get("commands", -1), -1)
-			if amount != replays[0].commands.size():
-				return _fail(
-					result, FIXTURE_SCENE, 1, result.tick, "native fixture command count differs"
-				)
-		result.fixture_commands = replays[0].commands.size()
+			if incoming > 0:
+				result.fixture_accepted_at.append(tick - 1)
+				result.fixture_committed_at.append(tick)
+			result.fixture_commands += incoming
+			if tick == CHECKPOINT_TICKS:
+				result.fixture_checkpoint_commands = result.fixture_commands
 		return true
 
-	func _step_fixture(runner: SimRunner, replay: Replay, tick: int) -> bool:
+	func _fixture_orders_at(replay: Replay, tick: int) -> Array[SimCommand]:
+		var orders: Array[SimCommand] = []
 		for cmd in replay.commands:
-			if cmd.tick == tick and not runner.queue_command(cmd):
-				return false
+			if cmd.tick == tick:
+				orders.append(cmd)
+		return orders
+
+	func _step_fixture(
+		runner: SimRunner, replay: Replay, tick: int, done: int, incoming: int
+	) -> String:
+		var orders := _fixture_orders_at(replay, tick)
+		if orders.size() != incoming:
+			return "scheduled command count differs"
+		for cmd in orders:
+			if not runner.queue_command(cmd):
+				return "order refused at input tick %d" % runner.world.tick
+		var audit := incoming > 0 or tick in [CHECKPOINT_TICKS, FIXTURE_TICKS]
+		if audit and _fixture_commands(runner) != done:
+			return "native committed count changed before stepping"
 		runner.start(1)
 		runner.collect()
-		return true
+		if audit and _fixture_commands(runner) != done + incoming:
+			return "native committed count did not advance as expected"
+		return ""
+
+	func _fixture_commands(runner: SimRunner) -> int:
+		return DataConvert.to_int(runner.live.owner.frame().get("commands", -1), -1)
+
+	func _mark_exact_fixture_difference(
+		runners: Array[SimRunner], result: Result, tick: int
+	) -> void:
+		if (
+			result.verdict == Result.Verdict.DIVERGED
+			and runners[0].world.tick == tick
+			and runners[1].world.tick == tick
+		):
+			result.first_differing_tick = tick
+			result.message += " (first unequal fixture tick; every earlier tick was compared)"
 
 	func _advance(states: Array[CampaignState], result: Result, id: String, day: int) -> bool:
 		var first := _advance_state(states[0])
