@@ -119,7 +119,8 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 				"cargo_wall",
 				"last_lock",
 				"storm_breakwater",
-				"tarn_crossroads"
+				"tarn_crossroads",
+				"orchard_camp"
 			]
 		):
 			assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
@@ -139,7 +140,7 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		hard += int(w.commander.hard)
 	assert_eq(duplicate_levels, 6)
 	assert_eq(total, 38)
-	assert_eq(refusals, {"faction": 4, "terrain": 0, "layout": 0})
+	assert_eq(refusals, {"faction": 3, "terrain": 0, "layout": 0})
 	assert_eq(wet, 0)
 	assert_eq(hard, 2)
 

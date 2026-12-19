@@ -73,7 +73,18 @@ func _draw_case(native: bool, expected: Array[PackedInt64Array]) -> Array[Packed
 			assert_eq(first.order_queue.size(), 1)
 			future = first.order_queue[0].front_files
 			assert_true(future > 0 and future != active, "queued width must differ")
-			print("DRAW PLAN ", native, " from ", first.anchor, " goal ", first.order_point, " width ", active, " next ", future)
+			print(
+				"DRAW PLAN ",
+				native,
+				" from ",
+				first.anchor,
+				" goal ",
+				first.order_point,
+				" width ",
+				active,
+				" next ",
+				future
+			)
 		if first.front_files == future and t > 1 and not applied_queued:
 			applied_queued = true
 			print("DRAW ", native, " t", t, " active=", active, " queued=", future)
@@ -81,7 +92,18 @@ func _draw_case(native: bool, expected: Array[PackedInt64Array]) -> Array[Packed
 			scene._save_battle()
 	assert_eq(rows.size(), 420)
 	assert_true(applied_queued, "second draw must promote")
-	print("DRAW END ",native," ", first.anchor," to ",first.order_point," order ",first.order," queued ",first.order_queue.size())
+	print(
+		"DRAW END ",
+		native,
+		" ",
+		first.anchor,
+		" to ",
+		first.order_point,
+		" order ",
+		first.order,
+		" queued ",
+		first.order_queue.size()
+	)
 	if native and rows.size() == 420:
 		var save := BattleSave.read(BattleSave.story_path(PROFILE))
 		if save == null:
