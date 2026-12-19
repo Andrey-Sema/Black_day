@@ -429,7 +429,7 @@ static func _fort(world: SimWorld, r: Dictionary) -> bool:
 			return false
 		trap.hp = traps[i + 1]
 		trap.spent = trap.hp == 0
-	siege.keep.hp = int(keep_hp)
+	siege.keep.hp = keep_hp as int
 	siege.keep.destroyed = keep_hp == 0
 	siege.powder_hp = r.warehouse
 	return true
