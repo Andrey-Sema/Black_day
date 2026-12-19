@@ -97,6 +97,84 @@ func test_requirement_does_not_apply_to_other_acts_or_preparations() -> void:
 	scene.free()
 
 
+func test_required_mode_leaves_standalone_and_act_two_on_their_normal_path() -> void:
+	var scene := _raven()
+	scene.require_native = true
+	var was_enabled := NativeBridge.enabled
+	NativeBridge.enabled = false
+	# An unfinished Act I battle can stay in the profile while standalone is open.
+	scene.scenario = 1
+	var standalone := BattleSetup.commander_replay(314, 1, 0)
+	scene.world = BattleSetup.from_replay(scene.db, standalone)
+	assert_true(scene._requires_native(scene._campaign.state))
+	_assert_script_tick(scene)
+	var profile := StoryProfile.new()
+	profile.completed = PackedStringArray(["bellfoundry"])
+	var second_act := profile.prepare(scene.db, "ash_citadel")
+	assert_true(second_act != null)
+	if second_act != null:
+		assert_true(CampaignBattle.begin(second_act, false))
+		scene.scenario = 0
+		scene._campaign.state = second_act
+		scene.world = BattleSetup.from_replay(
+			scene.db, CampaignBattle.scenario(second_act, scene.db)
+		)
+		_assert_script_tick(scene)
+	NativeBridge.enabled = was_enabled
+	scene.free()
+
+
+func _assert_script_tick(scene: QuietSession) -> void:
+	scene.runner = scene._make_runner()
+	assert_true(scene.runner.live == null)
+	assert_eq(scene._native_error, "")
+	assert_true(SimRoute.owner_label(scene.world).begins_with("Battle: GDScript ("))
+	scene.runner.start(1)
+	scene.runner.collect()
+	assert_eq(scene.world.tick, 1)
+	assert_eq(scene.world.cpp_ticks, 0)
+
+
+func test_strict_refusal_and_overlay_use_the_russian_translation() -> void:
+	var locale := TranslationServer.get_locale()
+	var scene := _raven()
+	TranslationServer.set_locale("ru")
+	scene.require_native = true
+	var was_enabled := NativeBridge.enabled
+	NativeBridge.enabled = false
+	scene.runner = scene._make_runner()
+	assert_eq(
+		scene._native_error_label.text, "Бой C++ не запущен: нативный код отключён (--no-native)"
+	)
+	var overlay := BattleHud.heading("test", scene.world, scene.ticker, 0, 0, true)
+	assert_true(overlay.ends_with("Бой: остановлен (нативный код отключён (--no-native))"), overlay)
+	NativeBridge.enabled = was_enabled
+	TranslationServer.set_locale(locale)
+	scene.free()
+
+
+func test_an_admitted_owner_that_stops_does_not_look_like_a_fallback() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var locale := TranslationServer.get_locale()
+	var scene := _raven()
+	TranslationServer.set_locale("ru")
+	scene.require_native = false
+	scene.experimental_defense = true
+	scene.runner = scene._make_runner()
+	assert_true(scene.runner.live != null)
+	if scene.runner.live != null:
+		assert_eq(UiText.t(SimRoute.owner_label(scene.world)), "Бой: C++")
+		scene.runner.live._halt(scene.world, "could not open the scene display")
+		scene._review_battle()
+		assert_eq(
+			UiText.t(SimRoute.owner_label(scene.world)),
+			"Бой: остановлен (бой C++ остановился на тике 0: не удалось открыть отображение боя)"
+		)
+	TranslationServer.set_locale(locale)
+	scene.free()
+
+
 func test_continue_keeps_a_refused_story_save_and_does_not_redeploy() -> void:
 	const PROFILE := "require_native_continue_check"
 	var scene := _raven()

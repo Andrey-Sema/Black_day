@@ -9,9 +9,31 @@ const Bot = preload("res://tests/story_bot.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const ACT: int = 1
 const FIRST_GENERATION: int = 71000
+const MORNING_ACTIONS: Array[String] = [
+	"build:market",
+	"build:house",
+	"build:smithy",
+	"build:war_school",
+	"build:infirmary",
+	"build:warehouse",
+	"crew:smithy",
+	"fort:repair",
+	"fort:crossbow",
+	"fort:cannon",
+	"fort:power",
+	"hire:archer",
+	"hire:arquebusier",
+	"stock:powder",
+	"stock:metal",
+	"stock:mana",
+	"doctrine:war",
+	"post:shooters",
+]
 
 var db: GameDB
 var probe_native: bool = false
+var morning_categories: bool = false
+var defense_ids: PackedStringArray = []
 var generation: int = FIRST_GENERATION
 var blocker_scenes: Dictionary[String, PackedStringArray] = {}
 var errors: PackedStringArray = []
@@ -19,6 +41,7 @@ var errors: PackedStringArray = []
 
 func _initialize() -> void:
 	probe_native = "--probe-native" in OS.get_cmdline_user_args()
+	morning_categories = "--morning-categories" in OS.get_cmdline_user_args()
 	db = GameDB.load_default(SimWorld.TICK_RATE)
 	if not db.is_valid():
 		print("ERROR: GameDB failed validation; feature inventory is incomplete")
@@ -38,6 +61,8 @@ func _initialize() -> void:
 		if DataConvert.to_int(node.get("act", 1)) != ACT:
 			continue
 		total += 1
+		if not db.story.is_assault(id):
+			defense_ids.append(id)
 		var authored := _sample(id, false)
 		var prepared := _sample(id, true)
 		if authored.is_empty() or prepared.is_empty():
@@ -75,6 +100,8 @@ func _initialize() -> void:
 		var scenes: PackedStringArray = blocker_scenes[key]
 		print("- %d scenes: %s — %s" % [scenes.size(), key, ", ".join(scenes)])
 	_capability_notes()
+	if morning_categories:
+		_morning_report()
 	print("\nTotal: %d Act I scenes; errors: %d" % [total, errors.size()])
 	for issue: String in errors:
 		print("ERROR: %s" % issue)
@@ -88,9 +115,7 @@ func _blocker_first(a: String, b: String) -> bool:
 
 
 func _sample(id: String, prepared: bool) -> Dictionary:
-	var profile := StoryProfile.new()
-	profile.completed = _predecessor(id)
-	var state := profile.prepare(db, id)
+	var state := _authored_state(id)
 	if state == null:
 		return {}
 	var before_roster: int = state.roster.size()
@@ -119,10 +144,8 @@ func _sample(id: String, prepared: bool) -> Dictionary:
 	building_names.sort()
 	if not building_names.is_empty():
 		bought.append("buildings:" + ",".join(building_names))
-	if not CampaignBattle.begin(state, false):
-		return {}
-	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	if world == null or world.siege == null or world.tick != 0:
+	var world := _start_world(state)
+	if world == null:
 		return {}
 	var features := _features(world, state)
 	var authored_opening: Variant = db.story.nodes[id].get("opening")
@@ -144,6 +167,171 @@ func _sample(id: String, prepared: bool) -> Dictionary:
 		)
 		native = "admitted t0" if ok else "refused t0"
 	return {"features": "; ".join(features), "blockers": blockers, "native": native}
+
+
+func _authored_state(id: String) -> CampaignState:
+	var profile := StoryProfile.new()
+	profile.completed = _predecessor(id)
+	return profile.prepare(db, id)
+
+
+func _start_world(state: CampaignState) -> SimWorld:
+	if not CampaignBattle.begin(state, false):
+		return null
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	return world if world != null and world.siege != null and world.tick == 0 else null
+
+
+## Rebuild both arms from the authored morning; only one gets the chosen action.
+## A shared prerequisite, such as a market for metal, is never attributed to that action.
+func _morning_case(id: String, action: String) -> Dictionary:
+	var baseline := _authored_state(id)
+	var bought := _authored_state(id)
+	if baseline == null or bought == null:
+		return {"status": "error", "detail": "could not open authored morning"}
+	var base_notice := _morning_prerequisites(baseline, action)
+	var bought_notice := _morning_prerequisites(bought, action)
+	if base_notice != bought_notice:
+		return {"status": "error", "detail": "prerequisite differed between fresh states"}
+	if not base_notice.is_empty():
+		return {"status": "unavailable", "detail": "prerequisite: " + base_notice}
+	var notice := _morning_action(bought, action)
+	if not notice.is_empty():
+		return {"status": "unavailable", "detail": notice}
+	var gold_delta := bought.gold - baseline.gold
+	var mana_delta := bought.mana - baseline.mana
+	var hires_delta := bought.roster.size() - baseline.roster.size()
+	var baseline_world := _start_world(baseline)
+	var bought_world := _start_world(bought)
+	if baseline_world == null or bought_world == null:
+		return {"status": "error", "detail": "could not create both zero-tick worlds"}
+	var old := _blockers(baseline_world, baseline)
+	var current := _blockers(bought_world, bought)
+	var added := PackedStringArray()
+	var cleared := PackedStringArray()
+	for blocker: String in current:
+		if blocker not in old:
+			added.append(blocker)
+	for blocker: String in old:
+		if blocker not in current:
+			cleared.append(blocker)
+	return {
+		"status": "applied",
+		"detail": "gold:%+d, mana:%+d, roster:%+d" % [gold_delta, mana_delta, hires_delta],
+		"control": old,
+		"current": current,
+		"added": added,
+		"cleared": cleared,
+	}
+
+
+func _morning_prerequisites(state: CampaignState, action: String) -> String:
+	var buildings := PackedStringArray()
+	var doctrine_cost := Doctrine.next_cost(db.rules.doctrine, state.doctrine, "war")
+	var needs_crystals := action == "doctrine:war" and state.mana < doctrine_cost
+	match action:
+		"crew:smithy", "fort:cannon":
+			buildings = PackedStringArray(["market", "smithy", "house"])
+		"fort:crossbow", "stock:metal", "stock:mana":
+			buildings = PackedStringArray(["market"])
+		"hire:arquebusier":
+			buildings = PackedStringArray(["war_school"])
+	if needs_crystals:
+		buildings.append("market")
+	for kind: String in buildings:
+		if state.building_count(kind) == 0:
+			var notice := state.build(db, kind)
+			if not notice.is_empty():
+				return "%s: %s" % [kind, notice]
+	var detail := state.stock("mana") if needs_crystals else ""
+	if action == "fort:cannon" and not CampaignSmithy.staffed(state):
+		detail = CampaignSmithy.crew(state, 1)
+	if (
+		detail.is_empty()
+		and action in ["fort:crossbow", "fort:cannon"]
+		and state.metal < state.town_rules.tower_metal
+	):
+		detail = state.stock("metal")
+	return detail
+
+
+func _morning_action(state: CampaignState, action: String) -> String:
+	var parts := action.split(":", true, 1)
+	var kind: String = parts[1]
+	var notice := ""
+	match parts[0]:
+		"build":
+			notice = state.build(db, kind)
+		"hire":
+			notice = state.hire(db, StringName(kind))
+		"stock":
+			notice = state.stock(kind)
+		"doctrine":
+			notice = Doctrine.buy(state, db, kind)
+		"crew":
+			notice = CampaignSmithy.crew(state, 1)
+			if notice.is_empty():
+				notice = CampaignSmithy.crew(state, 1)
+		"fort":
+			notice = _morning_fort(state, kind)
+		"post":
+			Bot.post_unassigned_shooters(db, state)
+		_:
+			notice = "unknown inventory action"
+	return notice
+
+
+func _morning_fort(state: CampaignState, kind: String) -> String:
+	var wall := SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
+	var section: int = wall.gate_index
+	var action := SiegeCommand.Action.BUILD_TOWER
+	var profile: StringName = StringName(kind)
+	match kind:
+		"repair":
+			action = SiegeCommand.Action.REPAIR
+			section -= wall.lane_stride
+			profile = &""
+		"power":
+			action = SiegeCommand.Action.UPGRADE_POWER
+			profile = &""
+		"crossbow":
+			section -= wall.lane_stride
+	return CampaignFort.change(state, db, action, section, profile)
+
+
+func _morning_report() -> void:
+	print("\nMorning actions (no ticks; listed defense prefilters only; native not probed):")
+	print("| Scene | Action | Status | Control | After | New | Cleared | Detail |")
+	print("|---|---|---|---|---|---|---|---|")
+	for id: String in defense_ids:
+		for action: String in MORNING_ACTIONS:
+			var data := _morning_case(id, action)
+			var status: String = data["status"]
+			var detail: String = data["detail"]
+			if status == "error":
+				errors.append("%s %s: %s" % [id, action, detail])
+			print(
+				(
+					"| %s | %s | %s | %s | %s | %s | %s | %s |"
+					% [
+						id,
+						action,
+						status,
+						_show_blockers(data, "control"),
+						_show_blockers(data, "current"),
+						_show_blockers(data, "added"),
+						_show_blockers(data, "cleared"),
+						detail.replace("|", "/")
+					]
+				)
+			)
+
+
+func _show_blockers(data: Dictionary, key: String) -> String:
+	if not data.has(key):
+		return "unknown"
+	var causes: PackedStringArray = data[key]
+	return "none listed" if causes.is_empty() else ", ".join(causes)
 
 
 func _features(world: SimWorld, state: CampaignState) -> PackedStringArray:

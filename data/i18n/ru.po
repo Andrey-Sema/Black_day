@@ -9429,6 +9429,7 @@ msgstr "Донжон: %d/%d ОЗ · штурмов осталось: %d"
 
 msgid "OPEN"
 msgstr "ОТКРЫТО"
+
 msgid "Battle: C++"
 msgstr "Бой: C++"
 
@@ -9473,3 +9474,6 @@ msgstr "не удалось открыть отображение боя"
 
 msgid "C++ owner could not restore the saved battle"
 msgstr "ядро C++ не смогло восстановить сохранённый бой"
+
+msgid "Native siege stopped at tick %d: %s"
+msgstr "бой C++ остановился на тике %d: %s"

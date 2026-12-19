@@ -27,3 +27,22 @@ func test_different_campaign_advance_reports_scene_day_and_tick() -> void:
 	assert_false(check._advance(states, result, "ridge_pass", 1))
 	assert_true(result.failed)
 	assert_eq(result.message, "ridge_pass day 1 tick 200: campaigns differ after advance")
+
+
+func test_snapshot_difference_ignores_generation_and_reports_first_word() -> void:
+	var first := PackedInt64Array([22, 101, 200, 481, -1])
+	var second := PackedInt64Array([22, 102, 200, 481, -1])
+	assert_eq(ReplayCheck.Checker.first_snapshot_difference(first, second), "")
+	second[3] = 482
+	second[4] = 1
+	assert_eq(
+		ReplayCheck.Checker.first_snapshot_difference(first, second),
+		"snapshot[3]: first=481 second=482"
+	)
+	second[3] = 481
+	second[4] = -1
+	second.append(0)
+	assert_eq(
+		ReplayCheck.Checker.first_snapshot_difference(first, second),
+		"snapshot[5]: missing in first (first length=5, second length=6)"
+	)

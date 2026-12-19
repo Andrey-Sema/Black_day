@@ -52,26 +52,49 @@ jobs:
           fi
 
       - name: Run with preparation
+        id: prepared
         run: |
           set -euo pipefail
           godot --headless --path . -s res://tools/act1_cpp.gd 2>&1 | tee act1-cpp-results/prepared.log
 
       - name: Run without preparation
+        id: no_prep
+        if: ${{ !cancelled() && (steps.prepared.outcome == 'success' || steps.prepared.outcome == 'failure') }}
         run: |
           set -euo pipefail
           godot --headless --path . -s res://tools/act1_cpp.gd -- --no-prep 2>&1 | tee act1-cpp-results/no-prep.log
 
       - name: Summarize both scene tables
+        if: always()
+        env:
+          PREPARED_OUTCOME: ${{ steps.prepared.outcome }}
+          NO_PREP_OUTCOME: ${{ steps.no_prep.outcome }}
         run: |
           set -euo pipefail
+          mkdir -p act1-cpp-results
+          summary_status=0
           tools/act1_summary.sh docs/ACT1_CPP.md act1-cpp-results/prepared.log \
-            act1-cpp-results/no-prep.log act1-cpp-results/summary.md
-          cat act1-cpp-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+            act1-cpp-results/no-prep.log act1-cpp-results/summary.md act1-cpp-results/scenes.json \
+            "$GITHUB_SHA" "$PREPARED_OUTCOME" "$NO_PREP_OUTCOME" || summary_status=$?
+          if [[ -f act1-cpp-results/summary.md ]]; then
+            cat act1-cpp-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$summary_status"
 
       - name: Upload tables and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: act1-cpp-results
-          path: act1-cpp-results/
+          path: |
+            act1-cpp-results/summary.md
+            act1-cpp-results/*.log
+          if-no-files-found: warn
+
+      - name: Upload machine-readable scene list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: act1-cpp-scenes-json
+          path: act1-cpp-results/scenes.json
           if-no-files-found: warn
