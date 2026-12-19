@@ -1,6 +1,6 @@
 extends SceneTree
 ## Compare two independently admitted C++ battles at fixed tick boundaries.
-## The default walks Act I through the same campaign path as act1_cpp.gd.
+## The default uses the authored starts and official Act I assault bot of act1_cpp.gd.
 ## --scenes=id,..., --no-prep and --max-days=N select a smaller run.
 ## --max-ticks=N is a bounded diagnostic; a truncated scene is never a pass.
 ## --fixture-orders checks a fixed, short authored command stream without a save file.
@@ -10,9 +10,13 @@ var db: GameDB
 
 func _initialize() -> void:
 	db = GameDB.load_default(SimWorld.TICK_RATE)
-	if not db.is_valid() or not NativeBridge.available():
-		print("Native C++ replay check unavailable: invalid game data or native library.")
+	if not db.is_valid():
+		print("Native C++ replay check failed: invalid game data.")
 		quit(1)
+		return
+	if not NativeBridge.available():
+		print("Native C++ replay check refused: native library is unavailable.")
+		quit(2)
 		return
 	var args := OS.get_cmdline_user_args()
 	var check := Checker.new(db)
@@ -33,6 +37,7 @@ func _initialize() -> void:
 		elif arg.begins_with("--max-ticks="):
 			max_ticks = maxi(0, arg.trim_prefix("--max-ticks=").to_int())
 	var checked := 0
+	var refused := 0
 	var incomplete := 0
 	for id: String in db.story.order:
 		if DataConvert.to_int(db.story.nodes[id].get("act", 1)) != 1:
@@ -41,14 +46,22 @@ func _initialize() -> void:
 			continue
 		var result := check.scene(id, prep, max_days, max_ticks)
 		checked += 1
-		print("%s: %s" % [id, result.message])
+		var orders := "; bot accepted %d commands per replay" % result.bot_commands
+		print(
+			(
+				"%s [%s]: %s%s"
+				% [id, result.label(), result.message, orders if result.bot_commands > 0 else ""]
+			)
+		)
 		if result.failed:
 			quit(1)
 			return
-		if not result.complete:
+		if result.verdict == Result.Verdict.REFUSED:
+			refused += 1
+		elif not result.complete:
 			incomplete += 1
-	print("C++ self-replay: %d scenes, %d incomplete" % [checked, incomplete])
-	quit(0 if checked > 0 and incomplete == 0 else 2)
+	print("C++ self-replay: %d scenes, %d refused, %d incomplete" % [checked, refused, incomplete])
+	quit(0 if checked > 0 and refused == 0 and incomplete == 0 else 2)
 
 
 func _run_order_fixture(check: Checker, args: PackedStringArray) -> void:
@@ -58,27 +71,48 @@ func _run_order_fixture(check: Checker, args: PackedStringArray) -> void:
 		return
 	var result := check.command_fixture()
 	print("%s: %s" % [Checker.FIXTURE_SCENE, result.message])
-	quit(0 if result.complete else 1)
+	quit(1 if result.failed else (0 if result.complete else 2))
 
 
 class Result:
-	var failed := false
-	var complete := false
+	enum Verdict { INCOMPLETE, REFUSED, FAILED, DIVERGED, COMPLETE }
+
+	var verdict: Verdict = Verdict.INCOMPLETE
+	var failed: bool:
+		get:
+			return verdict in [Verdict.FAILED, Verdict.DIVERGED]
+	var complete: bool:
+		get:
+			return verdict == Verdict.COMPLETE
 	var message := ""
 	var tick := 0
 	var checksums := 0
 	var validations := 0
 	var fixture_commands := 0
+	var bot_commands := 0
+
+	func label() -> String:
+		var labels: Array[String] = [
+			"incomplete", "refused", "failed", "observed difference", "complete"
+		]
+		return labels[verdict]
 
 
 class Checker:
 	const PROOF = preload("res://src/core/siege_proof.gd")
-	const SLACK_TICKS: int = 120 * SimWorld.TICK_RATE
+	const Play = preload("res://tools/act1_play.gd")
+	const AssaultBot = preload("res://tools/act1_assault_bot.gd")
+	const CHECKPOINT_TICKS: int = 100
 	const SNAPSHOT_GENERATION_WORD: int = 1
 	const FIXTURE_SCENE: String = "ridge_pass"
 	const FIXTURE_TICKS: int = 4
 	var db: GameDB
 	var generation: int = 52000
+
+	class Playback:
+		var runners: Array[SimRunner] = []
+		var sources: Array[Replay] = []
+		var bots: Array[AssaultBot] = []
 
 	func _init(p_db: GameDB) -> void:
 		db = p_db
@@ -106,7 +140,7 @@ class Checker:
 			if not _advance(states, result, id, day):
 				return result
 			played += 1
-		result.complete = true
+		result.verdict = Result.Verdict.COMPLETE
 		result.message = "C++ self-replay passed through outcome"
 		return result
 
@@ -128,9 +162,10 @@ class Checker:
 		if states.is_empty():
 			result.message = "fixture campaign could not prepare"
 			return result
-		var runners: Array[SimRunner] = []
-		if not _open(states, false, result, 1, runners):
+		var playback := Playback.new()
+		if not _open(states, false, result, 1, playback):
 			return result
+		var runners := playback.runners
 		if not _compare(runners, result, FIXTURE_SCENE, 1):
 			return result
 		var stream := _fixture_stream(runners[0].world)
@@ -140,7 +175,7 @@ class Checker:
 		var replays: Array[Replay] = [Replay.from_json(stream), Replay.from_json(stream)]
 		if not _play_fixture(runners, replays, result):
 			return result
-		result.complete = true
+		result.verdict = Result.Verdict.COMPLETE
 		result.message = (
 			"fixture passed at tick %d: %d commands committed in each C++ replay (not a full scene)"
 			% [result.tick, result.fixture_commands]
@@ -205,7 +240,7 @@ class Checker:
 		var first := _advance_state(states[0])
 		var second := _advance_state(states[1])
 		if first != second or _campaign_positions_differ(states):
-			return _fail(result, id, day, result.tick, "campaigns differ after advance")
+			return _difference(result, id, day, result.tick, "campaigns differ after advance")
 		if not first:
 			result.message = "day %d tick %d: campaign did not advance" % [day, result.tick]
 			return false
@@ -223,37 +258,86 @@ class Checker:
 	func _battle(
 		states: Array[CampaignState], raid: bool, result: Result, id: String, day: int, cap: int
 	) -> bool:
-		var runners: Array[SimRunner] = []
-		if not _open(states, raid, result, day, runners):
+		var playback := Playback.new()
+		if not _open(states, raid, result, day, playback):
 			return false
-		var limit := runners[0].world.siege.assault_end + SLACK_TICKS
+		var limit := playback.runners[0].world.siege.assault_end + Play.SLACK_TICKS
 		if cap > 0:
 			limit = mini(limit, cap)
-		if not _compare(runners, result, id, day):
+		if not _compare(playback.runners, result, id, day):
 			return false
-		while runners[0].live.winner == SimWorld.NO_WINNER and runners[0].world.tick < limit:
-			var count := mini(100, limit - runners[0].world.tick)
-			for runner in runners:
+		if not _run_battle(playback, result, id, day, limit):
+			return false
+		return _settle(states, playback.runners, result, id, day)
+
+	func _run_battle(playback: Playback, result: Result, id: String, day: int, limit: int) -> bool:
+		var a := playback.runners[0]
+		var batch_left := 0
+		var checkpoint := mini(CHECKPOINT_TICKS, limit)
+		while a.live.winner == SimWorld.NO_WINNER and a.world.tick < limit:
+			if batch_left == 0:
+				batch_left = _schedule(playback, result, id, day)
+				if batch_left == 0:
+					return false
+			# Split the native work at checkpoints, without polling the bot between batch parts.
+			var count := mini(batch_left, checkpoint - a.world.tick)
+			for runner in playback.runners:
 				runner.start(count)
 				runner.collect()
-			if not _compare(runners, result, id, day):
+			batch_left -= count
+			if not _observe(playback.runners, result, id, day):
 				return false
-			if runners[0].last_tick_count == 0:
+			if a.last_tick_count == 0:
 				return _fail(result, id, day, result.tick, "C++ stopped advancing")
-		return _settle(states, runners, result, id, day)
+			if a.world.tick == checkpoint or a.live.winner != SimWorld.NO_WINNER:
+				if not _compare(playback.runners, result, id, day):
+					return false
+				checkpoint = mini(checkpoint + CHECKPOINT_TICKS, limit)
+		return true
+
+	func _schedule(playback: Playback, result: Result, id: String, day: int) -> int:
+		if playback.bots.is_empty():
+			return Play.BATCH_TICKS
+		var a := playback.bots[0]
+		var b := playback.bots[1]
+		var preceding := a.orders
+		var busy_a := a.act(playback.runners[0])
+		var busy_b := b.act(playback.runners[1])
+		if busy_a != busy_b or not _bot_orders_match(playback):
+			_difference(
+				result, id, day, result.tick, "official assault bots selected different input"
+			)
+			return 0
+		result.bot_commands += a.orders - preceding
+		return 1 if busy_a else Play.BATCH_TICKS
+
+	func _bot_orders_match(playback: Playback) -> bool:
+		var a := playback.bots[0]
+		var b := playback.bots[1]
+		if a.orders != b.orders or a.refusals.size() != b.refusals.size():
+			return false
+		if not a.refusals.is_empty() and a.refusals[-1] != b.refusals[-1]:
+			return false
+		if a.orders == 0:
+			return true
+		var first: SimCommand = playback.sources[0].commands[-1]
+		var second: SimCommand = playback.sources[1].commands[-1]
+		return first.to_dict() == second.to_dict()
 
 	func _open(
-		states: Array[CampaignState],
-		raid: bool,
-		result: Result,
-		day: int,
-		runners: Array[SimRunner]
+		states: Array[CampaignState], raid: bool, result: Result, day: int, playback: Playback
 	) -> bool:
-		for state in states:
+		result.tick = 0
+		for i in states.size():
+			var state := states[i]
 			if not CampaignBattle.begin(state, raid):
-				result.message = "day %d: campaign refused battle" % day
+				result.verdict = Result.Verdict.REFUSED
+				result.message = (
+					"day %d tick 0: campaign refused battle in replay %d" % [day, i + 1]
+				)
 				return false
-			var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+			var source := CampaignBattle.scenario(state, db)
+			var world := BattleSetup.from_replay(db, source)
 			var runner := SimRunner.new(world, false)
 			generation += 1
 			var admitted := (
@@ -262,11 +346,16 @@ class Checker:
 				else runner.begin_defense(state, generation)
 			)
 			if not admitted:
+				result.verdict = Result.Verdict.REFUSED
 				result.message = (
-					"day %d tick 0: C++ refused: %s" % [day, SimRoute.refusal(world, true)]
+					"day %d tick 0: C++ refused replay %d: %s"
+					% [day, i + 1, SimRoute.refusal(world, true)]
 				)
 				return false
-			runners.append(runner)
+			playback.runners.append(runner)
+			playback.sources.append(source)
+			if state.story_assault:
+				playback.bots.append(AssaultBot.new(source))
 		return true
 
 	func _settle(
@@ -282,7 +371,7 @@ class Checker:
 		var first := CampaignBattle.settle(states[0], runners[0].world)
 		var second := CampaignBattle.settle(states[1], runners[1].world)
 		if first != second or _campaign_positions_differ(states):
-			return _fail(result, id, day, result.tick, "campaigns differ after settlement")
+			return _difference(result, id, day, result.tick, "campaigns differ after settlement")
 		if not first:
 			result.message = "day %d tick %d: C++ outcome not settled" % [day, result.tick]
 			return false
@@ -298,16 +387,23 @@ class Checker:
 		day: int,
 		validate_final: bool = false
 	) -> bool:
+		if not _observe(runners, result, id, day):
+			return false
 		var a := runners[0]
 		var b := runners[1]
-		result.tick = a.world.tick
-		if not a.live.stopped.is_empty() or not b.live.stopped.is_empty():
-			return _fail(result, id, day, result.tick, "native owner stopped")
-		if a.world.tick != b.world.tick or a.live.winner != b.live.winner:
-			return _fail(result, id, day, result.tick, "tick or winner differs")
-		var problem := _checksum_problem(a.world, b.world)
-		if not problem.is_empty():
-			return _fail(result, id, day, result.tick, problem)
+		var first := _claim(a.world)
+		var second := _claim(b.world)
+		if first.is_empty() or second.is_empty():
+			return _fail(result, id, day, result.tick, "native checksum is unavailable")
+		if first != second:
+			var detail := first_snapshot_difference(
+				a.world.cpp_owner.snapshot(), b.world.cpp_owner.snapshot()
+			)
+			if detail.is_empty():
+				detail = "no differing snapshot word found"
+			return _difference(
+				result, id, day, result.tick, "native checksums differ at checkpoint; " + detail
+			)
 		result.checksums += 1
 		if validate_final or result.tick % 500 == 0 or a.live.winner != SimWorld.NO_WINNER:
 			for runner in runners:
@@ -317,24 +413,28 @@ class Checker:
 					return _fail(result, id, day, result.tick, "validate: %s" % "; ".join(errors))
 		return true
 
-	func _checksum_problem(a: SimWorld, b: SimWorld) -> String:
-		if (
-			a.cpp_owner == null
-			or b.cpp_owner == null
-			or a.cpp_generation == 0
-			or b.cpp_generation == 0
-		):
-			return "native owner is unavailable"
-		var first := PROOF.claim(a)
-		var second := PROOF.claim(b)
-		if first.is_empty() or second.is_empty():
-			return "native checksum is unavailable"
-		if first == second:
-			return ""
-		var detail := first_snapshot_difference(a.cpp_owner.snapshot(), b.cpp_owner.snapshot())
-		if detail.is_empty():
-			detail = "no differing snapshot word found"
-		return "native checksums differ at checkpoint; " + detail
+	func _observe(runners: Array[SimRunner], result: Result, id: String, day: int) -> bool:
+		var a := runners[0]
+		var b := runners[1]
+		result.tick = a.world.tick
+		if not a.live.stopped.is_empty() or not b.live.stopped.is_empty():
+			var reason := a.live.stopped if not a.live.stopped.is_empty() else b.live.stopped
+			return _fail(result, id, day, result.tick, "native owner stopped: " + reason)
+		if a.world.tick != b.world.tick or a.live.winner != b.live.winner:
+			return _difference(
+				result,
+				id,
+				day,
+				result.tick,
+				(
+					"tick or winner differs (first %d/%d, second %d/%d)"
+					% [a.world.tick, a.live.winner, b.world.tick, b.live.winner]
+				)
+			)
+		return true
+
+	func _claim(world: SimWorld) -> String:
+		return PROOF.claim(world) if world.cpp_owner != null and world.cpp_generation > 0 else ""
 
 	## Reports the first differing zero-based word without decoding variable-sized sections.
 	static func first_snapshot_difference(
@@ -363,6 +463,11 @@ class Checker:
 		return PackedStringArray()
 
 	func _fail(result: Result, id: String, day: int, tick: int, why: String) -> bool:
-		result.failed = true
+		result.verdict = Result.Verdict.FAILED
 		result.message = "%s day %d tick %d: %s" % [id, day, tick, why]
+		return false
+
+	func _difference(result: Result, id: String, day: int, tick: int, why: String) -> bool:
+		_fail(result, id, day, tick, why)
+		result.verdict = Result.Verdict.DIVERGED
 		return false

@@ -99,7 +99,7 @@ func _clear_native_error() -> void:
 		_native_error_label.hide()
 
 
-func _set_native_error(reason: String) -> void:
+func _set_native_error(reason: String, started: bool = false) -> void:
 	_native_error = reason
 	_native_error_id += 1
 	if _native_error_label == null:
@@ -110,13 +110,14 @@ func _set_native_error(reason: String) -> void:
 		_native_error_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_native_error_label.add_theme_constant_override("outline_size", 4)
 		_hud.add_child(_native_error_label)
-	_native_error_label.text = UiText.t("Native battle refused: %s") % UiText.t(reason)
+	var message := reason if started else "Native battle refused: %s" % reason
+	_native_error_label.text = UiText.t(message)
 	_native_error_label.show()
-	_log_native_error(reason)
+	_log_native_error(message)
 
 
-func _log_native_error(reason: String) -> void:
-	Log.error("native", "Native battle refused: %s" % reason)
+func _log_native_error(message: String) -> void:
+	Log.error("native", message)
 
 
 ## Only a ready display frame drains the native queue. Save/teardown uses plain join.
@@ -451,6 +452,11 @@ func _review_battle() -> void:
 		world.set_meta(&"native_refusal", runner.live.stopped)
 		ticker.paused = true
 		_campaign.notice = runner.live.stopped
+		if (
+			_native_error.is_empty()
+			and DataConvert.to_bool(world.get_meta(&"require_native_act1", false))
+		):
+			_set_native_error(runner.live.stopped, true)
 		return
 	if scenario == 0 and _campaign.state.verified and not Integrity.is_clean():
 		_campaign.state.verified = false
