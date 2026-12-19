@@ -39,7 +39,10 @@ func observe(runner: SimRunner) -> void:
 		_runner_id = runner.get_instance_id()
 		_first = SimPathProbe.sample(runner.world)
 		_battle = kind(runner.world)
-		requested = asked_defense if _battle == "defense" else asked_assault
+		requested = (
+			(asked_defense if _battle == "defense" else asked_assault)
+			or DataConvert.to_bool(runner.world.get_meta(&"require_native_act1", false))
+		)
 		_admitted = runner.live != null
 		_reason = "" if _admitted else refusal(runner.world, requested)
 		_stopped = ""
@@ -106,6 +109,18 @@ func report() -> Dictionary:
 		out["cpp_core_status"] = "not_running"
 		out["cpp_core_reason"] = _reason
 	return out
+
+
+## The debug overlay names the admitted owner, not a launch flag.
+static func owner_label(world: SimWorld) -> String:
+	if world.cpp_owner != null and not world.cpp_failed:
+		return "Battle: C++"
+	var reason := str(world.get_meta(&"native_refusal", ""))
+	if reason.is_empty():
+		reason = refusal(world, false)
+	if DataConvert.to_bool(world.get_meta(&"require_native_act1", false)):
+		return "Battle: stopped (%s)" % reason
+	return "Battle: GDScript (%s)" % reason
 
 
 ## Why a battle starting from [param world] did not get the C++ owner: the first failed
