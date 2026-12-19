@@ -71,7 +71,12 @@ func _make_runner() -> SimRunner:
 	var defense := world.assault_player == null and world.commander != null
 	var required := scenario == 0 and _requires_native(_campaign.state)
 	world.set_meta(&"require_native_act1", required)
-	var enabled := (experimental_defense if defense else experimental_assault) or required
+	var enabled := (
+		(experimental_defense if defense else experimental_assault)
+		or _hud.options.native_battles
+		or required
+	)
+	world.set_meta(&"native_requested", enabled)
 	if enabled and scenario == 0 and world.tick == 0 and (defense or world.assault_player != null):
 		_generation += 1
 		var admitted := (
@@ -526,12 +531,12 @@ func _load_battle(path: String, story: bool) -> bool:
 	var required := save.scenario == 0 and _requires_native(state)
 	if save.scenario == 0 and state != null:
 		if (
-			(experimental_assault or required)
+			(experimental_assault or _hud.options.native_battles or required)
 			and save.checksum.begins_with(BattleSave.Proof.DOMAIN)
 		):
 			resume_owner = candidate.begin_assault(state, _generation + 1)
 		elif (
-			(experimental_defense or required)
+			(experimental_defense or _hud.options.native_battles or required)
 			and save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN)
 		):
 			resume_owner = candidate.begin_defense(state, _generation + 1)
