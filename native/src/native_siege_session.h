@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 27; }
+	int64_t owner_version() const { return 28; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -149,7 +149,7 @@ private:
 		std::vector<Motion> motion;
 		int64_t end = 0, night = 0, night_end = 0, winner = -1, gate = -1;
 		godot::Vector2 keep;
-		int64_t keep_hp = 0, held = 0, required = 0, repairs = 0;
+		int64_t keep_hp = 0, keep_max_hp = 0, held = 0, required = 0, repairs = 0;
 		double radius = 0, line = 0, zone = 0, store_radius = 0;
 		int64_t think = 0, doze = 0;
 		double max_radius = 0, wall_rate = 0;

@@ -384,6 +384,16 @@ static func _slot(
 
 static func _fort(world: SimWorld, r: Dictionary) -> bool:
 	var siege := world.siege
+	var keep_hp: Variant = r.get("keep_hp")
+	var keep_max_hp: Variant = r.get("keep_max_hp")
+	if (
+		not keep_hp is int
+		or not keep_max_hp is int
+		or keep_max_hp != siege.keep.max_hp
+		or keep_hp < 0
+		or keep_hp > keep_max_hp
+	):
+		return false
 	var wall := siege.fortress
 	var walls: PackedInt64Array = r.walls
 	if walls.size() != wall.segments.size() + wall.ring.pieces.size():
@@ -419,6 +429,7 @@ static func _fort(world: SimWorld, r: Dictionary) -> bool:
 			return false
 		trap.hp = traps[i + 1]
 		trap.spent = trap.hp == 0
-	siege.keep.hp = r.keep_hp
+	siege.keep.hp = keep_hp as int
+	siege.keep.destroyed = keep_hp == 0
 	siege.powder_hp = r.warehouse
 	return true

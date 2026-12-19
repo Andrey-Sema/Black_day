@@ -49,6 +49,7 @@ static func encode(world: SimWorld) -> PackedFloat64Array:
 			world.db.rules.misfortune.spark_chance,
 			roundi(siege.catalog.number("fire_damage")),
 			roundi(siege.catalog.number("fire_seconds") * SimWorld.TICK_RATE),
-			SimWorld.GRID_CELL
+			SimWorld.GRID_CELL,
+			keep.max_hp
 		]
 	)

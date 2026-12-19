@@ -47,15 +47,24 @@ void NativeSiegeSession::_bind_methods() {
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
 		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
 	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
+	// Maximum keep HP follows the shared rule prefix. Strip it before using the
+	// established formation, rider and terrain offsets for the remaining parameters.
+	constexpr int64_t keep_capacity_slot = 42;
+	if (rules.size() <= keep_capacity_slot) return false;
+	const double capacity = rules[keep_capacity_slot];
+	if (!(capacity >= 1.0 && capacity <= 100000.0) || capacity != std::floor(capacity)) return false;
+	F parameters = rules;
+	parameters.remove_at(keep_capacity_slot);
 	Core fresh;
-	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data)) return false;
+	fresh.keep_max_hp = int64_t(capacity);
+	if (!fresh.initialize(header, parameters, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data)) return false;
 	core_ = std::move(fresh);
 	return true;
 }
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 27 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 28 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
@@ -120,7 +129,8 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 			w.combat.fire_damage_tick < 0 || w.combat.fire_ticks < 0 ||
 			!bodies.configure(map.bounds, rules[41]) || !anchors.configure(map.bounds, rules[41])) return false;
 	store_radius = rules[31];
-	if (radius <= 0 || zone <= 0 || keep_hp <= 0 || required <= 0 || repairs < 0 ||
+	if (radius <= 0 || zone <= 0 || keep_hp <= 0 || keep_hp > keep_max_hp ||
+			rules[26] != std::floor(rules[26]) || required <= 0 || repairs < 0 ||
 			store_radius <= 0 || !map.bounds.has_point(keep) || !map.bounds.has_point(w.powder_position) ||
 			rules[32] != 20 || map.x - line < zone + radius) return false;
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||

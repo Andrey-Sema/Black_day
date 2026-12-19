@@ -116,7 +116,6 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or s.powder_heat
 		or s.keep.level
 		or s.keep.held_ticks
-		or s.keep.hp != s.keep.max_hp
 		or not s.night_repair_enabled()
 		or (p.armor and not Town.first(w))
 		or p.powder_spent
