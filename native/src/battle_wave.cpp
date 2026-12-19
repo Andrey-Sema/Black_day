@@ -37,6 +37,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	d.vigor_damage = count(); d.vigor_guard = count();
 	d.tent_damage = count(); d.tent_guard = count(); d.extra_level = count();
 	d.armor = count(); d.guild = count(); d.rallies = count(); d.spacing = read();
+	d.lie_damage = count(100); d.lie_guard = count(100); d.lie_aim = count(100); d.lie_morale = count(100);
+	d.extra_spacing = read(1000,1);
 	auto &incident = d.incident;
 	incident.period = count(100000,1); incident.percent = count(1000);
 	incident.base = count(10000); incident.cap = count(10000); incident.bonus = count(10000);
@@ -153,8 +155,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (d.town) {
 			w.combat.supply_armor = count(2);
 			rallies = count(10);
-			heal = count(1000,1);
-			threshold = count(100,1);
+			// Zero without the barracks or the infirmary among the battle's buildings.
+			heal = count(1000);
+			threshold = count(100);
 			auto &ability = d.hero;
 			ability.hero = count(int64_t(w.squads.size()));
 			ability.cooldown = count(100000);
@@ -166,17 +169,15 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 						leader.members.size()!=1 || leader.spirit.role!=BattleSpirit::CAPTAIN) return false;
 			} else if (ability.cooldown || ability.duration || ability.reach) return false;
 		}
-		const auto sites = count(d.town ? 6 : 3, d.town ? 1 : 0);
+		const auto sites = count(d.town ? 7 : 3, d.town ? 1 : 0);
 		if (sites) {
 			if (d.town) {
-				const auto armor = w.combat.supply_armor;
-				if (w.powder_hp != 135 || (sites != 1 && sites != 6) || (armor && (sites != 6 || armor != 2))) return false;
-				d.named_sites = sites == 6 ? 4 : 1;
-				if (sites == 6) {
-					d.extra_rallies = rallies;
-					d.infirmary_heal = heal;
-					d.infirmary_return = threshold;
-				}
+				// Named sabotage targets are SiegeIncidents.buildings, sent in full.
+				d.named_sites = count(4);
+				if (w.powder_hp != 135 || (heal && !threshold)) return false;
+				d.extra_rallies = rallies;
+				d.infirmary_heal = heal;
+				d.infirmary_return = threshold;
 			} else {
 				if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return false;
 				d.named_sites = 2;
@@ -188,16 +189,16 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			const auto yard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 					map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
 			for (int64_t j = 0; j < sites; ++j) {
-				const auto kind = d.town ? count(sites-1) : count(1,-1);
-				if (!ok || (seen & (1 << (kind+1)))) return false;
-				seen |= 1 << (kind+1);
-				// Houses and barracks are physical targets, but are never sabotage tickets.
-				const auto name = kind < d.named_sites ? kind : -1;
+				// The site's index among the named targets; houses and other
+				// unnamed buildings are physical targets, never sabotage tickets.
+				const auto name = d.town ? count(d.named_sites-1,-1) : count(1,-1);
+				if (!ok || ((!d.town || name >= 0) && (seen & (1 << (name+1))))) return false;
+				seen |= 1 << (name+1);
 				const double x = read(100000,-100000), y = read(100000,-100000);
 				const auto hp = count(100000,1);
 				const auto point = vec(x,y);
 				const godot::Rect2 rect(point-d.half_size,d.half_size*2.0f);
-				if (!ok || (d.town && hp != 160) || !yard.encloses(rect)) return false;
+				if (!ok || !yard.encloses(rect)) return false;
 				for (const auto &other : d.yard) {
 					if (rect.intersects({other.point-d.half_size,d.half_size*2.0f})) return false;
 				}
@@ -673,7 +674,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		q.hp[P::BOMBARD] = count(100000,1);
 		if (!ok || at+17 != p.size()) return false;
 		auto &m = d.machines[P::BOMBARD];
-		if (!decode_machine(m,p.ptr()+at) || m.action != (d.hollow ? M::ACCESS_WORK : d.horde ? M::RAM : M::BALL) || p[at+4] != q.hp[P::BOMBARD]) return false;
+		if (!decode_machine(m,p.ptr()+at) || m.action != (d.hollow ? M::ACCESS_WORK : d.horde ? M::RAM : M::BALL) || p[at+4] != double(q.hp[P::BOMBARD])) return false;
 		at += 17;
 	} else if (d.evacuation.beasts) {
 		if (war || shield || n != (d.company.enabled ? 26 : 25) || d.wave_count != 3) return false;
@@ -800,7 +801,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		for (size_t j=0;j<size_t(d.wave_count);++j) d.veteran.flank_seed[j] = count(4294967295LL);
 		if (!ok || at+17 != p.size()) return false;
 		auto &m = d.machines[P::BOMBARD];
-		if (!decode_machine(m,p.ptr()+at) || m.action != M::BALL || p[at+4] != q.hp[P::BOMBARD]) return false;
+		if (!decode_machine(m,p.ptr()+at) || m.action != M::BALL || p[at+4] != double(q.hp[P::BOMBARD])) return false;
 		at += 17;
 	} else if (d.sortie.enabled) {
 		const bool coast = water.coastal_river();
@@ -997,7 +998,13 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		const auto &type = d.troops[size_t(e.kind)];
 		const auto &stats = roster[size_t(type.type)];
 		const bool loose = !d.horde && !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special;
-		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size,{},loose) ||
+		int layout = loose ? 1 : 0;
+		if (e.formed && plan.shape == 6 && !d.faction_wave()) {
+			// AttackPlan.formation_for: shields close into a turtle, shooters loosen.
+			const auto tags = w.definitions[size_t(type.type)].tags;
+			layout = (tags & BattleEvents::SHIELD) ? 2 : (tags & BattleEvents::RANGED) ? 1 : 0;
+		}
+		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size,{},layout) ||
 				!talk.enlist(w,size_t(type.type))) return false;
 		auto &s = w.squads.back();
 		if (tracked) d.split.soldiers.push_back(w.squads.size()-1);
@@ -1049,6 +1056,10 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		auto &drill = s.drill;
 		drill.damage_percent += d.vigor_damage;
 		drill.guard_percent += d.vigor_guard;
+		drill.damage_percent -= d.lie_damage;
+		drill.guard_percent -= d.lie_guard;
+		drill.aim_percent -= d.lie_aim;
+		s.veteran_resolve -= d.lie_morale;
 		if (smith) drill.armor += d.armor;
 		if (guild && (w.definitions[size_t(type.type)].tags & BattleEvents::MAGE)) drill.damage_percent += d.guild;
 		for (const auto &tent : plan.tents) if (tent.branch == type.branch) {
@@ -1300,7 +1311,9 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			constexpr int64_t stall_ticks = 6 * 20;
 			if (m.phase == M::APPROACH && (w.tick - m.moved_at > stall_ticks ||
 					(m.bearers >= 0 && (!m.bearers || size_t(m.bearers) > w.squads.size() ||
-					w.squads[size_t(m.bearers-1)].routed)))) continue;
+					w.squads[size_t(m.bearers-1)].routed ||
+					// world.get_squad: a crew whose last bearer fell is already gone.
+					w.squads[size_t(m.bearers-1)].members.empty())))) continue;
 			double gap = std::abs(double(m.position.y)-s.anchor.y);
 			if (m.target_section == march.lane) gap = std::max(0.0,gap-defense.spacing*0.5);
 			if (gap >= best) continue;
@@ -1344,8 +1357,15 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		}
 		if (best == siege_shadow::inf) {
 			pressing = true;
-			goal = vec(map.x+map.half+a.radius+2,
-					siege_shadow::clip(s.anchor.y,map.bounds.position.y+a.radius,map.bounds.get_end().y-a.radius));
+			const auto lane = foot_lane(i);
+			const auto &section = w.sections[lane];
+			goal = vec(map.x+map.half+a.radius+2,section.center.y);
+			if (o.detour_lane != int64_t(lane)) {
+				// A short masonry seam is not a manoeuvre target: keep the
+				// frontage unless an observed threat selected another lane.
+				const auto band = map.west ? godot::Vector2(map.bounds.position.y,map.bounds.get_end().y) : section.band;
+				goal.y = real_t(siege_shadow::clip(s.anchor.y,band.x+a.radius,band.y-a.radius));
+			}
 		}
 		goal = formation::line_up(*this,i,goal,1,pressing);
 		if (dist(s.anchor,goal) <= 5) {
@@ -1353,6 +1373,51 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			s.facing = vec(-1,0);
 		} else move_anchor(i,goal,2.5);
 	}
+}
+
+// SiegeThreats.recover_foot_lane: a stationary squad with nobody striking and
+// no engine to follow may switch to a neighbouring section whose approach saw
+// fewer of its own losses and hits. Checks are staggered by squad id.
+size_t NativeSiegeSession::Core::foot_lane(size_t i) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const size_t here = size_t(&map.at(s.anchor.y) - map.front.data());
+	auto open = [&](size_t k) { return w.sections[k].hp == 0 || w.sections[k].open_gate; };
+	const auto kept = o.detour_lane;
+	if (kept >= 0 && w.tick < o.detour_until && !open(size_t(kept)) && !w.sections[size_t(kept)].captured)
+		return size_t(kept);
+	o.detour_lane = -1;
+	if ((w.tick + s.key.id) % 20 != 0) return here;
+	auto face = [&](size_t k) { return vec(map.x+map.half+a.radius+2,w.sections[k].center.y); };
+	constexpr int64_t stall = 6 * 20;
+	const bool taking_fire = danger.fire_along(s.anchor,face(here)) >= 7;
+	for (const auto &key : s.members) {
+		const auto &unit = w.actors[size_t(key.id-1)];
+		if (unit.alive && (motion[size_t(key.id-1)].attacking || (!taking_fire && unit.still_ticks < stall)))
+			return here;
+	}
+	auto cost = [&](size_t k) {
+		const auto point = face(k);
+		return double(s.anchor.distance_to(point)) + danger.observed_along(s.anchor,point) * 9.0;
+	};
+	size_t best = here;
+	double best_cost = cost(here) + 3.0 * 9.0;
+	for (int offset = -2; offset <= 2; ++offset) {
+		const auto k = int64_t(here) + offset;
+		if (!offset || k < 0 || k >= int64_t(map.front.size())) continue;
+		if (w.sections[size_t(k)].captured || open(size_t(k))) continue;
+		const auto price = cost(size_t(k));
+		if (price < best_cost) {
+			best = size_t(k);
+			best_cost = price;
+		}
+	}
+	if (best != here) {
+		o.detour_lane = int64_t(best);
+		o.detour_until = w.tick + stall;
+	}
+	return best;
 }
 
 bool NativeSiegeSession::Core::carried(BattleMachine &m) {

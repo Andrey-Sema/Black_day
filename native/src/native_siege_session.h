@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 24; }
+	int64_t owner_version() const { return 25; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -84,6 +84,8 @@ private:
 		int wall_place = 0;
 		int64_t mount = -1;
 		int detour = 0;
+		// SimSquad.siege_detour_lane / siege_detour_until (SiegeThreats.recover_foot_lane).
+		int64_t detour_lane = -1, detour_until = 0;
 		godot::Vector2 side, exit;
 	};
 	struct Motion {
@@ -103,6 +105,7 @@ private:
 		bool deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered, bool announce = true);
 		bool aid_groups();
 		void move_column(size_t i, bool decide);
+		size_t foot_lane(size_t i);
 		bool carried(BattleMachine &m);
 		void escort();
 		void incidents();
@@ -217,7 +220,7 @@ private:
 		bool spawn(const F &data);
 		bool import_roster(const F &actors, const F &initial);
 		bool restore_roster(const F &initial);
-		bool enlist(size_t type, godot::Vector2 anchor, int64_t count, godot::Vector2 facing = {}, bool loose = false);
+		bool enlist(size_t type, godot::Vector2 anchor, int64_t count, godot::Vector2 facing = {}, int layout = 0);
 		struct Camp {
 			enum Building { BARRACKS, INFIRMARY, WORKSHOP, WAREHOUSE, COUNT };
 			int64_t price[COUNT] = {}, ids[COUNT] = {};

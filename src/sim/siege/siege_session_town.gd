@@ -1,7 +1,12 @@
 extends RefCounted
-## Fresh Raven day one only. Building targets are in incident order, not site order.
-const SITES := ["market", "tenement", "smithy", "infirmary", "house", "barracks"]
-const STOCK := ["barracks", "infirmary", "warehouse"]
+## A fresh day-one courtyard in any story. Its buildings are physical targets; the
+## battle's own buildings act through BattleSupplies. Sabotage tickets follow the
+## incident order (SiegeIncidents.buildings), not the order the sites were built in.
+const SITES := ["market", "tenement", "smithy", "infirmary", "house", "barracks", "war_school"]
+const STOCK := ["barracks", "infirmary", "warehouse", "war_school"]
+## Added to the ordinary defense mode in the native header (NativeDefense::YARD_MODE).
+const YARD_MODE := 64
+const NAMED := 4
 
 
 static func first(w: SimWorld) -> bool:
@@ -9,7 +14,7 @@ static func first(w: SimWorld) -> bool:
 
 
 static func campaign(state: CampaignState, w: SimWorld) -> bool:
-	if state.story_id != "raven_keep" or state.day != 1 or state.challenge:
+	if state.day != 1 or state.challenge:
 		return false
 	if state.buildings.size() != w.siege.works.buildings.size() + 1:
 		return false
@@ -24,38 +29,40 @@ static func fits(w: SimWorld) -> bool:
 	var p := w.supplies
 	var s := w.siege
 	var rows := s.works.buildings
-	var full := rows.size() == SITES.size()
-	var stock := PackedStringArray(STOCK if full else ["warehouse"])
-	var held := p.buildings.duplicate()
-	held.sort()
+	var kinds := PackedStringArray()
+	for b in rows:
+		kinds.append(b.kind)
 	if (
 		not first(w)
 		or d.raid
-		or d.escalation
-		or d.difficulty
-		or d.oaths not in [0, AssaultDirector.Oath.NIGHT_RAIDS]
-		or d.wave_count != 3
 		or w.front != null
-		or w.opening == null
-		or w.opening.kind != "reserve"
-		or w.squads.size() != 12
+		or rows.size() > SITES.size()
 		or s.ring_turrets == null
-		or s.ring_turrets.act_id != 1
 		or s.powder_hp != 135
 		or not p.town_forge_rules
-		or held != stock
-		or (not full and (rows.size() != 1 or p.smithy_working))
-		or (p.armor and not (full and p.armor == 2 and p.smithy_working))
-		or s.incidents.buildings != PackedStringArray(SITES.slice(0, 4 if full else 1))
+		or "warehouse" not in p.buildings
+		or p.armor not in [0, 2]
+		or (p.armor and not p.smithy_working)
+		or (p.smithy_working and "smithy" not in kinds)
+		or s.incidents.buildings.size() > NAMED
 	):
 		return false
-	var expected := SITES.slice(0, rows.size())
+	for kind in p.buildings:
+		if kind not in STOCK:
+			return false
+	var named := PackedStringArray()
+	for kind in s.incidents.buildings:
+		if kind in named or kind not in kinds:
+			return false
+		named.append(kind)
+	var seen := PackedStringArray()
 	var boxes: Array[Rect2] = []
 	for b in rows:
 		var rect := SiegeBuilding.footprint(b.point)
 		if (
-			b.kind not in expected
-			or b.hp != 160
+			b.kind not in SITES
+			or b.kind in seen
+			or b.hp <= 0
 			or b.max_hp != b.hp
 			or not b.point.is_finite()
 			or not s.fortress.courtyard_bounds().encloses(rect)
@@ -64,31 +71,32 @@ static func fits(w: SimWorld) -> bool:
 		for other in boxes:
 			if rect.intersects(other):
 				return false
-		expected.erase(b.kind)
+		seen.append(b.kind)
 		boxes.append(rect)
-	return expected.is_empty()
+	return true
 
 
 static func append_sites(w: SimWorld, out: PackedFloat64Array) -> void:
 	var yard := w.siege.works.buildings
+	var inc := w.siege.incidents
 	var first_day := first(w)
 	if first_day:
 		var rules := w.db.rules.buildings
+		var infirmary := Misfortune.has_building(w, "infirmary")
 		out.append(w.supplies.armor)
-		out.append(rules.barracks_rallies)
-		out.append(rules.infirmary_heal)
-		out.append(rules.infirmary_return_percent)
+		out.append(rules.barracks_rallies if Misfortune.has_building(w, "barracks") else 0)
+		out.append(rules.infirmary_heal if infirmary else 0)
+		out.append(rules.infirmary_return_percent if infirmary else 0)
 		_append_rally(w, out)
 	out.append(yard.size())
 	if yard.is_empty():
 		return
+	if first_day:
+		out.append(inc.buildings.size())
 	out.append(SiegeBuilding.SIZE.x * 0.5)
 	out.append(SiegeBuilding.SIZE.y * 0.5)
 	for b in yard:
-		if first_day:
-			out.append(SITES.find(b.kind))
-		else:
-			out.append(w.siege.incidents.buildings.find(b.kind))
+		out.append(inc.buildings.find(b.kind))
 		out.append(b.point.x)
 		out.append(b.point.y)
 		out.append(b.hp)

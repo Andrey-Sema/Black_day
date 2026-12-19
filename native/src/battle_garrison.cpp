@@ -133,10 +133,32 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 		return true;
 	}
 	const auto &section = w.sections[id];
-	if (section.captured || section.tower_bonus) return false;
 	auto &actor = w.actors[size_t(sq.members.front().id-1)];
-	const auto point = section.center - curtain::outward(curtain::run(map,id)) * real_t(map.half + actor.radius + 4.0);
 	constexpr double work_reach = 45;
+	if (!map.back.empty()) {
+		// WallPlaces.plan: the nearest free run along the post's own side,
+		// rechecked on every step; the rear's inner face is the curtain line.
+		const auto run = curtain::run(map,id);
+		for (int64_t turn = 0; turn < int64_t(w.sections.size())*2; ++turn) {
+			const auto candidate = int64_t(id)+(turn+1)/2*(turn%2 ? 1 : -1);
+			if (candidate < 0 || size_t(candidate) >= w.sections.size() ||
+					curtain::run(map,size_t(candidate)) != run || !reserve_modules(sq,actor,size_t(candidate),false,true)) continue;
+			auto point = w.sections[size_t(candidate)].center - curtain::outward(run) * real_t(map.half + actor.radius + 4.0);
+			if (run == curtain::WEST) point.x = real_t(map.rear + map.half + actor.radius + 4.0);
+			if (sq.anchor.distance_to(point) > work_reach) {
+				move_anchor(index,point,work_reach*0.6);
+				return true;
+			}
+			m.returning = false;
+			Lane lane;
+			return occupy(index,size_t(candidate),lane);
+		}
+		// "No free wall positions": the task ends and the squad holds.
+		m.returning = false;
+		return true;
+	}
+	if (section.captured || section.tower_bonus) return false;
+	const auto point = section.center - curtain::outward(curtain::run(map,id)) * real_t(map.half + actor.radius + 4.0);
 	if (sq.anchor.distance_to(point) > work_reach) {
 		move_anchor(index,point,work_reach*0.6);
 		return true;

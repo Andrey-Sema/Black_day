@@ -12,8 +12,13 @@ int64_t scalar(double value) {
 }
 }
 
-bool NativeDefense::load(const godot::PackedFloat64Array &p) {
-	if (p.size() == 1 && p[0] == 0) return true;
+bool NativeDefense::load(const godot::PackedFloat64Array &header) {
+	if (header.size() == 1 && header[0] == 0) return true;
+	// Bit 64 of the mode: a day-one courtyard (SiegeSession.Defense.Town) on
+	// top of the ordinary mode; the rest of the header is unchanged.
+	godot::PackedFloat64Array p = header;
+	town = p.size() >= 28 && p[0] > YARD_MODE && p[0] <= YARD_MODE + 38;
+	if (town) p.set(0, p[0] - YARD_MODE);
 	// 1 = reserve or raid; 2 = a day-one recruit defense without an opening task.
 	// 3 = day-one Empire veteran sortie (independent objective camp).
 	// 4 = plain veteran, independent adaptation and medic recruitment.
@@ -58,9 +63,8 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	company.enabled = (horde && !bank) || hollow || well.enabled || beacon || lock_ford || breakwater || crossroads || ferry || gates || p[0] == 12 || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
 	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
 	raid = p[4] == 1;
-	town = p[0] == 37;
-	if (town && (p[1] != 1 || p[2] || (p[3] && p[3] != 2) || p[17] != 3)) return false;
-	reserve_task = (town || p[0] == 1) && !raid;
+	if (town && (p[1] != 1 || raid || p[0] > 4 || p[0] == 3)) return false;
+	reserve_task = p[0] == 1 && !raid;
 	if (p[4] != int(raid) || (raid && p[0] != 1)) return false;
 	for (int j = 1; j < 28; ++j) {
 		if (!(std::abs(p[j]) <= 1000000)) return false;
