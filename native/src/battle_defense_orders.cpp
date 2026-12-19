@@ -96,7 +96,8 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 		return commands.size()==2 && (tags & BattleEvents::RANGED);
 	if (commands.size()!=4 || airborne(*a)) return false;
 	if (op == DEFENDER_ENGINE)
-		return commands[3] == 0 && defense_engine_allowed(size_t(id-1),commands[2]);
+		return commands[3] == 0 ? defense_engine_allowed(size_t(id-1),commands[2]) :
+				engine_work_allowed(size_t(id-1),commands[2],commands[3]);
 	if (op == LIGHT_TAR)
 		return commands[3] == 0 && light_tar_allowed(size_t(id-1),commands[2]);
 	if (op == SAPPER_REPAIR)
@@ -289,6 +290,114 @@ void NativeSiegeSession::Core::defense_engine(size_t i) {
 		swing.projectile_kind = 0;
 	}
 	if (m.phase >= BattleMachine::SPENT) o.defender_engine = completed;
+}
+
+// SiegeOrders._engine_task: push a landed ladder off the wall walk it holds,
+// set a wooden engine alight within FIRE_REACH, or countermine a working mine
+// from the inner face of its section. Only orders that start where the squad
+// already stands, or after a short unobstructed walk, are admitted.
+bool NativeSiegeSession::Core::engine_work_allowed(size_t i, int64_t target, int64_t mode) {
+	if (!defense.town || mode < 1 || mode > 3 || target <= 0 || size_t(target) > w.machines.size()) return false;
+	const auto &s = w.squads[i];
+	const auto &m = w.machines[size_t(target-1)];
+	if (m.key.id != target || m.hp <= 0 || m.phase >= BattleMachine::SPENT || s.climb_machine >= 0 ||
+			orders[i].wave.royal) return false;
+	if (std::none_of(s.members.begin(),s.members.end(),[&](const auto &key) {
+		const auto &u = w.actors[size_t(key.id-1)];
+		return u.alive && !u.withdrawing;
+	})) return false;
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const auto tags = w.definitions[size_t(a.def_id)].tags;
+	if (mode == 2) {
+		if (!m.wood || (m.phase == BattleMachine::APPROACH && m.bearers > 0)) return false;
+		return s.anchor.distance_to(m.position) <= 195 &&
+				!map.blocked(s.anchor,m.position,s.wall_section >= 0 ? map.height : 0);
+	}
+	if (m.target_section < 0 || size_t(m.target_section) >= w.sections.size()) return false;
+	const auto &section = w.sections[size_t(m.target_section)];
+	if (section.hp <= 0 || section.captured) return false;
+	if (mode == 1) {
+		if (m.action != BattleMachine::ACCESS_WORK || m.phase == BattleMachine::APPROACH ||
+				(tags & BattleEvents::CAVALRY)) return false;
+		return s.wall_section == m.target_section ||
+				std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) != s.wall_modules.end();
+	}
+	if (m.action != BattleMachine::DIG || !(tags & BattleEvents::SAPPER) || s.wall_section >= 0 ||
+			curtain::run(map,size_t(m.target_section)) == curtain::WEST || curtain::outside(map,s.anchor) ||
+			s.anchor.x >= map.x) return false;
+	const auto site = V(real_t(map.x-map.half-a.radius-4),section.center.y);
+	return s.anchor.distance_to(site) <= 100 &&
+			map.goal(s.anchor,site,a.radius).is_equal_approx(site) &&
+			map.detour(s.anchor,site,a.radius).is_equal_approx(site) &&
+			map.step(s.anchor,site,a.radius).is_equal_approx(site) &&
+			map.slide(s.anchor,site,a.radius).is_equal_approx(site);
+}
+
+void NativeSiegeSession::Core::engine_work(size_t i) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	s.think_now = false;
+	s.thought_tick = s.thought_pass = w.tick;
+	o.mode = 2;
+	o.every_tick = true;
+	auto &m = w.machines[size_t(o.defender_engine-1)];
+	if (m.phase >= BattleMachine::SPENT || m.hp <= 0) {
+		o.defender_engine = -2;
+		return;
+	}
+	BattleEvents events(w);
+	BattleStructures structures(events);
+	if (o.engine_mode == 2) {
+		constexpr double reach = 195;
+		if (!m.wood) { o.defender_engine = -2; return; }
+		if (s.anchor.distance_to(m.position) > reach ||
+				map.blocked(s.anchor,m.position,s.wall_section >= 0 ? map.height : 0)) {
+			if (s.wall_section >= 0 && !dismount(s,w.sections[size_t(s.wall_section)])) { w.aborted = true; return; }
+			move_anchor(i,m.position,reach*0.7);
+			return;
+		}
+		if (m.heat_until <= w.tick) {
+			m.heat_until = w.tick+w.combat.fire_ticks;
+			structures.engine_fire(m.look);
+		}
+		o.defender_engine = -2;
+		return;
+	}
+	const auto section = m.target_section;
+	if (section < 0 || size_t(section) >= w.sections.size() || w.sections[size_t(section)].captured) {
+		o.defender_engine = -2;
+		return;
+	}
+	if (o.engine_mode == 1) {
+		const bool posted = s.wall_section == section ||
+				std::find(s.wall_modules.begin(),s.wall_modules.end(),section) != s.wall_modules.end();
+		if (m.action != BattleMachine::ACCESS_WORK || !posted || w.sections[size_t(section)].hp <= 0) {
+			o.defender_engine = -2;
+			return;
+		}
+		if (m.phase != BattleMachine::ACCESS) return;
+		if (structures.hit_machine(m.key,m.hp,false) == BattleEvents::INVALID) { w.aborted = true; return; }
+		o.defender_engine = -2;
+		return;
+	}
+	if (m.action != BattleMachine::DIG) { o.defender_engine = -2; return; }
+	if (s.wall_section >= 0 && !dismount(s,w.sections[size_t(s.wall_section)])) { w.aborted = true; return; }
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const auto site = V(real_t(map.x-map.half-a.radius-4),w.sections[size_t(section)].center.y);
+	constexpr double reach = 45;
+	if (s.anchor.distance_to(site) > reach) {
+		move_anchor(i,site,reach*0.6);
+		return;
+	}
+	if (m.phase != BattleMachine::WORK) return;
+	if (!o.engine_due) {
+		o.engine_due = w.tick+2*20;
+		return;
+	}
+	if (w.tick < o.engine_due) return;
+	if (structures.hit_machine(m.key,m.hp,false) == BattleEvents::INVALID) { w.aborted = true; return; }
+	structures.countermined(section);
+	o.defender_engine = -2;
 }
 
 BattleTower *NativeSiegeSession::Core::manual_battery(int64_t section, int64_t site) {
