@@ -10,6 +10,15 @@ class QuietSession:
 	func _log_native_error(reason: String) -> void:
 		logged_reason = reason
 
+	func _open_scenario() -> void:
+		# Use the same restore handoff as the sandbox, without rebuilding its art.
+		if _resume != null:
+			replay = _resume.replay
+			world = _restored_world
+			_resume = null
+			_restored_world = null
+			runner = _make_runner()
+
 
 func _raven() -> QuietSession:
 	var scene := QuietSession.new()
@@ -238,6 +247,71 @@ func test_required_flag_requests_an_owner_without_experimental_flags() -> void:
 		scene.runner.collect()
 		assert_eq(scene.world.cpp_ticks, 1)
 		assert_eq(scene.world.tick, 1)
+	scene.free()
+
+
+func test_continue_retries_a_real_native_save_without_losing_its_tick() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	const PROFILE := "require_native_restore_check"
+	var scene := _raven()
+	scene.require_native = true
+	var state := scene._campaign.state
+	var story := scene._story
+	story.profile.name = PROFILE
+	story.profile.battle = state
+	story.adopt(scene._campaign, state, "")
+	scene.replay = CampaignBattle.scenario(state, scene.db)
+	scene._hud.menu_requested.connect(scene._menu_action)
+	scene.runner = scene._make_runner()
+	assert_true(scene.runner.live != null, scene._native_error)
+	if scene.runner.live == null:
+		scene.free()
+		return
+	scene.runner.start(1)
+	scene.runner.collect()
+	var first_runner := scene.runner
+	var first_owner := scene.world.cpp_owner
+	var menu := scene._hud.menu
+	menu.open(GameMenu.Mode.PAUSE)
+	menu.choose(&"save")
+	var path := BattleSave.story_path(PROFILE)
+	var save := BattleSave.read(path)
+	assert_true(save != null)
+	if save == null:
+		BattleSave.remove(path)
+		scene.free()
+		return
+	assert_eq(save.tick, 1)
+	assert_true(save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN))
+	var original := FileAccess.get_file_as_string(path)
+	story.open = true
+	menu.open(GameMenu.Mode.MAIN, true)
+	NativeBridge.enabled = false
+	menu.choose(&"continue")
+	NativeBridge.enabled = true
+	assert_true(scene._native_error_label != null and scene._native_error_label.visible)
+	assert_eq(scene._native_error, "native code switched off (--no-native)")
+	assert_true(scene.runner == first_runner and scene.world.cpp_owner == first_owner)
+	assert_eq(scene.world.tick, save.tick)
+	assert_eq(FileAccess.get_file_as_string(path), original)
+	menu.open(GameMenu.Mode.MAIN, true)
+	menu.choose(&"continue")
+	assert_false(BattleSave.exists(path), "only the successful Continue consumes the slot")
+	assert_true(scene.runner != first_runner and scene.world.cpp_owner != first_owner)
+	assert_true(scene.runner.live != null and scene.world.cpp_owner != null)
+	assert_eq(scene._native_error, "")
+	assert_true(scene._native_error_label != null and not scene._native_error_label.visible)
+	assert_eq(SimRoute.owner_label(scene.world), "Battle: C++")
+	assert_eq(scene.world.tick, save.tick)
+	assert_eq(scene.world.cpp_ticks, save.tick)
+	assert_eq(BattleSave.Proof.claim(scene.world), save.checksum)
+	scene.runner.schedule(1)
+	scene._on_frame_pre_draw()
+	scene.runner.collect()
+	assert_eq(scene.world.tick, save.tick + 1)
+	assert_eq(scene.world.cpp_ticks, save.tick + 1)
+	BattleSave.remove(path)
 	scene.free()
 
 

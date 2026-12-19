@@ -9,6 +9,17 @@ const Bot = preload("res://tests/story_bot.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const ACT: int = 1
 const FIRST_GENERATION: int = 71000
+const GATE_IDS: Dictionary[String, String] = {
+	"day-camp configuration": "day1_camp_and_supplies",
+	"courtyard purchases/layout": "courtyard_layout",
+	"upgraded keep": "keep_rank",
+	"damaged keep": "keep_health",
+	"smithy armor": "supplies_armor",
+	"books": "supplies_books",
+	"doctrine": "supplies_doctrine",
+	"bow school": "supplies_bow_school",
+	"water without front": "water_requires_front",
+}
 const MORNING_ACTIONS: Array[String] = [
 	"build:market",
 	"build:house",
@@ -33,6 +44,8 @@ const MORNING_ACTIONS: Array[String] = [
 var db: GameDB
 var probe_native: bool = false
 var morning_categories: bool = false
+var capability_json: bool = false
+var capability_cases: Array[Dictionary] = []
 var defense_ids: PackedStringArray = []
 var generation: int = FIRST_GENERATION
 var blocker_scenes: Dictionary[String, PackedStringArray] = {}
@@ -41,10 +54,15 @@ var errors: PackedStringArray = []
 
 func _initialize() -> void:
 	probe_native = "--probe-native" in OS.get_cmdline_user_args()
-	morning_categories = "--morning-categories" in OS.get_cmdline_user_args()
+	capability_json = "--capability-json" in OS.get_cmdline_user_args()
+	morning_categories = capability_json or "--morning-categories" in OS.get_cmdline_user_args()
 	db = GameDB.load_default(SimWorld.TICK_RATE)
 	if not db.is_valid():
 		print("ERROR: GameDB failed validation; feature inventory is incomplete")
+		quit(1)
+		return
+	if capability_json and probe_native:
+		print("ERROR: --capability-json records the prefilter only; run --probe-native separately")
 		quit(1)
 		return
 	if probe_native and not NativeBridge.available():
@@ -68,7 +86,12 @@ func _initialize() -> void:
 		if authored.is_empty() or prepared.is_empty():
 			errors.append("scene %s could not be prepared" % id)
 			continue
-		var active: Dictionary = prepared if not db.story.is_assault(id) else authored
+		var assault := db.story.is_assault(id)
+		if capability_json:
+			_capability_case(id, "assault" if assault else "defense", "authored", authored)
+			if not assault:
+				_capability_case(id, "defense", "bot", prepared)
+		var active: Dictionary = authored if assault else prepared
 		var blockers: PackedStringArray = active["blockers"]
 		for blocker: String in blockers:
 			if not blocker_scenes.has(blocker):
@@ -102,6 +125,8 @@ func _initialize() -> void:
 	_capability_notes()
 	if morning_categories:
 		_morning_report()
+	if capability_json:
+		_export_capabilities()
 	print("\nTotal: %d Act I scenes; errors: %d" % [total, errors.size()])
 	for issue: String in errors:
 		print("ERROR: %s" % issue)
@@ -308,6 +333,8 @@ func _morning_report() -> void:
 			var data := _morning_case(id, action)
 			var status: String = data["status"]
 			var detail: String = data["detail"]
+			if capability_json:
+				_capability_case(id, "defense", action, data)
 			if status == "error":
 				errors.append("%s %s: %s" % [id, action, detail])
 			print(
@@ -325,6 +352,99 @@ func _morning_report() -> void:
 					]
 				)
 			)
+
+
+## Stable diagnostic IDs and evidence only. No reply from this subset means "unverified",
+## including assaults, whose admission conditions are not tested here.
+func _capability_case(scene: String, mode: String, preparation: String, data: Dictionary) -> void:
+	var key := "blockers" if data.has("blockers") else "current"
+	var gate_ids := _gate_ids(data, key)
+	var sample_status: String = data.get("status", "sampled")
+	(
+		capability_cases
+		. append(
+			{
+				"scene": scene,
+				"mode": mode,
+				"preparation": preparation,
+				"sample_status": sample_status,
+				"assessment":
+				"rejected_by_listed_prefilter" if not gate_ids.is_empty() else "unverified",
+				"gate_ids": gate_ids,
+				"control_gate_ids": _gate_ids(data, "control"),
+				"introduced_gate_ids": _gate_ids(data, "added"),
+				"cleared_gate_ids": _gate_ids(data, "cleared"),
+				"detail": data.get("detail", ""),
+			}
+		)
+	)
+
+
+func _gate_ids(data: Dictionary, key: String) -> PackedStringArray:
+	var names: PackedStringArray = data.get(key, PackedStringArray())
+	var ids := PackedStringArray()
+	for cause: String in names:
+		if not GATE_IDS.has(cause):
+			errors.append("no stable ID for listed prefilter: " + cause)
+			continue
+		ids.append(GATE_IDS[cause])
+	ids.sort()
+	return ids
+
+
+func _export_capabilities() -> void:
+	var reason_rows: Array[Dictionary] = []
+	for description: String in GATE_IDS:
+		var gate_id: String = GATE_IDS[description]
+		var scenes := PackedStringArray()
+		var bot_scenes := PackedStringArray()
+		var observed_additions := {}
+		for item: Dictionary in capability_cases:
+			var scene: String = item["scene"]
+			var preparation: String = item["preparation"]
+			if gate_id in item["gate_ids"] and scene not in scenes:
+				scenes.append(scene)
+			if preparation == "bot" and gate_id in item["gate_ids"] and scene not in bot_scenes:
+				bot_scenes.append(scene)
+			if gate_id in item["introduced_gate_ids"]:
+				var action_scenes: PackedStringArray = observed_additions.get(
+					preparation, PackedStringArray()
+				)
+				if scene not in action_scenes:
+					action_scenes.append(scene)
+				observed_additions[preparation] = action_scenes
+		if scenes.is_empty():
+			continue
+		(
+			reason_rows
+			. append(
+				{
+					"id": gate_id,
+					"description": description,
+					"scene_count": scenes.size(),
+					"scenes": scenes,
+					"bot_scenes": bot_scenes,
+					"introduced_by_action": observed_additions,
+				}
+			)
+		)
+	reason_rows.sort_custom(_reason_first)
+	var report := {
+		"schema": 1,
+		"scope": "act1_day1_defense_prefilter_subset",
+		"ticks": 0,
+		"native_probed": false,
+		"cases": capability_cases,
+		"ranked_gates": reason_rows,
+		"errors": errors,
+	}
+	print("ACT1_CAPABILITY_JSON=" + JSON.stringify(report))
+
+
+func _reason_first(a: Dictionary, b: Dictionary) -> bool:
+	var left: int = a["scene_count"]
+	var right: int = b["scene_count"]
+	return str(a["id"]) < str(b["id"]) if left == right else left > right
 
 
 func _show_blockers(data: Dictionary, key: String) -> String:

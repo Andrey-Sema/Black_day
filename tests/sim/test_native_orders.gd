@@ -245,3 +245,64 @@ func _verify_dispatch(scene: BattleSession) -> void:
 	assert_true(squad.anchor != start, "native presentation moves the selected squad")
 	assert_true(owner.snapshot() != before)
 	print("native orders: recorded user MOVE, then owner advanced to tick %d" % w.cpp_ticks)
+
+
+func test_unavailable_orders_do_not_displace_an_accepted_native_order() -> void:
+	if not _native_available():
+		return
+	var scene := await _ridge_scene()
+	_verify_refused_orders(scene)
+	scene.queue_free()
+	await frames(3)
+
+
+func _verify_refused_orders(scene: BattleSession) -> void:
+	if scene.runner == null or scene.runner.live == null or not scene._battle_active():
+		fail("the Ridge Pass battle did not start with a C++ owner")
+		return
+	var live := scene.runner.live
+	var owner := live.owner
+	var w := scene.world
+	var start_tick := w.tick
+	var next_tick := start_tick + 1
+	var squad := w.allied_squads(1)[0]
+	var ids := PackedInt32Array([squad.id])
+	var target := squad.anchor + Vector2(-183.375, 63.125)
+	var move := MoveCommand.create(next_tick, ids, target)
+	scene.call("_submit", move)
+	assert_eq(scene.replay.commands, [move], "accepted control order is the only replay entry")
+	assert_eq(w._pending, [move])
+	assert_false(live._packet.is_empty(), "accepted control order reached the C++ owner queue")
+	var packet := live._packet.duplicate()
+	var replay := scene.replay.to_json()
+	var before := owner.snapshot()
+	var line_end := target + Vector2(15.0, 160.0)
+	var line := FormLineCommand.create(next_tick, ids, target, line_end, false, true)
+	assert_false(FormationPlan.drawn_line(w, ids, target, line_end, false, true).is_empty())
+	var sortie := SortieCommand.from_rally(
+		next_tick, ids, target, target + Vector2(-90.0, 10.0), FormationPlan.Arrangement.LINE, false
+	)
+	for cmd: SimCommand in [line, sortie]:
+		assert_eq(cmd.validate(w), "", "command must be valid before reaching the native ABI")
+		scene._campaign.notice = ""
+		scene.call("_submit", cmd)
+		assert_false(scene._campaign.notice.is_empty(), "refusal must reach the battle UI")
+		assert_eq(cmd.queued_at, -1, "refused command must not be taken")
+		assert_eq(scene.replay.to_json(), replay, "refused command must not enter the replay")
+		assert_eq(w._pending, [move], "refused command must not displace the accepted order")
+		assert_eq(live._packet, packet, "refused command must not mutate the native packet")
+		assert_eq(owner.snapshot(), before, "refusal must not mutate the owner state")
+		assert_eq(w.tick, start_tick)
+		assert_true(scene.runner.live == live and w.cpp_owner == owner)
+		print("native orders: %s refused atomically before tick %d" % [cmd.get_kind(), next_tick])
+	scene.runner.start(1)
+	scene.runner.collect()
+	assert_true(scene.runner.live == live and w.cpp_owner == owner)
+	assert_eq(w.cpp_ticks, next_tick)
+	assert_false(w.cpp_failed)
+	assert_eq(owner.frame().commands, 1)
+	assert_eq(squad.order, SimSquad.Order.MOVE)
+	assert_true(squad.order_point.is_equal_approx(target))
+	assert_true(squad.order_queue.is_empty())
+	assert_eq(scene.replay.to_json(), replay)
+	print("native orders: only the accepted order was applied on C++ tick %d" % next_tick)
