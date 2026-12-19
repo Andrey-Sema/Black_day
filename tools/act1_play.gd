@@ -14,6 +14,7 @@ const SLACK_TICKS: int = 120 * SimWorld.TICK_RATE
 const BATCH_TICKS: int = 200
 const LOST: String = "lost (C++ ran up to here)"
 const AssaultBot = preload("res://tools/act1_assault_bot.gd")
+const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
 
 var db: GameDB
@@ -36,6 +37,38 @@ class Scene:
 	var next: String = ""
 
 
+## Separate first-day evidence. Tick -1 means the campaign did not produce a battle.
+class DayReport:
+	var prepared: bool = false
+	var admitted: bool = false
+	var tick: int = -1
+	var native_ticks: int = 0
+	var result: String = ""
+
+
+## Apply the standard morning and run only its daylight battle. Neither a hold nor a refusal
+## here completes a scene, and this does not play a possible night raid or advance the story.
+func prepared_defense_day(id: String) -> DayReport:
+	var report := DayReport.new()
+	if (
+		not db.story.nodes.has(id)
+		or DataConvert.to_int(db.story.nodes[id].get("act", 1)) != 1
+		or db.story.is_assault(id)
+	):
+		report.result = "not an Act 1 defense"
+		return report
+	var story := _story_from_predecessor(id)
+	var state := story.prepare(db, id)
+	if state == null:
+		report.result = "the campaign could not prepare the scene"
+		return report
+	StoryBot.prepare(db, state)
+	report.prepared = true
+	var result := _battle(state, false, Scene.new(), report)
+	report.result = "held on C++" if result.is_empty() else result
+	return report
+
+
 ## Plays [param id] from its campaign start, after the first scene that leads to it.
 func play(id: String) -> Scene:
 	var scene := Scene.new()
@@ -45,8 +78,7 @@ func play(id: String) -> Scene:
 
 
 func _play(id: String, scene: Scene) -> void:
-	var story := StoryProfile.new()
-	story.completed = _predecessor(id)
+	var story := _story_from_predecessor(id)
 	var state := story.prepare(db, id)
 	if state == null:
 		scene.result = "the campaign could not prepare the scene"
@@ -129,7 +161,9 @@ func _day(state: CampaignState, scene: Scene) -> String:
 
 ## Empty when the battle ran on the C++ owner to an outcome the campaign settled as held
 ## (counted in scene.battles); otherwise why not.
-func _battle(state: CampaignState, raid: bool, scene: Scene) -> String:
+func _battle(
+	state: CampaignState, raid: bool, scene: Scene, day_report: DayReport = null
+) -> String:
 	if not CampaignBattle.begin(state, raid):
 		return "the campaign refused to begin the battle"
 	var source := CampaignBattle.scenario(state, db)
@@ -141,10 +175,17 @@ func _battle(state: CampaignState, raid: bool, scene: Scene) -> String:
 		if state.story_assault
 		else runner.begin_defense(state, _generation)
 	)
+	if day_report != null:
+		day_report.admitted = admitted
+		day_report.tick = world.tick
 	if not admitted:
 		return "refused at tick 0: %s" % SimRoute.refusal(world, true)
 	var bot: AssaultBot = AssaultBot.new(source) if state.story_assault else null
-	var failed := _run(runner, world.siege.assault_end + SLACK_TICKS, bot)
+	var defender: DefenseBot = DefenseBot.new(source) if day_report != null else null
+	var failed := _run(runner, world.siege.assault_end + SLACK_TICKS, bot, defender)
+	if day_report != null:
+		day_report.tick = world.tick
+		day_report.native_ticks = world.cpp_ticks
 	if failed.is_empty():
 		failed = _verify(state, source, world)
 	if failed.is_empty() and not CampaignBattle.settle(state, world):
@@ -157,12 +198,15 @@ func _battle(state: CampaignState, raid: bool, scene: Scene) -> String:
 
 
 ## Steps the admitted owner to an outcome. Empty when the world shows the winner.
-func _run(runner: SimRunner, limit: int, bot: AssaultBot) -> String:
+func _run(runner: SimRunner, limit: int, bot: AssaultBot, defender: DefenseBot) -> String:
 	var ran := 0
 	var live := runner.live
 	while live.winner == SimWorld.NO_WINNER and live.stopped.is_empty() and ran < limit:
 		var busy := bot != null and bot.act(runner)
-		runner.start(1 if busy else BATCH_TICKS)
+		if defender != null:
+			busy = defender.act(runner)
+		var batch := BATCH_TICKS if defender == null else DefenseBot.PULSE_TICKS
+		runner.start(1 if busy else batch)
 		runner.collect()
 		if runner.last_tick_count == 0 and live.winner == SimWorld.NO_WINNER:
 			break
@@ -197,6 +241,12 @@ func _verify(state: CampaignState, source: Replay, world: SimWorld) -> String:
 	):
 		return "the C++ owner did not replay its own battle to t%d" % world.tick
 	return ""
+
+
+func _story_from_predecessor(id: String) -> StoryProfile:
+	var story := StoryProfile.new()
+	story.completed = _predecessor(id)
+	return story
 
 
 func _predecessor(id: String) -> PackedStringArray:
