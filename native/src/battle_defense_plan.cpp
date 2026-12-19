@@ -67,8 +67,9 @@ int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const M
 namespace {
 // EnemyBattery._lanes is independent of the western purse. Built-in corner
 // and gate turrets don't count toward the density of purchased defenses.
-int64_t battery_lane(const NativeDefense &d, const BattleState &w, const Map &map) {
-	if (d.waves+1 < d.rules.battery || !d.rules.battery_max) return -1;
+bool battery_lanes(const NativeDefense &d, const BattleState &w, const Map &map,
+		std::vector<int64_t> &targets) {
+	if (d.waves+1 < d.rules.battery || !d.rules.battery_max) return true;
 	int64_t total = 0;
 	std::vector<int> lanes(map.front.size());
 	for (size_t j=0;j+d.fixed_towers<w.towers.size();++j) {
@@ -83,14 +84,18 @@ int64_t battery_lane(const NativeDefense &d, const BattleState &w, const Map &ma
 		++lanes[size_t(section)];
 	}
 	const auto wanted = std::min(d.rules.battery_max,total/d.rules.per_battery);
-	if (!wanted) return -1;
-	if (wanted!=1) return -2;
-	int64_t winner = d.rules.gate;
-	int best = 0;
-	for (size_t j=0;j<lanes.size();++j) {
-		if (w.sections[j].hp>0 && lanes[j]>best) { best=lanes[j]; winner=int64_t(j); }
+	if (!wanted) return true;
+	if (wanted > 1 && !(d.veteran.enabled && d.town)) return false;
+	std::vector<int64_t> ranked;
+	for (size_t j = 0; j < lanes.size(); ++j) {
+		if (w.sections[j].hp > 0 && lanes[j] > 0) ranked.push_back(int64_t(j));
 	}
-	return winner;
+	if (ranked.empty()) ranked.push_back(d.rules.gate);
+	std::stable_sort(ranked.begin(),ranked.end(),[&](int64_t a,int64_t b) {
+		return lanes[size_t(a)] > lanes[size_t(b)];
+	});
+	for (int64_t i = 0; i < wanted; ++i) targets.push_back(ranked[size_t(i)%ranked.size()]);
+	return true;
 }
 
 void purchases(DefensePlan &plan, const NativeDefense &d) {
@@ -546,7 +551,9 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (d.barons() && (ranged || riders || (shape!=1 && shape!=8 && shape!=9 && !orchard_shape))) return false;
 	if (d.marshal.enabled && !d.baron_boss && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
 	if (d.sortie.enabled && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
-	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
+	const bool veteran_counters = d.veteran.enabled && d.town;
+	if (d.veteran.enabled && ((!veteran_counters && (ranged || riders)) ||
+			(shape != 1 && shape != 4 && shape != 9 && shape != 11 && !(veteran_counters && shape == 6) &&
 			!(two && (shape == 5 || shape == 7 || shape == 12)) &&
 			!(d.drill.bulwark_rallies && (shape == 0 || shape == 3)) &&
 			!(opening && (shape == 2 || shape == 8)) && !(d.veteran.reserve_delay && shape == 8)))) return false;
@@ -604,18 +611,19 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		reserve_at = d.next+d.veteran.reserve_delay;
 		limit -= reserve_gold;
 	}
-	const auto lane = (d.sortie.enabled || d.raid) ? -1 : battery_lane(d,w,map);
-	if (lane < -1) return false;
-	if (lane >= 0) {
-		const auto used = std::count_if(w.machines.begin(),w.machines.end(),[](const auto &m) {
-			return m.action == BattleMachine::LOB;
-		});
-		const auto kind = r.catapults>=0 && used>=r.catapults ? BALLISTA : CATAPULT;
-		if (spent+r.cost[kind]<=limit) {
-			spent += r.cost[kind];
-			const auto at = vec(first+420,map.front[size_t(lane)].middle());
-			entries.push_back({true,kind,lane,entry(at),at.x,(r.hp[kind]*d.hp_percent+50)/100,-1});
-		}
+	std::vector<int64_t> battery;
+	if (!d.sortie.enabled && !d.raid && !battery_lanes(d,w,map,battery)) return false;
+	auto catapults = std::count_if(w.machines.begin(),w.machines.end(),[](const auto &m) {
+		return m.action == BattleMachine::LOB;
+	});
+	for (size_t i = 0; i < battery.size(); ++i) {
+		const auto kind = i%2 || (r.catapults>=0 && catapults>=r.catapults) ? BALLISTA : CATAPULT;
+		if (spent+r.cost[kind] > limit) continue;
+		spent += r.cost[kind];
+		catapults += kind == CATAPULT;
+		const auto lane = battery[i];
+		const auto at = vec(first+420+35.0*i,map.front[size_t(lane)].middle());
+		entries.push_back({true,kind,lane,entry(at),at.x,(r.hp[kind]*d.hp_percent+50)/100,-1});
 	}
 	// EnemyAdaptation answers visible traps before the separate local
 	// lane escort. Unlike the escort, this purchase consumes a formation slot.
@@ -716,10 +724,11 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	} else {
 		// _send_wave: with yesterday's intel the line answers the threat.
 		int64_t line = SWORD;
-		if (r.intel && !d.raid) {
+		if ((r.intel && !d.raid) || veteran_counters) {
 			if (ranged >= std::max<int64_t>(1,riders)) line = d.pavise;
 			else if (riders > 0) line = d.pike;
 		}
+		if (reserve) reserve_front = line;
 		const int64_t regular[] = {line,line == d.pike ? d.pike : int64_t(RONDASH),d.veteran.medic,CROSSBOW,MILITIA};
 		static constexpr double slots[] = {135,223,290,360,405};
 		auto price = [&](int64_t kind) {
@@ -802,7 +811,11 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			++squads;
 			return true;
 		};
-		int64_t mix[] = {line,d.oathbound() ? d.wight : int64_t(CROSSBOW),SWORD};
+		std::vector<int64_t> mix = {line,d.oathbound() ? d.wight : int64_t(CROSSBOW),SWORD};
+		for (int64_t i = 0; i < d.veteran.counter_weight; ++i) {
+			if (ranged >= d.adapt_ranged) mix.insert(mix.end(),{CROSSBOW,d.pavise});
+			if (riders >= d.adapt_riders) mix.push_back(d.pike);
+		}
 		double behind = 450.0;
 		auto extra = d.extra;
 		if (d.raid) {
@@ -860,16 +873,15 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				return false;
 		}
 		// AssaultDirector._reinforce: up to `extra` more squads from the
-		// leftover purse, cycling front, reserve and swordsman. Counter
-		// picks (EnemyAdaptation.counters) need pavises and pikes.
-		if (!d.raid && d.extra && d.difficulty && (ranged || riders)) return false;
+		// leftover purse, cycling the regular mix and the veteran counters.
+		if (!d.raid && d.extra && d.difficulty && !veteran_counters && (ranged || riders)) return false;
 		const auto front = first+behind;
 		const auto room = edge-shift-front;
 		const int64_t rows = std::max<int64_t>(1,int64_t(std::floor(room/d.extra_spacing))+1);
 		for (int64_t i = 0; i < extra; ++i) {
 			int64_t kind = -1;
-			for (int64_t step = 0; step < 3 && kind < 0; ++step) {
-				const auto candidate = mix[(i+step)%3];
+			for (size_t step = 0; step < mix.size() && kind < 0; ++step) {
+				const auto candidate = mix[(size_t(i)+step)%mix.size()];
 				if (spent+price(candidate) <= limit) kind = candidate;
 			}
 			if (kind < 0) break;
