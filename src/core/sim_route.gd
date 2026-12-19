@@ -13,6 +13,7 @@ const CPP: String = "cpp_core"
 const FLAG: String = "--experimental-native-assault"
 const DEFENSE_FLAG: String = "--experimental-native-defense"
 const SESSION_CLASS: StringName = &"NativeSiegeSession"
+const OWNER_FAILED: String = "a previous C++ attempt failed on this world"
 
 ## Whether this run asked for the C++ core of an assault / of a defense. Tests override them.
 var asked_assault: bool = OS.get_cmdline_user_args().has(FLAG)
@@ -113,12 +114,15 @@ func report() -> Dictionary:
 
 ## The debug overlay names the admitted owner, not a launch flag.
 static func owner_label(world: SimWorld) -> String:
-	if world.cpp_owner != null and not world.cpp_failed:
+	var admitted := world.cpp_owner != null
+	if admitted and not world.cpp_failed:
 		return "Battle: C++"
+	var required := DataConvert.to_bool(world.get_meta(&"require_native_act1", false))
 	var reason := str(world.get_meta(&"native_refusal", ""))
 	if reason.is_empty():
-		reason = refusal(world, false)
-	if DataConvert.to_bool(world.get_meta(&"require_native_act1", false)):
+		reason = OWNER_FAILED if admitted else refusal(world, required)
+	# A failed owner does not roll back to script, even when strict mode is off.
+	if admitted or required:
 		return "Battle: stopped (%s)" % reason
 	return "Battle: GDScript (%s)" % reason
 
@@ -144,7 +148,7 @@ static func refusal(world: SimWorld, asked: bool) -> String:
 	if world.tick != 0:
 		return "resumed at tick %d: a battle in progress continues on GDScript" % world.tick
 	if world.cpp_failed:
-		return "a previous C++ attempt failed on this world"
+		return OWNER_FAILED
 	return "the owner's admission checks refused this battle (state, roster or rules)"
 
 

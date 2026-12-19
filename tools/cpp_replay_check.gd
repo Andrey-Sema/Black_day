@@ -58,6 +58,7 @@ class Result:
 class Checker:
 	const PROOF = preload("res://src/core/siege_proof.gd")
 	const SLACK_TICKS: int = 120 * SimWorld.TICK_RATE
+	const SNAPSHOT_GENERATION_WORD: int = 1
 	var db: GameDB
 	var generation: int = 52000
 
@@ -194,10 +195,9 @@ class Checker:
 			return _fail(result, id, day, result.tick, "native owner stopped")
 		if a.world.tick != b.world.tick or a.live.winner != b.live.winner:
 			return _fail(result, id, day, result.tick, "tick or winner differs")
-		var first := PROOF.claim(a.world)
-		var second := PROOF.claim(b.world)
-		if first.is_empty() or second.is_empty() or first != second:
-			return _fail(result, id, day, result.tick, "native checksums differ or are unavailable")
+		var problem := _checksum_problem(a.world, b.world)
+		if not problem.is_empty():
+			return _fail(result, id, day, result.tick, problem)
 		result.checksums += 1
 		if result.tick % 500 == 0 or a.live.winner != SimWorld.NO_WINNER:
 			for runner in runners:
@@ -206,6 +206,45 @@ class Checker:
 				if not errors.is_empty():
 					return _fail(result, id, day, result.tick, "validate: %s" % "; ".join(errors))
 		return true
+
+	func _checksum_problem(a: SimWorld, b: SimWorld) -> String:
+		if (
+			a.cpp_owner == null
+			or b.cpp_owner == null
+			or a.cpp_generation == 0
+			or b.cpp_generation == 0
+		):
+			return "native owner is unavailable"
+		var first := PROOF.claim(a)
+		var second := PROOF.claim(b)
+		if first.is_empty() or second.is_empty():
+			return "native checksum is unavailable"
+		if first == second:
+			return ""
+		var detail := first_snapshot_difference(a.cpp_owner.snapshot(), b.cpp_owner.snapshot())
+		if detail.is_empty():
+			detail = "no differing snapshot word found"
+		return "native checksums differ at checkpoint; " + detail
+
+	## Reports the first differing zero-based word without decoding variable-sized sections.
+	static func first_snapshot_difference(
+		first: PackedInt64Array, second: PackedInt64Array
+	) -> String:
+		var shared := mini(first.size(), second.size())
+		for i in shared:
+			if i != SNAPSHOT_GENERATION_WORD and first[i] != second[i]:
+				return "snapshot[%d]: first=%d second=%d" % [i, first[i], second[i]]
+		if first.size() != second.size():
+			return (
+				"snapshot[%d]: missing in %s (first length=%d, second length=%d)"
+				% [
+					shared,
+					"first" if first.size() == shared else "second",
+					first.size(),
+					second.size()
+				]
+			)
+		return ""
 
 	func _predecessor(id: String) -> PackedStringArray:
 		for candidate: String in db.story.order:

@@ -2,6 +2,7 @@ extends TestCase
 ## Short end-to-end checks for applied commands on the C++ assault owner.
 
 const GEN := 7311
+const SCENE := "res://scenes/sandbox/battle_sandbox.tscn"
 const Checked = preload("res://src/core/siege_checked_state.gd")
 var runner: SimRunner
 var reference: SimWorld
@@ -20,11 +21,7 @@ func _setup() -> bool:
 	reference.soldier_batch = null
 	reference.grid.target_mirror = null
 	runner = SimRunner.new(BattleSetup.from_replay(db, replay), false)
-	if not NativeBridge.enabled or not NativeBridge.available():
-		if OS.get_cmdline_user_args().has("--require-native"):
-			fail("--require-native: C++ extension unavailable or disabled")
-		else:
-			print("native orders skipped: C++ extension unavailable or disabled")
+	if not _native_available():
 		return false
 	var admitted := runner.begin_assault(state, GEN)
 	assert_true(admitted, "C++ assault owner did not admit Ridge Pass")
@@ -152,3 +149,99 @@ func test_owner_rejects_when_native_disabled() -> void:
 	assert_true(trial.live == null, "disabled native owner must not be attached")
 	assert_eq(world.cpp_ticks, 0)
 	print("native orders: disabled owner correctly refused")
+
+
+func _native_available() -> bool:
+	if NativeBridge.enabled and NativeBridge.available():
+		return true
+	if OS.get_cmdline_user_args().has("--require-native"):
+		fail("--require-native: C++ extension unavailable or disabled")
+	else:
+		print("native orders skipped: C++ extension unavailable or disabled")
+	return false
+
+
+func _scene_frames(scene: BattleSession, count: int) -> void:
+	for i in count:
+		await tree.process_frame
+		if is_instance_valid(scene) and DisplayServer.get_name() == "headless":
+			scene.call("_on_frame_pre_draw")
+
+
+func _ridge_scene() -> BattleSession:
+	var scene := (load(SCENE) as PackedScene).instantiate() as BattleSession
+	scene.experimental_assault = true
+	var hud := scene._hud
+	hud.menu.allow_quit = false
+	tree.root.add_child(scene)
+	await _scene_frames(scene, 3)
+	hud.menu.hide()
+	var story := scene._story
+	story.open = true
+	story.profile = StoryProfile.new()
+	story.profile.name = "native_orders_dispatch_test"
+	story.profile.completed = PackedStringArray([scene.db.story.start])
+	story.dirty = true
+	await _scene_frames(scene, 2)
+	hud.story._select("ridge_pass")
+	hud.story._deploy.pressed.emit()
+	await _scene_frames(scene, 3)
+	scene.ticker.paused = true
+	hud.campaign_panel._advance.pressed.emit()
+	await _scene_frames(scene, 3)
+	return scene
+
+
+func test_right_click_dispatches_native_move_and_records_replay() -> void:
+	if not _native_available():
+		return
+	var scene := await _ridge_scene()
+	await _verify_dispatch(scene)
+	scene.queue_free()
+	await frames(3)
+
+
+func _verify_dispatch(scene: BattleSession) -> void:
+	if scene.runner == null or scene.runner.live == null or not scene._battle_active():
+		fail("the Ridge Pass battle did not start with a C++ owner")
+		return
+	var owner := scene.runner.live.owner
+	var w := scene.world
+	var start_tick := w.tick
+	assert_eq(w.cpp_ticks, start_tick)
+	assert_true(scene.replay.commands.is_empty())
+	var squad := w.allied_squads(1)[0]
+	var start := squad.anchor
+	var target := start + Vector2(-183.375, 63.125)
+	var screen := scene.get_global_transform_with_canvas() * BattleSpace.project(target)
+	scene.selection.select_ids(PackedInt32Array([squad.id]))
+	var before := owner.snapshot()
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_RIGHT
+		click.position = screen
+		click.pressed = down
+		scene.call("_unhandled_input", click)
+	await _scene_frames(scene, 2)
+	assert_eq(scene.replay.commands.size(), 1, "dispatcher records one accepted command")
+	if scene.replay.commands.size() != 1:
+		return
+	var cmd := scene.replay.commands[0] as MoveCommand
+	assert_true(cmd != null and cmd.get_kind() == "move", "recorded command is ordinary MOVE")
+	if cmd == null:
+		return
+	assert_eq(cmd.squad_ids, PackedInt32Array([squad.id]))
+	assert_eq(cmd.tick, start_tick + 1)
+	assert_true(cmd.point.is_equal_approx(target))
+	assert_eq(w.tick, start_tick)
+	assert_eq(owner.snapshot(), before, "paused dispatch must not step the owner")
+	scene.runner.start(4)
+	scene.runner.collect()
+	assert_true(scene.runner.live.owner == owner)
+	assert_eq(w.cpp_ticks, start_tick + 4)
+	assert_false(w.cpp_failed)
+	assert_eq(squad.order, SimSquad.Order.MOVE)
+	assert_true(squad.order_point.is_equal_approx(target))
+	assert_true(squad.anchor != start, "native presentation moves the selected squad")
+	assert_true(owner.snapshot() != before)
+	print("native orders: recorded user MOVE, then owner advanced to tick %d" % w.cpp_ticks)
