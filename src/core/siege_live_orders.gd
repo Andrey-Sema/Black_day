@@ -3,6 +3,11 @@ extends RefCounted
 ## derived from the same command objects, never a separately replayed input.
 const C = SiegeSession.Command
 const A = AssaultPlayerCommand.Action
+# Internal envelope; the public Replay stores the original commands, not this opcode.
+const DEFENSE_PAIR := C.LIGHT_TAR + 1
+const MOUNT_COMPANY := DEFENSE_PAIR + 1
+const SAPPER_REPAIR := MOUNT_COMPANY + 1
+const PAIR_CONTROLS := [C.OPEN, C.CLOSE, C.HOLD_FIRE]
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
 
@@ -29,21 +34,71 @@ static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedIn
 	return PackedInt64Array()
 
 
-## Defense ABI accepts a single unambiguous order per tick. Do not flatten
-## a group order, discard a fractional destination or reinterpret a queue.
-static func _defense(cmd: SimCommand) -> PackedInt64Array:
+## Encode one user command without flattening the group, dropping a
+## fractional destination or reinterpreting Shift.
+static func _defense(w: SimWorld, cmd: SimCommand) -> PackedInt64Array:
+	if cmd is HeroCommand:
+		return PackedInt64Array([C.HERO_RALLY, (cmd as HeroCommand).squad_id])
+	if cmd is SortieCommand:
+		return _sortie(cmd as SortieCommand)
+	if cmd is FormLineCommand:
+		return _draw_front(cmd as FormLineCommand)
 	if cmd is SiegeCommand:
 		var action := cmd as SiegeCommand
 		if action.operation in SiegeCommand.GATE_ACTIONS:
 			var gates := [C.OPEN, C.CLOSE, C.RAISE, C.LOWER]
 			return PackedInt64Array([gates[action.operation], action.target])
-		if action.operation == SiegeCommand.Action.MOUNT and action.squad_ids.size() == 1:
-			return PackedInt64Array([C.MOUNT, action.squad_ids[0], action.target, 0])
+		if action.operation == SiegeCommand.Action.AIM_TOWER and not action.point.is_finite():
+			var settings := w.siege.catalog
+			if (
+				settings.number("tower_aim_step") == 15
+				and settings.number("tower_aim_limit") == 60
+				and settings.number("tower_aim_seconds") * SimWorld.TICK_RATE == 30
+			):
+				var turn := -1 if action.profile == SiegeCommand.AIM_LEFT else 1
+				return PackedInt64Array([C.TURN_BATTERY, action.target, action.spot, turn])
+		if action.operation == SiegeCommand.Action.MOUNT and action.squad_ids.size() == 2:
+			return PackedInt64Array(
+				[MOUNT_COMPANY, action.target, action.squad_ids[0], 0, action.squad_ids[1], 0]
+			)
+		if action.squad_ids.size() == 1:
+			if action.operation == SiegeCommand.Action.MOUNT:
+				return PackedInt64Array([C.MOUNT, action.squad_ids[0], action.target, 0])
+			if action.operation == SiegeCommand.Action.ATTACK_ENGINE:
+				return PackedInt64Array([C.DEFENDER_ENGINE, action.squad_ids[0], action.target, 0])
+			if action.operation == SiegeCommand.Action.IGNITE_TRAP:
+				return PackedInt64Array([C.LIGHT_TAR, action.squad_ids[0], action.target, 0])
+			if action.operation == SiegeCommand.Action.REPAIR:
+				return PackedInt64Array([SAPPER_REPAIR, action.squad_ids[0], action.target, 0])
 	if cmd is SetFireModeCommand:
 		var fire := cmd as SetFireModeCommand
 		if fire.squad_ids.size() == 1:
 			return PackedInt64Array([FIRES[fire.fire_mode], fire.squad_ids[0]])
-	if cmd is MoveCommand and cmd.get_kind() == "move":
+		var batch := PackedInt64Array([C.FIRE_GROUP, FIRES[fire.fire_mode]])
+		for id in fire.squad_ids:
+			batch.append_array(PackedInt64Array([id, 0]))
+		return batch
+	if cmd is SetFormationCommand or cmd is SetStanceCommand:
+		var selected := cmd as SquadCommand
+		var p := PackedInt64Array()
+		if cmd is SetStanceCommand:
+			p.append_array(PackedInt64Array([C.SET_STANCE, (cmd as SetStanceCommand).stance]))
+		else:
+			p.append_array(PackedInt64Array([C.SET_RANKS, (cmd as SetFormationCommand).formation]))
+		for id in selected.squad_ids:
+			p.append_array(PackedInt64Array([id, 0]))
+		return p
+	if cmd is AttackCommand:
+		var attack := cmd as AttackCommand
+		if not attack.queued and attack.squad_ids.size() == 1:
+			return PackedInt64Array([C.ATTACK, attack.squad_ids[0], attack.target_id, 0])
+		var p := PackedInt64Array(
+			[C.NEXT_TARGET if attack.queued else C.SELECT_TARGET, attack.target_id]
+		)
+		for id in attack.squad_ids:
+			p.append_array(PackedInt64Array([id, 0]))
+		return p
+	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move", "retreat"]:
 		var move := cmd as MoveCommand
 		if (
 			not move.queued
@@ -51,8 +106,57 @@ static func _defense(cmd: SimCommand) -> PackedInt64Array:
 			and move.squad_ids.size() == 1
 			and move.point == move.point.round()
 		):
-			return PackedInt64Array([C.MOVE, move.squad_ids[0], move.point.x, move.point.y])
+			var op := C.MOVE
+			if move is AttackMoveCommand:
+				op = C.ATTACK_MOVE
+			elif move is RetreatCommand:
+				op = C.RETREAT
+			return PackedInt64Array([op, move.squad_ids[0], move.point.x, move.point.y])
+		return _formation_travel(move)
 	return PackedInt64Array()
+
+
+static func _draw_front(draw: FormLineCommand) -> PackedInt64Array:
+	if not draw.resize:
+		return PackedInt64Array()
+	var bits := PackedFloat32Array([draw.start.x, draw.start.y, draw.end.x, draw.end.y])
+	var xy := bits.to_byte_array().to_int32_array()
+	var rows := PackedInt64Array(
+		[C.DRAW_FRONT, draw.squad_ids.size(), int(draw.queued), 0, xy[0], xy[1], xy[2], xy[3]]
+	)
+	for id in draw.squad_ids:
+		rows.append_array(PackedInt64Array([id, 0]))
+	return rows
+
+
+static func _sortie(order: SortieCommand) -> PackedInt64Array:
+	var back := RetreatCommand.create(
+		order.tick, order.squad_ids, order.rally, FormationPlan.Arrangement.LINE, order.queued
+	)
+	var out := AttackMoveCommand.create(
+		order.tick, order.squad_ids, order.point, order.arrangement, true
+	)
+	var first := _formation_travel(back)
+	var second := _formation_travel(out)
+	return (
+		PackedInt64Array([C.SORTIE_PLAN, 2, first.size(), 0])
+		+ first
+		+ PackedInt64Array([second.size(), 0])
+		+ second
+	)
+
+
+static func _formation_travel(move: MoveCommand) -> PackedInt64Array:
+	var op := C.NEXT_LINE if move.queued else C.LINE_MOVE
+	if move is RetreatCommand:
+		op = C.NEXT_RETREAT if move.queued else C.LINE_RETREAT
+	elif move is AttackMoveCommand:
+		op = C.NEXT_ASSAULT if move.queued else C.LINE_ATTACK
+	var coords := PackedFloat32Array([move.point.x, move.point.y]).to_byte_array().to_int32_array()
+	var p := PackedInt64Array([op, move.squad_ids.size(), coords[0], coords[1]])
+	for id in move.squad_ids:
+		p.append_array(PackedInt64Array([id, move.arrangement]))
+	return p
 
 
 static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> PackedInt64Array:
@@ -60,7 +164,7 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 	if cmd == null or cmd.tick != world.tick + 1 or not cmd.validate(world).is_empty():
 		return p
 	if world.assault_player == null:
-		return _defense(cmd)
+		return _defense(world, cmd)
 	if cmd is AssaultPlayerCommand:
 		return _support(cmd as AssaultPlayerCommand, owner)
 	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move", "retreat"]:
@@ -80,13 +184,8 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 			)
 		):
 			return PackedInt64Array([C.ATTACK_MOVE, move.squad_ids[0], move.point.x, move.point.y])
-		var coords := (
-			PackedFloat32Array([move.point.x, move.point.y]).to_byte_array().to_int32_array()
-		)
-		p.append_array(PackedInt64Array([op, move.squad_ids.size(), coords[0], coords[1]]))
-		for id in move.squad_ids:
-			p.append_array(PackedInt64Array([id, move.arrangement]))
-	elif cmd is AttackCommand or cmd is SetFormationCommand or cmd is SetStanceCommand:
+		return _formation_travel(move)
+	if cmd is AttackCommand or cmd is SetFormationCommand or cmd is SetStanceCommand:
 		var selected := cmd as SquadCommand
 		if cmd is AttackCommand:
 			var attack := cmd as AttackCommand
@@ -111,20 +210,12 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 static func queue(
 	world: SimWorld, owner: SiegeSession, cmd: SimCommand, packet: PackedInt64Array
 ) -> bool:
-	if world.assault_player == null and not packet.is_empty():
-		return false
 	var part := encode(world, owner, cmd)
 	if part.is_empty():
 		return false
-	var candidate := packet + part
-	if not packet.is_empty() and packet[0] >= C.LINE_MOVE and part[0] >= C.LINE_MOVE:
-		if packet[0] == C.SQUAD_BATCH:
-			candidate = packet.duplicate()
-			candidate[1] += 1
-		else:
-			candidate = PackedInt64Array([C.SQUAD_BATCH, 2, packet.size(), 0]) + packet
-		candidate.append_array(PackedInt64Array([part.size(), 0]))
-		candidate.append_array(part)
+	var candidate := _join(world, packet, part, cmd)
+	if candidate.is_empty():
+		return false
 	if not owner._native.call(&"accepts", owner._generation, world.tick + 1, candidate):
 		return false
 	if not world.queue_command(cmd):
@@ -132,3 +223,82 @@ static func queue(
 	packet.clear()
 	packet.append_array(candidate)
 	return true
+
+
+static func _join(
+	world: SimWorld, first: PackedInt64Array, second: PackedInt64Array, current: SimCommand
+) -> PackedInt64Array:
+	if first.is_empty():
+		return second
+	var a := first
+	var b := second
+	if world.assault_player == null:
+		if a[0] in PAIR_CONTROLS and _pair_move(b):
+			a = _pair_gate(
+				world._pending.back() as SimCommand if not world._pending.is_empty() else null, a
+			)
+			return PackedInt64Array([DEFENSE_PAIR, a.size()]) + a + b
+		if _pair_move(a) and b[0] in PAIR_CONTROLS:
+			b = _pair_gate(current, b)
+			return PackedInt64Array([DEFENSE_PAIR, a.size()]) + a + b
+		a = _as_batched_squad(a)
+		b = _as_batched_squad(b)
+		if a.is_empty() or b.is_empty():
+			return PackedInt64Array()
+	if a[0] < C.LINE_MOVE or b[0] < C.LINE_MOVE:
+		return a + b
+	var candidate: PackedInt64Array
+	if a[0] == C.SQUAD_BATCH:
+		candidate = a.duplicate()
+		candidate[1] += 1
+	else:
+		candidate = PackedInt64Array([C.SQUAD_BATCH, 2, a.size(), 0]) + a
+	candidate.append_array(PackedInt64Array([b.size(), 0]))
+	candidate.append_array(b)
+	return candidate
+
+
+static func _pair_move(packet: PackedInt64Array) -> bool:
+	return packet[0] == C.MOVE or (packet[0] in [C.LINE_MOVE, C.NEXT_LINE] and packet[1] == 1)
+
+
+## The HUD attaches its selection to siege orders, even to a gate.
+## In a new mixed pair, retain its ordered chatter without changing the
+## historical stand-alone gate packet or old signed replays.
+static func _pair_gate(cmd: SimCommand, packet: PackedInt64Array) -> PackedInt64Array:
+	if not cmd is SiegeCommand or not packet[0] in [C.OPEN, C.CLOSE]:
+		return packet
+	var tagged := packet.duplicate()
+	for id in (cmd as SiegeCommand).squad_ids:
+		tagged.append_array(PackedInt64Array([id, 0]))
+	return tagged
+
+
+## Old compact inputs stay compact when sent alone. Inside a squad batch,
+## use the native formation ABI so the dry-run and real issue share one planner.
+static func _as_batched_squad(p: PackedInt64Array) -> PackedInt64Array:
+	if p[0] in [C.MOVE, C.ATTACK_MOVE, C.RETREAT]:
+		var op := {C.MOVE: C.LINE_MOVE, C.ATTACK_MOVE: C.LINE_ATTACK, C.RETREAT: C.LINE_RETREAT}
+		var bits := PackedFloat32Array([p[2], p[3]]).to_byte_array().to_int32_array()
+		return PackedInt64Array(
+			[op[p[0]], 1, bits[0], bits[1], p[1], FormationPlan.Arrangement.LINE]
+		)
+	if p[0] == C.ATTACK:
+		return PackedInt64Array([C.SELECT_TARGET, p[2], p[1], 0])
+	if (
+		p[0]
+		in [
+			C.LINE_MOVE,
+			C.LINE_ATTACK,
+			C.LINE_RETREAT,
+			C.NEXT_LINE,
+			C.NEXT_ASSAULT,
+			C.NEXT_RETREAT,
+			C.SELECT_TARGET,
+			C.NEXT_TARGET,
+			C.SQUAD_BATCH,
+			C.DRAW_FRONT
+		]
+	):
+		return p
+	return PackedInt64Array()

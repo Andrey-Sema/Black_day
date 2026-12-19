@@ -44,6 +44,9 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	const bool checks_water = !airborne(a) && a.z <= 0;
 	const bool bypass_wall = airborne(a) || orders[size_t(a.squad_id-1)].tunnel_open;
 	const bool high = s.wall_section >= 0;
+	// SiegeBattle.unit_goal/unit_step: a ring rampart position is a
+	// fixed seat, even while an adjacent elevated enemy is targeted.
+	if (defense.town && high && !s.wall_modules.empty()) return true;
 	const auto goal = high ? map.walk(a.position,point,a.radius) : (bypass_wall ? point : map.detour(a.position, map.goal(a.position, point, a.radius), a.radius));
 	auto waypoint = goal;
 	if (checks_water && water.active()) waypoint = water.goal(a.position, waypoint.clamp(w.combat.field_min, w.combat.field_max), a.radius);
@@ -79,11 +82,12 @@ void NativeSiegeSession::Core::compact() {
 		const auto old = members.size();
 		members.erase(std::remove_if(members.begin(), members.end(),
 				[&](const auto &key) { return !w.actors[size_t(key.id - 1)].alive; }), members.end());
-		if (members.empty()) { s.hunter = false; orders[j].task = -1; continue; }
+		if (members.empty()) { s.hunter = false; orders[j].task = orders[j].defender_engine = orders[j].tar_job = orders[j].repair_job = -1; continue; }
 		if (old == members.size()) continue;
 		const auto &unit = w.actors[size_t(members.front().id - 1)];
 		const auto ranks = size_t(roster[size_t(unit.def_id)].ranks);
-		orders[j].files = (members.size() + ranks - 1) / ranks;
+		orders[j].files = orders[j].frontage ?
+				std::min(orders[j].frontage,members.size()) : (members.size() + ranks - 1) / ranks;
 	}
 }
 
@@ -111,6 +115,15 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		s.thought_pass = w.tick;
 		return;
 	}
+	if (defense.town && !s.wall_walk_path.empty() && !o.marching && !o.seeking) {
+		o.mode = 2;
+		wall_walk_step(i);
+		// SquadCadence.skip_thinking: advance decision time without
+		// overwriting the tick of the most recent full decision.
+		s.think_now = true;
+		s.thought_pass = w.tick;
+		return;
+	}
 	if (o.wave.royal) {
 		// This forced march overrides ordinary decisions without manufacturing
 		// a player MOVE. Its soldiers can strike back but do not seek enemies.
@@ -131,14 +144,46 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	const auto *opponent = o.target > 0 ? first(o.target) : nullptr;
 	const bool pike_watch = opponent && (w.definitions[size_t(opponent->def_id)].tags & BattleEvents::CAVALRY) &&
 			(w.definitions[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].tags & BattleEvents::BRACE);
-	const bool decide = pike_watch || s.think_now || lost || routed_target || wake || o.every_tick || due(w.tick, s.key.id, think);
+	const bool finished_work = o.tar_job == -2 || o.defender_engine == -2 || o.mount == -2 || o.repair_job == -2;
+	if (finished_work) {
+		if (o.tar_job == -2) o.tar_job = -1;
+		if (o.repair_job == -2) o.repair_job = -1;
+		if (o.defender_engine == -2) o.defender_engine = -1;
+		if (o.mount == -2) o.mount = -1;
+		o.every_tick = false;
+	}
+	const bool decide = finished_work || pike_watch || s.think_now || lost || routed_target || wake || o.every_tick || due(w.tick, s.key.id, think);
 	if (defense.active && s.team == 1) {
 		move_column(i,decide);
+		return;
+	}
+	if (defense.town && o.repair_job >= 0) {
+		repair_stone(i);
+		return;
+	}
+	if (defense.town && o.tar_job >= 0) {
+		light_tar(i);
+		return;
+	}
+	if (defense.town && o.defender_engine > 0) {
+		defense_engine(i);
 		return;
 	}
 	if (o.mount>=0) {
 		to_wall(i);
 		return;
+	}
+	if (defense.town && s.team == 0 && s.wall_section >= 0 && o.direct && o.marching && !o.retreat) {
+		// Keep the order alive if the defender's landing is full. This
+		// action runs in the squad decision phase, not at input acceptance.
+		if (!decide) return;
+		if (!dismount(s,w.sections[size_t(s.wall_section)])) { w.aborted = true; return; }
+		if (s.wall_section >= 0) {
+			o.mode = 2;
+			o.every_tick = s.think_now = false;
+			s.thought_pass = s.thought_tick = w.tick;
+			return;
+		}
 	}
 	if (decide && front_abilities.tunnel_ticks && tunnel(i)) return;
 	if (decide && (expedition.enabled || defense.active) && step_access(i)) return;
@@ -147,7 +192,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		intercept_engine(i);
 		return;
 	}
-	if (!expedition.enabled && o.seeking && decide && storm_keep(i)) return;
+	if (!expedition.enabled && !defense.active && o.seeking && decide && storm_keep(i)) return;
 	const bool promoted = decide && !o.active() && !o.next.empty();
 	if (promoted) {
 		start_order(i,o.next.front());
@@ -419,7 +464,7 @@ bool NativeSiegeSession::Core::soldiers(size_t j) {
 	auto &s = w.squads[j];
 	const auto &o = orders[j];
 	if (s.members.empty()) return true;
-	bool settled = !s.spirit.returning && !o.marching && o.task < 0 && o.mount < 0 && o.mode == 2 && o.target == -1;
+	bool settled = !s.spirit.returning && !o.marching && o.task < 0 && o.defender_engine < 0 && o.tar_job < 0 && o.repair_job < 0 && o.mount < 0 && o.mode == 2 && o.target == -1;
 	if (s.settled && settled && !s.think_now && s.anchor == s.previous && !due(w.tick, s.key.id, doze)) return true;
 	const auto elapsed = s.updated_pass < 0 ? 1 : w.tick - s.updated_pass;
 	s.updated_pass = w.tick;
@@ -440,7 +485,7 @@ bool NativeSiegeSession::Core::soldiers(size_t j) {
 		if (m.withdrawal || m.attacking || m.moving || m.previous != a.position) settled = false;
 	}
 	s.settled = settled;
-	return !o.volley || s.routed || o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.mode == 4 || o.target < 1 || fire_volley(j);
+	return !o.volley || s.routed || o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.defender_engine > 0 || o.tar_job >= 0 || o.repair_job >= 0 || o.mode == 4 || o.target < 1 || fire_volley(j);
 }
 
 bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
@@ -457,7 +502,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 		fugitive(i);
 		return true;
 	}
-	if (o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.mode == 4 || s.spirit.returning) {
+	if (o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.defender_engine > 0 || o.tar_job >= 0 || o.repair_job >= 0 || o.mode == 4 || s.spirit.returning) {
 		const auto &strike = w.definitions[a.def_id];
 		const bool backup = strike.tags & BattleEvents::RANGED;
 		const auto response = a.engaged_ticks > 0 && o.mode != 4 && s.spirit.role != BattleSpirit::CAPTAIN ? nearest(a, (backup ? 22.0 : strike.reach) + 6.0, -1) : -1;
@@ -547,7 +592,9 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
-	if (!commands.is_empty() && commands[0] == SQUAD_BATCH)
+	if (!commands.is_empty() && commands[0] == DEFENSE_PAIR) return defense_pair(commands);
+	if (!commands.is_empty() && commands[0] == MOUNT_COMPANY) return mount_company(commands,false);
+	if (!commands.is_empty() && (commands[0] == SQUAD_BATCH || commands[0] == SORTIE_PLAN))
 		return squad_batch(commands,false);
 	if (!commands.is_empty() && (commands[0] == SELECT_TARGET || commands[0] == SET_RANKS ||
 				commands[0] == SET_STANCE || commands[0] == NEXT_TARGET))
@@ -595,14 +642,33 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	return true;
 }
 
-bool NativeSiegeSession::Core::advance(const I &commands) {
-	if (!validate_orders(commands)) return false;
-	++w.tick;
-	wake = commands.size() > 0;
-	w.events.clear();
+bool NativeSiegeSession::Core::apply_orders(const I &commands) {
+	if (!commands.is_empty() && commands[0] == DEFENSE_PAIR) {
+		const auto next = 2+commands[1];
+		const auto apply_one = [&](const I &order) {
+			if (!gate_op(order[0])) return apply_orders(order);
+			const auto op = order[0];
+			operate_gate(order[1],op==OPEN || op==CLOSE,op==OPEN || op==RAISE);
+			if (talk.active()) {
+				TalkTurn turn(talk,w,bodies);
+				for (int64_t at=2;at<order.size();at+=2) turn.heard(size_t(order[at]-1),false);
+			}
+			return true;
+		};
+		return apply_one(commands.slice(2,next)) && apply_one(commands.slice(next));
+	}
+	if (!commands.is_empty() && commands[0] == MOUNT_COMPANY) {
+		if (mount_company(commands,true)) return true;
+		w.aborted = true;
+		return false;
+	}
 	for (int64_t i = 0; i < commands.size(); i += 2) {
-		if (commands[i] == SQUAD_BATCH) {
+		if (commands[i] == SQUAD_BATCH || commands[i] == SORTIE_PLAN) {
 			if (!squad_batch(commands,true)) { w.aborted = true; return false; }
+			break;
+		}
+		if (commands[i] == DRAW_FRONT) {
+			if (!draw_front(commands,true)) { w.aborted = true; return false; }
 			break;
 		}
 		if (commands[i] == SELECT_TARGET || commands[i] == SET_RANKS ||
@@ -615,16 +681,30 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			if (!line_move(commands,true)) { w.aborted = true; return false; }
 			break;
 		}
-		if (commands[i] == MOUNT) {
-			const auto index = size_t(commands[i+1]-1);
-			auto &o = orders[index];
-			if (talk.active()) TalkTurn(talk,w,bodies).heard(index,false);
-			o.mount = commands[i+2];
-			o.marching = o.direct = o.retreat = o.seeking = false;
-			o.focus = -1;
+		if (commands[i] == TURN_BATTERY) {
+			auto *t = manual_battery(commands[i+1],commands[i+2]);
+			if (!t) { w.aborted = true; return false; }
+			turn_battery(*t,commands[i+3]);
+			break;
+		}
+		if (commands[i] == DEFENDER_ENGINE || commands[i] == LIGHT_TAR || commands[i] == SAPPER_REPAIR) {
+			const auto j = size_t(commands[i+1]-1);
+			if (talk.active()) TalkTurn(talk,w,bodies).heard(j,false);
+			auto &o = orders[j];
+			o.next.clear();
+			o.focus = o.target = o.mount = -1;
+			o.marching = o.direct = o.seeking = o.retreat = o.keep_priority = false;
 			o.detour = 0;
 			o.progress = {};
-			w.squads[index].think_now = true;
+			o.defender_engine = commands[i] == DEFENDER_ENGINE ? commands[i+2] : -1;
+			o.tar_job = commands[i] == LIGHT_TAR ? commands[i+2] : -1;
+			o.repair_job = commands[i] == SAPPER_REPAIR ? commands[i+2] : -1;
+			o.repair_due = 0;
+			w.squads[j].think_now = true;
+			break;
+		}
+		if (commands[i] == MOUNT) {
+			order_mount(size_t(commands[i+1]-1),commands[i+2]);
 			break;
 		}
 		if (commands[i] == BUILD_CAMP) {
@@ -650,7 +730,14 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		if (op == ATTACK) {
 			auto &o = orders[size_t(id - 1)];
 			o.next.clear();
+			o.defender_engine = o.tar_job = o.repair_job = -1;
 			o.focus = commands[2];
+			if (defense.active) {
+				o.destination = w.squads[size_t(o.focus - 1)].anchor;
+				o.facing = w.squads[size_t(id - 1)].facing;
+				o.detour = 0;
+				o.progress = {};
+			}
 			o.marching = o.direct = o.every_tick = o.seeking = o.retreat = false;
 			o.target = -1;
 			w.squads[size_t(id - 1)].think_now = true;
@@ -659,6 +746,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		if (op == MARCH_KEEP || op == MOVE || op == RETREAT || op == ATTACK_MOVE) {
 			auto &o = orders[size_t(id - 1)];
 			o.next.clear();
+			o.defender_engine = o.tar_job = o.repair_job = -1;
 			o.focus = -1;
 			o.seeking = op == ATTACK_MOVE;
 			o.keep_priority = o.seeking && expedition.imported;
@@ -678,6 +766,23 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			w.squads[size_t(id - 1)].think_now = true;
 			continue;
 		}
+		if (op == FIRE_GROUP) {
+			const auto fire = commands[1];
+			for (int64_t at=2; at<commands.size(); at+=2) {
+				const auto i = size_t(commands[at]-1);
+				if (talk.active()) TalkTurn(talk,w,bodies).heard(i,false);
+				auto *soldier = first(commands[at]);
+				if (w.definitions[size_t(soldier->def_id)].tags & BattleEvents::RANGED) {
+					orders[i].hold_fire = fire == HOLD_FIRE;
+					orders[i].volley = fire == VOLLEY;
+				}
+			}
+			break;
+		}
+		if (op == HERO_RALLY) {
+			if (!hero_rally(id)) { w.aborted = true; return false; }
+			break;
+		}
 		if (op >= FREE_FIRE) {
 			if (talk.active()) TalkTurn(talk,w,bodies).heard(size_t(id-1),false);
 			orders[size_t(id - 1)].hold_fire = op == HOLD_FIRE;
@@ -686,6 +791,15 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		}
 		operate_gate(id, op == OPEN || op == CLOSE, op == OPEN || op == RAISE);
 	}
+	return true;
+}
+
+bool NativeSiegeSession::Core::advance(const I &commands) {
+	if (!validate_orders(commands)) return false;
+	++w.tick;
+	wake = commands.size() > 0;
+	w.events.clear();
+	if (!apply_orders(commands)) return false;
 	if (expedition.enabled) respond();
 	if (defense.active) {
 		auto &r = defense.split;

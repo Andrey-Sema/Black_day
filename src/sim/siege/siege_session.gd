@@ -31,7 +31,14 @@ enum Command {
 	NEXT_ASSAULT,
 	NEXT_RETREAT,
 	NEXT_TARGET,
-	SQUAD_BATCH
+	SQUAD_BATCH,
+	HERO_RALLY,
+	FIRE_GROUP,
+	SORTIE_PLAN,
+	DRAW_FRONT,
+	DEFENDER_ENGINE,
+	TURN_BATTERY,
+	LIGHT_TAR
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
@@ -281,7 +288,6 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 	return [definitions, actors, indexes]
 
 
-## Offers carry quoted prices, not preselected spawn points or target decisions.
 static func _expedition(
 	world: SimWorld, roster: Array, works: Dictionary, shop: StoryAssault
 ) -> PackedFloat64Array:
@@ -378,8 +384,6 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
 
 
-## The two-front trial accepts a single supported gameplay command per day
-## tick: gate/grate, MOUNT, fire mode, courtyard MOVE or a captain’s open-ford barn ride.
 static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
 	return _begin_defense(source, generation, false)
 
@@ -593,7 +597,6 @@ func snapshot() -> PackedInt64Array:
 	return _native.call(&"snapshot")
 
 
-## Do not poll during a running step. The result does not expose writable state.
 func frame() -> Dictionary:
 	if _native == null:
 		return {}

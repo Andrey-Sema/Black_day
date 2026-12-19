@@ -159,6 +159,19 @@ void NativeSiegeSession::Core::march(size_t i, bool decide) {
 		o.every_tick = !o.direct && s.anchor.x < map.x;
 	}
 	if (o.direct) {
+		// Preserve the attack-move while the captain waits on the inside
+		// face. A plain Move keeps its normal travel/stall semantics.
+		if (defense.town && s.team==0 && o.seeking && (decide || o.mode==2) &&
+				o.destination.x >= map.x && s.anchor.x < map.x &&
+				s.anchor.x >= map.x-map.half-a.radius-2 &&
+				std::none_of(map.front.begin(),map.front.end(),[&](const auto &gate) {
+					const auto band = gate.band(map.opening);
+					return gate.open && band.y-band.x > 2*a.radius;
+				})) {
+			o.mode = 2;
+			o.progress.ticks = 0;
+			return;
+		}
 		o.mode = o.retreat ? 4 : 0;
 		if (move_anchor(i, o.destination, 0.0)) {
 			s.think_now = true;

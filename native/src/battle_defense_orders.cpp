@@ -1,47 +1,147 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
 #include "battle_ring.hpp"
+#include "battle_structures.hpp"
 
 namespace blackday {
 using V = godot::Vector2;
 
-// One defended order per tick. Admission runs before any purchase, RNG
-// draw or crossing of the commit point (including a new wave).
-bool NativeSiegeSession::Core::defense_order(const I &commands) {
+// [DEFENSE_PAIR, first width, first order..., second order...]. Do not
+// flatten two player entries or permit nested/partial/ambiguous packets.
+bool NativeSiegeSession::Core::defense_pair(const I &p) {
+	if (!defense.town || p.size()<8 || p.size()>8192 || p.size()%2 ||
+			p[1]<2 || p[1]>p.size()-4 || p[1]%2) return false;
+	const auto move_ok = [](const I &order) {
+		return order[0]==MOVE || ((order[0]==LINE_MOVE || order[0]==NEXT_LINE) && order[1]==1);
+	};
+	const auto control_ok = [&](const I &control) {
+		if (control[0]==HOLD_FIRE) return defense_order(control);
+		if ((control[0]!=OPEN && control[0]!=CLOSE) || control.size()>130 || !defense_order(control.slice(0,2))) return false;
+		std::vector<bool> seen(w.squads.size());
+		for (int64_t at=2;at<control.size();at+=2) {
+			const auto id = control[at];
+			if (id<=0 || size_t(id)>w.squads.size() || control[at+1]) return false;
+			const auto i = size_t(id-1);
+			if (seen[i] || w.squads[i].team!=0) return false;
+			seen[i] = true;
+		}
+		return true;
+	};
+	const auto one = p.slice(2,2+p[1]), two = p.slice(2+p[1]);
+	if (move_ok(one)) return control_ok(two) && defense_order(one);
+	if (!move_ok(two) || !control_ok(one)) return false;
+	if (!gate_op(one[0])) return defense_order(two);
+	auto preview = map;
+	preview_gate(one,preview);
+	return defense_order(two,&preview);
+}
+
+// Only call on a validated packet. The wave planner sees the gate
+// transition before any purchases, even when it was the second click.
+NativeSiegeSession::I NativeSiegeSession::Core::gate_packet(const I &p) {
+	if (p.size()==2 && gate_op(p[0])) return p;
+	if (!p.is_empty() && p[0]==DEFENSE_PAIR) {
+		if (gate_op(p[2])) return p.slice(2,4);
+		if (gate_op(p[2+p[1]])) return p.slice(2+p[1],4+p[1]);
+	}
+	return {};
+}
+
+// Admission runs before any purchases, RNG draw or effect publication.
+bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shadow::Map *preview) {
 	if (commands.is_empty()) return true;
-	if (defense.raid || (commands.size()!=2 && commands.size()!=4)) return false;
-	const auto op = commands[0], id = commands[1];
-	if (op >= OPEN && op <= LOWER)
+	if (defense.raid) return false;
+	const auto op = commands[0];
+	if (op == DEFENSE_PAIR) return defense_pair(commands);
+	if (op == MOUNT_COMPANY) return mount_company(commands,false);
+	const auto &geometry = preview ? *preview : map;
+	if (defense.town && (op == SQUAD_BATCH || op == SORTIE_PLAN)) return squad_batch(commands,false);
+	if (op == DRAW_FRONT) return draw_front(commands,false);
+	if (op == TURN_BATTERY)
+		return defense.town && commands.size()==4 && (commands[3]==1 || commands[3]==-1) &&
+				manual_battery(commands[1],commands[2]);
+	if (op == FIRE_GROUP) {
+		if (!defense.town || commands.size() < 6 || commands.size() > 130 || commands.size()%2) return false;
+		const auto fire = commands[1];
+		if (fire != FREE_FIRE && fire != VOLLEY && fire != HOLD_FIRE) return false;
+		bool ranged = false;
+		std::vector<bool> selected(w.squads.size());
+		for (int64_t at=2; at<commands.size(); at+=2) {
+			const auto who = commands[at];
+			const auto *soldier = first(who);
+			if (!soldier || soldier->team != 0 || commands[at+1]) return false;
+			const auto i = size_t(who-1);
+			if (selected[i] || w.squads[i].routed) return false;
+			selected[i] = true;
+			ranged |= (w.definitions[size_t(soldier->def_id)].tags & BattleEvents::RANGED) != 0;
+		}
+		return ranged;
+	}
+	if (defense.town && (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
+			(op >= NEXT_LINE && op <= NEXT_RETREAT))) return line_move(commands,false,nullptr,false,preview);
+	if (defense.town && (op == SELECT_TARGET || op == NEXT_TARGET || op == SET_RANKS || op == SET_STANCE)) return selection(commands,false);
+	if (commands.size()!=2 && commands.size()!=4) return false;
+	const auto id = commands[1];
+	if (gate_op(op))
 		return commands.size()==2 && valid_gate(id) && w.sections[size_t(id)].hp > 0;
 	auto *a = first(id);
 	if (!a || a->team != 0) return false;
 	const auto &s = w.squads[size_t(id-1)];
 	if (s.routed) return false;
 	const auto tags = w.definitions[size_t(a->def_id)].tags;
+	if (op == HERO_RALLY)
+		return defense.town && commands.size()==2 && id==defense.hero.hero &&
+				s.support_ready <= w.tick && s.spirit.role == BattleSpirit::CAPTAIN;
 	if (op == FREE_FIRE || op == HOLD_FIRE || op == VOLLEY)
 		return commands.size()==2 && (tags & BattleEvents::RANGED);
-	if (commands.size()!=4 || s.wall_section >= 0 || airborne(*a)) return false;
+	if (commands.size()!=4 || airborne(*a)) return false;
+	if (op == DEFENDER_ENGINE)
+		return commands[3] == 0 && defense_engine_allowed(size_t(id-1),commands[2]);
+	if (op == LIGHT_TAR)
+		return commands[3] == 0 && light_tar_allowed(size_t(id-1),commands[2]);
+	if (op == SAPPER_REPAIR)
+		return commands[3] == 0 && repair_allowed(size_t(id-1),commands[2]);
+	const bool descent = defense.town && op == MOVE && s.wall_section >= 0;
 	if (op == MOUNT) {
 		const auto section = commands[2];
-		return !commands[3] && section>=0 && size_t(section)<w.sections.size() &&
-				w.sections[size_t(section)].hp > 0 && !w.sections[size_t(section)].captured &&
-				(tags & BattleEvents::INFANTRY) &&
-				!(tags & BattleEvents::CAVALRY) && a->radius <= 15;
+		if (commands[3] || section<0 || size_t(section)>=w.sections.size() ||
+				w.sections[size_t(section)].hp <= 0 || w.sections[size_t(section)].captured ||
+				!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::CAVALRY) || a->radius > 15)
+			return false;
+		return s.wall_section < 0 || (defense.town && wall_walk_plan(size_t(id-1),section)>=0);
 	}
-	if (op != MOVE) return false;
+	if (s.wall_section >= 0 && !descent) return false;
+	// These added orders are proven in the ordinary Raven morning first,
+	// not automatically across all defense, water or attack routes.
+	if (defense.town && op == ATTACK) {
+		const auto target = commands[2];
+		const auto *other = first(target);
+		return commands[3] == 0 && other && other->team != a->team && !airborne(*other) &&
+				w.squads[size_t(target-1)].wall_section < 0 && orders[size_t(id-1)].mount < 0;
+	}
+	const bool active_travel = defense.town && (op == ATTACK_MOVE || op == RETREAT);
+	if (op != MOVE && !active_travel) return false;
+	if (active_travel && orders[size_t(id-1)].mount >= 0) return false;
 	const V destination{real_t(commands[2]),real_t(commands[3])};
-	if (!map.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
-	if (curtain::outside(map,s.anchor) || s.anchor.x >= map.x) return false;
+	if (!geometry.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
+	const auto &intent = orders[size_t(id-1)];
+	const bool crossing = defense.town && !descent && intent.task<=0 && intent.defender_engine<0 &&
+			intent.tar_job<0 && intent.repair_job<0 && intent.mount<0 &&
+			((op == MOVE && curtain::gate_crossing(geometry,s.anchor,destination,a->radius)) ||
+			(op == ATTACK_MOVE && s.spirit.role == BattleSpirit::CAPTAIN && s.members.size()==1 &&
+				curtain::east_advance(map,s.anchor,destination,a->radius)));
+	if (!descent && !crossing && (curtain::outside(map,s.anchor) || s.anchor.x >= map.x)) return false;
 	// A lone captain may ride from the yard to an unclaimed purse via
 	// the open ford gate. No general outside orders, group or queue ABI.
 	const bool outside = curtain::outside(map,destination) || destination.x >= map.x;
-	if (outside) {
+	if (outside && !crossing) {
 		const auto &b = defense.barn;
 		if ((!defense.ferry && !defense.sluice) || b.gold <= 0 || b.taken || b.armed || destination != b.point ||
 				s.members.size() != 1 || s.spirit.role != BattleSpirit::CAPTAIN) return false;
 		const auto primary_gate_index = size_t(water.primary_gate());
 		if (primary_gate_index >= map.front.size() || !map.front[primary_gate_index].open || w.sections[primary_gate_index].hp <= 0) return false;
 	}
+	if (descent && (outside || destination.x > map.x-map.half-a->radius || orders[size_t(id-1)].mount >= 0)) return false;
 	const auto &d = roster[size_t(a->def_id)];
 	const auto files = orders[size_t(id-1)].files;
 	const double width = a->radius + double(files-1)*d.spacing*0.5;
@@ -50,7 +150,409 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (!map.bounds.grow(real_t(-clearance)).has_point(destination)) return false;
 	for (const auto &body : s.members)
 		if (w.actors[size_t(body.id-1)].engaged_ticks) return false;
-	return outside || map.step(s.anchor,destination,a->radius).is_equal_approx(destination);
+	return descent || crossing || outside || geometry.step(s.anchor,destination,a->radius).is_equal_approx(destination);
+}
+
+bool NativeSiegeSession::Core::hero_rally(int64_t id) {
+	const auto &rules = defense.hero;
+	auto &captain = w.squads[size_t(id-1)];
+	captain.support_ready = w.tick + rules.cooldown;
+	const auto reach = rules.reach * rules.reach;
+	for (size_t i=0;i<w.squads.size();++i) {
+		auto &ally = w.squads[i];
+		if (ally.team != captain.team || ally.members.empty()) continue;
+		if (ally.routed) {
+			const auto &lead = w.actors[size_t(ally.members.front().id-1)];
+			if (ally.spirit.broken || ally.spirit.rallies >= morale.rally_limit+defense.extra_rallies ||
+					(w.definitions[size_t(lead.def_id)].tags & BattleEvents::UNDEAD)) continue;
+			V centre;
+			for (const auto &key : ally.members) centre += w.actors[size_t(key.id-1)].position;
+			centre /= real_t(ally.members.size());
+			if (captain.anchor.distance_squared_to(centre) <= reach) {
+				if (!rally(i,centre)) return false;
+				BattleEvents events(w);
+				BattleStructures(events).defender_rallied(ally.key.id);
+			}
+		} else if (ally.wall_section == captain.wall_section &&
+				captain.anchor.distance_squared_to(ally.anchor) <= reach) {
+			ally.shock = 0;
+			ally.spirit.rally_until = w.tick + rules.duration;
+		}
+	}
+	return true;
+}
+
+bool NativeSiegeSession::Core::defense_engine_allowed(size_t i, int64_t target) {
+	if (!defense.town || target <= 0 || size_t(target) > w.machines.size()) return false;
+	const auto &s = w.squads[i];
+	const auto &m = w.machines[size_t(target-1)];
+	if (m.key.id != target || m.hp <= 0 || m.phase >= BattleMachine::SPENT) return false;
+	const bool ladder = m.action == BattleMachine::ACCESS_WORK;
+	const bool field_piece = m.action == BattleMachine::RAM || m.action == BattleMachine::LOB;
+	if (!ladder && !field_piece) return false;
+	if (m.phase == BattleMachine::APPROACH && m.bearers > 0) {
+		const auto *crew = first(m.bearers);
+		if (!crew || crew->team != 1 || s.wall_section >= 0 || airborne(*crew)) return false;
+	} else if (ladder) {
+		if (m.phase == BattleMachine::APPROACH || m.target_section < 0 ||
+				size_t(m.target_section) >= w.sections.size()) return false;
+		const auto &post = w.sections[size_t(m.target_section)];
+		if (post.hp <= 0 || post.captured || s.wall_section < 0 || s.wall_modules.empty() ||
+				(s.wall_section != m.target_section &&
+				std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) == s.wall_modules.end())) return false;
+		const auto &a = w.actors[size_t(s.members.front().id-1)];
+		if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::RANGED)) return false;
+	} else {
+		// Real RAM/LOB targets on the same exterior front. Do not turn a
+		// machine click into a general wall access, dock or camp raid order.
+		if (s.wall_section >= 0 || m.target_section < 0 ||
+				size_t(m.target_section) >= w.sections.size()) return false;
+		const auto &a = w.actors[size_t(s.members.front().id-1)];
+		const bool rear = curtain::run(map,size_t(m.target_section)) == curtain::WEST;
+		const double x = rear ? map.rear : map.x;
+		const double side = rear ? -1.0 : 1.0;
+		if ((s.anchor.x-x)*side < map.half+a.radius || (m.position.x-x)*side < map.half ||
+				s.anchor.y < map.north || s.anchor.y > map.south) return false;
+	}
+	return std::any_of(s.members.begin(),s.members.end(),[&](const auto &key) {
+		const auto &a = w.actors[size_t(key.id-1)];
+		return a.alive && !a.withdrawing;
+	});
+}
+
+void NativeSiegeSession::Core::defense_engine(size_t i) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	s.think_now = false;
+	s.thought_tick = s.thought_pass = w.tick;
+	o.mode = 2;
+	o.every_tick = true;
+	auto &m = w.machines[size_t(o.defender_engine-1)];
+	const auto completed = m.action == BattleMachine::ACCESS_WORK ? -1 : -2;
+	if (m.phase >= BattleMachine::SPENT || std::none_of(s.members.begin(),s.members.end(),[&](const auto &key) {
+		const auto &u = w.actors[size_t(key.id-1)];
+		return u.alive && !u.withdrawing;
+	})) {
+		o.defender_engine = completed;
+		return;
+	}
+	if (m.phase == BattleMachine::APPROACH && m.bearers > 0) {
+		// A carried ladder has no hittable device yet. The job becomes a
+		// normal focus without a second journal entry or a fake device hit.
+		o.defender_engine = -1;
+		if (first(m.bearers)) {
+			const Intent attack{w.squads[size_t(m.bearers-1)].anchor,s.facing,m.bearers};
+			start_order(i,attack);
+		}
+		return;
+	}
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const auto &d = w.definitions[size_t(a.def_id)];
+	const bool posted = s.wall_section >= 0 && (s.wall_section == m.target_section ||
+			std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) != s.wall_modules.end()) &&
+			w.sections[size_t(m.target_section)].hp > 0 && !w.sections[size_t(m.target_section)].captured;
+	const bool ranged = (d.tags & BattleEvents::RANGED) != 0;
+	if (ranged && !o.hold_fire) {
+		const auto reach = d.reach+a.radius+12+(s.wall_section >= 0 ? wall_reach : 0);
+		if (posted || (s.anchor.distance_to(m.position) <= reach*0.9 &&
+				!map.blocked(s.anchor,m.position,s.wall_section >= 0 ? a.z : 0)))
+			shoot_engine(i,&m,reach);
+		else if (s.wall_section < 0)
+			move_anchor(i,m.position,reach*0.9*0.7);
+		return;
+	}
+	// Holding fire switches the same direct order to the archer's sidearm.
+	// Infantry or riders with melee weapons retain their ordinary reach.
+	const double reach = (posted ? 150.0 : (ranged ? 22.0 : d.reach) + 12) + a.radius;
+	if (!posted) {
+		if (s.wall_section >= 0 && !dismount(s,w.sections[size_t(s.wall_section)])) { w.aborted = true; return; }
+		if (s.anchor.distance_to(m.position) > reach*0.9 || map.blocked(s.anchor,m.position,0)) {
+			move_anchor(i,m.position,reach*0.9*0.7);
+			return;
+		}
+	}
+	BattleEvents combat(w);
+	BattleStructures structures(combat);
+	for (const auto &key : s.members) {
+		auto &u = w.actors[size_t(key.id-1)];
+		if (!u.alive || u.withdrawing || u.cooldown_ticks || u.position.distance_to(m.position) > reach ||
+				map.blocked(u.position,m.position,u.z)) continue;
+		u.cooldown_ticks = ranged ? 20 : d.attack_interval;
+		if (m.phase >= BattleMachine::SPENT) continue;
+		const auto base = ranged ? d.melee_damage : d.damage;
+		const auto damage = std::max<int64_t>(1,int64_t(std::round(double(base)*defense.melee_factor)));
+		if (structures.hit_machine(m.key,damage,false) == BattleEvents::INVALID) { w.aborted = true; return; }
+		blow(u,m.position);
+		auto &swing = w.events.back();
+		swing.kind = BattleEvents::SWING;
+		swing.ranged = false;
+		swing.projectile_kind = 0;
+	}
+	if (m.phase >= BattleMachine::SPENT) o.defender_engine = completed;
+}
+
+BattleTower *NativeSiegeSession::Core::manual_battery(int64_t section, int64_t site) {
+	if (section < 0 || site < 0 || size_t(section) >= w.sections.size()) return nullptr;
+	for (auto &t : w.towers) {
+		if (t.key.id != site || t.section != section) continue;
+		return !t.on_field && t.hp > 0 && !t.masked && t.sector && !t.rotating ? &t : nullptr;
+	}
+	return nullptr;
+}
+
+void NativeSiegeSession::Core::turn_battery(BattleTower &t, int64_t direction) {
+	// Authored 15° step, ±60° wall sector and 30-tick aiming hold.
+	// The bridge refuses this operation if its catalogue rules differ.
+	const auto next = std::clamp<int64_t>(t.aim+direction*15,-60,60);
+	if (next == t.aim) return;
+	t.aim = next;
+	t.facing = t.outward.rotated(real_t(double(next) * (3.14159265358979323846 / 180)));
+	t.ready_at = std::max(t.ready_at,w.tick+30);
+}
+
+BattleTrap *NativeSiegeSession::Core::tar_at(int64_t section) {
+	if (section < 0 || size_t(section) >= w.sections.size()) return nullptr;
+	for (auto &t : w.traps) {
+		if (t.key.id != section) continue;
+		return !t.field && t.hp > 0 && t.wood && t.mode == BattleTrap::TAR ? &t : nullptr;
+	}
+	return nullptr;
+}
+
+bool NativeSiegeSession::Core::light_tar_allowed(size_t i, int64_t section) {
+	const auto *t = tar_at(section);
+	const auto &s = w.squads[i];
+	if (!defense.town || !t) return false;
+	const double distance = s.anchor.distance_to(t->position);
+	if (map.blocked(s.anchor,t->position,s.wall_section >= 0 ? map.height : 0)) return false;
+	if (distance <= 195) return true; // Preserve the old immediate order.
+
+	// Only admit the proven short, unobstructed continuation on the east
+	// exterior. Do not promise a landing, closed-gate route or terrain detour.
+	if (distance>256 || s.wall_section>=0 || s.climb_machine>=0 ||
+			s.spirit.role!=BattleSpirit::CAPTAIN || s.members.size()!=1 ||
+			size_t(section)>=map.front.size()) return false;
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const double edge = map.x+map.half+a.radius+4;
+	if (a.engaged_ticks || a.withdrawing || s.anchor.x<edge || t->position.x<edge ||
+			s.anchor.y<map.north || s.anchor.y>map.south || !map.bounds.has_point(t->position))
+		return false;
+	return map.goal(s.anchor,t->position,a.radius).is_equal_approx(t->position) &&
+			map.detour(s.anchor,t->position,a.radius).is_equal_approx(t->position) &&
+			map.step(s.anchor,t->position,a.radius).is_equal_approx(t->position) &&
+			map.slide(s.anchor,t->position,a.radius).is_equal_approx(t->position);
+}
+
+void NativeSiegeSession::Core::light_tar(size_t i) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	s.think_now = false;
+	s.thought_tick = s.thought_pass = w.tick;
+	o.mode = 2;
+	o.every_tick = true;
+	auto *tar = tar_at(o.tar_job);
+	if (!tar) { o.tar_job = -2; return; }
+	constexpr double reach = 195;
+	if (s.anchor.distance_to(tar->position) > reach ||
+			map.blocked(s.anchor,tar->position,s.wall_section >= 0 ? map.height : 0)) {
+		if (s.wall_section >= 0 && !dismount(s,w.sections[size_t(s.wall_section)])) {
+			w.aborted = true;
+			return;
+		}
+		move_anchor(i,tar->position,reach*0.7);
+		return;
+	}
+	if (tar->heat_until <= w.tick) {
+		tar->heat_until = w.tick+w.combat.fire_ticks;
+		BattleEvents events(w);
+		BattleStructures(events).tar_ignited(tar->key.id);
+	}
+	// The completed task grants one fresh decision, not permanent every-tick thinking.
+	o.tar_job = -2;
+}
+
+// A pre-existing sapper at ground level can mend standing west masonry
+// from the court. The player does not set the repair amount or its cadence.
+bool NativeSiegeSession::Core::repair_allowed(size_t i, int64_t section) {
+	if (!defense.town || section<0 || size_t(section)>=w.sections.size() || repairs<=0 ||
+			curtain::run(map,size_t(section))!=curtain::WEST) return false;
+	const auto &part = w.sections[size_t(section)];
+	const auto &s = w.squads[i];
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::SAPPER) || s.wall_section>=0 ||
+			s.climb_machine>=0 || orders[i].wave.royal || curtain::outside(map,s.anchor) ||
+			s.anchor.x>=map.x || part.flammable_gate || part.captured || part.hp<=0 ||
+			part.hp>=part.max_hp || part.heat_until>w.tick || part.tower_bonus ||
+			std::any_of(w.towers.begin(),w.towers.end(),[&](const auto &t) { return t.section==section; }))
+		return false;
+	const auto site = repair_point(section,a);
+	return s.anchor.distance_to(site)<=100 &&
+			map.goal(s.anchor,site,a.radius).is_equal_approx(site) &&
+			map.detour(s.anchor,site,a.radius).is_equal_approx(site) &&
+			map.step(s.anchor,site,a.radius).is_equal_approx(site) &&
+			map.slide(s.anchor,site,a.radius).is_equal_approx(site);
+}
+
+V NativeSiegeSession::Core::repair_point(int64_t section, const BattleActor &a) const {
+	return V(real_t(map.rear+map.half+a.radius+4),w.sections[size_t(section)].center.y);
+}
+
+void NativeSiegeSession::Core::repair_stone(size_t i) {
+	auto &o = orders[i];
+	auto &s = w.squads[i];
+	s.think_now = false;
+	s.thought_tick = s.thought_pass = w.tick;
+	o.mode = 2;
+	o.every_tick = true;
+	auto &part = w.sections[size_t(o.repair_job)];
+	if (part.captured || part.hp>=part.max_hp) {
+		o.repair_job = -2;
+		return;
+	}
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const auto site = repair_point(o.repair_job,a);
+	constexpr double reach = 45;
+	if (s.anchor.distance_to(site)>reach) {
+		move_anchor(i,site,reach*0.6);
+		return;
+	}
+	if (w.tick < o.repair_due) return;
+	o.repair_due = w.tick+20;
+	const bool rebuilding = part.hp == 0;
+	if (part.heat_until>w.tick || (rebuilding && occupied(part))) return;
+	part.hp = std::min(part.max_hp,part.hp+repairs);
+	if (rebuilding && part.hp>0) {
+		++w.passage_revision;
+		set_standing(part,true);
+	}
+	if (part.hp == part.max_hp) o.repair_job = -2;
+}
+
+// Short straight east-curtain transfers only: both members of the selection
+// must already be on the wall. On a common destination, later decisions see
+// the earlier squad's full corridor, not just its old or eventual slots.
+bool NativeSiegeSession::Core::mount_company(const I &p, bool apply) {
+	if (!defense.town || defense.raid || p.size()!=6 || p[3] || p[5] || p[2]==p[4] ||
+			p[1]<0 || size_t(p[1])>=map.front.size()) return false;
+	const auto wanted = p[1];
+	const auto &section = w.sections[size_t(wanted)];
+	if (section.hp<=0 || section.captured || section.flammable_gate || section.tower_bonus) return false;
+	const int64_t ids[] = {p[2],p[4]};
+	int64_t target[2];
+	std::vector<int64_t> reserved;
+	const int first_decision = ids[0]<ids[1] ? 0 : 1;
+	for (const int j : {first_decision,1-first_decision}) {
+		const auto *a = first(ids[j]);
+		if (!a || a->team!=0 || airborne(*a) || a->radius>15) return false;
+		const auto tags = w.definitions[size_t(a->def_id)].tags;
+		if (!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::CAVALRY)) return false;
+		const auto i = size_t(ids[j]-1);
+		const auto &s = w.squads[i];
+		if (s.routed || s.wall_section<0 || size_t(s.wall_section)>=map.front.size() ||
+				s.wall_modules.empty() || !s.wall_walk_path.empty() || s.climb_machine>=0 ||
+				orders[i].mount>=0 || orders[i].wave.royal) return false;
+		std::vector<int64_t> corridor;
+		target[j] = wall_walk_plan(i,wanted,&corridor,&reserved);
+		if (target[j]<0) return false; // A dismount, detour, or new climb isn't this order.
+		reserved.insert(reserved.end(),corridor.begin(),corridor.end());
+	}
+	// The selection order is used for acknowledgments/chatter. Squad
+	// decisions and reservation priority are by the simulation order above.
+	if (apply)
+		for (int j=0;j<2;++j) order_mount(size_t(ids[j]-1),target[j]);
+	return true;
+}
+
+void NativeSiegeSession::Core::order_mount(size_t index, int64_t section) {
+	auto &o = orders[index];
+	if (talk.active()) TalkTurn(talk,w,bodies).heard(index,false);
+	o.defender_engine = o.tar_job = o.repair_job = -1;
+	o.mount = section;
+	if (w.squads[index].wall_section >= 0) { o.next.clear(); o.target = -1; }
+	o.marching = o.direct = o.retreat = o.seeking = false;
+	o.focus = -1;
+	o.detour = 0;
+	o.progress = {};
+	w.squads[index].think_now = true;
+}
+
+int64_t NativeSiegeSession::Core::wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path,
+		const std::vector<int64_t> *preview) {
+	auto &s = w.squads[index];
+	const int64_t source = s.wall_section;
+	if (source < 0 || wanted < 0 || size_t(wanted) >= w.sections.size() || s.wall_modules.empty() ||
+			!s.wall_walk_path.empty() || std::abs(wanted-source) > (preview ? 4 : int64_t(s.wall_modules.size()))) return -1;
+	const auto run = curtain::run(map,size_t(source));
+	if (curtain::run(map,size_t(wanted)) != run) return -1;
+	const auto occupies = [&](int64_t piece) {
+		return piece == source || std::find(s.wall_modules.begin(),s.wall_modules.end(),piece) != s.wall_modules.end();
+	};
+	if (occupies(wanted)) return source;
+	auto &body = w.actors[size_t(s.members.front().id-1)];
+	for (int64_t turn=0; turn<int64_t(w.sections.size())*2; ++turn) {
+		const auto target = wanted + (turn+1)/2*(turn%2 ? 1 : -1);
+		if (target<0 || size_t(target)>=w.sections.size() || curtain::run(map,size_t(target))!=run ||
+				!reserve_modules(s,body,size_t(target),false,true,preview)) continue;
+		// With a full requested section, the reference can choose one of
+		// our own modules and keep us there without dismounting or retrying.
+		if (occupies(target)) return source;
+		const auto shift = target-source;
+		if (std::abs(shift)>int64_t(s.wall_modules.size())) return -1;
+		auto lo = source, hi = source;
+		for (const auto current : s.wall_modules) {
+			lo = std::min(lo,std::min(current,current+shift));
+			hi = std::max(hi,std::max(current,current+shift));
+		}
+		if (lo < 0 || size_t(hi) >= w.sections.size()) return -1;
+		for (auto p=lo; p<=hi; ++p) {
+			const auto &piece = w.sections[size_t(p)];
+			if (curtain::run(map,size_t(p))!=run || piece.hp<=0 || piece.flammable_gate ||
+					piece.tower_bonus || piece.captured || !wall_reservation_free(size_t(p),&s,preview)) return -1;
+		}
+		if (path) for (auto p=lo; p<=hi; ++p) path->push_back(p);
+		return target;
+	}
+	return -1;
+}
+
+void NativeSiegeSession::Core::wall_walk_step(size_t index) {
+	auto &s = w.squads[index];
+	const auto &o = orders[index];
+	const auto &leader = w.actors[size_t(s.members.front().id-1)];
+	const auto &d = roster[size_t(leader.def_id)];
+	const auto pace = formation_speed(index,d)*o.wave.pace;
+	const auto at = s.anchor.move_toward(s.wall_walk_end,real_t(d.speed*pace/20));
+	const auto shift = at-s.anchor;
+	const bool arrived = at == s.wall_walk_end;
+	s.previous = s.anchor;
+	anchors.move(s.anchor,at,index);
+	s.anchor = at;
+	for (const auto &key : s.members) {
+		const auto i = size_t(key.id-1);
+		auto &u = w.actors[i];
+		auto point = u.position+shift;
+		if (arrived) {
+			auto closest = point;
+			double best = siege_shadow::inf;
+			for (const auto p : s.wall_walk_path) for (int slot=0; slot<4; ++slot) {
+				const auto site = curtain::slot(map,w.sections[size_t(p)],slot);
+				const auto distance = point.distance_squared_to(site);
+				if (distance < best) { closest=site; best=distance; }
+			}
+			point = closest;
+		}
+		motion[i].previous = u.position;
+		bodies.move(u.position,point,i);
+		u.position = point;
+	}
+	if (!arrived) return;
+	const auto delta = s.wall_walk_target-s.wall_section;
+	for (auto &p : s.wall_modules) p += delta;
+	s.wall_section = s.wall_walk_target;
+	s.wall_walk_target = -1;
+	s.wall_walk_end = {};
+	s.wall_walk_path.clear();
+	++w.occupancy_revision;
 }
 
 void NativeSiegeSession::Core::to_wall(size_t index) {
@@ -63,6 +565,22 @@ void NativeSiegeSession::Core::to_wall(size_t index) {
 	auto &a = w.actors[size_t(s.members.front().id-1)];
 	const auto primary = size_t(o.mount);
 	o.mount = -1;
+	if (defense.town && s.wall_section >= 0) {
+		std::vector<int64_t> corridor;
+		const auto target = wall_walk_plan(index,int64_t(primary),&corridor);
+		if (target < 0 || corridor.empty()) {
+			// Like the reference's completed MOUNT task, wake once and
+			// then resume the usual cadence without disturbing the post.
+			o.mount = -2;
+			return;
+		}
+		s.wall_walk_target = target;
+		s.wall_walk_end = s.anchor+w.sections[size_t(target)].center-w.sections[size_t(s.wall_section)].center;
+		s.wall_walk_path = std::move(corridor);
+		++w.occupancy_revision;
+		wall_walk_step(index);
+		return;
+	}
 	if (w.sections[primary].hp <= 0 || s.wall_section >= 0) return;
 	// SiegeOrders rechecks availability while walking. The request is not
 	// itself a reservation. Alternate +1, -1 along the same straight wall.

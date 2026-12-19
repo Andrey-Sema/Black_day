@@ -242,7 +242,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		for (auto id : c.camp_works.ids) camp_ids.push_back(id);
 		out["camp_ids"] = camp_ids;
 	}
-	PackedFloat64Array actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path,intents,stances,postures,pending;
+	PackedFloat64Array actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path,intents,stances,postures,pending,frontages,wall_walks;
 	for (size_t i=0;i<w.actors.size();++i) {
 		const auto &a = w.actors[i];
 		if (i==0 || w.actors[i-1].squad_id != a.squad_id) {
@@ -263,9 +263,13 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		const auto &o = c.orders[i];
 		if ((c.expedition.imported && s.team == 1) || (c.defense.active && s.team == 0))
 			row(postures,s.key.id,o.stance,o.hold_point);
-		for (const auto &next : o.next)
+		if (o.frontage) row(frontages,s.key.id,0,o.frontage);
+		for (size_t k=0;k<o.next.size();++k) {
+			const auto &next = o.next[k];
 			row(pending,s.key.id,next.focus > 0 ? 2 : (next.seeking ? 3 : (next.retreat ? 4 : 1)),
 					next.point.x,next.point.y,next.facing.x,next.facing.y,next.focus,next.keep_priority);
+			if (next.frontage) row(frontages,s.key.id,k+1,next.frontage);
+		}
 		if (o.layout || o.focus > 0) row(stances,s.key.id,o.layout,o.focus);
 		if (o.focus > 0) {
 			row(intents,s.key.id,2,o.destination.x,o.destination.y,o.facing.x,o.facing.y,0);
@@ -279,6 +283,8 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 				s.climb_at,s.wall_since,s.engine_ready,s.spirit.rallies,s.spirit.rally_until,o.wall_place);
 		for (const auto id : s.wall_modules) row(modules,s.key.id,id);
 		for (const auto id : s.wall_walk_path) row(path,s.key.id,id);
+		if (!s.wall_walk_path.empty())
+			row(wall_walks,s.key.id,s.wall_walk_target,s.wall_walk_end.x,s.wall_walk_end.y);
 	}
 	for (const auto &s : w.sections)
 		row(sections,s.key.id,s.hp,s.heat_until,s.captured,s.open_gate);
@@ -303,8 +309,10 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["stances"] = stances;
 	out["postures"] = postures;
 	out["pending"] = pending;
+	out["frontages"] = frontages;
 	out["modules"] = modules;
 	out["path"] = path;
+	if (!wall_walks.is_empty()) out["wall_walks"] = wall_walks;
 	out["sections"] = sections;
 	out["towers"] = towers;
 	out["machines"] = machines;

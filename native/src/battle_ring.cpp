@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_ring.hpp"
+#include "battle_structures.hpp"
 #include "battle_events.hpp"
 #include "siege_map_io.hpp"
 
@@ -81,16 +82,36 @@ bool NativeSiegeSession::Core::occupied(const BattleSection &s) const {
 	return false;
 }
 
-bool NativeSiegeSession::Core::gate_change(int64_t id, bool door, bool opening, Latch &latch) const {
+bool NativeSiegeSession::Core::gate_change(int64_t id, bool door, bool opening, Latch &latch, bool *blocked) const {
 	const auto &s = w.sections[size_t(id)];
-	if (s.hp <= 0 || s.captured || (!opening && latch.leaves && latch.raised && occupied(s))) return false;
+	if (s.hp <= 0 || s.captured) return false;
+	if (!opening && latch.leaves && latch.raised && occupied(s)) {
+		if (blocked) *blocked = true;
+		return false;
+	}
 	(door ? latch.leaves : latch.raised) = opening;
 	return true;
 }
 
+void NativeSiegeSession::Core::preview_gate(const I &gate, siege_shadow::Map &preview) const {
+	const auto op = gate[0], id = gate[1];
+	auto latch = latches[size_t(id)];
+	if (gate_change(id,op==OPEN || op==CLOSE,op==OPEN || op==RAISE,latch)) {
+		curtain::segment(preview,size_t(id)).open = latch.leaves && latch.raised;
+		if (size_t(id)>=preview.front.size()) preview.rebuild_ring();
+	}
+}
+
 void NativeSiegeSession::Core::operate_gate(int64_t id, bool door, bool opening) {
 	auto &latch = latches[size_t(id)];
-	if (!gate_change(id, door, opening, latch)) return;
+	bool blocked = false;
+	if (!gate_change(id, door, opening, latch, &blocked)) {
+		if (blocked && defense.active) {
+			BattleEvents events(w);
+			BattleStructures(events).gate_occupied(id);
+		}
+		return;
+	}
 	auto &s = w.sections[size_t(id)];
 	auto &part = curtain::segment(map, size_t(id));
 	const bool passable = latch.leaves && latch.raised;
@@ -136,18 +157,31 @@ BattleSection *NativeSiegeSession::Core::near_wall(godot::Vector2 point, double 
 	return chosen;
 }
 
-bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit) {
+bool NativeSiegeSession::Core::wall_reservation_free(size_t slot, const BattleSquad *except,
+		const std::vector<int64_t> *preview) const {
+	const auto &piece = w.sections[slot];
+	const auto overlaps = [&](int64_t taken) {
+		return size_t(taken) == slot || curtain::corner_overlap(map,piece,w.sections[size_t(taken)]);
+	};
+	if (preview && std::any_of(preview->begin(),preview->end(),overlaps)) return false;
+	for (const auto &other : w.squads) {
+		if (&other == except || other.members.empty() || other.wall_section < 0) continue;
+		if (std::any_of(other.wall_modules.begin(),other.wall_modules.end(),overlaps)) return false;
+		// Only Raven owns live transfers. Existing static reservations
+		// and non-Raven admission retain their old behavior.
+		if (defense.town && (overlaps(other.wall_section) ||
+				std::any_of(other.wall_walk_path.begin(),other.wall_walk_path.end(),overlaps))) return false;
+	}
+	return true;
+}
+
+bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary,
+		bool commit, bool exempt_self, const std::vector<int64_t> *preview) {
 	if (actor.radius * 2 > 30 || !(w.definitions[size_t(actor.def_id)].tags & BattleEvents::INFANTRY)) return false;
 	auto available = [&](size_t slot) {
 		const auto &piece = w.sections[slot];
 		if (piece.flammable_gate || piece.hp <= 0 || (piece.captured && (sq.team == 0 || !w.sections[primary].captured)) || piece.tower_bonus) return false;
-		for (const auto &other : w.squads) {
-			if (other.members.empty() || other.wall_section < 0) continue;
-			for (auto taken : other.wall_modules) {
-				if (size_t(taken) == slot || curtain::corner_overlap(map, piece, w.sections[size_t(taken)])) return false;
-			}
-		}
-		return true;
+		return wall_reservation_free(slot,exempt_self ? &sq : nullptr,preview);
 	};
 	if (!available(primary)) return false;
 	const size_t needed = std::max<size_t>(2, (sq.members.size() + 3) / 4);

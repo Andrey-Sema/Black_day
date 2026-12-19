@@ -78,6 +78,7 @@ static func append_sites(w: SimWorld, out: PackedFloat64Array) -> void:
 		out.append(rules.barracks_rallies)
 		out.append(rules.infirmary_heal)
 		out.append(rules.infirmary_return_percent)
+		_append_rally(w, out)
 	out.append(yard.size())
 	if yard.is_empty():
 		return
@@ -91,6 +92,33 @@ static func append_sites(w: SimWorld, out: PackedFloat64Array) -> void:
 		out.append(b.point.x)
 		out.append(b.point.y)
 		out.append(b.hp)
+
+
+## The captain's cooldown is fixed by the campaign's own progression and doctrine.
+## Order packets carry only the squad id; never client-selected strength or timing.
+static func _append_rally(w: SimWorld, out: PackedFloat64Array) -> void:
+	var hero: SimSquad
+	for squad in w.squads:
+		if squad.team == 0 and squad.def.id == &"captain":
+			if hero != null:
+				out.append_array(PackedFloat64Array([0, 0, 0, 0]))
+				return
+			hero = squad
+	if hero == null:
+		out.append_array(PackedFloat64Array([0, 0, 0, 0]))
+		return
+	var rules := w.db.rules.heroes
+	var base := (
+		rules.seal_cooldown_ticks
+		if hero.hero_gear == HeroProgress.Gear.SEAL
+		else rules.ability_cooldown_ticks
+	)
+	var cooldown := HeroProgress.cooldown(w.db.rules.progress, hero.hero_level, base)
+	out.append_array(
+		PackedFloat64Array(
+			[hero.id, DoctrineDrill.cooldown(w, hero, cooldown), rules.guard_ticks, rules.reach]
+		)
+	)
 
 
 static func project(w: SimWorld, p: Dictionary) -> bool:

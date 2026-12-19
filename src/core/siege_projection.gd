@@ -3,6 +3,7 @@ extends RefCounted
 ## Views retain their references. Additions and removals are applied at
 ## publication boundaries, not at each skipped simulation tick.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
+const Walk = preload("res://src/core/siege_walk_route.gd")
 const EFFECTS := [&"", &"tar", &"frost", &"fire"]
 var _seen := 0
 var _royal: Array[StringName] = [&"guard_pike", &"guard_pike", &"winged_hussar"]
@@ -108,6 +109,7 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 		s.rally_until = int(r[at + 24])
 		s.wall_place = int(r[at + 25])
 		s.order_queue.clear()
+		s.front_files = 0
 		s.order = SimSquad.Order.NONE
 		s.order_target_id = -1
 		if s.formation != FormationDef.Kind.TIGHT:
@@ -115,7 +117,7 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 		s.order_prioritize_keep = false
 		s.refresh_formation()
 		s.wall_modules.clear()
-		s.wall_walk_path.clear()
+		WallPlaces.cancel_walk(s)
 		at += 26
 	return true
 
@@ -563,6 +565,10 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 		or not _squads(w, p.squads as PackedFloat64Array)
 		or not _postures(w, p.postures as PackedFloat64Array, p.pending as PackedFloat64Array)
 		or not _orders(w, p.intents as PackedFloat64Array, p.stances as PackedFloat64Array)
+		or (
+			p.has("frontages")
+			and not preload("res://src/core/siege_frontage.gd").apply(w, p.frontages)
+		)
 	):
 		return false
 	var modules: PackedFloat64Array = p.modules
@@ -571,7 +577,11 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 	var paths: PackedFloat64Array = p.path
 	for i in range(0, paths.size(), 2):
 		w.get_squad(int(paths[i])).wall_walk_path.append(int(paths[i + 1]))
-	if not _assets(w.siege, p.machines as PackedFloat64Array) or not _fort(w.siege, p):
+	if (
+		(p.has("wall_walks") and not Walk.apply(w, p.wall_walks as PackedFloat64Array))
+		or not _assets(w.siege, p.machines as PackedFloat64Array)
+		or not _fort(w.siege, p)
+	):
 		return false
 	if w.assault_player == null and not _defense(w, p):
 		return false

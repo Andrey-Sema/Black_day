@@ -52,11 +52,12 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY, SAPPER_REPAIR };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
 		bool seeking = false, retreat = false, keep_priority = false;
+		size_t frontage = 0;
 	};
 	struct Orders {
 		std::vector<Intent> next;
@@ -69,7 +70,8 @@ private:
 		int64_t squeezed = 0, squeeze_rest = 0;
 		bool direct = false, seeking = false, retreat = false, keep_priority = false;
 		godot::Vector2 destination, facing, turn, slot_right, kite;
-		int64_t target = -1, focus = -1, task = -1;
+		int64_t target = -1, focus = -1, task = -1, defender_engine = -1, tar_job = -1;
+		int64_t repair_job = -1, repair_due = 0;
 		int layout = 0;
 		bool patrol = false;
 		bool tunnel_open = false, risen = false;
@@ -77,7 +79,7 @@ private:
 		bool hold_fire = false, volley = false;
 		bool marching = false, every_tick = false;
 		int64_t mode = 0;
-		size_t files = 1, wall_files = 1;
+		size_t files = 1, wall_files = 1, frontage = 0;
 		double wall_spacing = 0;
 		int wall_place = 0;
 		int64_t mount = -1;
@@ -163,8 +165,9 @@ private:
 		double corner_z = 0, window_reach = 0;
 		bool valid_gate(int64_t id) const;
 		bool occupied(const BattleSection &s) const;
-		bool gate_change(int64_t id, bool door, bool opening, Latch &latch) const;
+		bool gate_change(int64_t id, bool door, bool opening, Latch &latch, bool *blocked = nullptr) const;
 		void operate_gate(int64_t id, bool door, bool opening);
+		bool hero_rally(int64_t id);
 		void set_standing(BattleSection &s, bool standing);
 		bool at_keep(const BattleActor &a) const;
 		BattleSection *near_wall(godot::Vector2 point, double reach, godot::Vector2 &face);
@@ -174,7 +177,10 @@ private:
 		bool relief_complete = false;
 		bool read_relief(const F &initial, int64_t &at);
 		bool deploy_relief(const Relief &task);
-		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit = true);
+		bool wall_reservation_free(size_t slot, const BattleSquad *except = nullptr,
+				const std::vector<int64_t> *preview = nullptr) const;
+		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit = true,
+				bool exempt_self = false, const std::vector<int64_t> *preview = nullptr);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
 				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -255,8 +261,28 @@ private:
 		void respond();
 		void sortie();
 		void intercept_engine(size_t i);
-		bool defense_order(const I &commands);
+		bool defense_engine_allowed(size_t i, int64_t target);
+		void defense_engine(size_t i);
+		BattleTower *manual_battery(int64_t section, int64_t site);
+		void turn_battery(BattleTower &t, int64_t direction);
+		BattleTrap *tar_at(int64_t section);
+		bool light_tar_allowed(size_t i, int64_t section);
+		void light_tar(size_t i);
+		bool repair_allowed(size_t i, int64_t section);
+		godot::Vector2 repair_point(int64_t section, const BattleActor &a) const;
+		void repair_stone(size_t i);
+		bool defense_order(const I &commands, const siege_shadow::Map *preview = nullptr);
+		bool defense_pair(const I &commands);
+		static bool gate_op(int64_t op) { return op >= OPEN && op <= LOWER; }
+		static I gate_packet(const I &commands);
+		void preview_gate(const I &gate, siege_shadow::Map &preview) const;
+		bool apply_orders(const I &commands);
 		void to_wall(size_t index);
+		int64_t wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path = nullptr,
+				const std::vector<int64_t> *preview = nullptr);
+		bool mount_company(const I &commands, bool apply);
+		void order_mount(size_t index, int64_t section);
+		void wall_walk_step(size_t index);
 		godot::Vector2 around(size_t index, godot::Vector2 goal, godot::Vector2 geometric);
 		bool advance(const I &commands);
 		void think_squad(size_t index);
@@ -275,14 +301,19 @@ private:
 		godot::Vector2 turn_back(const BattleSquad &s, godot::Vector2 fallback) const;
 		void autonomous(size_t i, bool decide);
 		bool squad_batch(const I &p, bool apply);
-		bool line_move(const I &p, bool apply);
+		bool line_move(const I &p, bool apply, std::vector<Orders> *plan = nullptr, bool sortie = false, const siege_shadow::Map *preview = nullptr);
 		struct Layout { double spacing=1, speed=1, cover=1; };
 		Layout layouts[3];
 		int64_t loose_penalty = 0;
 		bool configure_formations(const F &rules);
-		bool selection(const I &p, bool apply);
+		bool selection(const I &p, bool apply, std::vector<Orders> *plan = nullptr);
+		static bool queue_intent(Orders &o, const Intent &next, bool queued);
+		static void prepare_intent(Orders &o, const Intent &next, size_t members);
+		bool draw_front(const I &p, bool apply, std::vector<Orders> *plan = nullptr);
 		double formation_spacing(size_t index, const Definition &d) const {
-			return d.spacing * layouts[orders[index].layout].spacing;
+			const auto spacing = d.spacing * layouts[orders[index].layout].spacing;
+			return orders[index].frontage && w.squads[index].wall_section < 0 ?
+					std::max(spacing,d.radius*2) : spacing;
 		}
 		double formation_speed(size_t index, const Definition &d) const {
 			return d.pace * layouts[orders[index].layout].speed;
