@@ -13,6 +13,8 @@ if [[ ! "$system_glibc" =~ ^glibc[[:space:]]+([0-9]+(\.[0-9]+)+)$ ]]; then
   exit 1
 fi
 host="${BASH_REMATCH[1]}"
+# The committed library also targets machines older than this particular runner.
+ceiling=2.38
 
 # Android .so files use bionic and must not be included. Inspect only tracked Linux .so files.
 mapfile -d '' -t libraries < <(git ls-files -z -- ':(glob)bin/*.linux.*.so')
@@ -21,10 +23,10 @@ if (( ${#libraries[@]} == 0 )); then
   exit 1
 fi
 
-printf 'Linux runner glibc: %s\n' "$host"
+printf 'Linux runner glibc: %s; project ABI ceiling: GLIBC_%s\n' "$host" "$ceiling"
 result=0
 for library in "${libraries[@]}"; do
-  if ! details=$(objdump -T -- "$library" | awk -v host="$host" '
+  if ! details=$(objdump -T -- "$library" | awk -v host="$host" -v ceiling="$ceiling" '
     # Compare all version components as numbers. A missing component is zero.
     function newer(a, b, aa, bb, na, nb, i) {
       na = split(a, aa, ".")
@@ -45,27 +47,35 @@ for library in "${libraries[@]}"; do
       }
     }
     END {
-      if (maximum == "") print "none ok"
-      else print maximum, (newer(maximum, host) ? "too-new" : "ok"), symbol
+      if (maximum == "") print "none 0 0"
+      else print maximum, newer(maximum, host), newer(maximum, ceiling), symbol
     }
   '); then
     printf '%s: cannot inspect dynamic symbols with objdump -T.\n' "$library" >&2
     result=1
     continue
   fi
-  read -r required status symbol <<< "$details"
+  read -r required above_host above_ceiling symbol <<< "$details"
   if [[ "$required" == none ]]; then
     printf '%s: no numeric GLIBC imports.\n' "$library"
-  elif [[ "$status" == too-new ]]; then
+    continue
+  fi
+  if [[ "$above_host" == 1 ]]; then
     printf '%s: requires GLIBC_%s (symbol %s), but runner provides glibc %s.\n' \
       "$library" "$required" "$symbol" "$host" >&2
     result=1
-  else
+  fi
+  if [[ "$above_ceiling" == 1 ]]; then
+    printf '%s: requires GLIBC_%s (symbol %s), above project ABI ceiling GLIBC_%s.\n' \
+      "$library" "$required" "$symbol" "$ceiling" >&2
+    result=1
+  fi
+  if [[ "$above_host" == 0 && "$above_ceiling" == 0 ]]; then
     printf '%s: highest imported version GLIBC_%s (%s).\n' "$library" "$required" "$symbol"
   fi
 done
 
 if (( result != 0 )); then
-  echo "Rebuild Linux libraries on Ubuntu 24.04 or use the Native libraries CI artifact." >&2
+  echo "Rebuild on Ubuntu 24.04 or use the Native libraries CI artifact, then recheck imports." >&2
 fi
 exit "$result"
