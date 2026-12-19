@@ -187,13 +187,13 @@ bool NativeSiegeSession::Core::defense_engine_allowed(size_t i, int64_t target) 
 	const auto &s = w.squads[i];
 	const auto &m = w.machines[size_t(target-1)];
 	if (m.key.id != target || m.hp <= 0 || m.phase >= BattleMachine::SPENT) return false;
-	const bool ladder = m.action == BattleMachine::ACCESS_WORK;
+	const bool is_ladder = m.action == BattleMachine::ACCESS_WORK;
 	const bool field_piece = m.action == BattleMachine::RAM || m.action == BattleMachine::LOB;
-	if (!ladder && !field_piece) return false;
+	if (!is_ladder && !field_piece) return false;
 	if (m.phase == BattleMachine::APPROACH && m.bearers > 0) {
 		const auto *crew = first(m.bearers);
 		if (!crew || crew->team != 1 || s.wall_section >= 0 || airborne(*crew)) return false;
-	} else if (ladder) {
+	} else if (is_ladder) {
 		if (m.phase == BattleMachine::APPROACH || m.target_section < 0 ||
 				size_t(m.target_section) >= w.sections.size()) return false;
 		const auto &post = w.sections[size_t(m.target_section)];
