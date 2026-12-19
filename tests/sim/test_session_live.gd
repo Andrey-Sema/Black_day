@@ -150,3 +150,30 @@ func test_refused_display_batch_never_claims_a_completed_native_tick() -> void:
 	assert_eq(runner.last_tick_count, 0)
 	assert_empty(runner.live.take_display(w))
 	assert_true(runner.live.stopped.contains("display refused"))
+
+
+## A powder store blown up on an earlier day of an expedition stays a ruin. The next day is
+## still admitted on the C++ owner, which used to refuse the whole day at bootstrap.
+func test_next_day_after_the_powder_store_fell_is_admitted() -> void:
+	var db := GameDB.load_default(20)
+	var story := StoryProfile.new()
+	story.completed.append("iron_chapel")
+	var state := story.prepare(db, "watch_ford")
+	assert_true(CampaignBattle.begin(state, false))
+	var first := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	first.siege.powder_hp = 0
+	assert_true(ExpeditionFront.withdraw(state, first))
+	assert_eq(state.day, 2)
+	assert_true(CampaignBattle.begin(state, false))
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	assert_eq(w.siege.powder_hp, 0)
+	var runner := SimRunner.new(w, false)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(runner.begin_assault(state, GEN))
+		return
+	assert_true(runner.begin_assault(state, GEN))
+	runner.start(20)
+	runner.collect()
+	assert_true(runner.live.stopped.is_empty())
+	assert_eq(w.cpp_ticks, 20)
+	assert_eq(w.siege.powder_hp, 0)
