@@ -1,7 +1,7 @@
 # gdlint: disable=max-file-lines
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v23. Never switch solvers after tick one.
+## Experimental owner ABI v24. Never switch solvers after tick one.
 enum Command {
 	OPEN = 1,
 	CLOSE,
@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 23
+const VERSION: int = 24
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
