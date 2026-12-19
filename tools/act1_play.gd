@@ -147,7 +147,9 @@ func _battle(state: CampaignState, raid: bool, scene: Scene) -> String:
 	var failed := _run(runner, world.siege.assault_end + SLACK_TICKS, bot)
 	if failed.is_empty():
 		failed = _verify(state, source, world)
-	if failed.is_empty() and not CampaignBattle.settle(state, world):
+	# The game's own settlement: the owner's receipt, not the projected view
+	# (CampaignFlow uses SiegeLive.settle; the view has no enemy camp).
+	if failed.is_empty() and not runner.live.settle(state, world):
 		failed = "the campaign could not settle the C++ outcome"
 	if failed.is_empty():
 		scene.battles += 1

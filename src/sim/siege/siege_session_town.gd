@@ -9,19 +9,32 @@ const YARD_MODE := 64
 const NAMED := 4
 
 
+## A courtyard with buildings on any day but the legacy second morning, whose store
+## already blew up the day before (that one keeps its three-site import).
 static func first(w: SimWorld) -> bool:
-	return w.commander.camp_day == 1 and not w.siege.works.buildings.is_empty()
+	if w.siege.works.buildings.is_empty():
+		return false
+	return w.commander.camp_day == 1 or w.siege.powder_hp != 0
 
 
 static func campaign(state: CampaignState, w: SimWorld) -> bool:
-	if state.day != 1 or state.challenge:
+	if state.challenge or state.building_count("warehouse") != 1:
 		return false
-	if state.buildings.size() != w.siege.works.buildings.size() + 1:
-		return false
-	for kind: String in state.buildings:
-		if state.building_count(kind) != 1 or (kind != "warehouse" and kind not in SITES):
+	var placed := {}
+	for b in w.siege.works.buildings:
+		if b.kind not in SITES:
 			return false
-	return state.buildings.has("warehouse")
+		placed[b.kind] = DataConvert.to_int(placed.get(b.kind, 0)) + 1
+	for kind: String in state.buildings.keys():
+		if (
+			kind != "warehouse"
+			and state.building_count(kind) != DataConvert.to_int(placed.get(kind, 0))
+		):
+			return false
+	for kind: String in placed.keys():
+		if not state.buildings.has(kind):
+			return false
+	return true
 
 
 static func fits(w: SimWorld) -> bool:
@@ -59,9 +72,9 @@ static func fits(w: SimWorld) -> bool:
 		var rect := SiegeBuilding.footprint(b.point)
 		if (
 			b.kind not in SITES
-			or b.kind in seen
+			or (b.kind in seen and b.kind in s.incidents.buildings)
 			or b.hp <= 0
-			or b.max_hp != b.hp
+			or b.hp > b.max_hp
 			or not b.point.is_finite()
 			or not s.fortress.courtyard_bounds().encloses(rect)
 		):

@@ -251,7 +251,18 @@ bool NativeSiegeSession::Core::warfare() {
 			if (!siege.support(t, countermine, false, cap, [](const BattleSection &) { return false; })) return false;
 		} else if (!siege.update_tower(t, map,w.combat.rain_misfire)) return false;
 	}
-	if (!siege.resolve(map, damage, [](const BattleMachine &) { return false; })) return false;
+	// SiegeThreats.screens_ram: a living shield squad within 110 px covers a ram.
+	auto screen = [&](const BattleMachine &m) {
+		if (!defense.active || m.action != BattleMachine::RAM) return false;
+		for (const auto &s : w.squads) {
+			if (s.team != 1 || s.routed || s.members.empty()) continue;
+			const auto &body = w.actors[size_t(s.members.front().id-1)];
+			if (!(w.definitions[size_t(body.def_id)].tags & BattleEvents::SHIELD)) continue;
+			if (s.anchor.distance_squared_to(m.position) <= real_t(110.0*110.0)) return true;
+		}
+		return false;
+	};
+	if (!siege.resolve(map, damage, screen)) return false;
 	if (turrets.count && (!turret_obstacles(false) || !turret_fire())) return false;
 	auto ignite = [&](BattleState &, godot::Vector2 point, double reach) { return fire.ignite(point, reach); };
 	for (auto &t : w.traps) {

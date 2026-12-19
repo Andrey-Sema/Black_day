@@ -9,11 +9,16 @@ const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 
 # Doctrines whose whole battle effect is the garrison's drill at deployment
 # (imported with the roster) or the attackers' weakness on hiring (director inputs).
+# Garrison drill (DoctrineDrill.equip) is baked into the squads at import: no ordinary
+# defense fields a new garrison squad mid-battle. wall_guard is sent with the director.
 const DOCTRINE: Array[String] = [
 	"damage",
 	"damage_percent",
 	"armor",
 	"crit",
+	"health",
+	"morale",
+	"wall_guard",
 	"enemy_damage",
 	"enemy_health",
 	"enemy_aim",
@@ -103,7 +108,6 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or not s.tasks.is_empty()
 		or not s.shots.is_empty()
 		or s.gate_sealed
-		or s.wall_guard
 		or s.tower_damage
 		or s.tower_health
 		or s.tower_rate
@@ -292,7 +296,12 @@ static func _veteran(w: SimWorld) -> bool:
 static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: bool) -> bool:
 	if opening == null:
 		# Ordinary recruit defense is not a reserve mission with zero duration.
-		return ordinary_trial and d.camp_day == 1 and d.difficulty == 0 and d.oaths == 0
+		# Night raids change the nights, not the day's wave.
+		return (
+			(ordinary_trial or d.camp_day == 2)
+			and d.difficulty == 0
+			and (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) == 0
+		)
 	return (
 		opening.kind == "reserve"
 		and not opening.complete
@@ -323,23 +332,17 @@ static func _day_camp(w: SimWorld) -> bool:
 			and c.buildings.is_empty()
 			and c.tents.is_empty()
 		)
-	if (
-		d.camp_day != 2
-		or d.intel == null
-		or d.intel.troops != Vector2i.ZERO
-		or d.intel.lanes.size() != w.siege.fortress.segments.size()
-		or d.difficulty
-		or c.day != 1
-		or not p.hungry
-		or not p.buildings.is_empty()
-		or not EnemyCamp.valid(c.write(w))
-	):
-		return false
-	# Scored crossfire is not yet supported on the veteran frontier.
-	for tower: SiegeTower in w.siege.towers.values():
-		if tower.profile.damage:
-			return false
-	return true
+	# The second morning: yesterday's intelligence, the camp and the defenders'
+	# buildings (a courtyard goes through Town); the store may still stand.
+	return (
+		d.camp_day == 2
+		and d.intel != null
+		and d.intel.lanes.size() == w.siege.fortress.segments.size()
+		and not d.difficulty
+		and c.day == 1
+		and (p.buildings.is_empty() or Town.first(w))
+		and EnemyCamp.valid(c.write(w))
+	)
 
 
 static func _night(w: SimWorld) -> bool:
@@ -357,7 +360,6 @@ static func _night(w: SimWorld) -> bool:
 		or d.vigor_level >= 0
 		or d.oaths != AssaultDirector.Oath.NIGHT_RAIDS
 		or d.difficulty
-		or d.intel != null
 		or not w.siege.works.towers.is_empty()
 		or w.siege.machines.size() != camp.tents.size() + camp.buildings.size()
 	):

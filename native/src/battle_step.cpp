@@ -957,7 +957,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		a.still_ticks = traveled >= still * still ? 0 : std::min<int64_t>(200, a.still_ticks + 1);
 	}
 	if (expedition.imported || defense.active) danger.refresh(w,map);
-	if (defense.active && defense.difficulty) defense.west_losses.refresh_west_losses(w,map.rear);
+	if (defense.active) defense.west_losses.refresh_west_losses(w,map.rear);
 	if (!warfare()) {
 		w.aborted = true;
 		return false;

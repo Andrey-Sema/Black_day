@@ -258,6 +258,8 @@ struct NativeDefense {
 	size_t fixed_towers = 8;
 	int64_t saboteur = -1, smoke_id = -1, raid_extra = 0, raid_cost = 0;
 	int64_t adapt_ranged = 0, adapt_riders = 0, petard_damage = 0, miner_damage = 0;
+	// AssaultIntel.troops seen yesterday; the second day's front answers them.
+	int64_t seen_ranged = 0, seen_riders = 0, pavise = -1, pavise_cost = 0, pike = -1, pike_cost = 0;
 	int64_t day = 0, difficulty = 0, oaths = 0, deadline = 0, needed = 0, held = 0;
 	int64_t budget = 0, ceiling = 0, spent = 0, west_budget = 0, west_spent = 0;
 	int64_t waves = 0, next = 0, wave_count = 0, extra = 0, ladders = 0;

@@ -55,6 +55,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	incident.pace = read(10,0.001);
 	w.combat.bearer_armor = count();
 	w.combat.bearer_health = read();
+	w.combat.wall_guard = count(90); // SiegeBattle.wall_guard: keep works, boons, doctrine
 	auto &find = w.find;
 	find.chance = count(10000);
 	find.low = count(100000);
@@ -149,6 +150,13 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.inherited_tents.push_back({branch,count(3,1),count(6000)});
 		}
 		for (size_t j = 0; j < map.front.size(); ++j) d.intel.push_back(count(120,-210));
+		d.seen_ranged = count(30);
+		d.seen_riders = count(30);
+		d.pavise = count(n-1,7);
+		d.pavise_cost = count(100000,1);
+		d.pike = count(n-1,7);
+		d.pike_cost = count(100000,1);
+		if (!ok || d.troops[size_t(d.pavise)].type < 0 || d.troops[size_t(d.pike)].type < 0) return false;
 	}
 	if (d.town || (!d.raid && d.day == 2)) {
 		int64_t rallies = 0, heal = 0, threshold = 0;
@@ -827,7 +835,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!ok || d.veteran.reserve_delay >= q.interval*100/q.speed) return false;
 		}
 	} else if (at < p.size()) {
-		if ((p.size()-at != 5 && p.size()-at != 13) || d.raid || d.reserve_task || d.day != 1 ||
+		if ((p.size()-at != 5 && p.size()-at != 13) || d.raid || d.reserve_task ||
 				d.troops[P::RONDASH].type < 0) return false;
 		auto &barn = d.barn;
 		barn.gold = count(10000,1);

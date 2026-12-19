@@ -45,7 +45,7 @@ int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const M
 			const auto &tower = w.towers[j];
 			if (tower.hp <= 0) continue;
 			if (tower.section == int64_t(i)) weight += 150;
-			else if (d.difficulty && tower.base_damage > 0 && tower.reach > 0) {
+			else if ((d.difficulty || !d.intel.empty()) && tower.base_damage > 0 && tower.reach > 0) {
 				const auto delta = vec(map.x+map.half+180,y)-tower.position;
 				if (tower.sector && delta.length_squared() >= 1 && delta.normalized().dot(tower.facing) < tower.arc_cos) continue;
 				pressure += std::clamp(1.0-delta.length()/(tower.reach*0.8),0.0,1.0)*100.0;
@@ -172,7 +172,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		}
 		price += std::min(pressure,220.0);
 		if (held) price += 150;
-		if (d.difficulty) {
+		{
 			const auto origin = entry(i,0,0);
 			const auto face = s.center - vec(map.half+160,0);
 			price += d.west_losses.price(origin,face,origin.distance_to(face));
@@ -474,7 +474,6 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (ploy == 1) {
 		// A wheel has no minimum separation. The whole group starts
 		// opposite the decoy and turns back to the real gate together.
-		if (r.intel) return false; // requires additional crossfire scoring
 		const auto decoy = weakest(d,w,map,true,main);
 		if (decoy >= 0) {
 			split_lane = main;
@@ -499,10 +498,9 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		if (tags & BattleEvents::CAVALRY) riders += int64_t(s.members.size());
 	}
 	if (r.intel && !d.raid) {
-		// No exposed defenders were seen yesterday (checked at import).
-		ranged = ranged*3/4;
-		riders = riders*3/4;
-		if (ranged || riders) return false; // would change the frontline purchase
+		// AssaultIntel.threat: three parts today, one part yesterday.
+		ranged = (ranged*3+d.seen_ranged)/4;
+		riders = (riders*3+d.seen_riders)/4;
 	}
 	// Recruit rotates ordinary drill into column/echelon/crescent/T. Other
 	// deployments require additional role offsets; do not approximate them.
@@ -716,7 +714,18 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (d.faction_wave()) {
 		if (!faction(d,w,map,limit,squads,formed)) return false;
 	} else {
-		const int64_t regular[] = {SWORD,RONDASH,d.veteran.medic,CROSSBOW,MILITIA};
+		// _send_wave: with yesterday's intel the line answers the threat.
+		int64_t line = SWORD;
+		if (r.intel && !d.raid) {
+			if (ranged >= std::max<int64_t>(1,riders)) line = d.pavise;
+			else if (riders > 0) line = d.pike;
+		}
+		const int64_t regular[] = {line,line == d.pike ? d.pike : int64_t(RONDASH),d.veteran.medic,CROSSBOW,MILITIA};
+		static constexpr double slots[] = {135,223,290,360,405};
+		auto price = [&](int64_t kind) {
+			return kind == d.wight ? d.wight_cost : kind == d.veteran.medic ? d.veteran.care :
+					kind == d.pavise ? d.pavise_cost : kind == d.pike ? d.pike_cost : r.troops[size_t(kind)];
+		};
 		int screen[3] = {0,0,0}; // squads per AttackPlan._screen row
 		// AttackPlan.place for one paid squad. COLUMN takes the requested
 		// hire distance; other drills place by index and skip it.
@@ -793,7 +802,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			++squads;
 			return true;
 		};
-		int64_t mix[] = {SWORD,d.oathbound() ? d.wight : int64_t(CROSSBOW),SWORD};
+		int64_t mix[] = {line,d.oathbound() ? d.wight : int64_t(CROSSBOW),SWORD};
 		double behind = 450.0;
 		auto extra = d.extra;
 		if (d.raid) {
@@ -819,8 +828,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			behind = 195.0;
 			extra = d.raid_extra;
 		}
-		for (auto kind : regular) {
-			if (d.raid) break;
+		for (size_t slot = 0; slot < 5 && !d.raid; ++slot) {
+			auto kind = regular[slot];
 			if (kind < 0) continue;
 			if (kind == CROSSBOW && d.veteran.enabled) {
 				// AssaultDirector._contest_flank pays for the entire
@@ -843,18 +852,17 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				if (d.waves && spent+d.veteran.smoke <= limit) return false;
 			}
 			if (kind == CROSSBOW && d.oathbound()) kind = d.wight;
-			const auto cost = kind == d.veteran.medic ? d.veteran.care : kind == d.wight ? d.wight_cost : r.troops[size_t(kind)];
+			const auto cost = price(kind);
 			if (spent+cost > limit) continue;
 			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
 			spent += cost;
-			if (!hire(kind,shape ? 0.0 : double(kind == SWORD ? 135 : kind == RONDASH ? 223 : kind == CROSSBOW ? 360 : 405)))
+			if (!hire(kind,shape ? 0.0 : slots[slot]))
 				return false;
 		}
 		// AssaultDirector._reinforce: up to `extra` more squads from the
 		// leftover purse, cycling front, reserve and swordsman. Counter
 		// picks (EnemyAdaptation.counters) need pavises and pikes.
 		if (!d.raid && d.extra && d.difficulty && (ranged || riders)) return false;
-		auto price = [&](int64_t kind) { return kind == d.wight ? d.wight_cost : r.troops[size_t(kind)]; };
 		const auto front = first+behind;
 		const auto room = edge-shift-front;
 		const int64_t rows = std::max<int64_t>(1,int64_t(std::floor(room/d.extra_spacing))+1);

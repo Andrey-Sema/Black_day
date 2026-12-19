@@ -78,6 +78,10 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 	var inc := world.siege.incidents
 	if inc != null and inc.barn_gold and not inc.barn_bandits and not _veteran(world):
 		list.append(&"drill_captain")
+	# AssaultDirector._send_wave fronts the second day's wave with pavises
+	# against yesterday's shooters (pikemen are already a tent kind).
+	if not world.commander.raid and world.commander.intel != null and not list.has(&"pavise"):
+		list.append(&"pavise")
 	return list
 
 
@@ -161,10 +165,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		or (
 			inc.barn_gold
 			and (
-				inc.barn_spot != SiegeIncidents.barn_point(world)
-				or d.camp_day != 1
-				or d.raid
-				or world.opening != null
+				inc.barn_spot != SiegeIncidents.barn_point(world) or d.raid or world.opening != null
 			)
 		)
 		or inc.barn_taken
@@ -224,6 +225,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			rules.king_march_speed,
 			roundi(world.siege.catalog.number("bearer_armor")),
 			world.siege.catalog.number("bearer_health_percent"),
+			world.siege.wall_guard,
 			rules.find_chance,
 			rules.find_gold_min,
 			rules.find_gold_max,
@@ -374,6 +376,19 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			out.append(DataConvert.to_int(t["spent"]))
 		for weight in d.intel.lanes:
 			out.append(weight)
+		var roster_kinds := _troops(world)
+		out.append_array(
+			PackedFloat64Array(
+				[
+					d.intel.troops.x,
+					d.intel.troops.y,
+					roster_kinds.find(&"pavise"),
+					world.db.get_unit(&"pavise").cost_gold,
+					roster_kinds.find(&"pikeman"),
+					world.db.get_unit(&"pikeman").cost_gold
+				]
+			)
+		)
 	if (not d.raid and d.camp_day == 2) or Town.first(world):
 		Town.append_sites(world, out)
 	if d.raid:
