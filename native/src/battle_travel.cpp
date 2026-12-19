@@ -164,9 +164,9 @@ void NativeSiegeSession::Core::march(size_t i, bool decide) {
 		if (defense.town && s.team==0 && o.seeking && (decide || o.mode==2) &&
 				o.destination.x >= map.x && s.anchor.x < map.x &&
 				s.anchor.x >= map.x-map.half-a.radius-2 &&
-				std::none_of(map.front.begin(),map.front.end(),[&](const auto &gate) {
-					const auto band = gate.band(map.opening);
-					return gate.open && band.y-band.x > 2*a.radius;
+				std::none_of(map.front.begin(),map.front.end(),[&](const auto &post) {
+					const auto band = post.band(map.opening);
+					return post.open && band.y-band.x > 2*a.radius;
 				})) {
 			o.mode = 2;
 			o.progress.ticks = 0;

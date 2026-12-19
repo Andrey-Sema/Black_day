@@ -674,7 +674,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		q.hp[P::BOMBARD] = count(100000,1);
 		if (!ok || at+17 != p.size()) return false;
 		auto &m = d.machines[P::BOMBARD];
-		if (!decode_machine(m,p.ptr()+at) || m.action != (d.hollow ? M::ACCESS_WORK : d.horde ? M::RAM : M::BALL) || p[at+4] != q.hp[P::BOMBARD]) return false;
+		if (!decode_machine(m,p.ptr()+at) || m.action != (d.hollow ? M::ACCESS_WORK : d.horde ? M::RAM : M::BALL) || p[at+4] != double(q.hp[P::BOMBARD])) return false;
 		at += 17;
 	} else if (d.evacuation.beasts) {
 		if (war || shield || n != (d.company.enabled ? 26 : 25) || d.wave_count != 3) return false;
@@ -801,7 +801,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		for (size_t j=0;j<size_t(d.wave_count);++j) d.veteran.flank_seed[j] = count(4294967295LL);
 		if (!ok || at+17 != p.size()) return false;
 		auto &m = d.machines[P::BOMBARD];
-		if (!decode_machine(m,p.ptr()+at) || m.action != M::BALL || p[at+4] != q.hp[P::BOMBARD]) return false;
+		if (!decode_machine(m,p.ptr()+at) || m.action != M::BALL || p[at+4] != double(q.hp[P::BOMBARD])) return false;
 		at += 17;
 	} else if (d.sortie.enabled) {
 		const bool coast = water.coastal_river();
@@ -1384,9 +1384,9 @@ size_t NativeSiegeSession::Core::foot_lane(size_t i) {
 	const auto &a = w.actors[size_t(s.members.front().id-1)];
 	const size_t here = size_t(&map.at(s.anchor.y) - map.front.data());
 	auto open = [&](size_t k) { return w.sections[k].hp == 0 || w.sections[k].open_gate; };
-	const auto held = o.detour_lane;
-	if (held >= 0 && w.tick < o.detour_until && !open(size_t(held)) && !w.sections[size_t(held)].captured)
-		return size_t(held);
+	const auto kept = o.detour_lane;
+	if (kept >= 0 && w.tick < o.detour_until && !open(size_t(kept)) && !w.sections[size_t(kept)].captured)
+		return size_t(kept);
 	o.detour_lane = -1;
 	if ((w.tick + s.key.id) % 20 != 0) return here;
 	auto face = [&](size_t k) { return vec(map.x+map.half+a.radius+2,w.sections[k].center.y); };

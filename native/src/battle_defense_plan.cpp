@@ -426,7 +426,7 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 		if (spent+charge <= limit) {
 			auto post = [&](int64_t depth) {
 				const auto shift = std::max(double(d.rules.approach),edge-60-map.x-900.0);
-				return vec(std::min(edge-60,first+depth+shift),row.middle());
+				return vec(std::min(edge-60,first+double(depth)+shift),row.middle());
 			};
 			if (!row.open) {
 				const auto crew = machine == LADDER ? ++squads : -1;
@@ -729,48 +729,48 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 					lateral = index%2 == 0 ? -110 : 110;
 				} else if (back) role = 155;
 				else if (tags & (BattleEvents::SHIELD|BattleEvents::ARMORED|BattleEvents::POLEARM)) role = 0;
-				double x = 140, y = 0;
-				if (shape == 0) x = distance;
+				double dx = 140, dy = 0;
+				if (shape == 0) dx = distance;
 				else if (shape == 5 || shape == 7 || shape == 12) {
 					// Both specialist and regular slots share the same files;
 					// the role offset comes before the shared fan.
-					x += role;
+					dx += role;
 					role = 0;
-					if (!two_front_shape(shape,index,x,y)) return false;
+					if (!two_front_shape(shape,index,dx,dy)) return false;
 				} else if (shape == 1 || shape == 4) {
 					const int file = abreast(index%5);
-					x += (index/5)*110.0;
-					if (shape == 4) x += 110*1.1-std::abs(file)*110*0.55;
-					y = file*150.0;
+					dx += (index/5)*110.0;
+					if (shape == 4) dx += 110*1.1-std::abs(file)*110*0.55;
+					dy = file*150.0;
 				} else if (shape == 2 || shape == 8 || shape == 11) {
 					int row = 0, start = 0;
 					while (start+row+1 <= index) { start += row+1; ++row; }
-					x += row*110*0.8;
-					y = (index-start-row*0.5)*150;
-					if (shape == 8 && index >= 3 && index%3 == 0) y *= 0.5;
+					dx += row*110*0.8;
+					dy = (index-start-row*0.5)*150;
+					if (shape == 8 && index >= 3 && index%3 == 0) dy *= 0.5;
 					if (shape == 11) {
-						if (index < 6) y *= 1.2;
+						if (index < 6) dy *= 1.2;
 						else {
-							x = 140+(index-3)*110.0;
-							y = abreast(index%3)*150*0.55;
+							dx = 140+(index-3)*110.0;
+							dy = abreast(index%3)*150*0.55;
 						}
 					}
 				} else if (shape == 3) {
-					x += index*110*0.6;
-					y = (index-2)*150*0.7;
+					dx += index*110*0.6;
+					dy = (index-2)*150*0.7;
 				} else if (shape == 9) {
-					if (index < 5) y = abreast(index)*150.0;
+					if (index < 5) dy = abreast(index)*150.0;
 					else {
-						x += (index-4)*110.0;
-						y = abreast(index%2)*150*0.6;
+						dx += (index-4)*110.0;
+						dy = abreast(index%2)*150*0.6;
 					}
 				} else if (shape == 10) {
 					static constexpr int cx[]{0,1,1,2,2,3,3,4}, cy[]{0,-1,1,-2,2,-1,1,0};
-					x += (cx[index%8]+(index/8)*4)*110.0;
-					y = cy[index%8]*150.0;
+					dx += (cx[index%8]+(index/8)*4)*110.0;
+					dy = cy[index%8]*150.0;
 				} else return false;
-				depth = x+role;
-				lateral += y;
+				depth = dx+role;
+				lateral += dy;
 			}
 			depth = std::min(depth,780.0);
 			lateral = std::clamp(lateral,-390.0,390.0);
@@ -814,8 +814,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		// leftover purse, cycling front, reserve and swordsman. Counter
 		// picks (EnemyAdaptation.counters) need pavises and pikes.
 		if (d.extra && d.difficulty && (ranged || riders)) return false;
-		const int64_t reserve = d.oathbound() ? d.wight : int64_t(CROSSBOW);
-		const int64_t mix[] = {SWORD,reserve,SWORD};
+		const int64_t spare = d.oathbound() ? d.wight : int64_t(CROSSBOW);
+		const int64_t mix[] = {SWORD,spare,SWORD};
 		auto price = [&](int64_t kind) { return kind == d.wight ? d.wight_cost : r.troops[size_t(kind)]; };
 		const auto front = first+450.0;
 		const auto room = edge-shift-front;

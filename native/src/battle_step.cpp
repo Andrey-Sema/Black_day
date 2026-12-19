@@ -569,7 +569,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 			}
 			a.cooldown_ticks = melee && ranged ? 20 : d.attack_interval;
 			if (defense.marshal.enraged && s.key.id == defense.marshal.squad)
-				a.cooldown_ticks = std::max<int64_t>(1,std::llround(d.attack_interval*defense.marshal.factor));
+				a.cooldown_ticks = std::max<int64_t>(1,std::llround(double(d.attack_interval)*defense.marshal.factor));
 		}
 		if (shoot) follow(i, point);
 	} else if (ranged) {
@@ -773,12 +773,12 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 		if (op == FIRE_GROUP) {
 			const auto fire = commands[1];
 			for (int64_t at=2; at<commands.size(); at+=2) {
-				const auto i = size_t(commands[at]-1);
-				if (talk.active()) TalkTurn(talk,w,bodies).heard(i,false);
+				const auto squad = size_t(commands[at]-1);
+				if (talk.active()) TalkTurn(talk,w,bodies).heard(squad,false);
 				auto *soldier = first(commands[at]);
 				if (w.definitions[size_t(soldier->def_id)].tags & BattleEvents::RANGED) {
-					orders[i].hold_fire = fire == HOLD_FIRE;
-					orders[i].volley = fire == VOLLEY;
+					orders[squad].hold_fire = fire == HOLD_FIRE;
+					orders[squad].volley = fire == VOLLEY;
 				}
 			}
 			break;
