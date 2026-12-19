@@ -43,6 +43,7 @@ func observe(runner: SimRunner) -> void:
 		requested = (
 			(asked_defense if _battle == "defense" else asked_assault)
 			or DataConvert.to_bool(runner.world.get_meta(&"require_native_act1", false))
+			or DataConvert.to_bool(runner.world.get_meta(&"native_requested", false))
 		)
 		_admitted = runner.live != null
 		_reason = "" if _admitted else refusal(runner.world, requested)

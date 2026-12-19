@@ -9480,3 +9480,9 @@ msgstr "бой C++ остановился на тике %d: %s"
 
 msgid "display frame does not match the applied world"
 msgstr "кадр отображения не соответствует текущему состоянию боя"
+
+msgid "C++ battle core (experimental)"
+msgstr "Бои на ядре C++ (экспериментально)"
+
+msgid "Battles the new core admits run on it; the rest stay on the old simulation."
+msgstr "Бои, которые принимает новое ядро, идут на нём; остальные — на старой симуляции."

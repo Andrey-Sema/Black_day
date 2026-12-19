@@ -65,6 +65,9 @@ var window_mode: WindowMode = WindowMode.BORDERLESS
 var confine_cursor: bool = true
 ## Hints at first sight (FirstSight, 0.18.0): shown at all, and the ones already seen.
 var battle_hints: bool = true
+## Campaign battles on the C++ core where it admits them (the launch flags do the same).
+## Off until all of Act I runs on it (docs/ACT1_CPP.md); refused battles stay on GDScript.
+var native_battles: bool = false
 var seen_hints: PackedStringArray = []
 var _path: String = PATH
 
@@ -122,6 +125,7 @@ func apply(data: Dictionary) -> void:
 		for i in mini(list.size(), volumes.size()):
 			volumes[i] = clampi(DataConvert.to_int(list[i], volumes[i]), 0, 100)
 	battle_hints = DataConvert.to_bool(data.get("battle_hints"), true)
+	native_battles = DataConvert.to_bool(data.get("native_battles"))
 	seen_hints.clear()
 	var seen: Variant = data.get("seen_hints")
 	if seen is Array:
@@ -162,6 +166,7 @@ func snapshot() -> Dictionary:
 		"volumes": volumes.duplicate(),
 		"window_mode": int(window_mode),
 		"battle_hints": battle_hints,
+		"native_battles": native_battles,
 		"seen_hints": Array(seen_hints),
 	}
 

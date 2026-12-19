@@ -133,18 +133,20 @@ func test_town_rejects_duplicate_sites_and_unpriced_disablement() -> void:
 	assert_false(TOWN.fits(w))
 	sites[0].point = initial
 	assert_true(TOWN.fits(w))
+	var full_yard := TOWN.first(w)
+	assert_true(full_yard)
 	var row := {
 		"yard_hp": PackedInt64Array([150, 160, 160, 160, 160, 160]),
 		"disabled_sites": PackedInt64Array([4])
 	}
-	assert_false(TOWN.project(w, row))
+	assert_false(TOWN.project(w, row, full_yard))
 	assert_eq(sites[0].hp, 160)
 	row.disabled_sites = PackedInt64Array([0, 0])
-	assert_false(TOWN.project(w, row))
+	assert_false(TOWN.project(w, row, full_yard))
 	row.disabled_sites = PackedInt64Array([1, 3])
-	assert_true(TOWN.project(w, row))
+	assert_true(TOWN.project(w, row, full_yard))
 	assert_eq(sites[0].hp, 150)
 	assert_eq(w.siege.incidents.sabotaged, PackedStringArray(["tenement", "infirmary"]))
-	assert_true(TOWN.project(w, row))
+	assert_true(TOWN.project(w, row, full_yard))
 	row.disabled_sites = PackedInt64Array([3, 1])
-	assert_false(TOWN.project(w, row))
+	assert_false(TOWN.project(w, row, full_yard))
