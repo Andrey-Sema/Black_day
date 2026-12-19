@@ -15,17 +15,17 @@ script = str(Path(sys.argv[1]).resolve())
 doc = Path("docs/ACT1_CPP.md").read_text(encoding="utf-8")
 ids = re.findall(r"^\| ([a-z0-9_]+) \| (оборона|штурм) \|", doc, re.MULTILINE)
 assert len(ids) == len({scene for scene, _ in ids}) == 12, "expected 12 documented scene IDs"
-header = "| Scene | Kind | Days | Battles on C++ | Result |"
+header = "| Scene | Kind | Days | Battles on C++ | Result | Next |"
 sha = "a" * 40
 
 
 def log(ready, changed=None):
     changed = changed or {}
-    rows = [header, "|---|---|---:|---:|---|"]
+    rows = [header, "|---|---|---:|---:|---|---|"]
     for i, (scene, kind) in enumerate(ids):
         verdict = "C++" if i < ready else "d1: lost (C++ ran up to here)"
         verdict, battles = changed.get(scene, (verdict, 3 if verdict == "C++" else 1))
-        rows.append(f"| {scene} | {'assault' if kind == 'штурм' else 'defense'} | 3 | {battles} | {verdict} |")
+        rows.append(f"| {scene} | {'assault' if kind == 'штурм' else 'defense'} | 3 | {battles} | {verdict} |  |")
     return "\n".join(rows) + f"\nAct 1 on C++: {ready}/12 scenes\n"
 
 
@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory() as directory:
                 assert count == sum(row["status"] == "complete" for row in run["scenes"])
                 for row in run["scenes"]:
                     assert "| " + " | ".join(str(row[k]) for k in (
-                        "scene_id", "kind", "days", "native_battles", "result"
+                        "scene_id", "kind", "days", "native_battles", "result", "next"
                     )) + " |" in rendered, (label, mode)
         assert rendered.count("No confirmed result") == counts.count(None), label
         print("PASS", label)
@@ -181,8 +181,8 @@ import sys
 from pathlib import Path
 
 
-HEADER = "| Scene | Kind | Days | Battles on C++ | Result |"
-SEPARATOR = "|---|---|---:|---:|---|"
+HEADER = "| Scene | Kind | Days | Battles on C++ | Result | Next |"
+SEPARATOR = "|---|---|---:|---:|---|---|"
 OUTCOMES = {
     "admission_refusal": "C++ admission refusal",
     "defeat": "Defeat on C++ (not an engine error)",
@@ -196,7 +196,7 @@ MODES = (
     ("prepared", "With preparation", []),
     ("no_prep", "Without preparation", ["--", "--no-prep"]),
 )
-ROW = re.compile(r"\| ([a-z0-9_]+) \| (assault|defense) \| (\d+) \| (\d+) \| (.+) \|")
+ROW = re.compile(r"\| ([a-z0-9_]+) \| (assault|defense) \| (\d+) \| (\d+) \| (.+) \| (.*) \|")
 
 
 def baseline(path):
@@ -234,8 +234,9 @@ def documented_outcome(result, prepared=""):
     meaning = prepared if result.strip().casefold() == "то же" else result
     refusal = re.search(r"отказ в д(\d+)", meaning, re.IGNORECASE)
     defeat = re.search(r"проигрыш(?: в д(\d+))?", meaning, re.IGNORECASE)
-    if meaning.strip() == "C++":
-        outcome, day = "complete", None
+    victory = re.match(r"C\+\+: победа в д(\d+)\b", meaning)
+    if meaning == "C++" or victory:
+        outcome, day = "complete", int(victory[1]) if victory else None
     elif refusal and not defeat:
         outcome, day = "admission_refusal", int(refusal[1])
     elif defeat and not refusal:
@@ -299,11 +300,11 @@ def parse(lines, expected):
         match = ROW.fullmatch(line.strip())
         if not match:
             continue
-        scene, kind, days, battles, result = match.groups()
+        scene, kind, days, battles, result, next_text = match.groups()
         if scene in rows or expected.get(scene) != kind:
             raise ValueError(f"Unexpected or duplicate scene row: {scene}")
         status = "complete" if result == "C++" else "not_complete"
-        rows[scene] = scene_row(scene, kind, status, result, int(days), int(battles))
+        rows[scene] = scene_row(scene, kind, status, result, int(days), int(battles), next_text)
     if rows.keys() != expected.keys():
         raise ValueError("Scene rows do not match the documented 12")
     done, total = map(int, totals[0][1].groups())
@@ -312,10 +313,10 @@ def parse(lines, expected):
     return done, [rows[scene] for scene in expected]
 
 
-def scene_row(scene, kind, status, result=None, days=None, battles=None):
+def scene_row(scene, kind, status, result=None, days=None, battles=None, next_text=None):
     return {
         "scene_id": scene, "kind": kind, "status": status, "result": result,
-        "days": days, "native_battles": battles,
+        "days": days, "native_battles": battles, "next": next_text,
     }
 
 
@@ -448,7 +449,7 @@ def markdown(report):
             lines.extend((HEADER, SEPARATOR))
             for row in run["scenes"]:
                 verdict = row["result"] if row["status"] != "no_result" else "No result"
-                fields = (row["scene_id"], row["kind"], row["days"], row["native_battles"], verdict)
+                fields = (row["scene_id"], row["kind"], row["days"], row["native_battles"], verdict, row["next"])
                 lines.append("| " + " | ".join(cell(value) for value in fields) + " |")
             lines.append("")
         lines.extend(comparison_markdown(run))
