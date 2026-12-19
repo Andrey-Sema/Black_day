@@ -166,7 +166,8 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		return;
 	}
 	if (defense.town && o.defender_engine > 0) {
-		defense_engine(i);
+		if (o.engine_mode) engine_work(i);
+		else defense_engine(i);
 		return;
 	}
 	if (o.mount>=0) {
@@ -698,6 +699,8 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			o.detour = 0;
 			o.progress = {};
 			o.defender_engine = commands[i] == DEFENDER_ENGINE ? commands[i+2] : -1;
+			o.engine_mode = commands[i] == DEFENDER_ENGINE ? commands[i+3] : 0;
+			o.engine_due = 0;
 			o.tar_job = commands[i] == LIGHT_TAR ? commands[i+2] : -1;
 			o.repair_job = commands[i] == SAPPER_REPAIR ? commands[i+2] : -1;
 			o.repair_due = 0;

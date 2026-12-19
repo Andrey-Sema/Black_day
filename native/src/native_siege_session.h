@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 28; }
+	int64_t owner_version() const { return 29; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -72,6 +72,8 @@ private:
 		godot::Vector2 destination, facing, turn, slot_right, kite;
 		int64_t target = -1, focus = -1, task = -1, defender_engine = -1, tar_job = -1;
 		int64_t repair_job = -1, repair_due = 0;
+		// SiegeOrders engine tasks behind DEFENDER_ENGINE: 0 attack, 1 push, 2 ignite, 3 countermine.
+		int64_t engine_mode = 0, engine_due = 0;
 		int layout = 0;
 		bool patrol = false;
 		bool tunnel_open = false, risen = false;
@@ -266,6 +268,8 @@ private:
 		void intercept_engine(size_t i);
 		bool defense_engine_allowed(size_t i, int64_t target);
 		void defense_engine(size_t i);
+		bool engine_work_allowed(size_t i, int64_t target, int64_t mode);
+		void engine_work(size_t i);
 		BattleTower *manual_battery(int64_t section, int64_t site);
 		void turn_battery(BattleTower &t, int64_t direction);
 		BattleTrap *tar_at(int64_t section);

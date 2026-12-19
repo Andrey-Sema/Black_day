@@ -49,6 +49,8 @@ public:
 	void gate_occupied(int64_t section) { notice(BattleNotice::GATE_OCCUPIED,section); }
 	void tar_ignited(int64_t section) { notice(BattleNotice::IGNITED,section); }
 	void dead_rising(int64_t squad = -1) { notice(BattleNotice::RAISED,squad); }
+	void engine_fire(int64_t look) { notice(BattleNotice::ENGINE_FIRE,look); }
+	void countermined(int64_t section) { notice(BattleNotice::COUNTERMINE,section); }
 
 	// The owner supplies the already-resolved face (including attached rows),
 	// normal ground formation and obstructions. Reserve the entire formation

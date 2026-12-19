@@ -10,6 +10,11 @@ const SAPPER_REPAIR := MOUNT_COMPANY + 1
 const PAIR_CONTROLS := [C.OPEN, C.CLOSE, C.HOLD_FIRE]
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
+## The owner's DEFENDER_ENGINE modes 1–3, in order (SiegeOrders._engine_task).
+const ENGINE_WORK: Array[SiegeCommand.Action] = [
+	SiegeCommand.Action.PUSH, SiegeCommand.Action.IGNITE_ENGINE, SiegeCommand.Action.COUNTERMINE
+]
+
 
 static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedInt64Array:
 	match cmd.action:
@@ -66,6 +71,11 @@ static func _defense(w: SimWorld, cmd: SimCommand) -> PackedInt64Array:
 				return PackedInt64Array([C.MOUNT, action.squad_ids[0], action.target, 0])
 			if action.operation == SiegeCommand.Action.ATTACK_ENGINE:
 				return PackedInt64Array([C.DEFENDER_ENGINE, action.squad_ids[0], action.target, 0])
+			var work := ENGINE_WORK.find(action.operation)
+			if work >= 0:
+				return PackedInt64Array(
+					[C.DEFENDER_ENGINE, action.squad_ids[0], action.target, work + 1]
+				)
 			if action.operation == SiegeCommand.Action.IGNITE_TRAP:
 				return PackedInt64Array([C.LIGHT_TAR, action.squad_ids[0], action.target, 0])
 			if action.operation == SiegeCommand.Action.REPAIR:
