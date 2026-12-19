@@ -595,4 +595,5 @@ static func heading(
 				world.projectiles.active.size()
 			]
 		)
+		text += "\n" + UiText.t(SimRoute.owner_label(world))
 	return text

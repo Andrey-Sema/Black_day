@@ -5,6 +5,11 @@ extends Node2D
 ## scenario), the campaign and story flows, and the title/pause menu actions that open, save
 ## and restore battles. The scene (battle_sandbox.gd) adds input, drawing and the HUD loop.
 
+enum NativeStopPause { NONE, PLAYER, FORCED }
+
+## The application launch policy. The test runner owns its separate kernel gate.
+static var native_launch_default := launch_requires_native(OS.get_cmdline_user_args())
+
 var db: GameDB
 var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var scenario: int = 0
@@ -13,8 +18,14 @@ var runner: SimRunner
 ## Admission before tick zero only. Not inferred from the loaded DLL.
 var experimental_assault := OS.get_cmdline_user_args().has("--experimental-native-assault")
 var experimental_defense := OS.get_cmdline_user_args().has("--experimental-native-defense")
+## Fail closed for Act I battles instead of silently starting the script simulator.
+var require_native := native_launch_default
 var replay: Replay
 var selection := Selection.new(0)  ## the player's squads (team 0)
+var _native_error: String = ""
+var _native_error_id: int = 0
+var _native_error_label: Label
+var _native_stop_pause: NativeStopPause = NativeStopPause.NONE
 var _generation := 0
 var _hud := BattleHud.new()
 var _camera: BattleCamera
@@ -47,14 +58,18 @@ var _pending_camp_builds: Array[Array] = []
 
 
 func _make_runner() -> SimRunner:
+	_clear_native_error()
 	if _restored_owner != null:
 		var restored := _restored_owner
 		_restored_owner = null
 		assert(restored.world == world and restored.live != null)
+		world.set_meta(&"require_native_act1", _requires_native(_campaign.state))
 		return restored
 	var simulation := SimRunner.new(world)
 	var defense := world.assault_player == null and world.commander != null
-	var enabled := experimental_defense if defense else experimental_assault
+	var required := scenario == 0 and _requires_native(_campaign.state)
+	world.set_meta(&"require_native_act1", required)
+	var enabled := (experimental_defense if defense else experimental_assault) or required
 	if enabled and scenario == 0 and world.tick == 0 and (defense or world.assault_player != null):
 		_generation += 1
 		var admitted := (
@@ -64,7 +79,58 @@ func _make_runner() -> SimRunner:
 		)
 		if admitted and not simulation.live.enable_display(world):
 			simulation.live._halt(world, "could not open the scene display")
+	var reason := ""
+	if simulation.live == null:
+		reason = SimRoute.refusal(world, enabled)
+	elif not simulation.live.stopped.is_empty():
+		reason = simulation.live.stopped
+	world.set_meta(&"native_refusal", reason)
+	if required and not reason.is_empty():
+		_set_native_error(reason)
 	return simulation
+
+
+static func launch_requires_native(arguments: PackedStringArray) -> bool:
+	return arguments.has("--require-native")
+
+
+func _requires_native(state: CampaignState) -> bool:
+	if not require_native or state == null or db == null or db.story == null:
+		return false
+	if state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]:
+		return false
+	var node: Dictionary = db.story.nodes.get(state.story_id, {})
+	return DataConvert.to_int(node.get("act")) == 1
+
+
+func _clear_native_error() -> void:
+	_native_error = ""
+	if _native_error_label != null:
+		_native_error_label.hide()
+	if _native_stop_pause == NativeStopPause.FORCED:
+		ticker.paused = false
+	_native_stop_pause = NativeStopPause.NONE
+
+
+func _set_native_error(reason: String, started: bool = false) -> void:
+	_native_error = reason
+	_native_error_id += 1
+	if _native_error_label == null:
+		_native_error_label = Label.new()
+		_native_error_label.position = Vector2(16, 64)
+		_native_error_label.add_theme_font_size_override("font_size", 20)
+		_native_error_label.add_theme_color_override("font_color", Color("ff7777"))
+		_native_error_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		_native_error_label.add_theme_constant_override("outline_size", 4)
+		_hud.add_child(_native_error_label)
+	var message := reason if started else "Native battle refused: %s" % reason
+	_native_error_label.text = UiText.t(message)
+	_native_error_label.show()
+	_log_native_error(message)
+
+
+func _log_native_error(message: String) -> void:
+	Log.error("native", message)
 
 
 ## Only a ready display frame drains the native queue. Save/teardown uses plain join.
@@ -317,12 +383,16 @@ func _request_story(action: String, value: String) -> void:
 
 func _continue_story() -> void:
 	var path := BattleSave.story_path(_story.profile.name)
-	if _load_battle(path, true):
+	# A new native refusal ends this attempt; an older error still blocks ticks
+	# but must not be mistaken for the result of reading a missing or invalid save.
+	var prior_error := _native_error_id
+	if _load_battle(path, true) or _native_error_id != prior_error:
 		return
 	# Older builds wrote story and standalone battles to the same slot. Inspect it without
 	# consuming it unless it is demonstrably the active story's valid save.
-	if not BattleSave.exists(path) and _load_battle(BattleSave.PATH, true):
-		return
+	if not BattleSave.exists(path):
+		if _load_battle(BattleSave.PATH, true) or _native_error_id != prior_error:
+			return
 	if BattleSave.exists(path):
 		_failed_save()
 	if _story.can_return(_campaign.state):
@@ -392,8 +462,14 @@ func _finish_manual_report(early: bool = false) -> void:
 ## Checks battle integrity and records completed battles.
 func _review_battle() -> void:
 	if runner.live != null and not runner.live.stopped.is_empty():
+		world.set_meta(&"native_refusal", runner.live.stopped)
+		var strict := DataConvert.to_bool(world.get_meta(&"require_native_act1", false))
+		if strict and _native_stop_pause == NativeStopPause.NONE:
+			_native_stop_pause = NativeStopPause.PLAYER if ticker.paused else NativeStopPause.FORCED
 		ticker.paused = true
 		_campaign.notice = runner.live.stopped
+		if strict and _native_error.is_empty():
+			_set_native_error(runner.live.stopped, true)
 		return
 	if scenario == 0 and _campaign.state.verified and not Integrity.is_clean():
 		_campaign.state.verified = false
@@ -435,10 +511,17 @@ func _load_battle(path: String, story: bool) -> bool:
 		state.verified = state.verified and save.latest
 	var candidate := SimRunner.new(restored)
 	var resume_owner := false
+	var required := save.scenario == 0 and _requires_native(state)
 	if save.scenario == 0 and state != null:
-		if experimental_assault and save.checksum.begins_with(BattleSave.Proof.DOMAIN):
+		if (
+			(experimental_assault or required)
+			and save.checksum.begins_with(BattleSave.Proof.DOMAIN)
+		):
 			resume_owner = candidate.begin_assault(state, _generation + 1)
-		elif experimental_defense and save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN):
+		elif (
+			(experimental_defense or required)
+			and save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN)
+		):
 			resume_owner = candidate.begin_defense(state, _generation + 1)
 	if resume_owner:
 		# A failed native replay never mutates the live scene or consumes the save.
@@ -446,12 +529,18 @@ func _load_battle(path: String, story: bool) -> bool:
 		if not candidate.live.restore(
 			restored, save.tick, BattleWitness.taken_orders(save.replay), save.checksum
 		):
+			if required:
+				_set_native_error("C++ owner could not restore the saved battle")
 			return false
 		if not candidate.live.enable_display(restored):
+			if required:
+				_set_native_error("could not open the scene display")
 			return false
 		_generation += 1
 		_restored_owner = candidate
-	elif not save.fast_forward(restored):
+	elif required or not save.fast_forward(restored):
+		if required:
+			_set_native_error(SimRoute.refusal(restored, true))
 		return false
 	if state != null:
 		_story.adopt(_campaign, state, save.retry)
@@ -497,7 +586,7 @@ func _notification(what: int) -> void:
 
 ## The ticks that came due this frame join the runner's backlog (dropped outside a battle).
 func _schedule_ticks(delta: float) -> void:
-	if _battle_active():
+	if _native_error.is_empty() and _battle_active():
 		var before := runner.dropped_ticks + ticker.dropped_ticks
 		runner.schedule(ticker.advance(delta))
 		if _review.frame_history != null:
@@ -557,7 +646,7 @@ static func held_alpha(shown: float, clock: FixedTicker, delta: float) -> float:
 func _on_frame_pre_draw() -> void:
 	if _review.frame_history != null:
 		_review.frame_history.pre_draw()
-	if runner != null:
+	if runner != null and _native_error.is_empty():
 		runner.start_due(_bench.tick_dispatch_limit() if _bench != null else -1)
 
 
