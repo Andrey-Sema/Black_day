@@ -62,3 +62,48 @@ func test_defense_bot_queues_native_orders_and_records_them() -> void:
 	assert_eq(source.commands.size(), bot.accepted)
 	assert_eq(world.cpp_ticks, 8)
 	assert_false(world.cpp_failed)
+
+
+## Do not let a missing native extension pass this acceptance check. Deliberate reference
+## runs (--no-native) cover other tests; this tool has no script substitute.
+func _holds_the_second_day(id: String) -> void:
+	if OS.get_cmdline_user_args().has("--no-native"):
+		return
+	if not NativeBridge.enabled or not NativeBridge.available():
+		fail("%s day two requires the native extension" % id)
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var player := Play.new(db)
+	var story := player._story_from_predecessor(id)
+	var state := story.prepare(db, id)
+	assert_true(state != null, "%s could not start its real campaign" % id)
+	if state == null:
+		return
+	var scene := Play.Scene.new()
+	var first := player._day(state, scene)
+	assert_eq(first, "", "%s did not complete day one: %s" % [id, first])
+	if not first.is_empty():
+		return
+	assert_eq(state.day, 2, "%s did not reach the second morning" % id)
+	assert_eq(state.phase, CampaignState.Phase.MORNING, id)
+	if state.day != 2 or state.phase != CampaignState.Phase.MORNING:
+		return
+
+	# Same preparation and daylight battle as the public full-route tool. Stop before a
+	# potential night raid: defeat, refusal and replay failure must each fail this test.
+	player._prepare_daylight(state)
+	var completed := scene.battles
+	var second := player._battle(state, false, scene)
+	assert_eq(second, "", "%s day two: %s" % [id, second])
+	if not second.is_empty():
+		return
+	assert_eq(scene.battles, completed + 1, "%s day two did not settle" % id)
+	assert_eq(state.phase, CampaignState.Phase.NIGHT, "%s day two did not hold" % id)
+
+
+func test_linden_gate_holds_the_second_day_on_cpp() -> void:
+	_holds_the_second_day("linden_gate")
+
+
+func test_cinder_yard_holds_the_second_day_on_cpp() -> void:
+	_holds_the_second_day("cinder_yard")

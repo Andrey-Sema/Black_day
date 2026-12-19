@@ -2,8 +2,8 @@ extends SceneTree
 ## Act 1 on the C++ owner (docs/ACT1_CPP.md): for each Act 1 scene, plays its days and night
 ## raids through the opt-in native owner (SimRunner.begin_defense / begin_assault) and prints
 ## a table of verdicts (tools/act1_play.gd says when a scene is "C++"). Defenses get the
-## scripted garrison's morning and no orders in battle; assaults are played by
-## tools/act1_assault_bot.gd through SimCommand, as the interface does.
+## scripted garrison's morning. Prepared Linden Gate and Cinder Yard also get daylight
+## orders; all tool players use the game's SimCommand.
 ## The "Next" column names the next scenes and whether their first battle is admitted on C++
 ## (an assault's is required; a defense's admission is reported, it is the defense's own row).
 ## Usage: godot --headless --path . -s res://tools/act1_cpp.gd -- [--scenes=raven_keep,salt_road]
