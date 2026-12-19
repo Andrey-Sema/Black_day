@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 extends RefCounted
 ## Read-side only: no calls to SimWorld.step, AI, hit or movement functions.
 ## Views retain their references. Additions and removals are applied at
