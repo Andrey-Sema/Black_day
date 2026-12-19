@@ -48,12 +48,15 @@ struct NativeDefense {
 	bool ready = false, escorted = false;
 	int64_t bonus_hp = 0, vigor_damage = 0, vigor_guard = 0, tent_damage = 0;
 	int64_t tent_guard = 0, extra_level = 0, armor = 0, guild = 0, rallies = 0;
+	// DoctrineDrill._weaken: the Science of Lies on every hired attacker.
+	int64_t lie_damage = 0, lie_guard = 0, lie_aim = 0, lie_morale = 0;
 	double melee_factor = 0, march = 1, formation = 1, side = 1, wait = 0, spacing = 0;
 	struct Outbuilding {
 		godot::Vector2 point;
 		int64_t hp = 0, name = -1;
 	};
 	std::vector<Outbuilding> yard;
+	static constexpr double YARD_MODE = 64;
 	bool town = false;
 	int64_t named_sites = 0, extra_rallies = 0, infirmary_heal = 0, infirmary_return = 0;
 	int64_t decoy_ticks = 0;

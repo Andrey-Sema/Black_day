@@ -151,13 +151,26 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		const auto &s = w.sections[size_t(base+i)];
 		const auto &row = map.back[size_t(i)];
 		double price = double(s.hp);
-		// This trial has no player works on the rear flank and no western paid
-		// towers. Refuse a position that would require their crossfire.
-		for (const auto &tower : w.towers) {
-			if (size_t(&tower-w.towers.data()) >= w.towers.size()-d.fixed_towers) break;
-			if (tower.section == base+i || tower.position.distance_to(s.center-vec(map.half+180,0)) <= tower.reach)
-				return false;
+		// WestAssault._choose_lane: AttackPlan.crossfire at the scouting
+		// point plus a standing tower on the section itself. Ring turrets
+		// are not player works; field towers count only behind the rear wall.
+		const auto scout = s.center-vec(map.half+180,0);
+		double pressure = 0;
+		bool held = false;
+		for (size_t j=0;j+d.fixed_towers<w.towers.size();++j) {
+			const auto &tower = w.towers[j];
+			if (!tower.on_field && tower.section == base+i) {
+				held |= tower.hp > 0;
+				continue;
+			}
+			if (tower.on_field && tower.position.x > map.rear) continue;
+			if (tower.hp <= 0 || tower.base_damage <= 0 || tower.reach <= 0) continue;
+			const auto delta = scout-tower.position;
+			if (tower.sector && delta.length_squared() >= 1 && delta.normalized().dot(tower.facing) < tower.arc_cos) continue;
+			pressure += std::clamp(1.0-delta.length()/(tower.reach*0.8),0.0,1.0)*100.0;
 		}
+		price += std::min(pressure,220.0);
+		if (held) price += 150;
 		if (d.difficulty) {
 			const auto origin = entry(i,0,0);
 			const auto face = s.center - vec(map.half+160,0);
@@ -443,7 +456,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			(!d.faction_wave() && !d.veteran.enabled && (d.difficulty || r.split || r.battery <= 1)) ||
 			(d.oaths & 5 && !(d.veteran.enabled && d.oaths == 1) && !d.oathbound() && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
-			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers || w.towers.size()-d.fixed_towers >= 5) return false;
+			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers) return false;
 	// AssaultDirector.observe_wave_losses samples at wave entry, not
 	// again at reserve release. Avoid one full corpse scan per lane.
 	observed.assign(map.front.size(),0);
@@ -515,6 +528,14 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		static constexpr int drill_table[]{0,3,4,9};
 		shape = drill_table[drill%4];
 	}
+	// AssaultDirector._form_up: shields up front under SCREEN_TOWERS (5) or
+	// more standing player-built towers (EngineAim.towers without the ring).
+	int64_t built = 0;
+	for (size_t j=0;j+d.fixed_towers<w.towers.size();++j) {
+		const auto &t = w.towers[j];
+		if (t.hp > 0 && !t.masked && (t.on_field || (size_t(t.section) < w.sections.size() && !w.sections[size_t(t.section)].captured))) ++built;
+	}
+	if (built >= 5) shape = 6;
 	if (d.company.enabled && (ranged || riders || (shape!=5 && shape!=7 && shape!=12 &&
 			!(opening && (shape==2 || shape==8 || shape==11))))) return false;
 	if (d.evacuation.beasts && !d.company.enabled && (ranged || riders || (shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
@@ -683,6 +704,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		if (!faction(d,w,map,limit,squads,formed)) return false;
 	} else {
 		const int64_t regular[] = {SWORD,RONDASH,d.veteran.medic,CROSSBOW,MILITIA};
+		int screen[3] = {0,0,0}; // squads per AttackPlan._screen row
 		for (auto kind : regular) {
 			if (kind < 0) continue;
 			if (kind == CROSSBOW && d.veteran.enabled) {
@@ -708,7 +730,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			if (kind == CROSSBOW && d.oathbound()) kind = d.wight;
 			const auto cost = kind == d.veteran.medic ? d.veteran.care : kind == d.wight ? d.wight_cost : r.troops[size_t(kind)];
 			if (spent+cost > limit) continue;
-			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5 || shape == 6)) return false; // loose files
+			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
 			spent += cost;
 			// AttackPlan.place: at most four ranks are paid by this drill.
 			// A rondashier leads with a shield, ranged units stay 155px back.
@@ -726,8 +748,15 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				if (shape==11) lateral *= 1.2;
 				if (shape==8 && formed==3) lateral *= 0.5;
 			} else if (shape==6) {
-				if (formed || kind == RONDASH) return false;
-				depth = kind==MILITIA ? 250 : 140;
+				// AttackPlan._screen: shields and armour up front, shooters and
+				// healers behind, everyone else between; no role offset.
+				if (d.troops[size_t(kind)].type < 0) return false;
+				const auto tags = w.definitions[size_t(d.troops[size_t(kind)].type)].tags;
+				const int row = (tags & BattleEvents::SHIELD) || ((tags & BattleEvents::ARMORED) && !(tags & BattleEvents::CAVALRY)) ? 0 :
+						((tags & BattleEvents::RANGED) || kind == d.veteran.medic) ? 2 : 1;
+				const int placed = screen[row]++;
+				depth = std::min(140.0+row*110.0+(placed/5)*110.0*0.6,780.0);
+				lateral = std::clamp(abreast(placed%5)*150.0,-390.0,390.0);
 			} else if (shape==9 && formed>=5) {
 				depth += (formed-4)*110;
 				lateral = (formed%2)*150*0.6;

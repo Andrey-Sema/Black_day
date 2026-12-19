@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 extends RefCounted
 const Baron = preload("res://src/sim/siege/siege_session_baron.gd")
 const Town = preload("res://src/sim/siege/siege_session_town.gd")
@@ -197,6 +198,10 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			c.guild_magic_percent,
 			c.barracks_rallies,
 			world.siege.catalog.number("access_spacing"),
+			Doctrine.amount(world.supplies.doctrine, "enemy_damage"),
+			Doctrine.amount(world.supplies.doctrine, "enemy_health"),
+			Doctrine.amount(world.supplies.doctrine, "enemy_aim"),
+			Doctrine.amount(world.supplies.doctrine, "enemy_morale"),
 			rules.traitor_hard_period_ticks if d.hard else rules.traitor_period_ticks,
 			inc.traitor_frequency_percent,
 			rules.traitor_hard_chance if d.hard else rules.traitor_chance,

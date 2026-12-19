@@ -18,7 +18,10 @@ func _morning(db: GameDB, n: int, workers: int) -> StoryProfile:
 
 func test_fresh_day_admission_and_armor() -> void:
 	var db := GameDB.load_default(20)
-	for pair: Vector2i in [Vector2i(1, 0), Vector2i(6, 0), Vector2i(6, 1), Vector2i(6, 2)]:
+	# Any fresh courtyard is admitted (two sites without a crew included), not only one or six.
+	for pair: Vector2i in [
+		Vector2i(1, 0), Vector2i(2, 0), Vector2i(6, 0), Vector2i(6, 1), Vector2i(6, 2)
+	]:
 		var story := _morning(db, pair.x, pair.y)
 		assert_true(CampaignBattle.begin(story.battle, false))
 		var w := BattleSetup.from_replay(db, CampaignBattle.scenario(story.battle, db))
@@ -37,9 +40,6 @@ func test_fresh_day_admission_and_armor() -> void:
 				assert_true(Recorder.new().capture(w, GEN) == trial.session.snapshot())
 		w.supplies.armor = 1
 		assert_false(SiegeSession.Defense.Town.fits(w))
-	var partial := _morning(db, 2, 0)
-	assert_true(CampaignBattle.begin(partial.battle, false))
-	assert_false(Day.new().begin(partial.battle, db, GEN))
 
 
 func test_armored_town_to_settlement() -> void:
