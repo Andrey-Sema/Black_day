@@ -31,7 +31,11 @@ godot --headless --path . -s res://tools/act1_cpp.gd -- --no-prep # авторс
 
 **Состояние на 19.12.2026** (`main` с ботом штурма и двумя правками ядра, версия владельца 23;
 Linux, ядро собрано здесь же). «Проигрыш» — бот обороны без приказов в бою;
-C++ при этом довёл бой до исхода. Строки обороны не менялись с 18.12.2026.
+C++ при этом довёл бой до исхода. Строки обороны не менялись с 18.12.2026 и не изменились
+после слияния цепочки нативной обороны 19.12.2026 (версия владельца 24): эта цепочка несёт
+поддержку многих сцен актов II–III, но после утренней подготовки бота ни одна оборона 1-го
+акта допуск не проходит (причины — `docs/tasks/ACT1_FEATURES.md`: лагерь дня, двор,
+броня кузницы, доктрины).
 
 | Сцена | Вид | Дней | С подготовкой бота | Без подготовки (`--no-prep`) |
 |---|---|---:|---|---|
@@ -102,33 +106,24 @@ C++ при этом довёл бой до исхода. Строки оборо
 
 - **Уже были в `main`** (35): #180, #181, #183, #184, #185, #186, #187, #188, #189, #190, #191, #192, #193, #194, #195, #196, #197, #198, #200, #201, #202, #203, #204, #205, #206, #207, #208, #209, #210, #211, #212, #213, #214, #215, #216. Их можно закрыть.
 - **Влиты в `main`** (15, без правок ядра; линтер и полный прогон тестов зелёные): #182, #259, #260, #262, #263, #266, #269, #271, #279, #281, #282, #284, #290, #291, #292.
-- **Ветка `claude/affectionate-cray-xjodec`** (43, правят C++-ядро и нативную осаду): #217, #218, #219, #220, #221, #222, #223, #224, #225, #226, #227, #228, #229, #230, #231, #232, #233, #234, #235, #236, #237, #238, #239, #240, #241, #242, #243, #244, #245, #246, #247, #249, #251, #252, #253, #254, #255, #256, #257, #258, #264, #267, #293. Каждый зелёный по отдельности, но вместе они роняют 21 тест, а на `main` эти же 95 тестов нативной обороны проходят. В `main` не влиты.
+- **Ветка `claude/affectionate-cray-xjodec`** (43, правят C++-ядро и нативную осаду): #217, #218, #219, #220, #221, #222, #223, #224, #225, #226, #227, #228, #229, #230, #231, #232, #233, #234, #235, #236, #237, #238, #239, #240, #241, #242, #243, #244, #245, #246, #247, #249, #251, #252, #253, #254, #255, #256, #257, #258, #264, #267, #293. Вместе они роняли 21 тест; 19.12.2026 все, кроме #264 и #267, влиты в `main` (см. «Слияние нативной обороны» ниже).
 - **Конфликтуют** (21): #70 `art/expedition-camp-refinement`; #142 `art/elemental-tower-casters`; #177 `claude/siege-display-adapter`; #178 `claude/siege-display-stream`; #248 `perf/wall-shadow-mesh`; #250 `perf/raven-wall-shadow-key`; #261 `perf/field-drift-cull`; #265 `feature/shared-ranged-wall-seats`; #268 `feature/native-shared-ranged-wall-seats`; #270 `feature/native-infirmary-wall-post-dawn`; #272 `feature/shield-break-native-owner-fixture`; #273 `test/native-clinic-recovery-receipt`; #274 `perf/async-render-probe`; #276 `perf/f9-compare-windows`; #280 `feature/native-field-rampart-modules`; #283 `fix/raven-captain-rally-702c`; #285 `feature/native-field-rampart-owner`; #286 `feature/raven-courtyard-orders`; #287 `fix/raven-courtyard-dbf9`; #288 `perf/soldier-regroup-batch`; #289 `perf/soldier-regroup-ahead`. #283, #286 и #287 — повторные «узкие переносы» уже влитых в интеграционную ветку черновиков (#237/#241/#252/#255, #233, #239): одна работа сделана дважды.
 
-Падающие тесты интеграционной ветки (быстрый прогон, Linux, своя сборка ядра):
+## Слияние нативной обороны (19.12.2026)
 
-- `test_session_defense.gd :: test_both_fronts_repeated_purchases_and_reserves  [174.6s]`
-- `test_session_defense_cargo.gd :: test_fen_bell_gate_ledger  [136.5s]`
-- `test_session_defense_cross.gd :: test_drowned_road_camp_and_shield_pair  [114.1s]`
-- `test_session_defense_live_fronts.gd :: test_fen_live_mixed_escorts  [46.1s]`
-- `test_session_defense_town.gd :: test_repair_gate_and_carry_courtyard_damage  [36.3s]`
-- `test_session_defense_baron.gd :: test_orchard_scene  [11.5s]`
-- `test_session_defense_cinder.gd :: test_battle_without_opening_matches_both_purses_and_every_tick  [35.3s]`
-- `test_session_defense_live.gd :: test_orchard_live_second_retinue_and_reserve  [11.4s]`
-- `test_session_defense_live_fronts.gd :: test_fen_bell_live_palisade_reserve  [27.0s]`
-- `test_session_defense_town.gd :: test_market_sabotage_under_normal_rules  [35.3s]`
-- `test_session_defense_causeway.gd :: test_causeway_dual_columns_and_settlement  [40.2s]`
-- `test_session_defense_iron.gd :: test_oath_plain_pair_does_not_grant_front_admission  [1.2s]`
-- `test_session_defense_live.gd :: test_drowned_road_live_pair_and_summon  [22.8s]`
-- `test_session_defense_live_fronts.gd :: test_sluice_live_ride_and_restore  [12.1s]`
-- `test_session_defense_quay.gd :: test_quay_gate_routed_squads_do_not_contest_the_keep`
-- `test_session_defense_baron.gd :: test_baron_day_and_identified_receipt  [46.4s]`
-- `test_session_defense_cinder.gd :: test_linden_sapper_continues_until_next_decision_and_settles  [27.6s]`
-- `test_session_defense_live_fronts.gd :: test_causeway_live_reserve_before_wheel  [3.4s]`
-- `test_session_defense_tide.gd :: test_fen_hold_with_mixed_retinues  [188.8s]`
-- `test_session_defense_tide.gd :: test_sluice_wet_ford_and_shield_officer  [127.9s]`
-- `test_session_defense_town.gd :: test_staffed_gate_orders_before_fighting_in_the_courtyard  [35.3s]`
+Причина 21 падения на интеграционной ветке разобрана:
 
-Чтобы довести ядро до `main`: выбрать из 43 черновиков те, что нужны 1-му акту (Raven Keep,
-Salt Road, Linden Gate, Cinder Yard, White Mill, Pale Bridge, Bellfoundry), сливать их по одному на
-свежий `main` с полным прогоном после каждого и чинить первое падение, а не копить.
+- **Shield Break (#264, #267)** меняет правило для всех дневных оборон: вражеский сапёр бьёт
+  кладку на полный урон. Ядро при этом считает верно (C++ и GDScript совпадают на каждом тике
+  до конца боя на Tarn Orchards, Silver Quay, Orchard Camp), но сдвигаются записанные в тестах
+  тики исхода цепочки — отсюда ~17 падений. Правило дописано в замороженную GDScript-симуляцию,
+  а нативный владелец полевые стены ещё не принимает (так в описании #267). **В `main` не влито:**
+  переделать как правило только в C++ поверх новой обороны, с прогоном баланса (AGENTS.md п. 7).
+- **Tarn Orchards** падал и на собственной ветке #258: коммиты Fen Lantern / Fen Bell сделали
+  «цель hold или gates — две офицерские свиты» для всех, а у империи их четыре; проекция
+  отказывала кадру C++ при первом сохранении. Правило оставлено нежити.
+- **Orchard Camp** (#234) допущен, а проверка из цепочки числила его отказом — исправлен тест.
+
+Влиты в `main`: цепочка #218→#258, #217, #231, #234, #293 и исправления выше; версия
+владельца поднята до 24, все шесть библиотек собраны заново. Полный прогон: 1765 тестов, 0
+падений. Остальные конфликтующие PR — как в списке выше.
