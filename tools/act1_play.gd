@@ -186,7 +186,10 @@ func _verify(state: CampaignState, source: Replay, world: SimWorld) -> String:
 	if not problems.is_empty():
 		return "validate: %s" % problems[0]
 	if not state.story_assault:
-		return ""
+		_generation += 1
+		return preload("res://tools/act1_defense_replay.gd").verify(
+			state, source, world, _generation
+		)
 	var proof := Proof.claim(world)
 	var copy := SimRunner.new(BattleSetup.from_replay(db, source), false)
 	_generation += 1
