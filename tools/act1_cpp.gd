@@ -9,6 +9,7 @@ extends SceneTree
 ## Usage: godot --headless --path . -s res://tools/act1_cpp.gd -- [--scenes=raven_keep,salt_road]
 ##   [--max-days=N] (play at most N days of each scene) [--act=1]
 ##   [--no-prep] (no morning purchases: the authored start of every day as it is)
+##   [--defense-day-one] (Act I prepared daylight defenses only; separate diagnostic table)
 
 const Play = preload("res://tools/act1_play.gd")
 
@@ -20,6 +21,7 @@ func _initialize() -> void:
 		return
 	var player := Play.new(db)
 	var act := 1
+	var defense_day_one := false
 	var only := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--scenes="):
@@ -28,10 +30,28 @@ func _initialize() -> void:
 			player.max_days = maxi(0, arg.trim_prefix("--max-days=").to_int())
 		elif arg == "--no-prep":
 			player.prep = false
+		elif arg == "--defense-day-one":
+			defense_day_one = true
 		elif arg.begins_with("--act="):
 			act = maxi(1, arg.trim_prefix("--act=").to_int())
 	if not NativeBridge.available():
 		print("The native library is not loaded: nothing runs on C++ here.")
+	if defense_day_one:
+		if act != 1 or not player.prep or player.max_days != 0:
+			printerr(
+				"--defense-day-one already selects the prepared first daylight battle of Act I."
+			)
+			quit(2)
+			return
+		_prepared_defenses(player, only)
+		quit(0)
+		return
+	_play_act(player, act, only)
+	quit(0)
+
+
+func _play_act(player: Play, act: int, only: PackedStringArray) -> void:
+	var db := player.db
 	var done := 0
 	var total := 0
 	print("| Scene | Kind | Days | Battles on C++ | Result | Next |")
@@ -52,4 +72,27 @@ func _initialize() -> void:
 			)
 		)
 	print("Act %d on C++: %d/%d scenes" % [act, done, total])
-	quit(0)
+
+
+func _prepared_defenses(player: Play, only: PackedStringArray) -> void:
+	print("| Scene | Admitted | Tick of refusal/outcome |")
+	print("|---|---|---|")
+	for id: String in player.db.story.order:
+		if DataConvert.to_int(player.db.story.nodes[id].get("act", 1)) != 1:
+			continue
+		if player.db.story.is_assault(id) or (not only.is_empty() and id not in only):
+			continue
+		var report: Play.DayReport = player.prepared_defense_day(id)
+		var tick := "not started" if report.tick < 0 else "t%d" % report.tick
+		print(
+			(
+				"| %s | %s | %s: %s (native ticks: %d) |"
+				% [
+					id,
+					"yes" if report.admitted else "no",
+					tick,
+					report.result.replace("|", "\\|"),
+					report.native_ticks
+				]
+			)
+		)
