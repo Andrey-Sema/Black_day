@@ -38,6 +38,16 @@ func test_scenario_errors_are_reported() -> void:
 	assert_false(BenchConfig.parse("[1]", "").is_valid(), "not an object")
 
 
+func test_the_release_check_can_stop_after_the_battle_window() -> void:
+	assert_false(_scenario({}).stop_after_window, "the shipped scenario runs every segment")
+	var shipped: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(SCENARIO))
+	var battle: Dictionary = shipped.get("battle", {})
+	battle["stop_after_window"] = true
+	var short := _scenario({"battle": battle})
+	assert_true(short.is_valid(), ", ".join(short.errors))
+	assert_true(short.stop_after_window, "tools/release/release_check.py sets it")
+
+
 func test_the_camera_route_interpolates_and_repeats() -> void:
 	var route := {"loop_s": 20, "keys": [[0, 0, 0, 1.0], [10, 100, -50, 0.5], [20, 0, 0, 1.0]]}
 	var config := _scenario({"camera": route})
