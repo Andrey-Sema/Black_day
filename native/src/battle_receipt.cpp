@@ -29,6 +29,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 	out["camp_spent"] = c.camp_works.spent;
 	out["engines"] = c.expedition.bought;
 	out["keep_hp"] = c.keep_hp;
+	out["keep_max_hp"] = c.keep_max_hp;
 	out["warehouse"] = w.powder_hp;
 	I camp_hp;
 	godot::PackedVector2Array camp_sites;
