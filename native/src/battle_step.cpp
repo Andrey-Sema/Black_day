@@ -664,7 +664,10 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			o.every_tick = false;
 			if (o.direct) {
 				o.destination = vec(double(commands[i + 2]), double(commands[i + 3]));
-				o.facing = (o.destination - w.squads[size_t(id - 1)].anchor).normalized();
+				// FormationPlan.move: an order onto the squad's own anchor keeps its facing.
+				const auto &moved = w.squads[size_t(id - 1)];
+				o.facing = moved.anchor.distance_squared_to(o.destination) > 1.0 ?
+						(o.destination - moved.anchor).normalized() : moved.facing;
 				i += 2;
 			}
 			o.target = -1;

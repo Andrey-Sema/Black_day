@@ -17,8 +17,8 @@ assert len(ids) == len(set(ids)) == 12, "expected 12 documented scene IDs"
 
 
 def log(ready):
-    rows = ["| Scene | Kind | Days | Battles on C++ | Result |", "|---|---|---:|---:|---|"]
-    rows.extend(f"| {scene} | defense | 3 | 1 | " + ("C++" if i < ready else "d1: lost (C++ ran up to here)") + " |" for i, scene in enumerate(ids))
+    rows = ["| Scene | Kind | Days | Battles on C++ | Result | Next |", "|---|---|---:|---:|---|---|"]
+    rows.extend(f"| {scene} | defense | 3 | 1 | " + ("C++" if i < ready else "d1: lost (C++ ran up to here)") + " |  |" for i, scene in enumerate(ids))
     return "\n".join(rows) + f"\nAct 1 on C++: {ready}/12 scenes\n"
 
 
@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as directory:
         assert (result.returncode == 0) == success, (label, result.stdout, result.stderr)
         if success:
             assert ("::warning::" in result.stdout) == warning, label
-            assert output.read_text(encoding="utf-8").count("| Scene | Kind | Days | Battles on C++ | Result |") == 2, label
+            assert output.read_text(encoding="utf-8").count("| Scene | Kind | Days | Battles on C++ | Result | Next |") == 2, label
         print("PASS", label)
 
     check("baseline", zero, log(0), log(0), True)
@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as directory:
     check("missing scene", zero, log(0).replace("| " + ids[0] + " |", "| unknown |"), log(0), False)
     check("duplicate scene", zero, log(0).replace("| " + ids[1] + " |", "| " + ids[0] + " |"), log(0), False)
     check("wrong total", zero, log(0).replace("0/12 scenes", "1/12 scenes"), log(0), False)
-    check("truncated log", zero, "| Scene | Kind | Days | Battles on C++ | Result |\n", log(0), False)
+    check("truncated log", zero, "| Scene | Kind | Days | Battles on C++ | Result | Next |\n", log(0), False)
     check("missing baseline", zero.replace("Итог: 0 из 12", "Итог неизвестен"), log(0), log(0), False)
     check("invalid baseline", zero.replace("Итог: 0 из 12", "Итог: 0 из 13"), log(0), log(0), False)
 print("11/11 act1_summary checks passed")
@@ -99,14 +99,14 @@ def parse(path, expected):
         fail(f"{path}: the native library did not load")
     if any(re.search(r"SCRIPT ERROR|Parse Error|ERROR:|Assertion failed", line) for line in lines):
         fail(f"{path}: Godot reported an error")
-    headers = [line for line in lines if line.strip() == "| Scene | Kind | Days | Battles on C++ | Result |"]
+    headers = [line for line in lines if line.strip() == "| Scene | Kind | Days | Battles on C++ | Result | Next |"]
     totals = [re.fullmatch(r"Act 1 on C\+\+: (\d+)/(\d+) scenes", line.strip()) for line in lines]
     totals = [match for match in totals if match]
     if len(headers) != 1 or len(totals) != 1:
         fail(f"{path}: missing or duplicate table/total")
     rows = []
     for line in lines:
-        match = re.fullmatch(r"\| ([a-z0-9_]+) \| (assault|defense) \| (\d+) \| (\d+) \| (.+) \|", line.strip())
+        match = re.fullmatch(r"\| ([a-z0-9_]+) \| (assault|defense) \| (\d+) \| (\d+) \| (.+) \| (.*) \|", line.strip())
         if match:
             rows.append(match.groups())
     ids = [row[0] for row in rows]
@@ -119,7 +119,7 @@ def parse(path, expected):
 
 
 def table(rows):
-    result = ["| Scene | Kind | Days | Battles on C++ | Result |", "|---|---|---:|---:|---|"]
+    result = ["| Scene | Kind | Days | Battles on C++ | Result | Next |", "|---|---|---:|---:|---|---|"]
     result.extend("| " + " | ".join(row) + " |" for row in rows)
     return "\n".join(result)
 
