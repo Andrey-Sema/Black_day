@@ -756,6 +756,7 @@
 	"test_selection.gd :: test_double_click_uses_type_team_and_visible_interpolated_positions": 0.02,
 	"test_selection.gd :: test_groups_recall_focus_prune_and_clear": 0.01,
 	"test_selection.gd :: test_pointer_pick_matches_a_test_of_every_box": 0.04,
+	"test_session_defense_raid.gd :: test_raven_keep_first_night_raid": 60.0,
 	"test_session_live.gd :: test_next_day_after_the_powder_store_fell_is_admitted": 0.09,
 	"test_session_live.gd :: test_refused_display_batch_never_claims_a_completed_native_tick": 0.07,
 	"test_session_live.gd :: test_restore_rejects_a_bad_digest_and_keeps_held_order_single_use": 0.15,
