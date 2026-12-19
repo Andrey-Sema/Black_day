@@ -212,6 +212,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		d.raid_extra = count(40);
 		w.combat.smoke_radius = read(1000,1);
 		w.combat.smoke_spread = read(1000);
+		d.adapt_ranged = count(1000,1);
+		d.adapt_riders = count(1000,1);
+		d.petard_damage = count(100000,1);
+		d.miner_damage = count(100000,1);
 		const auto camp_count = count(12);
 		if (!ok || d.troops[size_t(d.saboteur)].type < 0 ||
 				!(w.definitions[size_t(d.troops[size_t(d.saboteur)].type)].tags & BattleEvents::SABOTEUR)) return false;
@@ -866,7 +870,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	const bool inspect = d.reserve_task || d.raid;
 	// Ordinary defenses must not advertise an active owner if the first
 	// real wave is outside the supported doctrine. Legacy inspectors differ.
-	if (!(d.raid ? d.wave.night(d,w,map) : d.wave.make(d,w,map))) return inspect;
+	if (!d.wave.make(d,w,map)) return inspect;
 	size_t population = w.actors.size();
 	for (const auto &e : d.wave.entries) {
 		if (e.engine) continue;
@@ -1051,7 +1055,9 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			march.marker = vec(map.x+340.0+(e.rally-map.x-map.half-140.0),e.point.y);
 			if (water.active() && !(w.definitions[size_t(type.type)].tags & BattleEvents::FLYER))
 				march.marker = water.dry(march.marker, stats.radius);
-			march.pace = d.formation*d.side/(stats.speed*stats.pace);
+			// AttackPlan.mark_march divides by the squad's formation speed: a
+			// turtle keeps the common formation pace until it is released.
+			march.pace = d.formation*d.side/(stats.speed*stats.pace*layouts[size_t(layout)].speed);
 		}
 		auto &drill = s.drill;
 		drill.damage_percent += d.vigor_damage;
@@ -1160,7 +1166,9 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			return;
 		}
 	}
-	if (defense.horde && decide && !march.formed && !rear && march.lane >= 0 &&
+	// AssaultDirector._sabotage: any saboteur walks up to its section and
+	// blasts it; once the section is down it goes in with the rest.
+	if (decide && !march.formed && !rear && march.lane >= 0 &&
 			s.wall_section < 0 && s.anchor.x >= map.x && (d.tags & BattleEvents::SABOTEUR)) {
 		const auto &lane = w.sections[size_t(march.lane)];
 		if (lane.hp > 0) {

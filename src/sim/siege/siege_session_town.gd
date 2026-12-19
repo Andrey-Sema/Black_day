@@ -25,7 +25,6 @@ static func campaign(state: CampaignState, w: SimWorld) -> bool:
 
 
 static func fits(w: SimWorld) -> bool:
-	var d := w.commander
 	var p := w.supplies
 	var s := w.siege
 	var rows := s.works.buildings
@@ -34,7 +33,6 @@ static func fits(w: SimWorld) -> bool:
 		kinds.append(b.kind)
 	if (
 		not first(w)
-		or d.raid
 		or w.front != null
 		or rows.size() > SITES.size()
 		or s.ring_turrets == null

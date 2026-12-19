@@ -348,7 +348,7 @@ static func _night(w: SimWorld) -> bool:
 	if (
 		d.camp_day != 1
 		or w.supplies.hungry
-		or w.supplies.buildings != PackedStringArray(["warehouse"])
+		or not _night_stock(w)
 		or w.opening != null
 		or not camp.asleep
 		or d.west_front
@@ -359,14 +359,9 @@ static func _night(w: SimWorld) -> bool:
 		or d.difficulty
 		or d.intel != null
 		or not w.siege.works.towers.is_empty()
-		or not w.siege.traps.is_empty()
 		or w.siege.machines.size() != camp.tents.size() + camp.buildings.size()
-		or not w.siege.fortress.segments[w.siege.fortress.gate_index].passable()
 	):
 		return false
-	for t: SiegeTower in w.siege.towers.values():
-		if t.profile.damage > 0:
-			return false
 	for i in w.siege.machines.size():
 		var machine := w.siege.machines[i]
 		var expected := &"tent" if i < camp.tents.size() else &"camp_works"
@@ -590,4 +585,13 @@ static func append_refugees(
 		return false
 	defs.append_array(stats)
 	out.append_array(PackedFloat64Array([samples.squads.size() - 1, refugees.def.morale]))
+	return true
+
+
+static func _night_stock(w: SimWorld) -> bool:
+	if not w.supplies.buildings.has("warehouse"):
+		return false
+	for kind in w.supplies.buildings:
+		if kind != "warehouse" and kind not in Town.STOCK:
+			return false
 	return true
