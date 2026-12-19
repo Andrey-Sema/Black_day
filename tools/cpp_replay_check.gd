@@ -3,6 +3,7 @@ extends SceneTree
 ## The default walks Act I through the same campaign path as act1_cpp.gd.
 ## --scenes=id,..., --no-prep and --max-days=N select a smaller run.
 ## --max-ticks=N is a bounded diagnostic; a truncated scene is never a pass.
+## --fixture-orders checks a fixed, short authored command stream without a save file.
 
 var db: GameDB
 
@@ -13,11 +14,16 @@ func _initialize() -> void:
 		print("Native C++ replay check unavailable: invalid game data or native library.")
 		quit(1)
 		return
+	var args := OS.get_cmdline_user_args()
+	var check := Checker.new(db)
+	if "--fixture-orders" in args:
+		_run_order_fixture(check, args)
+		return
 	var only := PackedStringArray()
 	var prep := true
 	var max_days := 0
 	var max_ticks := 0
-	for arg in OS.get_cmdline_user_args():
+	for arg in args:
 		if arg.begins_with("--scenes="):
 			only = arg.trim_prefix("--scenes=").split(",", false)
 		elif arg == "--no-prep":
@@ -26,7 +32,6 @@ func _initialize() -> void:
 			max_days = maxi(0, arg.trim_prefix("--max-days=").to_int())
 		elif arg.begins_with("--max-ticks="):
 			max_ticks = maxi(0, arg.trim_prefix("--max-ticks=").to_int())
-	var check := Checker.new(db)
 	var checked := 0
 	var incomplete := 0
 	for id: String in db.story.order:
@@ -46,6 +51,16 @@ func _initialize() -> void:
 	quit(0 if checked > 0 and incomplete == 0 else 2)
 
 
+func _run_order_fixture(check: Checker, args: PackedStringArray) -> void:
+	if args.size() != 1:
+		print("--fixture-orders cannot be combined with campaign options.")
+		quit(2)
+		return
+	var result := check.command_fixture()
+	print("%s: %s" % [Checker.FIXTURE_SCENE, result.message])
+	quit(0 if result.complete else 1)
+
+
 class Result:
 	var failed := false
 	var complete := false
@@ -53,12 +68,15 @@ class Result:
 	var tick := 0
 	var checksums := 0
 	var validations := 0
+	var fixture_commands := 0
 
 
 class Checker:
 	const PROOF = preload("res://src/core/siege_proof.gd")
 	const SLACK_TICKS: int = 120 * SimWorld.TICK_RATE
 	const SNAPSHOT_GENERATION_WORD: int = 1
+	const FIXTURE_SCENE: String = "ridge_pass"
+	const FIXTURE_TICKS: int = 4
 	var db: GameDB
 	var generation: int = 52000
 
@@ -67,15 +85,10 @@ class Checker:
 
 	func scene(id: String, prep: bool = true, max_days: int = 0, max_ticks: int = 0) -> Result:
 		var result := Result.new()
-		var states: Array[CampaignState] = []
-		for unused in 2:
-			var story := StoryProfile.new()
-			story.completed = _predecessor(id)
-			var state := story.prepare(db, id)
-			if state == null:
-				result.message = "%s: campaign could not prepare" % id
-				return result
-			states.append(state)
+		var states := _prepare_states(id)
+		if states.is_empty():
+			result.message = "%s: campaign could not prepare" % id
+			return result
 		var played := 0
 		while states[0].phase != CampaignState.Phase.VICTORY:
 			if max_days > 0 and played >= max_days:
@@ -96,6 +109,97 @@ class Checker:
 		result.complete = true
 		result.message = "C++ self-replay passed through outcome"
 		return result
+
+	func _prepare_states(id: String) -> Array[CampaignState]:
+		var states: Array[CampaignState] = []
+		for unused in 2:
+			var story := StoryProfile.new()
+			story.completed = _predecessor(id)
+			var state := story.prepare(db, id)
+			if state == null:
+				states.clear()
+				return states
+			states.append(state)
+		return states
+
+	func command_fixture() -> Result:
+		var result := Result.new()
+		var states := _prepare_states(FIXTURE_SCENE)
+		if states.is_empty():
+			result.message = "fixture campaign could not prepare"
+			return result
+		var runners: Array[SimRunner] = []
+		if not _open(states, false, result, 1, runners):
+			return result
+		if not _compare(runners, result, FIXTURE_SCENE, 1):
+			return result
+		var stream := _fixture_stream(runners[0].world)
+		if stream.is_empty():
+			_fail(result, FIXTURE_SCENE, 1, 0, "no legal fixture ram order")
+			return result
+		var replays: Array[Replay] = [Replay.from_json(stream), Replay.from_json(stream)]
+		if not _play_fixture(runners, replays, result):
+			return result
+		result.complete = true
+		result.message = (
+			"fixture passed at tick %d: %d commands committed in each C++ replay (not a full scene)"
+			% [result.tick, result.fixture_commands]
+		)
+		return result
+
+	func _fixture_stream(world: SimWorld) -> String:
+		for machine in world.siege.machines:
+			if machine.profile.mode != &"ram":
+				continue
+			var advance := AssaultPlayerCommand.order_engine(
+				1, machine.id, world.siege.fortress.gate_index
+			)
+			if not advance.validate(world).is_empty():
+				continue
+			var stream := Replay.new()
+			stream.setup_id = FIXTURE_SCENE
+			stream.rng_seed = world.rng_seed
+			stream.record(advance)
+			stream.record(AssaultPlayerCommand.hold_engine(3, machine.id))
+			return stream.to_json()
+		return ""
+
+	func _play_fixture(runners: Array[SimRunner], replays: Array[Replay], result: Result) -> bool:
+		for replay in replays:
+			if replay == null or replay.commands.size() != 2:
+				return _fail(result, FIXTURE_SCENE, 1, 0, "fixture command stream did not decode")
+		for tick in range(1, FIXTURE_TICKS + 1):
+			for i in runners.size():
+				if not _step_fixture(runners[i], replays[i], tick):
+					return _fail(
+						result,
+						FIXTURE_SCENE,
+						1,
+						tick,
+						"fixture command refused by replay %d" % (i + 1)
+					)
+			if not _compare(runners, result, FIXTURE_SCENE, 1, tick == FIXTURE_TICKS):
+				return false
+			if result.tick != tick:
+				return _fail(
+					result, FIXTURE_SCENE, 1, result.tick, "fixture did not reach scheduled tick"
+				)
+		for runner in runners:
+			var amount := DataConvert.to_int(runner.live.owner.frame().get("commands", -1), -1)
+			if amount != replays[0].commands.size():
+				return _fail(
+					result, FIXTURE_SCENE, 1, result.tick, "native fixture command count differs"
+				)
+		result.fixture_commands = replays[0].commands.size()
+		return true
+
+	func _step_fixture(runner: SimRunner, replay: Replay, tick: int) -> bool:
+		for cmd in replay.commands:
+			if cmd.tick == tick and not runner.queue_command(cmd):
+				return false
+		runner.start(1)
+		runner.collect()
+		return true
 
 	func _advance(states: Array[CampaignState], result: Result, id: String, day: int) -> bool:
 		var first := _advance_state(states[0])
@@ -187,7 +291,13 @@ class Checker:
 			return false
 		return true
 
-	func _compare(runners: Array[SimRunner], result: Result, id: String, day: int) -> bool:
+	func _compare(
+		runners: Array[SimRunner],
+		result: Result,
+		id: String,
+		day: int,
+		validate_final: bool = false
+	) -> bool:
 		var a := runners[0]
 		var b := runners[1]
 		result.tick = a.world.tick
@@ -199,7 +309,7 @@ class Checker:
 		if not problem.is_empty():
 			return _fail(result, id, day, result.tick, problem)
 		result.checksums += 1
-		if result.tick % 500 == 0 or a.live.winner != SimWorld.NO_WINNER:
+		if validate_final or result.tick % 500 == 0 or a.live.winner != SimWorld.NO_WINNER:
 			for runner in runners:
 				var errors := runner.world.validate()
 				result.validations += 1

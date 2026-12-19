@@ -46,3 +46,18 @@ func test_snapshot_difference_ignores_generation_and_reports_first_word() -> voi
 		ReplayCheck.Checker.first_snapshot_difference(first, second),
 		"snapshot[5]: missing in first (first length=5, second length=6)"
 	)
+
+
+func test_authored_order_fixture_commits_in_both_native_replays() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	assert_true(db.is_valid())
+	var check := ReplayCheck.Checker.new(db)
+	var result := check.command_fixture()
+	assert_false(result.failed, result.message)
+	assert_true(result.complete, result.message)
+	assert_eq(result.tick, 4)
+	assert_eq(result.fixture_commands, 2)
+	assert_eq(result.checksums, 5)
+	assert_eq(result.validations, 4)
