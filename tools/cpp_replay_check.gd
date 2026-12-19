@@ -3,7 +3,7 @@ extends SceneTree
 ## The default uses the authored starts and official Act I assault bot of act1_cpp.gd.
 ## --scenes=id,..., --no-prep and --max-days=N select a smaller run.
 ## --max-ticks=N is a bounded diagnostic; a truncated scene is never a pass.
-## --fixture-orders checks a fixed, short authored command stream without a save file.
+## --fixture-orders checks a short authored command stream; --fixture-handoff also restores it.
 
 var db: GameDB
 
@@ -20,7 +20,7 @@ func _initialize() -> void:
 		return
 	var args := OS.get_cmdline_user_args()
 	var check := Checker.new(db)
-	if "--fixture-orders" in args:
+	if "--fixture-orders" in args or "--fixture-handoff" in args:
 		_run_order_fixture(check, args)
 		return
 	var only := PackedStringArray()
@@ -66,10 +66,10 @@ func _initialize() -> void:
 
 func _run_order_fixture(check: Checker, args: PackedStringArray) -> void:
 	if args.size() != 1:
-		print("--fixture-orders cannot be combined with campaign options.")
+		print("Choose only one fixture mode, without campaign options.")
 		quit(2)
 		return
-	var result := check.command_fixture()
+	var result := check.command_fixture("--fixture-handoff" in args)
 	print("%s: %s" % [Checker.FIXTURE_SCENE, result.message])
 	quit(1 if result.failed else (0 if result.complete else 2))
 
@@ -92,6 +92,7 @@ class Result:
 	var fixture_accepted_at := PackedInt32Array()
 	var fixture_committed_at := PackedInt32Array()
 	var fixture_checkpoint_commands := -1
+	var fixture_handoff_tick := -1
 	var first_differing_tick := -1
 	var bot_commands := 0
 
@@ -148,9 +149,9 @@ class Checker:
 		result.message = "C++ self-replay passed through outcome"
 		return result
 
-	func _prepare_states(id: String) -> Array[CampaignState]:
+	func _prepare_states(id: String, copies: int = 2) -> Array[CampaignState]:
 		var states: Array[CampaignState] = []
-		for unused in 2:
+		for unused in copies:
 			var story := StoryProfile.new()
 			story.completed = _predecessor(id)
 			var state := story.prepare(db, id)
@@ -160,7 +161,7 @@ class Checker:
 			states.append(state)
 		return states
 
-	func command_fixture() -> Result:
+	func command_fixture(handoff: bool = false) -> Result:
 		var result := Result.new()
 		var states := _prepare_states(FIXTURE_SCENE)
 		if states.is_empty():
@@ -178,7 +179,7 @@ class Checker:
 			_fail(result, FIXTURE_SCENE, 1, 0, "no legal fixture ram order")
 			return result
 		var replays: Array[Replay] = [Replay.from_json(stream), Replay.from_json(stream)]
-		if not _play_fixture(runners, replays, result):
+		if not _play_fixture(runners, replays, result, handoff):
 			return result
 		result.verdict = Result.Verdict.COMPLETE
 		result.message = (
@@ -194,6 +195,10 @@ class Checker:
 				result.fixture_checkpoint_commands
 			]
 		)
+		if handoff:
+			result.message += (
+				"; normalized snapshot preserved at owner handoff t%d" % result.fixture_handoff_tick
+			)
 		return result
 
 	func _fixture_stream(world: SimWorld) -> String:
@@ -213,7 +218,9 @@ class Checker:
 			return stream.to_json()
 		return ""
 
-	func _play_fixture(runners: Array[SimRunner], replays: Array[Replay], result: Result) -> bool:
+	func _play_fixture(
+		runners: Array[SimRunner], replays: Array[Replay], result: Result, handoff: bool
+	) -> bool:
 		for replay in replays:
 			if replay == null or replay.commands.size() != 2:
 				return _fail(result, FIXTURE_SCENE, 1, 0, "fixture command stream did not decode")
@@ -240,7 +247,52 @@ class Checker:
 			result.fixture_commands += incoming
 			if tick == CHECKPOINT_TICKS:
 				result.fixture_checkpoint_commands = result.fixture_commands
+				if handoff and not _handoff_fixture(runners, replays[0], result):
+					return false
 		return true
+
+	func _handoff_fixture(runners: Array[SimRunner], source: Replay, result: Result) -> bool:
+		var tick := result.tick
+		var states := _prepare_states(FIXTURE_SCENE, 1)
+		if states.is_empty():
+			return _fail(result, FIXTURE_SCENE, 1, tick, "could not prepare new fixture owner")
+		var playback := Playback.new()
+		var admitted := _open(states, false, result, 1, playback)
+		result.tick = tick
+		if not admitted:
+			result.message = "handoff t%d: %s" % [tick, result.message]
+			return false
+		var a := runners[0]
+		var restored := playback.runners[0]
+		var problem := _restore_fixture(a, restored, source, result)
+		if not problem.is_empty():
+			return _fail(result, FIXTURE_SCENE, 1, tick, problem)
+		var compared: Array[SimRunner] = [a, restored]
+		if not _compare(compared, result, FIXTURE_SCENE, 1, true):
+			return false
+		runners[1] = restored
+		result.fixture_handoff_tick = tick
+		return true
+
+	func _restore_fixture(
+		a: SimRunner, restored: SimRunner, source: Replay, result: Result
+	) -> String:
+		var replay := Replay.from_json(source.to_json())
+		var proof := _claim(a.world)
+		if replay == null or proof.is_empty():
+			return "could not rebuild the in-memory handoff receipt"
+		# Future fixture orders must not leak across the handoff as accepted commands.
+		var accepted := BattleWitness.taken_orders(replay)
+		if accepted.size() != result.fixture_checkpoint_commands:
+			return "handoff order stream contains the wrong number of taken orders"
+		if not restored.live.restore(restored.world, result.tick, accepted, proof):
+			return "fresh C++ owner did not restore the checkpoint proof"
+		if (
+			a.world.cpp_generation == restored.world.cpp_generation
+			or _fixture_commands(restored) != result.fixture_checkpoint_commands
+		):
+			return "handoff reused the generation or changed the native command count"
+		return first_snapshot_difference(a.live.owner.snapshot(), restored.live.owner.snapshot())
 
 	func _fixture_orders_at(replay: Replay, tick: int) -> Array[SimCommand]:
 		var orders: Array[SimCommand] = []
