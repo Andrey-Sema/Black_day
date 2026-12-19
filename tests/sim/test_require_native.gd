@@ -5,10 +5,10 @@ extends TestCase
 
 class QuietSession:
 	extends BattleSession
-	var logged_reason: String = ""
+	var logged_message: String = ""
 
-	func _log_native_error(reason: String) -> void:
-		logged_reason = reason
+	func _log_native_error(message: String) -> void:
+		logged_message = message
 
 	func _open_scenario() -> void:
 		# Use the same restore handoff as the sandbox, without rebuilding its art.
@@ -56,7 +56,7 @@ func test_require_native_refusal_is_visible_and_never_schedules_a_script_tick() 
 	assert_true(scene.runner.live == null)
 	assert_eq(scene.world.tick, 0)
 	assert_eq(scene._native_error, "native code switched off (--no-native)")
-	assert_eq(scene.logged_reason, scene._native_error)
+	assert_eq(scene.logged_message, "Native battle refused: %s" % scene._native_error)
 	assert_true(scene._native_error_label.visible)
 	assert_true(
 		(
@@ -182,6 +182,71 @@ func test_an_admitted_owner_that_stops_does_not_look_like_a_fallback() -> void:
 		)
 	TranslationServer.set_locale(locale)
 	scene.free()
+
+
+func test_strict_assault_distinguishes_preparation_refusal_and_a_runtime_stop() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var locale := TranslationServer.get_locale()
+	var scene := _raven()
+	TranslationServer.set_locale("en")
+	if not OS.get_cmdline_user_args().has("--require-native"):
+		scene.require_native = true
+	assert_true(scene.require_native)
+	var profile := StoryProfile.new()
+	profile.completed = PackedStringArray([scene.db.story.start])
+	var state := profile.prepare(scene.db, "ridge_pass")
+	assert_true(state != null)
+	if state != null:
+		_assert_assault_lifecycle(scene, state)
+	TranslationServer.set_locale(locale)
+	scene.free()
+
+
+func _assert_assault_lifecycle(scene: QuietSession, state: CampaignState) -> void:
+	scene._campaign.state = state
+	NativeBridge.enabled = false
+	_open_assault_world(scene)
+	assert_eq(state.phase, CampaignState.Phase.MORNING)
+	assert_true(scene.runner.live == null)
+	assert_eq(scene._native_error, "", "preparation never needs a combat owner")
+	assert_true(scene._native_error_label == null)
+	assert_true(CampaignBattle.begin(state, false))
+	_open_assault_world(scene)
+	assert_true(scene.runner.live == null)
+	assert_eq(scene.world.tick, 0)
+	assert_eq(scene._native_error, "native code switched off (--no-native)")
+	assert_true(scene.logged_message.begins_with("Native battle refused:"))
+	NativeBridge.enabled = true
+	_open_assault_world(scene)
+	assert_true(scene.runner.live != null, scene._native_error)
+	if scene.runner.live == null:
+		return
+	assert_true(scene.world.attacker_controlled)
+	assert_eq(scene._native_error, "")
+	assert_eq(SimRoute.owner_label(scene.world), "Battle: C++")
+	scene.runner.start(1)
+	scene.runner.collect()
+	assert_eq(scene.world.cpp_ticks, 1)
+	scene.runner.live._halt(scene.world, "display frame does not match the applied world")
+	scene._review_battle()
+	var expected := "Native siege stopped at tick 1: display frame does not match the applied world"
+	assert_eq(scene._native_error, expected)
+	assert_eq(scene.logged_message, expected)
+	assert_eq(scene._native_error_label.text, expected)
+	assert_true(scene._native_error_label.visible)
+	assert_eq(SimRoute.owner_label(scene.world), "Battle: stopped (%s)" % expected)
+	scene.ticker.paused = false
+	scene._schedule_ticks(1.0)
+	scene._on_frame_pre_draw()
+	scene.runner.collect()
+	assert_eq(scene.world.tick, 1, "a runtime failure cannot switch to GDScript")
+
+
+func _open_assault_world(scene: QuietSession) -> void:
+	scene.replay = CampaignBattle.scenario(scene._campaign.state, scene.db)
+	scene.world = BattleSetup.from_replay(scene.db, scene.replay)
+	scene.runner = scene._make_runner()
 
 
 func test_continue_keeps_a_refused_story_save_and_does_not_redeploy() -> void:

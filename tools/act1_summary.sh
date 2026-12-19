@@ -19,13 +19,14 @@ header = "| Scene | Kind | Days | Battles on C++ | Result | Next |"
 sha = "a" * 40
 
 
-def log(ready, changed=None):
+def log(ready, changed=None, successors=None):
     changed = changed or {}
+    successors = successors or {}
     rows = [header, "|---|---|---:|---:|---|---|"]
     for i, (scene, kind) in enumerate(ids):
         verdict = "C++" if i < ready else "d1: lost (C++ ran up to here)"
         verdict, battles = changed.get(scene, (verdict, 3 if verdict == "C++" else 1))
-        rows.append(f"| {scene} | {'assault' if kind == 'штурм' else 'defense'} | 3 | {battles} | {verdict} |  |")
+        rows.append(f"| {scene} | {'assault' if kind == 'штурм' else 'defense'} | 3 | {battles} | {verdict} | {successors.get(scene, '')} |")
     return "\n".join(rows) + f"\nAct 1 on C++: {ready}/12 scenes\n"
 
 
@@ -186,6 +187,8 @@ SEPARATOR = "|---|---|---:|---:|---|---|"
 OUTCOMES = {
     "admission_refusal": "C++ admission refusal",
     "defeat": "Defeat on C++ (not an engine error)",
+    "next_assault_refusal": "Required next assault did not start on C++",
+    "verification_failure": "Native ownership or replay verification failed",
     "native_stop": "Native owner stopped",
     "no_outcome": "No battle outcome",
     "campaign_error": "Campaign flow failure",
@@ -197,6 +200,7 @@ MODES = (
     ("no_prep", "Without preparation", ["--", "--no-prep"]),
 )
 ROW = re.compile(r"\| ([a-z0-9_]+) \| (assault|defense) \| (\d+) \| (\d+) \| (.+) \| (.*) \|")
+NEXT = re.compile(r"([a-z0-9_]+) (C\+\+|not admitted \(defense\))")
 
 
 def baseline(path):
@@ -236,6 +240,7 @@ def documented_outcome(result, prepared=""):
     defeat = re.search(r"проигрыш(?: в д(\d+))?", meaning, re.IGNORECASE)
     victory = re.match(r"C\+\+: победа в д(\d+)\b", meaning)
     if meaning == "C++" or victory:
+        # "Days" is scheduling, not when a completed scene actually won.
         outcome, day = "complete", int(victory[1]) if victory else None
     elif refusal and not defeat:
         outcome, day = "admission_refusal", int(refusal[1])
@@ -260,6 +265,7 @@ def scene_outcome(result):
     refusal = re.fullmatch(r"refused at tick 0: (.+)", detail)
     stopped = re.fullmatch(r"Native siege stopped at tick (\d+): (.+)", detail)
     partial = re.fullmatch(r"C\+\+ through d(\d+) \(--max-days\)", detail)
+    next_refused = re.fullmatch(r"the next scene ([a-z0-9_]+) is not admitted on C\+\+: (.+)", detail)
     if refusal:
         outcome, tick, reason = "admission_refusal", 0, refusal[1]
     elif detail == "lost (C++ ran up to here)":
@@ -270,8 +276,13 @@ def scene_outcome(result):
         outcome, reason = "no_outcome", "No winner before the run stopped"
     elif partial:
         outcome, day, reason = "partial", int(partial[1]), "Run limited by --max-days"
-    elif detail.startswith(("the campaign ", "unexpected campaign phase ",
-                            "the owner published winner ")):
+    elif next_refused:
+        outcome, reason = "next_assault_refusal", detail
+    elif detail.startswith(("the battle left the C++ owner ", "validate: ",
+                            "the C++ owner did not replay ", "the owner published winner ")):
+        outcome, reason = "verification_failure", detail
+    elif detail.startswith(("the campaign ", "the story did not record the victory",
+                            "the next scene ", "unexpected campaign phase ")):
         outcome, reason = "campaign_error", detail
     else:
         outcome, reason = "unclassified", detail
@@ -304,6 +315,8 @@ def parse(lines, expected):
         if scene in rows or expected.get(scene) != kind:
             raise ValueError(f"Unexpected or duplicate scene row: {scene}")
         status = "complete" if result == "C++" else "not_complete"
+        if result != "C++" and next_text:
+            raise ValueError(f"Next scenes on an incomplete scene row: {scene}")
         rows[scene] = scene_row(scene, kind, status, result, int(days), int(battles), next_text)
     if rows.keys() != expected.keys():
         raise ValueError("Scene rows do not match the documented 12")
@@ -313,10 +326,29 @@ def parse(lines, expected):
     return done, [rows[scene] for scene in expected]
 
 
+def parse_next(text):
+    if text is None:
+        return None
+    if not text:
+        return []
+    result = []
+    seen = set()
+    for entry in text.split(", "):
+        match = NEXT.fullmatch(entry)
+        if not match or match[1] in seen:
+            raise ValueError("Malformed or duplicate next-scene entry")
+        scene, raw = match.groups()
+        seen.add(scene)
+        # This is admission plus one tick, not a completed successor battle or a victory.
+        admission = "cpp_first_tick" if raw == "C++" else "defense_not_admitted"
+        result.append({"scene_id": scene, "admission": admission})
+    return result
+
+
 def scene_row(scene, kind, status, result=None, days=None, battles=None, next_text=None):
     return {
         "scene_id": scene, "kind": kind, "status": status, "result": result,
-        "days": days, "native_battles": battles, "next": next_text,
+        "days": days, "native_battles": battles, "next": next_text, "next_scenes": parse_next(next_text),
     }
 
 
@@ -437,6 +469,7 @@ def markdown(report):
         lines.extend((
             f"Documented baseline: **{documented['ready_scenes']}/{documented['total_scenes']}**.",
             "Defeats and refused or interrupted scenes do not count as complete.",
+            "A C++ next-scene entry proves its first tick only, not a victory or completed scene.",
             "",
         ))
     for key, label, _ in MODES:
@@ -449,7 +482,8 @@ def markdown(report):
             lines.extend((HEADER, SEPARATOR))
             for row in run["scenes"]:
                 verdict = row["result"] if row["status"] != "no_result" else "No result"
-                fields = (row["scene_id"], row["kind"], row["days"], row["native_battles"], verdict, row["next"])
+                fields = (row["scene_id"], row["kind"], row["days"], row["native_battles"],
+                          verdict, row["next"])
                 lines.append("| " + " | ".join(cell(value) for value in fields) + " |")
             lines.append("")
         lines.extend(comparison_markdown(run))

@@ -216,12 +216,7 @@ func _verify_dispatch(scene: BattleSession) -> void:
 	var screen := scene.get_global_transform_with_canvas() * BattleSpace.project(target)
 	scene.selection.select_ids(PackedInt32Array([squad.id]))
 	var before := owner.snapshot()
-	for down: bool in [true, false]:
-		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_RIGHT
-		click.position = screen
-		click.pressed = down
-		scene.call("_unhandled_input", click)
+	_click_order(scene, screen)
 	await _scene_frames(scene, 2)
 	assert_eq(scene.replay.commands.size(), 1, "dispatcher records one accepted command")
 	if scene.replay.commands.size() != 1:
@@ -306,3 +301,67 @@ func _verify_refused_orders(scene: BattleSession) -> void:
 	assert_true(squad.order_queue.is_empty())
 	assert_eq(scene.replay.to_json(), replay)
 	print("native orders: only the accepted order was applied on C++ tick %d" % next_tick)
+
+
+func _click_order(scene: BattleSession, screen: Vector2) -> void:
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_RIGHT
+		click.position = screen
+		click.pressed = down
+		scene.call("_unhandled_input", click)
+
+
+func test_right_click_enemy_dispatches_native_attack() -> void:
+	if not _native_available():
+		return
+	var scene := await _ridge_scene()
+	await _verify_attack_click(scene)
+	scene.queue_free()
+	await frames(3)
+
+
+func _verify_attack_click(scene: BattleSession) -> void:
+	if scene.runner == null or scene.runner.live == null or not scene._battle_active():
+		fail("the Ridge Pass battle did not start with a C++ owner")
+		return
+	var w := scene.world
+	var owner := scene.runner.live.owner
+	var start_tick := w.tick
+	var selected := w.allied_squads(1)[0]
+	var enemy := w.allied_squads(0)[0]
+	var member := enemy.members[0]
+	var ids := PackedInt32Array([selected.id])
+	var foot := BattleSpace.project(member.pos, member.z)
+	var hit_point := BattleSpace.body_rect(member, foot).get_center()
+	scene.selection.select_ids(ids)
+	await _scene_frames(scene, 2)
+	var before := owner.snapshot()
+	_click_order(scene, scene.get_global_transform_with_canvas() * hit_point)
+	await _scene_frames(scene, 2)
+	assert_eq(scene.replay.commands.size(), 1, "one accepted enemy click must enter the replay")
+	if scene.replay.commands.size() != 1:
+		return
+	var order := scene.replay.commands[0] as AttackCommand
+	assert_true(order != null, "right-clicking the enemy body must dispatch ATTACK, not MOVE")
+	if order == null:
+		return
+	assert_eq(order.squad_ids, ids)
+	assert_eq(order.target_id, enemy.id)
+	assert_eq(order.tick, start_tick + 1)
+	assert_false(order.queued)
+	assert_eq(owner.snapshot(), before)
+	scene.runner.start(1)
+	scene.runner.collect()
+	assert_true(scene.runner.live.owner == owner and w.cpp_owner == owner)
+	assert_eq(w.cpp_ticks, start_tick + 1)
+	assert_false(w.cpp_failed)
+	assert_eq(owner.frame().commands, 1)
+	assert_eq(selected.order, SimSquad.Order.ATTACK)
+	assert_eq(selected.order_target_id, enemy.id)
+	print(
+		(
+			"native orders: enemy click recorded ATTACK on squad %d and applied on C++ tick %d"
+			% [enemy.id, w.cpp_ticks]
+		)
+	)

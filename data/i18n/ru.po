@@ -9477,3 +9477,6 @@ msgstr "ядро C++ не смогло восстановить сохранён
 
 msgid "Native siege stopped at tick %d: %s"
 msgstr "бой C++ остановился на тике %d: %s"
+
+msgid "display frame does not match the applied world"
+msgstr "кадр отображения не соответствует текущему состоянию боя"
