@@ -13,6 +13,7 @@ const RAVEN_DOCTRINES := "res://tests/sim/fixtures/raven_keep_d1_doctrines.json"
 ## (tools/act1_play.gd), with a guild in the yard and Heraldry.
 const RAVEN_SCHOOL_3 := "res://tests/sim/fixtures/raven_keep_d1_bow_school_3.json"
 const RAVEN_ARMORY := "res://tests/sim/fixtures/raven_keep_d1_armory.json"
+const RAVEN_BOOKS := "res://tests/sim/fixtures/raven_keep_d1_books.json"
 const LINDEN_GUILD := "res://tests/sim/fixtures/linden_gate_d1_guild.json"
 const GEN := 64019
 
@@ -77,6 +78,19 @@ func test_armory_morning() -> void:
 		for b in w.siege.works.buildings:
 			kinds.append(b.kind)
 		assert_true(kinds.has("armory"), "the armory stands in the yard")
+
+
+## Two books of the art of war (TownDrill): the swords' and the shooters' stats, and the
+## steadiness that makes every morale blow weaker (SquadDrill.steady, owner version 40).
+func test_books_morning() -> void:
+	var w := _matched(RAVEN_BOOKS)
+	if w == null:
+		return
+	var steady := 0
+	for squad in w.squads:
+		if squad.team == 0 and squad.drill != null:
+			steady = maxi(steady, squad.drill.steady)
+	assert_eq(steady, w.db.rules.town.book_ward_percent, "a book steadies its branch")
 
 
 ## Loads [param path] twice: the C++ owner plays one, the frozen reference the other, tick by

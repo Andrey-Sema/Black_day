@@ -83,6 +83,8 @@ struct BattleDrill {
 	int64_t damage_percent = 0, flat_damage = 0, guard_percent = 0, armor = 0, aim_percent = 0;
 	int64_t crit = 0, powder_save = 0, school_crit = 0, shot_percent = 0, kill_gold = 0;
 	int64_t extra_reach = 0, undead_ward = 0;
+	// A book of the art of war: the morale blows are this many percent weaker (TownDrill).
+	int64_t steady = 0;
 };
 
 struct BattleActor {

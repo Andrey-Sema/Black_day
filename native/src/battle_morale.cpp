@@ -257,8 +257,9 @@ bool NativeSiegeSession::Core::assess_morale() {
 			bonus += speaker.heart;
 			speaker.heart = std::max<int64_t>(0,speaker.heart-talk.rules.decay);
 		}
-		m.resolve = steady - losses - wounds * r.wound_penalty - std::min(pressure,r.pressure_cap)
-				- s.shock + std::min(support,r.support_cap) + bonus;
+		auto blows = losses + wounds * r.wound_penalty + std::min(pressure,r.pressure_cap) + s.shock;
+		if (s.drill.steady > 0) blows -= blows * s.drill.steady / 100; // a book of the art of war
+		m.resolve = steady - blows + std::min(support,r.support_cap) + bonus;
 		s.shock = std::max<int64_t>(0, s.shock - r.shock_decay);
 		if (m.resolve > r.rout_resolve || roster[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].steadfast) continue;
 		s.routed = true;

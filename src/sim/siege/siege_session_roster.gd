@@ -2,7 +2,7 @@ extends RefCounted
 ## Cold start only. Capture the actual deployment after SideStats, promotions,
 ## camp drill and wall placement. Never replay purchases or run AI to rebuild it.
 ## A refusal doesn't touch either the live world or the native owner.
-const VERSION := 3
+const VERSION := 4
 ## Defenders, not player offers.
 const GUARDS: Array[StringName] = [
 	&"imperial_guard",
@@ -163,7 +163,8 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 						)
 						else 0
 					)
-				)
+				),
+				d.steady
 			]
 		)
 	)
@@ -254,8 +255,9 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool) -> bool:
 		return false
 	var d := s.drill
 	# Positive drill resolve (the cathedral's blessing, the doctrine's morale) travels in the
-	# deployment's resolve bonus, as the hungry morning's negative one does.
-	return d == null or not (d.steady or d.fearless or d.engine_percent)
+	# deployment's resolve bonus, as the hungry morning's negative one does; a book's steadiness
+	# travels in its own field.
+	return d == null or not (d.fearless or d.engine_percent)
 
 
 static func _ready_actor(u: SimUnit, s: SimSquad, id: int) -> bool:

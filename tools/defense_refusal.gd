@@ -183,7 +183,6 @@ static func configuration(w: SimWorld) -> String:
 			["p.bounty", p.bounty != 0],
 			["p.crystals", p.crystals != 0],
 			["p.shooter_gold", p.shooter_gold != 0],
-			["p.books", not p.books.is_empty()],
 			["p.doctrine " + _doctrine(p.doctrine), not _doctrine(p.doctrine).is_empty()],
 			[yard, not yard.is_empty()],
 			["p.found_gold", p.found_gold != 0],
