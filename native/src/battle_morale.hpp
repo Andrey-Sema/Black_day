@@ -12,6 +12,7 @@ struct BattleSpirit {
 	int64_t routed_at = 0, calm = 0, rallies = 0, rally_until = 0;
 	int64_t command = 0, alarm = 0, post = -1, escaped = 0;
 	bool led = false, broken = false, returning = false;
+	bool immune = false; // SimSquad.morale_immune: Ferdinand's Guard never assesses
 	godot::Vector2 post_point;
 };
 

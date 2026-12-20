@@ -193,7 +193,7 @@ static func _assist_towers(db: GameDB, state: CampaignState, count: int, report:
 
 ## A keep below half its base health falls to the first breach. The castle's first upgrade
 ## (keep_hp_rank_1, battlement shots and a gate guard) is the campaign's only bought keep
-## health that the C++ owner runs; the second (CastleSiegeEvents) is not admitted yet.
+## health; the second adds the gate's swordsmen and CastleSiegeEvents. Both run on C++.
 static func _assist_keep(db: GameDB, state: CampaignState, report: Dictionary) -> int:
 	if (
 		not state.fort.has("keep_hp")

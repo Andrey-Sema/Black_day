@@ -6,6 +6,7 @@ extends RefCounted
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Director = preload("res://src/sim/siege/siege_session_director.gd")
 const Walk = preload("res://src/core/siege_walk_route.gd")
+const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
 const EFFECTS := [&"", &"tar", &"frost", &"fire"]
 var _seen := 0
 var _full_yard := false
@@ -31,20 +32,27 @@ func prepare(w: SimWorld) -> bool:
 	return true
 
 
-func _joins(w: SimWorld, types: Array[StringName], rows: PackedFloat64Array) -> bool:
-	if rows.size() < _seen * 4:
+## New squads since the last frame, then the castle's record (CastleSiegeEvents), whose spawns
+## the joins rebuild by id.
+func _joins(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
+	var rows: PackedFloat64Array = p.roster
+	var record: PackedInt64Array = p.get("castle", PackedInt64Array())
+	var castle := Castle.spawned(record)
+	if rows.size() < _seen * 4 or p.has("castle") != (w.siege.castle_events != null):
 		return false
 	for at in range(_seen * 4, rows.size(), 4):
 		var kind := int(rows[at + 2])
 		if kind < 0 or kind >= types.size() or int(rows[at]) != _seen + 1:
 			return false
 		if (
-			Day._slot(w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3]), _royal)
+			Day._slot(
+				w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3]), _royal, castle
+			)
 			== null
 		):
 			return false
 		_seen += 1
-	return true
+	return not p.has("castle") or Castle.mirror(w.siege.castle_events, record)
 
 
 static func _actors(w: SimWorld, r: PackedFloat64Array) -> bool:
@@ -583,7 +591,7 @@ static func _defense(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 
 
 func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
-	if p.is_empty() or not _joins(w, types, p.roster as PackedFloat64Array):
+	if p.is_empty() or not _joins(w, types, p):
 		return false
 	if (
 		not _actors(w, p.actors as PackedFloat64Array)

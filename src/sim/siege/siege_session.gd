@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 42
+const VERSION: int = 43
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -415,10 +415,18 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 		kernel, templates, generation, source.siege.assault_end, works, captured, source
 	)
 	var Raid := preload("res://src/sim/siege/siege_session_raid_hire.gd")
-	if s == null or not Raid.configure(s, source, templates, captured.roster as Array):
+	var Castle := preload("res://src/sim/siege/siege_session_castle.gd")
+	if (
+		s == null
+		or not Raid.configure(s, source, templates, captured.roster as Array)
+		or not preload("res://src/sim/siege/siege_session_keep.gd").configure(
+			kernel, generation, source
+		)
+		or not Castle.configure(s, source, templates, captured.roster as Array)
+	):
 		return null
 	# A restored raid goes through this same setup before its first replayed tick.
-	if not s._quotes.is_empty():
+	if not s._quotes.is_empty() or source.siege.castle_events != null:
 		var factors := Care.raid_matchups(templates, s._types, s._quotes)
 		if (
 			factors.is_empty()
@@ -426,10 +434,6 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 			or not kernel.call(&"raid_matchups", generation, factors)
 		):
 			return null
-	if not preload("res://src/sim/siege/siege_session_keep.gd").configure(
-		kernel, generation, source
-	):
-		return null
 	return s
 
 

@@ -3,6 +3,8 @@ extends RefCounted
 ## camp drill and wall placement. Never replay purchases or run AI to rebuild it.
 ## A refusal doesn't touch either the live world or the native owner.
 const VERSION := 3
+## The stance column of a defender that starts holding ground in Mode.HOLD.
+const HOLDING: int = 3
 ## Defenders, not player offers.
 const GUARDS: Array[StringName] = [
 	&"imperial_guard",
@@ -50,7 +52,10 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 		)
 		# The castle's gate guard (KeepDefense) holds its post on its own duty.
 		var guard := s.autonomous_guard and world.siege.keep.defense != null
-		if not _ready_squad(s, rows.size() + 1, patrol, guard) or world.get_squad(s.id) != s:
+		if (
+			not _ready_squad(s, rows.size() + 1, patrol, guard, _holding(s, world))
+			or world.get_squad(s.id) != s
+		):
 			return {}
 		if (
 			s.drill != null
@@ -126,6 +131,18 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 	}
 
 
+## A rank-2 castle's gate swordsmen (SiegeKeep.raise) start holding ground in Mode.HOLD;
+## their stance column is HOLDING, which the owner reads as that start.
+static func _holding(s: SimSquad, world: SimWorld) -> bool:
+	return (
+		s.team == 0
+		and world.siege.keep.level >= 2
+		and s.def.id == &"swordsman"
+		and s.stance == SimSquad.Stance.HOLD_GROUND
+		and s.mode == SimSquad.Mode.HOLD
+	)
+
+
 static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> void:
 	var d := s.drill if s.drill else SquadDrill.new()
 	out.append_array(
@@ -134,7 +151,7 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 				s.id,
 				s.facing.x,
 				s.facing.y,
-				s.stance,
+				HOLDING if _holding(s, world) else s.stance,
 				s.wall_section,
 				s.wall_modules.size(),
 				s.file_cap,
@@ -173,7 +190,7 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 		out.append(piece)
 
 
-static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false) -> bool:
+static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false, held := false) -> bool:
 	var stance := SimSquad.Stance.AGGRESSIVE if patrol else SimSquad.Stance.HOLD_GROUND
 	if (
 		s == null
@@ -194,7 +211,7 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false) -> 
 		or s.front_files != 0
 		or s.march_speed != 1.0
 		or s.stance != (SimSquad.Stance.DEFENSIVE if guard else stance)
-		or s.mode != (SimSquad.Mode.HOLD if guard else SimSquad.Mode.ADVANCE)
+		or s.mode != (SimSquad.Mode.HOLD if guard or held else SimSquad.Mode.ADVANCE)
 		or s.order != SimSquad.Order.NONE
 		or s.fire_mode != SimSquad.FireMode.AT_WILL
 		or s.has_hold_point

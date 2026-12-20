@@ -6,6 +6,7 @@ extends RefCounted
 const RECEIPT := 2
 const DefenseDay = preload("res://src/sim/siege/siege_session_defense_day.gd")
 const Logistics = preload("res://src/sim/siege/siege_session_logistics.gd")
+const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
 
 var session: SiegeSession
 var _db: GameDB
@@ -87,7 +88,7 @@ func settle(state: CampaignState, generation: int) -> bool:
 	# Immutable mission data (tower profiles, campaign roster IDs, prices) is
 	# reconstructed once. This world is not stepped, rendered or saved.
 	var result := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
-	if not _army(result, r) or not _fort(result, r):
+	if not _army(result, r) or not _fort(result, r) or not _castle(result, r):
 		return false
 	var supplies := result.supplies
 	supplies.powder = r.powder
@@ -121,6 +122,7 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 	if squads.size() % 5 or troops.size() % 4 or squads.size() < 5 * world.squads.size():
 		return false
 	var cursor := 0
+	var castle := Castle.spawned(r.get("castle", PackedInt64Array()) as PackedInt64Array)
 	var royal: Array[StringName] = []
 	if r.get("king_arrived", false):
 		royal.assign([&"guard_pike", &"guard_pike", &"winged_hussar"])
@@ -137,7 +139,7 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 		if type < 0 or type >= session._types.size():
 			return false
 		var kind := session._types[type]
-		var s := _slot(world, id, kind, team, count, royal)
+		var s := _slot(world, id, kind, team, count, royal, castle)
 		if s == null or s.team != team or s.def.id != kind or s.members.size() != count:
 			return false
 		s.routed = bool(squads[i + 2])
@@ -164,12 +166,33 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 	return cursor == troops.size() and &"refugees" not in royal
 
 
-## Rebuild a late paid hire or deferred relief slot only if it was absent at bootstrap.
+## Rebuild a late paid hire, a castle's spawn ([param castle], id -> kind) or a deferred
+## relief slot only if it was absent at bootstrap.
 static func _slot(
-	world: SimWorld, id: int, kind: StringName, team: int, count: int, royal: Array[StringName]
+	world: SimWorld,
+	id: int,
+	kind: StringName,
+	team: int,
+	count: int,
+	royal: Array[StringName],
+	castle: Dictionary = {}
 ) -> SimSquad:
 	var s := world.get_squad(id)
 	if s != null:
+		return s
+	if castle.has(id):
+		# CastleSiegeEvents: the vassal's riders and Ferdinand's Guard, garrison-drilled.
+		if (
+			world.siege.castle_events == null
+			or team != 0
+			or castle[id] != kind
+			or count != world.db.get_unit(kind).squad_size
+		):
+			return null
+		s = world.spawn_squad(kind, 0, world.bounds.get_center(), Vector2.RIGHT, count)
+		if s == null or s.id != id:
+			return null
+		BattleSupplies.drill_garrison(world, s)
 		return s
 	if (
 		kind == &"refugees"
@@ -211,6 +234,17 @@ static func _slot(
 	else:
 		world.assault_player.hired.append(s)
 	return s
+
+
+## The castle's events of the day (CastleSiegeEvents.settle pays and enlists from them).
+static func _castle(world: SimWorld, r: Dictionary) -> bool:
+	var e := world.siege.castle_events
+	if e == null or not r.has("castle"):
+		return e == null and not r.has("castle")
+	if not Castle.mirror(e, r.castle as PackedInt64Array):
+		return false
+	world.supplies.starting_gold += e.corruption_gold
+	return true
 
 
 static func _raid(world: SimWorld, kind: StringName, count: int) -> bool:

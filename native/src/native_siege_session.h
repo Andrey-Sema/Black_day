@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 42; }
+	int64_t owner_version() const { return 43; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -41,6 +41,7 @@ public:
 	bool raid_hires(int64_t generation, const F &definitions, const F &offers);
 	bool raid_matchups(int64_t generation, const F &factors);
 	bool keep_defense(int64_t generation, const F &data);
+	bool castle_events(int64_t generation, const F &definitions, const F &data);
 
 protected:
 	static void _bind_methods();
@@ -198,6 +199,35 @@ private:
 		void keep_duty(size_t index);
 		bool keep_intruder(const BattleSquad &squad) const;
 		bool keep_guard(int64_t id) const { return battlements.guard > 0 && id == battlements.guard; }
+		// CastleSiegeEvents (a castle of rank 2): the vassal's cavalry rides a fixed route to
+		// the well, a corrupt official's gold is recovered, and Ferdinand's Guard answers the
+		// third breach or the seventh struck tower. Rolls hash like the reference's.
+		struct CastleEvents {
+			struct Spawn { size_t type = 0; int64_t morale = 0, veteran = 0; BattleDrill drill; };
+			struct Wall { int64_t section = 0, id = 0; godot::Vector2 target; };
+			struct Tower { size_t index = 0; int64_t site = 0, start = 0; godot::Vector2 target; };
+			bool enabled = false, guard_used = false;
+			int64_t day = 0, room = 0, seed = 0, cavalry_day = 0, gold_day = 0;
+			int64_t vassal_period = 1, vassal_chance = 0, spacing = 0, gold_period = 1, gold_chance = 0;
+			int64_t gold_min = 0, gold_max = 0, gold_cap = 0, lost_walls = 0, hit_towers_needed = 0;
+			double pace = 0; // route pixels a tick
+			Spawn cavalry, guard[2];
+			std::vector<godot::Vector2> route;
+			godot::Vector2 well[2], origin[2];
+			godot::Rect2 well_clear, courtyard, goal;
+			std::vector<Wall> walls;
+			std::vector<Tower> towers;
+			std::vector<int64_t> breaches, hit_towers, cavalry_ids, guard_ids;
+			int64_t corruption_gold = 0, roll_start = 0, pending = 0, guard_next = 0;
+			godot::Vector2 guard_target{INFINITY, INFINITY};
+		} castle;
+		bool configure_castle(const F &defs, const F &data);
+		bool castle_step();
+		I castle_record() const;
+		bool castle_roll(int64_t field, int64_t chance) const;
+		godot::Vector2 castle_convoy(int64_t ordinal, int64_t tick) const;
+		bool castle_muster(const CastleEvents::Spawn &spawn, godot::Vector2 desired,
+				godot::Rect2 keep_clear, godot::Vector2 facing, bool &landed);
 		bool load_turrets(const F &initial, int64_t at);
 		bool turret_obstacles(bool verify);
 		bool turret_fire();

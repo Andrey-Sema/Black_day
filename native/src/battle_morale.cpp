@@ -150,13 +150,16 @@ bool NativeSiegeSession::raid_matchups(int64_t generation, const F &factors) {
 	const auto &offers = c.raid_hire_state.offers;
 	const auto base = rules.types;
 	const auto total = c.roster.size();
-	// The reserved corner archer sits between battle templates and raid hires.
+	// The reserved corner archer sits between battle templates and raid hires; a rank-2
+	// castle's three types (battle_castle.cpp) follow the hires.
 	const auto first = base + 1;
+	const size_t castle = c.castle.enabled ? 3 : 0;
 	if (generation <= 0 || uint64_t(generation) != c.w.generation ||
 			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.publish ||
-			c.w.tick != 0 || !c.w.combat.morale || !c.map.west || !c.raid_hire_state.enabled ||
-			base == 0 || base > 128 || offers.empty() || offers.size() > 64 ||
-			total != first + offers.size() || total != c.w.definitions.size() ||
+			c.w.tick != 0 || !c.w.combat.morale || !c.map.west ||
+			(!c.raid_hire_state.enabled && !castle) || (c.raid_hire_state.enabled && offers.empty()) ||
+			base == 0 || base > 128 || offers.size() > 64 ||
+			total != first + offers.size() + castle || total != c.w.definitions.size() ||
 			rules.fit.size() != base * base || factors.size() != int64_t(total * total - base * base)) return false;
 	for (size_t i = 0; i < offers.size(); ++i)
 		if (offers[i].type != int64_t(first + i)) return false;
@@ -230,7 +233,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 			} else if (role == Role::DRUMMER && d <= r.drum_range * r.drum_range) support += r.drum_support;
 		}
 		m.command = m.led ? r.command_damage_percent : 0;
-		if (w.definitions[self_type].tags & BattleEvents::UNDEAD) continue;
+		if ((w.definitions[self_type].tags & BattleEvents::UNDEAD) || s.spirit.immune) continue;
 		if (s.routed) {
 			if (!recover(i)) return false;
 			continue;
@@ -419,7 +422,8 @@ void NativeSiegeSession::Core::leader_losses() {
 			auto &s = w.squads[j];
 			if (s.routed || s.key.id == fallen.squad_id || s.members.empty() ||
 					s.anchor.distance_squared_to(event.position) > r.leader_loss_range * r.leader_loss_range) continue;
-			if (w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)].tags & BattleEvents::UNDEAD) continue;
+			if ((w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)].tags & BattleEvents::UNDEAD) ||
+					s.spirit.immune) continue;
 			s.spirit.alarm = w.tick;
 			if (s.team != fallen.team) s.shock = std::max<int64_t>(0,s.shock - r.leader_kill_relief);
 			else {
