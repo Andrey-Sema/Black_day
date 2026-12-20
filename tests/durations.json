@@ -759,6 +759,7 @@
 	"test_session_defense_day2.gd :: test_linden_gate_second_morning_falls": 50.0,
 	"test_session_defense_day2.gd :: test_raven_keep_second_morning_holds": 70.0,
 	"test_session_defense_raid.gd :: test_raven_keep_first_night_raid": 60.0,
+	"test_session_defense_yard_projection.gd :: test_full_courtyard_keeps_projecting_after_warehouse_is_destroyed": 0.63,
 	"test_session_live.gd :: test_next_day_after_the_powder_store_fell_is_admitted": 0.09,
 	"test_session_live.gd :: test_refused_display_batch_never_claims_a_completed_native_tick": 0.07,
 	"test_session_live.gd :: test_restore_rejects_a_bad_digest_and_keeps_held_order_single_use": 0.15,
