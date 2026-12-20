@@ -105,7 +105,9 @@ func test_demo_default_runs_and_resumes_on_cpp_and_f9_names_the_abi() -> void:
 	scene.runner.start(1)
 	scene.runner.collect()
 	history.observe_runner(scene.runner)
-	var old := DirAccess.get_files_at(BugReport.REPORT_DIR)
+	var old := PackedStringArray()
+	if DirAccess.dir_exists_absolute(BugReport.REPORT_DIR):
+		old = DirAccess.get_files_at(BugReport.REPORT_DIR)
 	scene._start_manual_report(Time.get_ticks_usec())
 	var report: Dictionary = {}
 	for name: String in DirAccess.get_files_at(BugReport.REPORT_DIR):
