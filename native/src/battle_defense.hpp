@@ -115,6 +115,15 @@ struct NativeDefense {
 		int64_t type = -1, morale = 0, required = 0, escaped = 0;
 		double crossing = 0;
 	} evacuation;
+	// FactionWave on a day with a courtyard: the role squad by difficulty and
+	// the defenders' threat (screen against shooters, brace against riders) and
+	// EnemyAdaptation.counters. Kinds are roster indexes, -1 when absent.
+	struct Answer {
+		bool enabled = false;
+		int64_t screen = -1, brace = -1, crossbow = -1, pavise = -1, pike = -1;
+		int64_t screen_cost = 0, brace_cost = 0, crossbow_cost = 0, pavise_cost = 0, pike_cost = 0;
+		int64_t ranged = 0, riders = 0, weight = 0;
+	} answer;
 	bool sworn_marshal() const { return marshal.enabled && company.enabled; }
 	bool faction_wave() const { return sortie.enabled || field_front(); }
 	bool field_front() const { return marshal.enabled || evacuation.enabled || company.enabled || bank; }

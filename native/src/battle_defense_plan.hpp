@@ -25,6 +25,7 @@ struct DefensePlan {
 	std::vector<Entry> entries;
 	int64_t budget = 0, spent = 0, western = 0, camp = 0, stakes = 0, rate = 0;
 	int64_t main = 0, next_wave = 0, shape = 0;
+	int64_t ranged = 0, riders = 0; // this wave's observed threat (make)
 	int64_t split_lane = -1;
 	bool wheel = false;
 	int64_t reserve_gold = 0, reserve_at = 0, reserve_front = SWORD;
