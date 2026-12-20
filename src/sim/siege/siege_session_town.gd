@@ -14,11 +14,21 @@ const NAMED := 4
 static func first(w: SimWorld) -> bool:
 	if w.siege.works.buildings.is_empty():
 		return false
-	return w.commander.camp_day == 1 or w.siege.powder_hp != 0
+	return (
+		w.commander.camp_day == 1
+		or w.siege.powder_hp != 0
+		or (w.commander.camp_day == 3 and not w.commander.raid)
+	)
 
 
 static func campaign(state: CampaignState, w: SimWorld) -> bool:
-	if state.challenge or state.building_count("warehouse") != 1:
+	var absent_store := (
+		w.commander.camp_day == 3
+		and not w.commander.raid
+		and w.siege.powder_hp == 0
+		and "warehouse" not in w.supplies.buildings
+	)
+	if state.challenge or state.building_count("warehouse") != (0 if absent_store else 1):
 		return false
 	var placed := {}
 	for b in w.siege.works.buildings:
@@ -41,6 +51,12 @@ static func fits(w: SimWorld) -> bool:
 	var p := w.supplies
 	var s := w.siege
 	var rows := s.works.buildings
+	var absent_store := (
+		w.commander.camp_day == 3
+		and not w.commander.raid
+		and s.powder_hp == 0
+		and "warehouse" not in p.buildings
+	)
 	var kinds := PackedStringArray()
 	for b in rows:
 		kinds.append(b.kind)
@@ -49,9 +65,9 @@ static func fits(w: SimWorld) -> bool:
 		or w.front != null
 		or rows.size() > SITES.size()
 		or s.ring_turrets == null
-		or s.powder_hp != 135
+		or (s.powder_hp != 135 and not absent_store)
 		or not p.town_forge_rules
-		or "warehouse" not in p.buildings
+		or ("warehouse" not in p.buildings and not absent_store)
 		or p.armor not in [0, 2]
 		or (p.armor and not p.smithy_working)
 		or (p.smithy_working and "smithy" not in kinds)

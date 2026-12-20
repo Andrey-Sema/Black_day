@@ -1148,6 +1148,8 @@
 	"test_session_defense_raven_company_wall.gd :: test_two_posted_squads_share_a_wall_destination": 4.77,
 	"test_session_defense_raven_crossing.gd :: test_real_gate_crossing": 6.66,
 	"test_session_defense_raven_crossing.gd :: test_west_gate_roundtrip": 8.42,
+	"test_session_defense_raven_day3.gd :: test_prepared_raven_third_day_stays_native_to_outcome": 5.89,
+	"test_session_defense_raven_day3.gd :: test_third_day_carries_yard_and_keeps_admission_guards": 0.1,
 	"test_session_defense_raven_descent.gd :: test_wall_mass_to_open_yard_with_native_replay": 11.87,
 	"test_session_defense_raven_drawn_front.gd :: test_drag_two_frontages_same_tick_resize_and_replay": 11.33,
 	"test_session_defense_raven_engine_click.gd :: test_click_carried_ladder_switches_to_live_crew": 4.45,
