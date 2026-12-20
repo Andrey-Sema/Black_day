@@ -100,7 +100,8 @@ static func configure(
 						d.shot_percent,
 						d.kill_gold,
 						d.extra_reach,
-						d.undead_ward
+						d.undead_ward,
+						d.steady
 					]
 					+ _voice(source, shape)
 				)

@@ -14,7 +14,7 @@ using siege_shadow::vec;
 enum DeploymentField {
 	SQUAD_ID, FACE_X, FACE_Y, STANCE, WALL, PIECES, CAP, SPACING, BONUS_REACH,
 	MORALE, RESOLVE, DAMAGE, FLAT, GUARD, ARMOR, AIM, CRIT, POWDER, SCHOOL,
-	SHOT, KILL, EXTRA, WARD, HERO_BONUS, VETERAN, DEPLOYMENT
+	SHOT, KILL, EXTRA, WARD, HERO_BONUS, VETERAN, STEADY, GRADE, GRADE_SUPPORT, DEPLOYMENT
 };
 enum SoldierField { ACTOR_ID, POS_X, POS_Y, ELEVATION, HP, MAX_HP, SOLDIER };
 
@@ -52,7 +52,7 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 // including the spellbook, director, fort and restore_roster, has validated.
 bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) {
 	if (actors.is_empty() || actors.size() % 4 || actors.size() > 4 * MAX_ACTORS ||
-			initial.size() < 3 || initial.size() > 100000 || initial[0] != 3 ||
+			initial.size() < 3 || initial.size() > 100000 || initial[0] != 4 ||
 			initial[1] != double(actors.size() / 4) || initial[2] < 1 || initial[2] > MAX_ACTORS ||
 			!finite_packet(actors) || !finite_packet(initial)) return false;
 	std::vector<size_t> reserved;
@@ -88,7 +88,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 					(k == DAMAGE || k == GUARD || k == VETERAN);
 			if (row[k] < (levy ? -100 : 0) || row[k] > 1000) return false;
 		}
-		if (row[AIM] > 100 || row[POWDER] > 100 || row[WARD] > 100) return false;
+		if (row[AIM] > 100 || row[POWDER] > 100 || row[WARD] > 100 || row[STEADY] > 100 || row[GRADE] > 3) return false;
 		teams |= 1 << d.team;
 		anchors.insert(anchor,w.squads.size());
 		auto &s = w.squads.emplace_back();
@@ -104,6 +104,8 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		s.team = d.team;
 		s.hero_bonus = int64_t(row[HERO_BONUS]);
 		s.veteran_resolve = int64_t(row[VETERAN]);
+		s.veteran_grade = int64_t(row[GRADE]);
+		s.veteran_support = int64_t(row[GRADE_SUPPORT]);
 		s.think_now = true;
 		s.anchor = s.previous = anchor;
 		s.facing = vec(row[FACE_X],row[FACE_Y]);
@@ -111,7 +113,8 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		s.projectile_damage_factor = d.projectile_guard;
 		s.drill = {int64_t(row[DAMAGE]),int64_t(row[FLAT]),int64_t(row[GUARD]),int64_t(row[ARMOR]),
 				int64_t(row[AIM]),int64_t(row[CRIT]),int64_t(row[POWDER]),int64_t(row[SCHOOL]),
-				int64_t(row[SHOT]),int64_t(row[KILL]),int64_t(row[EXTRA]),int64_t(row[WARD])};
+				int64_t(row[SHOT]),int64_t(row[KILL]),int64_t(row[EXTRA]),int64_t(row[WARD]),
+				int64_t(row[STEADY])};
 		o.files = size_t((count + d.ranks - 1) / d.ranks);
 		s.wall_section = int64_t(row[WALL]);
 		const bool high = s.wall_section >= 0;

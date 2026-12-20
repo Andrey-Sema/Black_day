@@ -2,11 +2,24 @@ extends RefCounted
 ## A fresh day-one courtyard in any story. Its buildings are physical targets; the
 ## battle's own buildings act through BattleSupplies. Sabotage tickets follow the
 ## incident order (SiegeIncidents.buildings), not the order the sites were built in.
-## The cathedral's battle effect (TownDrill's undead ward) travels in every squad's drill.
 const SITES := [
-	"market", "tenement", "smithy", "infirmary", "house", "barracks", "war_school", "cathedral"
+	"market",
+	"tenement",
+	"smithy",
+	"infirmary",
+	"house",
+	"barracks",
+	"war_school",
+	"cathedral",
+	"guild",
+	"school",
+	"armory",
 ]
-const STOCK := ["barracks", "infirmary", "warehouse", "war_school", "cathedral"]
+## Battle buildings (BattleSupplies.BATTLE_BUILDINGS) the owner plays. The cathedral's whole
+## battle effect is the garrison's drill at deployment (TownDrill: resolve, undead ward); the
+## guild's is the shaved ill omen, sent with the morale rules (SiegeSession.Care). The armory
+## and the school stand in the yard only: their kits and drill travel with the roster.
+const STOCK := ["barracks", "infirmary", "warehouse", "war_school", "cathedral", "guild"]
 ## Added to the ordinary defense mode in the native header (NativeDefense::YARD_MODE).
 const YARD_MODE := 64
 const NAMED := 4

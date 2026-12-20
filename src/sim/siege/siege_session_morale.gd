@@ -6,7 +6,12 @@ const ROLES: Array[StringName] = [&"", &"medic", &"standard", &"drummer", &"capt
 
 
 static func encode(
-	w: SimWorld, spawns: Array, works: Dictionary, leader_chain := false, dark := false
+	w: SimWorld,
+	spawns: Array,
+	works: Dictionary,
+	leader_chain := false,
+	dark := false,
+	omen_factor := 1.0
 ) -> PackedFloat64Array:
 	var enabled: Variant = works.get("morale", false)
 	var injuries: Variant = works.get("wounds", [])
@@ -82,7 +87,10 @@ static func encode(
 	values.append(r.heroes.champion_cleave_targets)
 	values.append(r.heroes.champion_cleave_percent)
 	values.append(r.heroes.champion_cleave_reach)
-	values.append(r.misfortune.omen_dark_chance if dark else r.misfortune.omen_chance)
+	# The keep's guild shaves the defenders' ill omen (Misfortune.chance).
+	values.append(
+		(r.misfortune.omen_dark_chance if dark else r.misfortune.omen_chance) * omen_factor
+	)
 	values.append(r.misfortune.omen_shock)
 	values.append(r.combat.volley_shock)
 	values.append(r.combat.volley_shock_cap)

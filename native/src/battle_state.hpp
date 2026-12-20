@@ -83,6 +83,8 @@ struct BattleDrill {
 	int64_t damage_percent = 0, flat_damage = 0, guard_percent = 0, armor = 0, aim_percent = 0;
 	int64_t crit = 0, powder_save = 0, school_crit = 0, shot_percent = 0, kill_gold = 0;
 	int64_t extra_reach = 0, undead_ward = 0;
+	// A book of the art of war: the morale blows are this many percent weaker (TownDrill).
+	int64_t steady = 0;
 };
 
 struct BattleActor {
@@ -137,6 +139,9 @@ struct BattleSquad {
 	bool hunter = false;
 	BattleDrill drill;
 	int64_t hero_bonus = 0, veteran_resolve = 0;
+	// A named squad's grade from its experience (SimSquad.veteran_grade, 0..3) and the morale
+	// support it brings (grade x morale.veteran_support).
+	int64_t veteran_grade = 0, veteran_support = 0;
 	int64_t wall_section = -1;
 	int64_t carried_engine = -1;
 	int64_t climb_machine = -1, climb_at = 0, wall_since = 0, engine_ready = 0;

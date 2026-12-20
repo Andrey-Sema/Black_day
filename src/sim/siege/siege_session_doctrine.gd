@@ -23,6 +23,9 @@ const LIST: Array[String] = [
 	"hero_morale",
 	"hero_crit",
 	"hero_health",
+	# Shooters' drill, set the same way (DoctrineDrill.equip).
+	"ranged_aim",
+	"ranged_damage_percent",
 	# Every tower row carries its reach with this bonus (TowerLines.reach).
 	"tower_reach",
 ]

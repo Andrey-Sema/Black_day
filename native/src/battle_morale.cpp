@@ -193,7 +193,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		const size_t self_type = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
 		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range, defense.marshal.reach, spells.active ? spells.aura_range : 0.0});
 		int64_t blessing = 0, imperial_command = 0;
-		int64_t support = m.rally_until > w.tick ? r.rally_support : 0;
+		int64_t support = s.veteran_support + (m.rally_until > w.tick ? r.rally_support : 0);
 		int64_t pressure = 0;
 		for (auto j : anchors.query(s.anchor, reach + 1)) {
 			const auto &other = w.squads[j];
@@ -260,8 +260,9 @@ bool NativeSiegeSession::Core::assess_morale() {
 			bonus += speaker.heart;
 			speaker.heart = std::max<int64_t>(0,speaker.heart-talk.rules.decay);
 		}
-		m.resolve = steady - losses - wounds * r.wound_penalty - std::min(pressure,r.pressure_cap)
-				- s.shock + std::min(support,r.support_cap) + bonus;
+		auto blows = losses + wounds * r.wound_penalty + std::min(pressure,r.pressure_cap) + s.shock;
+		if (s.drill.steady > 0) blows -= blows * s.drill.steady / 100; // a book of the art of war
+		m.resolve = steady - blows + std::min(support,r.support_cap) + bonus;
 		s.shock = std::max<int64_t>(0, s.shock - r.shock_decay);
 		if (m.resolve > r.rout_resolve || roster[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].steadfast) continue;
 		s.routed = true;
@@ -429,8 +430,10 @@ void NativeSiegeSession::Core::leader_losses() {
 			else {
 				const auto &d = w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
 				mourner = std::min(mourner,j);
-				const double factor = d.tags & BattleEvents::ELITE ? 0.7 : 1.0;
-				double blow = std::round(double(r.leader_loss_shock)*factor);
+				// Steadier for veterans and elites (BattleMorale.leader_loss).
+				double share = 1.0 - 0.15 * double(s.veteran_grade);
+				if (d.tags & BattleEvents::ELITE) share *= 0.7;
+				double blow = std::round(double(r.leader_loss_shock)*std::max(0.25,share));
 				if (r.chain_share < 1 && defense.other_captain_near(w,s,fallen.squad_id))
 					blow = std::round(blow*r.chain_share);
 				s.shock = std::min<int64_t>(55,s.shock + int64_t(blow));
