@@ -41,6 +41,14 @@ func test_front_yard_counters_tarn_mill() -> void:
 		assert_true(w.commander.hard)
 
 
+## Fen Lantern (Hollow Host, act 7): the undead roster has no pavise, so the counter
+## pavise comes as its own template (Town.counter_template) and joins as one more kind.
+func test_front_yard_counter_template_fen_lantern() -> void:
+	var w := _fought("fen_lantern")
+	if w != null:
+		assert_eq(w.front.faction_id, "undead")
+
+
 ## The prepared morning of [param id], fought on the owner from t0 to its outcome.
 func _fought(id: String) -> SimWorld:
 	if not NativeBridge.enabled or not NativeBridge.available():

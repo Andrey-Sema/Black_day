@@ -151,18 +151,51 @@ static func append_sites(w: SimWorld, out: PackedFloat64Array) -> void:
 ## the doctrine's screen and brace squads (its role by difficulty and threat) and
 ## EnemyAdaptation.counters. Kinds go by their roster index, -1 when the roster has none:
 ## the owner refuses a wave that would need a missing one.
-static func append_answer(w: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
+## [param counter]: the pavise's own troop row when the roster has none (counter_template);
+## it goes as -2 and the row, and the owner hires it as one more kind.
+static func append_answer(
+	w: SimWorld, troops: Array[StringName], out: PackedFloat64Array, counter := PackedFloat64Array()
+) -> void:
 	var doctrine := w.front.faction
 	var tactic := w.db.rules.stratagems
 	var role: Array[StringName] = [
 		StringName(str(doctrine["screen"])), StringName(str(doctrine["brace"]))
 	]
 	for kind: StringName in role + ([&"crossbowman", &"pavise", &"pikeman"] as Array[StringName]):
-		out.append(troops.find(kind))
+		var extra := kind == &"pavise" and not counter.is_empty()
+		out.append(-2 if extra else troops.find(kind))
 		out.append(w.db.get_unit(kind).cost_gold)
+		if extra:
+			out.append_array(counter)
 	var level := clampi(w.commander.difficulty, 0, tactic.adapt_counters.size() - 1)
 	out.append_array(
 		PackedFloat64Array([tactic.adapt_ranged, tactic.adapt_riders, tactic.adapt_counters[level]])
+	)
+
+
+## The pavise's definition for a front whose roster has none: appended to [param defs] as one
+## more template; returns its troop row (template, morale, branch, march, lucky) or empty.
+static func counter_template(
+	w: SimWorld, samples: SimWorld, defs: PackedFloat64Array, indexes: Dictionary
+) -> PackedFloat64Array:
+	var label := "pavise:1"
+	var s := samples.spawn_squad(&"pavise", 1, samples.bounds.get_center(), Vector2.LEFT, 1)
+	if s == null or indexes.has(label):
+		return PackedFloat64Array()
+	var stats := SiegeSession._definition(s, w.db)
+	if stats.is_empty():
+		return PackedFloat64Array()
+	indexes[label] = indexes.size()
+	defs.append_array(stats)
+	var rules := w.siege.incidents.rules
+	return PackedFloat64Array(
+		[
+			indexes[label],
+			s.def.morale,
+			EnemyCamp.BRANCHES.find(s.def.branch),
+			SideStats.entry_march(w, s, w.commander.rules.march_speed),
+			int(s.def.tier >= rules.find_tier)
+		]
 	)
 
 
