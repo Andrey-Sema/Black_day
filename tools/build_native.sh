@@ -9,7 +9,15 @@ set -euo pipefail
 cd "$(dirname "$0")/../native"
 platforms=("$@")
 [ ${#platforms[@]} -eq 0 ] && platforms=(linux windows)
-[ -f godot-cpp/SConstruct ] || git submodule update --init godot-cpp
+guard=0
+if [[ ${GITHUB_REF:-} == refs/heads/build/white-d3-officer-abi38-clean && ${GITHUB_WORKFLOW:-} == "Native libraries" ]]; then
+	source ./ci_verify_fresh.sh
+	[[ ${#platforms[@]} -eq 1 ]] || fresh_fail 'exactly one platform per hosted job'
+	fresh_prepare "${platforms[0]}"
+	guard=1
+else
+	[ -f godot-cpp/SConstruct ] || git submodule update --init godot-cpp
+fi
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
 for platform in "${platforms[@]}"; do
 	extra=()
@@ -47,5 +55,8 @@ for platform in "${platforms[@]}"; do
 		fi
 		rm -f "$log"
 	done
+	if (( guard )); then
+		fresh_check "$platform"
+	fi
 done
 ls -la ../bin
