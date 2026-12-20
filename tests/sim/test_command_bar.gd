@@ -46,11 +46,19 @@ func test_tower_and_trap_pages_always_arm_free_placement() -> void:
 	assert_true(free_section >= 0, "some section has no tower")
 	panel._choose_section(free_section)
 	panel.update_scenario(world, empty)
-	assert_eq(panel._tower_buttons.size(), world.siege.catalog.towers.size())
+	assert_true(world.siege.catalog.towers.has(&"frost"), "the old tower ID still resolves")
+	assert_false(panel._tower_buttons.has(&"frost"), "the retired tower is not offered")
+	var buildable := 0
 	for profile: StringName in world.siege.catalog.towers:
+		if not world.siege.catalog.can_build_tower(profile):
+			assert_false(panel._tower_buttons.has(profile), String(profile))
+			continue
+		buildable += 1
+		assert_true(panel._tower_buttons.has(profile), String(profile))
 		var card := panel._tower_buttons[profile]
 		assert_true(card.icon != null, String(profile))
 		assert_eq(card.icon, UiIcons.tower(profile), String(profile))
+	assert_eq(panel._tower_buttons.size(), buildable)
 	for profile: StringName in FortressArtillery.PROFILES:
 		assert_eq(
 			panel._tower_buttons[profile].icon, FortressArtillery.icon(profile), String(profile)

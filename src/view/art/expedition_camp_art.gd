@@ -51,10 +51,19 @@ static func paint_body(canvas: Node2D, sprite: Texture2D, foot: Vector2, light: 
 
 
 ## The sprite's highest opaque row in the same projection and anchor used for its body.
-static func roof_at(kind: StringName, world_position: Vector2) -> Vector2:
+static func roof_at(
+	kind: StringName, world_position: Vector2, kit: CampFactionArt.Kit = CampFactionArt.Kit.LEGACY
+) -> Vector2:
 	var sprite := BUILDINGS[kind]
+	var body_top: float = BODY_TOP[kind]
+	if kit == CampFactionArt.Kit.ERENWALD:
+		var dressed := &"smithy" if kind == &"workshop" else kind
+		var active := CampFactionArt.texture(kit, dressed)
+		if active != null:
+			sprite = active
+			body_top = CampFactionArt.top(kit, dressed)
 	var scale_px := WIDTH / sprite.get_width()
-	var top := (BODY_TOP[kind] - float(sprite.get_height()) * 0.96) * scale_px
+	var top := (body_top - float(sprite.get_height()) * 0.96) * scale_px
 	return BattleSpace.project(world_position) + Vector2(0.0, 2.0 + top)
 
 
@@ -77,7 +86,7 @@ class Signs:
 		_health.fill(-1.0)
 		hide()
 
-	func collect(camp: StoryFieldCamp) -> void:
+	func collect(camp: StoryFieldCamp, kit: CampFactionArt.Kit = CampFactionArt.Kit.LEGACY) -> void:
 		if camp == null and not visible:
 			return
 		var changed := false
@@ -93,7 +102,7 @@ class Signs:
 			if machine != null and machine.active():
 				shown = true
 				share = float(machine.hp) / float(maxi(1, machine.max_hp))
-				var roof := ExpeditionCampArt.roof_at(kind, machine.pos)
+				var roof := ExpeditionCampArt.roof_at(kind, machine.pos, kit)
 				if roof != _roofs[i]:
 					_roofs[i] = roof
 					changed = true

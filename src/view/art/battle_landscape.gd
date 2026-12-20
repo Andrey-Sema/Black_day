@@ -46,9 +46,14 @@ static func paint_masonry(
 
 
 ## What moves over the fortress from tick to tick (LandscapeLayer: every tick, SiegeView).
-static func paint_live(canvas: Node2D, world: SimWorld, store_rank: int = 1) -> void:
+static func paint_live(
+	canvas: Node2D,
+	world: SimWorld,
+	store_rank: int = 1,
+	camp_kit: CampFactionArt.Kit = CampFactionArt.Kit.LEGACY
+) -> void:
 	if world.siege != null:
-		SiegeView.live_works(canvas, world, BattleLight.at(world.front), store_rank)
+		SiegeView.live_works(canvas, world, BattleLight.at(world.front), store_rank, camp_kit)
 
 
 static func paint(canvas: Node2D, camera: Rect2, bounds: Rect2) -> void:

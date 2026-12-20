@@ -275,12 +275,17 @@ func _breath(event: SimEvent) -> void:
 
 
 func update(
-	world: SimWorld, selection: Selection, ticker: FixedTicker, camera: BattleCamera, delta: float
+	world: SimWorld,
+	selection: Selection,
+	ticker: FixedTicker,
+	camera: BattleCamera,
+	delta: float,
+	camp_kit: CampFactionArt.Kit = CampFactionArt.Kit.LEGACY
 ) -> void:
 	_world = world
 	_selection = selection
 	_expedition_signs.collect(
-		world.assault_player.field_camp if world.assault_player != null else null
+		world.assault_player.field_camp if world.assault_player != null else null, camp_kit
 	)
 	_alpha = ticker.drawn_alpha
 	_shown = camera.visible_area()

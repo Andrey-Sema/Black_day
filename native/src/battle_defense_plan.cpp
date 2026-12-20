@@ -253,7 +253,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 } // namespace
 
 bool DefenseRules::load(const godot::PackedFloat64Array &p) {
-	if (p.size()<28+62) return false;
+	if (p.size()<28+64) return false;
 	int64_t i = 28;
 	bool ok = true;
 	auto get = [&](double lo = 0,double hi = 1000000) {
@@ -278,7 +278,9 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	// the two officers. Other Empire packets retain the old ceiling.
 	types = (p[0] == 18 || p[0] == 19) ? get(26,26) : get(7,(p[0] == 9 || p[0] == 10) ? 26 : 25);
 	for (auto &value : muster) value = get(0,double(types-1));
-	return ok && i == 90;
+	reserve_percent = get(0,100);
+	reserve_ticks = get(1,10000);
+	return ok && i == 92;
 }
 
 static int abreast(int file) { return ((file+1)/2)*(file%2 == 1 ? 1 : -1); }
@@ -472,7 +474,11 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		++observed[size_t(&map.at(b.position.y) - map.front.data())];
 	const auto ploy = d.raid ? 0 : ruse(r,d.waves);
 	if (d.field_front() && !d.company.enabled && ploy && !(d.baron_boss && ploy == 2)) return false;
-	const bool reserve = ploy == 3 && d.veteran.reserve_delay;
+	// AssaultRuses.prepare: a hidden reserve on any difficulty. Veteran
+	// packets carry their own copy of the same stratagem rules.
+	const auto reserve_delay = d.veteran.reserve_delay ? d.veteran.reserve_delay : r.reserve_ticks;
+	const auto reserve_percent = d.veteran.reserve_delay ? d.veteran.reserve_percent : r.reserve_percent;
+	const bool reserve = ploy == 3 && reserve_delay && reserve_delay < r.interval*100/r.speed;
 	main = d.raid ? raid_lane(d,w,map) : (d.veteran.enabled || d.faction_wave()) ? weakest(d,w,map,true,d.sortie.enabled ? r.gate : -1) : r.gate;
 	const auto chief_lane = main; // boss is deployed before any feint changes the formation lane
 	if (main < 0 || (d.difficulty && ploy != 0 && ploy != 2 && !(d.ordered_ruses() && ploy == 1) && !reserve)) return false;
@@ -607,8 +613,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	}
 	// Hidden reserves take their share after the marshal has been paid.
 	if (reserve) {
-		reserve_gold = (limit-spent)*d.veteran.reserve_percent/100;
-		reserve_at = d.next+d.veteran.reserve_delay;
+		reserve_gold = (limit-spent)*reserve_percent/100;
+		reserve_at = d.next+reserve_delay;
 		limit -= reserve_gold;
 	}
 	std::vector<int64_t> battery;

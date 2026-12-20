@@ -9,6 +9,7 @@ extends SceneTree
 ## Usage: godot --headless --path . -s res://tools/act1_cpp.gd -- [--scenes=raven_keep,salt_road]
 ##   [--max-days=N] (play at most N days of each scene) [--act=1]
 ##   [--no-prep] (no morning purchases: the authored start of every day as it is)
+##   [--no-assist] (no replay of a lost day with the bot's reinforcement)
 ##   [--defense-day-one] (Act I prepared daylight defenses only; separate diagnostic table)
 
 const Play = preload("res://tools/act1_play.gd")
@@ -30,6 +31,8 @@ func _initialize() -> void:
 			player.max_days = maxi(0, arg.trim_prefix("--max-days=").to_int())
 		elif arg == "--no-prep":
 			player.prep = false
+		elif arg == "--no-assist":
+			player.assist = false
 		elif arg == "--defense-day-one":
 			defense_day_one = true
 		elif arg.begins_with("--act="):
@@ -68,7 +71,7 @@ func _play_act(player: Play, act: int, only: PackedStringArray) -> void:
 		print(
 			(
 				"| %s | %s | %d | %d | %s | %s |"
-				% [id, scene.kind, scene.days, scene.battles, scene.result, scene.next]
+				% [id, scene.kind, scene.days, scene.battles, scene.result, _next(scene)]
 			)
 		)
 	print("Act %d on C++: %d/%d scenes" % [act, done, total])
@@ -96,3 +99,11 @@ func _prepared_defenses(player: Play, only: PackedStringArray) -> void:
 				]
 			)
 		)
+
+
+## The Next column; days won only after the bot's reinforcement come first.
+static func _next(scene: Play.Scene) -> String:
+	if scene.reinforced.is_empty():
+		return scene.next
+	var note := "reinforced %s" % ", ".join(scene.reinforced)
+	return note if scene.next.is_empty() else "%s; %s" % [note, scene.next]

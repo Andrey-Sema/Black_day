@@ -4,6 +4,9 @@ extends RefCounted
 ## and the set pieces that make the scene recognisable (a mill, a chapel, a harbour). Read by
 ## the view only; a scene without an entry, or a battle outside the story, gets "default".
 
+enum FieldFinish { ORIGINAL, MILL_RILLS, BURNT_GROUND }
+enum Landform { ORIGINAL, WATER, WORKS, SLOPE, GROVE }
+
 const PATH: String = "res://data/scenes.json"
 const SEASONS: Array[String] = ["summer", "autumn", "winter", "ash"]
 const FORESTS: Array[String] = ["forest", "forest_pine", "forest_autumn", "crags"]
@@ -33,7 +36,17 @@ var cover_share: float = 0.0
 var hay_meadow: bool = false
 var brook: bool = false
 var cliffs: String = "rock"
+## Art grades are RGB multipliers, with projected extent and emphasis in shader data.
+var landform := Landform.ORIGINAL
+var landform_anchor := ""
+var landform_turf := Vector3.ONE
+var landform_earth := Vector3.ONE
+var landform_strength := 0.0
+var landform_reach := 1.0
+var landform_plots := 0.0
+var landform_woodline := 1.0
 var sets: Array[SetPiece] = []
+var field_finish := FieldFinish.ORIGINAL
 
 
 static func named(scene_id: String) -> CountryScene:
@@ -67,10 +80,21 @@ func _read(entry: Dictionary) -> void:
 	hay_meadow = DataConvert.to_bool(entry.get("hay_meadow", hay_meadow))
 	brook = DataConvert.to_bool(entry.get("brook", brook))
 	cliffs = str(entry.get("cliffs", cliffs))
+	if entry.has("field_finish"):
+		match str(entry["field_finish"]):
+			"mill_rills":
+				field_finish = FieldFinish.MILL_RILLS
+			"burnt_ground":
+				field_finish = FieldFinish.BURNT_GROUND
+			_:
+				field_finish = FieldFinish.ORIGINAL
 	if entry.has("farms"):
 		farms = PackedStringArray()
 		for crop: Variant in entry["farms"]:
 			farms.append(str(crop))
+	var finish: Dictionary = entry.get("landform", {})
+	if not finish.is_empty():
+		_read_landform(finish)
 	for raw: Variant in entry.get("sets", []):
 		var item: Dictionary = raw if raw is Dictionary else {}
 		var piece := SetPiece.new()
@@ -78,3 +102,35 @@ func _read(entry: Dictionary) -> void:
 		piece.north = str(item.get("side", "north")) != "south"
 		piece.x = DataConvert.to_float(item.get("x", 0))
 		sets.append(piece)
+
+
+func _read_landform(finish: Dictionary) -> void:
+	match str(finish.get("style", "")):
+		"water":
+			landform = Landform.WATER
+		"works":
+			landform = Landform.WORKS
+		"slope":
+			landform = Landform.SLOPE
+		"grove":
+			landform = Landform.GROVE
+		_:
+			return
+	landform_anchor = str(finish.get("anchor", ""))
+	landform_turf = _grade(finish.get("turf", []))
+	landform_earth = _grade(finish.get("earth", []))
+	landform_strength = clampf(DataConvert.to_float(finish.get("strength"), 0.0), 0.0, 1.0)
+	landform_reach = clampf(DataConvert.to_float(finish.get("reach"), 1.0), 0.75, 1.55)
+	landform_plots = clampf(DataConvert.to_float(finish.get("plots"), 0.0), 0.0, 1.25)
+	landform_woodline = clampf(DataConvert.to_float(finish.get("woodline"), 1.0), 1.0, 2.1)
+
+
+static func _grade(value: Variant) -> Vector3:
+	var rgb: Array = value if value is Array else []
+	if rgb.size() != 3:
+		return Vector3.ONE
+	return Vector3(
+		clampf(DataConvert.to_float(rgb[0], 1.0), 0.5, 1.5),
+		clampf(DataConvert.to_float(rgb[1], 1.0), 0.5, 1.5),
+		clampf(DataConvert.to_float(rgb[2], 1.0), 0.5, 1.5)
+	)

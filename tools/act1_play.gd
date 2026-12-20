@@ -15,11 +15,15 @@ const BATCH_TICKS: int = 200
 const LOST: String = "lost (C++ ran up to here)"
 const AssaultBot = preload("res://tools/act1_assault_bot.gd")
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
+const Assist = preload("res://tools/act1_bot_assist.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
 
 var db: GameDB
 var max_days: int = 0  ## play at most this many days of a scene (0: all)
 var prep: bool = true  ## the scripted morning purchases of a defense day
+## A lost defense day is replayed once from its morning with the bot's reinforcement
+## (tools/act1_bot_assist.gd): balance comes later, the act must be playable.
+var assist: bool = true
 var _generation: int = GENERATION
 
 
@@ -35,6 +39,7 @@ class Scene:
 	var battles: int = 0
 	var result: String = ""
 	var next: String = ""
+	var reinforced: PackedStringArray = []
 
 
 ## Separate first-day evidence. Tick -1 means the campaign did not produce a battle.
@@ -91,7 +96,17 @@ func _play(id: String, scene: Scene) -> void:
 			scene.result = "C++ through d%d (--max-days)" % played
 			return
 		var day := "d%d" % state.day
+		var morning := CampaignCodec.encode(state)
+		var battles := scene.battles
 		var failed := _day(state, scene)
+		if assist and failed.ends_with(LOST) and not state.story_assault:
+			var retry := CampaignCodec.decode(morning, db)
+			if retry != null:
+				state = retry
+				story.battle = state
+				scene.battles = battles
+				failed = _day(state, scene, true)
+				scene.reinforced.append(day)
 		if not failed.is_empty():
 			scene.result = "%s%s" % [day, failed]
 			return
@@ -138,9 +153,11 @@ func _advance_story(story: StoryProfile, scene: Scene) -> String:
 
 ## One day: the morning, the day battle, the raid if due and the dawn. Empty when the campaign
 ## is at the next morning (or its victory); otherwise the reason, after the day's label.
-func _day(state: CampaignState, scene: Scene) -> String:
+func _day(state: CampaignState, scene: Scene, reinforced: bool = false) -> String:
 	if prep and not state.story_assault:
 		DefenseBot.CampaignDay.prepare(db, state)
+	if reinforced:
+		Assist.reinforce(db, state)
 	var failed := _battle(state, false, scene)
 	if failed.is_empty() and state.phase == CampaignState.Phase.NIGHT:
 		if CampaignBattle.raid_due(state):

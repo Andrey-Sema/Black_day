@@ -71,9 +71,15 @@ static func paint_machine(
 	foot: Vector2,
 	camp: EnemyCamp,
 	faction: String,
-	light: Color
+	light: Color,
+	kit: CampFactionArt.Kit = CampFactionArt.Kit.LEGACY,
+	tick: int = 0
 ) -> float:
-	var texture := machine_texture(camp, machine, faction)
+	var enemy_kind := _building_kind(camp, machine) if kit == CampFactionArt.Kit.SARVEN else ""
+	var dressed := CampFactionArt.kind_for(kit, machine, enemy_kind)
+	var texture := CampFactionArt.texture(kit, dressed)
+	if texture == null:
+		texture = machine_texture(camp, machine, faction)
 	if (
 		machine.profile.id == &"camp_works"
 		and machine.active()
@@ -92,6 +98,11 @@ static func paint_machine(
 		var height := width * 0.96 * texture.get_height() / texture.get_width()
 		pennants(canvas, foot, width, height, tent_level(camp, machine), faction, light)
 	var body_top: float = ExpeditionCampArt.BODY_TOP.get(machine.expedition_work, 0.0)
+	if dressed != &"":
+		CampFactionArt.dress(
+			canvas, kit, dressed, foot, light, tick, machine.id, camp != null and camp.asleep
+		)
+		body_top = CampFactionArt.top(kit, dressed)
 	return 4.0 + width * (0.96 * texture.get_height() - body_top) / texture.get_width()
 
 

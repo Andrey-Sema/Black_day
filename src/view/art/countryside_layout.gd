@@ -175,6 +175,8 @@ static func landscape(
 	plan.forest = scene.forest
 	if scene.hay_meadow:
 		plan.forest_wave = FOREST_WAVE * 2.1
+	elif scene.landform != CountryScene.Landform.ORIGINAL:
+		plan.forest_wave = FOREST_WAVE * scene.landform_woodline
 	plan.tint = SEASON_TINT.get(scene.season, Color.WHITE)
 	plan.grade = SEASON_GRADE.get(scene.season, Color(1.0, 1.0, 1.0, 0.0))
 	if not scene.cover.is_empty():
@@ -263,6 +265,8 @@ static func _farm_band(
 		# follows the format of the rectangular playable field.
 		if scene.hay_meadow:
 			width *= 0.90 + 0.31 * sin(x * 0.0045 + sign)
+		elif scene.landform_plots > 0.0:
+			width *= 0.92 + scene.landform_plots * 0.27 * sin(x * 0.0041 + sign * 1.23)
 		var center_x := x + width * 0.5
 		x += width + rng.randf_range(16.0, 26.0)
 		if _near_set(center_x - gate.x, north, taken) or not _open_ground(center_x, front, north):
@@ -272,6 +276,8 @@ static func _farm_band(
 		var verge := VERGE
 		if scene.hay_meadow:
 			verge += 30.0 + 25.0 * sin(center_x * 0.0028 + sign)
+		elif scene.landform_plots > 0.0:
+			verge += scene.landform_plots * (19.0 + 21.0 * sin(center_x * 0.0032 + sign))
 		var reach := (
 			forest_edge(plan, center_x, 0 if north else 1) * wildness(center_x) - verge - 50.0
 		)
@@ -291,6 +297,8 @@ static func _farm_band(
 			var flank := 0.0
 			if scene.hay_meadow:
 				flank = (width - far_size.x) * 0.4 * sign
+			elif scene.landform_plots > 0.0:
+				flank = (width - far_size.x) * 0.42 * sin(center_x * 0.014 + sign)
 			_parcel(plan, rng, Vector2(center_x + flank, far), far_size, second, 0.3)
 
 

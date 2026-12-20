@@ -50,7 +50,13 @@ static func masonry_works(
 
 ## What lies over the whole fortress and changes from tick to tick: the gates' state, the
 ## opening's task, the powder store, the king's line and the camp's engines.
-static func live_works(canvas: Node2D, world: SimWorld, light: Color, store_rank: int = 1) -> void:
+static func live_works(
+	canvas: Node2D,
+	world: SimWorld,
+	light: Color,
+	store_rank: int = 1,
+	kit: CampFactionArt.Kit = CampFactionArt.Kit.LEGACY
+) -> void:
 	var siege := world.siege
 	var tick := world.tick
 	var faction := CampArt.faction_for(world)
@@ -82,7 +88,7 @@ static func live_works(canvas: Node2D, world: SimWorld, light: Color, store_rank
 	var start := held_bars.size()
 	hold_bars = true
 	for machine in siege.machines:
-		_machine(canvas, world, machine, faction, light)
+		_machine(canvas, world, machine, faction, light, kit)
 	hold_bars = outer
 	if not outer:
 		var late: Array[Callable] = held_bars.slice(start)
@@ -371,7 +377,12 @@ static func machine_position(machine: SiegeMachine) -> Vector2:
 
 
 static func _machine(
-	canvas: Node2D, world: SimWorld, machine: SiegeMachine, faction: String, light: Color
+	canvas: Node2D,
+	world: SimWorld,
+	machine: SiegeMachine,
+	faction: String,
+	light: Color,
+	kit: CampFactionArt.Kit
 ) -> void:
 	var siege := world.siege
 	var tick := world.tick
@@ -394,7 +405,7 @@ static func _machine(
 		if machine.active() and machine.expedition_work == &"":
 			_enemy_ground(canvas, point + Vector2(0, 12), 70.0)
 		camp_lift = EnemyCampArt.paint_machine(
-			canvas, machine, point + CAMP_FOOT_OFFSET, world.camp, faction, light
+			canvas, machine, point + CAMP_FOOT_OFFSET, world.camp, faction, light, kit, tick
 		)
 	elif not machine.active():
 		# A wrecked engine is gone: it left a dark dot where it stood (playtest 0.26.0).
