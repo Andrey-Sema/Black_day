@@ -138,7 +138,13 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 		if (w.definitions[size_t(other.def_id)].tags & BattleEvents::SABOTEUR) distance *= 0.45;
 		double factor = 1;
 		if (!in_melee) {
-			factor = r.fit[size_t(a.def_id)*r.types+size_t(other.def_id)];
+			const auto source_type = size_t(a.def_id), target_type = size_t(other.def_id);
+			if (source_type >= r.types || target_type >= r.types ||
+					r.fit.size() != r.types * r.types) {
+				w.aborted = true;
+				return -1;
+			}
+			factor = r.fit[source_type * r.types + target_type];
 			if (!ranged && (w.definitions[size_t(a.def_id)].tags & BattleEvents::CAVALRY) &&
 					(w.definitions[size_t(other.def_id)].tags & BattleEvents::BRACE) &&
 					std::none_of(b.members.begin(),b.members.end(),[&](const auto &key){

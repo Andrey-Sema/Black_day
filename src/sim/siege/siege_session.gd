@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 34
+const VERSION: int = 35
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -415,9 +415,18 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 		kernel, templates, generation, source.siege.assault_end, works, captured, source
 	)
 	var Raid := preload("res://src/sim/siege/siege_session_raid_hire.gd")
-	return (
-		s if s == null or Raid.configure(s, source, templates, captured.roster as Array) else null
-	)
+	if s == null or not Raid.configure(s, source, templates, captured.roster as Array):
+		return null
+	# A restored raid goes through this same setup before its first replayed tick.
+	if not s._quotes.is_empty():
+		var factors := Care.raid_matchups(templates, s._types, s._quotes)
+		if (
+			factors.is_empty()
+			or not kernel.has_method(&"raid_matchups")
+			or not kernel.call(&"raid_matchups", generation, factors)
+		):
+			return null
+	return s
 
 
 static func start(

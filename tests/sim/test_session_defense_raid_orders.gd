@@ -9,6 +9,9 @@ const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
 const GEN := 62811
 const RaidHire = preload("res://src/sim/siege/siege_session_raid_hire.gd")
+const Care = preload("res://src/sim/siege/siege_session_morale.gd")
+const Director = preload("res://src/sim/siege/siege_session_director.gd")
+const ReplayCheck = preload("res://tools/act1_defense_replay.gd")
 
 
 func _completed_before(db: GameDB, id: String) -> PackedStringArray:
@@ -180,13 +183,26 @@ func _continues(
 	assert_true(left.slice(2) == right.slice(2), "restored raid differs from the saved one")
 
 
-func _finish(runner: SimRunner, state: CampaignState) -> void:
+func _finish(
+	runner: SimRunner, state: CampaignState, source: Replay = null, archers := PackedInt32Array()
+) -> void:
 	var w := runner.world
+	var fired := archers.is_empty()
 	while runner.live.winner < 0 and w.tick < w.siege.assault_end + 2400:
-		if not _step(runner, 100):
+		runner.start(100)
+		for event in runner.collect():
+			if event.type == SimEvent.Type.FIRE and event.source_id in archers:
+				fired = true
+		if w.cpp_failed or not runner.live.stopped.is_empty():
+			fail("the raid owner stopped at tick %d: %s" % [w.tick, runner.live.stopped])
 			return
+	assert_true(fired, "the newly typed reinforcement actually fires in the battle")
+	assert_eq(w.cpp_ticks, w.tick)
 	assert_true(runner.live.winner in [0, 1], "the raid reached its outcome")
 	assert_empty(w.validate())
+	if source != null:
+		for generation: int in [GEN + 4, GEN + 5]:
+			assert_eq(ReplayCheck.verify(state, source, w, generation), "")
 	assert_true(runner.live.settle(state, w), "the raid settled from the owner's receipt")
 
 
@@ -219,7 +235,10 @@ func test_raid_hire_on_cpp_joins_the_army() -> void:
 	assert_true(w.supplies.raid_room >= 1)
 	if kinds.is_empty():
 		return
-	var kind := kinds[0]
+	# A real archer offer receives a newly appended native type, even when a
+	# garrison archer has been present since bootstrap.
+	var kind: StringName = &"archer"
+	assert_true(kind in kinds, "a garrison archer can be hired")
 	var price := w.supplies.raid_price(kind)
 	var squads := w.squads.size()
 	var taken: Array[SimCommand] = []
@@ -236,11 +255,22 @@ func test_raid_hire_on_cpp_joins_the_army() -> void:
 	if w.supplies.raid_room == 1:
 		var more := RaidHireCommand.create(w.tick + 1, kind, w.supplies.raid_price(kind))
 		assert_false(runner.queue_command(more), "no more squads tonight")
+	var archers := PackedInt32Array()
+	for fighter in hired.members:
+		archers.append(fighter.id)
+	var post := SiegeCommand.create(
+		w.tick + 1, SiegeCommand.Action.MOUNT, w.commander.main_section, [hired.id]
+	)
+	if not _take(runner, post, taken, "post the reinforcement to the raided wall"):
+		return
 	if not _step(runner, 30):
 		return
-	_continues(db, state, runner, taken)
+	var source := CampaignBattle.scenario(state, db)
+	for cmd in taken:
+		source.record(cmd)
+	_resume_saved_hire(db, state, runner, source, kind, price)
 	var entries := state.ledger.entries.size()
-	_finish(runner, state)
+	_finish(runner, state, source, archers)
 	var paid := false
 	for entry: Dictionary in state.ledger.entries.slice(entries):
 		paid = (
@@ -248,3 +278,117 @@ func test_raid_hire_on_cpp_joins_the_army() -> void:
 			or (str(entry["reason"]) == "hire" and DataConvert.to_int(entry["amount"]) == -price)
 		)
 	assert_true(paid, "the campaign paid the raid hire from the owner's receipt")
+
+
+func _resume_saved_hire(
+	db: GameDB,
+	state: CampaignState,
+	runner: SimRunner,
+	source: Replay,
+	kind: StringName,
+	price: int
+) -> void:
+	const SLOT := "native_raid_matchups"
+	var path := BattleSave.story_path(SLOT)
+	var err := BattleSave.write(
+		runner.world, source, 0, CampaignCodec.encode(state), "", path, SLOT
+	)
+	assert_eq(err, OK)
+	if err != OK:
+		return
+	var saved := BattleSave.read(path)
+	BattleSave.remove(path)
+	if saved == null:
+		fail("the standard raid save could not be reopened")
+		return
+	# The saved setup has just the campaign and orders, not any native type pairs.
+	assert_false(saved.replay.setup.has("raid_matchups"))
+	var campaign := CampaignCodec.decode(saved.campaign, db, true)
+	var world := BattleSetup.from_replay(db, saved.replay)
+	var resumed := SimRunner.new(world, false)
+	if campaign == null or not resumed.begin_defense(campaign, GEN + 1):
+		fail("the saved raid could not rebuild its native setup")
+		return
+	assert_true(
+		resumed.live.restore(
+			world, saved.tick, BattleWitness.taken_orders(saved.replay), saved.checksum
+		),
+		"the normal Save/Continue path replays the paid order without a new saved field"
+	)
+	assert_eq(world.cpp_ticks, saved.tick)
+	assert_eq(world.supplies.raid_kinds, PackedStringArray([String(kind)]))
+	assert_eq(world.supplies.raid_spent(), price)
+	assert_empty(world.validate())
+	var prior := runner.live.owner.snapshot()
+	var restored := resumed.live.owner.snapshot()
+	assert_true(prior.slice(2) == restored.slice(2), "the saved and restored worlds agree")
+
+
+func test_raid_owner_refuses_incomplete_matchups_before_first_tick() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := _raid_state(db)
+	if state == null or not CampaignBattle.begin(state, true):
+		fail("the first Raven Keep raid must be available")
+		return
+	var source := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var kernel := SiegeSession._open()
+	if kernel == null:
+		fail("Raven Keep requires its regular native owner")
+		return
+	var config := SiegeSession.Defense.configuration(source)
+	var templates := SiegeSession.Ring.fresh(
+		source.db, source.rng_seed, source.army_balance, config
+	)
+	if templates == null:
+		fail("the raid must have its ordinary ring and roster")
+		return
+	templates.attacker_controlled = false
+	templates.siege_tuning = source.siege_tuning
+	templates.castle_balance = source.castle_balance
+	var captured := SiegeSession.Roster.capture(source, templates)
+	var extra := Director.roster(source, templates, captured.roster as Array)
+	captured["wave_templates"] = extra
+	var session := SiegeSession._launch(
+		kernel, templates, GEN, source.siege.assault_end, config, captured, source
+	)
+	if session == null:
+		fail("the initial Raven Keep owner was refused before the raid offers")
+		return
+	var old_types := templates.squads.size()
+	if not RaidHire.configure(session, source, templates, captured.roster as Array):
+		fail("the native Raven Keep offers were refused")
+		return
+	_check_raid_matchups(kernel, session, templates, old_types)
+
+
+func _check_raid_matchups(
+	kernel: Object, session: SiegeSession, templates: SimWorld, old_types: int
+) -> void:
+	var values := Care.raid_matchups(templates, session._types, session._quotes)
+	var total := session._types.size()
+	assert_true(total > old_types + 1, "a real offer was appended after the existing roster")
+	assert_eq(values.size(), total * total - old_types * old_types)
+	if values.is_empty():
+		return
+	var original := templates.squads[0].def
+	var offer := templates.squads[old_types].def
+	assert_eq(values[1], TargetChoice.fit_pair(templates, original, offer).x)
+	var hired_row := old_types * (total - old_types) + total
+	assert_eq(values[hired_row], TargetChoice.fit_pair(templates, offer, original).x)
+	if not kernel.has_method(&"raid_matchups"):
+		fail("the C++ owner must accept the authored late-hire matchup packet")
+		return
+	var before := session.snapshot()
+	assert_eq(before[2], 0)
+	assert_eq(kernel.call(&"raid_matchups", GEN, values.slice(0, -1)), false)
+	var invalid := values.duplicate()
+	invalid[0] = 0.0
+	assert_eq(kernel.call(&"raid_matchups", GEN, invalid), false)
+	assert_eq(kernel.call(&"step", GEN, 1, PackedInt64Array()), false)
+	assert_eq(session.snapshot()[2], 0, "a missing authored matchup rejects before the first tick")
+	assert_eq(kernel.call(&"raid_matchups", GEN, values), true)
+	assert_true(session.snapshot() == before, "loading matchup data does not advance the world")
+	assert_eq(kernel.call(&"raid_matchups", GEN, values), false, "the pairs cannot be overwritten")
+	assert_true(session.step(), "the same owner can play the first tick with a complete packet")

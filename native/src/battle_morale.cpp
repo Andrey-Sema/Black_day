@@ -142,6 +142,38 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 	return true;
 }
 
+// Matchups are packed after raid_hires has assigned its stable type IDs, but
+// before any combat tick. Preserve the original square bit for bit.
+bool NativeSiegeSession::raid_matchups(int64_t generation, const F &factors) {
+	auto &c = core_;
+	auto &rules = c.morale;
+	const auto &offers = c.raid_hire_state.offers;
+	const auto base = rules.types;
+	const auto total = c.roster.size();
+	// The reserved corner archer sits between battle templates and raid hires.
+	const auto first = base + 1;
+	if (generation <= 0 || uint64_t(generation) != c.w.generation ||
+			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.publish ||
+			c.w.tick != 0 || !c.w.combat.morale || !c.map.west || !c.raid_hire_state.enabled ||
+			base == 0 || base > 128 || offers.empty() || offers.size() > 64 ||
+			total != first + offers.size() || total != c.w.definitions.size() ||
+			rules.fit.size() != base * base || factors.size() != int64_t(total * total - base * base)) return false;
+	for (size_t i = 0; i < offers.size(); ++i)
+		if (offers[i].type != int64_t(first + i)) return false;
+	for (int64_t i = 0; i < factors.size(); ++i)
+		if (!(factors[i] > 0 && factors[i] <= 100)) return false;
+	std::vector<double> expanded;
+	expanded.reserve(total * total);
+	int64_t at = 0;
+	for (size_t i = 0; i < total; ++i) {
+		for (size_t j = 0; j < total; ++j)
+			expanded.push_back(i < base && j < base ? rules.fit[i * base + j] : factors[at++]);
+	}
+	rules.fit = std::move(expanded);
+	rules.types = total;
+	return true;
+}
+
 bool NativeSiegeSession::Core::assess_morale() {
 	if (!w.combat.morale) return true;
 	const auto &r = morale;
