@@ -278,7 +278,9 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	for (auto &value : troops) value = get(1);
 	// The oathbound commander is an extra entry before
 	// the two officers. Other Empire packets retain the old ceiling.
-	types = (p[0] == 18 || p[0] == 19) ? get(26,26) : get(7,(p[0] == 9 || p[0] == 10) ? 26 : 25);
+	// A courtyard front adds the counter pavise to the roster (Town.append_answer).
+	const int extra = yard ? 1 : 0;
+	types = (p[0] == 18 || p[0] == 19) ? get(26,26+extra) : get(7,((p[0] == 9 || p[0] == 10) ? 26 : 25)+extra);
 	for (auto &value : muster) value = get(0,double(types-1));
 	reserve_percent = get(0,100);
 	reserve_ticks = get(1,10000);

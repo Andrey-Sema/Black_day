@@ -33,6 +33,14 @@ func test_front_yard_battery_crown_gate() -> void:
 	_fought("crown_gate")
 
 
+## Tarn Mill (Empire company at the well, hard): 53 shooters on the wall draw
+## EnemyAdaptation's crossbows and pavises into the reinforcement mix.
+func test_front_yard_counters_tarn_mill() -> void:
+	var w := _fought("tarn_mill")
+	if w != null:
+		assert_true(w.commander.hard)
+
+
 ## The prepared morning of [param id], fought on the owner from t0 to its outcome.
 func _fought(id: String) -> SimWorld:
 	if not NativeBridge.enabled or not NativeBridge.available():

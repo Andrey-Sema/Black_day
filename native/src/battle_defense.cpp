@@ -19,6 +19,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	godot::PackedFloat64Array p = header;
 	town = p.size() >= 28 && p[0] > YARD_MODE && p[0] <= YARD_MODE + 38;
 	if (town) p.set(0, p[0] - YARD_MODE);
+	rules.yard = town;
 	// 1 = reserve or raid; 2 = a day-one recruit defense without an opening task.
 	// 3 = day-one Empire veteran sortie (independent objective camp).
 	// 4 = plain veteran, independent adaptation and medic recruitment.

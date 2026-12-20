@@ -52,6 +52,7 @@ struct DefenseRules {
 	std::array<int64_t,7> cost{}, hp{};
 	std::array<int64_t,7> troops{};
 	std::array<int64_t,18> muster{};
+	bool yard = false; // a courtyard day: the front's roster may carry the counter pavise
 	bool load(const godot::PackedFloat64Array &p);
 };
 } // namespace blackday

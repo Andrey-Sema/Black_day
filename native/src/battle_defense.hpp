@@ -71,7 +71,7 @@ struct NativeDefense {
 		// the coastal payload has wind and a live moat instead.
 		bool enabled = false, winter = false;
 		int64_t line = -1, special = -1, flank = -1, screen = -1;
-		std::array<int64_t,26> cost{};
+		std::array<int64_t,32> cost{};
 	} sortie;
 	// Like FactionWave, a standing objective camp and a commander are
 	// mutually exclusive. Both use the same priced imperial line.
