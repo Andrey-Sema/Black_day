@@ -11,7 +11,16 @@ platforms=("$@")
 [ ${#platforms[@]} -eq 0 ] && platforms=(linux windows)
 [ -f godot-cpp/SConstruct ] || git submodule update --init godot-cpp
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
+verify_fresh=0
+if [[ ${GITHUB_ACTIONS:-} == true && ${GITHUB_REF:-} == refs/heads/build/ridge-expedition-abi43-clean &&
+		${GITHUB_WORKFLOW:-} == "Native libraries" ]]; then
+	# Technical ref only: the product tree never contains this guard.
+	[ "${#platforms[@]}" -eq 1 ] || { echo "expected only one clean native target" >&2; exit 1; }
+	source ./ci_verify_fresh.sh
+	verify_fresh=1
+fi
 for platform in "${platforms[@]}"; do
+	if [ "$verify_fresh" -eq 1 ]; then fresh_prepare "$platform"; fi
 	extra=()
 	case "$platform" in
 		linux) ;;
@@ -47,5 +56,6 @@ for platform in "${platforms[@]}"; do
 		fi
 		rm -f "$log"
 	done
+	if [ "$verify_fresh" -eq 1 ]; then fresh_check "$platform"; fi
 done
 ls -la ../bin
