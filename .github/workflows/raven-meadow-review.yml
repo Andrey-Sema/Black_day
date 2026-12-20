@@ -1,0 +1,70 @@
+name: Raven meadow visual review
+on:
+  push:
+    branches: [art/act1-raven-hay-meadow]
+    paths: [.github/workflows/raven-meadow-review.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: after
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 3d7fb23981589071f4e94b36a1944995c97d8b1b
+          path: before
+          persist-credentials: false
+      - name: Get the same Godot build used by project CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          wget -q "$url/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+          command -v Xvfb
+      - name: Capture the battle at the same frame and camera
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/art"
+          for rev in before after; do
+            cd "$GITHUB_WORKSPACE/$rev"
+            # In the existing acceptance tool only, print the active story id and tick.
+            sed -i '/root.get_texture().get_image().save_png(_out)/i\		print("FRAME ", ((_sandbox.get("_campaign") as Object).get("state") as CampaignState).story_id, " tick=", (_sandbox.get("world") as SimWorld).tick)' tools/field_shot.gd
+            export XDG_DATA_HOME="$RUNNER_TEMP/user-$rev"
+            "$GODOT" --headless --path . --import > "$RUNNER_TEMP/import-$rev.log" 2>&1
+            for shot in wide near; do
+              case "$shot" in
+                wide) zoom=.45; view=570,-70 ;;
+                near) zoom=1.05; view=490,-145 ;;
+              esac
+              export XDG_DATA_HOME="$RUNNER_TEMP/user-$rev-$shot"
+              xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path . --resolution 1440x810 \
+                --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy \
+                --fixed-fps 60 -s res://tools/field_shot.gd -- --story=raven_keep --ticks=0 \
+                --zoom="$zoom" --view="$view" --out="$GITHUB_WORKSPACE/art/$rev-$shot.png" \
+                > "$GITHUB_WORKSPACE/art/$rev-$shot.log" 2>&1
+              test -s "$GITHUB_WORKSPACE/art/$rev-$shot.png"
+              grep -E '^FRAME raven_keep tick=[0-9]+' "$GITHUB_WORKSPACE/art/$rev-$shot.log"
+              if grep -E 'SHADER ERROR|SCRIPT ERROR|no siege on the field' "$GITHUB_WORKSPACE/art/$rev-$shot.log"; then exit 1; fi
+            done
+          done
+          cd "$GITHUB_WORKSPACE/art"
+          for shot in wide near; do
+            diff <(grep '^FRAME ' "before-$shot.log") <(grep '^FRAME ' "after-$shot.log")
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raven-keep-meadow-before-after
+          path: art/
+          retention-days: 3
