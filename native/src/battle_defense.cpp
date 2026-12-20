@@ -19,6 +19,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	godot::PackedFloat64Array p = header;
 	town = p.size() >= 28 && p[0] > YARD_MODE && p[0] <= YARD_MODE + 38;
 	if (town) p.set(0, p[0] - YARD_MODE);
+	rules.yard = town;
 	// 1 = reserve or raid; 2 = a day-one recruit defense without an opening task.
 	// 3 = day-one Empire veteran sortie (independent objective camp).
 	// 4 = plain veteran, independent adaptation and medic recruitment.
@@ -63,7 +64,8 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	company.enabled = (horde && !bank) || hollow || well.enabled || beacon || lock_ford || breakwater || crossroads || ferry || gates || p[0] == 12 || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
 	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
 	raid = p[4] == 1;
-	if (town && (p[1] < 1 || p[1] > 3 || p[0] > 4 || p[0] == 3)) return false;
+	// A courtyard stands with any ordinary or faction mode (Town.fits).
+	if (town && (p[1] < 1 || p[1] > 3)) return false;
 	reserve_task = p[0] == 1 && !raid;
 	if (p[4] != int(raid) || (raid && p[0] != 1)) return false;
 	for (int j = 1; j < 28; ++j) {
