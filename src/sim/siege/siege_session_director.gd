@@ -134,7 +134,8 @@ static func inputs(world: SimWorld) -> PackedFloat64Array:
 			r.stratagems.second_front_percent[level],
 			r.stratagems.battery_first_wave[level],
 			d.captain_kinds.size(),
-			int(d.intel != null),
+			# NightRaid scouts the current lane, not the last daylight report.
+			int(d.intel != null and not d.raid),
 			maxi(d.vigor_level, 0),
 			rng.state & 0xffffffff,
 			(rng.state >> 32) & 0xffffffff
@@ -167,7 +168,6 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		inc == null
 		or inc.hard != d.hard
 		or inc.friendly_only
-		or inc.gate_broken
 		or inc.fallen
 		or inc.lost_squads
 		or inc.king_at
@@ -233,6 +233,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			rules.king_grace_ticks,
 			rules.king_resolve,
 			rules.king_march_speed,
+			int(inc.gate_broken),
 			roundi(world.siege.catalog.number("bearer_armor")),
 			world.siege.catalog.number("bearer_health_percent"),
 			world.siege.wall_guard,

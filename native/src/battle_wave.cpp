@@ -16,7 +16,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	auto &d = defense;
 	auto &q = d.rules;
 	const auto n = q.types;
-	if (p.size() < 90 + 14 + 26 + n*5 + 4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
+	if (p.size() < 90 + 14 + 27 + n*5 + 4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
 	bool ok = true;
 	int64_t at = 90;
 	auto read = [&](double high = 1000, double low = 0) {
@@ -53,6 +53,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	incident.grace = count(100000);
 	incident.boost = count(1000);
 	incident.pace = read(10,0.001);
+	incident.broken = count(1) != 0;
 	w.combat.bearer_armor = count();
 	w.combat.bearer_health = read();
 	w.combat.wall_guard = count(90); // SiegeBattle.wall_guard: keep works, boons, doctrine
@@ -875,6 +876,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 	}
 	if (!ok || at != p.size()) return false;
+	// Match the installed campaign incident before planning the first wave.
+	// A previously demolished gate is already passable and has no latches to move.
+	if (incident.broken && w.sections[size_t(gate)].hp > 0) {
+		operate_gate(gate,true,true);
+		operate_gate(gate,false,true);
+	}
 	const bool inspect = d.reserve_task || d.raid;
 	// Ordinary defenses must not advertise an active owner if the first
 	// real wave is outside the supported doctrine. Legacy inspectors differ.
