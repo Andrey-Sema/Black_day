@@ -465,7 +465,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers) return false;
 	// NightRaid.send: one wave from the raid purse, no ruses, captains,
 	// battery or second front (a split needs veterans or two fronts).
-	if (d.raid && (d.faction_wave() || d.waves || d.difficulty || d.oaths != 2 || d.wave_count != 1)) return false;
+	// The night-raid oath only schedules raids; an even-night story raid has no oath.
+	if (d.raid && (d.faction_wave() || d.waves || d.difficulty || (d.oaths & ~int64_t(2)) || d.wave_count != 1)) return false;
 	// AssaultDirector.observe_wave_losses samples at wave entry, not
 	// again at reserve release. Avoid one full corpse scan per lane.
 	observed.assign(map.front.size(),0);
