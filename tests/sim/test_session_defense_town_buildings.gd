@@ -6,6 +6,8 @@ extends TestCase
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const RAVEN_CATHEDRAL := "res://tests/sim/fixtures/raven_keep_d1_cathedral.json"
+const RAVEN_HERALDRY := "res://tests/sim/fixtures/raven_keep_d1_heraldry.json"
+const RAVEN_DOCTRINES := "res://tests/sim/fixtures/raven_keep_d1_doctrines.json"
 const GEN := 64019
 
 
@@ -16,6 +18,23 @@ func test_cathedral_morning() -> void:
 	if w == null:
 		return
 	assert_true(w.supplies.buildings.has("cathedral"))
+
+
+## Heraldry, the first rank of the Noble House (hero_morale): the captain's drill resolve.
+func test_heraldry_morning() -> void:
+	var w := _matched(RAVEN_HERALDRY)
+	if w != null:
+		assert_eq(w.supplies.doctrine.get("hero_morale", 0), 12)
+
+
+## Six ranks of the house and six of the war: every drill the doctrine gives at deployment
+## (DoctrineDrill.AT_DEPLOYMENT), the heroes' health, armour and crits included.
+func test_drill_doctrines_morning() -> void:
+	var w := _matched(RAVEN_DOCTRINES)
+	if w == null:
+		return
+	for key: String in w.supplies.doctrine:
+		assert_true(key in DoctrineDrill.AT_DEPLOYMENT, "%s acts at deployment" % key)
 
 
 ## Loads [param path] twice: the C++ owner plays one, the frozen reference the other, tick by

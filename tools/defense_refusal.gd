@@ -317,7 +317,8 @@ static func night(w: SimWorld) -> String:
 
 static func _doctrine(effects: Dictionary[String, int]) -> String:
 	for key: String in effects:
-		if key not in Defense.DOCTRINE or effects[key] < 0 or effects[key] > 100:
+		var known := key in Defense.DOCTRINE or key in DoctrineDrill.AT_DEPLOYMENT
+		if not known or effects[key] < 0 or effects[key] > 100:
 			return key
 	return ""
 

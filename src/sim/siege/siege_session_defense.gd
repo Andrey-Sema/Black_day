@@ -7,18 +7,12 @@ const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 ## A defense imports the actual deployed day boundary, never an invented
 ## mirrored attack. No commander update, shop order or RNG draw during capture.
 
-# Doctrines whose whole battle effect is the garrison's drill at deployment
-# (imported with the roster) or the attackers' weakness on hiring (director inputs).
+# Doctrines whose whole battle effect is the garrison's drill at deployment (AT_DEPLOYMENT,
+# imported with the roster) or the attackers' weakness on hiring (director inputs).
 # Garrison drill (DoctrineDrill.equip) is baked into the squads at import: no ordinary
 # defense fields a new garrison squad mid-battle. wall_guard is sent with the director;
 # enemy_budget is already cut from the director's purse (DoctrineDrill.deceive).
 const DOCTRINE: Array[String] = [
-	"damage",
-	"damage_percent",
-	"armor",
-	"crit",
-	"health",
-	"morale",
 	"wall_guard",
 	"enemy_budget",
 	"enemy_damage",
@@ -315,7 +309,8 @@ static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: 
 
 static func _doctrine(effects: Dictionary[String, int]) -> bool:
 	for key: String in effects:
-		if key not in DOCTRINE or effects[key] < 0 or effects[key] > 100:
+		var known := key in DOCTRINE or key in DoctrineDrill.AT_DEPLOYMENT
+		if not known or effects[key] < 0 or effects[key] > 100:
 			return false
 	return true
 
