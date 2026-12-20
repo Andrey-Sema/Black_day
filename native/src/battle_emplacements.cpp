@@ -212,7 +212,10 @@ void NativeSiegeSession::Core::shoot_engine(size_t i, const BattleMachine *targe
 		// strike on an expedition engine, not the bonus of a foot shooter.
 		const double factor = (expedition.enabled && (d.tags & BattleEvents::CAVALRY)) ?
 				expedition.melee_factor : troop_factor;
-		shot.damage = std::max<int64_t>(1, int64_t(std::round(double(d.damage) * factor)));
+		int64_t damage = std::max<int64_t>(1, int64_t(std::round(double(d.damage) * factor)));
+		// BowSchool.engine_damage: the school's shot bonus counts against engines too.
+		if (s.drill.shot_percent) damage = int64_t(std::round(double(damage * (100 + s.drill.shot_percent)) / 100.0));
+		shot.damage = std::max<int64_t>(1, damage);
 		shot.arrow = d.projectile == 1;
 		shot.elevation = u.z;
 		blow(u, target->position);

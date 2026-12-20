@@ -402,6 +402,8 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	templates.attacker_controlled = false
 	templates.siege_tuning = source.siege_tuning
 	templates.castle_balance = source.castle_balance
+	# The bow school's tower reload goes to the core in the towers' packet (Towers._batteries).
+	templates.siege.tower_rate = source.siege.tower_rate
 	var captured := Roster.capture(source, templates)
 	if captured.is_empty():
 		return null
