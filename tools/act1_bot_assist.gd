@@ -8,24 +8,41 @@ const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const ASSIST: String = "bot_assist"
 const ASSIST_TOWER: StringName = &"crossbow"
 const ASSIST_ATTEMPTS: int = 24
-## Days on which the reinforcement may add barracks (see _assist_room).
-const BARRACKS_DAYS: Array[int] = [1, 3]
 
 
 ## Hires shooters and infantry for the configured gold (data/rules.json act1_bot.assist_*),
 ## builds the configured towers nearest the threatened lane and posts the shooters. Missing
 ## gold is an explicit ASSIST ledger entry. Combat rules are unchanged.
 static func reinforce(db: GameDB, state: CampaignState) -> Dictionary:
+	# Barracks give the yard more buildings, which the owner does not admit on every day yet.
+	# Try them on a copy first and keep them only when the day's battle is still admitted.
+	var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	var barracks := false
+	if copy != null:
+		_reinforce(db, copy, true)
+		barracks = _admitted(db, copy)
+	return _reinforce(db, state, barracks)
+
+
+static func _reinforce(db: GameDB, state: CampaignState, barracks: bool) -> Dictionary:
 	var rules := db.rules.act1_bot
-	var report := {"granted": 0, "ranged": 0, "melee": 0, "towers": 0}
+	var report := {"granted": 0, "ranged": 0, "melee": 0, "towers": 0, "barracks": barracks}
 	var hired := _assist_hire(
-		db, state, [rules.assist_ranged_gold, rules.assist_melee_gold], report
+		db, state, [rules.assist_ranged_gold, rules.assist_melee_gold], barracks, report
 	)
 	report["ranged"] = hired.x
 	report["melee"] = hired.y
 	report["towers"] = _assist_towers(db, state, rules.assist_towers, report)
 	StoryBot.post_unassigned_shooters(db, state)
 	return report
+
+
+## Whether the owner admits the reinforced copy's battle (one tick, as the bot's forecast).
+static func _admitted(db: GameDB, copy: CampaignState) -> bool:
+	if not CampaignBattle.begin(copy, false):
+		return false
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(copy, db))
+	return SimRunner.new(world, false).begin_defense(copy, 1)
 
 
 ## Tops the treasury up to [param amount], adding the grant to the report.
@@ -39,7 +56,7 @@ static func _grant(state: CampaignState, amount: int, report: Dictionary) -> voi
 ## Shooters and infantry hired in turn, each for at least its budget, adding barracks when the
 ## keep is full. Returns the squads hired: x shooters, y infantry.
 static func _assist_hire(
-	db: GameDB, state: CampaignState, budgets: Array[int], report: Dictionary
+	db: GameDB, state: CampaignState, budgets: Array[int], barracks: bool, report: Dictionary
 ) -> Vector2i:
 	var kinds: Array = [DefenseBot.CampaignDay.SHOOTERS, DefenseBot.CampaignDay.MELEE]
 	var spent: Array[int] = [0, 0]
@@ -51,7 +68,7 @@ static func _assist_hire(
 				continue
 			var choices: Array[StringName] = kinds[k]
 			var price := _assist_squad(db, state, choices, report)
-			if price < 0 and _assist_room(db, state, report):
+			if price < 0 and barracks and _assist_room(db, state, report):
 				price = _assist_squad(db, state, choices, report)
 			if price > 0:
 				spent[k] += price
@@ -95,13 +112,9 @@ static func _assist_posts(wall: SiegeFortress, threat: SiegeSegment) -> Array[Si
 	return choices
 
 
-## One more barracks for the hire. Only on days whose yard the owner admits with new buildings
-## (Town.first: day 1 or 3); a second day with more than two yard buildings is not supported yet.
+## One more barracks for the hire.
 static func _assist_room(db: GameDB, state: CampaignState, report: Dictionary) -> bool:
-	if (
-		state.day not in BARRACKS_DAYS
-		or state.building_count("barracks") >= state.building_limit("barracks")
-	):
+	if state.building_count("barracks") >= state.building_limit("barracks"):
 		return false
 	_grant(state, state.building_price("barracks"), report)
 	return state.build(db, "barracks").is_empty()
