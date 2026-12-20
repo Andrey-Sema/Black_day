@@ -206,6 +206,64 @@ func test_a_conversation_runs_its_steps_and_breaks_off_when_someone_falls() -> v
 	assert_true(_talk.chats.is_empty())
 
 
+func test_rewritten_bombardment_banter_replies_in_order() -> void:
+	var mage := _spawn(&"fire_mage", Vector2(600, 400), 0)
+	var soldier := _spawn(&"swordsman", Vector2(680, 400), 0)
+	assert_true(_open_chat(mage, &"bombard", &"mage_crew"))
+	var english := PackedStringArray(
+		[
+			"A falling stone is beyond our power.",
+			"My father said to mind what's in your power. Your knees, for one. Down here!",
+			"Move over. I mean to make use of them."
+		]
+	)
+	var russian := PackedStringArray(
+		[
+			"Летящий камень не в нашей власти.",
+			"Отец говорил: распоряжайся тем, что в твоей власти. Колени — в вашей. Пригнитесь!",
+			"Подвинься. Сейчас ими и воспользуюсь."
+		]
+	)
+	var speakers := PackedInt32Array([mage.id, soldier.id, mage.id])
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
+	for i in english.size():
+		if i > 0:
+			_world.tick += _rules.step_ticks
+			_world.events.clear()
+			TalkChat.advance(_talk, _world)
+		assert_eq(_lines(), 1)
+		if _world.events.is_empty():
+			break
+		var event := _world.events[0]
+		assert_eq(event.source_id, speakers[i])
+		assert_eq(event.line, english[i])
+		assert_eq(str(TranslationServer.translate(event.line)), russian[i])
+	TranslationServer.set_locale(locale)
+	assert_true(_talk.chats.is_empty())
+
+
+func test_rewritten_grave_exchange_replies_from_the_enemy() -> void:
+	var hunter := _spawn(&"witch_hunter", Vector2(600, 400), 0)
+	_spawn(&"necromancer", Vector2(650, 400), 0)
+	var enemy := _spawn(&"necromancer", Vector2(720, 400), 1)
+	assert_true(_open_chat(hunter, &"dread", &"new_grave_debt"))
+	assert_eq(
+		_said(_world),
+		"Getting a dead man on his feet doesn't give you the right to tell him where to walk."
+	)
+	_world.tick += _rules.step_ticks
+	_world.events.clear()
+	TalkChat.advance(_talk, _world)
+	assert_eq(_lines(), 1)
+	if _world.events.is_empty():
+		return
+	assert_eq(_world.events[0].source_id, enemy.id)
+	assert_eq(_world.events[0].source_team, 1)
+	assert_eq(_said(_world), "Did the men who gave you your orders explain that distinction?")
+	assert_true(_talk.chats.is_empty())
+
+
 func test_self_awareness_is_rare_and_capped() -> void:
 	var awoke := 0
 	for i in 2000:
