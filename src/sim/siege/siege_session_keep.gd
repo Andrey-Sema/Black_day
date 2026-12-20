@@ -40,7 +40,7 @@ static func configure(kernel: Object, generation: int, w: SimWorld) -> bool:
 			SquadAI.RETARGET_PERIOD
 		]
 	)
-	return bool(kernel.call(&"keep_defense", generation, data))
+	return DataConvert.to_bool(kernel.call(&"keep_defense", generation, data))
 
 
 static func _guard(w: SimWorld) -> SimSquad:
