@@ -8,7 +8,7 @@ using siege_shadow::vec;
 
 namespace {
 constexpr int64_t RAID_HEAD = 12;
-constexpr int64_t RAID_OFFER = 20;
+constexpr int64_t RAID_OFFER = 21;
 
 bool whole(double v, double low, double high) {
 	return std::isfinite(v) && v == std::floor(v) && v >= low && v <= high;
@@ -50,9 +50,10 @@ bool NativeSiegeSession::Core::configure_raid_hires(const F &defs, const F &data
 		if (d.team != 0 || int64_t(w.actors.size()) + d.size > MAX_ACTORS) return false;
 		if (!whole(v[0], 1, 1000000) || !whole(v[1], -1, v[0]) || v[1] == 0 ||
 				!whole(v[2], 0, 1000) || !whole(v[3], -100, 1000)) return false;
-		for (int j = 4; j < 16; ++j) if (!whole(v[j], -100, 1000)) return false;
-		// SquadDrill.aim_percent, powder_save and undead_ward are percentages.
-		if (v[8] > 100 || v[10] > 100 || v[15] > 100 || v[6] != double(d.guard)) return false;
+		for (int j = 4; j < 17; ++j) if (!whole(v[j], -100, 1000)) return false;
+		// SquadDrill.aim_percent, powder_save, undead_ward and steady are percentages.
+		if (v[8] > 100 || v[10] > 100 || v[15] > 100 || v[16] < 0 || v[16] > 100 ||
+				v[6] != double(d.guard)) return false;
 		auto &q = offers.emplace_back();
 		q.type = type;
 		q.full = int64_t(v[0]);
@@ -60,13 +61,14 @@ bool NativeSiegeSession::Core::configure_raid_hires(const F &defs, const F &data
 		q.morale = int64_t(v[2]);
 		q.veteran = int64_t(v[3]);
 		q.drill = {int64_t(v[4]),int64_t(v[5]),int64_t(v[6]),int64_t(v[7]),int64_t(v[8]),int64_t(v[9]),
-				int64_t(v[10]),int64_t(v[11]),int64_t(v[12]),int64_t(v[13]),int64_t(v[14]),int64_t(v[15])};
+				int64_t(v[10]),int64_t(v[11]),int64_t(v[12]),int64_t(v[13]),int64_t(v[14]),int64_t(v[15]),
+				int64_t(v[16])};
 	}
 	// Battle talk keeps one archetype per type: profile, rank, dread, holds.
 	if (talk.active()) {
 		if (talk.archetypes.size() != size_t(first)) return false;
 		for (int64_t k = 0; k < count; ++k) {
-			const auto *v = data.ptr() + RAID_HEAD + k * RAID_OFFER + 16;
+			const auto *v = data.ptr() + RAID_HEAD + k * RAID_OFFER + 17;
 			if (!whole(v[0], 0, double(talk.profiles.size()) - 1) || !whole(v[1], 0, 10) ||
 					!whole(v[2], 0, 1) || !whole(v[3], 0, 1)) return false;
 		}
@@ -80,7 +82,7 @@ bool NativeSiegeSession::Core::configure_raid_hires(const F &defs, const F &data
 	}
 	if (talk.active()) {
 		for (int64_t k = 0; k < count; ++k) {
-			const auto *v = data.ptr() + RAID_HEAD + k * RAID_OFFER + 16;
+			const auto *v = data.ptr() + RAID_HEAD + k * RAID_OFFER + 17;
 			auto &voice = talk.archetypes.emplace_back();
 			voice.profile = int64_t(v[0]);
 			voice.rank = int64_t(v[1]);

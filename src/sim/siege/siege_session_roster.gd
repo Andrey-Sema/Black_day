@@ -2,7 +2,7 @@ extends RefCounted
 ## Cold start only. Capture the actual deployment after SideStats, promotions,
 ## camp drill and wall placement. Never replay purchases or run AI to rebuild it.
 ## A refusal doesn't touch either the live world or the native owner.
-const VERSION := 3
+const VERSION := 4
 ## Defenders, not player offers.
 const GUARDS: Array[StringName] = [
 	&"imperial_guard",
@@ -165,7 +165,10 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 						)
 						else 0
 					)
-				)
+				),
+				d.steady,
+				s.veteran_grade,
+				s.veteran_grade * world.db.rules.morale.veteran_support
 			]
 		)
 	)
@@ -252,12 +255,14 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false) -> 
 		or s.hero_level > 1 and not s.def.has_tag(&"hero")
 		or s.hero_gear
 		or s.hero_mastery
-		or s.veteran_grade
+		# From grade 2 a veteran also speaks with the veteran's voice (BattleTalk.voice).
+		or s.veteran_grade not in [0, 1]
 	):
 		return false
 	var d := s.drill
-	# drill.resolve travels in the VETERAN column (BattleMorale adds it to the bonus either way).
-	return d == null or not (d.steady or d.fearless or d.engine_percent)
+	# drill.resolve travels in the VETERAN column (BattleMorale adds it to the bonus either way);
+	# a book's steadiness travels in its own column.
+	return d == null or not (d.fearless or d.engine_percent)
 
 
 static func _ready_actor(u: SimUnit, s: SimSquad, id: int) -> bool:
