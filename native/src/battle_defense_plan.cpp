@@ -456,9 +456,9 @@ int64_t DefensePlan::raid_lane(const NativeDefense &d, const BattleState &w, con
 
 bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
 	const auto &r = d.rules;
-	if (!d.active || w.tick+1 != d.next || (d.day != 1 && d.day != 2) || d.waves >= d.wave_count ||
+	if (!d.active || w.tick+1 != d.next || (d.day != 1 && d.day != 2 && d.day != 3) || d.waves >= d.wave_count ||
 			(!d.faction_wave() && !d.veteran.enabled && (d.difficulty || r.split || r.battery <= 1)) ||
-			(d.oaths & 5 && !(d.veteran.enabled && d.oaths == 1) && !d.oathbound() && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2) ||
+			(d.oaths & 5 && !(d.veteran.enabled && d.oaths == 1) && !d.oathbound() && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2 || (d.day == 3 && !d.raid)) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers) return false;
 	// NightRaid.send: one wave from the raid purse, no ruses, captains,
@@ -622,7 +622,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		spent += r.cost[kind];
 		catapults += kind == CATAPULT;
 		const auto lane = battery[i];
-		const auto at = vec(first+420+35.0*i,map.front[size_t(lane)].middle());
+		const auto at = vec(first+420+35.0*double(i),map.front[size_t(lane)].middle());
 		entries.push_back({true,kind,lane,entry(at),at.x,(r.hp[kind]*d.hp_percent+50)/100,-1});
 	}
 	// EnemyAdaptation answers visible traps before the separate local
