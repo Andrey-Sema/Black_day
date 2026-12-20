@@ -113,6 +113,9 @@ jobs:
           #!/usr/bin/env bash
           export LD_PRELOAD="$RUNNER_TEMP/asan-dlopen.so:$(gcc -print-file-name=libasan.so)"
           export ASAN_OPTIONS=abort_on_error=1:verify_asan_link_order=0
+          # Scene tests load fonts: fontconfig keeps its parsed config for the process.
+          printf 'leak:libfontconfig.so\n' > "$RUNNER_TEMP/lsan.supp"
+          export LSAN_OPTIONS="suppressions=$RUNNER_TEMP/lsan.supp:print_suppressions=0"
           export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
           exec godot "$@"
           EOF
