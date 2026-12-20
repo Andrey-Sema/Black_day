@@ -182,8 +182,7 @@ class CampaignDay:
 		var damage := exposed_sections(_morning(db, state))
 		StoryBot.prepare(db, state, true)
 		_repair(db, state, damage)
-		if _reserves(db, state) < db.rules.act1_bot.min_reserves:
-			_hire(db, state, MELEE)
+		_fill_reserves(db, state)
 		var target := (
 			damage[0].index if not damage.is_empty() else DataConvert.to_int(assessment["lane"])
 		)
@@ -317,12 +316,18 @@ class CampaignDay:
 				n += 1
 		return n
 
-	static func _hire(db: GameDB, state: CampaignState, choices: Array[StringName]) -> void:
+	static func _fill_reserves(db: GameDB, state: CampaignState) -> void:
+		while _reserves(db, state) < db.rules.act1_bot.min_reserves:
+			if not _hire(db, state, MELEE):
+				break
+
+	static func _hire(db: GameDB, state: CampaignState, choices: Array[StringName]) -> bool:
 		for kind: StringName in choices:
 			if state.gold < state.hire_price(db.get_unit(kind)) + db.rules.act1_bot.reserve_gold:
 				continue
 			if state.hire(db, kind).is_empty():
-				return
+				return true
+		return false
 
 	static func _fortify(db: GameDB, state: CampaignState, section_id: int) -> void:
 		var wall := _morning(db, state).fortress

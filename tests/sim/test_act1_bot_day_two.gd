@@ -68,3 +68,47 @@ func test_bot_tuning_has_checked_ranges() -> void:
 	settings["reserve_gold"] = -1
 	var rules := RulesCatalog.parse(JSON.stringify(data), SimWorld.TICK_RATE)
 	assert_false(rules.errors.is_empty(), "negative bot reserve must fail validation")
+
+
+func test_reserve_hiring_reaches_target_and_respects_ledger() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var player := Play.new(db)
+	var story := player._story_from_predecessor("salt_road")
+	var state := story.prepare(db, "salt_road")
+	var initial := DefenseBot.CampaignDay._reserves(db, state)
+	db.rules.act1_bot.min_reserves = initial + 2
+	DefenseBot.CampaignDay._fill_reserves(db, state)
+	assert_eq(DefenseBot.CampaignDay._reserves(db, state), initial + 2)
+	var errors := state.ledger.audit(
+		state.economy, state.gold, state.day, state.progress_rules, state.expedition_limit
+	)
+	assert_true(errors.is_empty(), "hiring spends via the campaign ledger")
+
+
+func test_reserve_hiring_stops_if_all_gold_is_reserved() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var player := Play.new(db)
+	var story := player._story_from_predecessor("salt_road")
+	var state := story.prepare(db, "salt_road")
+	var initial := DefenseBot.CampaignDay._reserves(db, state)
+	var gold := state.gold
+	db.rules.act1_bot.min_reserves = initial + 2
+	db.rules.act1_bot.reserve_gold = gold
+	DefenseBot.CampaignDay._fill_reserves(db, state)
+	assert_eq(DefenseBot.CampaignDay._reserves(db, state), initial)
+	assert_eq(state.gold, gold)
+
+
+func test_reserve_hiring_stops_when_barracks_are_full() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var player := Play.new(db)
+	var story := player._story_from_predecessor("salt_road")
+	var state := story.prepare(db, "salt_road")
+	db.rules.act1_bot.min_reserves = 20
+	db.rules.act1_bot.reserve_gold = 0
+	DefenseBot.CampaignDay._fill_reserves(db, state)
+	assert_eq(state.roster.size(), state.squad_cap(), "stop at actual campaign capacity")
+	assert_true(DefenseBot.CampaignDay._reserves(db, state) < db.rules.act1_bot.min_reserves)
+	assert_true(
+		state.ledger.audit(state.economy, state.gold, state.day, state.progress_rules).is_empty()
+	)
