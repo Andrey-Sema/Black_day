@@ -719,6 +719,10 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			buy_engine(size_t(commands[i + 1]));
 			break;
 		}
+		if (commands[i] == RAID_HIRE) {
+			if (!raid_hire(commands[i + 1])) { w.aborted = true; return false; }
+			break;
+		}
 		if (commands[i] == HIRE) {
 			if (!hire(size_t(commands[i + 1]))) { w.aborted = true; return false; }
 			break;
