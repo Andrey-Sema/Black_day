@@ -1,0 +1,530 @@
+{
+  "signature": "3e2c689422314c45375025cfd3d48f0b27f0f67446355342ab84823163491309",
+  "state": {
+    "assault_intel": {},
+    "barn_found": false,
+    "boons": [],
+    "buildings": {
+      "armory": true,
+      "house": 1.0,
+      "market": 1.0,
+      "smithy": 1.0,
+      "war_school": true,
+      "warehouse": true
+    },
+    "challenge": 0.0,
+    "crystal_buys": 0.0,
+    "day": 1.0,
+    "days_before": 0.0,
+    "difficulty": 0.0,
+    "doctrine": {
+      "lies": 1.0,
+      "war": 1.0
+    },
+    "enemy_camp": {},
+    "expedition": false,
+    "fort": {
+      "buildings": [
+        {
+          "hp": 160.0,
+          "kind": "armory",
+          "x": 298.0,
+          "y": 100.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "market",
+          "x": 440.0,
+          "y": 250.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "smithy",
+          "x": 395.0,
+          "y": 947.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "house",
+          "x": 222.352279663086,
+          "y": 215.602798461914
+        },
+        {
+          "hp": 160.0,
+          "kind": "war_school",
+          "x": 395.0,
+          "y": 1144.0
+        }
+      ],
+      "castle": 1.0,
+      "perimeter": [
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        1190.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        1190.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0
+      ],
+      "powder_site": {
+        "x": 800.0,
+        "y": 1002.0
+      },
+      "ring_turret_hp": {
+        "0": 420.0,
+        "1": 420.0,
+        "2": 420.0,
+        "3": 420.0,
+        "4": 300.0,
+        "5": 300.0,
+        "6": 300.0,
+        "7": 300.0
+      },
+      "towers": {
+        "10544": {
+          "branch": 1.0,
+          "hp": 542.0,
+          "kind": "arquebus",
+          "level": 2.0,
+          "site": 10544.0
+        },
+        "10672": {
+          "branch": 1.0,
+          "hp": 542.0,
+          "kind": "arquebus",
+          "level": 2.0,
+          "site": 10672.0
+        },
+        "1120": {
+          "branch": 0.0,
+          "hp": 330.0,
+          "kind": "watch",
+          "level": 1.0,
+          "site": 1120.0
+        },
+        "608": {
+          "branch": 0.0,
+          "hp": 374.0,
+          "kind": "arrow",
+          "level": 1.0,
+          "site": 608.0
+        },
+        "736": {
+          "branch": 1.0,
+          "hp": 456.0,
+          "kind": "crossbow",
+          "level": 2.0,
+          "site": 736.0
+        },
+        "864": {
+          "branch": 1.0,
+          "hp": 579.0,
+          "kind": "cannon",
+          "level": 2.0,
+          "site": 864.0
+        },
+        "992": {
+          "branch": 1.0,
+          "hp": 456.0,
+          "kind": "crossbow",
+          "level": 2.0,
+          "site": 992.0
+        }
+      },
+      "traps": {
+        "11": "moat",
+        "13": "tar_pit",
+        "7": "stakes"
+      },
+      "wall_levels": {},
+      "walls": [
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        1190.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        1190.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0
+      ],
+      "warehouse": 135.0,
+      "west_field": true,
+      "west_march_v1": true,
+      "works": {
+        "towers": [],
+        "traps": [],
+        "unified_field_walls_v1": true,
+        "walls": []
+      }
+    },
+    "gate_broken": false,
+    "gold": 66.0,
+    "heraldry": 0.0,
+    "hires_today": [
+      "arquebusier"
+    ],
+    "hires_yesterday": [],
+    "idle_buildings": {},
+    "keep": {},
+    "ledger": [
+      [
+        1.0,
+        "start",
+        2915.0
+      ],
+      [
+        1.0,
+        "build",
+        -210.0
+      ],
+      [
+        1.0,
+        "build",
+        -120.0
+      ],
+      [
+        1.0,
+        "build",
+        -245.0
+      ],
+      [
+        1.0,
+        "build",
+        -130.0
+      ],
+      [
+        1.0,
+        "stock",
+        -51.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "stock",
+        -42.0
+      ],
+      [
+        1.0,
+        "fort",
+        -280.0
+      ],
+      [
+        1.0,
+        "fort",
+        -280.0
+      ],
+      [
+        1.0,
+        "fort",
+        -270.0
+      ],
+      [
+        1.0,
+        "stock",
+        -51.0
+      ],
+      [
+        1.0,
+        "fort",
+        -270.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "build",
+        -200.0
+      ],
+      [
+        1.0,
+        "hire",
+        -200.0
+      ]
+    ],
+    "limits_quiet": 0.0,
+    "mana": 0.0,
+    "masons_due": false,
+    "next_id": 14.0,
+    "oaths": 2.0,
+    "phase": 0.0,
+    "plan": {},
+    "powder": 365.0,
+    "prisoners": 0.0,
+    "quarry_crew": 0.0,
+    "reserve": 4.0,
+    "roster": [
+      {
+        "fit": 7.0,
+        "gear": 0.0,
+        "id": 1.0,
+        "kind": "pikeman",
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 7.0,
+        "gear": 0.0,
+        "id": 2.0,
+        "kind": "pikeman",
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 8.0,
+        "gear": 0.0,
+        "id": 3.0,
+        "kind": "swordsman",
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 8.0,
+        "gear": 0.0,
+        "id": 4.0,
+        "kind": "swordsman",
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 8.0,
+        "gear": 0.0,
+        "id": 5.0,
+        "kind": "archer",
+        "wall": 13.0,
+        "wall_modules": [
+          13.0,
+          14.0
+        ],
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 8.0,
+        "gear": 0.0,
+        "id": 6.0,
+        "kind": "archer",
+        "wall": 55.0,
+        "wall_modules": [
+          55.0,
+          56.0
+        ],
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 7.0,
+        "kind": "arquebusier",
+        "wall": 17.0,
+        "wall_modules": [
+          17.0,
+          18.0
+        ],
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 8.0,
+        "kind": "arquebusier",
+        "wall": 10.0,
+        "wall_modules": [
+          10.0,
+          11.0
+        ],
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 7.0,
+        "gear": 0.0,
+        "id": 9.0,
+        "kind": "sapper",
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 1.0,
+        "gear": 0.0,
+        "id": 10.0,
+        "kind": "captain",
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 4.0,
+        "gear": 0.0,
+        "id": 11.0,
+        "kind": "medic",
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 4.0,
+        "gear": 0.0,
+        "id": 12.0,
+        "kind": "standard",
+        "wounded": [],
+        "xp": 0.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 13.0,
+        "kind": "arquebusier",
+        "wall": 62.0,
+        "wall_modules": [
+          62.0,
+          63.0
+        ],
+        "wounded": [],
+        "xp": 0.0
+      }
+    ],
+    "seed": 889.0,
+    "story": "raven_keep",
+    "town": {
+      "books": {},
+      "hungry": false,
+      "kits": 0.0,
+      "mercenaries": 0.0,
+      "metal": 2.0,
+      "smithy_crew": 2.0,
+      "stall": [
+        {
+          "kind": "book",
+          "percent": 14.0,
+          "price": 190.0,
+          "stats": [
+            "health",
+            "morale"
+          ],
+          "target": "swords"
+        },
+        {
+          "kind": "voucher",
+          "percent": 27.0,
+          "price": 43.0,
+          "stats": [],
+          "target": "quarry"
+        },
+        {
+          "kind": "powder",
+          "percent": 0.0,
+          "price": 26.0,
+          "stats": [],
+          "target": ""
+        },
+        {
+          "kind": "voucher",
+          "percent": 25.0,
+          "price": 24.0,
+          "stats": [],
+          "target": "smithy"
+        }
+      ],
+      "vouchers": {}
+    },
+    "traitor_bonus": 0.0,
+    "trials": 0.0,
+    "verified": true
+  },
+  "version": 12
+}

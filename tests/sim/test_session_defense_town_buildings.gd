@@ -12,6 +12,7 @@ const RAVEN_DOCTRINES := "res://tests/sim/fixtures/raven_keep_d1_doctrines.json"
 ## The act 1 bot's real campaign: Linden Gate's first morning after Iron Chapel's victory
 ## (tools/act1_play.gd), with a guild in the yard and Heraldry.
 const RAVEN_SCHOOL_3 := "res://tests/sim/fixtures/raven_keep_d1_bow_school_3.json"
+const RAVEN_ARMORY := "res://tests/sim/fixtures/raven_keep_d1_armory.json"
 const LINDEN_GUILD := "res://tests/sim/fixtures/linden_gate_d1_guild.json"
 const GEN := 64019
 
@@ -65,6 +66,17 @@ func test_bow_school_terms() -> void:
 	assert_eq(state.bow_school_stage, 3)
 	for term: String in Refusal.terms(state, db):
 		assert_false("school" in term, "the school refuses the day: %s" % term)
+
+
+## An armory in the yard: an ordinary site (its weapon kits are the night raid's hiring,
+## already played by the owner).
+func test_armory_morning() -> void:
+	var w := _matched(RAVEN_ARMORY)
+	if w != null:
+		var kinds := PackedStringArray()
+		for b in w.siege.works.buildings:
+			kinds.append(b.kind)
+		assert_true(kinds.has("armory"), "the armory stands in the yard")
 
 
 ## Loads [param path] twice: the C++ owner plays one, the frozen reference the other, tick by
