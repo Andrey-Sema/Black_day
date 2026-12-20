@@ -68,7 +68,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 		for (int64_t at=2; at<commands.size(); at+=2) {
 			const auto who = commands[at];
 			const auto *soldier = first(who);
-			if (!soldier || soldier->team != 0 || commands[at+1]) return false;
+			if (!soldier || soldier->team != 0 || commands[at+1] || keep_guard(who)) return false;
 			const auto i = size_t(who-1);
 			if (selected[i] || w.squads[i].routed) return false;
 			selected[i] = true;
@@ -85,7 +85,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	if (gate_op(op))
 		return commands.size()==2 && valid_gate(id) && w.sections[size_t(id)].hp > 0;
 	auto *a = first(id);
-	if (!a || a->team != 0) return false;
+	if (!a || a->team != 0 || keep_guard(id)) return false;
 	const auto &s = w.squads[size_t(id-1)];
 	if (s.routed) return false;
 	const auto tags = w.definitions[size_t(a->def_id)].tags;
@@ -552,7 +552,7 @@ bool NativeSiegeSession::Core::mount_company(const I &p, bool apply) {
 	const int first_decision = ids[0]<ids[1] ? 0 : 1;
 	for (const int j : {first_decision,1-first_decision}) {
 		const auto *a = first(ids[j]);
-		if (!a || a->team!=0 || airborne(*a) || a->radius>15) return false;
+		if (!a || a->team!=0 || airborne(*a) || a->radius>15 || keep_guard(ids[j])) return false;
 		const auto tags = w.definitions[size_t(a->def_id)].tags;
 		if (!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::CAVALRY)) return false;
 		const auto i = size_t(ids[j]-1);

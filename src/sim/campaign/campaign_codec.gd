@@ -55,6 +55,7 @@ static func encode(state: CampaignState) -> String:
 	if not state.expedition_front.is_empty():
 		data["expedition_front"] = state.expedition_front
 	CastleEventRecord.store(state, data)
+	BarracksUpgrade.write(state, data)
 	if state.opening_support != 0:
 		data["opening_support"] = state.opening_support
 	if state.opening_convoy_saved:
@@ -214,7 +215,7 @@ static func _decode_state(
 		return null
 	if not ExpeditionFront.read(state, data, db):
 		return null
-	if not _read_buildings(data.get("buildings"), state):
+	if not _read_buildings(data.get("buildings"), state) or not BarracksUpgrade.read(state, data):
 		return null
 	state.powder = _read_range(data, "powder", 0, state.powder_cap())
 	state.mana = _read_range(data, "mana", 0, state.mana_cap())
@@ -355,7 +356,9 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 	# disbanded. Allow up to full historical barracks capacity on disk, not for new hires.
 	if not state.story_id.is_empty() and not state.story_assault:
 		var lost_barracks := state.economy.max_barracks - state.building_count("barracks")
+		var lost_levels := state.economy.max_barracks - BarracksUpgrade.raised(state)
 		limit += lost_barracks * state.economy.barracks_squads
+		limit += lost_levels * state.economy.barracks_upgrade_squads
 	if rows.size() > limit:
 		return false
 	var ids: Dictionary[int, bool] = {}
@@ -590,6 +593,7 @@ static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
 	for branch in DoctrineCatalog.BRANCHES:  # the most slots and free squads a doctrine gives
 		state.doctrine[branch] = DoctrineCatalog.RANKS
 	state.buildings["barracks"] = db.rules.economy.max_barracks
+	state.barracks_upgrades = db.rules.economy.max_barracks
 	state.keep = {"garrison": KeepWorks.MAX_RANK}  # the largest roster a keep can field
 	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	state.next_id = 10000

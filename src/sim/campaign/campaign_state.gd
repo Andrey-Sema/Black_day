@@ -147,6 +147,7 @@ var metal: int:
 var town_rules: TownRules
 var hungry: bool = false
 var kits: int = 0
+var barracks_upgrades: int = 0  # BarracksUpgrade: barracks raised to level 2
 var stall: Array[Dictionary] = []
 var market_preorder: String = ""
 var vouchers: Dictionary = {}
@@ -272,12 +273,14 @@ func squad_cap(for_hire: bool = true) -> int:
 	slots += Doctrine.value(self, "squad_slots")
 	if story_assault:
 		# Field companies bring the same slots as a fully staffed keep, not its buildings.
-		return economy.squad_cap + economy.barracks_squads * economy.max_barracks + slots
+		var raised := economy.barracks_upgrade_squads * economy.max_barracks
+		return economy.squad_cap + economy.barracks_squads * economy.max_barracks + raised + slots
 	# The first castle upgrade gives two places; its autonomous guard fills one.
 	var available_castle_slots := int(building_count("castle") >= 1)
-	return (
-		base + economy.barracks_squads * building_count("barracks") + slots + available_castle_slots
+	var barracks := (
+		economy.barracks_squads * building_count("barracks") + BarracksUpgrade.squads(self)
 	)
+	return base + barracks + slots + available_castle_slots
 
 
 ## Whether the keep has [param kind] and saboteurs have not put it out of action today.

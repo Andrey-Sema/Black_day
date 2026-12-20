@@ -16,6 +16,7 @@ const Quay = preload("res://src/sim/siege/siege_session_quay.gd")
 const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 const Director = preload("res://src/sim/siege/siege_session_director.gd")
 const Raid = preload("res://src/sim/siege/siege_session_raid_hire.gd")
+const Keep = preload("res://src/sim/siege/siege_session_keep.gd")
 
 ## Collect every refusing term instead of stopping at the first (terms()).
 static var _all := false
@@ -173,7 +174,7 @@ static func configuration(w: SimWorld) -> String:
 			["s.engine_rate", s.engine_rate != 0],
 			["s.tower_reach", s.tower_reach != 0],
 			["s.powder_heat", s.powder_heat != 0],
-			["s.keep.level", s.keep.level != 0],
+			["Keep.fits (castle rank %d)" % s.keep.level, not Keep.fits(w)],
 			["s.keep.held_ticks", s.keep.held_ticks != 0],
 			["not s.night_repair_enabled()", not s.night_repair_enabled()],
 			["p.armor and not Town.first(w)", p.armor != 0 and not Town.first(w)],

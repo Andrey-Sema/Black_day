@@ -251,6 +251,14 @@ struct NativeDefense {
 		int64_t gold = 0, line = -1;
 		bool taken = false, armed = true;
 	} barn;
+	// The ordinary third morning's unarmed barn can draw any of the three officers.
+	bool typed_barn_officer() const {
+		return active && !raid && !reserve_task && !veteran.enabled && !faction_wave() &&
+				day == 3 && difficulty == 0 && barn.gold > 0 && !barn.armed;
+	}
+	int64_t single_officer_kind() const {
+		return drill.kind < 0 ? -1 : drill.cry_ticks ? 1 : drill.bulwark_rallies ? 2 : 0;
+	}
 	struct Incidents {
 		int64_t period = 0, percent = 0, base = 0, cap = 0, bonus = 0, weight = 0, fallen = 0;
 		int64_t sabotage_period = 0, sabotage = 0, low = 0, high = 0, silence = 0;

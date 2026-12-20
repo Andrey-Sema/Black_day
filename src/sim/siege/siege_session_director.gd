@@ -16,6 +16,9 @@ const TROOPS: Array[StringName] = [
 const ENGINES: Array[StringName] = [
 	&"ram", &"ladder", &"catapult", &"tent", &"camp_works", &"ballista"
 ]
+const OFFICER_KINDS: Array[StringName] = [&"drill_captain", &"war_captain", &"shield_captain"]
+const OFFICER_TAGS: Array[StringName] = [&"drill", &"warcry", &"bulwark"]
+const OFFICER_FIELDS := 17
 
 
 static func kinds(raid := false) -> Array[StringName]:
@@ -48,6 +51,76 @@ static func _tent_kind(kind: StringName) -> bool:
 		if kind in EnemyCamp.TENT_SQUADS[branch]:
 			return true
 	return false
+
+
+## The third recruit morning with an unarmed barn has a complete set of officer templates.
+static func typed_barn_officer(world: SimWorld) -> bool:
+	return (
+		world.commander != null
+		and world.front == null
+		and world.opening == null
+		and not world.commander.raid
+		and world.commander.camp_day == 3
+		and world.commander.difficulty == 0
+		and world.siege != null
+		and world.siege.incidents != null
+		and world.siege.incidents.barn_gold > 0
+		and not world.siege.incidents.barn_bandits
+	)
+
+
+## The owner rolls the actual role. These are authored definitions and prices only.
+static func append_single_officer(
+	world: SimWorld, troop_kinds: Array[StringName], indexes: Dictionary, out: PackedFloat64Array
+) -> bool:
+	if (
+		EnemyCaptains.faction_captains(world) != OFFICER_KINDS
+		or str(EnemyCaptains.faction_row(world)["retinue"]) != "swordsman"
+	):
+		return false
+	var fields := PackedFloat64Array()
+	var defs := PackedInt64Array()
+	for i in OFFICER_KINDS.size():
+		var kind := OFFICER_KINDS[i]
+		var unit := world.db.get_unit(kind)
+		var slot := troop_kinds.find(kind)
+		var definition := DataConvert.to_int(indexes.get("%s:1" % kind, -1), -1)
+		if (
+			unit == null
+			or not unit.has_tag(&"captain")
+			or not unit.has_tag(OFFICER_TAGS[i])
+			or unit.is_ranged()
+			or unit.squad_size != 1
+			or slot < 0
+			or definition < 0
+			or definition in defs
+		):
+			return false
+		fields.append_array(PackedFloat64Array([slot, unit.cost_gold]))
+		defs.append(definition)
+	var war := world.db.get_unit(&"war_captain")
+	if not war.has_tag(&"fear") or war.charge_bonus >= world.db.rules.tactics.recharge_min_bonus:
+		return false
+	var cap := world.db.rules.captains
+	fields.append_array(
+		PackedFloat64Array(
+			[
+				cap.escort_gap,
+				cap.command_range,
+				cap.support,
+				cap.focus_pull,
+				cap.cry_shock,
+				cap.cry_cooldown_ticks,
+				war.charge_bonus,
+				cap.bulwark_rallies,
+				defs[0],
+				defs[1],
+				defs[2]
+			]
+		)
+	)
+	out.append_array(fields)
+	return true
 
 
 static func _troops(world: SimWorld) -> Array[StringName]:
@@ -93,9 +166,11 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 	# against yesterday's shooters (pikemen are already a tent kind).
 	if not world.commander.raid and world.commander.intel != null and not list.has(&"pavise"):
 		list.append(&"pavise")
-	# The barn's recruited captain stays the last kind: the owner reads it as kind n - 1.
 	var inc := world.siege.incidents
-	if inc != null and inc.barn_gold and not inc.barn_bandits and not _veteran(world):
+	if typed_barn_officer(world):
+		list.append_array(OFFICER_KINDS)
+	elif inc != null and inc.barn_gold and not inc.barn_bandits and not _veteran(world):
+		# Keep the old single drill template for the earlier mornings.
 		list.append(&"drill_captain")
 	return list
 
@@ -252,10 +327,13 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			SiegeIncidents.FIND_COOLDOWN
 		]
 	)
-	for kind in _troops(world):
+	var troop_kinds := _troops(world)
+	var typed_officer := typed_barn_officer(world)
+	for kind in troop_kinds:
 		if (
 			kind not in SiegeSession.ADMITTED
 			and not _tent_kind(kind)
+			and not (typed_officer and kind in OFFICER_KINDS)
 			and not (
 				inc.barn_gold
 				and not _veteran(world)
@@ -471,18 +549,24 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			var cap := world.db.rules.captains
 			out.append_array(
 				PackedFloat64Array(
-					[
-						ring.state & 0xffffffff,
-						(ring.state >> 32) & 0xffffffff,
-						cap.chance_percent,
-						world.db.get_unit(&"drill_captain").cost_gold,
-						cap.escort_gap,
-						cap.command_range,
-						cap.support,
-						cap.focus_pull
-					]
+					[ring.state & 0xffffffff, (ring.state >> 32) & 0xffffffff, cap.chance_percent]
 				)
 			)
+			if typed_officer:
+				if not append_single_officer(world, troop_kinds, indexes, out):
+					return PackedFloat64Array()
+			else:
+				out.append_array(
+					PackedFloat64Array(
+						[
+							world.db.get_unit(&"drill_captain").cost_gold,
+							cap.escort_gap,
+							cap.command_range,
+							cap.support,
+							cap.focus_pull
+						]
+					)
+				)
 	if world.front != null or _veteran(world):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([world.rng_seed, "captains", 0])

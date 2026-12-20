@@ -24,7 +24,9 @@
     "_assist_comment": "Tool-only: after a lost day the bot replays the morning with this many gold of shooters and infantry and this many towers (author, 20.12.2026: balance later).",
     "assist_ranged_gold": 1000,
     "assist_melee_gold": 1000,
-    "assist_towers": 6
+    "assist_towers": 6,
+    "_assist_elite": "Tool-only (author, 20.12.2026): after a lost day the bot also hires rank-5 squads for this much gold, raising barracks to level 2 for the room.",
+    "assist_elite_gold": 1500
   },
   "combat": {
     "_comment": "Modifiers on top of data/units.csv.",
@@ -621,6 +623,10 @@
     "barracks_squads": 4,
     "max_barracks": 5,
     "barracks_price_step": 63,
+    "_barracks_upgrade": "Each barracks may be raised to level 2 once: barracks_upgrade_squads more squads; the next upgrade costs barracks_upgrade_step more.",
+    "barracks_upgrade_squads": 2,
+    "barracks_upgrade_cost": 290,
+    "barracks_upgrade_step": 40,
     "castle_price_step": 70,
     "base_powder": 160,
     "warehouse_powder": 390,

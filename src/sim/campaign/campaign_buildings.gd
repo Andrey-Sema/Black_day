@@ -170,6 +170,7 @@ static func carry_damage(state: CampaignState, siege: SiegeBattle) -> void:
 				CampaignSmithy.release(state)
 			state.buildings.erase(building.kind)
 			state.idle_buildings.erase(building.kind)
+	BarracksUpgrade.settle(state)
 
 
 static func restore(siege: SiegeBattle, data: Dictionary) -> bool:

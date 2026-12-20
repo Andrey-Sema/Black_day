@@ -110,7 +110,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or s.engine_rate
 		or s.tower_reach
 		or s.powder_heat
-		or s.keep.level
+		or not preload("res://src/sim/siege/siege_session_keep.gd").fits(w)
 		or s.keep.held_ticks
 		or not s.night_repair_enabled()
 		or (p.armor and not Town.first(w))

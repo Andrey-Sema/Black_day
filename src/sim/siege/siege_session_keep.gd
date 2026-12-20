@@ -1,0 +1,53 @@
+extends RefCounted
+## The castle's upgrades on the C++ owner (NativeSiegeSession::keep_defense): rank 1 with
+## KeepDefense, its battlement shots and its autonomous gate guard. Rank 2 (its swordsmen and
+## CastleSiegeEvents) and the old archer squads of a plain rank 1 are not admitted yet.
+
+
+## Whether the keep's level is one the owner runs: none, or rank 1 with KeepDefense on a
+## fortress whose corner turrets lend the battlements their archer row.
+static func fits(w: SimWorld) -> bool:
+	var s := w.siege
+	if s.keep.level == 0:
+		return s.keep.defense == null
+	return (
+		s.keep.level == 1
+		and s.keep.defense != null
+		and s.castle_events == null
+		and s.ring_turrets != null
+		and _guard(w) != null
+	)
+
+
+## Sends the battlements and the guard to the owner before its first tick.
+static func configure(kernel: Object, generation: int, w: SimWorld) -> bool:
+	var defense := w.siege.keep.defense
+	if defense == null:
+		return true
+	var catalog := w.db.siege
+	var guard := _guard(w)
+	if guard == null or not kernel.has_method(&"keep_defense"):
+		return false
+	var data := PackedFloat64Array(
+		[
+			roundi(catalog.number("keep_arrows_per_tower")),
+			KeepDefense.TOWER_X,
+			KeepDefense.TOWER_Z,
+			guard.id,
+			catalog.number("keep_guard_range"),
+			defense.guard_post.x,
+			defense.guard_post.y,
+			SquadAI.RETARGET_PERIOD
+		]
+	)
+	return DataConvert.to_bool(kernel.call(&"keep_defense", generation, data))
+
+
+static func _guard(w: SimWorld) -> SimSquad:
+	var found: SimSquad
+	for squad in w.squads:
+		if squad.autonomous_guard:
+			if found != null:
+				return null
+			found = squad
+	return found

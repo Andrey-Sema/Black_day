@@ -111,6 +111,7 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 				"fortify",
 				"prepare",
 				"build",
+				"barracks_upgrade",
 				"refill",
 				"crew",
 				"promote",
@@ -143,6 +144,8 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 			notice = "" if state.dismiss(argument.to_int()) else "Choose a squad to dismiss."
 		"build":
 			notice = state.build(db, argument)
+		"barracks_upgrade":
+			notice = BarracksUpgrade.raise(state)
 		"refill":
 			notice = Settlement.refill(state, db, argument.to_int())
 		"crew":

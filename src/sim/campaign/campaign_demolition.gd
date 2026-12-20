@@ -200,6 +200,7 @@ static func work(state: CampaignState, db: GameDB, point: Vector2) -> String:
 			CampaignSmithy.release(state)
 		state.buildings.erase(building.kind)
 		state.idle_buildings.erase(building.kind)
+	BarracksUpgrade.settle(state)
 	return _done(state, siege, refund)
 
 

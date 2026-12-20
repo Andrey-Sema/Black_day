@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 40; }
+	int64_t owner_version() const { return 42; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -40,6 +40,7 @@ public:
 	godot::Dictionary receipt(int64_t generation, int64_t tick) const;
 	bool raid_hires(int64_t generation, const F &definitions, const F &offers);
 	bool raid_matchups(int64_t generation, const F &factors);
+	bool keep_defense(int64_t generation, const F &data);
 
 protected:
 	static void _bind_methods();
@@ -183,6 +184,20 @@ private:
 		bool walls(const I &hp, bool inherited);
 		bool corner_fire();
 		NativeTurrets turrets;
+		// KeepDefense (a castle of rank 1 or more): archer shots from both battlements,
+		// without soldiers, and an autonomous gate guard that answers only its duty.
+		struct KeepBattlements {
+			bool enabled = false;
+			int64_t arrows = 0, retry = 0, guard = 0;
+			godot::Vector2 emitter[2], post;
+			double z = 0, range = 0;
+			int64_t ready[2] = {0, 0};
+		} battlements;
+		bool configure_keep(const F &data);
+		bool keep_fire();
+		void keep_duty(size_t index);
+		bool keep_intruder(const BattleSquad &squad) const;
+		bool keep_guard(int64_t id) const { return battlements.guard > 0 && id == battlements.guard; }
 		bool load_turrets(const F &initial, int64_t at);
 		bool turret_obstacles(bool verify);
 		bool turret_fire();
