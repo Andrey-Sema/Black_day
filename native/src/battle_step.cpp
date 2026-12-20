@@ -599,6 +599,8 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
+	const auto support = expedition_bundle_count(commands);
+	if (support) return support > 0 && expedition_bundle(commands, true);
 	if (!commands.is_empty() && commands[0] == DEFENSE_PAIR) return defense_pair(commands);
 	if (!commands.is_empty() && commands[0] == MOUNT_COMPANY) return mount_company(commands,false);
 	if (!commands.is_empty() && (commands[0] == SQUAD_BATCH || commands[0] == SORTIE_PLAN))
@@ -649,7 +651,14 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	return true;
 }
 
-bool NativeSiegeSession::Core::apply_orders(const I &commands) {
+bool NativeSiegeSession::Core::apply_orders(const I &commands, bool split_expedition) {
+	if (split_expedition && expedition_bundle_count(commands) > 0) {
+		if (expedition_bundle(commands, false)) return true;
+		// The unchanged, already validated packet was dry-applied immediately
+		// before advancing the tick. A mismatch is a core invariant failure.
+		w.aborted = true;
+		return false;
+	}
 	if (!commands.is_empty() && commands[0] == DEFENSE_PAIR) {
 		const auto next = 2+commands[1];
 		const auto apply_one = [&](const I &order) {
@@ -721,7 +730,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			break;
 		}
 		if (commands[i] == BUY_ENGINE) {
-			buy_engine(size_t(commands[i + 1]));
+			if (!buy_engine(size_t(commands[i + 1]))) { w.aborted = true; return false; }
 			break;
 		}
 		if (commands[i] == RAID_HIRE) {

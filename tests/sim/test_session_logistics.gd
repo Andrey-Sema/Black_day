@@ -144,3 +144,168 @@ func test_sweep() -> void:
 
 func test_breakout() -> void:
 	_campaign(1524, 1)
+
+
+func test_native_replacement_uses_a_real_vacancy_and_survives_continue() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	BattleSave.remove(BattleSave.story_path("native_replacement_test"))
+	var scene := (
+		(load("res://scenes/sandbox/battle_sandbox.tscn") as PackedScene).instantiate()
+		as BattleSession
+	)
+	scene.experimental_assault = true
+	var hud := scene._hud
+	hud.menu.allow_quit = false
+	tree.root.add_child(scene)
+	await _replacement_frames(scene, 3)
+	hud.menu.hide()
+	scene._story.open = true
+	scene._story.profile = StoryProfile.new()
+	scene._story.profile.name = "native_replacement_test"
+	scene._story.profile.completed = PackedStringArray([scene.db.story.start])
+	scene._story.dirty = true
+	await _replacement_frames(scene, 2)
+	hud.story._select("ridge_pass")
+	hud.story._deploy.pressed.emit()
+	await _replacement_frames(scene, 3)
+	scene.ticker.paused = true
+	hud.campaign_panel._advance.pressed.emit()
+	await _replacement_frames(scene, 3)
+	assert_true(scene.runner.live != null, "Ridge opens on the native owner")
+	if scene.runner.live != null:
+		await _drive_replacement(scene)
+	BattleSave.remove(BattleSave.story_path("native_replacement_test"))
+	scene.queue_free()
+	await frames(3)
+
+
+func _drive_replacement(scene: BattleSession) -> void:
+	var panel := scene._hud.engines
+	var start_room := scene.world.assault_player.engine_room(scene.world)
+	assert_eq(start_room, 0)
+	assert_true(panel._purchase.disabled)
+	var reject := AssaultPlayerCommand.hire_engine(scene.world.tick + 1, &"ladder")
+	var owner := scene.runner.live.owner
+	var packet := PackedInt64Array([C.BUY_ENGINE, SiegeSession.ENGINES.find(&"ladder")])
+	var tick := scene.world.tick + 1
+	assert_false(owner._native.call(&"accepts", owner._generation, tick, packet) as bool)
+	var initial_proof := BattleSave.Proof.claim(scene.world)
+	var initial_orders := scene.replay.commands.size()
+	assert_false(scene.runner.queue_command(reject), "a full rack rejects a purchase")
+	panel._purchase.pressed.emit()
+	await _replacement_frames(scene, 1)
+	assert_eq(scene.replay.commands.size(), initial_orders)
+	assert_eq(BattleSave.Proof.claim(scene.world), initial_proof)
+
+	# Send the same genuine Ridge attack as the logistics fixture through SimCommand.
+	# Issue it one command per tick; this test does not require the mixed batch parser.
+	var world := scene.world
+	var native := scene.runner
+	var gate := world.siege.fortress.gate_index
+	var opening: Array[SimCommand] = []
+	var sent: Array[int] = []
+	for machine: SiegeMachine in world.siege.machines:
+		var target := (
+			gate - world.siege.fortress.lane_stride if machine.profile.mode == &"access" else gate
+		)
+		opening.append(AssaultPlayerCommand.order_engine(1, machine.id, target))
+		sent.append(machine.id)
+	for squad: SimSquad in world.allied_squads(1):
+		opening.append(
+			AttackMoveCommand.create(1, PackedInt32Array([squad.id]), world.siege.keep.point)
+		)
+	for command: SimCommand in opening:
+		command.tick = world.tick + 1
+		var count := scene.replay.commands.size()
+		scene._submit(command)
+		assert_eq(scene.replay.commands.size(), count + 1)
+		native.start(1)
+		native.collect()
+	while (
+		native.live.stopped.is_empty()
+		and native.live.winner == SimWorld.NO_WINNER
+		and world.assault_player.engine_room(world) == 0
+		and world.tick < world.siege.assault_end
+	):
+		native.start(8)
+		native.collect()
+	assert_false(world.cpp_failed)
+	assert_eq(world.cpp_ticks, world.tick)
+	assert_true(world.assault_player.engine_room(world) > 0, "a battle-caused vacancy is required")
+	if world.assault_player.engine_room(world) == 0 or native.live.winner != SimWorld.NO_WINNER:
+		return
+	var saw_loss := false
+	for id: int in sent:
+		var original := world.siege.get_machine(id)
+		saw_loss = saw_loss or (original != null and not original.active())
+	assert_true(saw_loss, "an original engine became spent or was destroyed in battle")
+
+	await _replacement_frames(scene, 2)
+	var row := -1
+	for index in panel._offers.item_count:
+		if panel._offers.get_item_metadata(index) == &"ladder":
+			row = index
+			break
+	assert_true(row >= 0)
+	if row < 0:
+		return
+	panel._offers.select(row)
+	panel._offers.item_selected.emit(row)
+	await _replacement_frames(scene, 1)
+	assert_false(panel._purchase.disabled)
+	var before_orders := scene.replay.commands.size()
+	var before_count := world.assault_player.engine_purchases
+	var before_spent := world.assault_player.spent
+	var price: int = world.assault_player.engine_offers[&"ladder"]
+	var before_machines := world.siege.machines.size()
+	panel._purchase.pressed.emit()
+	await _replacement_frames(scene, 2)
+	assert_eq(scene.replay.commands.size(), before_orders + 1)
+	native.start(1)
+	native.collect()
+	assert_eq(world.assault_player.engine_purchases, before_count + 1)
+	assert_eq(world.assault_player.spent, before_spent + price)
+	assert_eq(world.siege.machines.size(), before_machines + 1)
+	if world.siege.machines.size() != before_machines + 1:
+		return
+	var engine: SiegeMachine = world.siege.machines.back()
+	assert_eq(engine.profile.id, &"ladder")
+	assert_true(engine.active())
+	var id := engine.id
+
+	scene._on_engine_order(id, gate)
+	await _replacement_frames(scene, 1)
+	native.start(1)
+	native.collect()
+	assert_true(engine.player_ordered)
+	assert_eq(engine.target_section, gate)
+	assert_eq(world.assault_player.spent, before_spent + price)
+	assert_eq(world.cpp_ticks, world.tick)
+
+	var path := BattleSave.story_path(scene._story.profile.name)
+	scene._save_battle()
+	var saved := BattleSave.read(path)
+	assert_true(saved != null and saved.latest)
+	if saved == null:
+		return
+	assert_eq(saved.checksum, BattleSave.Proof.claim(world))
+	assert_eq(BattleWitness.taken_orders(saved.replay).size(), before_orders + 2)
+	scene._continue_story()
+	assert_false(BattleSave.exists(path), "Continue consumed the exact valid slot")
+	assert_true(scene.world != world and scene.runner.live != null)
+	assert_eq(scene.world.cpp_ticks, saved.tick)
+	assert_eq(BattleSave.Proof.claim(scene.world), saved.checksum)
+	var restored := scene.world.siege.get_machine(id)
+	assert_true(restored != null and restored.player_ordered and restored.target_section == gate)
+	assert_eq(scene.world.assault_player.engine_purchases, before_count + 1)
+	assert_eq(scene.world.assault_player.spent, before_spent + price)
+	if BattleSave.exists(path):
+		BattleSave.remove(path)
+
+
+func _replacement_frames(scene: BattleSession, count: int) -> void:
+	for i in count:
+		await tree.process_frame
+		if DisplayServer.get_name() == "headless":
+			scene.call("_on_frame_pre_draw")

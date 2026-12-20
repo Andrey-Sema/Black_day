@@ -450,17 +450,17 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 // middle that the scouts can see (rampart and the approach before it).
 std::pair<int64_t,int64_t> DefensePlan::raid_threat(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map, int64_t lane) const {
 	const auto middle = map.front[size_t(lane)].middle();
-	int64_t ranged = 0, riders = 0;
+	int64_t lane_shooters = 0, lane_riders = 0;
 	for (const auto &s : w.squads) {
 		if (s.team || s.routed || s.members.empty() || std::abs(double(s.anchor.y)-middle) > 140) continue;
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
 		if (a.def_id == d.evacuation.type) continue;
 		if (s.wall_section < 0 ? (s.anchor.x < map.x || s.anchor.x > map.x+260) : size_t(s.wall_section) >= map.front.size()) continue;
 		const auto tags = w.definitions[size_t(a.def_id)].tags;
-		if (tags & BattleEvents::RANGED) ranged += int64_t(s.members.size());
-		if (tags & BattleEvents::CAVALRY) riders += int64_t(s.members.size());
+		if (tags & BattleEvents::RANGED) lane_shooters += int64_t(s.members.size());
+		if (tags & BattleEvents::CAVALRY) lane_riders += int64_t(s.members.size());
 	}
-	return {ranged,riders};
+	return {lane_shooters,lane_riders};
 }
 
 // NightRaid._lane: the cheapest lane by masonry, travel from the gate, a
@@ -538,31 +538,31 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	const auto &segment = w.sections[size_t(main)];
 	if (!gate.gate && main == r.gate) return false;
 	const bool opening = gate.open || segment.hp*3 <= segment.max_hp;
-	int64_t ranged = 0, riders = 0;
-	if (d.raid) std::tie(ranged,riders) = raid_threat(d,w,map,main);
+	int64_t observed_shooters = 0, observed_riders = 0;
+	if (d.raid) std::tie(observed_shooters,observed_riders) = raid_threat(d,w,map,main);
 	else for (const auto &s : w.squads) {
 		if (s.team || s.routed || s.members.empty()) continue;
 		if (w.actors[size_t(s.members.front().id-1)].def_id == d.evacuation.type) continue;
 		if (s.wall_section < 0 ? (s.anchor.x < map.x || s.anchor.x > map.x+260) : size_t(s.wall_section) >= map.front.size()) continue;
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
 		const auto tags = w.definitions[size_t(a.def_id)].tags;
-		if (tags & BattleEvents::RANGED) ranged += int64_t(s.members.size());
-		if (tags & BattleEvents::CAVALRY) riders += int64_t(s.members.size());
+		if (tags & BattleEvents::RANGED) observed_shooters += int64_t(s.members.size());
+		if (tags & BattleEvents::CAVALRY) observed_riders += int64_t(s.members.size());
 	}
 	if (r.intel && !d.raid) {
 		// AssaultIntel.threat: three parts today, one part yesterday.
-		ranged = (ranged*3+d.seen_ranged)/4;
-		riders = (riders*3+d.seen_riders)/4;
+		observed_shooters = (observed_shooters*3+d.seen_ranged)/4;
+		observed_riders = (observed_riders*3+d.seen_riders)/4;
 	}
-	this->ranged = ranged;
-	this->riders = riders;
+	this->ranged = observed_shooters;
+	this->riders = observed_riders;
 	// Recruit rotates ordinary drill into column/echelon/crescent/T. Other
 	// deployments require additional role offsets; do not approximate them.
 	const auto drill = r.seed+d.waves;
 	const auto alternate = (d.veteran.enabled || d.company.enabled) ? weakest(d,w,map,false,main) : -1;
 	const bool two = alternate >= 0 && (d.oaths & 1);
-	if (ranged >= 6 && ranged > riders*2) shape = 6; // SCREEN
-	else if (riders >= 3) shape = 1;
+	if (observed_shooters >= 6 && observed_shooters > observed_riders*2) shape = 6; // SCREEN
+	else if (observed_riders >= 3) shape = 1;
 	else if (!opening && two) {
 		// Pincer takes priority over the normal five-turn rotation,
 		// but never over an opening, screen or anti-cavalry line.
@@ -593,7 +593,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (built >= 5) shape = 6;
 	// A courtyard front answers the defenders (Town.append_answer): AttackPlan's
 	// screen and line join the faction drills below; without it a threat refuses.
-	const bool threat = (ranged || riders) && !d.answer.enabled;
+	const bool threat = (observed_shooters || observed_riders) && !d.answer.enabled;
 	const bool answer_shape = d.answer.enabled && (shape == 6 || shape == 1);
 	if (d.company.enabled && (threat || (!answer_shape && shape!=5 && shape!=7 && shape!=12 &&
 			!(opening && (shape==2 || shape==8 || shape==11))))) return false;
@@ -605,7 +605,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (d.marshal.enabled && !d.baron_boss && !d.company.enabled && (threat || (!answer_shape && shape != 1 && shape != 3 && shape != 11))) return false;
 	if (d.sortie.enabled && !d.company.enabled && (threat || (!answer_shape && shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
 	const bool veteran_counters = d.veteran.enabled && d.town;
-	if (d.veteran.enabled && ((!veteran_counters && (ranged || riders)) ||
+	if (d.veteran.enabled && ((!veteran_counters && (observed_shooters || observed_riders)) ||
 			(shape != 1 && shape != 4 && shape != 9 && shape != 11 && !(veteran_counters && shape == 6) &&
 			!(two && (shape == 5 || shape == 7 || shape == 12)) &&
 			!(d.drill.bulwark_rallies && (shape == 0 || shape == 3)) &&
@@ -778,8 +778,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		// _send_wave: with yesterday's intel the line answers the threat.
 		int64_t line = SWORD;
 		if ((r.intel && !d.raid) || veteran_counters) {
-			if (ranged >= std::max<int64_t>(1,riders)) line = d.pavise;
-			else if (riders > 0) line = d.pike;
+			if (observed_shooters >= std::max<int64_t>(1,observed_riders)) line = d.pavise;
+			else if (observed_riders > 0) line = d.pike;
 		}
 		if (reserve) reserve_front = line;
 		const int64_t regular[] = {line,line == d.pike ? d.pike : int64_t(RONDASH),d.veteran.medic,CROSSBOW,MILITIA};
@@ -866,15 +866,15 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		};
 		std::vector<int64_t> mix = {line,d.oathbound() ? d.wight : int64_t(CROSSBOW),SWORD};
 		for (int64_t i = 0; i < d.veteran.counter_weight; ++i) {
-			if (ranged >= d.adapt_ranged) mix.insert(mix.end(),{CROSSBOW,d.pavise});
-			if (riders >= d.adapt_riders) mix.push_back(d.pike);
+			if (observed_shooters >= d.adapt_ranged) mix.insert(mix.end(),{CROSSBOW,d.pavise});
+			if (observed_riders >= d.adapt_riders) mix.push_back(d.pike);
 		}
 		double behind = 450.0;
 		auto extra = d.extra;
 		if (d.raid) {
 			// NightRaid: the escort answers the lane's observed role. Pikes
 			// against riders and pavises against shooters are not imported.
-			if ((riders >= d.adapt_riders && riders > ranged) || ranged >= d.adapt_ranged) return false;
+			if ((observed_riders >= d.adapt_riders && observed_riders > observed_shooters) || observed_shooters >= d.adapt_ranged) return false;
 			for (const auto &[kind,distance] : {std::pair<int64_t,double>{RONDASH,110.0},{CROSSBOW,155.0}}) {
 				if (spent+r.troops[size_t(kind)] > limit) continue;
 				if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
@@ -927,7 +927,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		}
 		// AssaultDirector._reinforce: up to `extra` more squads from the
 		// leftover purse, cycling the regular mix and the veteran counters.
-		if (!d.raid && d.extra && d.difficulty && !veteran_counters && (ranged || riders)) return false;
+		if (!d.raid && d.extra && d.difficulty && !veteran_counters && (observed_shooters || observed_riders)) return false;
 		const auto front = first+behind;
 		const auto room = edge-shift-front;
 		const int64_t rows = std::max<int64_t>(1,int64_t(std::floor(room/d.extra_spacing))+1);

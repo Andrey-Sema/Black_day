@@ -1,6 +1,8 @@
 #include "native_siege_session.h"
 #include "battle_structures.hpp"
 
+#include <optional>
+
 namespace blackday {
 using siege_shadow::vec;
 using siege_shadow::rect;
@@ -119,6 +121,28 @@ bool NativeSiegeSession::Core::opening_orders(const I &commands) {
 	return true;
 }
 
+namespace {
+
+// Under the same geometry, a validated BUY must have an actual parking site.
+// Camp works occupy parking space even though they do not use an engine slot.
+std::optional<Vec> expedition_engine_site(
+		Vec center, const godot::Rect2 &field, double step,
+		const std::vector<Machine> &machines) {
+	for (int i = 0; i < 8; ++i) {
+		const Vec at = center + vec(0, (i - 4) * step);
+		if (!field.has_point(at)) continue;
+		const bool occupied = std::any_of(machines.begin(), machines.end(),
+			[&](const Machine &m) {
+				return m.phase < Machine::SPENT &&
+					m.position.distance_squared_to(at) < step * step * 0.5;
+			});
+		if (!occupied) return at;
+	}
+	return std::nullopt;
+}
+
+} // namespace
+
 // Keep expedition authority and quotes separate from ordinary lab commands.
 bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 	if (commands.is_empty()) return true;
@@ -138,7 +162,8 @@ bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 		int active = 0;
 		for (const auto &m : w.machines)
 			if (m.phase < Machine::SPENT && m.action != Machine::CAMP) ++active;
-		return active < 4;
+		return active < 4 && expedition_engine_site(e.purchases[size_t(id)].model.position,
+			map.bounds.grow(real_t(-e.margin)), e.step, w.machines).has_value();
 	}
 	if (op == HOLD_ENGINE) return commands.size() == 2 && engine(id);
 	if (op == ADVANCE_ENGINE) {
@@ -155,29 +180,79 @@ bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 	return true;
 }
 
-void NativeSiegeSession::Core::buy_engine(size_t offer) {
-	auto &e = expedition;
-	const auto &q = e.purchases[offer];
-	const auto field = map.bounds.grow(real_t(-e.margin));
-	for (int i = 0; i < 8; ++i) {
-		const Vec at = q.model.position + vec(0, (i - 4) * e.step);
-		if (!field.has_point(at)) continue;
-		bool free_slot = true;
-		for (const auto &m : w.machines) {
-			if (m.phase < Machine::SPENT && m.position.distance_squared_to(at) < e.step * e.step * 0.5) {
-				free_slot = false;
-				break;
+// The UI already queues these compact commands in order. Only campaign
+// expedition bundles use this decoder; leave lab and defense packets alone.
+int64_t NativeSiegeSession::Core::expedition_order_width(int64_t op) {
+	switch (op) {
+		case ADVANCE_ENGINE: case BUILD_CAMP: case ATTACK_MOVE: return 4;
+		case HOLD_ENGINE: case HIRE: case BUY_ENGINE:
+		case FREE_FIRE: case HOLD_FIRE: case VOLLEY: return 2;
+		default: return 0;
+	}
+}
+
+// Positive is a supported bundle, -1 is a malformed support packet and
+// zero leaves the existing non-support command paths in charge.
+int64_t NativeSiegeSession::Core::expedition_bundle_count(const I &commands) const {
+	if (!expedition.imported) return 0;
+	bool support = false;
+	int64_t count = 0;
+	for (int64_t at = 0; at < commands.size(); ++count) {
+		const auto op = commands[at];
+		const auto width = expedition_order_width(op);
+		support = support || (op >= HIRE && op <= BUILD_CAMP);
+		if (!width || width > commands.size() - at) return support ? -1 : 0;
+		at += width;
+	}
+	constexpr int64_t max_support_orders = 128;
+	return support ? (count <= max_support_orders ? count : -1) : 0;
+}
+
+bool NativeSiegeSession::Core::expedition_bundle(const I &commands, bool preview) {
+	if (preview) {
+		// Own scratch: camp records, grids, stable IDs, spending and talk do
+		// not alias the live battle. Evaluate supported purchases exactly in
+		// UI order, including an affordable hire that finds no clear ground.
+		auto trial = *this;
+		++trial.w.tick;
+		trial.wake = true;
+		trial.w.events.clear();
+		return trial.expedition_bundle(commands, false);
+	}
+	for (int64_t at = 0; at < commands.size();) {
+		const auto op = commands[at];
+		const auto width = expedition_order_width(op);
+		if (!width || width > commands.size() - at) return false;
+		const auto leaf = commands.slice(at, at + width);
+		if (op == ATTACK_MOVE) {
+			if (!opening_orders(leaf)) return false;
+		} else {
+			if (!allowed_expedition_order(leaf)) return false;
+			if (op == ADVANCE_ENGINE && size_t(leaf[2]) >= map.front.size()) return false;
+			if (op == FREE_FIRE || op == HOLD_FIRE || op == VOLLEY) {
+				const auto *a = first(leaf[1]);
+				if (!a || !(w.definitions[size_t(a->def_id)].tags & BattleEvents::RANGED)) return false;
 			}
 		}
-		if (!free_slot) continue;
-		auto &m = w.machines.emplace_back(q.model);
-		m.key.id = int64_t(w.machines.size());
-		m.position = at;
-		camp_works.max_hp.push_back(m.hp);
-		++e.bought;
-		e.spent += q.cost;
-		return;
+		if (!apply_orders(leaf, false)) return false;
+		at += width;
 	}
+	return true;
+}
+
+bool NativeSiegeSession::Core::buy_engine(size_t offer) {
+	auto &e = expedition;
+	const auto &q = e.purchases[offer];
+	const auto site = expedition_engine_site(q.model.position,
+		map.bounds.grow(real_t(-e.margin)), e.step, w.machines);
+	if (!site) return false;
+	auto &m = w.machines.emplace_back(q.model);
+	m.key.id = int64_t(w.machines.size());
+	m.position = *site;
+	camp_works.max_hp.push_back(m.hp);
+	++e.bought;
+	e.spent += q.cost;
+	return true;
 }
 
 void NativeSiegeSession::Core::command_engine(int64_t id, int64_t section) {
