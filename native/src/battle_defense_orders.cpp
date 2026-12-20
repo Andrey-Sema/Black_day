@@ -50,7 +50,6 @@ NativeSiegeSession::I NativeSiegeSession::Core::gate_packet(const I &p) {
 // Admission runs before any purchases, RNG draw or effect publication.
 bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shadow::Map *preview) {
 	if (commands.is_empty()) return true;
-	if (defense.raid) return false;
 	const auto op = commands[0];
 	if (op == DEFENSE_PAIR) return defense_pair(commands);
 	if (op == MOUNT_COMPANY) return mount_company(commands,false);
@@ -80,6 +79,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	if (defense.town && (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
 			(op >= NEXT_LINE && op <= NEXT_RETREAT))) return line_move(commands,false,nullptr,false,preview);
 	if (defense.town && (op == SELECT_TARGET || op == NEXT_TARGET || op == SET_RANKS || op == SET_STANCE)) return selection(commands,false);
+	if (op == RAID_HIRE) return commands.size()==2 && raid_hire_allowed(commands[1]);
 	if (commands.size()!=2 && commands.size()!=4) return false;
 	const auto id = commands[1];
 	if (gate_op(op))
@@ -541,7 +541,7 @@ void NativeSiegeSession::Core::repair_stone(size_t i) {
 // must already be on the wall. On a common destination, later decisions see
 // the earlier squad's full corridor, not just its old or eventual slots.
 bool NativeSiegeSession::Core::mount_company(const I &p, bool apply) {
-	if (!defense.town || defense.raid || p.size()!=6 || p[3] || p[5] || p[2]==p[4] ||
+	if (!defense.town || p.size()!=6 || p[3] || p[5] || p[2]==p[4] ||
 			p[1]<0 || size_t(p[1])>=map.front.size()) return false;
 	const auto wanted = p[1];
 	const auto &section = w.sections[size_t(wanted)];

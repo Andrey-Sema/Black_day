@@ -7,6 +7,7 @@ const A = AssaultPlayerCommand.Action
 const DEFENSE_PAIR := C.LIGHT_TAR + 1
 const MOUNT_COMPANY := DEFENSE_PAIR + 1
 const SAPPER_REPAIR := MOUNT_COMPANY + 1
+const RAID_HIRE := SAPPER_REPAIR + 1
 const PAIR_CONTROLS := [C.OPEN, C.CLOSE, C.HOLD_FIRE]
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
@@ -174,6 +175,9 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 	if cmd == null or cmd.tick != world.tick + 1 or not cmd.validate(world).is_empty():
 		return p
 	if world.assault_player == null:
+		if cmd is RaidHireCommand:
+			var offer: int = owner._quotes.get((cmd as RaidHireCommand).profile, -1)
+			return PackedInt64Array([RAID_HIRE, offer]) if offer >= 0 else p
 		return _defense(world, cmd)
 	if cmd is AssaultPlayerCommand:
 		return _support(cmd as AssaultPlayerCommand, owner)

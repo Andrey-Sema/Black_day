@@ -73,9 +73,13 @@ func apply(world: SimWorld) -> void:
 
 ## Around the courtyard well, with the old gate lane preserved for saved legacy replays.
 static func muster_point(world: SimWorld) -> Vector2:
+	return muster_at(world, world.supplies.raid_squads.size())
+
+
+## Where the raid's [param hired]-th hire (from 0) gathers.
+static func muster_at(world: SimWorld, hired: int) -> Vector2:
 	var wall := world.siege.fortress
 	var gate := wall.segments[wall.gate_index]
-	var hired := world.supplies.raid_squads.size()
 	if world.supplies.well_mustering and wall.ring != null:
 		return CampaignDeployment.well_muster(world, hired)
 	var side := float(hired % 2 * 2 - 1) * 75.0
