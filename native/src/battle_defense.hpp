@@ -123,7 +123,7 @@ struct NativeDefense {
 		bool enabled = false;
 		int64_t medic = -1, care = 0, smoke = 0, sappers = 0, traps_per_sapper = 0;
 		std::array<int64_t,6> flank_seed{};
-		int64_t reserve_percent = 0, reserve_delay = 0, last_release_at = 0;
+		int64_t reserve_percent = 0, reserve_delay = 0, last_release_at = 0, counter_weight = 0;
 	} veteran;
 	// Shared escort, support and casualties. A shield officer grants
 	// additional rallies in lieu of a drill officer's focus pull.

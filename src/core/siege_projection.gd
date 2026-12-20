@@ -7,12 +7,18 @@ const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Walk = preload("res://src/core/siege_walk_route.gd")
 const EFFECTS := [&"", &"tar", &"frost", &"fire"]
 var _seen := 0
+var _full_yard := false
 var _royal: Array[StringName] = [&"guard_pike", &"guard_pike", &"winged_hussar"]
 var _profiles: Dictionary[int,StringName] = {}
 
 
 func prepare(w: SimWorld) -> bool:
 	_seen = w.squads.size()
+	# The owner selects the courtyard packet shape from the initial world.
+	# Later warehouse damage changes HP, not the shape of the native stream.
+	_full_yard = (
+		w.assault_player == null and w.commander != null and SiegeSession.Defense.Town.first(w)
+	)
 	if w.front != null and w.front.objective == "evacuate":
 		_royal.push_front(&"refugees")
 		_royal.push_front(&"refugees")
@@ -339,12 +345,12 @@ static func _tunnels(w: SimWorld, p: Dictionary) -> bool:
 	return at == rows.size()
 
 
-static func _defense(w: SimWorld, p: Dictionary) -> bool:
+static func _defense(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 	if not p.get("gates") is PackedInt64Array or w.commander == null:
 		return false
 	if w.front != null and w.front.faction_id == "horde" and not _tunnels(w, p):
 		return false
-	if not SiegeSession.Defense.Town.project(w, p):
+	if not SiegeSession.Defense.Town.project(w, p, full_yard):
 		return false
 	if not SiegeSession.Defense.Orchard.Horde.project_boss(w, p):
 		return false
@@ -584,7 +590,7 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 		or not _fort(w.siege, p)
 	):
 		return false
-	if w.assault_player == null and not _defense(w, p):
+	if w.assault_player == null and not _defense(w, p, _full_yard):
 		return false
 	_resources(w, p)
 	_arrows(w, types, p.projectiles as PackedFloat64Array)

@@ -16,7 +16,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	auto &d = defense;
 	auto &q = d.rules;
 	const auto n = q.types;
-	if (p.size() < 90 + 14 + 26 + n*5 + 4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
+	if (p.size() < 90 + 14 + 27 + n*5 + 4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
 	bool ok = true;
 	int64_t at = 90;
 	auto read = [&](double high = 1000, double low = 0) {
@@ -53,6 +53,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	incident.grace = count(100000);
 	incident.boost = count(1000);
 	incident.pace = read(10,0.001);
+	incident.broken = count(1) != 0;
 	w.combat.bearer_armor = count();
 	w.combat.bearer_health = read();
 	w.combat.wall_guard = count(90); // SiegeBattle.wall_guard: keep works, boons, doctrine
@@ -423,6 +424,17 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 	}
 	if (d.veteran.enabled) {
+		if (d.town) {
+			d.pavise = count(n-1,P::ARCHER+1);
+			d.pavise_cost = count(100000,1);
+			d.pike = count(n-1,P::ARCHER+1);
+			d.pike_cost = count(100000,1);
+			d.adapt_ranged = count(1000,1);
+			d.adapt_riders = count(1000,1);
+			d.veteran.counter_weight = count(10);
+			if (!ok || d.pavise == d.pike || d.troops[size_t(d.pavise)].type < 0 ||
+					d.troops[size_t(d.pike)].type < 0) return false;
+		}
 		const auto tail = p.size()-at-6-d.wave_count;
 		if (d.wave_count != 3 || d.day != 1) return false;
 		if (d.oathbound()) {
@@ -875,6 +887,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 	}
 	if (!ok || at != p.size()) return false;
+	// Match the installed campaign incident before planning the first wave.
+	// A previously demolished gate is already passable and has no latches to move.
+	if (incident.broken && w.sections[size_t(gate)].hp > 0) {
+		operate_gate(gate,true,true);
+		operate_gate(gate,false,true);
+	}
 	const bool inspect = d.reserve_task || d.raid;
 	// Ordinary defenses must not advertise an active owner if the first
 	// real wave is outside the supported doctrine. Legacy inspectors differ.
@@ -920,11 +938,13 @@ bool NativeSiegeSession::Core::release_reserve() {
 	const auto edge = map.bounds.get_end().x-60.0;
 	const auto shift = std::max(double(d.rules.approach),edge-map.x-900.0);
 	const auto y = map.front[size_t(lane)].middle();
-	const int64_t ordinary[] = {P::SWORD,d.oathbound() ? d.wight : int64_t(P::CROSSBOW),P::SWORD};
+	const int64_t ordinary[] = {plan.reserve_front,d.oathbound() ? d.wight : int64_t(P::CROSSBOW),P::SWORD};
 	const int64_t empire[] = {d.sortie.line,d.sortie.line,d.company.enabled ? d.wight : d.sortie.special};
 	const auto *kinds = d.faction_wave() ? empire : ordinary;
 	auto price = [&](int64_t kind) {
 		if (d.faction_wave()) return d.sortie.cost[size_t(kind)];
+		if (kind == d.pavise) return d.pavise_cost;
+		if (kind == d.pike) return d.pike_cost;
 		return kind == d.wight ? d.wight_cost : d.rules.troops[size_t(kind)];
 	};
 	std::vector<P::Entry> groups;

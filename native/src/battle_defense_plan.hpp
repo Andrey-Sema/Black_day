@@ -27,7 +27,7 @@ struct DefensePlan {
 	int64_t main = 0, next_wave = 0, shape = 0;
 	int64_t split_lane = -1;
 	bool wheel = false;
-	int64_t reserve_gold = 0, reserve_at = 0;
+	int64_t reserve_gold = 0, reserve_at = 0, reserve_front = SWORD;
 	std::vector<int> observed;
 	int64_t weakest(const NativeDefense &,const BattleState &,const siege_shadow::Map &,bool,int64_t = -1) const;
 	size_t east = 0;

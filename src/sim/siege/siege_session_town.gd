@@ -140,8 +140,8 @@ static func _append_rally(w: SimWorld, out: PackedFloat64Array) -> void:
 	)
 
 
-static func project(w: SimWorld, p: Dictionary) -> bool:
-	if not first(w):
+static func project(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
+	if not full_yard:
 		return not p.has("yard_hp") and not p.has("disabled_sites")
 	if not p.get("yard_hp") is PackedInt64Array or not p.get("disabled_sites") is PackedInt64Array:
 		return false
