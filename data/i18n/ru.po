@@ -9498,3 +9498,21 @@ msgstr "Другие действия"
 
 msgid "Show map, settings and help."
 msgstr "Открыть карту, настройки и справку."
+
+msgid "Raise a barracks"
+msgstr "Улучшить казарму"
+
+msgid "Raise one barracks to level 2: more squads in the keep."
+msgstr "Поднять одну казарму до 2-го уровня: в крепости поместится больше отрядов."
+
+msgid "Level 2 barracks: %d/%d · +%d squads each"
+msgstr "Казармы 2-го уровня: %d/%d · +%d отряда каждая"
+
+msgid "Raise a barracks · %d g"
+msgstr "Улучшить казарму · %d з"
+
+msgid "Build a barracks first: each barracks is raised once."
+msgstr "Сначала постройте казарму: каждую можно улучшить один раз."
+
+msgid "This upgrade costs %d gold."
+msgstr "Это улучшение стоит %d золота."

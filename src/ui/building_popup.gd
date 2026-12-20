@@ -104,6 +104,13 @@ func _init() -> void:
 	_add("smithy_up", "Upgrade", "build", "smithy", "Raise the smithy a level.")
 	_add("market_up", "Upgrade", "build", "market", "Raise the market a level.")
 	_add(
+		"barracks_up",
+		"Raise a barracks",
+		"barracks_upgrade",
+		"",
+		"Raise one barracks to level 2: more squads in the keep."
+	)
+	_add(
 		"house_up",
 		"Build a house",
 		"build",
@@ -525,6 +532,18 @@ func _barracks(state: CampaignState, managing: bool) -> void:
 	var repeat := _buttons["repeat"]
 	repeat.visible = true
 	repeat.disabled = not managing or state.hires_yesterday.is_empty()
+	var raised := BarracksUpgrade.raised(state)
+	_note.text += (
+		"\n"
+		+ (
+			tr("Level 2 barracks: %d/%d · +%d squads each")
+			% [raised, state.building_count("barracks"), state.economy.barracks_upgrade_squads]
+		)
+	)
+	var upgrade := _buttons["barracks_up"]
+	upgrade.visible = BarracksUpgrade.can_raise(state)
+	upgrade.text = tr("Raise a barracks · %d g") % BarracksUpgrade.price(state)
+	upgrade.disabled = not managing or state.gold < BarracksUpgrade.price(state)
 
 
 func _house(state: CampaignState, managing: bool) -> void:

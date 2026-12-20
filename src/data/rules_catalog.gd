@@ -334,6 +334,11 @@ class Economy:
 	var tenement_kill_gold: int
 	var tenement_daily: int
 	var barracks_price_step: int
+	## A barracks raised to level 2 (once each) adds barracks_upgrade_squads more squads; the
+	## first upgrade costs barracks_upgrade_cost, each next one barracks_upgrade_step more.
+	var barracks_upgrade_squads: int
+	var barracks_upgrade_cost: int
+	var barracks_upgrade_step: int
 	## The castle's second upgrade costs this much more than its first (building_cost.castle).
 	var castle_price_step: int
 	var base_powder: int

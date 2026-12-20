@@ -23,8 +23,14 @@ func test_reinforcement_buys_squads_and_towers_with_visible_gold() -> void:
 	assert_eq(DataConvert.to_int(report["towers"]), rules.assist_towers)
 	assert_eq(
 		state.roster.size(),
-		squads + DataConvert.to_int(report["ranged"]) + DataConvert.to_int(report["melee"])
+		(
+			squads
+			+ DataConvert.to_int(report["ranged"])
+			+ DataConvert.to_int(report["melee"])
+			+ DataConvert.to_int(report["elite"])
+		)
 	)
+	assert_eq(state.barracks_upgrades, DataConvert.to_int(report["raised"]))
 	assert_eq(
 		DefenseBot.CampaignDay._morning(db, state).towers.size(), towers + rules.assist_towers
 	)
@@ -46,6 +52,27 @@ func test_reinforcement_buys_squads_and_towers_with_visible_gold() -> void:
 	assert_true(runner.begin_defense(state, 1), "the reinforced morning stays on C++")
 
 
+## Rank-5 squads need the castle at rank 2; the elite reinforcement buys it, raises barracks to
+## level 2 for the room and hires them (author, 20.12.2026). The owner does not admit a rank-2
+## castle yet, so Assist.reinforce keeps this branch only when the day stays on C++.
+func test_elite_reinforcement_buys_castle_rank_two_and_rank_five_squads() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var player := Play.new(db)
+	var state := player._story_from_predecessor("white_mill").prepare(db, "white_mill")
+	if state == null:
+		fail("Could not prepare White Mill")
+		return
+	StoryBot.prepare(db, state)
+	var before := _tier_five(db, state)
+	var report := Assist._reinforce(db, state, true, true)
+	assert_eq(state.building_count("castle"), 2)
+	assert_true(DataConvert.to_int(report["elite"]) > 0, "rank-5 squads were hired")
+	assert_true(state.barracks_upgrades > 0, "barracks were raised for the room")
+	assert_eq(_tier_five(db, state) - before, DataConvert.to_int(report["elite"]))
+	assert_true(state.roster.size() <= state.squad_cap())
+	assert_true(CampaignCodec.decode(CampaignCodec.encode(state), db) != null, "it saves")
+
+
 ## A held line lives into the second wave, where the recruit director may roll a hidden reserve
 ## (AssaultRuses.RESERVE). The owner used to refuse that wave at tick 1370 of Raven Keep's
 ## reinforced third day; it must now play the battle to an outcome.
@@ -64,3 +91,11 @@ func test_reinforced_raven_third_day_survives_a_hidden_reserve_on_cpp() -> void:
 	assert_true(
 		result.is_empty() or result == Play.LOST, "the owner reaches an outcome: %s" % result
 	)
+
+
+func _tier_five(db: GameDB, state: CampaignState) -> int:
+	var count := 0
+	for row: Dictionary in state.roster:
+		if db.get_unit(StringName(str(row["kind"]))).tier == 5:
+			count += 1
+	return count

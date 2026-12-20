@@ -24,3 +24,5 @@ var weak_wall_percent: int
 var assist_ranged_gold: int
 var assist_melee_gold: int
 var assist_towers: int
+## Gold of rank-5 squads the reinforcement hires on top (shooters and infantry in turn).
+var assist_elite_gold: int

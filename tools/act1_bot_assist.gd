@@ -8,28 +8,39 @@ const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const ASSIST: String = "bot_assist"
 const ASSIST_TOWER: StringName = &"crossbow"
 const ASSIST_ATTEMPTS: int = 24
+## Rank-5 squads the reinforcement tries, best first; a locked or unknown one is skipped. They
+## need the castle at rank 2, which the reinforcement buys for them.
+const ELITE_MELEE: Array[StringName] = [&"swordmaster", &"guard_pike", &"faith_sword", &"gendarme"]
+const ELITE_SHOOTERS: Array[StringName] = [&"musketeer", &"badh_rodakh"]
 
 
 ## Hires shooters and infantry for the configured gold (data/rules.json act1_bot.assist_*),
 ## builds the configured towers nearest the threatened lane and posts the shooters. Missing
 ## gold is an explicit ASSIST ledger entry. Combat rules are unchanged.
 static func reinforce(db: GameDB, state: CampaignState) -> Dictionary:
-	# Barracks give the yard more buildings, which the owner does not admit on every day yet.
-	# Try them on a copy first and keep them only when the day's battle is still admitted.
-	var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
-	var barracks := false
-	if copy != null:
-		_reinforce(db, copy, true)
-		barracks = _admitted(db, copy)
-	return _reinforce(db, state, barracks)
+	# Barracks give the yard more buildings and rank-5 squads bring their own rules, which the
+	# owner does not admit on every day yet. Try them on a copy first, keep the first choice
+	# whose day is still admitted: [barracks, elite].
+	for choice: Array in [[true, true], [false, true], [true, false]]:
+		var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
+		if copy == null:
+			break
+		var barracks := DataConvert.to_bool(choice[0])
+		var elite := DataConvert.to_bool(choice[1])
+		_reinforce(db, copy, barracks, elite)
+		if _admitted(db, copy):
+			return _reinforce(db, state, barracks, elite)
+	return _reinforce(db, state, false, false)
 
 
-static func _reinforce(db: GameDB, state: CampaignState, barracks: bool) -> Dictionary:
+static func _reinforce(db: GameDB, state: CampaignState, barracks: bool, elite: bool) -> Dictionary:
 	var rules := db.rules.act1_bot
 	var report := {
 		"granted": 0,
 		"ranged": 0,
 		"melee": 0,
+		"elite": 0,
+		"raised": 0,
 		"towers": 0,
 		"barracks": barracks,
 		"fed": false,
@@ -41,13 +52,20 @@ static func _reinforce(db: GameDB, state: CampaignState, barracks: bool) -> Dict
 		_grant(state, TownLife.food_cost(state), report)
 		TownLife.feed(state)
 		report["fed"] = not state.hungry
-	var hired := _assist_hire(
-		db, state, [rules.assist_ranged_gold, rules.assist_melee_gold], barracks, report
-	)
+	var kinds: Array = [DefenseBot.CampaignDay.SHOOTERS, DefenseBot.CampaignDay.MELEE]
+	var budgets: Array[int] = [rules.assist_ranged_gold, rules.assist_melee_gold]
+	var hired := _assist_hire(db, state, kinds, budgets, barracks, report)
 	report["ranged"] = hired.x
 	report["melee"] = hired.y
+	if elite:
+		report["castle"] = _assist_castle(db, state, 2, report)
+		var half := rules.assist_elite_gold / 2
+		var best := _assist_hire(
+			db, state, [ELITE_MELEE, ELITE_SHOOTERS], [half, half], barracks, report
+		)
+		report["elite"] = best.x + best.y
 	report["towers"] = _assist_towers(db, state, rules.assist_towers, report)
-	report["castle"] = _assist_keep(db, state, report)
+	report["castle"] = maxi(DataConvert.to_int(report["castle"]), _assist_keep(db, state, report))
 	StoryBot.post_unassigned_shooters(db, state)
 	return report
 
@@ -69,12 +87,17 @@ static func _grant(state: CampaignState, amount: int, report: Dictionary) -> voi
 		)
 
 
-## Shooters and infantry hired in turn, each for at least its budget, adding barracks when the
-## keep is full. Returns the squads hired: x shooters, y infantry.
+## Squads of [param kinds] hired in turn, each list for at least its budget, raising barracks
+## to level 2 (and building barracks when allowed) when the keep is full. Returns the squads
+## hired of the first and the second list.
 static func _assist_hire(
-	db: GameDB, state: CampaignState, budgets: Array[int], barracks: bool, report: Dictionary
+	db: GameDB,
+	state: CampaignState,
+	kinds: Array,
+	budgets: Array[int],
+	barracks: bool,
+	report: Dictionary
 ) -> Vector2i:
-	var kinds: Array = [DefenseBot.CampaignDay.SHOOTERS, DefenseBot.CampaignDay.MELEE]
 	var spent: Array[int] = [0, 0]
 	var hired: Array[int] = [0, 0]
 	for attempt in ASSIST_ATTEMPTS:
@@ -84,7 +107,7 @@ static func _assist_hire(
 				continue
 			var choices: Array[StringName] = kinds[k]
 			var price := _assist_squad(db, state, choices, report)
-			if price < 0 and barracks and _assist_room(db, state, report):
+			if price < 0 and _assist_room(db, state, barracks, report):
 				price = _assist_squad(db, state, choices, report)
 			if price > 0:
 				spent[k] += price
@@ -128,9 +151,17 @@ static func _assist_posts(wall: SiegeFortress, threat: SiegeSegment) -> Array[Si
 	return choices
 
 
-## One more barracks for the hire.
-static func _assist_room(db: GameDB, state: CampaignState, report: Dictionary) -> bool:
-	if state.building_count("barracks") >= state.building_limit("barracks"):
+## More room for the hire: a barracks raised to level 2 (no new yard building), else one more
+## barracks when [param barracks] allows it.
+static func _assist_room(
+	db: GameDB, state: CampaignState, barracks: bool, report: Dictionary
+) -> bool:
+	if BarracksUpgrade.can_raise(state):
+		_grant(state, BarracksUpgrade.price(state), report)
+		if BarracksUpgrade.raise(state).is_empty():
+			report["raised"] = DataConvert.to_int(report["raised"]) + 1
+			return true
+	if not barracks or state.building_count("barracks") >= state.building_limit("barracks"):
 		return false
 	_grant(state, state.building_price("barracks"), report)
 	return state.build(db, "barracks").is_empty()
@@ -173,3 +204,14 @@ static func _assist_keep(db: GameDB, state: CampaignState, report: Dictionary) -
 		return 0
 	_grant(state, state.building_price("castle"), report)
 	return 1 if state.build(db, "castle").is_empty() else 0
+
+
+## Castle upgrades bought up to [param rank] (rank 2 opens tier-5 hires). Returns the upgrades.
+static func _assist_castle(db: GameDB, state: CampaignState, rank: int, report: Dictionary) -> int:
+	var bought := 0
+	while state.building_count("castle") < mini(rank, state.building_limit("castle")):
+		_grant(state, state.building_price("castle"), report)
+		if not state.build(db, "castle").is_empty():
+			break
+		bought += 1
+	return bought
