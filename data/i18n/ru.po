@@ -8863,20 +8863,20 @@ msgstr "Прошлой весной вы ёб*ное посевное зерно
 msgid "Then you know we don't ask twice."
 msgstr "Значит, знаете, дважды не просим."
 
-msgid "Sir, there's a spare arrow painted on your shield. May I borrow it?"
-msgstr "Сэр, у вас на щите стрела нарисована. Можно одолжить?"
+msgid "The fletcher counts every arrow, sir. Will he take your word that we needed them?"
+msgstr "Оперщик считает каждую стрелу, сударь. Поверит на слово, что они были нужны?"
 
-msgid "Sir, I'm out. May I borrow the bloody arrow painted on your shield?"
-msgstr "Сэр, я отстрелялся. Можно мне чёртову стрелу, что нарисована у вас на щите?"
+msgid "The fletcher counts every bloody arrow, sir. Will he take your word for them?"
+msgstr "Оперщик считает каждую чёртову стрелу, сударь. Поверит вам на слово?"
 
-msgid "Those are three arrows. They are my family's arms."
-msgstr "Во-первых, три. Во-вторых, это герб моей семьи."
+msgid "My word ought to be sufficient."
+msgstr "Моего слова должно хватить."
 
-msgid "Those are three bloody arrows. They are my family's arms."
-msgstr "Во-первых, там три чёртовых стрелы. Во-вторых, это герб моей семьи."
+msgid "My word ought to be bloody sufficient."
+msgstr "Моего слова, чёрт возьми, должно хватить."
 
-msgid "Fine. May I borrow your family?"
-msgstr "Хорошо. А семью одолжите?"
+msgid "Good. He charges extra for parchment."
+msgstr "Хорошо. За пергамент он берёт отдельно."
 
 msgid "Was the mill still turning when you left?"
 msgstr "Мельница ещё крутилась, когда ты уходил?"

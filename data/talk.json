@@ -2630,13 +2630,13 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Sir, there's a spare arrow painted on your shield. May I borrow it?",
+     "t": "The fletcher counts every arrow, sir. Will he take your word that we needed them?",
      "effect": "cheer"
     },
     {
      "by": "reply",
      "side": "ally",
-     "t": "Those are three arrows. They are my family's arms.",
+     "t": "My word ought to be sufficient.",
      "profiles": [
       "noble"
      ]
@@ -2644,7 +2644,7 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Fine. May I borrow your family?"
+     "t": "Good. He charges extra for parchment."
     }
    ]
   },
@@ -3170,8 +3170,8 @@
   "My father said to mind what's in your power. Your knees, for one. Down here!": "Your knees aren't. Get your arse down here!",
   "Open the gate. You can keep your houses if you do it now.": "Open the bloody gate now, and you can keep your roofs.",
   "We offered you grain last spring. You took the seed as well.": "You took the f*cking seed grain last spring.",
-  "Sir, there's a spare arrow painted on your shield. May I borrow it?": "Sir, I'm out. May I borrow the bloody arrow painted on your shield?",
-  "Those are three arrows. They are my family's arms.": "Those are three bloody arrows. They are my family's arms.",
+  "The fletcher counts every arrow, sir. Will he take your word that we needed them?": "The fletcher counts every bloody arrow, sir. Will he take your word for them?",
+  "My word ought to be sufficient.": "My word ought to be bloody sufficient.",
   "Last night I dreamed that the war drum was my mother's oven door.": "I dreamed the bloody war drum was my mother's oven door.",
   "Our surgeon said dreams tuck fear inside things we know. Both hands on the spear.": "Our surgeon said dreams tuck fear inside what we know. Hands on the bloody spear.",
   "I can't find the others. I can't see our flag.": "Where's our bloody flag? Where is everybody?",
