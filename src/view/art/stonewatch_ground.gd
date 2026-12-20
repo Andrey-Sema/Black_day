@@ -220,6 +220,7 @@ func _take_countryside(layout: Vector4) -> void:
 	_surface.set_shader_parameter("cliff_tone", Vector3(tone.r, tone.g, tone.b))
 	_surface.set_shader_parameter("rocky_woods", plan.forest == "crags")
 	_take_field_finish(CountryScene.named(_scene), field)
+	_take_landform(scene, plan)
 	# The default valley's lanes lead to its mill and farm (CountrysideSets).
 	var yards := (
 		CountryScene.named(_scene).id == "default"
@@ -244,6 +245,29 @@ func _take_field_finish(scene: CountryScene, field: Rect2) -> void:
 					burn_sites.z = landmarks.x + site.x
 					burn_sites.w = field.end.y + CountrysideSets.SOUTH_DEPTH
 	_surface.set_shader_parameter("burn_sites", burn_sites)
+
+
+## Anchor the material under an existing decorative landmark; do not move that landmark.
+func _take_landform(scene: CountryScene, plan: CountrysideLayout.Plan) -> void:
+	var origin := Vector2.ZERO
+	if scene.landform != CountryScene.Landform.ORIGINAL:
+		var landmarks: Vector3 = _surface.get_shader_parameter("landmarks")
+		for site: CountryScene.SetPiece in scene.sets:
+			if site.kind == scene.landform_anchor:
+				var y := plan.field.position.y - CountrysideSets.NORTH_DEPTH
+				if not site.north:
+					y = plan.field.end.y + CountrysideSets.SOUTH_DEPTH
+				origin = Vector2(landmarks.x + site.x, y)
+				if site.kind == "bridge" and plan.brook.x > 0.0:
+					origin = Vector2(plan.brook.y, plan.field.position.y - plan.brook.z - 120.0)
+				break
+	_surface.set_shader_parameter("landform", int(scene.landform) if origin != Vector2.ZERO else 0)
+	_surface.set_shader_parameter("landform_origin", origin)
+	_surface.set_shader_parameter("landform_turf", scene.landform_turf)
+	_surface.set_shader_parameter("landform_earth", scene.landform_earth)
+	_surface.set_shader_parameter(
+		"landform_amount", Vector2(scene.landform_strength, scene.landform_reach)
+	)
 
 
 ## Paints the ground shader at [param share] of the screen's resolution (1 the full one; 0.5

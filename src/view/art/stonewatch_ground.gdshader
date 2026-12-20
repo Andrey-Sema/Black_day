@@ -50,6 +50,15 @@ uniform vec4 burn_sites = vec4(0.0);
 uniform vec3 cliff_tone = vec3(0.56, 0.53, 0.47);
 // The woods past the field are crags (the river cuts a gorge through them).
 uniform bool rocky_woods = false;
+// CountryScene.Landform, independent from the approved Raven, White Mill and Cinder profiles.
+uniform int landform = 0;
+uniform vec2 landform_origin = vec2(0.0);
+uniform vec3 landform_turf = vec3(1.0);
+uniform vec3 landform_earth = vec3(1.0);
+uniform vec2 landform_amount = vec2(0.0, 1.0);
+const int WATER_LANDFORM = 1;
+const int WORKS_LANDFORM = 2;
+const int SLOPE_LANDFORM = 3;
 const float DEPTH = 0.66;
 const vec3 PASTURE_MEAN = vec3(0.39, 0.47, 0.22);
 varying vec2 field_position;
@@ -140,6 +149,13 @@ vec3 paint_water(vec3 ground, vec2 p, float bank, float shallows, vec2 flow, flo
 	vec3 sand = mix(gravel, grain * vec3(1.05, 1.0, .86), .7)
 		* mix(vec3(.74, .68, .52), vec3(.9, .84, .68), past);
 	ground = mix(ground, sand, beach * .7);
+	if (landform == WATER_LANDFORM) {
+		// Vegetated damp gravel fades towards the land; keep the true bank and ford.
+		float brim = smoothstep(-73.0, -12.0, bank + lace * 17.0) * (1.0 - cliff);
+		brim *= (1.0 - smoothstep(-4.0, 6.0, bank)) * (1.0 - .78 * shallows);
+		ground = mix(ground, ground * landform_turf * vec3(.77, .89, .75),
+			brim * .67 * landform_amount.x);
+	}
 	float wet = smoothstep(-11.0 - 12.0 * past, -1.0, bank + lace * 8.0);
 	ground = mix(ground, sand * vec3(.58, .58, .56), wet * .65 * (1.0 - cliff));
 	if (cliff > 0.01) {
@@ -643,6 +659,65 @@ vec3 paint_burnt_copse(vec3 ground, vec3 ash, vec2 p, vec2 local, float lie) {
 	return mix(charcoal, (value * 1.03 + .218) * vec3(1.0, .95, .86), silt * .88);
 }
 
+// One view-only finish over the established valley and parcels. Larger undulations
+// read at battle distance; the narrower grain still settles down at a low zoom.
+vec3 paint_landform(vec3 ground, vec2 p) {
+	if (landform == 0) {
+		return ground;
+	}
+	vec2 offset = p - landform_origin;
+	float dx = p.x - landmarks.x;
+	// Keep the gates, castle court and main road legible. No texture implies an obstacle.
+	float road_y = landmarks.y + 32.0 * smoothstep(24.0, 408.0, dx);
+	float road = smoothstep(38.0, 115.0, abs(p.y - road_y));
+	float core = smoothstep(55.0, 305.0, dx);
+	float verge = smoothstep(8.0, 115.0, beyond_field(p));
+	float allow = max(core, verge) * road;
+	float scale = landform_amount.y;
+	vec2 contour = offset / vec2(775.0, 395.0) / scale;
+	contour.y += .11 * sin(offset.x * .006) + .055 * sin(offset.x * .017 + offset.y * .006);
+	float field = 1.0 - smoothstep(.20, 1.63, length(contour));
+	float damp = noise(p * vec2(.0039, .007));
+	float crumbs = noise(p * vec2(.044, .077));
+	float grain = .69 * damp + .31 * crumbs;
+	float strength = landform_amount.x * field * allow;
+	float tone = dot(ground, vec3(.30, .55, .15));
+	vec3 turf = mix(ground * landform_turf, tone * landform_turf, .42);
+	vec3 earth = mix(ground * landform_earth, tone * landform_earth, .58);
+	float edge = smoothstep(.34, .72, grain);
+
+	if (landform == WATER_LANDFORM) {
+		// Flood meadow rather than additional water: peat, straw and subdued rills.
+		float ribbon = abs(contour.y + .24 * contour.x);
+		float water_mark = 1.0 - smoothstep(.17, .51, ribbon + (damp - .45) * .19);
+		float rill = sin((offset.y + 33.0 * sin(offset.x * .0043)) * .24);
+		float straw = smoothstep(.50, .86, grain + rill * .10);
+		vec3 washed = mix(turf * (.84 + .16 * damp), earth * (1.04 + .08 * crumbs), straw * .75);
+		return mix(ground, washed, strength * (.23 + .77 * water_mark));
+	}
+	if (landform == WORKS_LANDFORM) {
+		// Dust and small-scale wear radiate out from the established working yard.
+		float track_y = offset.y + .16 * offset.x + 27.0 * sin(offset.x * .003);
+		float ruts = 1.0 - smoothstep(1.6, 6.0, abs(abs(track_y) - 8.0));
+		float traffic = (1.0 - smoothstep(6.0, 30.0, abs(track_y))) * .48 + ruts * .41;
+		float surface = smoothstep(.23, .65, field + (grain - .45) * .70);
+		vec3 yard = mix(turf * (.83 + .21 * damp), earth, max(edge * .46, traffic));
+		yard *= .93 + .16 * crumbs;
+		return mix(ground, yard, strength * surface);
+	}
+	if (landform == SLOPE_LANDFORM) {
+		// Scree tongues follow the existing ridge, keeping the established route open.
+		float strata = sin((offset.y + abs(offset.x) * .17 + damp * 123.0) * .034);
+		float rock = smoothstep(.16, .72, grain + .19 * strata);
+		vec3 shelf = mix(turf * .85, earth * (1.04 + .11 * crumbs), rock);
+		return mix(ground, shelf, strength * (.42 + .58 * rock));
+	}
+	// Under the groves, moss and dead grass follow the canopy in broad lobes.
+	float leaves = smoothstep(.31, .69, grain + .09 * sin(contour.y * 13.0 + contour.x * 4.0));
+	vec3 floor_tone = mix(turf * (.74 + .27 * damp), earth, leaves * .65);
+	return mix(ground, floor_tone, strength * (.56 + .44 * leaves));
+}
+
 vec3 paint_brook(vec3 ground, vec2 p) {
 	if (brook.x < 0.5) {
 		return ground;
@@ -662,6 +737,11 @@ vec3 paint_brook(vec3 ground, vec2 p) {
 		float bank_seed = noise(p * vec2(.091, .119));
 		vec3 damp = ground * vec3(.65, .75, .58);
 		ground = mix(ground, damp, mire * (.40 + .25 * bank_seed));
+	} else if (landform == WATER_LANDFORM) {
+		float moss = smoothstep(-2.45, -.05, wet)
+			* (.56 + .37 * noise(p * vec2(.088, .14)));
+		ground = mix(ground, ground * landform_turf * vec3(.69, .76, .68),
+			moss * landform_amount.x);
 	}
 	if (wet < -0.4) {
 		return ground;
@@ -677,6 +757,10 @@ vec3 paint_brook(vec3 ground, vec2 p) {
 		shade = mix(bed, deep, smoothstep(.13, .72, wet));
 		float flecks = smoothstep(.53, .81, noise(p * vec2(.067, .121)));
 		shade += .033 * flecks * smoothstep(.18, .74, wet);
+	} else if (landform == WATER_LANDFORM) {
+		vec3 bottom = mix(ground * vec3(.70, .76, .57), gravel * landform_earth * .72, .46);
+		vec3 deep = shade * vec3(.56, .73, .68) + vec3(.022, .055, .039);
+		shade = mix(bottom, deep, smoothstep(.08, .67, wet));
 	}
 	return mix(ground, shade, smoothstep(0.0, 0.25, wet));
 }
@@ -708,6 +792,7 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 		ground = mix(ground, meadow, smoothstep(-110.0, 90.0, seam));
 	}
 	ground = paint_parcels(ground, p);
+	ground = paint_landform(ground, p);
 	ground = paint_brook(ground, p);
 	// The road runs on past the field, west and east, a rutted track that wanders a little.
 	float off_field = max(west, east);
