@@ -1,5 +1,5 @@
 {
- "_doc": "The countryside around each story battle (view only, see CountrysideLayout). season: summer, autumn, winter, ash. forest: forest, forest_pine, forest_autumn, crags. farms: crop tiles for the parcels. cover: ash, marsh or snow over the ground with cover_share. field_finish: mill_rills or burnt_ground, two optional site-specific paint profiles. brook: a stream and pond north of the field. cliffs: rock or chalk, the bluffs of a coast. sets: set pieces placed in the countryside; side north/south, x from the gate in world px.",
+ "_doc": "The countryside around each story battle (view only, see CountrysideLayout). season: summer, autumn, winter, ash. forest: forest, forest_pine, forest_autumn, crags. farms: crop tiles for the parcels. cover: ash, marsh or snow over the ground with cover_share. field_finish: mill_rills or burnt_ground, two optional site-specific paint profiles. landform: view-only finishing profile for the terrain and its existing set pieces. brook: a stream and pond north of the field. cliffs: rock or chalk, the bluffs of a coast. sets: set pieces placed in the countryside; side north/south, x from the gate in world px.",
  "default": {
   "season": "summer",
   "forest": "forest",
@@ -23,6 +23,7 @@
    ]
   },
   "salt_road": {
+   "landform": {"style": "works", "anchor": "caravan", "turf": [1.11, 1.01, 0.75], "earth": [1.29, 1.15, 0.86], "strength": 0.8, "reach": 1.27, "plots": 0.87, "woodline": 1.38},
    "season": "autumn",
    "farms": ["stubble", "fallow", "pasture"],
    "sets": [
@@ -32,6 +33,7 @@
    ]
   },
   "ridge_pass": {
+   "landform": {"style": "slope", "anchor": "crags", "turf": [0.84, 0.92, 0.86], "earth": [1.2, 1.13, 1.02], "strength": 0.84, "reach": 1.41, "plots": 1.03, "woodline": 1.56},
    "forest": "forest_pine",
    "farms": ["pasture", "fallow"],
    "sets": [
@@ -51,6 +53,7 @@
    ]
   },
   "iron_chapel": {
+   "landform": {"style": "works", "anchor": "chapel", "turf": [0.89, 0.93, 0.76], "earth": [1.06, 1.04, 0.82], "strength": 0.69, "reach": 0.92, "plots": 0.92, "woodline": 1.66},
    "season": "autumn",
    "farms": ["stubble", "furrows", "pasture"],
    "sets": [
@@ -60,6 +63,7 @@
    ]
   },
   "linden_gate": {
+   "landform": {"style": "grove", "anchor": "orchard", "turf": [0.82, 1.06, 0.71], "earth": [1.14, 1.14, 0.77], "strength": 0.7, "reach": 1.2, "plots": 1.15, "woodline": 1.67},
    "farms": ["greens", "wheat", "pasture"],
    "sets": [
     {"kind": "orchard", "side": "north", "x": 620},
@@ -69,6 +73,7 @@
    ]
   },
   "watch_ford": {
+   "landform": {"style": "water", "anchor": "watchtower", "turf": [0.83, 1.05, 0.76], "earth": [1.16, 1.06, 0.78], "strength": 0.71, "reach": 1.06, "plots": 0.78, "woodline": 1.44},
    "brook": true,
    "farms": ["pasture", "wheat", "furrows"],
    "sets": [
@@ -91,6 +96,7 @@
    ]
   },
   "reed_tower": {
+   "landform": {"style": "water", "anchor": "reeds", "turf": [0.67, 0.93, 0.76], "earth": [1.02, 0.94, 0.64], "strength": 0.9, "reach": 1.35, "plots": 1.17, "woodline": 1.17},
    "cover": "marsh",
    "cover_share": 0.4,
    "farms": ["marsh", "pasture"],
@@ -102,6 +108,7 @@
    ]
   },
   "pale_bridge": {
+   "landform": {"style": "water", "anchor": "bridge", "turf": [0.82, 1.0, 0.9], "earth": [1.22, 1.14, 0.97], "strength": 0.83, "reach": 1.05, "plots": 1.05, "woodline": 1.36},
    "brook": true,
    "farms": ["wheat", "furrows", "greens"],
    "sets": [
@@ -111,6 +118,7 @@
    ]
   },
   "bellfoundry": {
+   "landform": {"style": "works", "anchor": "foundry", "turf": [0.79, 0.71, 0.63], "earth": [1.15, 0.91, 0.66], "strength": 0.84, "reach": 1.21, "plots": 1.04, "woodline": 1.34},
    "season": "autumn",
    "farms": ["stubble", "fallow"],
    "sets": [
@@ -120,6 +128,7 @@
    ]
   },
   "oak_barrier": {
+   "landform": {"style": "grove", "anchor": "grove", "turf": [0.72, 0.95, 0.69], "earth": [1.08, 1.02, 0.72], "strength": 0.88, "reach": 1.31, "plots": 0.88, "woodline": 2.07},
    "farms": ["pasture", "fallow"],
    "sets": [
     {"kind": "abatis", "side": "north", "x": 700},
