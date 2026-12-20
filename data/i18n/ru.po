@@ -9442,8 +9442,8 @@ msgstr "Бой: остановлен (%s)"
 msgid "Native battle refused: %s"
 msgstr "Бой C++ не запущен: %s"
 
-msgid "not requested: the C++ core is opt-in (%s)"
-msgstr "ядро C++ не запрошено (%s)"
+msgid "not requested: the C++ core was not enabled (%s)"
+msgstr "не запрошено: ядро C++ не включено (%s)"
 
 msgid "native code switched off (--no-native)"
 msgstr "нативный код отключён (--no-native)"
@@ -9498,3 +9498,15 @@ msgstr "Другие действия"
 
 msgid "Show map, settings and help."
 msgstr "Открыть карту, настройки и справку."
+
+msgid "End of demo"
+msgstr "Конец демо"
+
+msgid "You reached the end of Act I. Thank you for playing the demo."
+msgstr "Вы дошли до конца первого акта. Спасибо, что сыграли в демо."
+
+msgid "This route is not available in the demo."
+msgstr "Этот маршрут недоступен в демо."
+
+msgid "Version %s · Demo"
+msgstr "Версия %s · Demo"

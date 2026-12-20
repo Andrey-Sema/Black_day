@@ -414,8 +414,9 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 			else:
 				_battle._new_battle()
 		&"switch_battlefield":
-			_battle.scenario = (_battle.scenario + 1) % 6
-			_battle._new_battle()
+			if not _battle._story.demo:
+				_battle.scenario = (_battle.scenario + 1) % 6
+				_battle._new_battle()
 		&"toggle_debug":
 			show_debug = not show_debug
 		&"bug_report":

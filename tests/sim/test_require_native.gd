@@ -43,6 +43,7 @@ func _raven() -> QuietSession:
 	scene.scenario = 0
 	scene.experimental_defense = false
 	scene.experimental_assault = false
+	scene._hud.options.native_battles = false  # Only the strict mode enables the owner here.
 	var state := StoryProfile.new().prepare(scene.db, "raven_keep")
 	assert_true(state != null)
 	if state == null:

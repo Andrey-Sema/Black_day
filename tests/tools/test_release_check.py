@@ -5,6 +5,7 @@ The stand-in game is a small Python script named BlackDay.exe: like the real gam
 its own stamp and the DLL beside it and writes a bench report, so the whole check runs on
 Linux without Windows, Godot or a GPU.
 """
+import configparser
 import importlib.util
 import json
 import os
@@ -72,7 +73,7 @@ battle = {"kind": "battle", "start_tick": 305, "end_tick": 305 + ticks, "fps": 6
           "cpp_core_requested": "--experimental-native-defense" in args, "cpp_core_admitted": cpp,
           "cpp_core_status": "running" if cpp else "not_running",
           "cpp_core_reason": "" if cpp else ("native owner version 21, the game expects 22" if old
-                                              else "not requested: the C++ core is opt-in")}
+                                              else "not requested: the C++ core was not enabled")}
 out = opt["bench-out"]
 os.makedirs(out, exist_ok=True)
 report = {"status": "ok", "reason": "", "meta": meta, "segments": [battle]}
@@ -118,6 +119,25 @@ class Fixture:
 
     def close(self):
         shutil.rmtree(self.dir, ignore_errors=True)
+
+
+class DemoWorkflowTest(unittest.TestCase):
+    def test_only_the_named_windows_preset_carries_the_demo_feature(self):
+        presets = configparser.ConfigParser()
+        presets.read(ROOT / "export_presets.cfg", encoding="utf-8")
+        exports = {json.loads(presets[key]["name"]): json.loads(presets[key]["custom_features"])
+                   for key in presets if presets[key].get("name")}
+        self.assertEqual(exports.pop("Windows Demo"), "demo")
+        self.assertEqual(exports["Windows"], "")
+        self.assertFalse(any("demo" in features.split(",") for features in exports.values()))
+
+    def test_demo_gate_requires_the_private_ref_and_exact_workflow(self):
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "workflow_dispatch",
+               "GITHUB_REF": "refs/heads/release/act1-demo-windows",
+               "GITHUB_WORKFLOW": "Windows release check"}
+        self.assertTrue(rc.private_demo_workflow(env))
+        for key in env:
+            self.assertFalse(rc.private_demo_workflow(dict(env, **{key: "other"})), key)
 
 
 class StampTest(unittest.TestCase):
@@ -244,7 +264,7 @@ class WholeCheckTest(unittest.TestCase):
             self.assertEqual(fixture.run("--native", "none"), 0)
             battle = fixture.report()["release_run"]["battle"]
             self.assertEqual(battle["fallback"],
-                             "0 of 300 measured ticks in C++: not requested: the C++ core is opt-in")
+                             "0 of 300 measured ticks in C++: not requested: the C++ core was not enabled")
         finally:
             fixture.close()
         fixture = Fixture()

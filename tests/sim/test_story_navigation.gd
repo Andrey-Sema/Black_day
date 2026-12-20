@@ -80,3 +80,53 @@ func test_campaign_layout_stacks_the_map_and_briefing_for_narrow_windows() -> vo
 		"map %s, panel %s" % [panel._map.get_global_rect(), panel.size]
 	)
 	panel.free()
+
+
+func test_demo_stays_in_act_one_and_both_route_exits_show_the_ending() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var panel := StoryPanel.new()
+	panel.demo = true
+	tree.root.add_child(panel)
+	var profile := StoryProfile.new()
+	panel.bind(db.story, profile, "")
+	assert_eq(panel._selected, db.story.start)
+	assert_true(panel._act_next.disabled)
+	assert_false(panel._acts[1].visible)
+	assert_false(panel._demo_end.visible)
+	panel._choose_act(2)
+	panel._select("silver_march")
+	assert_eq(panel._act, 1)
+	assert_eq(panel._selected, db.story.start)
+	for finale: String in ["bellfoundry", "oak_barrier"]:
+		profile.completed = PackedStringArray([finale])
+		panel.bind(db.story, profile, "Stage completed and saved.")
+		assert_true(panel._demo_end.visible, finale)
+		assert_false(panel._columns.visible)
+		assert_true(panel._deploy.disabled)
+	panel.free()
+
+
+func test_demo_rejects_a_direct_act_two_request_and_offers_only_demo_modes() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var flow := StoryFlow.new()
+	flow.demo = true
+	flow._db = db
+	var campaign := CampaignFlow.new()
+	flow.profile.completed = PackedStringArray(["oak_barrier"])
+	flow.request("deploy", "silver_march")
+	flow.request("assault", "")
+	assert_false(flow.process(campaign))
+	assert_false(flow.assault_requested)
+	assert_true(campaign.state == null)
+	assert_eq(flow.notice, "This route is not available in the demo.")
+	var menu := GameMenu.new()
+	menu.demo = true
+	tree.root.add_child(menu)
+	menu.open(GameMenu.Mode.MAIN, false)
+	assert_true(menu._footer.text.contains("Demo"))
+	assert_true(menu.has_item(&"story"))
+	assert_false(menu.has_item(&"commander"))
+	assert_false(menu.has_item(&"assault"))
+	assert_false(menu.has_item(&"endless"))
+	assert_false(menu.has_item(&"update_windows"))
+	menu.free()

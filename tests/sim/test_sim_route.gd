@@ -217,7 +217,7 @@ func test_defense_has_its_own_flag_and_reports_the_core() -> void:
 	assert_eq(refused.get("battle"), "defense")
 	assert_eq(
 		refused.get("cpp_core_reason"),
-		"not requested: the C++ core is opt-in (%s)" % SimRoute.DEFENSE_FLAG
+		"not requested: the C++ core was not enabled (%s)" % SimRoute.DEFENSE_FLAG
 	)
 	history.route.asked_defense = true
 	assert_true(runner.begin_defense(p.battle, GEN))

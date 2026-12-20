@@ -266,6 +266,8 @@ def play(exe, scenario, out, label, commit, native, timeout_s):
         "report": report,
         "errors": [line for line in text.splitlines() if ERRORS.search(line)][:5],
         "profile": str(profile),
+        # Printed only after Godot confirms the real export's custom demo feature.
+        "demo_build": "Black Day Demo: Act I" in text or b"Black Day Demo: Act I" in (output or b""),
     }
 
 
@@ -380,6 +382,13 @@ class Checks:
         return sum(1 for row in self.rows if not row["ok"])
 
 
+def private_demo_workflow(env):
+    return (env.get("GITHUB_ACTIONS") == "true"
+            and env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+            and env.get("GITHUB_REF") == "refs/heads/release/act1-demo-windows"
+            and env.get("GITHUB_WORKFLOW") == "Windows release check")
+
+
 def check(options):
     commit = full_sha(options.commit)
     out = Path(options.out).resolve()
@@ -442,6 +451,10 @@ def check(options):
     run = play(exe, scenario, runs, "release", commit, options.native, options.timeout_min * 60)
     run_facts, problems = run_problems(run, commit, version, ident["dll_sha256"], folder, options.expect_cpp)
     facts["release_run"] = run_facts
+    if getattr(options, "expect_demo", False) or private_demo_workflow(os.environ):
+        checks.add("Windows archive actually starts in Demo mode", run.get("demo_build"),
+                   "the running export logged Act I demo mode" if run.get("demo_build")
+                   else "missing Act I demo marker in the running export")
     battle = run_facts.get("battle", {})
     checks.add("the battle ran from the unpacked ZIP and the game confirms SHA, EXE and DLL",
                not [p for p in problems if not p.startswith("expected every measured tick")],
@@ -537,6 +550,7 @@ def main(argv=None):
     run.add_argument("--old-dll", default="", help="a DLL from older sources that must be refused")
     run.add_argument("--dynamic-controls", action="store_true",
                      help="also run the battle with a foreign DLL to show the game reports it")
+    run.add_argument("--expect-demo", action="store_true", help="require the running Windows Demo preset")
     run.add_argument("--measure-s", type=float, default=15.0)
     run.add_argument("--skip-to-tick", type=int, default=300)
     run.add_argument("--timeout-min", type=int, default=60)
