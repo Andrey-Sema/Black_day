@@ -104,6 +104,11 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		const auto body = size_t(key.id - 1);
 		motion[body].previous = w.actors[body].position;
 	}
+	if (keep_guard(s.key.id) && !s.routed) {
+		s.spirit.returning = false;
+		keep_duty(i);
+		return;
+	}
 	if (s.spirit.returning && !o.direct && !o.marching && !o.seeking && !o.retreat && o.focus <= 0) {
 		if (!return_to_post(i)) w.aborted = true;
 		return;
@@ -1008,6 +1013,11 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		relief_complete = true;
 	}
 	if (defense.reserve_task) escort();
+	// SiegeKeep.update: the battlements fire before the hold is counted.
+	if (!keep_fire()) {
+		w.aborted = true;
+		return false;
+	}
 	int teams = 0, holding = 0;
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		auto &a = w.actors[i];

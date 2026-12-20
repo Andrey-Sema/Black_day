@@ -43,8 +43,9 @@ static func campaign(state: CampaignState, w: SimWorld) -> bool:
 			return false
 		placed[b.kind] = DataConvert.to_int(placed.get(b.kind, 0)) + 1
 	for kind: String in state.buildings.keys():
+		# The castle's upgrades raise the keep and the store is the powder; neither is a site.
 		if (
-			kind != "warehouse"
+			kind in CampaignBuildings.DEFAULT_PLOTS
 			and state.building_count(kind) != DataConvert.to_int(placed.get(kind, 0))
 		):
 			return false
