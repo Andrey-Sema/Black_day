@@ -440,7 +440,8 @@ func test_bell_shield_escort_and_formation_transitions() -> void:
 
 
 func test_ash_reserve_reselects_lane_and_spends_once() -> void:
-	var db := GameDB.load_default(20)
+	# The authored tick/proof series predates the frost retirement.
+	var db := GameDB.load_default(20).for_legacy_frost()
 	var p := _profile(db, "ash_citadel")
 	var expected := _profile(db, "ash_citadel")
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))

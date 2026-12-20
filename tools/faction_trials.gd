@@ -4,7 +4,7 @@ extends SceneTree
 const COMPILATIONS: Dictionary[String, Array] = {
 	"pikes": [&"pikeman", &"pikeman", &"pikeman", &"archer", &"rondashier", &"sapper"],
 	"shots": [&"musketeer", &"arquebusier", &"archer", &"archer", &"archer", &"sapper"],
-	"wards": [&"witch_hunter", &"witch_hunter", &"frost_mage", &"pikeman", &"sapper"],
+	"wards": [&"witch_hunter", &"witch_hunter", &"fire_mage", &"pikeman", &"sapper"],
 }
 const SEEDS: int = 2
 

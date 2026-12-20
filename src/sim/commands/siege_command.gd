@@ -249,7 +249,7 @@ func _validate_field(world: SimWorld) -> String:
 		problem = "available only outside the campaign battle"
 	elif operation not in PREPARATION_ACTIONS:
 		problem = "this order takes a wall section"
-	elif operation == Action.BUILD_TOWER and not catalog.towers.has(profile):
+	elif operation == Action.BUILD_TOWER and not catalog.can_build_tower(profile):
 		problem = "unknown tower"
 	elif operation == Action.BUILD_TRAP and not catalog.traps.has(profile):
 		problem = "unknown trap"
@@ -259,7 +259,7 @@ func _validate_field(world: SimWorld) -> String:
 
 
 func _validate_place(siege: SiegeBattle) -> String:
-	if operation == Action.BUILD_TOWER and not siege.catalog.towers.has(profile):
+	if operation == Action.BUILD_TOWER and not siege.catalog.can_build_tower(profile):
 		return "unknown tower"
 	if operation == Action.BUILD_TRAP and not siege.catalog.traps.has(profile):
 		return "unknown trap"
@@ -366,11 +366,11 @@ func _prepare_work(world: SimWorld) -> void:
 func fortification_cost(catalog: SiegeCatalog, economy: RulesCatalog.Economy) -> int:
 	var def: SiegeProfile = null
 	if operation == Action.BUILD_WALL_TOWER:
-		if not WallTowerWorks.allows(catalog, profile):
+		if not catalog.can_build_tower(profile) or not WallTowerWorks.allows(catalog, profile):
 			return 0
 		return catalog.towers[profile].cost + roundi(catalog.number("wall_tower_extra_cost"))
 	if operation == Action.BUILD_TOWER:
-		def = catalog.towers.get(profile)
+		def = catalog.towers.get(profile) if catalog.can_build_tower(profile) else null
 	elif operation == Action.BUILD_TRAP:
 		def = catalog.traps.get(profile)
 	return CampaignFort.cost_of(economy, operation, def)
@@ -395,9 +395,10 @@ func _fortify_existing(siege: SiegeBattle) -> bool:
 		return reason.is_empty()
 	match operation:
 		Action.BUILD_TOWER:
-			var previous := siege.tower_on(target, spot)
-			siege.build_tower(target, profile, spot)
-			return siege.tower_on(target, spot) != previous
+			if siege.catalog.can_build_tower(profile):
+				var previous := siege.tower_on(target, spot)
+				siege.build_tower(target, profile, spot)
+				return siege.tower_on(target, spot) != previous
 		Action.BUILD_TRAP:
 			var previous: SiegeTrap = siege.traps.get(target)
 			siege.build_trap(target, profile)
@@ -438,6 +439,8 @@ static func build_on_field(
 				works.build_wall(joined, across)
 			return reason
 		Action.BUILD_TOWER:
+			if not siege.catalog.can_build_tower(kind):
+				return "Choose a tower."
 			var reason := works.blocker(FieldWorks.TOWER, at)
 			if reason.is_empty():
 				works.build_tower(at, kind)
