@@ -115,6 +115,10 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		s.thought_pass = w.tick;
 		return;
 	}
+	if (is_keep_guard(s.key.id)) {
+		keep_duty(i);
+		return;
+	}
 	if (defense.town && !s.wall_walk_path.empty() && !o.marching && !o.seeking) {
 		o.mode = 2;
 		wall_walk_step(i);
@@ -979,7 +983,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	}
 	if (expedition.enabled) support_camp();
 	if (defense.active) incidents();
-	if (w.aborted) return false;
+	if (w.aborted || !castle_event_step()) { w.aborted = true; return false; }
 	leader_losses();
 	if (talk.active()) {
 		TalkTurn turn(talk,w,bodies);
@@ -1029,7 +1033,10 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	// the objective before ordinary keep progress, even if waves remain.
 	// A boss is a required kill at settlement, not a sudden-death objective.
 	const bool early = slain && !defense.baron_boss;
-	if (!early && !defense.general_fell && !defense.well.lost()) held = holding == 2 ? held + 1 : 0;
+	if (!early && !defense.general_fell && !defense.well.lost()) {
+		if (!keep_fire()) { w.aborted = true; return false; }
+		held = holding == 2 ? held + 1 : 0;
+	}
 	const bool pending = defense.active && defense.waves < defense.wave_count;
 	if (defense.general_fell || defense.well.lost()) winner = 1;
 	else if (early) winner = 0;

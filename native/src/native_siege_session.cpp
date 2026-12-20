@@ -57,16 +57,30 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 	if (!(capacity >= 1.0 && capacity <= 100000.0) || capacity != std::floor(capacity)) return false;
 	F parameters = rules;
 	parameters.remove_at(keep_capacity_slot);
+	F keep_data;
+	// A negative length cannot alias the first formation's spacing (1.0).
+	// The rank-zero packet retains every established rules/water offset.
+	if (parameters.size() > keep_capacity_slot && parameters[keep_capacity_slot] < 0) {
+		const double encoded = -parameters[keep_capacity_slot];
+		if (!(encoded >= 11 && encoded <= 4096) || encoded != std::floor(encoded) ||
+				encoded >= double(parameters.size()-keep_capacity_slot-1)) return false;
+		const auto first = keep_capacity_slot+1;
+		const auto last = first+int64_t(encoded);
+		keep_data = parameters.slice(first,last);
+		F plain = parameters.slice(0,keep_capacity_slot);
+		plain.append_array(parameters.slice(last,parameters.size()));
+		parameters = std::move(plain);
+	}
 	Core fresh;
 	fresh.keep_max_hp = int64_t(capacity);
-	if (!fresh.initialize(header, parameters, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data)) return false;
+	if (!fresh.initialize(header, parameters, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data, keep_data)) return false;
 	core_ = std::move(fresh);
 	return true;
 }
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
-		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 37 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data, const F &keep_data) {
+	if (h.size() != 8 || h[0] != 38 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
@@ -140,7 +154,8 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
 			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
-	if (!walls(sections, !initial.is_empty()) || !definitions(defs)) return false;
+	if (!walls(sections, !initial.is_empty()) || !definitions(defs) ||
+			(!keep_data.is_empty() && (initial.is_empty() || !read_keep(keep_data)))) return false;
 	if (defense.active && (!map.west || initial.is_empty() || (defense.reserve_task && !map.bounds.has_point(defense.point)))) return false;
 	if (initial.is_empty()) {
 		if (!spawn(actors)) return false;
@@ -148,7 +163,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 		if ((map.west != defense.active) || map.back.empty() || garrison.size() != 4 || !import_roster(actors, initial)) return false;
 	}
 	if (!emplacements(siege) || !mount(garrison) || !configure_morale(care) || !configure_magic(spellbook) ||
-			!configure_expedition(campaign) || !configure_access(access)) return false;
+			!configure_expedition(campaign) || !configure_access(access) || !keep_roster()) return false;
 	if (!initial.is_empty() && (expedition.enabled == defense.active || !restore_roster(initial))) return false;
 	expedition.imported = expedition.enabled && !initial.is_empty();
 	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return false;
@@ -607,6 +622,8 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			put({c.orders[i].tunnel_open, c.orders[i].tunnel_ready});
 	}
 	c.talk.record(w,values);
+	for (const auto packet : {c.keep_snapshot(),c.castle_event_snapshot()})
+		for (int64_t i=0;i<packet.size();++i) values.push_back(packet[i]);
 	std::vector<int64_t> frontages;
 	for (size_t i=0;i<w.squads.size();++i) {
 		if (w.squads[i].members.empty()) continue;

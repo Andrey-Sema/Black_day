@@ -27,7 +27,13 @@ static func reinforce(db: GameDB, state: CampaignState) -> Dictionary:
 static func _reinforce(db: GameDB, state: CampaignState, barracks: bool) -> Dictionary:
 	var rules := db.rules.act1_bot
 	var report := {
-		"granted": 0, "ranged": 0, "melee": 0, "towers": 0, "barracks": barracks, "fed": false
+		"granted": 0,
+		"ranged": 0,
+		"melee": 0,
+		"towers": 0,
+		"barracks": barracks,
+		"fed": false,
+		"castle": 0
 	}
 	# A hungry garrison fights with less damage, guard and resolve (TownDrill): buy the
 	# day's food again with visible gold when the market still works.
@@ -41,6 +47,7 @@ static func _reinforce(db: GameDB, state: CampaignState, barracks: bool) -> Dict
 	report["ranged"] = hired.x
 	report["melee"] = hired.y
 	report["towers"] = _assist_towers(db, state, rules.assist_towers, report)
+	report["castle"] = _assist_keep(db, state, report)
 	StoryBot.post_unassigned_shooters(db, state)
 	return report
 
@@ -51,6 +58,21 @@ static func _admitted(db: GameDB, copy: CampaignState) -> bool:
 		return false
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(copy, db))
 	return SimRunner.new(world, false).begin_defense(copy, 1)
+
+
+## Reinforce the badly damaged keep using the campaign's ordinary upgrade.
+static func _assist_keep(db: GameDB, state: CampaignState, report: Dictionary) -> int:
+	var added := 0
+	var full := roundi(db.siege.number("keep_hp"))
+	for attempt in state.building_limit("castle"):
+		var hp := DataConvert.to_int(state.fort.get("keep_hp", full))
+		if hp * 2 >= full or state.building_count("castle") >= state.building_limit("castle"):
+			break
+		_grant(state, state.building_price("castle"), report)
+		if not state.build(db, "castle").is_empty():
+			break
+		added += 1
+	return added
 
 
 ## Tops the treasury up to [param amount], adding the grant to the report.

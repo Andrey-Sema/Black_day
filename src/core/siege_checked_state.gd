@@ -594,6 +594,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			out.append(int(s.tunnel_open))
 			out.append(s.tunnel_ready)
 	preload("res://src/sim/siege/siege_session_talk.gd").record(w, out)
+	SiegeSession.Keep.record(w, out)
 	preload("res://src/core/siege_frontage.gd").record(w, out)
 	preload("res://src/core/siege_walk_route.gd").record(w, out)
 	return out

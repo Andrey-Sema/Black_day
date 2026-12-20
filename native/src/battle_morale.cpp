@@ -184,7 +184,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 	}
 	for (size_t i = 0; i < w.squads.size(); ++i) {
 		auto &s = w.squads[i];
-		if (s.members.empty() || (w.tick + s.key.id) % r.check_ticks) continue;
+		if (s.members.empty() || is_castle_guard(s.key.id) || (w.tick + s.key.id) % r.check_ticks) continue;
 		auto &m = s.spirit;
 		m.led = false;
 		const size_t self_type = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);

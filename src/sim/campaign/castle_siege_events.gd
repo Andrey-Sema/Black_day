@@ -11,6 +11,7 @@ var record: CastleEventRecord
 var day: int
 var room: int
 var cavalry_ids := PackedInt32Array()
+var native_guard_ids := PackedInt32Array()
 var corruption_gold: int = 0
 var _roll_start: int = 0
 var _pending_cavalry: int = 0

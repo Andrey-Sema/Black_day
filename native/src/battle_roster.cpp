@@ -74,7 +74,10 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 			if (k != FACE_X && k != FACE_Y && k != SPACING && k != BONUS_REACH &&
 					row[k] != std::floor(row[k])) return false;
 		}
-		if (row[SQUAD_ID] != double(w.squads.size() + 1) || (row[STANCE] != 0 && row[STANCE] != 2) ||
+		const auto id = int64_t(w.squads.size()+1);
+		const bool guard = is_keep_guard(id);
+		if (row[SQUAD_ID] != double(id) ||
+				(guard ? row[STANCE] != 1 : (row[STANCE] != 0 && row[STANCE] != 2)) ||
 				row[WALL] < -1 || row[PIECES] < 0 || row[PIECES] > 32 ||
 				row[GUARD] != double(d.guard) || row[RESOLVE] != 100 ||
 				row[SPACING] <= 0 || row[SPACING] > d.spacing ||
@@ -90,6 +93,8 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		anchors.insert(anchor,w.squads.size());
 		auto &s = w.squads.emplace_back();
 		auto &o = orders.emplace_back();
+		if (guard) { o.stance = 1; o.mode = 2; }
+		if (id == keep_defense.swords) o.mode = 2;
 		s.key = {int64_t(w.squads.size()), w.generation};
 		s.team = d.team;
 		s.hero_bonus = int64_t(row[HERO_BONUS]);
@@ -162,7 +167,8 @@ bool NativeSiegeSession::Core::restore_roster(const F &initial) {
 		if (at + DEPLOYMENT > initial.size()) return false;
 		const auto *row = initial.ptr() + at;
 		const auto &d = roster[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
-		if (row[STANCE] != (orders[size_t(s.key.id - 1)].patrol ? 0 : 2)) return false;
+		const int expected_stance = is_keep_guard(s.key.id) ? 1 : orders[size_t(s.key.id - 1)].patrol ? 0 : 2;
+		if (row[STANCE] != expected_stance) return false;
 		if (row[WALL] != double(s.wall_section) || row[PIECES] != double(s.wall_modules.size()) ||
 				row[BONUS_REACH] != (s.wall_section >= 0 ? wall_reach : 0) ||
 				(s.wall_section >= 0 && row[SPACING] != std::min(d.spacing, d.radius * wall_ratio))) return false;
