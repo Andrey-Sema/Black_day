@@ -6,6 +6,7 @@ extends PanelContainer
 ## hold many choices. Players found the old row of seven words hard to read.
 
 signal page_changed(id: StringName)
+signal expansion_changed
 
 const ORDERS: StringName = &"orders"
 const SECTION_SIZE := Vector2(150, 50)
@@ -24,6 +25,9 @@ var _section_pages: Dictionary[StringName, Array] = {}
 ## The page each section opened last, so a section reopens where the player left it.
 var _last_page: Dictionary[StringName, StringName] = {}
 var _group := ButtonGroup.new()
+var _compact: bool = false
+var _expanded: bool = true
+var _fold := Button.new()
 var _page_group := ButtonGroup.new()
 
 
@@ -46,6 +50,11 @@ func _ready() -> void:
 	_subtabs.add_theme_constant_override("separation", 4)
 	_subtabs.alignment = BoxContainer.ALIGNMENT_BEGIN
 	head.add_child(_subtabs)
+	_fold.text = "Close battle tabs"
+	_fold.focus_mode = Control.FOCUS_NONE
+	_fold.pressed.connect(set_expanded.bind(false))
+	head.add_child(_fold)
+	_fold.hide()
 	_stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_stack)
 
@@ -56,7 +65,7 @@ func add_section(id: StringName, title: String, hint: String, icon: Texture2D = 
 		return
 	var big := _tab(title, hint, icon, SECTION_SIZE, 18)
 	big.button_group = _group
-	big.pressed.connect(_open_section.bind(id))
+	big.pressed.connect(_press_section.bind(id))
 	_sections.add_child(big)
 	_section_buttons[id] = big
 	_section_pages[id] = []
@@ -130,6 +139,35 @@ func show_section(section: StringName) -> void:
 		_open_section(section)
 
 
+func set_compact(compact: bool) -> void:
+	if _compact == compact:
+		return
+	_compact = compact
+	set_expanded(not compact)
+
+
+func is_expanded() -> bool:
+	return _expanded
+
+
+func set_expanded(expanded: bool) -> void:
+	if _expanded == expanded:
+		return
+	_expanded = expanded
+	_stack.visible = expanded
+	_subtabs.visible = expanded
+	_fold.visible = _compact and expanded
+	_select_section_of(current)
+	expansion_changed.emit()
+
+
+func _press_section(section: StringName) -> void:
+	if _compact and _expanded and section_of(current) == section:
+		set_expanded(false)
+	else:
+		_open_section(section)
+
+
 func _open_section(section: StringName) -> void:
 	var last: StringName = _last_page.get(section, &"")
 	if not last.is_empty() and _available(last):
@@ -145,6 +183,7 @@ func show_page(id: StringName) -> void:
 	if not _pages.has(id) or not _available(id):
 		_select_section_of(current)
 		return
+	set_expanded(true)
 	var section := _section_of[id]
 	for key: StringName in _pages:
 		_pages[key].visible = key == id
@@ -163,7 +202,7 @@ func _select_section_of(id: StringName) -> void:
 		return
 	var section := _section_of[id]
 	for key: StringName in _section_buttons:
-		_section_buttons[key].set_pressed_no_signal(key == section)
+		_section_buttons[key].set_pressed_no_signal(key == section and _expanded)
 	var shown := _section_pages[section].filter(_available)
 	for key: StringName in _tab_buttons:
 		_tab_buttons[key].visible = shown.size() > 1 and key in shown
@@ -181,7 +220,9 @@ func set_available(id: StringName, available: bool) -> void:
 	var section := _section_of[id]
 	_section_buttons[section].visible = _section_pages[section].any(_available)
 	if not available and current == id:
+		var was_open := _expanded
 		show_page(ORDERS)
+		set_expanded(was_open)
 	else:
 		_select_section_of(current)
 

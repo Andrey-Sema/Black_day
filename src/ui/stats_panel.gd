@@ -22,10 +22,17 @@ func _ready() -> void:
 	_toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_toggle.focus_mode = Control.FOCUS_NONE
 	_toggle.tooltip_text = "Show or hide the battle statistics."
-	_toggle.toggled.connect(func(shown: bool) -> void: _body.visible = shown)
+	_toggle.toggled.connect(set_expanded)
 	box.add_child(_toggle)
 	_body.add_theme_font_size_override("font_size", 16)
 	box.add_child(_body)
+
+
+func set_expanded(expanded: bool) -> void:
+	_toggle.set_pressed_no_signal(expanded)
+	_body.visible = expanded
+	if expanded:
+		refresh()
 
 
 func refresh() -> void:

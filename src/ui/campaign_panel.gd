@@ -10,9 +10,7 @@ signal place_requested(action: SiegeCommand.Action, kind: StringName)
 signal page_requested(id: StringName)
 
 const PHASE := CampaignState.Phase
-## Summary colour per CampaignBattle.Rating: Normal, Good, Excellent.
 const RATING_COLORS: Array[Color] = [Color("d8dde2"), Color("9fd36b"), Color("f0c95a")]
-## The army page's own "class": the roster with dismiss, gear and hero paths.
 const SQUADS: StringName = &"squads"
 const CLASS_SIZE := Vector2(100, 38)
 ## The keep page's fixed tiles (_fixed_tiles), in order.
@@ -28,7 +26,6 @@ const KEEP_GROUPS: Dictionary[StringName, String] = {
 	&"build": "Towers",
 }
 
-## Command bar pages, filled in _ready() and mounted by BattleHud.
 ## Doctrines bought with mana crystals (0.18.0): opened by the "Doctrines" button.
 var doctrines := DoctrineWindow.new()
 var army_page := VBoxContainer.new()
@@ -42,6 +39,8 @@ var _gold := Label.new()
 var _dawn := Label.new()
 var _powder_forecast := PowderOutlook.new()
 var _preview := Label.new()
+var _details: FoldableContainer
+var _was_fighting: bool = false
 var _notice := Label.new()
 ## The hard mode's "reinforcements are near" banner (CampaignState.reinforcement_banner).
 var _reinforcements := Label.new()
@@ -51,7 +50,6 @@ var _offer_locale := ""
 var _offer_scene := ""
 var _assault_offers := false
 var _building_tiles: Array[Button] = []
-## The market stall's offers (TownLife), rebuilt with the building tiles.
 var _stall_tiles: Array[Button] = []
 var _fixed_tiles: Array[Button] = []
 ## Shown while traitors' damage keeps the gate open (CampaignState.gate_broken).
@@ -92,15 +90,22 @@ func _ready() -> void:
 	_dawn.add_theme_color_override("font_color", Color("d8c79a"))
 	_dawn.tooltip_text = "What the next dawn brings: income, then the garrison's upkeep and food."
 	_dawn.mouse_filter = Control.MOUSE_FILTER_PASS
-	body.add_child(_dawn)
 	body.add_child(_stocks)
-	body.add_child(_powder_forecast)
 	body.add_child(_preview)
 	var actions := UiTiles.add_row(body)
 	_advance = _button(actions, "Start assault", "advance")
 	_advance.tooltip_text = "Finish preparations and move on to the next part of the day."
 	_retry = _button(actions, "Retry day", "retry")
 	_retry.tooltip_text = "Return to this day's morning preparations and try again."
+	_details = FoldableContainer.new()
+	_details.title = "Campaign details"
+	_details.folding_changed.connect(func(_folded: bool) -> void: reset_size.call_deferred())
+	body.add_child(_details)
+	var details_body := VBoxContainer.new()
+	_details.add_child(details_body)
+	details_body.add_child(_dawn)
+	details_body.add_child(_powder_forecast)
+	actions = UiTiles.add_row(details_body)
 	_load = _button(actions, "Load checkpoint", "load")
 	_prepare = _button(actions, "Prepare as yesterday", "prepare")
 	_prepare.tooltip_text = (
@@ -434,6 +439,9 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		if (state.trials & DataConvert.to_int(entry[0])) != 0:
 			_header.text += " · " + tr(str(entry[1]))
 	var fighting := state.phase in [PHASE.ASSAULT, PHASE.RAID]
+	if _was_fighting != fighting:
+		_was_fighting = fighting
+		_details.folded = fighting
 	var powder := world.supplies.powder if fighting else state.powder
 	_gold.text = tr("Your gold: %d") % UiText.campaign_gold(state, world, fighting)
 	_dawn.visible = UiText.campaign_dawn_visible(state)

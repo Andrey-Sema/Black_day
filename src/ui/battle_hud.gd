@@ -62,11 +62,17 @@ var formations: int = 0
 ## Battle speed buttons ×1 and ×2 (the keys still offer ×3).
 var speed_buttons: Array[Button] = []
 ## Tactical pause: the battle stands still, orders are given and wait for the resume.
-var pause_button := Button.new()
+var pause_button: Button
+var actions := BattleHudActions.new()
 var pause_banner := Label.new()
 var _overlay: Control
 var _expedition_tabs: bool = false
 var _folded_before_expedition: bool = false
+var _right := VBoxContainer.new()
+var _compact_capable: bool = false
+var _combat_compact: bool = false
+var _last_combat_selection: bool = false
+var _folded_before_combat: bool = false
 
 
 func build(input_config: InputConfig) -> void:
@@ -100,6 +106,8 @@ func build(input_config: InputConfig) -> void:
 	bar.offset_right = -300
 	bar.offset_top = -292
 	bar.offset_bottom = -12
+	bar.expansion_changed.connect(_place_battle_tabs)
+	overlay.resized.connect(_place_battle_tabs)
 	panel = SelectionPanel.new()
 	panel.action_requested.connect(action_requested.emit)
 	var orders_icon := UiIcons.section(&"orders")
@@ -114,7 +122,7 @@ func build(input_config: InputConfig) -> void:
 	minimap.offset_bottom = -12
 	# Keep interactive HUD controls outside the camera edge zone even at the smallest scale.
 	var edge_inset := ceilf(BattleCamera.EDGE_ZONE / GameOptions.SCALES[0])
-	var right := VBoxContainer.new()
+	var right := _right
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(right)
 	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -142,19 +150,6 @@ func build(input_config: InputConfig) -> void:
 		var page: Control = entry[2]
 		bar.add_page(id, str(entry[1]), UiHints.TABS[id], page, &"build", UiIcons.section(id))
 	campaign_panel.page_requested.connect(bar.show_page)
-	var settings := Button.new()
-	settings.text = "Key bindings"
-	settings.tooltip_text = "See and change the keyboard and mouse controls."
-	settings.focus_mode = Control.FOCUS_NONE
-	settings.pressed.connect(action_requested.emit.bind(&"open_bindings"))
-	overlay.add_child(settings)
-	settings.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	settings.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	settings.offset_left = -edge_inset - 138.0
-	settings.offset_right = -edge_inset
-	settings.offset_top = 12
-	settings.offset_bottom = 44
-	settings.visible = not mobile_controls
 	bindings = InputBindingsWindow.new()
 	bindings.visible = false
 	bindings.config = input_config
@@ -168,64 +163,16 @@ func build(input_config: InputConfig) -> void:
 	story.options_requested.connect(options_popup.open)
 	get_viewport().size_changed.connect(_scale_overlay)
 	_scale_overlay()
-	var actions := HBoxContainer.new()
 	overlay.add_child(actions)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	actions.offset_left = -880
-	actions.offset_right = -162
-	actions.offset_top = 12
-	actions.offset_bottom = 44
-	pause_button.text = "Pause"
-	pause_button.toggle_mode = true
-	pause_button.focus_mode = Control.FOCUS_NONE
-	pause_button.tooltip_text = (
-		(
-			tr("Tactical pause (%s): the battle stands still, but you can select squads and give")
-			% InputConfig.shortcut(&"pause")
-		)
-		+ " "
-		+ tr("orders. They start the moment you resume.")
-	)
-	pause_button.pressed.connect(action_requested.emit.bind(&"pause"))
-	actions.add_child(pause_button)
-	pause_button.visible = not mobile_controls
-	for speed in 2:
-		var pace := Button.new()
-		pace.text = "×%d" % (speed + 1)
-		pace.toggle_mode = true
-		pace.focus_mode = Control.FOCUS_NONE
-		pace.tooltip_text = tr("Battle speed ×%d.") % (speed + 1)
-		pace.pressed.connect(action_requested.emit.bind(StringName("speed_%d" % (speed + 1))))
-		actions.add_child(pace)
-		speed_buttons.append(pace)
-	var menu_button := Button.new()
-	menu_button.text = "Menu"
-	menu_button.tooltip_text = "Pause and open the menu (Esc)."
-	menu_button.pressed.connect(
-		func() -> void: menu.open(GameMenu.Mode.MAIN if story.visible else GameMenu.Mode.PAUSE)
-	)
-	actions.add_child(menu_button)
-	menu_button.visible = not mobile_controls
-	var map_button := Button.new()
-	map_button.text = "World map"
-	map_button.tooltip_text = "Story campaign: profiles, routes between battles and upgrades."
-	map_button.pressed.connect(story.requested.emit.bind("open", ""))
-	actions.add_child(map_button)
-	var prefs := Button.new()
-	prefs.text = "Options"
-	prefs.tooltip_text = "Language, interface size, sound, captions and colors."
-	prefs.pressed.connect(options_popup.open)
-	actions.add_child(prefs)
-	var report := Button.new()
-	report.text = "Report bug"
-	report.tooltip_text = "Save a bug report with a replay of this battle (also F9)."
-	report.pressed.connect(action_requested.emit.bind(&"bug_report"))
-	actions.add_child(report)
-	var guide_button := Button.new()
-	guide_button.text = "Guide"
-	guide_button.tooltip_text = "Troops, counters and how the game works (F1)."
-	guide_button.pressed.connect(field_guide.toggle)
-	actions.add_child(guide_button)
+	actions.offset_left = -880.0
+	actions.offset_right = -edge_inset
+	actions.offset_top = 12.0
+	actions.offset_bottom = 46.0
+	actions.setup(mobile_controls)
+	actions.requested.connect(_on_toolbar)
+	pause_button = actions.pause_button
+	speed_buttons = actions.speed_buttons
 	overlay.add_child(pause_banner)
 	pause_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	pause_banner.offset_top = 60
@@ -341,6 +288,7 @@ func touch_blocked() -> bool:
 func update_touch(
 	has_selection: bool, campaign: bool, fighting: bool, rally: bool, placing: bool
 ) -> void:
+	_update_combat_layout(_compact_capable and fighting, has_selection)
 	if not mobile_controls:
 		return
 	touch.show_placement(placing)
@@ -350,6 +298,40 @@ func update_touch(
 	touch.visible = not touch_blocked()
 	if not touch.visible and touch.mode != TouchBar.Mode.CAMERA:
 		touch.reset_mode()
+
+
+## Compact chrome does not change the simulation, input map, or touch command targets.
+func _update_combat_layout(compact: bool, has_selection: bool) -> void:
+	if _combat_compact != compact:
+		_combat_compact = compact
+		actions.set_compact(compact)
+		stats_panel.set_expanded(not compact)
+		if mobile_controls:
+			_right.offset_top = 96.0 if compact else 52.0
+		else:
+			bar.set_compact(compact)
+			_place_battle_tabs()
+			if not _expedition_tabs:
+				if compact:
+					_folded_before_combat = side_menu.is_folded()
+				side_menu.set_folded(compact or _folded_before_combat)
+	if compact and not mobile_controls and has_selection and not _last_combat_selection:
+		if bar.current == CommandBar.ORDERS:
+			bar.set_expanded(true)
+	_last_combat_selection = compact and has_selection
+
+
+func _place_battle_tabs() -> void:
+	if mobile_controls:
+		return
+	var height := 280.0
+	bar.offset_right = -300.0
+	if _combat_compact:
+		var minimum := bar.get_combined_minimum_size()
+		height = 216.0 if bar.is_expanded() else minimum.y
+		if not bar.is_expanded():
+			bar.offset_right = minf(-300.0, bar.offset_left + minimum.x - _overlay.size.x)
+	bar.offset_top = bar.offset_bottom - height
 
 
 ## Esc: closes the wall popup or the pause menu, else opens the pause menu in a battle
@@ -366,6 +348,8 @@ func cancel(in_battle: bool, story_battle: bool) -> void:
 		menu.back()
 	elif story.visible and story.close_profile_editor():
 		return
+	elif not mobile_controls and _combat_compact and bar.is_expanded():
+		bar.set_expanded(false)
 	elif in_battle:
 		menu.open(GameMenu.Mode.PAUSE)
 	else:
@@ -377,6 +361,18 @@ func maybe_screenshot(path: String, tick: int) -> void:
 	if not path.is_empty() and tick >= SimWorld.TICK_RATE * 26:
 		get_viewport().get_texture().get_image().save_png(path)
 		get_tree().quit()
+
+
+func _on_toolbar(action: StringName) -> void:
+	match action:
+		&"open_menu":
+			menu.open(GameMenu.Mode.MAIN if story.visible else GameMenu.Mode.PAUSE)
+		&"open_story":
+			story.requested.emit("open", "")
+		&"open_options":
+			options_popup.open()
+		_:
+			action_requested.emit(action)
 
 
 func _on_menu(action: StringName) -> void:
@@ -455,6 +451,7 @@ func show_speed(time_scale: float, paused: bool = false) -> void:
 
 ## Shows the siege and campaign tabs only where they apply.
 func update_tabs(siege: bool, campaign: bool, attacking: bool = false) -> void:
+	_compact_capable = siege or attacking
 	for id: StringName in [&"walls", &"towers", &"traps"]:
 		bar.set_available(id, siege)
 	bar.set_available(&"army", campaign)
