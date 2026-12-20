@@ -20,6 +20,19 @@ func test_front_yard_screen_chalk_port() -> void:
 	_fought("chalk_port")
 
 
+## Bracken Rise (barons evacuation): the screen squad is the doctrine's pavise and two or
+## more engines (EnemyBattery) come for the seven bought towers.
+func test_front_yard_battery_bracken_rise() -> void:
+	var w := _fought("bracken_rise")
+	if w != null:
+		assert_eq(w.front.faction_id, "barons")
+
+
+## Crown Gate (Hollow Host company, hard): several battery engines on an undead front.
+func test_front_yard_battery_crown_gate() -> void:
+	_fought("crown_gate")
+
+
 ## The prepared morning of [param id], fought on the owner from t0 to its outcome.
 func _fought(id: String) -> SimWorld:
 	if not NativeBridge.enabled or not NativeBridge.available():

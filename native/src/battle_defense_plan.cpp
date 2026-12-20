@@ -85,7 +85,9 @@ bool battery_lanes(const NativeDefense &d, const BattleState &w, const Map &map,
 	}
 	const auto wanted = std::min(d.rules.battery_max,total/d.rules.per_battery);
 	if (!wanted) return true;
-	if (wanted > 1 && !(d.veteran.enabled && d.town)) return false;
+	// Several engines (EnemyBattery KINDS by turn) on a courtyard day: a veteran
+	// wave, or a faction front answering the defenders (Town.append_answer).
+	if (wanted > 1 && !(d.town && (d.veteran.enabled || d.answer.enabled))) return false;
 	std::vector<int64_t> ranked;
 	for (size_t j = 0; j < lanes.size(); ++j) {
 		if (w.sections[j].hp > 0 && lanes[j] > 0) ranked.push_back(int64_t(j));
