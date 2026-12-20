@@ -115,3 +115,35 @@ static func encode(
 		values.append(float(pair[0] as int))
 		values.append(float(pair[1] as int))
 	return values
+
+
+## Extends the original authored matchup square in native type-ID order. The dormant
+## corner archer has a fixed slot; the sorted raid offers follow in quote order.
+static func raid_matchups(
+	world: SimWorld, kinds: Array[StringName], quotes: Dictionary[StringName, int]
+) -> PackedFloat64Array:
+	var base := kinds.size() - quotes.size() - 1
+	var first := base + 1
+	if base <= 0 or quotes.is_empty() or world.squads.size() != kinds.size() - 1:
+		return PackedFloat64Array()
+	if kinds[base] != &"":
+		return PackedFloat64Array()
+	var defs: Array[UnitDef] = []
+	for i in base:
+		var shape := world.squads[i]
+		if shape.def.id != kinds[i]:
+			return PackedFloat64Array()
+		defs.append(shape.def)
+	defs.append(world.db.get_unit(CornerWatch.SHOOTER))
+	for i in range(first, kinds.size()):
+		var kind := kinds[i]
+		# Raid.configure appends the same garrison templates as the native offers.
+		var shape := world.squads[i - 1]
+		if shape.team != 0 or shape.def.id != kind or quotes.get(kind, -1) != i - first:
+			return PackedFloat64Array()
+		defs.append(shape.def)
+	var values := PackedFloat64Array()
+	for i in defs.size():
+		for j in range(base if i < base else 0, defs.size()):
+			values.append(TargetChoice.fit_pair(world, defs[i], defs[j]).x)
+	return values
