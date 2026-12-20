@@ -12,6 +12,7 @@ const SITES := [
 	"war_school",
 	"cathedral",
 	"guild",
+	"school",
 ]
 ## Battle buildings (BattleSupplies.BATTLE_BUILDINGS) the owner plays. The cathedral's whole
 ## battle effect is the garrison's drill at deployment (TownDrill: resolve, undead ward); the

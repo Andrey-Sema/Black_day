@@ -122,7 +122,6 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or p.shooter_gold
 		or not p.books.is_empty()
 		or not _doctrine(p.doctrine)
-		or p.bow_school_stage
 		or not Town.courtyard(w)
 		or p.found_gold
 		or w.camp.opened

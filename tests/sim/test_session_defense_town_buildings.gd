@@ -5,11 +5,13 @@ extends TestCase
 ## be refused at tick 0. Each runs on the owner to its outcome and the campaign settles it.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
+const Refusal = preload("res://tools/defense_refusal.gd")
 const RAVEN_CATHEDRAL := "res://tests/sim/fixtures/raven_keep_d1_cathedral.json"
 const RAVEN_HERALDRY := "res://tests/sim/fixtures/raven_keep_d1_heraldry.json"
 const RAVEN_DOCTRINES := "res://tests/sim/fixtures/raven_keep_d1_doctrines.json"
 ## The act 1 bot's real campaign: Linden Gate's first morning after Iron Chapel's victory
 ## (tools/act1_play.gd), with a guild in the yard and Heraldry.
+const RAVEN_SCHOOL_3 := "res://tests/sim/fixtures/raven_keep_d1_bow_school_3.json"
 const LINDEN_GUILD := "res://tests/sim/fixtures/linden_gate_d1_guild.json"
 const GEN := 64019
 
@@ -46,6 +48,23 @@ func test_guild_morning() -> void:
 	var w := _matched(LINDEN_GUILD)
 	if w != null:
 		assert_true(w.supplies.buildings.has("guild"))
+
+
+## The bowmen's school at its third stage: the shooters' powder thrift, crits, shot damage
+## and kill gold are their drill at deployment (BowSchool.equip), and the school is a yard
+## site. Neither refuses the day any more; the school's faster towers (s.tower_rate) are the
+## fortress's part (agent A's batch), so this checks the terms rather than a whole battle.
+func test_bow_school_terms() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := CampaignCodec.decode(
+		FileAccess.get_file_as_string(RAVEN_SCHOOL_3), db, false, true
+	)
+	assert_true(state != null and CampaignBattle.begin(state, false))
+	if state == null:
+		return
+	assert_eq(state.bow_school_stage, 3)
+	for term: String in Refusal.terms(state, db):
+		assert_false("school" in term, "the school refuses the day: %s" % term)
 
 
 ## Loads [param path] twice: the C++ owner plays one, the frozen reference the other, tick by
