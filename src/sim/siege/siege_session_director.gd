@@ -459,7 +459,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			random.seed = hash([world.rng_seed, label_id, tick])
 			out.append(random.state & 0xffffffff)
 			out.append((random.state >> 32) & 0xffffffff)
-	if not d.raid and d.camp_day in [2, 3]:
+	if not d.raid and d.camp_day >= 2:
 		var camp := world.camp
 		out.append_array(
 			PackedFloat64Array(
@@ -488,7 +488,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				]
 			)
 		)
-	if (not d.raid and d.camp_day in [2, 3]) or Town.first(world):
+	if (not d.raid and d.camp_day >= 2) or Town.first(world):
 		Town.append_sites(world, out)
 		if world.front != null and Town.first(world):
 			Town.append_answer(world, _troops(world), out)

@@ -132,7 +132,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			aid.dice.push_back(low | (uint64_t(count(4294967295LL))<<32));
 		}
 	}
-	if ((d.day == 2 || d.day == 3) && !d.raid) {
+	if (d.day >= 2 && !d.raid) {
 		if (!q.intel) return false;
 		d.dressing_period = count(10000,1);
 		d.inherited_stakes = count(12);
@@ -159,7 +159,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		d.pike_cost = count(100000,1);
 		if (!ok || d.troops[size_t(d.pavise)].type < 0 || d.troops[size_t(d.pike)].type < 0) return false;
 	}
-	if (d.town || (!d.raid && (d.day == 2 || d.day == 3))) {
+	if (d.town || (!d.raid && d.day >= 2)) {
 		int64_t rallies = 0, heal = 0, threshold = 0;
 		if (d.town) {
 			w.combat.supply_armor = count(2);
@@ -184,7 +184,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				// Named sabotage targets are SiegeIncidents.buildings, sent in full.
 				d.named_sites = count(4);
 				// The store may have blown up earlier: the third morning or a night raid.
-				if ((w.powder_hp != 135 && !((d.raid || d.day == 3) && w.powder_hp == 0)) ||
+				if ((w.powder_hp != 135 && !((d.raid || d.day >= 3) && w.powder_hp == 0)) ||
 						(heal && !threshold)) return false;
 				d.extra_rallies = rallies;
 				d.infirmary_heal = heal;

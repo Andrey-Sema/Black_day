@@ -9,23 +9,8 @@ const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 
 # Doctrines whose whole battle effect is the garrison's drill at deployment
 # (imported with the roster) or the attackers' weakness on hiring (director inputs).
-# Garrison drill (DoctrineDrill.equip) is baked into the squads at import: no ordinary
-# defense fields a new garrison squad mid-battle. wall_guard is sent with the director;
-# enemy_budget is already cut from the director's purse (DoctrineDrill.deceive).
-const DOCTRINE: Array[String] = [
-	"damage",
-	"damage_percent",
-	"armor",
-	"crit",
-	"health",
-	"morale",
-	"wall_guard",
-	"enemy_budget",
-	"enemy_damage",
-	"enemy_health",
-	"enemy_aim",
-	"enemy_morale",
-]
+const Doctrines = preload("res://src/sim/siege/siege_session_doctrine.gd")
+const DOCTRINE: Array[String] = Doctrines.LIST
 
 
 static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
@@ -114,7 +99,6 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or s.tower_health
 		or s.tower_rate
 		or s.engine_rate
-		or s.tower_reach
 		or s.powder_heat
 		or not preload("res://src/sim/siege/siege_session_keep.gd").fits(w)
 		or s.keep.held_ticks
@@ -127,7 +111,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or p.crystals
 		or p.shooter_gold
 		or not p.books.is_empty()
-		or not _doctrine(p.doctrine)
+		or not Doctrines.fits(p.doctrine)
 		or p.bow_school_stage
 		or not Town.courtyard(w)
 		or p.found_gold
@@ -299,7 +283,7 @@ static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: 
 		# Ordinary recruit defense is not a reserve mission with zero duration.
 		# Night raids change the nights, not the day's wave.
 		return (
-			(ordinary_trial or d.camp_day in [2, 3])
+			(ordinary_trial or d.camp_day >= 2)
 			and d.difficulty == 0
 			and (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) == 0
 		)
@@ -311,13 +295,6 @@ static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: 
 		and not opening.escorted
 		and not opening.reserve_count
 	)
-
-
-static func _doctrine(effects: Dictionary[String, int]) -> bool:
-	for key: String in effects:
-		if key not in DOCTRINE or effects[key] < 0 or effects[key] > 100:
-			return false
-	return true
 
 
 static func _day_camp(w: SimWorld) -> bool:
@@ -336,7 +313,7 @@ static func _day_camp(w: SimWorld) -> bool:
 	# The second morning: yesterday's intelligence, the camp and the defenders'
 	# buildings (a courtyard goes through Town); the store may still stand.
 	return (
-		d.camp_day in [2, 3]
+		d.camp_day >= 2
 		and d.intel != null
 		and d.intel.lanes.size() == w.siege.fortress.segments.size()
 		and not d.difficulty

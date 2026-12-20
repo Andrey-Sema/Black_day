@@ -57,7 +57,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 			and s.drill.resolve < 0
 			and not (
 				world.commander != null
-				and world.commander.camp_day in [2, 3]
+				and world.commander.camp_day >= 2
 				and world.supplies != null
 				and world.supplies.hungry
 			)
@@ -256,7 +256,8 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false) -> 
 	):
 		return false
 	var d := s.drill
-	return d == null or not (d.steady or d.resolve > 0 or d.fearless or d.engine_percent)
+	# drill.resolve travels in the VETERAN column (BattleMorale adds it to the bonus either way).
+	return d == null or not (d.steady or d.fearless or d.engine_percent)
 
 
 static func _ready_actor(u: SimUnit, s: SimSquad, id: int) -> bool:

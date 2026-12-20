@@ -67,7 +67,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 41 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 42 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
@@ -127,7 +127,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	// A store blown up on an earlier day stays a ruin: the second defense day and every
 	// imported (campaign) expedition day may start without it, and so may a yard's
 	// night raid after the day that lost it.
-	const bool carried = (defense.active && (defense.day == 2 || (defense.day == 3 && !defense.raid) ||
+	const bool carried = (defense.active && (defense.day == 2 || (defense.day >= 3 && !defense.raid) ||
 			(defense.raid && defense.town))) ||
 			(!initial.is_empty() && !(campaign.size() == 1 && campaign[0] == 0));
 	if (w.powder_hp < (carried ? 0 : 1) || w.siege_rules.powder_damage < 0 || w.siege_rules.powder_reach < 0 ||
@@ -174,7 +174,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 	for (int64_t i = 0; i < data.size(); i += ROW) {
 		const auto *v = data.ptr() + i;
 		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD, RANKS, COUNT, BOUNTY, CRYSTALS}) {
-			const bool levy = field == GUARD && defense.active && (defense.day == 2 || defense.day == 3) && v[TEAM] == 0;
+			const bool levy = field == GUARD && defense.active && defense.day >= 2 && v[TEAM] == 0;
 			if (v[field] < (levy ? -100 : 0) || v[field] != std::floor(v[field])) return false;
 		}
 		if (v[TEAM] > 1 || v[HP] <= 0 || v[RADIUS] < 1 || v[RADIUS] > max_radius ||
