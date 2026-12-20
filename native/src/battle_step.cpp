@@ -874,7 +874,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			const auto &def = roster[size_t(evac.type)];
 			for (const int offset : {-1,1}) {
 				const auto y = map.front[size_t(defense.rules.gate+offset)].middle();
-				if (w.actors.size()+size_t(def.size)>2400 ||
+				if (w.actors.size()+size_t(def.size)>MAX_ACTORS ||
 						!enlist(size_t(evac.type),vec(map.x-map.half-165,y),def.size,vec(-1,0)) ||
 						!talk.enlist(w,size_t(evac.type))) {
 					w.aborted = true;

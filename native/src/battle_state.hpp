@@ -8,6 +8,10 @@
 #include <vector>
 
 namespace blackday {
+// Hard ceilings of one battle. Raised above the GDScript simulation's:
+// SiegeSession.MAX_UNITS and SiegeSession.Defense.Town.MAX_SITES mirror them.
+constexpr int64_t MAX_ACTORS = 3000;
+constexpr int64_t MAX_YARD_SITES = 32;
 
 // Simulation ids are stable, storage slots need not be. A deferred command or event
 // never resolves an old id against its replacement.

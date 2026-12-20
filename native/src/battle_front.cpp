@@ -55,7 +55,7 @@ bool NativeSiegeSession::Core::raise_corpses() {
 					map.blocked(origin,it->position,0)) continue;
 			const auto point = it->position;
 			w.corpses.erase(it);
-			if (w.actors.size() >= 2400 || !enlist(type,point,1)) return false;
+			if (w.actors.size() >= MAX_ACTORS || !enlist(type,point,1)) return false;
 			if (defense.hollow && !talk.enlist(w,type)) return false;
 			orders.back().risen = true;
 			// BattleSetup gives team one an advance. A summoned squad has no

@@ -35,6 +35,9 @@ func test_reinforcement_buys_squads_and_towers_with_visible_gold() -> void:
 	assert_eq(granted, DataConvert.to_int(report["granted"]), "every granted coin is in the book")
 	assert_true(granted > 0)
 	assert_false(state.check_integrity(), "a reinforced tool campaign is not a verified one")
+	var reloaded := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(reloaded != null, "a reinforced morning loads again, so a later day can retry")
+	assert_true(reloaded == null or not reloaded.verified, "and it stays unverified")
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	assert_true(CampaignBattle.begin(state, false))

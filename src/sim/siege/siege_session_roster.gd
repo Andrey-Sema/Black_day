@@ -55,7 +55,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 			and s.drill.resolve < 0
 			and not (
 				world.commander != null
-				and world.commander.camp_day == 2
+				and world.commander.camp_day in [2, 3]
 				and world.supplies != null
 				and world.supplies.hungry
 			)

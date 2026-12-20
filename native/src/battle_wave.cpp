@@ -178,12 +178,13 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 						leader.members.size()!=1 || leader.spirit.role!=BattleSpirit::CAPTAIN) return false;
 			} else if (ability.cooldown || ability.duration || ability.reach) return false;
 		}
-		const auto sites = count(d.town ? 7 : 3, d.town ? 1 : 0);
+		const auto sites = count(d.town ? MAX_YARD_SITES : 3, d.town ? 1 : 0);
 		if (sites) {
 			if (d.town) {
 				// Named sabotage targets are SiegeIncidents.buildings, sent in full.
 				d.named_sites = count(4);
-				if ((w.powder_hp != 135 && !(d.day == 3 && !d.raid && w.powder_hp == 0)) ||
+				// The store may have blown up earlier: the third morning or a night raid.
+				if ((w.powder_hp != 135 && !((d.raid || d.day == 3) && w.powder_hp == 0)) ||
 						(heal && !threshold)) return false;
 				d.extra_rallies = rallies;
 				d.infirmary_heal = heal;
@@ -670,7 +671,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			rise.cooldown = count(10000,1);
 			rise.limit = count(100,1);
 			rise.baseline = count(1000);
-			if (!ok || w.actors.size()+size_t(rise.limit) > 2400) return false;
+			if (!ok || w.actors.size()+size_t(rise.limit) > MAX_ACTORS) return false;
 			rise.summoning = true;
 		} else {
 			d.wight = count(n-3,P::ARCHER+1);
@@ -905,7 +906,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (type < 0) return inspect;
 		population += size_t(roster[size_t(type)].size);
 	}
-	d.ready = population <= 2400;
+	d.ready = population <= MAX_ACTORS;
 	return d.ready || inspect;
 }
 
@@ -1037,7 +1038,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			const auto tags = w.definitions[size_t(type.type)].tags;
 			layout = (tags & BattleEvents::SHIELD) ? 2 : (tags & BattleEvents::RANGED) ? 1 : 0;
 		}
-		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size,{},layout) ||
+		if (w.actors.size()+size_t(stats.size)>MAX_ACTORS || !enlist(size_t(type.type),e.point,stats.size,{},layout) ||
 				!talk.enlist(w,size_t(type.type))) return false;
 		auto &s = w.squads.back();
 		if (tracked) d.split.soldiers.push_back(w.squads.size()-1);
@@ -1539,7 +1540,7 @@ bool NativeSiegeSession::Core::visit_barn() {
 	const auto type = size_t(kind.type);
 	const auto size = roster[type].size;
 	const auto facing = toward == godot::Vector2() ? vec(-1,0) : toward;
-	if (w.actors.size()+size_t(size)>2400 || !enlist(type,spawn,size,facing) || !talk.enlist(w,type)) return false;
+	if (w.actors.size()+size_t(size)>MAX_ACTORS || !enlist(type,spawn,size,facing) || !talk.enlist(w,type)) return false;
 	auto &s = w.squads.back();
 	s.spirit.initial = size;
 	s.spirit.baseline = kind.morale;

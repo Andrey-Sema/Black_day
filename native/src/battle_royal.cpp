@@ -61,7 +61,7 @@ bool NativeSiegeSession::Core::royal_aid() {
 			};
 			if (!formation::landing(q,map,clear,landing)) continue;
 		}
-		if (w.actors.size() + size_t(def.size) > 2400 ||
+		if (w.actors.size() + size_t(def.size) > MAX_ACTORS ||
 				!enlist(type,landing,def.size) || !talk.enlist(w,type)) return false;
 		auto &s = w.squads.back();
 		s.spirit.initial = def.size;

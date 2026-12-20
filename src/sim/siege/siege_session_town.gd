@@ -7,6 +7,8 @@ const STOCK := ["barracks", "infirmary", "warehouse", "war_school"]
 ## Added to the ordinary defense mode in the native header (NativeDefense::YARD_MODE).
 const YARD_MODE := 64
 const NAMED := 4
+## Most buildings a yard projects: several of a kind (barracks) count each (MAX_YARD_SITES).
+const MAX_SITES := 32
 
 
 ## A courtyard with buildings on any day but the legacy second morning, whose store
@@ -21,13 +23,18 @@ static func first(w: SimWorld) -> bool:
 	)
 
 
-static func campaign(state: CampaignState, w: SimWorld) -> bool:
-	var absent_store := (
-		w.commander.camp_day == 3
-		and not w.commander.raid
+## The store blew up in an earlier battle: the third morning or a night raid after
+## a lost store fights without it (no powder, no warehouse among the supplies).
+static func no_store(w: SimWorld) -> bool:
+	return (
+		(w.commander.raid or w.commander.camp_day == 3)
 		and w.siege.powder_hp == 0
 		and "warehouse" not in w.supplies.buildings
 	)
+
+
+static func campaign(state: CampaignState, w: SimWorld) -> bool:
+	var absent_store := no_store(w)
 	if state.challenge or state.building_count("warehouse") != (0 if absent_store else 1):
 		return false
 	var placed := {}
@@ -51,19 +58,14 @@ static func fits(w: SimWorld) -> bool:
 	var p := w.supplies
 	var s := w.siege
 	var rows := s.works.buildings
-	var absent_store := (
-		w.commander.camp_day == 3
-		and not w.commander.raid
-		and s.powder_hp == 0
-		and "warehouse" not in p.buildings
-	)
+	var absent_store := no_store(w)
 	var kinds := PackedStringArray()
 	for b in rows:
 		kinds.append(b.kind)
 	if (
 		not first(w)
 		or w.front != null
-		or rows.size() > SITES.size()
+		or rows.size() > MAX_SITES
 		or s.ring_turrets == null
 		or (s.powder_hp != 135 and not absent_store)
 		or not p.town_forge_rules

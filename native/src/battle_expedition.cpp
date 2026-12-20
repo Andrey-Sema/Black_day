@@ -128,7 +128,7 @@ bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 		if (commands.size() != 2 || id < 0 || size_t(id) >= e.offers.size() ||
 				int64_t(e.hired.size()) >= e.room) return false;
 		const auto &quote = e.offers[size_t(id)];
-		return quote.cost > 0 && quote.cost <= e.gold - e.spent && int64_t(w.actors.size()) + roster[quote.type].size <= 2400;
+		return quote.cost > 0 && quote.cost <= e.gold - e.spent && int64_t(w.actors.size()) + roster[quote.type].size <= MAX_ACTORS;
 	}
 	if (op == BUILD_CAMP) return commands.size() == 4 && can_build(id, vec(double(commands[2]), double(commands[3])));
 	if (op == BUY_ENGINE) {

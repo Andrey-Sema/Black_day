@@ -51,9 +51,9 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 // bootstrap builds a disposable Core. Publish it only after the entire world,
 // including the spellbook, director, fort and restore_roster, has validated.
 bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) {
-	if (actors.is_empty() || actors.size() % 4 || actors.size() > 4 * 2400 ||
+	if (actors.is_empty() || actors.size() % 4 || actors.size() > 4 * MAX_ACTORS ||
 			initial.size() < 3 || initial.size() > 100000 || initial[0] != 3 ||
-			initial[1] != double(actors.size() / 4) || initial[2] < 1 || initial[2] > 2400 ||
+			initial[1] != double(actors.size() / 4) || initial[2] < 1 || initial[2] > MAX_ACTORS ||
 			!finite_packet(actors) || !finite_packet(initial)) return false;
 	std::vector<size_t> reserved;
 	int teams = 0;
@@ -67,7 +67,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		const auto count = int64_t(record[3]);
 		const auto anchor = vec(record[1],record[2]);
 		if (!map.bounds.has_point(anchor) || count <= 0 || count > d.size || double(count) != record[3] ||
-				int64_t(w.actors.size()) + count > 2400) return false;
+				int64_t(w.actors.size()) + count > MAX_ACTORS) return false;
 		const auto *row = initial.ptr() + at;
 		at += DEPLOYMENT;
 		for (int k = 0; k < DEPLOYMENT; ++k) {
@@ -80,8 +80,8 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 				row[SPACING] <= 0 || row[SPACING] > d.spacing ||
 				at + int64_t(row[PIECES]) + count * SOLDIER > initial.size()) return false;
 		for (int k = DAMAGE; k < DEPLOYMENT; ++k) {
-			// Hungry defenders take a signed modifier on these three axes.
-			const bool levy = defense.active && defense.day == 2 && !d.team &&
+			// Hungry defenders (a second or third morning) take a signed modifier on these three axes.
+			const bool levy = defense.active && (defense.day == 2 || defense.day == 3) && !d.team &&
 					(k == DAMAGE || k == GUARD || k == VETERAN);
 			if (row[k] < (levy ? -100 : 0) || row[k] > 1000) return false;
 		}

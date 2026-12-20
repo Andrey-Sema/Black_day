@@ -12,7 +12,13 @@ static func apply(w: SimWorld, p: Variant) -> bool:
 		var s := w.get_squad(int(rows[i]))
 		var place := int(rows[i + 1])
 		var files := int(rows[i + 2])
-		if s == null or place < 0 or files < 1 or files > 2400 or place > s.order_queue.size():
+		if (
+			s == null
+			or place < 0
+			or files < 1
+			or files > SiegeSession.MAX_UNITS
+			or place > s.order_queue.size()
+		):
 			return false
 		if place == 0:
 			s.front_files = files

@@ -3,7 +3,7 @@ extends RefCounted
 ## later; the bot must reach the end of Act 1). Never used by the game.
 
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
-## Ledger reason of the reinforcement gold, unknown to the audit on purpose: a reinforced tool
+## Ledger reason of the reinforcement gold (CampaignLedger bounds it); a reinforced tool
 ## campaign is marked unverified.
 const ASSIST: String = "bot_assist"
 const ASSIST_TOWER: StringName = &"crossbow"
@@ -26,7 +26,15 @@ static func reinforce(db: GameDB, state: CampaignState) -> Dictionary:
 
 static func _reinforce(db: GameDB, state: CampaignState, barracks: bool) -> Dictionary:
 	var rules := db.rules.act1_bot
-	var report := {"granted": 0, "ranged": 0, "melee": 0, "towers": 0, "barracks": barracks}
+	var report := {
+		"granted": 0, "ranged": 0, "melee": 0, "towers": 0, "barracks": barracks, "fed": false
+	}
+	# A hungry garrison fights with less damage, guard and resolve (TownDrill): buy the
+	# day's food again with visible gold when the market still works.
+	if state.hungry and state.working("market"):
+		_grant(state, TownLife.food_cost(state), report)
+		TownLife.feed(state)
+		report["fed"] = not state.hungry
 	var hired := _assist_hire(
 		db, state, [rules.assist_ranged_gold, rules.assist_melee_gold], barracks, report
 	)
@@ -48,6 +56,7 @@ static func _admitted(db: GameDB, copy: CampaignState) -> bool:
 ## Tops the treasury up to [param amount], adding the grant to the report.
 static func _grant(state: CampaignState, amount: int, report: Dictionary) -> void:
 	if state.gold < amount:
+		state.verified = false
 		report["granted"] = (
 			DataConvert.to_int(report["granted"]) + state.earn(ASSIST, amount - state.gold)
 		)

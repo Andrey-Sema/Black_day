@@ -43,8 +43,8 @@ enum Command {
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
-const MAX_UNITS: int = 2400
-const VERSION: int = 35
+const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
+const VERSION: int = 36
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -339,7 +339,7 @@ static func _expedition(
 		Towers.append_machine(model, packet)
 	var patrols: Array = config.get("patrols", [])
 	for id: Variant in patrols:
-		if not id is int or id < 1 or id > 2400:
+		if not id is int or id < 1 or id > MAX_UNITS:
 			return PackedFloat64Array()
 		packet.append(id as int)
 	packet.append(world.db.siege.number("melee_engine_damage"))

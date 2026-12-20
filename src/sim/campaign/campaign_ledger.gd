@@ -157,6 +157,8 @@ static func _check(
 			limit = Vector2i(0, 100)  # maximum permitted town.smithy_gold_upgrade_max
 		"corruption":
 			limit = Vector2i(0, 20000)  # bounded by EventRules and global treasury cap
+		"bot_assist":  # tools/act1_bot_assist.gd: the test bot's visible grant (unverified)
+			limit = Vector2i(0, economy.gold_limit)
 		"demolish":  # CampaignDemolition: part of a tower's or building's price
 			limit = Vector2i(0, economy.gold_limit)
 		_:

@@ -47,7 +47,7 @@ bool NativeSiegeSession::Core::configure_raid_hires(const F &defs, const F &data
 		const auto *v = data.ptr() + RAID_HEAD + k * RAID_OFFER;
 		const auto type = first + k;
 		const auto &d = roster[size_t(type)];
-		if (d.team != 0 || int64_t(w.actors.size()) + d.size > 2400) return false;
+		if (d.team != 0 || int64_t(w.actors.size()) + d.size > MAX_ACTORS) return false;
 		if (!whole(v[0], 1, 1000000) || !whole(v[1], -1, v[0]) || v[1] == 0 ||
 				!whole(v[2], 0, 1000) || !whole(v[3], -100, 1000)) return false;
 		for (int j = 4; j < 16; ++j) if (!whole(v[j], -100, 1000)) return false;
@@ -111,7 +111,7 @@ bool NativeSiegeSession::Core::raid_hire_allowed(int64_t offer) const {
 			int64_t(r.hired.size()) >= r.room) return false;
 	const auto &q = r.offers[size_t(offer)];
 	return raid_price(q) <= r.budget - r.spent &&
-			int64_t(w.actors.size()) + roster[size_t(q.type)].size <= 2400;
+			int64_t(w.actors.size()) + roster[size_t(q.type)].size <= MAX_ACTORS;
 }
 
 // RaidHireCommand.apply: DefenderGround.muster around the well, the whole formation

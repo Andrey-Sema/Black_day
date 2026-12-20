@@ -98,7 +98,7 @@ void NativeSiegeSession::Core::cast(size_t index) {
 	if (s.support_ready > w.tick || (!priest && (d.tags & E::RANGED))) return;
 	if (priest && (!first_actor.alive || first_actor.cooldown_ticks > 1)) return;
 	const int64_t count = priest ? spells.heal_targets : (s.surge_until > w.tick ? w.combat.surge_shots : 1);
-	std::array<size_t,32> treated{};
+	std::vector<size_t> treated(size_t(std::max<int64_t>(count,0)));
 	size_t done = 0;
 	const auto &nearby = bodies.query(s.anchor,spells.heal_range + 1);
 	for (int64_t n = 0; n < count; ++n) {

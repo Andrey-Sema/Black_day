@@ -128,7 +128,7 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 		front_abilities.summoning = data[at++] != 0;
 		front_abilities.baseline = int64_t(data[at++]);
 		if (front_abilities.summoning && (w.definitions.empty() || !map.back.empty() ||
-				w.actors.size() + size_t(front_abilities.limit) > 2400 || roster.back().team != 1 ||
+				w.actors.size() + size_t(front_abilities.limit) > MAX_ACTORS || roster.back().team != 1 ||
 				w.definitions.back().tags != (BattleEvents::INFANTRY|BattleEvents::UNDEAD))) return false;
 	}
 	for (; at < data.size(); at += 2) {

@@ -65,7 +65,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 35 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 36 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
@@ -123,8 +123,10 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	w.combat.fire_ticks = int64_t(rules[40]);
 	if (!defense.load(defense_data)) return false;
 	// A store blown up on an earlier day stays a ruin: the second defense day and every
-	// imported (campaign) expedition day may start without it.
-	const bool carried = (defense.active && (defense.day == 2 || (defense.day == 3 && !defense.raid))) ||
+	// imported (campaign) expedition day may start without it, and so may a yard's
+	// night raid after the day that lost it.
+	const bool carried = (defense.active && (defense.day == 2 || (defense.day == 3 && !defense.raid) ||
+			(defense.raid && defense.town))) ||
 			(!initial.is_empty() && !(campaign.size() == 1 && campaign[0] == 0));
 	if (w.powder_hp < (carried ? 0 : 1) || w.siege_rules.powder_damage < 0 || w.siege_rules.powder_reach < 0 ||
 			w.combat.fire_damage_tick < 0 || w.combat.fire_ticks < 0 ||
@@ -170,7 +172,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 	for (int64_t i = 0; i < data.size(); i += ROW) {
 		const auto *v = data.ptr() + i;
 		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD, RANKS, COUNT, BOUNTY, CRYSTALS}) {
-			const bool levy = field == GUARD && defense.active && defense.day == 2 && v[TEAM] == 0;
+			const bool levy = field == GUARD && defense.active && (defense.day == 2 || defense.day == 3) && v[TEAM] == 0;
 			if (v[field] < (levy ? -100 : 0) || v[field] != std::floor(v[field])) return false;
 		}
 		if (v[TEAM] > 1 || v[HP] <= 0 || v[RADIUS] < 1 || v[RADIUS] > max_radius ||
@@ -260,7 +262,7 @@ bool NativeSiegeSession::Core::airborne(const BattleActor &a) const {
 bool NativeSiegeSession::Core::spawn(const F &data) {
 	// Squad ids and soldier ids are independent, immutable and assigned in
 	// hire order. The arena does not move when a formation closes ranks.
-	if (data.is_empty() || data.size() % 4 || data.size() > 4 * 2400 || !bounded(data)) return false;
+	if (data.is_empty() || data.size() % 4 || data.size() > 4 * MAX_ACTORS || !bounded(data)) return false;
 	int teams = 0;
 	for (int64_t i = 0; i < data.size(); i += 4) {
 		if (data[i] < 0 || data[i] != std::floor(data[i]) || size_t(data[i]) >= roster.size()) return false;
@@ -268,7 +270,7 @@ bool NativeSiegeSession::Core::spawn(const F &data) {
 		auto anchor = vec(data[i + 1], data[i + 2]);
 		const int64_t count = int64_t(data[i + 3]);
 		if (!map.bounds.has_point(anchor) || count <= 0 || count > d.size ||
-				double(count) != data[i + 3] || int64_t(w.actors.size()) + count > 2400) return false;
+				double(count) != data[i + 3] || int64_t(w.actors.size()) + count > MAX_ACTORS) return false;
 		teams |= 1 << d.team;
 		if (!enlist(size_t(data[i]), anchor, count)) return false;
 	}
@@ -357,7 +359,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 			if (type < 0) { ++rejected_; return false; }
 			count += size_t(core_.roster[size_t(type)].size);
 		}
-		if (count>2400) { ++rejected_; return false; }
+		if (count>MAX_ACTORS) { ++rejected_; return false; }
 		d.wave = std::move(plan);
 	}
 	if (!(core_.winner == 0 ? core_.night_step(commands) : core_.advance(commands))) {

@@ -32,7 +32,7 @@ bool NativeSiegeSession::Core::read_relief(const F &data, int64_t &at) {
 		const auto &d = roster[size_t(type)];
 		if (d.team != 0 || !(w.definitions[size_t(type)].tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY))) return false;
 		total += size_t(d.size);
-		if (total > 2400) return false;
+		if (total > MAX_ACTORS) return false;
 		relief.push_back({size_t(type),size_t(lane),at_point,int64_t(baseline)});
 	}
 	return true;

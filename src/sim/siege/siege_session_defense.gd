@@ -592,7 +592,7 @@ static func append_refugees(
 
 
 static func _night_stock(w: SimWorld) -> bool:
-	if not w.supplies.buildings.has("warehouse"):
+	if not w.supplies.buildings.has("warehouse") and not (Town.first(w) and Town.no_store(w)):
 		return false
 	for kind in w.supplies.buildings:
 		if kind != "warehouse" and kind not in Town.STOCK:

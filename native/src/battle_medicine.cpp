@@ -10,7 +10,7 @@ using godot::Vector2;
 void NativeSiegeSession::Core::treat(size_t index) {
 	const auto &s = w.squads[index];
 	if (s.spirit.role != BattleSpirit::MEDIC || s.routed || (w.tick+s.key.id)%morale.medic_interval_ticks) return;
-	std::array<size_t,128> treated{};
+	std::vector<size_t> treated(s.members.size());
 	size_t count = 0;
 	for (const auto &key : s.members) {
 		const auto &medic = w.actors[size_t(key.id-1)];
