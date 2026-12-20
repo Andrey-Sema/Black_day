@@ -204,7 +204,7 @@ func _take_countryside(layout: Vector4) -> void:
 		"field_rect", Vector4(field.position.x, field.position.y, field.size.x, field.size.y)
 	)
 	_surface.set_shader_parameter("forest_depth", plan.forest_depth)
-	_surface.set_shader_parameter("forest_wave", CountrysideLayout.FOREST_WAVE)
+	_surface.set_shader_parameter("forest_wave", plan.forest_wave)
 	_surface.set_shader_parameter("forest", WOODS.get(plan.forest, WOODS["forest"]))
 	var tint := plan.tint
 	_surface.set_shader_parameter("outskirts_tint", Vector3(tint.r, tint.g, tint.b))

@@ -405,8 +405,8 @@ vec3 paint_hay_meadow(vec3 base, vec2 p, vec2 local, vec3 blades) {
 	float moisture = noise(vec2(local.x * .00096, swale * .0027) + vec2(4.1, 7.3));
 	float damp = smoothstep(.26, .75, moisture);
 	float midtone = dot(base, vec3(.30, .55, .15));
-	vec3 wet = mix(base, vec3(midtone * .82, midtone * 1.09, midtone * .83), .78);
-	vec3 dry = mix(base, vec3(midtone * 1.12, midtone * 1.04, midtone * .78), .48);
+	vec3 wet = mix(base, vec3(midtone * .86, midtone * 1.075, midtone * .72), .69);
+	vec3 dry = mix(base, vec3(midtone * 1.12, midtone * 1.04, midtone * .76), .48);
 	vec3 meadow = mix(dry, wet, damp);
 	meadow *= .98 + .075 * (moisture - .5);
 	// Irregular headlands interrupt the swaths. At both ends they peter into rough grass.
