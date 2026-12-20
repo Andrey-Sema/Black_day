@@ -104,7 +104,10 @@ func test_existing_invalid_opening_is_not_treated_as_absent() -> void:
 	assert_eq(world.checksum(), before)
 
 
-func test_untested_neighbor_does_not_inherit_the_opt_in() -> void:
+## Admission is by mechanics: a neighbouring route whose rules the owner
+## supports is admitted without a per-scene opt-in, and admission never
+## touches the campaign.
+func test_neighbor_with_supported_rules_is_admitted_by_mechanics() -> void:
 	var db := GameDB.load_default(20)
 	var profile := StoryProfile.new()
 	profile.completed.append("salt_road")
@@ -117,8 +120,13 @@ func test_untested_neighbor_does_not_inherit_the_opt_in() -> void:
 	assert_true(world.opening == null)
 	assert_true(SiegeSession.Defense.configuration(world, true).has("ring"))
 	assert_true(SiegeSession.Defense.configuration(world).is_empty())
-	assert_false(Day.new().begin(state, db, GEN))
+	var day := Day.new()
+	var admitted := day.begin(state, db, GEN)
 	assert_true(StoryCodec.encode(profile) == before)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	assert_true(admitted, "supported rules are admitted without a scene list")
 
 
 func test_linden_sapper_continues_until_next_decision_and_settles() -> void:

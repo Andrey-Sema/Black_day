@@ -299,7 +299,7 @@ static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: 
 		# Ordinary recruit defense is not a reserve mission with zero duration.
 		# Night raids change the nights, not the day's wave.
 		return (
-			(ordinary_trial or d.camp_day == 2)
+			(ordinary_trial or d.camp_day in [2, 3])
 			and d.difficulty == 0
 			and (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) == 0
 		)
@@ -336,11 +336,11 @@ static func _day_camp(w: SimWorld) -> bool:
 	# The second morning: yesterday's intelligence, the camp and the defenders'
 	# buildings (a courtyard goes through Town); the store may still stand.
 	return (
-		d.camp_day == 2
+		d.camp_day in [2, 3]
 		and d.intel != null
 		and d.intel.lanes.size() == w.siege.fortress.segments.size()
 		and not d.difficulty
-		and c.day == 1
+		and c.day == d.camp_day - 1
 		and (p.buildings.is_empty() or Town.first(w))
 		and EnemyCamp.valid(c.write(w))
 	)

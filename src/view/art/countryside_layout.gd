@@ -73,6 +73,7 @@ class Plan:
 	## Where flocks of birds circle (projected px).
 	var roosts: PackedVector2Array = []
 	var forest_depth := FOREST_DEPTH
+	var forest_wave: float = FOREST_WAVE
 	var tint := Color.WHITE
 	## Season grade of the field (SEASON_GRADE).
 	var grade := Color(1.0, 1.0, 1.0, 0.0)
@@ -125,7 +126,7 @@ static func forest_edge(plan: Plan, along: float, side: int) -> float:
 		+ 0.3 * sin(a * 0.0089 + side * 4.1)
 		+ 0.4 * sin(a * 0.0012 + side * 2.9)
 	)
-	return depth + FOREST_WAVE * (1.7 if side >= 2 else 1.0) * wave
+	return depth + plan.forest_wave * (1.7 if side >= 2 else 1.0) * wave
 
 
 ## [param village] is the keep's house level (CountrysideVillage), [param plundered] whether
@@ -172,6 +173,8 @@ static func landscape(
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(scene.id + terrain)
 	plan.forest = scene.forest
+	if scene.hay_meadow:
+		plan.forest_wave = FOREST_WAVE * 2.1
 	plan.tint = SEASON_TINT.get(scene.season, Color.WHITE)
 	plan.grade = SEASON_GRADE.get(scene.season, Color(1.0, 1.0, 1.0, 0.0))
 	if not scene.cover.is_empty():
@@ -217,6 +220,7 @@ static func populate(
 	plan.roosts = base.roosts
 	plan.reserved = base.reserved.duplicate()
 	plan.forest_depth = base.forest_depth
+	plan.forest_wave = base.forest_wave
 	plan.tint = base.tint
 	plan.grade = base.grade
 	plan.cover = base.cover
@@ -255,20 +259,27 @@ static func _farm_band(
 	var x := field.position.x - 560.0
 	while x < WILD_FROM + 300.0 and plan.parcels.size() < MAX_PARCELS - 8:
 		var width := rng.randf_range(300.0, 440.0)
+		# Long closes alternate with smaller plots. Neither size nor the verge
+		# follows the format of the rectangular playable field.
+		if scene.hay_meadow:
+			width *= 0.90 + 0.31 * sin(x * 0.0045 + sign)
 		var center_x := x + width * 0.5
 		x += width + rng.randf_range(16.0, 26.0)
 		if _near_set(center_x - gate.x, north, taken) or not _open_ground(center_x, front, north):
 			continue
 		if plan.moat.x == 1 and absf(center_x - (plan.moat.y + plan.moat.z) * 0.5) < width:
 			continue  # the river of a river keep runs on through the farmland
+		var verge := VERGE
+		if scene.hay_meadow:
+			verge += 30.0 + 25.0 * sin(center_x * 0.0028 + sign)
 		var reach := (
-			forest_edge(plan, center_x, 0 if north else 1) * wildness(center_x) - VERGE - 50.0
+			forest_edge(plan, center_x, 0 if north else 1) * wildness(center_x) - verge - 50.0
 		)
 		var depth := minf(rng.randf_range(150.0, 210.0) * BattleSpace.DEPTH, reach * 0.55)
 		if depth < 60.0:
 			continue
 		var crop := scene.farms[rng.randi() % scene.farms.size()]
-		var near := edge + sign * (VERGE + depth * 0.5)
+		var near := edge + sign * (verge + depth * 0.5)
 		_parcel(plan, rng, Vector2(center_x, near), Vector2(width, depth), crop, 0.25)
 		_hedge_round(plan, rng, Vector2(center_x, near), Vector2(width, depth), north, scene)
 		var room := reach - depth - 22.0
@@ -277,7 +288,10 @@ static func _farm_band(
 			var far := near + sign * (depth * 0.5 + 22.0 + far_depth * 0.5)
 			var second := scene.farms[rng.randi() % scene.farms.size()]
 			var far_size := Vector2(width * rng.randf_range(0.8, 0.97), far_depth)
-			_parcel(plan, rng, Vector2(center_x, far), far_size, second, 0.3)
+			var flank := 0.0
+			if scene.hay_meadow:
+				flank = (width - far_size.x) * 0.4 * sign
+			_parcel(plan, rng, Vector2(center_x + flank, far), far_size, second, 0.3)
 
 
 static func _west_farms(

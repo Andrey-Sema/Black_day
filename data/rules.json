@@ -1,5 +1,27 @@
 {
   "_comment": "Gameplay characteristics outside the unit table. Validated by src/data/rules_catalog.gd: every key is required, unknown keys are errors, ranges live in RulesCatalog.LIMITS. Keys ending in _seconds are converted to simulation ticks. Distances are world px (a soldier is ~64 px tall). Shares and factors are multipliers (0.7 = 70%).",
+  "act1_bot": {
+    "_comment": "Tuning for the optional Act I tool defender. These values do not alter the combat rules.",
+    "reserve_gold": 400,
+    "repair_limit": 3,
+    "min_reserves": 2,
+    "minimum_fit_percent": 50,
+    "order_cooldown_seconds": 5.0,
+    "pressure_radius": 2.5,
+    "breach_weight": 4,
+    "critical_weight": 3,
+    "retreat_radius": 2.0,
+    "retreat_padding": 6.0,
+    "sortie_padding": 5.0,
+    "safe_padding": 2.0,
+    "intruder_radius": 2.0,
+    "post_radius": 3.0,
+    "minimum_move_distance": 1.0,
+    "tower_soldiers": 8,
+    "ranged_weight_percent": 100,
+    "threat_threshold_percent": 100,
+    "weak_wall_percent": 50
+  },
   "combat": {
     "_comment": "Modifiers on top of data/units.csv.",
     "shield_projectile_factor": 0.72,

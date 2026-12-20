@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 31; }
+	int64_t owner_version() const { return 33; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -38,6 +38,7 @@ public:
 	bool display_ack(int64_t generation, int64_t through);
 	godot::Dictionary frame() const;
 	godot::Dictionary receipt(int64_t generation, int64_t tick) const;
+	bool raid_hires(int64_t generation, const F &definitions, const F &offers);
 
 protected:
 	static void _bind_methods();
@@ -52,7 +53,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY, SAPPER_REPAIR };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY, SAPPER_REPAIR, RAID_HIRE };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -113,6 +114,24 @@ private:
 		void incidents();
 		bool visit_barn();
 		bool royal_aid();
+		// Night-raid reinforcements (RaidHireCommand): offers, purse and muster points
+		// arrive once at tick 0; each order lands one fresh squad by the well.
+		struct RaidOffer {
+			int64_t type = -1, full = 0, discount = -1, morale = 0, veteran = 0;
+			BattleDrill drill;
+		};
+		struct RaidHires {
+			bool enabled = false;
+			int64_t room = 0, budget = 0, kits = 0, kits_used = 0, spent = 0;
+			godot::Rect2 courtyard, keep_clear;
+			std::vector<godot::Vector2> points;
+			std::vector<RaidOffer> offers;
+			std::vector<int64_t> hired;
+		} raid_hire_state;
+		bool configure_raid_hires(const F &defs, const F &data);
+		int64_t raid_price(const RaidOffer &q) const;
+		bool raid_hire_allowed(int64_t offer) const;
+		bool raid_hire(int64_t offer);
 		bool rally(size_t i, godot::Vector2 centre);
 		NativeTalk talk;
 		ExpeditionDanger danger;

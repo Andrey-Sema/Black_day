@@ -42,6 +42,7 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("receipt", "generation", "tick"), &NativeSiegeSession::receipt);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
+	ClassDB::bind_method(D_METHOD("raid_hires", "generation", "definitions", "offers"), &NativeSiegeSession::raid_hires);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
@@ -64,7 +65,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 31 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 33 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
@@ -123,7 +124,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (!defense.load(defense_data)) return false;
 	// A store blown up on an earlier day stays a ruin: the second defense day and every
 	// imported (campaign) expedition day may start without it.
-	const bool carried = (defense.active && defense.day == 2) ||
+	const bool carried = (defense.active && (defense.day == 2 || (defense.day == 3 && !defense.raid))) ||
 			(!initial.is_empty() && !(campaign.size() == 1 && campaign[0] == 0));
 	if (w.powder_hp < (carried ? 0 : 1) || w.siege_rules.powder_damage < 0 || w.siege_rules.powder_reach < 0 ||
 			w.combat.fire_damage_tick < 0 || w.combat.fire_ticks < 0 ||

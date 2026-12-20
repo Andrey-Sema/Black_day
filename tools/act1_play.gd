@@ -1,7 +1,7 @@
 extends RefCounted
 ## Plays one Act 1 scene on the C++ owner for tools/act1_cpp.gd (docs/ACT1_CPP.md) and gives
-## the verdict. Defenses get the scripted garrison's morning (StoryBot.prepare) and no orders
-## during the battle; assaults are played by tools/act1_assault_bot.gd through SimCommand.
+## the verdict. Defenses get the scripted garrison's morning (StoryBot.prepare). Salt Road
+## after day one also receives optional defense-tool orders; assaults use the assault bot.
 ## A scene is "C++" when every battle of it ran on the native owner to an outcome, with no
 ## fallback, a world that passes validate and an owner that replays its own result (the
 ## save/resume path), the campaign settled every battle, recorded the scene's victory and
@@ -140,7 +140,7 @@ func _advance_story(story: StoryProfile, scene: Scene) -> String:
 ## is at the next morning (or its victory); otherwise the reason, after the day's label.
 func _day(state: CampaignState, scene: Scene) -> String:
 	if prep and not state.story_assault:
-		StoryBot.prepare(db, state)
+		DefenseBot.CampaignDay.prepare(db, state)
 	var failed := _battle(state, false, scene)
 	if failed.is_empty() and state.phase == CampaignState.Phase.NIGHT:
 		if CampaignBattle.raid_due(state):
@@ -182,7 +182,18 @@ func _battle(
 		return "refused at tick 0: %s" % SimRoute.refusal(world, true)
 	var bot: AssaultBot = AssaultBot.new(source) if state.story_assault else null
 	var defender: DefenseBot = DefenseBot.new(source) if day_report != null else null
-	var failed := _run(runner, world.siege.assault_end + SLACK_TICKS, bot, defender)
+	var campaign_bot: DefenseBot.CampaignDay
+	if (
+		day_report == null
+		and prep
+		and not raid
+		and not state.story_assault
+		and state.day > 1
+		and DefenseBot.CampaignDay.handles(state.story_id)
+	):
+		campaign_bot = DefenseBot.CampaignDay.new(source)
+		defender = DefenseBot.new(source)
+	var failed := _run(runner, world.siege.assault_end + SLACK_TICKS, bot, defender, campaign_bot)
 	if day_report != null:
 		day_report.tick = world.tick
 		day_report.native_ticks = world.cpp_ticks
@@ -200,14 +211,24 @@ func _battle(
 
 
 ## Steps the admitted owner to an outcome. Empty when the world shows the winner.
-func _run(runner: SimRunner, limit: int, bot: AssaultBot, defender: DefenseBot) -> String:
+func _run(
+	runner: SimRunner,
+	limit: int,
+	bot: AssaultBot,
+	defender: DefenseBot,
+	campaign_bot: DefenseBot.CampaignDay
+) -> String:
 	var ran := 0
 	var live := runner.live
 	while live.winner == SimWorld.NO_WINNER and live.stopped.is_empty() and ran < limit:
 		var busy := bot != null and bot.act(runner)
 		if defender != null:
 			busy = defender.act(runner)
-		var batch := BATCH_TICKS if defender == null else DefenseBot.PULSE_TICKS
+		if campaign_bot != null:
+			busy = campaign_bot.act(runner)
+		var batch := (
+			BATCH_TICKS if defender == null and campaign_bot == null else DefenseBot.PULSE_TICKS
+		)
 		runner.start(1 if busy else batch)
 		runner.collect()
 		if runner.last_tick_count == 0 and live.winner == SimWorld.NO_WINNER:

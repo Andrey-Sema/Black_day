@@ -53,67 +53,14 @@ func open(w: SimWorld, state: CampaignState, generation: int, defense := false) 
 	return true
 
 
-## Admit only an authored, measured route. Rebuild t0 from the campaign
-## instead of treating an arbitrary scene with the same seed as verified.
+## Admit any authored story day whose rules the owner supports: the core and
+## Defense.configuration decide by mechanics, not by scene name. Rebuild t0
+## from the campaign instead of trusting an arbitrary scene with the same seed.
 func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 	if (
 		w.commander == null
 		or w.supplies == null
 		or w.siege.incidents == null
-		or (
-			state.story_id
-			not in [
-				"raven_keep",
-				"linden_gate",
-				"cinder_yard",
-				"white_mill",
-				"salt_road",
-				"iron_pass",
-				"chalk_port",
-				"hushed_gates",
-				"tarn_orchards",
-				"tarn_crossroads",
-				"last_lock",
-				"bracken_rise",
-				"silver_quay",
-				"river_ash",
-				"troll_causeway",
-				"saltbreak_pier",
-				"harbor_refuge",
-				"tidevault",
-				"shale_beacon",
-				"cargo_wall",
-				"storm_breakwater",
-				"tarn_bridge",
-				"ferrymen_bank",
-				"tarn_mill",
-				"silt_well",
-				"fen_lantern",
-				"black_sluice",
-				"fen_bell",
-				"reed_refuge",
-				"crown_gate",
-				"dawn_outwork",
-				"ashwatch_pass",
-				"snowbound_road",
-				"burnt_gatehouse",
-				"hearthward",
-				"dawn_citadel",
-				"orchard_camp",
-				"hollow_bank",
-				"fen_sunken_road",
-				"floodgate_watch",
-				"pale_bridge",
-				"needle_fort",
-				"bellfoundry",
-				"torch_vale",
-				"marrow_gate",
-				"brass_gate",
-				"daybreak",
-				"drum_keep",
-				"ash_citadel"
-			]
-		)
 		or not w.db.story.nodes.has(state.story_id)
 		or state.seed_value != DataConvert.to_int(w.db.story.nodes[state.story_id]["seed"])
 		or w.rng_seed != CampaignBattle.scenario(state, w.db).rng_seed

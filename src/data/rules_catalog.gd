@@ -433,6 +433,7 @@ var keep: KeepRules = KeepRules.new()
 var doctrine: DoctrineRules = DoctrineRules.new()
 var progress: ProgressRules = ProgressRules.new()
 var orders: OrderRules = OrderRules.new()
+var act1_bot: ActOneBotRules = ActOneBotRules.new()
 var errors: PackedStringArray = []
 
 var _tick_rate: int = 20
