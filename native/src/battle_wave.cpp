@@ -424,6 +424,17 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 	}
 	if (d.veteran.enabled) {
+		if (d.town) {
+			d.pavise = count(n-1,P::ARCHER+1);
+			d.pavise_cost = count(100000,1);
+			d.pike = count(n-1,P::ARCHER+1);
+			d.pike_cost = count(100000,1);
+			d.adapt_ranged = count(1000,1);
+			d.adapt_riders = count(1000,1);
+			d.veteran.counter_weight = count(10);
+			if (!ok || d.pavise == d.pike || d.troops[size_t(d.pavise)].type < 0 ||
+					d.troops[size_t(d.pike)].type < 0) return false;
+		}
 		const auto tail = p.size()-at-6-d.wave_count;
 		if (d.wave_count != 3 || d.day != 1) return false;
 		if (d.oathbound()) {
@@ -927,11 +938,13 @@ bool NativeSiegeSession::Core::release_reserve() {
 	const auto edge = map.bounds.get_end().x-60.0;
 	const auto shift = std::max(double(d.rules.approach),edge-map.x-900.0);
 	const auto y = map.front[size_t(lane)].middle();
-	const int64_t ordinary[] = {P::SWORD,d.oathbound() ? d.wight : int64_t(P::CROSSBOW),P::SWORD};
+	const int64_t ordinary[] = {plan.reserve_front,d.oathbound() ? d.wight : int64_t(P::CROSSBOW),P::SWORD};
 	const int64_t empire[] = {d.sortie.line,d.sortie.line,d.company.enabled ? d.wight : d.sortie.special};
 	const auto *kinds = d.faction_wave() ? empire : ordinary;
 	auto price = [&](int64_t kind) {
 		if (d.faction_wave()) return d.sortie.cost[size_t(kind)];
+		if (kind == d.pavise) return d.pavise_cost;
+		if (kind == d.pike) return d.pike_cost;
 		return kind == d.wight ? d.wight_cost : d.rules.troops[size_t(kind)];
 	};
 	std::vector<P::Entry> groups;

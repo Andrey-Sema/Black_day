@@ -53,6 +53,8 @@ static func _tent_kind(kind: StringName) -> bool:
 static func _troops(world: SimWorld) -> Array[StringName]:
 	var list := kinds(world.commander.raid)
 	if _veteran(world):
+		if Town.first(world):
+			list.append(&"pavise")
 		list.append(&"medic")
 		if world.commander.escalation in [6, 8]:
 			list.append(&"shield_captain")
@@ -256,6 +258,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			and not (_veteran(world) and d.hard and kind in HARD_VETERANS)
 			and not (world.front != null and d.hard and kind in HARD_EMPIRE)
 			and not (_veteran(world) and d.escalation == 7 and kind == &"frost_mage")
+			and not (_veteran(world) and Town.first(world) and kind == &"bone_guard")
 			and not (d.raid and kind == &"saboteur")
 			and not (_veteran(world) and kind == &"medic")
 			and not (_veteran(world) and d.escalation == 8 and kind == &"shield_captain")
@@ -489,6 +492,21 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			)
 		)
 	if _veteran(world):
+		if Town.first(world):
+			var roster_kinds := _troops(world)
+			out.append_array(
+				PackedFloat64Array(
+					[
+						roster_kinds.find(&"pavise"),
+						world.db.get_unit(&"pavise").cost_gold,
+						roster_kinds.find(&"pikeman"),
+						world.db.get_unit(&"pikeman").cost_gold,
+						tactic.adapt_ranged,
+						tactic.adapt_riders,
+						tactic.adapt_counters[d.difficulty]
+					]
+				)
+			)
 		(
 			out
 			. append_array(
