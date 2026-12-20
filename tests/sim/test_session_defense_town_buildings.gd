@@ -8,6 +8,9 @@ const Recorder = preload("res://src/core/siege_checked_state.gd")
 const RAVEN_CATHEDRAL := "res://tests/sim/fixtures/raven_keep_d1_cathedral.json"
 const RAVEN_HERALDRY := "res://tests/sim/fixtures/raven_keep_d1_heraldry.json"
 const RAVEN_DOCTRINES := "res://tests/sim/fixtures/raven_keep_d1_doctrines.json"
+## The act 1 bot's real campaign: Linden Gate's first morning after Iron Chapel's victory
+## (tools/act1_play.gd), with a guild in the yard and Heraldry.
+const LINDEN_GUILD := "res://tests/sim/fixtures/linden_gate_d1_guild.json"
 const GEN := 64019
 
 
@@ -35,6 +38,14 @@ func test_drill_doctrines_morning() -> void:
 		return
 	for key: String in w.supplies.doctrine:
 		assert_true(key in DoctrineDrill.AT_DEPLOYMENT, "%s acts at deployment" % key)
+
+
+## A guild in the yard: a yard site, and a battle building whose effect is the shaved ill
+## omen of the first tick (Misfortune.chance, buildings.guild_omen_factor).
+func test_guild_morning() -> void:
+	var w := _matched(LINDEN_GUILD)
+	if w != null:
+		assert_true(w.supplies.buildings.has("guild"))
 
 
 ## Loads [param path] twice: the C++ owner plays one, the frozen reference the other, tick by

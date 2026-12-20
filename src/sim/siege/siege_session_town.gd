@@ -3,11 +3,20 @@ extends RefCounted
 ## battle's own buildings act through BattleSupplies. Sabotage tickets follow the
 ## incident order (SiegeIncidents.buildings), not the order the sites were built in.
 const SITES := [
-	"market", "tenement", "smithy", "infirmary", "house", "barracks", "war_school", "cathedral"
+	"market",
+	"tenement",
+	"smithy",
+	"infirmary",
+	"house",
+	"barracks",
+	"war_school",
+	"cathedral",
+	"guild",
 ]
 ## Battle buildings (BattleSupplies.BATTLE_BUILDINGS) the owner plays. The cathedral's whole
-## battle effect is the garrison's drill at deployment (TownDrill: resolve, undead ward).
-const STOCK := ["barracks", "infirmary", "warehouse", "war_school", "cathedral"]
+## battle effect is the garrison's drill at deployment (TownDrill: resolve, undead ward); the
+## guild's is the shaved ill omen, sent with the morale rules (SiegeSession.Care).
+const STOCK := ["barracks", "infirmary", "warehouse", "war_school", "cathedral", "guild"]
 ## Added to the ordinary defense mode in the native header (NativeDefense::YARD_MODE).
 const YARD_MODE := 64
 const NAMED := 4
