@@ -418,14 +418,15 @@ func _process(delta: float) -> void:
 		_soldiers.palette_pair,
 		_campaign.state.buildings if friendly_keep else {},
 		KeepWorks.rank(_campaign.state.keep, "masonry") if friendly_keep else 0,
-		_campaign.state if friendly_keep else null
+		_campaign.state if friendly_keep else null,
+		scene_id
 	)
 	if history != null:
 		history.trace_landscape_usec = Time.get_ticks_usec() - terrain_started
 	_mark_stage(FrameHistory.Stage.TERRAIN)
 	_soldiers.render(world, ticker.drawn_alpha, view, delta)
 	_mark_stage(FrameHistory.Stage.SPRITES)
-	_feedback.update(world, selection, ticker, _camera, delta)
+	_feedback.update(world, selection, ticker, _camera, delta, _landscape.camp_kit)
 	_voice.update(delta)
 	var free_view := not (over_interface or _battle_input.is_dragging() or _story.open)
 	_hover.update(world, ticker.drawn_alpha, _soldiers.drawn, free_view, not ids.is_empty())

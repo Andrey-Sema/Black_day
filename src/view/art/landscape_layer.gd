@@ -80,8 +80,10 @@ var season: String = "summer"
 var castle: int = 0
 ## Shared fitted art for drawing, courtyard cover and input.
 var plots: Array[CitadelBuildings.Plot] = []
+var camp_kit := CampFactionArt.Kit.LEGACY
 var _world: SimWorld
 var _tick: int = -1
+var _camp_mission: String = ""
 var _palette := Vector2i(-1, -1)
 var _camera := Rect2()
 var _weather := ""
@@ -124,8 +126,13 @@ func render(
 	palette: Vector2i,
 	buildings: Dictionary = {},
 	masonry: int = 0,
-	campaign: CampaignState = null
+	campaign: CampaignState = null,
+	mission: String = ""
 ) -> void:
+	var context_changed := world != _world or mission != _camp_mission
+	if context_changed:
+		_camp_mission = mission
+		camp_kit = CampFactionArt.scene_kit(mission, world)
 	var peaceful := campaign != null and campaign.can_manage()
 	if campaign != null and campaign.bow_school_stage >= CitadelBuildings.SCHOOL_DRESSED:
 		buildings = buildings.duplicate()
@@ -161,7 +168,7 @@ func render(
 	)
 	var ticked := world.tick != _tick
 	var changed := rebuilt or key != _masonry_key or (redraw_every_tick and ticked)
-	if not changed and not ticked and not moved:
+	if not changed and not ticked and not moved and not context_changed:
 		return
 	if season != _capped:
 		_capped = season
@@ -258,7 +265,7 @@ func _draw_live(canvas: Node2D) -> void:
 	var store := DataConvert.to_int(_buildings.get("warehouse"), 1)
 	_shadows.clear()
 	CitadelBuildings.shadows = _shadows
-	BattleLandscape.paint_live(canvas, _world, store)
+	BattleLandscape.paint_live(canvas, _world, store, camp_kit)
 	CitadelBuildings.shadows = null
 	var ground := _live_ground.get_canvas_item()
 	RenderingServer.canvas_item_clear(ground)
