@@ -280,7 +280,7 @@
     "I milked both cows before I left. Habit, I suppose.",
     "If I live through this, I'm marrying the miller's girl. If she'll have me.",
     {
-     "t": "I practised on a sack. The sack never practised back.",
+     "t": "I asked two men to witness my will. They asked who was witnessing theirs.",
      "tone": "humor"
     },
     "The mill will need a new roof after this. I hope I'm there to help."
@@ -475,7 +475,7 @@
    ],
    "idle": [
     {
-     "t": "A pike gets heavy when nobody's charging it.",
+     "t": "If I don't come back, plant this pike on my grave. It might enjoy standing still.",
      "tone": "humor"
     },
     {
@@ -505,7 +505,7 @@
     },
     "Check your straps. A loose buckle kills more men than arrows.",
     {
-     "t": "My sword and I have agreed to stay together. It can be very persuasive.",
+     "t": "Keep your sword close. The quartermaster will want it back if you don't make it.",
      "tone": "humor"
     }
    ],
@@ -628,7 +628,7 @@
    "victory": [
     "Held! The line held!",
     {
-     "t": "We did it. Somebody find me a bed.",
+     "t": "I promised to lie down when it was over. Nice of them to leave me the choice.",
      "tone": "humor"
     }
    ],
@@ -695,7 +695,7 @@
    ],
    "idle": [
     {
-     "t": "I could hit a sparrow from here. Not that I would.",
+     "t": "The priest says each arrow has a name. That's why I never write mine on the shaft.",
      "tone": "humor"
     },
     {
@@ -759,7 +759,7 @@
    ],
    "idle": [
     {
-     "t": "Waiting is cheaper than powder. The quartermaster agrees.",
+     "t": "Dry powder, wet firewood. If the stores catch, that's our first warm night this week.",
      "tone": "humor"
     },
     {
@@ -878,7 +878,7 @@
    ],
    "idle": [
     {
-     "t": "Three days' pay and not one fight. Best job I ever had.",
+     "t": "My contract says 'until death'. I asked whose. That cost me a coin.",
      "tone": "humor"
     },
     {
@@ -901,7 +901,7 @@
      "tone": "humor"
     },
     {
-     "t": "My father paid for a tutor in swordsmanship. He neglected mud.",
+     "t": "Father paid for lessons in dying nobly. I wish he'd spent more on getting away.",
      "tone": "humor"
     }
    ],
@@ -1006,7 +1006,7 @@
    ],
    "wounded": [
     {
-     "t": "Physician, heal thyself. Ow. Ow.",
+     "t": "The surgeon always says it isn't fatal. He charges more for the other answer.",
      "tone": "humor"
     }
    ],
@@ -1118,7 +1118,7 @@
    ],
    "order": [
     {
-     "t": "Orders are orders. Even these ones.",
+     "t": "When the order says 'at any cost', they usually mean we needn't bring receipts.",
      "tone": "humor"
     }
    ]
@@ -1297,7 +1297,7 @@
     "No shame in being scared. Shame in leaving the lad beside you."
    ],
    "idle": [
-    "Waiting's the trade, fighting's the tip.",
+    "The carver offers 'Gone Too Soon' at half price. He keeps that one ready.",
     {
      "t": "Every time we die, the commander starts the day over. Have you noticed?",
      "tone": "meta"
@@ -1318,7 +1318,7 @@
    "waiting": [
     "Check the buckles. The Emperor doesn't do up buckles.",
     {
-     "t": "Polish the breastplate. Rebels should die looking at something nice.",
+     "t": "Polish your breastplate. If they only find the armour, let them say we looked splendid.",
      "tone": "humor"
     },
     "Inspect the straps. An imperial shield is useless on the ground."
@@ -1562,7 +1562,7 @@
     "Through the shield and still not through me."
    ],
    "idle": [
-    "A quiet shield is a dry shield."
+    "The smith pledged this shield would last the rest of my life. Clever man, that smith."
    ],
    "victory": [
     "Shields down. Count the dents."
@@ -1594,7 +1594,7 @@
    "success": [
     "His shield held. His elbow didn't.",
     {
-     "t": "Another one for the collection.",
+     "t": "Tell the chief we won. Say we needed him, or we'll have to fight twice.",
      "tone": "humor"
     },
     {
@@ -1635,7 +1635,7 @@
    "waiting": [
     "Earth's soft here. Keep your voice softer.",
     {
-     "t": "Big ones get the glory. Small ones get under the gate. Clever, yes?",
+     "t": "We go under the wall for honour. If honour caves in, remember where we went under.",
      "tone": "humor"
     }
    ],
@@ -1704,7 +1704,7 @@
     "BIG THING LOOK AT ME. I LOOK BACK."
    ],
    "success": [
-    "SQUISH. HEHE. SQUISH.",
+    "They call me the heavy reserve. I asked what I'd be if I fell. An obstacle, they said.",
     {
      "t": "TROLL COUNT: ONE... ANOTHER ONE.",
      "tone": "humor"
@@ -1821,7 +1821,7 @@
    ],
    "idle": [
     "Death is patient. I, less so.",
-    "Mortals and their little lives. Why do they cling so?",
+    "The undertaker wants a deposit. He says my customers keep walking out.",
     "How strangely the living hurry toward things that will wait forever."
    ],
    "victory": [
@@ -2664,7 +2664,7 @@
     {
      "by": "reply",
      "side": "enemy",
-     "t": "How do you know the mill?",
+     "t": "It was. If you're here for flour, you can wait in line like the living.",
      "profiles": [
       "militia",
       "line"
@@ -2774,7 +2774,7 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Lion, then. He was brave, like a dog."
+     "t": "Lion, then. Brave. Put a dog on my stone if I fall. Someone should enjoy the funeral."
     }
    ]
   },
@@ -3026,7 +3026,7 @@
     {
      "by": "reply",
      "side": "enemy",
-     "t": "That isn't a thing you ask a stranger.",
+     "t": "Mother said never give your name to strangers. I think dead strangers count.",
      "profiles": [
       "militia"
      ],
