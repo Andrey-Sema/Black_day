@@ -41,3 +41,23 @@ func test_reinforcement_buys_squads_and_towers_with_visible_gold() -> void:
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var runner := SimRunner.new(world, false)
 	assert_true(runner.begin_defense(state, 1), "the reinforced morning stays on C++")
+
+
+## A held line lives into the second wave, where the recruit director may roll a hidden reserve
+## (AssaultRuses.RESERVE). The owner used to refuse that wave at tick 1370 of Raven Keep's
+## reinforced third day; it must now play the battle to an outcome.
+func test_reinforced_raven_third_day_survives_a_hidden_reserve_on_cpp() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var path := "res://tests/sim/fixtures/raven_keep_d3_morning.json"
+	var state := CampaignCodec.decode(FileAccess.get_file_as_string(path), db)
+	if state == null:
+		fail("Raven Keep third morning checkpoint must load")
+		return
+	DefenseBot.CampaignDay.prepare(db, state)
+	Assist.reinforce(db, state)
+	var result := Play.new(db)._battle(state, false, Play.Scene.new())
+	assert_true(
+		result.is_empty() or result == Play.LOST, "the owner reaches an outcome: %s" % result
+	)

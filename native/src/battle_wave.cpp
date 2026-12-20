@@ -16,9 +16,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	auto &d = defense;
 	auto &q = d.rules;
 	const auto n = q.types;
-	if (p.size() < 90 + 14 + 27 + n*5 + 4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
+	if (p.size() < 92 + 14 + 27 + n*5 + 4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
 	bool ok = true;
-	int64_t at = 90;
+	int64_t at = 92;
 	auto read = [&](double high = 1000, double low = 0) {
 		if (at>=p.size()) { ok=false; return 0.0; }
 		const auto v = p[at++];

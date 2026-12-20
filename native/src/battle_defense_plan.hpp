@@ -43,6 +43,8 @@ struct DefenseRules {
 	int64_t levels = 0, tent_hp = 0, gain = 0, works_hp = 0, depth = 0, reload = 0;
 	int64_t approach = 0, interval = 0, speed = 0, catapults = 0, ruse = 0;
 	int64_t split = 0, battery = 0, captains = 0, intel = 0, vigor = 0, types = 0;
+	// AssaultRuses RESERVE: stratagems.ruse_reserve_percent / ruse_reserve_ticks.
+	int64_t reserve_percent = 0, reserve_ticks = 0;
 	std::array<uint64_t,6> dice{};
 	int64_t battery_max = 0, per_battery = 0;
 	double turn = 0, lane_span = 0;

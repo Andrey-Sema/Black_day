@@ -154,6 +154,9 @@ static func inputs(world: SimWorld) -> PackedFloat64Array:
 	for branch in EnemyCamp.BRANCHES:
 		for kind: StringName in EnemyCamp.TENT_SQUADS[branch]:
 			settings.append(list.find(kind))
+	# AssaultRuses.RESERVE on every difficulty (veteran packets repeat these).
+	settings.append(r.stratagems.ruse_reserve_percent)
+	settings.append(r.stratagems.ruse_reserve_ticks)
 	return settings
 
 
