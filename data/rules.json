@@ -20,7 +20,11 @@
     "tower_soldiers": 8,
     "ranged_weight_percent": 100,
     "threat_threshold_percent": 100,
-    "weak_wall_percent": 50
+    "weak_wall_percent": 50,
+    "_assist_comment": "Tool-only: after a lost day the bot replays the morning with this many gold of shooters and infantry and this many towers (author, 20.12.2026: balance later).",
+    "assist_ranged_gold": 1000,
+    "assist_melee_gold": 1000,
+    "assist_towers": 6
   },
   "combat": {
     "_comment": "Modifiers on top of data/units.csv.",
