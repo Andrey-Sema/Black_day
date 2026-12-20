@@ -39,7 +39,7 @@ bool NativeSiegeSession::castle_events(int64_t generation, const F &definitions,
 	auto &c = core_;
 	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
 			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.tick != 0 ||
-			!c.defense.active || c.defense.raid || c.castle.enabled || !c.battlements.enabled) return false;
+			!c.defense.active || c.castle.enabled || !c.battlements.enabled) return false;
 	return c.configure_castle(definitions, data);
 }
 
@@ -285,6 +285,7 @@ bool NativeSiegeSession::Core::castle_step() {
 			bool landed = false;
 			if (!castle_muster(e.cavalry, e.well[size_t(ordinal)], e.well_clear, vec(1, 0), landed)) return false;
 			if (landed) {
+				// SimSquad.Stance.HOLD_GROUND: the owner's default stance (Orders.stance 2).
 				e.cavalry_ids.push_back(w.squads.back().key.id);
 				--e.pending;
 				if (!e.pending) notice(BattleNotice::CASTLE_CAVALRY, -1);

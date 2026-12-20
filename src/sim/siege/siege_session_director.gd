@@ -53,14 +53,15 @@ static func _tent_kind(kind: StringName) -> bool:
 	return false
 
 
-## The third recruit morning with an unarmed barn has a complete set of officer templates.
+## The third recruit morning and later ones with an unarmed barn have a complete set of
+## officer templates.
 static func typed_barn_officer(world: SimWorld) -> bool:
 	return (
 		world.commander != null
 		and world.front == null
 		and world.opening == null
 		and not world.commander.raid
-		and world.commander.camp_day == 3
+		and world.commander.camp_day >= 3
 		and world.commander.difficulty == 0
 		and world.siege != null
 		and world.siege.incidents != null
@@ -504,11 +505,24 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					world.db.rules.stratagems.adapt_ranged,
 					world.db.rules.stratagems.adapt_riders,
 					world.siege.catalog.machines[&"petardier"].damage,
-					world.siege.catalog.machines[&"miner"].damage,
-					world.siege.machines.size()
+					world.siege.catalog.machines[&"miner"].damage
 				]
 			)
 		)
+		# NightRaid._equipment's charges: price, health and template (battle_defense_plan.cpp).
+		for kind: StringName in [&"petardier", &"miner"]:
+			out.append(DataConvert.to_int(d.rules.engine_cost.get(String(kind), -1)))
+			out.append(world.siege.catalog.machines[kind].hp)
+			SiegeSession.Towers.append_machine(
+				SiegeMachine.new(
+					1,
+					world.siege.catalog.machines[kind],
+					0,
+					Vector2(world.siege.fortress.x + 100, world.bounds.get_center().y)
+				),
+				out
+			)
+		out.append(world.siege.machines.size())
 		for m in world.siege.machines:
 			out.append_array(
 				PackedFloat64Array(

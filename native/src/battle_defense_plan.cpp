@@ -748,7 +748,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	}
 	auto buy = [&](Machine kind, int64_t buy_lane, double distance) {
 		if ((d.oathbound() || d.company.enabled) && map.front[size_t(buy_lane)].open) return;
-		if (spent+r.cost[kind]>limit) return;
+		if (r.cost[kind] < 0 || spent+r.cost[kind]>limit) return;
 		spent += r.cost[kind];
 		const auto at = vec(first+distance,map.front[size_t(buy_lane)].middle());
 		const auto crew = kind == LADDER ? ++squads : -1;
@@ -760,8 +760,10 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		// finishes fragile masonry, otherwise a ram or a ladder at 88.
 		const auto &section = w.sections[size_t(main)];
 		if (!gate.open && section.hp > 0) {
-			if (section.hp <= (gate.gate ? d.petard_damage : d.miner_damage)) return false;
-			buy(gate.gate ? RAM : LADDER,main,88);
+			if (section.hp <= (gate.gate ? d.petard_damage : d.miner_damage))
+				buy(gate.gate ? PETARDIER : MINER,main,88);
+			else
+				buy(gate.gate ? RAM : LADDER,main,88);
 		}
 	} else if (!d.sortie.enabled) {
 		if (d.field_front()) {

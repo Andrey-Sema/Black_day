@@ -9,7 +9,8 @@
 namespace blackday {
 struct NativeDefense;
 struct DefensePlan {
-	enum Machine { RAM, LADDER, CATAPULT, TENT, BUILDING, BALLISTA, BOMBARD };
+	// PETARDIER and MINER: NightRaid's charges against masonry they can finish.
+	enum Machine { RAM, LADDER, CATAPULT, TENT, BUILDING, BALLISTA, BOMBARD, PETARDIER, MINER };
 	enum Troop { SAPPER, CREW, SWORD, RONDASH, CROSSBOW, MILITIA, ARCHER };
 	struct Tent { int64_t branch, level, cost; };
 	struct Entry {
@@ -49,7 +50,7 @@ struct DefenseRules {
 	std::array<uint64_t,6> dice{};
 	int64_t battery_max = 0, per_battery = 0;
 	double turn = 0, lane_span = 0;
-	std::array<int64_t,7> cost{}, hp{};
+	std::array<int64_t,9> cost{}, hp{};
 	std::array<int64_t,7> troops{};
 	std::array<int64_t,18> muster{};
 	bool yard = false; // a courtyard day: the front's roster may carry the counter pavise

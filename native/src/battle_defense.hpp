@@ -35,7 +35,7 @@ struct NativeDefense {
 		std::vector<size_t> soldiers, machines;
 		bool triggered(const BattleState &w, double x, bool deadline);
 	} split;
-	std::array<BattleMachine,7> machines;
+	std::array<BattleMachine,9> machines;
 	// The first publication may be after damage. Preserve the actual paid
 	// and scaled hit point cap, not a reconstruction from a template.
 	std::vector<int64_t> engine_caps;
@@ -254,7 +254,7 @@ struct NativeDefense {
 	// The ordinary third morning's unarmed barn can draw any of the three officers.
 	bool typed_barn_officer() const {
 		return active && !raid && !reserve_task && !veteran.enabled && !faction_wave() &&
-				day == 3 && difficulty == 0 && barn.gold > 0 && !barn.armed;
+				day >= 3 && difficulty == 0 && barn.gold > 0 && !barn.armed;
 	}
 	int64_t single_officer_kind() const {
 		return drill.kind < 0 ? -1 : drill.cry_ticks ? 1 : drill.bulwark_rallies ? 2 : 0;
