@@ -7,11 +7,28 @@ var _battle: BattleSession
 
 
 func test_click_and_tap_build_only_inside_the_expedition_camp() -> void:
+	var native := NativeBridge.enabled and NativeBridge.available()
+	await _check_placement(false, native)
+
+
+func test_native_tap_builds_on_the_same_grid_as_the_preview() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	await _check_placement(true, true)
+
+
+func test_script_placement_keeps_the_fractional_point() -> void:
+	await _check_placement(false, false)
+
+
+func _check_placement(valid_touch: bool, native: Variant) -> void:
 	_battle = (load(SCENE) as PackedScene).instantiate() as BattleSession
 	var hud := _battle._hud
 	hud.menu.allow_quit = false
 	tree.root.add_child(_battle)
 	await _frames(3)
+	if native is bool:
+		hud.options.native_battles = DataConvert.to_bool(native)
 	hud.menu.hide()
 	# Boot can restore an unrelated active profile from preceding tests.
 	_battle._story.profile = StoryProfile.new()
@@ -26,6 +43,12 @@ func test_click_and_tap_build_only_inside_the_expedition_camp() -> void:
 	await _frames(3)
 
 	var world := _battle.world
+	var actual_native := _battle.runner.live != null
+	var requested_native := DataConvert.to_bool(native, true)
+	var available := NativeBridge.enabled and NativeBridge.available()
+	assert_eq(
+		actual_native, requested_native and available, "the chosen owner must handle the click"
+	)
 	var panel := hud.engines
 	var camp := world.assault_player.field_camp
 	assert_true(panel._camp_row.is_visible_in_tree())
@@ -41,7 +64,7 @@ func test_click_and_tap_build_only_inside_the_expedition_camp() -> void:
 	var empty_site := _free_site(world, kind)
 	assert_true(empty_site.is_finite(), "fixture has an empty piece of camp")
 	var castle := world.siege.keep.point
-	_pointer(castle, true)
+	_pointer(castle, not valid_touch)
 	await _frames(2)
 	assert_true(panel.camp_armed(), "an invalid tap does not exit the building tool")
 	assert_eq(panel._camp_problem, "Build inside your expedition camp.")
@@ -49,10 +72,23 @@ func test_click_and_tap_build_only_inside_the_expedition_camp() -> void:
 	assert_eq(world.assault_player.gold_left(), gold)
 
 	if empty_site.is_finite():
-		_pointer(empty_site, false)
+		assert_false(
+			empty_site == empty_site.round(), "the pointer fixture must not start integral"
+		)
+		var expected := empty_site.round() if actual_native else empty_site
+		panel.preview_camp(world, BattleSpace.project(empty_site))
+		assert_true(panel._camp_valid, "the same point is legal in the ghost before it is sent")
+		var footprint := StoryFieldCamp.footprint(expected)
+		assert_true(
+			panel._camp_footprint[0].is_equal_approx(BattleSpace.project(footprint.position))
+		)
+		_pointer(empty_site, valid_touch)
 		await _frames(3)
 		assert_false(panel.camp_armed())
 		assert_eq(_battle.replay.commands.size(), 1, "building is a replayable command")
+		if not _battle.replay.commands.is_empty():
+			var order := _battle.replay.commands[0] as AssaultPlayerCommand
+			assert_true(order != null and order.point.is_equal_approx(expected))
 		assert_false(camp.entries.has(kind), "the tactical pause holds the simulation")
 		_battle.runner.collect()
 		_battle.runner.start(2)
@@ -72,8 +108,12 @@ static func _free_site(world: SimWorld, kind: StringName) -> Vector2:
 	var zone := StoryFieldCamp.zone(world)
 	for x in range(ceili(zone.position.x) + 60, floori(zone.end.x) - 59, 24):
 		for y in range(ceili(zone.position.y) + 55, floori(zone.end.y) - 54, 24):
-			var at := Vector2(x, y)
-			if world.assault_player.field_camp.blocker(world, kind, at).is_empty():
+			var at := Vector2(x, y) + Vector2(0.25, 0.375)
+			var camp := world.assault_player.field_camp
+			if (
+				camp.blocker(world, kind, at).is_empty()
+				and camp.blocker(world, kind, at.round()).is_empty()
+			):
 				return at
 	return Vector2.INF
 

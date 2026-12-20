@@ -67,7 +67,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 41 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 42 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
@@ -372,8 +372,9 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	if (!commands.is_empty()) {
 		const auto op = commands[0];
 		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP || op == MOUNT;
-		committed_commands_ += op == SQUAD_BATCH ? commands[1] :
-				(op == DEFENSE_PAIR ? 2 : (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2)));
+		const auto support = core_.expedition_bundle_count(commands);
+		committed_commands_ += support > 0 ? support : (op == SQUAD_BATCH ? commands[1] :
+				(op == DEFENSE_PAIR ? 2 : (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2))));
 	}
 	if (w.publish) publish_events();
 	event_count_ += int64_t(w.events.size());
