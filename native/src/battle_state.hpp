@@ -139,6 +139,9 @@ struct BattleSquad {
 	bool hunter = false;
 	BattleDrill drill;
 	int64_t hero_bonus = 0, veteran_resolve = 0;
+	// A named squad's grade from its experience (SimSquad.veteran_grade, 0..3) and the morale
+	// support it brings (grade x morale.veteran_support).
+	int64_t veteran_grade = 0, veteran_support = 0;
 	int64_t wall_section = -1;
 	int64_t carried_engine = -1;
 	int64_t climb_machine = -1, climb_at = 0, wall_since = 0, engine_ready = 0;

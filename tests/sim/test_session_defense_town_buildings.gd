@@ -14,6 +14,10 @@ const RAVEN_DOCTRINES := "res://tests/sim/fixtures/raven_keep_d1_doctrines.json"
 const RAVEN_SCHOOL_3 := "res://tests/sim/fixtures/raven_keep_d1_bow_school_3.json"
 const RAVEN_ARMORY := "res://tests/sim/fixtures/raven_keep_d1_armory.json"
 const RAVEN_BOOKS := "res://tests/sim/fixtures/raven_keep_d1_books.json"
+## Pale Bridge's first morning after the bot's victory at Reed Tower: the garrison's named
+## squads have earned their first veteran grade (CampaignBattle, HeroProgress).
+const PALE_VETERANS := "res://tests/sim/fixtures/pale_bridge_d1_veterans.json"
+const RAVEN_VETERANS := "res://tests/sim/fixtures/raven_keep_d1_veterans.json"
 const LINDEN_GUILD := "res://tests/sim/fixtures/linden_gate_d1_guild.json"
 const GEN := 64019
 
@@ -91,6 +95,51 @@ func test_books_morning() -> void:
 		if squad.team == 0 and squad.drill != null:
 			steady = maxi(steady, squad.drill.steady)
 	assert_eq(steady, w.db.rules.town.book_ward_percent, "a book steadies its branch")
+
+
+## Veterans of the first grade: their morale support (grade x morale.veteran_support) and
+## the steadier shock when a leader falls (BattleMorale.leader_loss) are the owner's too.
+## Raven Keep's morning with two named squads of the first grade matches the reference.
+func test_veterans_morning() -> void:
+	var w := _matched(RAVEN_VETERANS)
+	if w != null:
+		assert_eq(_graded(w), 2, "two veterans of the first grade fight")
+
+
+## The act 1 bot's real Pale Bridge after Reed Tower, whose first admission has the C++
+## owner as its reference (docs/ACT1_CPP.md): admitted, played to the outcome, settled.
+func test_veterans_after_reed_tower() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var text := FileAccess.get_file_as_string(PALE_VETERANS)
+	var state := CampaignCodec.decode(text, db, false, true)
+	assert_true(state != null and CampaignBattle.begin(state, false))
+	if state == null:
+		return
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	assert_true(_graded(w) > 0, "the garrison has veterans")
+	var runner := SimRunner.new(w, false)
+	if not runner.begin_defense(state, GEN):
+		fail("refused at tick 0: %s" % SimRoute.refusal(w, true))
+		return
+	while runner.live.winner == SimWorld.NO_WINNER and runner.live.stopped.is_empty():
+		runner.start(200)
+		runner.collect()
+		if runner.last_tick_count == 0:
+			break
+	assert_true(runner.live.stopped.is_empty(), "every tick on C++")
+	assert_true(w.get_winner() != SimWorld.NO_WINNER, "an outcome")
+	assert_eq(w.cpp_ticks, w.tick, "no fallback")
+	assert_true(w.validate().is_empty())
+	assert_true(runner.live.settle(state, w), "the campaign settles the receipt")
+
+
+func _graded(w: SimWorld) -> int:
+	var graded := 0
+	for squad in w.squads:
+		graded += int(squad.team == 0 and squad.veteran_grade == 1)
+	return graded
 
 
 ## Loads [param path] twice: the C++ owner plays one, the frozen reference the other, tick by

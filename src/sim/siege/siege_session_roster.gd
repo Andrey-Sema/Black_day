@@ -164,7 +164,9 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 						else 0
 					)
 				),
-				d.steady
+				d.steady,
+				s.veteran_grade,
+				s.veteran_grade * world.db.rules.morale.veteran_support
 			]
 		)
 	)
@@ -250,7 +252,8 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool) -> bool:
 		or s.hero_level > 1 and not s.def.has_tag(&"hero")
 		or s.hero_gear
 		or s.hero_mastery
-		or s.veteran_grade
+		# From grade 2 a veteran also speaks with the veteran's voice (BattleTalk.voice).
+		or s.veteran_grade not in [0, 1]
 	):
 		return false
 	var d := s.drill
