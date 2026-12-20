@@ -1,5 +1,6 @@
 extends RefCounted
 ## Independent replay and parity serializer. Keep all scalar/vector bits.
+const Director = preload("res://src/sim/siege/siege_session_director.gd")
 var _buf := PackedByteArray()
 
 
@@ -416,9 +417,9 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		if w.front != null and w.front.objective == "well":
 			out.append(w.front.well_taint)
 			out.append(int(w.front.well_lost))
-		if w.front != null and w.front.objective == "evacuate":
-			out.append(int(w.front.evac_started))
-			out.append(w.front.evacuated)
+		var evacuation := w.front != null and w.front.objective == "evacuate"
+		if evacuation:
+			out.append_array(PackedInt64Array([int(w.front.evac_started), w.front.evacuated]))
 		if (
 			(w.front != null and w.front.objective == "commander")
 			or SiegeSession.Defense.Baron.leader(w.front)
@@ -498,7 +499,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				)
 				out.append(captain.id if captain != null else -1)
 				out.append(captain.escort_id if captain != null else -1)
-				if w.front != null and w.front.objective == "evacuate":
+				if evacuation or Director.typed_barn_officer(w):
 					out.append(captain.ability_ready if captain != null else 0)
 				if w.commander.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null:
 					out.append(w.commander.ruses.reserve_gold)

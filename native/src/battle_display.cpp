@@ -219,6 +219,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 			out["war_escort"] = d.war.escort;
 			out["war_cry_ready"] = d.war.cry_ready;
 		}
+		if (d.typed_barn_officer()) out["single_captain_kind"] = d.single_officer_kind();
 		if (!d.barn.armed || d.drill.cry_ticks || d.ordered_ruses()) {
 			if (d.drill.cry_ticks) out["war_cry_ready"] = d.drill.cry_ready;
 			out["drill_planned"] = d.drill.kind >= 0 && !d.drill.bulwark_rallies && !d.drill.cry_ticks;
