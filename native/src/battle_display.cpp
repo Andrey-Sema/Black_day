@@ -107,6 +107,12 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["through"] = acknowledged_ + int64_t(messages_.size());
 	out["winner"] = c.winner;
 	out["keep_hp"] = c.keep_hp;
+	if (c.keep_defense.level) out["keep_state"] = c.keep_snapshot();
+	if (c.keep_defense.level == 2) {
+		out["castle_events"] = c.castle_event_snapshot();
+		const auto &events = c.keep_defense.events;
+		if (events.has_target) out["castle_event_target"] = events.target;
+	}
 	out["held"] = c.held;
 	out["powder"] = w.supplies;
 	out["warehouse"] = w.powder_hp;

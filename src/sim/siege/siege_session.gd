@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 37
+const VERSION: int = 38
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -54,6 +54,7 @@ const Water = preload("res://src/sim/siege/siege_session_water.gd")
 const Garrison = preload("res://src/sim/siege/siege_session_garrison.gd")
 const Ring = preload("res://src/sim/siege/siege_session_ring.gd")
 const Towers = preload("res://src/sim/siege/siege_session_towers.gd")
+const Keep = preload("res://src/sim/siege/siege_session_keep.gd")
 const ADMITTED: Array[StringName] = [
 	&"pavise",
 	&"sapper",
@@ -411,6 +412,10 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	if extra.is_empty():
 		return null
 	captured["wave_templates"] = extra
+	var keep := Keep.encode(source, templates, captured.roster as Array)
+	if keep.is_empty():
+		return null
+	captured["keep"] = keep
 	var s := _launch(
 		kernel, templates, generation, source.siege.assault_end, works, captured, source
 	)
@@ -470,6 +475,10 @@ static func _launch(
 	if campaign.is_empty():
 		return null
 	var parameters := preload("res://src/sim/siege/siege_session_rules.gd").encode(source)
+	var keep: PackedFloat64Array = captured.get("keep", PackedFloat64Array())
+	if keep.size() > 1:
+		parameters.append(-keep.size())
+		parameters.append_array(keep)
 	for formation in FormationDef.IDS.size():
 		var def := db.formations[formation]
 		parameters.append_array(PackedFloat64Array([def.spacing, def.speed, def.projectile_damage]))

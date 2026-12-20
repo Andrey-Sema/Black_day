@@ -5,6 +5,7 @@ extends RefCounted
 ## publication boundaries, not at each skipped simulation tick.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Walk = preload("res://src/core/siege_walk_route.gd")
+const KeepSession = preload("res://src/sim/siege/siege_session_keep.gd")
 const EFFECTS := [&"", &"tar", &"frost", &"fire"]
 var _seen := 0
 var _full_yard := false
@@ -30,7 +31,9 @@ func prepare(w: SimWorld) -> bool:
 	return true
 
 
-func _joins(w: SimWorld, types: Array[StringName], rows: PackedFloat64Array) -> bool:
+func _joins(
+	w: SimWorld, types: Array[StringName], rows: PackedFloat64Array, late: Dictionary
+) -> bool:
 	if rows.size() < _seen * 4:
 		return false
 	for at in range(_seen * 4, rows.size(), 4):
@@ -38,7 +41,7 @@ func _joins(w: SimWorld, types: Array[StringName], rows: PackedFloat64Array) -> 
 		if kind < 0 or kind >= types.size() or int(rows[at]) != _seen + 1:
 			return false
 		if (
-			Day._slot(w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3]), _royal)
+			Day._slot(w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3]), _royal, late)
 			== null
 		):
 			return false
@@ -564,8 +567,27 @@ static func _defense(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 	return true
 
 
+static func _apply_keep(w: SimWorld, p: Dictionary, events: Dictionary) -> bool:
+	if w.siege.keep.defense != null:
+		var keep: Variant = p.get("keep_state")
+		if not keep is PackedInt64Array or (keep as PackedInt64Array).size() != 5:
+			return false
+		var row := keep as PackedInt64Array
+		if row[0] != w.siege.keep.level or row[1] != 1 or row[2] != (2 if row[0] == 2 else 0):
+			return false
+		w.siege.keep.defense._ready = PackedInt32Array([row[3], row[4]])
+	KeepSession.apply_events(w, events, true)
+	return true
+
+
 func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
-	if p.is_empty() or not _joins(w, types, p.roster as PackedFloat64Array):
+	var events := KeepSession.read_events(w, p.get("castle_events"))
+	if (
+		p.is_empty()
+		or events.is_empty()
+		or not _joins(w, types, p.roster as PackedFloat64Array, events.new as Dictionary)
+		or not _apply_keep(w, p, events)
+	):
 		return false
 	if (
 		not _actors(w, p.actors as PackedFloat64Array)

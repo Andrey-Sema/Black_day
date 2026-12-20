@@ -36,7 +36,7 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Ord
 		const size_t i = size_t(id-1);
 		const auto &s = w.squads[i];
 		const auto *a = first(id);
-		if (selected[i] || !a || s.team != team || s.routed || s.wall_section >= 0 ||
+		if (selected[i] || !a || is_keep_guard(id) || s.team != team || s.routed || s.wall_section >= 0 ||
 				s.climb_machine >= 0 || (attack && airborne(*a)) ||
 				(defense.town && (intents[i].mount >= 0 || intents[i].task > 0))) return false;
 		if (p[0] == SET_RANKS && arg == 2 && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::SHIELD))

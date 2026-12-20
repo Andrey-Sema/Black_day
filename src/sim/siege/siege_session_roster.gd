@@ -48,7 +48,8 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 			and world.assault_player.director != null
 			and world.assault_player.director.patrols.has(rows.size() + 1)
 		)
-		if not _ready_squad(s, rows.size() + 1, patrol) or world.get_squad(s.id) != s:
+		var keep_role := SiegeSession.Keep.role(world, s)
+		if not _ready_squad(s, rows.size() + 1, patrol, keep_role) or world.get_squad(s.id) != s:
 			return {}
 		if (
 			s.drill != null
@@ -171,7 +172,11 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 		out.append(piece)
 
 
-static func _ready_squad(s: SimSquad, id: int, patrol: bool) -> bool:
+static func _ready_squad(s: SimSquad, id: int, patrol: bool, keep_role: int) -> bool:
+	var stance := SimSquad.Stance.AGGRESSIVE if patrol else SimSquad.Stance.HOLD_GROUND
+	if keep_role == 1:
+		stance = SimSquad.Stance.DEFENSIVE
+	var mode := SimSquad.Mode.HOLD if keep_role > 0 else SimSquad.Mode.ADVANCE
 	if (
 		s == null
 		or s.def == null
@@ -190,8 +195,8 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool) -> bool:
 		or s.formation != FormationDef.Kind.TIGHT
 		or s.front_files != 0
 		or s.march_speed != 1.0
-		or s.stance != (SimSquad.Stance.AGGRESSIVE if patrol else SimSquad.Stance.HOLD_GROUND)
-		or s.mode != SimSquad.Mode.ADVANCE
+		or s.stance != stance
+		or s.mode != mode
 		or s.order != SimSquad.Order.NONE
 		or s.fire_mode != SimSquad.FireMode.AT_WILL
 		or s.has_hold_point
@@ -199,7 +204,7 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool) -> bool:
 		or not s.order_queue.is_empty()
 		or s.target_squad_id != -1
 		or s.order_target_id != -1
-		or s.autonomous_guard
+		or s.autonomous_guard != (keep_role == 1)
 		or s.contact_until != -1
 		or s.settled
 		or s.deciding

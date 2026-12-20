@@ -1,6 +1,7 @@
 #pragma once
 #include "battle_water.hpp"
 #include "battle_danger.hpp"
+#include "battle_keep.hpp"
 #include "battle_turrets.hpp"
 #include "battle_defense.hpp"
 #include "battle_magic.hpp"
@@ -25,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 37; }
+	int64_t owner_version() const { return 38; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -171,6 +172,18 @@ private:
 		std::vector<Motion> motion;
 		int64_t end = 0, night = 0, night_end = 0, winner = -1, gate = -1;
 		godot::Vector2 keep;
+		NativeKeepDefense keep_defense;
+		bool read_keep(const F &data);
+		bool keep_roster();
+		bool read_castle_events(const F &data);
+		bool castle_event_step();
+		bool castle_event_spawn(int index, godot::Vector2 point, bool &mustered);
+		I keep_snapshot() const;
+		I castle_event_snapshot() const;
+		bool keep_fire();
+		void keep_duty(size_t index);
+		bool is_keep_guard(int64_t id) const { return id > 0 && id == keep_defense.guard; }
+		bool is_castle_guard(int64_t id) const;
 		int64_t keep_hp = 0, keep_max_hp = 0, held = 0, required = 0, repairs = 0;
 		double radius = 0, line = 0, zone = 0, store_radius = 0;
 		int64_t think = 0, doze = 0;
@@ -208,7 +221,7 @@ private:
 				bool exempt_self = false, const std::vector<int64_t> *preview = nullptr);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
-				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
+				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data, const F &keep_data);
 		bool emplacements(const F &data);
 		bool warfare();
 		struct Lane {

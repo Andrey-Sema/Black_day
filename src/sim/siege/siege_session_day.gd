@@ -6,6 +6,7 @@ extends RefCounted
 const RECEIPT := 2
 const DefenseDay = preload("res://src/sim/siege/siege_session_defense_day.gd")
 const Logistics = preload("res://src/sim/siege/siege_session_logistics.gd")
+const KeepSession = preload("res://src/sim/siege/siege_session_keep.gd")
 
 var session: SiegeSession
 var _db: GameDB
@@ -87,8 +88,10 @@ func settle(state: CampaignState, generation: int) -> bool:
 	# Immutable mission data (tower profiles, campaign roster IDs, prices) is
 	# reconstructed once. This world is not stepped, rendered or saved.
 	var result := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
-	if not _army(result, r) or not _fort(result, r):
+	var events := KeepSession.read_events(result, r.get("castle_events"))
+	if events.is_empty() or not _army(result, r, events) or not _fort(result, r):
 		return false
+	KeepSession.apply_events(result, events)
 	var supplies := result.supplies
 	supplies.powder = r.powder
 	supplies.powder_spent = r.powder_spent
@@ -115,11 +118,12 @@ func settle(state: CampaignState, generation: int) -> bool:
 	return _committed
 
 
-func _army(world: SimWorld, r: Dictionary) -> bool:
+func _army(world: SimWorld, r: Dictionary, events: Dictionary) -> bool:
 	var squads: PackedInt64Array = r.squads
 	var troops: PackedInt64Array = r.troops
 	if squads.size() % 5 or troops.size() % 4 or squads.size() < 5 * world.squads.size():
 		return false
+	var late: Dictionary = events.new
 	var cursor := 0
 	var royal: Array[StringName] = []
 	if r.get("king_arrived", false):
@@ -137,7 +141,7 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 		if type < 0 or type >= session._types.size():
 			return false
 		var kind := session._types[type]
-		var s := _slot(world, id, kind, team, count, royal)
+		var s := _slot(world, id, kind, team, count, royal, late)
 		if s == null or s.team != team or s.def.id != kind or s.members.size() != count:
 			return false
 		s.routed = bool(squads[i + 2])
@@ -166,10 +170,34 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 
 ## Rebuild a late paid hire or deferred relief slot only if it was absent at bootstrap.
 static func _slot(
-	world: SimWorld, id: int, kind: StringName, team: int, count: int, royal: Array[StringName]
+	world: SimWorld,
+	id: int,
+	kind: StringName,
+	team: int,
+	count: int,
+	royal: Array[StringName],
+	late: Dictionary = {}
 ) -> SimSquad:
 	var s := world.get_squad(id)
 	if s != null:
+		return s if not late.has(id) else null
+	if late.has(id):
+		if (
+			team != 0
+			or late[id] != kind
+			or world.assault_player != null
+			or not world.db.has_unit(kind)
+			or count != world.db.get_unit(kind).squad_size
+		):
+			return null
+		s = world.spawn_squad(kind, 0, world.bounds.get_center(), Vector2.RIGHT, count)
+		if s == null or s.id != id:
+			return null
+		BattleSupplies.drill_garrison(world, s)
+		if kind != CastleSiegeEvents.CAVALRY:
+			s.morale_immune = true
+			SquadDrill.ensure(s).fearless = true
+			s.resolve = 0
 		return s
 	if (
 		kind == &"refugees"
