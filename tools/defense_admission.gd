@@ -45,9 +45,12 @@ func _initialize() -> void:
 				admitted[prep] += 1
 			row.append(verdict)
 		print("| %s | %d | %s | %s |" % [id, scene_act, row[0], row[1]])
-	print("Admitted on C++: %d/%d authored, %d/%d after the bot's morning" % [
-		admitted[0], total, admitted[1], total
-	])
+	print(
+		(
+			"Admitted on C++: %d/%d authored, %d/%d after the bot's morning"
+			% [admitted[0], total, admitted[1], total]
+		)
+	)
 	quit()
 
 
