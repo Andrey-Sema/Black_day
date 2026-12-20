@@ -1214,6 +1214,8 @@
 	"test_session_defense_white.gd :: test_barn_pays_once_and_ambush_matches_every_tick": 1.81,
 	"test_session_defense_white.gd :: test_column_and_wheel_after_ladder_match_and_settle": 37.13,
 	"test_session_defense_white.gd :: test_salt_drill_escort_split_and_tent_through_settlement": 63.97,
+	"test_session_defense_white_d3_officer.gd :: test_white_native_officer_roster_refuses_aliased_roles": 0.14,
+	"test_session_defense_white_d3_officer.gd :: test_white_third_day_deploys_the_rolled_shield_captain_on_cpp": 4.5,
 	"test_session_defense_yard_limits.gd :: test_hungry_third_morning_is_admitted": 0.08,
 	"test_session_defense_yard_limits.gd :: test_raid_after_a_lost_store_is_admitted": 0.11,
 	"test_session_defense_yard_limits.gd :: test_yard_with_nine_buildings_is_admitted": 0.11,

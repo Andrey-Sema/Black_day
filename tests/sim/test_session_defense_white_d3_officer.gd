@@ -46,10 +46,10 @@ func test_white_third_day_deploys_the_rolled_shield_captain_on_cpp() -> void:
 	runner.start(1)
 	runner.collect()
 	var frame := runner.live._feed.state()
-	assert_empty(runner.live.stopped)
+	assert_true(runner.live.stopped.is_empty(), runner.live.stopped)
 	assert_eq(world.cpp_ticks, 1)
 	assert_eq(frame.get("single_captain_kind"), 2)
-	assert_true(frame.get("shield_planned", false) == true)
+	assert_eq(frame.get("shield_planned", false), true)
 	var captain := world.get_squad(DataConvert.to_int(frame.get("captain_id", -1), -1))
 	var escort := world.get_squad(DataConvert.to_int(frame.get("escort_id", -1), -1))
 	if captain == null or escort == null:
@@ -68,13 +68,14 @@ func test_white_third_day_deploys_the_rolled_shield_captain_on_cpp() -> void:
 	var player := Player.new(db)
 	var limit := world.siege.assault_end + Player.SLACK_TICKS
 	var result := player._run(runner, limit, null, Bots.new(replay), Bots.CampaignDay.new(replay))
-	assert_empty(result)
+	assert_true(result.is_empty(), result)
 	if not result.is_empty():
 		return
 	assert_true(world.get_winner() in [0, 1])
 	assert_eq(world.cpp_ticks, world.tick)
 	assert_empty(world.validate())
-	assert_empty(DefenseReplay.verify(state, replay, world, GENERATION + 1))
+	var replay_error := DefenseReplay.verify(state, replay, world, GENERATION + 1)
+	assert_true(replay_error.is_empty(), replay_error)
 	assert_true(runner.live.settle(state, world))
 
 
