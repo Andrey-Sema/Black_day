@@ -210,6 +210,19 @@ func raid_price(kind: StringName) -> int:
 	)
 
 
+## The full and kit prices of [param kind] ([-1, -1] when it is no offer), and the kits left.
+func raid_quote(kind: StringName) -> Array[int]:
+	var raw: Variant = _raid_offers.get(String(kind))
+	if not raw is Array or (raw as Array).size() != 2:
+		return [-1, -1]
+	var prices := raw as Array
+	return [DataConvert.to_int(prices[0], -1), DataConvert.to_int(prices[1], -1)]
+
+
+func raid_kits() -> int:
+	return _raid_kits
+
+
 func record_raid_hire(squad: SimSquad, price: int) -> void:
 	var prices: Array = _raid_offers[String(squad.def.id)]
 	if _raid_kits > raid_kits_used and price == DataConvert.to_int(prices[1], -1):

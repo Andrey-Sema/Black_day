@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 32
+const VERSION: int = 33
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -411,7 +411,13 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	if extra.is_empty():
 		return null
 	captured["wave_templates"] = extra
-	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
+	var s := _launch(
+		kernel, templates, generation, source.siege.assault_end, works, captured, source
+	)
+	var Raid := preload("res://src/sim/siege/siege_session_raid_hire.gd")
+	return (
+		s if s == null or Raid.configure(s, source, templates, captured.roster as Array) else null
+	)
 
 
 static func start(
