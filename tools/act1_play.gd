@@ -17,6 +17,7 @@ const AssaultBot = preload("res://tools/act1_assault_bot.gd")
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const Assist = preload("res://tools/act1_bot_assist.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
+const Refusal = preload("res://tools/defense_refusal.gd")
 
 var db: GameDB
 var max_days: int = 0  ## play at most this many days of a scene (0: all)
@@ -196,7 +197,8 @@ func _battle(
 		day_report.admitted = admitted
 		day_report.tick = world.tick
 	if not admitted:
-		return "refused at tick 0: %s" % SimRoute.refusal(world, true)
+		var named := "" if state.story_assault else Refusal.first(state, db, _generation + 1)
+		return "refused at tick 0: %s" % (named if named else SimRoute.refusal(world, true))
 	var bot: AssaultBot = AssaultBot.new(source) if state.story_assault else null
 	var defender: DefenseBot = DefenseBot.new(source) if day_report != null else null
 	var campaign_bot: DefenseBot.CampaignDay
