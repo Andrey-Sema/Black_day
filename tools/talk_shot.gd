@@ -12,7 +12,7 @@ const LINES: Array[String] = [
 	"Saints preserve us, there's so many of them...",
 	"LITTLE MEN! I SEE YOU BEHIND STONES!",
 	"Close up! Fill the gaps! You're not done yet!",
-	"Is it lunch? It feels like lunch.",
+	"The cook says stew thickens if you don't ask what's in it.",
 	"Every one of your fallen will fill my ranks.",
 	"Has anyone else noticed we only ever see the world from one side?",
 ]
