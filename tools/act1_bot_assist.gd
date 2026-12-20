@@ -8,6 +8,8 @@ const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const ASSIST: String = "bot_assist"
 const ASSIST_TOWER: StringName = &"crossbow"
 const ASSIST_ATTEMPTS: int = 24
+## Days on which the reinforcement may add barracks (see _assist_room).
+const BARRACKS_DAYS: Array[int] = [1, 3]
 
 
 ## Hires shooters and infantry for the configured gold (data/rules.json act1_bot.assist_*),
@@ -16,12 +18,11 @@ const ASSIST_ATTEMPTS: int = 24
 static func reinforce(db: GameDB, state: CampaignState) -> Dictionary:
 	var rules := db.rules.act1_bot
 	var report := {"granted": 0, "ranged": 0, "melee": 0, "towers": 0}
-	report["ranged"] = _assist_hire(
-		db, state, DefenseBot.CampaignDay.SHOOTERS, rules.assist_ranged_gold, report
+	var hired := _assist_hire(
+		db, state, [rules.assist_ranged_gold, rules.assist_melee_gold], report
 	)
-	report["melee"] = _assist_hire(
-		db, state, DefenseBot.CampaignDay.MELEE, rules.assist_melee_gold, report
-	)
+	report["ranged"] = hired.x
+	report["melee"] = hired.y
 	report["towers"] = _assist_towers(db, state, rules.assist_towers, report)
 	StoryBot.post_unassigned_shooters(db, state)
 	return report
@@ -35,22 +36,30 @@ static func _grant(state: CampaignState, amount: int, report: Dictionary) -> voi
 		)
 
 
-## Squads hired for at least [param budget] gold, adding barracks when the keep is full.
+## Shooters and infantry hired in turn, each for at least its budget, adding barracks when the
+## keep is full. Returns the squads hired: x shooters, y infantry.
 static func _assist_hire(
-	db: GameDB, state: CampaignState, choices: Array[StringName], budget: int, report: Dictionary
-) -> int:
-	var spent := 0
-	var hired := 0
-	var attempts := 0
-	while spent < budget and attempts < ASSIST_ATTEMPTS:
-		attempts += 1
-		var price := _assist_squad(db, state, choices, report)
-		if price < 0 and not _assist_room(db, state, report):
+	db: GameDB, state: CampaignState, budgets: Array[int], report: Dictionary
+) -> Vector2i:
+	var kinds: Array = [DefenseBot.CampaignDay.SHOOTERS, DefenseBot.CampaignDay.MELEE]
+	var spent: Array[int] = [0, 0]
+	var hired: Array[int] = [0, 0]
+	for attempt in ASSIST_ATTEMPTS:
+		var progressed := false
+		for k in kinds.size():
+			if spent[k] >= budgets[k]:
+				continue
+			var choices: Array[StringName] = kinds[k]
+			var price := _assist_squad(db, state, choices, report)
+			if price < 0 and _assist_room(db, state, report):
+				price = _assist_squad(db, state, choices, report)
+			if price > 0:
+				spent[k] += price
+				hired[k] += 1
+				progressed = true
+		if not progressed:
 			break
-		if price > 0:
-			spent += price
-			hired += 1
-	return hired
+	return Vector2i(hired[0], hired[1])
 
 
 ## The price of the first of [param choices] hired, 0 when none fits now (the keep may be
@@ -86,8 +95,13 @@ static func _assist_posts(wall: SiegeFortress, threat: SiegeSegment) -> Array[Si
 	return choices
 
 
+## One more barracks for the hire. Only on days whose yard the owner admits with new buildings
+## (Town.first: day 1 or 3); a second day with more than two yard buildings is not supported yet.
 static func _assist_room(db: GameDB, state: CampaignState, report: Dictionary) -> bool:
-	if state.building_count("barracks") >= state.building_limit("barracks"):
+	if (
+		state.day not in BARRACKS_DAYS
+		or state.building_count("barracks") >= state.building_limit("barracks")
+	):
 		return false
 	_grant(state, state.building_price("barracks"), report)
 	return state.build(db, "barracks").is_empty()
