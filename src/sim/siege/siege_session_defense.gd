@@ -359,7 +359,7 @@ static func _night(w: SimWorld) -> bool:
 		or d.wave_count != 1
 		or d.raid_smoke_squad != -1
 		or d.vigor_level >= 0
-		or d.oaths != AssaultDirector.Oath.NIGHT_RAIDS
+		or (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) != 0  # the oath only schedules raids
 		or d.difficulty
 		or not w.siege.works.towers.is_empty()
 		or w.siege.machines.size() != camp.tents.size() + camp.buildings.size()
