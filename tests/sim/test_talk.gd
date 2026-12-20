@@ -243,6 +243,27 @@ func test_rewritten_bombardment_banter_replies_in_order() -> void:
 	assert_true(_talk.chats.is_empty())
 
 
+func test_rewritten_grave_exchange_replies_from_the_enemy() -> void:
+	var hunter := _spawn(&"witch_hunter", Vector2(600, 400), 0)
+	_spawn(&"necromancer", Vector2(650, 400), 0)
+	var enemy := _spawn(&"necromancer", Vector2(720, 400), 1)
+	assert_true(_open_chat(hunter, &"dread", &"new_grave_debt"))
+	assert_eq(
+		_said(_world),
+		"Getting a dead man on his feet doesn't give you the right to tell him where to walk."
+	)
+	_world.tick += _rules.step_ticks
+	_world.events.clear()
+	TalkChat.advance(_talk, _world)
+	assert_eq(_lines(), 1)
+	if _world.events.is_empty():
+		return
+	assert_eq(_world.events[0].source_id, enemy.id)
+	assert_eq(_world.events[0].source_team, 1)
+	assert_eq(_said(_world), "Did the men who gave you your orders explain that distinction?")
+	assert_true(_talk.chats.is_empty())
+
+
 func test_self_awareness_is_rare_and_capped() -> void:
 	var awoke := 0
 	for i in 2000:

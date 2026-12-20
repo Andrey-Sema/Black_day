@@ -531,7 +531,7 @@
      "t": "I prefer enemies who learn from the first mistake.",
      "tone": "humor"
     },
-    "Down he goes!",
+    "Back rank, your turn. This rank has earned a breath.",
     "For the keep!",
     "Good. Now get your breath before the next lot reaches us."
    ],
@@ -714,7 +714,7 @@
    "waiting": [
     "Keep the covers on. I'd rather hear one click than none.",
     {
-     "t": "Two hundred paces and I'll part your hair.",
+     "t": "You can see the whole field from a safe distance. Shame the line isn't drawn there.",
      "tone": "humor"
     },
     {
@@ -823,7 +823,7 @@
    ],
    "idle": [
     {
-     "t": "The horses are bored. So am I.",
+     "t": "The horse has learned to wait. If they promoted him, they'd call it discipline.",
      "tone": "humor"
     },
     {
@@ -845,7 +845,7 @@
   "sellsword": {
    "waiting": [
     "I counted the money twice. Count the men twice too.",
-    "Count the coins twice. Lords forget the second half."
+    "Count me in when you count the pay. Counting me in before battle was easy enough."
    ],
    "approach": [
     "We took their coin. Now we see what they bought.",
@@ -855,7 +855,7 @@
     "Nobody said anything about this in the contract."
    ],
    "success": [
-    "That one's worth a bonus!",
+    "Put that in the ledger. No, not under expenses.",
     {
      "t": "Tell the paymaster to write that down.",
      "tone": "humor"
@@ -918,7 +918,7 @@
    ],
    "outnumbered": [
     {
-     "t": "Numbers are for merchants. Charge!",
+     "t": "Even my steward would call that a poor bargain. Close ranks!",
      "when": "advancing"
     }
    ],
@@ -1358,7 +1358,7 @@
     "The standard is still up. Dress on it, and march."
    ],
    "idle": [
-    "Standing at attention. Fourth hour."
+    "At ease means stand like this, but resent it less."
    ],
    "victory": [
     "For the Empire. Clear the field."
@@ -1459,7 +1459,7 @@
    ],
    "idle": [
     {
-     "t": "Idle hands. Polish something.",
+     "t": "The manual says rest the men. It doesn't say to tell them they're resting.",
      "tone": "humor"
     }
    ],
@@ -1490,7 +1490,7 @@
     "A champion? Finally! Make way, he's mine!"
    ],
    "outnumbered": [
-    "Good. More to kill."
+    "That's more than a crowd. Make them come at us a few at a time."
    ],
    "success": [
     "Hear that? They are starting to doubt themselves. Keep pushing!"
@@ -1619,7 +1619,7 @@
     "Sky rocks! The humans throw sky rocks!"
    ],
    "idle": [
-    "Why we wait? Orcs don't wait."
+    "If the order's still coming, it must be on foot."
    ],
    "victory": [
     "We broke the shiny men! Feast!"
@@ -1649,12 +1649,12 @@
    "success": [
     "Good news: the powder works. Bad news: I can't hear the good news.",
     {
-     "t": "Big ones laugh at me. Big ones didn't do that!",
+     "t": "The officer said to make myself useful. Didn't say it had to be neat.",
      "tone": "humor"
     }
    ],
    "losses": [
-    "Gobbo friends going pop!",
+    "He was taking my place at the fire tonight. Keep it for him a little longer.",
     "Where's my mate? He was right here!"
    ],
    "wounded": [
@@ -1680,7 +1680,7 @@
     "Rocks from sky! Into the hole!"
    ],
    "victory": [
-    "Hehe! Loot loot loot!"
+    "Count heads before pockets. Pockets don't shout when you miss one."
    ],
    "defeat": [
     "Into the tunnels! Quick quick!"
@@ -1728,7 +1728,7 @@
     "ROCK HIT TROLL. TROLL HIT BACK."
    ],
    "idle": [
-    "TROLL WAIT. TROLL NOT LIKE WAIT.",
+    "If I sit, they say I block the road. If I stand, they say I look impatient.",
     {
      "t": "Sky has no hinges. Who built it, then?",
      "tone": "meta"
@@ -2427,12 +2427,12 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "When a man gets hurt, a little mark goes up over him."
+     "t": "There's a thin mark above your head. It changed when you got hurt."
     },
     {
      "by": "reply",
      "side": "ally",
-     "t": "You saw that on somebody else?",
+     "t": "Have you checked your own?",
      "profiles": [
       "veteran",
       "officer",
@@ -2443,12 +2443,12 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Over you. I didn't know how to say it."
+     "t": "I can't see mine. Can you?"
     },
     {
      "by": "reply",
      "side": "ally",
-     "t": "Tell me when the mark goes away."
+     "t": "No. So let's keep an eye on each other. We're halfway there already."
     }
    ]
   },
@@ -2492,13 +2492,13 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Save your breath. One pace when I say.",
+     "t": "Keep a pace between you. The line won't mend by looking back.",
      "effect": "cheer"
     },
     {
      "by": "reply",
      "side": "ally",
-     "t": "It was my man you left in the dirt.",
+     "t": "You're counting paces. I'm counting the ones we aren't bringing home.",
      "profiles": [
       "war"
      ],
@@ -2507,7 +2507,7 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "I know. I taught him the same pace."
+     "t": "So am I. That's why I don't want to count another."
     }
    ]
   },
@@ -2521,12 +2521,12 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Who stopped us? I can't see past these backs."
+     "t": "Why aren't we moving? Did the rear think it was in command?"
     },
     {
      "by": "reply",
      "side": "ally",
-     "t": "The dead one on the ladder. Give us a moment.",
+     "t": "The front can't breathe with the back still pushing. Ease off a pace.",
      "profiles": [
       "shieldcap",
       "drill"
@@ -2545,12 +2545,12 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Take a knife. Tell me if it goes between those stones."
+     "t": "Wall's thick. Think a knife fits where an axe won't?"
     },
     {
      "by": "reply",
      "side": "ally",
-     "t": "It's my knife. If it goes in, I'm getting it back.",
+     "t": "That's my knife. Are clever questions going to get it back?",
      "profiles": [
       "goblin"
      ]
@@ -2558,7 +2558,7 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Then push it in handle first, clever one."
+     "t": "No. But if the wall eats it, we know where its mouth is."
     }
    ]
   },
@@ -2736,13 +2736,13 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "A hunter. Did they tell you what they burn to bury one of yours?",
+     "t": "Is that courage, little thing, or do you simply not know what I can do?",
      "effect": "taunt"
     },
     {
      "by": "reply",
      "side": "enemy",
-     "t": "The ones I've buried never needed a sermon.",
+     "t": "My teacher said courage is what you do after you know. I know enough.",
      "profiles": [
       "hunter",
       "officer"
@@ -2789,12 +2789,12 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Small world. I took three big steps and hit the end."
+     "t": "I walk three steps and the world stops. Have you noticed?"
     },
     {
      "by": "reply",
      "side": "ally",
-     "t": "Then stand still. Maybe it grows at night.",
+     "t": "That's because you stop at three. Let me count next time.",
      "profiles": [
       "brute",
       "orc"
@@ -2839,12 +2839,12 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "This one keeps looking past us."
+     "t": "The fine gentleman is looking for a way around us."
     },
     {
      "by": "reply",
      "side": "enemy",
-     "t": "I was looking for someone entitled to answer me.",
+     "t": "I'm looking for a man worth addressing by name.",
      "profiles": [
       "noble"
      ],
@@ -2853,7 +2853,7 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "I'll answer. Stay there a minute."
+     "t": "Mother said even a beggar can ask a king to move. I'll ask you first."
     }
    ]
   },
@@ -2950,12 +2950,12 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "I can tell where you dug. The grass hasn't grown back."
+     "t": "Getting a dead man on his feet doesn't give you the right to tell him where to walk."
     },
     {
      "by": "reply",
      "side": "enemy",
-     "t": "In another week you'd have walked right past.",
+     "t": "Did the men who gave you your orders explain that distinction?",
      "profiles": [
       "necro"
      ],
@@ -2973,13 +2973,13 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Which roof is yours? I'll begin with that one.",
+     "t": "Name a roof, officer. I'll spare it for the first of you who runs.",
      "effect": "taunt"
     },
     {
      "by": "reply",
      "side": "enemy",
-     "t": "That isn't how a village works. We all sleep under each other's roofs.",
+     "t": "If you've a roof to spare, give it to the whole company. We're short of dry beds.",
      "profiles": [
       "officer"
      ],
@@ -2997,13 +2997,13 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Come inside the shields. Leave room for the stretcher.",
+     "t": "Shields out. Leave the wounded the space you'd want for yourself.",
      "effect": "steady"
     },
     {
      "by": "reply",
      "side": "ally",
-     "t": "There are two on the stretcher now. It'll take more room.",
+     "t": "Then a little more. I always hoped two men would carry me, not one.",
      "profiles": [
       "crew"
      ]
@@ -3044,13 +3044,13 @@
     {
      "by": "opener",
      "side": "ally",
-     "t": "Kree... roofs don't move. The little ones will come out.",
+     "t": "Watch the ones who look up. The rest won't see us coming.",
      "effect": "taunt"
     },
     {
      "by": "reply",
      "side": "enemy",
-     "t": "Down behind the tiles. Don't reach for any arrows yet.",
+     "t": "It wants us watching the sky. Hold your shot till it drops.",
      "profiles": [
       "bows"
      ],
@@ -3160,12 +3160,12 @@
   "We buried them. We didn't put them out for hire.": "We buried them, you bastard. We didn't put them out for hire.",
   "Leave a space for the litter. Close the rest.": "Make a lane for the litter. Close the f*cking rest.",
   "Sir, he isn't getting on the litter.": "Sir, he won't get on the bloody litter.",
-  "Save your breath. One pace when I say.": "Save your bloody breath. One pace on my word.",
-  "It was my man you left in the dirt.": "It was my man you left in that sh*t.",
-  "Who stopped us? I can't see past these backs.": "Who the f*ck stopped us? I can't see past these backs.",
-  "The dead one on the ladder. Give us a moment.": "There's a dead man on the bloody ladder. Give us a moment.",
-  "Take a knife. Tell me if it goes between those stones.": "Take the knife. See if it goes between those bloody stones.",
-  "It's my knife. If it goes in, I'm getting it back.": "It's my f*cking knife. I want it back when I'm done.",
+  "Keep a pace between you. The line won't mend by looking back.": "Keep a bloody pace between you. Looking back won't put the line together.",
+  "You're counting paces. I'm counting the ones we aren't bringing home.": "You count your bloody paces. I'll count the men we left behind.",
+  "Why aren't we moving? Did the rear think it was in command?": "Why the hell aren't we moving? Is the back rank in command now?",
+  "The front can't breathe with the back still pushing. Ease off a pace.": "The front can't breathe with the back up our arses. Give us a pace.",
+  "Wall's thick. Think a knife fits where an axe won't?": "Thick bloody wall. Think the knife fits where my axe won't?",
+  "That's my knife. Are clever questions going to get it back?": "That's my bloody knife. Will your clever questions get it back?",
   "A falling stone is beyond our power.": "A falling bloody stone is beyond our power.",
   "My father said to mind what's in your power. Your knees, for one. Down here!": "Your knees aren't. Get your arse down here!",
   "Open the gate. You can keep your houses if you do it now.": "Open the bloody gate now, and you can keep your roofs.",

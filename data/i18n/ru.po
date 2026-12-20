@@ -3474,8 +3474,8 @@ msgid "Run, and don't drop the bow!"
 msgstr "Бегите, и лук не бросать!"
 
 
-msgid "Two hundred paces and I'll part your hair."
-msgstr "С двухсот шагов пробор тебе сделаю."
+msgid "You can see the whole field from a safe distance. Shame the line isn't drawn there."
+msgstr "С безопасного расстояния всё поле как на ладони. Жаль, строй не там поставили."
 
 msgid "Present! Wait for the whites of their eyes."
 msgstr "Цельсь! Ждём, пока белки глаз увидим."
@@ -3554,8 +3554,8 @@ msgstr "Осадить коней! Ко мне строиться!"
 msgid "Pistols are empty. Sabres!"
 msgstr "Пистолеты пусты. Сабли!"
 
-msgid "The horses are bored. So am I."
-msgstr "Кони заскучали. Я тоже."
+msgid "The horse has learned to wait. If they promoted him, they'd call it discipline."
+msgstr "Конь научился ждать. Дай ему чин — и это назовут дисциплиной."
 
 msgid "My horse took the hill in his sleep. If only he'd do it awake."
 msgstr "Мой конь во сне взял холм. Вот бы он и наяву так."
@@ -3581,8 +3581,8 @@ msgstr "Сброд. Наши конюхи их бы разогнали."
 msgid "A worthy foe at last. Lances!"
 msgstr "Наконец достойный противник. Копья!"
 
-msgid "Numbers are for merchants. Charge!"
-msgstr "Счёт — дело торгашей. В атаку!"
+msgid "Even my steward would call that a poor bargain. Close ranks!"
+msgstr "Даже мой управляющий назвал бы это плохой сделкой. Сомкнуть ряды!"
 
 msgid "Like boar in autumn. Again!"
 msgstr "Как кабанов по осени. Ещё раз!"
@@ -3899,8 +3899,8 @@ msgstr "Отступаем! Этого нет в уставе!"
 msgid "Form up! The Guard does not break twice!"
 msgstr "Стройся! Гвардия дважды не ломается!"
 
-msgid "Standing at attention. Fourth hour."
-msgstr "Стоим смирно. Четвёртый час."
+msgid "At ease means stand like this, but resent it less."
+msgstr "«Вольно» — это стой как стоял, только возмущайся поменьше."
 
 msgid "For the Empire. Clear the field."
 msgstr "За Империю. Очистить поле."
@@ -3983,8 +3983,8 @@ msgstr "В строй! Вы солдаты, а не овцы!"
 msgid "The wall is down! In column, through the breach!"
 msgstr "Стена пала! Колонной, в пролом!"
 
-msgid "Idle hands. Polish something."
-msgstr "Руки без дела. Начистите что-нибудь."
+msgid "The manual says rest the men. It doesn't say to tell them they're resting."
+msgstr "Устав велит дать людям отдых. Объявлять им об этом не велит."
 
 msgid "Acceptable. Drill at dawn."
 msgstr "Приемлемо. Учения на рассвете."
@@ -4004,8 +4004,8 @@ msgstr "Из черепа вашего привратника сделаю ча�
 msgid "A champion? Finally! Make way, he's mine!"
 msgstr "Поборник? Наконец-то! Дорогу, он мой!"
 
-msgid "Good. More to kill."
-msgstr "Отлично. Больше убивать."
+msgid "That's more than a crowd. Make them come at us a few at a time."
+msgstr "Это уже не толпа. Пусть лезут к нам по нескольку за раз."
 
 
 msgid "Their best lies in the mud! Who's next?"
@@ -4099,8 +4099,8 @@ msgstr "Слишком много острых палок! Бежать!"
 msgid "Sky rocks! The humans throw sky rocks!"
 msgstr "Небесные камни! Люди кидают небесные камни!"
 
-msgid "Why we wait? Orcs don't wait."
-msgstr "Чего ждём? Орки не ждут."
+msgid "If the order's still coming, it must be on foot."
+msgstr "Если приказ ещё идёт, то, видать, пешком."
 
 msgid "We broke the shiny men! Feast!"
 msgstr "Сломали блестящих! Пир!"
@@ -4118,8 +4118,8 @@ msgstr "Большие сапоги идут. Я прятаться. Я куса
 msgid "Good news: the powder works. Bad news: I can't hear the good news."
 msgstr "Хорошая весть: порох сработал. Плохая: хорошую весть я не слышу."
 
-msgid "Gobbo friends going pop!"
-msgstr "Гоблины-друзья лопаются!"
+msgid "He was taking my place at the fire tonight. Keep it for him a little longer."
+msgstr "Он должен был сменить меня у костра. Не занимайте пока его место."
 
 msgid "Ow! Ow ow ow! Unfair!"
 msgstr "Ай! Ай-ай-ай! Нечестно!"
@@ -4136,8 +4136,8 @@ msgstr "Сказали, работы на троих. Значит, двое б�
 msgid "Rocks from sky! Into the hole!"
 msgstr "Камни с неба! В нору!"
 
-msgid "Hehe! Loot loot loot!"
-msgstr "Хе-хе! Добыча, добыча, добыча!"
+msgid "Count heads before pockets. Pockets don't shout when you miss one."
+msgstr "Сначала головы, потом карманы. Карманы не окликнут, если недосчитаешься."
 
 msgid "Into the tunnels! Quick quick!"
 msgstr "В туннели! Быстро-быстро!"
@@ -4170,8 +4170,8 @@ msgstr "СЛИШКОМ МНОГО ТЫКАЛОК!"
 msgid "ROCK HIT TROLL. TROLL HIT BACK."
 msgstr "КАМЕНЬ УДАРИЛ ТРОЛЛЯ. ТРОЛЛЬ УДАРИТ В ОТВЕТ."
 
-msgid "TROLL WAIT. TROLL NOT LIKE WAIT."
-msgstr "ТРОЛЛЬ ЖДАТЬ. ТРОЛЛЬ НЕ ЛЮБИТ ЖДАТЬ."
+msgid "If I sit, they say I block the road. If I stand, they say I look impatient."
+msgstr "Сяду — говорят, дорогу загородил. Встану — говорят, не терпится."
 
 msgid "Sky has no hinges. Who built it, then?"
 msgstr "У неба нет петель. Кто ж его тогда построил?"
@@ -4669,8 +4669,8 @@ msgstr "Таран идёт на ворота. Остановите его кт�
 msgid "They keep coming. We keep standing. Simple."
 msgstr "Они всё идут. Мы всё стоим. Всё просто."
 
-msgid "Down he goes!"
-msgstr "Готов!"
+msgid "Back rank, your turn. This rank has earned a breath."
+msgstr "Задний ряд, ваша очередь. Передний заслужил передышку."
 
 msgid "Shields together. Here's the morning's work."
 msgstr "Щиты сомкнуть. Вот и утренняя работа."
@@ -5509,8 +5509,8 @@ msgstr "Где мой приятель? Он же только что тут б�
 msgid "Too much noise! Find a hole, any hole!"
 msgstr "Слишком шумно! В нору, в любую нору!"
 
-msgid "Big ones laugh at me. Big ones didn't do that!"
-msgstr "Большие надо мной смеются. А такого большие не сделали!"
+msgid "The officer said to make myself useful. Didn't say it had to be neat."
+msgstr "Офицер велел принести пользу. Про аккуратность не велел."
 
 msgid "SMALL FRIEND SAY WAIT. SMALL FRIEND TALK TOO MUCH."
 msgstr "МАЛЕНЬКИЙ ДРУГ СКАЗАЛ ЖДАТЬ. МАЛЕНЬКИЙ ДРУГ МНОГО ГОВОРИТ."
@@ -5824,8 +5824,8 @@ msgstr "Думал, лёгкая нажива, а?"
 msgid "Paid till sundown. After that we talk again."
 msgstr "Плачено до заката. Потом поговорим заново."
 
-msgid "Count the coins twice. Lords forget the second half."
-msgstr "Пересчитай монеты дважды. Лорды забывают про вторую половину."
+msgid "Count me in when you count the pay. Counting me in before battle was easy enough."
+msgstr "Не забудьте про меня, когда будете считать жалованье. Перед боем-то посчитать не забыли."
 
 msgid "Here they come. Earn your silver."
 msgstr "Идут. Отрабатываем серебро."
@@ -5836,8 +5836,8 @@ msgstr "Спокойно. Мёртвым жалованье не платят."
 msgid "Nobody said anything about this in the contract."
 msgstr "В договоре про такое ни слова не было."
 
-msgid "That one's worth a bonus!"
-msgstr "За этого полагается надбавка!"
+msgid "Put that in the ledger. No, not under expenses."
+msgstr "Запишите в книгу. Нет, не в расходы."
 
 msgid "Tell the paymaster to write that down."
 msgstr "Скажите казначею, пусть запишет."
@@ -8764,17 +8764,17 @@ msgstr "Ты это уже говорил. Вот что страшнее все
 msgid "Then take one step to your left. Let's see."
 msgstr "Тогда шагни влево. Посмотрим."
 
-msgid "When a man gets hurt, a little mark goes up over him."
-msgstr "Когда ранят, над человеком метка загорается."
+msgid "There's a thin mark above your head. It changed when you got hurt."
+msgstr "У тебя над головой тонкая черта. Ты получил рану, и черта изменилась."
 
-msgid "You saw that on somebody else?"
-msgstr "Ты это над кем-то видел?"
+msgid "Have you checked your own?"
+msgstr "А свою видел?"
 
-msgid "Over you. I didn't know how to say it."
-msgstr "Над тобой. Не знал, как сказать."
+msgid "I can't see mine. Can you?"
+msgstr "Свою я не вижу. А ты?"
 
-msgid "Tell me when the mark goes away."
-msgstr "Скажи, когда погаснет."
+msgid "No. So let's keep an eye on each other. We're halfway there already."
+msgstr "Нет. Будем приглядывать друг за другом. Полдела уже сделано."
 
 msgid "Leave a space for the litter. Close the rest."
 msgstr "Носилкам проход. Остальное сомкнуть."
@@ -8791,47 +8791,47 @@ msgstr "Господин, он на ёб*ные носилки не ложитс
 msgid "Then stand beside him till he does."
 msgstr "Тогда стой рядом, пока не ляжет."
 
-msgid "Save your breath. One pace when I say."
-msgstr "Береги дыхание. Один шаг, когда скажу."
+msgid "Keep a pace between you. The line won't mend by looking back."
+msgstr "Держите шаг между собой. Оглядываясь, строй не соберёшь."
 
-msgid "Save your bloody breath. One pace on my word."
-msgstr "Побереги голос, бл*ть. Шаг по моему слову."
+msgid "Keep a bloody pace between you. Looking back won't put the line together."
+msgstr "Держите чёртов шаг между собой. Оглядкой строй не соберёшь."
 
-msgid "It was my man you left in the dirt."
-msgstr "Ты моего человека в грязи оставил."
+msgid "You're counting paces. I'm counting the ones we aren't bringing home."
+msgstr "Ты считаешь шаги. Я считаю тех, кого мы не приведём домой."
 
-msgid "It was my man you left in that sh*t."
-msgstr "Ты моего человека в этом дерьм* оставил."
+msgid "You count your bloody paces. I'll count the men we left behind."
+msgstr "Считай свои чёртовы шаги. Я посчитаю тех, кого мы оставили."
 
-msgid "I know. I taught him the same pace."
-msgstr "Знаю. Его я тому же шагу учил."
+msgid "So am I. That's why I don't want to count another."
+msgstr "Я тоже. Вот почему не хочу прибавлять ни одного."
 
-msgid "Who stopped us? I can't see past these backs."
-msgstr "Кто нас остановил? Не вижу за спинами."
+msgid "Why aren't we moving? Did the rear think it was in command?"
+msgstr "Чего встали? Задние решили, что они тут командуют?"
 
-msgid "Who the f*ck stopped us? I can't see past these backs."
-msgstr "Кто нас, бл*ть, остановил? За спинами не вижу."
+msgid "Why the hell aren't we moving? Is the back rank in command now?"
+msgstr "Какого чёрта встали? Теперь задний ряд командует?"
 
-msgid "The dead one on the ladder. Give us a moment."
-msgstr "Мёртвый на лестнице. Дай нам минуту."
+msgid "The front can't breathe with the back still pushing. Ease off a pace."
+msgstr "Передним не вздохнуть, пока задние напирают. Отступите на шаг."
 
-msgid "There's a dead man on the bloody ladder. Give us a moment."
-msgstr "На ёб*ной лестнице мертвец. Дай нам минуту."
+msgid "The front can't breathe with the back up our arses. Give us a pace."
+msgstr "Передние задыхаются, задние наступают на пятки. Дайте нам чёртов шаг."
 
-msgid "Take a knife. Tell me if it goes between those stones."
-msgstr "Возьми нож. Скажи, войдёт ли между камнями."
+msgid "Wall's thick. Think a knife fits where an axe won't?"
+msgstr "Стена толстая. Думаешь, нож пролезет там, где топор не лезет?"
 
-msgid "Take the knife. See if it goes between those bloody stones."
-msgstr "Возьми нож. Глянь, пролезет ли между ёб*ными камнями."
+msgid "Thick bloody wall. Think the knife fits where my axe won't?"
+msgstr "Чёртова толстая стена. Думаешь, нож пролезет там, где мой топор застрянет?"
 
-msgid "It's my knife. If it goes in, I'm getting it back."
-msgstr "Это мой нож. Войдёт — я его обратно возьму."
+msgid "That's my knife. Are clever questions going to get it back?"
+msgstr "Это мой нож. Умные вопросы мне его вернут?"
 
-msgid "It's my f*cking knife. I want it back when I'm done."
-msgstr "Это мой ёб*ный нож. Потом обратно заберу."
+msgid "That's my bloody knife. Will your clever questions get it back?"
+msgstr "Это мой чёртов нож. Твои умные вопросы мне его вернут?"
 
-msgid "Then push it in handle first, clever one."
-msgstr "Тогда суй рукоятью вперёд, умник."
+msgid "No. But if the wall eats it, we know where its mouth is."
+msgstr "Нет. Но если стена его съест, узнаем, где у неё пасть."
 
 msgid "A falling stone is beyond our power."
 msgstr "Летящий камень не в нашей власти."
@@ -8908,11 +8908,11 @@ msgstr "Я здесь. Возьмись сначала за мой пояс."
 msgid "I'm here, damn you. Hand on my belt, now."
 msgstr "Я здесь, бл*ть. За пояс мой держись. Сейчас."
 
-msgid "A hunter. Did they tell you what they burn to bury one of yours?"
-msgstr "Охотник. Знаешь, что жгут на похоронах таких, как ты?"
+msgid "Is that courage, little thing, or do you simply not know what I can do?"
+msgstr "Это смелость, мелюзга, или ты просто не знаешь, на что я способен?"
 
-msgid "The ones I've buried never needed a sermon."
-msgstr "Кого я хоронил, те без проповеди обошлись."
+msgid "My teacher said courage is what you do after you know. I know enough."
+msgstr "Учитель говорил: смелость начинается, когда знаешь, чего бояться. Я знаю достаточно."
 
 msgid "That one had a dog on his shield."
 msgstr "У этого собака была на щите."
@@ -8923,11 +8923,11 @@ msgstr "Лев был."
 msgid "Lion, then. He was brave, like a dog."
 msgstr "Ну, лев. Смелый был, как собака."
 
-msgid "Small world. I took three big steps and hit the end."
-msgstr "Маленький мир. Три шага сделал и в край упёрся."
+msgid "I walk three steps and the world stops. Have you noticed?"
+msgstr "Я делаю три шага, и мир кончается. Ты замечал?"
 
-msgid "Then stand still. Maybe it grows at night."
-msgstr "Постой. Может, за ночь подрастёт."
+msgid "That's because you stop at three. Let me count next time."
+msgstr "Это потому, что ты останавливаешься на трёх. В следующий раз я посчитаю."
 
 msgid "The letter's in my other coat. I put the good coat on for this."
 msgstr "Письмо в другой куртке. Я сюда хорошую надел."
@@ -8944,14 +8944,14 @@ msgstr "Напиши ещё раз. Попроси нормальный ужин
 msgid "Onions. She'll know what that means."
 msgstr "Лука. Она поймёт, что это значит."
 
-msgid "This one keeps looking past us."
-msgstr "Этот всё за наши спины заглядывает."
+msgid "The fine gentleman is looking for a way around us."
+msgstr "Господин ищет, как бы нас обойти."
 
-msgid "I was looking for someone entitled to answer me."
-msgstr "Искал того, кому по званию положено мне отвечать."
+msgid "I'm looking for a man worth addressing by name."
+msgstr "Я ищу того, к кому стоит обратиться по имени."
 
-msgid "I'll answer. Stay there a minute."
-msgstr "Я отвечу. Постой там минуту."
+msgid "Mother said even a beggar can ask a king to move. I'll ask you first."
+msgstr "Мать говорила: даже нищий может попросить короля отойти. Для начала попрошу тебя."
 
 msgid "Mind where you step. Some of our own are still breathing."
 msgstr "Смотри под ноги. Кое-кто из наших ещё дышит."
@@ -8986,23 +8986,23 @@ msgstr "Кто сказал? Тот, кто поел?"
 msgid "He ate twice. Must be a terrible soldier."
 msgstr "Он дважды поел. Паршивый, стало быть, солдат."
 
-msgid "I can tell where you dug. The grass hasn't grown back."
-msgstr "Вижу, где копал. Трава ещё не выросла."
+msgid "Getting a dead man on his feet doesn't give you the right to tell him where to walk."
+msgstr "Поставить мертвеца на ноги не значит получить право указывать ему дорогу."
 
-msgid "In another week you'd have walked right past."
-msgstr "Неделей позже прошёл бы мимо."
+msgid "Did the men who gave you your orders explain that distinction?"
+msgstr "А те, кто отдаёт тебе приказы, объяснили тебе эту разницу?"
 
-msgid "Which roof is yours? I'll begin with that one."
-msgstr "Какая крыша твоя? С неё и начну."
+msgid "Name a roof, officer. I'll spare it for the first of you who runs."
+msgstr "Назови крышу, офицер. Пощажу её для первого из вас, кто побежит."
 
-msgid "That isn't how a village works. We all sleep under each other's roofs."
-msgstr "Деревня не так устроена. Мы все друг у друга ночуем."
+msgid "If you've a roof to spare, give it to the whole company. We're short of dry beds."
+msgstr "Есть лишняя крыша — отдай всей роте. Сухих коек не хватает."
 
-msgid "Come inside the shields. Leave room for the stretcher."
-msgstr "Внутрь круга. Носилкам оставь место."
+msgid "Shields out. Leave the wounded the space you'd want for yourself."
+msgstr "Щиты наружу. Оставьте раненым столько места, сколько оставили бы себе."
 
-msgid "There are two on the stretcher now. It'll take more room."
-msgstr "На носилках теперь двое. Места нужно больше."
+msgid "Then a little more. I always hoped two men would carry me, not one."
+msgstr "Тогда побольше. Я всегда надеялся, что меня понесут двое, а не один."
 
 msgid "Tell us the name your mother used."
 msgstr "Скажи, как тебя мать звала."
@@ -9010,11 +9010,11 @@ msgstr "Скажи, как тебя мать звала."
 msgid "That isn't a thing you ask a stranger."
 msgstr "Такое у чужих не спрашивают."
 
-msgid "Kree... roofs don't move. The little ones will come out."
-msgstr "Кри-и... крыши не бегают. Мелкие сами выйдут."
+msgid "Watch the ones who look up. The rest won't see us coming."
+msgstr "Следите за теми, кто смотрит вверх. Остальные не увидят, как мы налетим."
 
-msgid "Down behind the tiles. Don't reach for any arrows yet."
-msgstr "За черепицу, ниже. За стрелами пока не тянись."
+msgid "It wants us watching the sky. Hold your shot till it drops."
+msgstr "Оно ждёт, что мы уставимся в небо. Не стреляйте, пока не спустится."
 
 msgid "Update game"
 msgstr "Обновить игру"
