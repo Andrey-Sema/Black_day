@@ -37,6 +37,19 @@ func test_ground_tracks_the_active_gate_and_hides_in_open_battle() -> void:
 	ground.free()
 
 
+func test_hay_meadow_follows_raven_only_and_resets_on_scene_change() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	var camera := Rect2(0, -250, 1920, 1080)
+	var ground := StonewatchGround.new()
+	ground._ready()
+	var shader := ground.material as ShaderMaterial
+	for scene: String in ["raven_keep", "salt_road", "raven_keep", ""]:
+		ground.render(camera, siege, 0.0, "plain", scene)
+		assert_eq(shader.get_shader_parameter("hay_meadow"), scene == "raven_keep", str(scene))
+	ground.free()
+
+
 func test_perimeter_roads_take_the_exact_centers_of_all_four_gates() -> void:
 	var ground := StonewatchGround.new()
 	ground._ready()

@@ -13,6 +13,7 @@
  },
  "scenes": {
   "raven_keep": {
+   "hay_meadow": true,
    "farms": ["wheat", "stubble", "furrows", "pasture"],
    "sets": [
     {"kind": "farmstead", "side": "north", "x": 640},

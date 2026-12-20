@@ -9486,3 +9486,15 @@ msgstr "Бои на ядре C++ (экспериментально)"
 
 msgid "Battles the new core admits run on it; the rest stay on the old simulation."
 msgstr "Бои, которые принимает новое ядро, идут на нём; остальные — на старой симуляции."
+
+msgid "Close battle tabs"
+msgstr "Свернуть боевые вкладки"
+
+msgid "Campaign details"
+msgstr "Сведения о кампании"
+
+msgid "More controls"
+msgstr "Другие действия"
+
+msgid "Show map, settings and help."
+msgstr "Открыть карту, настройки и справку."
