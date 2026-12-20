@@ -154,6 +154,9 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
 			if not list.has(kind):
 				list.append(kind)
+		# EnemyAdaptation's pavise against a courtyard's shooters (Town.append_answer).
+		if Town.first(world):
+			list.append(&"pavise")
 	if world.front != null and world.front.objective == "commander":
 		list.append(&"imperial_marshal")
 	if world.front != null and world.commander.hard:
@@ -487,6 +490,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		)
 	if (not d.raid and d.camp_day in [2, 3]) or Town.first(world):
 		Town.append_sites(world, out)
+		if world.front != null and Town.first(world):
+			Town.append_answer(world, _troops(world), out)
 	if d.raid:
 		out.append_array(
 			PackedFloat64Array(

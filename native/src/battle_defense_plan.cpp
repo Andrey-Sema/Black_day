@@ -85,7 +85,9 @@ bool battery_lanes(const NativeDefense &d, const BattleState &w, const Map &map,
 	}
 	const auto wanted = std::min(d.rules.battery_max,total/d.rules.per_battery);
 	if (!wanted) return true;
-	if (wanted > 1 && !(d.veteran.enabled && d.town)) return false;
+	// Several engines (EnemyBattery KINDS by turn) on a courtyard day: a veteran
+	// wave, or a faction front answering the defenders (Town.append_answer).
+	if (wanted > 1 && !(d.town && (d.veteran.enabled || d.answer.enabled))) return false;
 	std::vector<int64_t> ranked;
 	for (size_t j = 0; j < lanes.size(); ++j) {
 		if (w.sections[j].hp > 0 && lanes[j] > 0) ranked.push_back(int64_t(j));
@@ -276,7 +278,9 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	for (auto &value : troops) value = get(1);
 	// The oathbound commander is an extra entry before
 	// the two officers. Other Empire packets retain the old ceiling.
-	types = (p[0] == 18 || p[0] == 19) ? get(26,26) : get(7,(p[0] == 9 || p[0] == 10) ? 26 : 25);
+	// A courtyard front adds the counter pavise to the roster (Town.append_answer).
+	const int extra = yard ? 1 : 0;
+	types = (p[0] == 18 || p[0] == 19) ? get(26,26+extra) : get(7,((p[0] == 9 || p[0] == 10) ? 26 : 25)+extra);
 	for (auto &value : muster) value = get(0,double(types-1));
 	reserve_percent = get(0,100);
 	reserve_ticks = get(1,10000);
@@ -313,8 +317,33 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 	const auto flank = weakest(d,w,map,false,main);
 	if (flank < 0) return false;
 	const auto middle = clip(map.front[size_t(main)].middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0);
+	// FactionWave: from VETERAN on the wave's role squad answers the threat (the
+	// doctrine's screen against shooters, its brace against riders) and
+	// EnemyAdaptation.counters join the reinforcement mix. Only a courtyard
+	// front sends them (Town.append_answer); elsewhere a threat was refused.
+	const auto &a = d.answer;
+	int64_t lead = f.line;
+	std::vector<int64_t> counters;
+	if (a.enabled && (ranged || riders)) {
+		if (d.difficulty >= 1) lead = ranged > riders ? a.screen : a.brace;
+		for (int64_t i = 0; i < a.weight; ++i) {
+			if (ranged >= a.ranged) counters.insert(counters.end(),{a.crossbow,a.pavise});
+			if (riders >= a.riders) counters.push_back(a.pike);
+		}
+	}
+	auto price_of = [&](int64_t kind) -> int64_t {
+		if (kind < 0 || size_t(kind) >= f.cost.size()) return 0;
+		if (f.cost[size_t(kind)] || !a.enabled) return f.cost[size_t(kind)];
+		for (auto [k,c] : {std::pair{a.screen,a.screen_cost},{a.brace,a.brace_cost},
+				{a.crossbow,a.crossbow_cost},{a.pavise,a.pavise_cost},{a.pike,a.pike_cost}})
+			if (k == kind) return c;
+		return 0;
+	};
+	if (price_of(lead) <= 0) return false;
+	for (const auto kind : counters) if (price_of(kind) <= 0) return false;
+	int screen_rows[3] = {0,0,0}; // squads per AttackPlan._screen row
 	auto hire = [&](int64_t kind, bool flank_order = false) {
-		const auto price = f.cost[size_t(kind)];
+		const auto price = price_of(kind);
 		if (spent+price > limit) return false;
 		spent += price;
 		++squads;
@@ -329,7 +358,16 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 		const double role = d.horde ? 45.0 : d.evacuation.beasts ? (air || kind == d.wight ? 45.0 : 0.0) :
 				(kind == f.special ? 155.0 : (d.barons() || kind == d.wight ? 45.0 : 0.0));
 		double offset = role, across = 0;
-		if (d.company.enabled && two_front_shape(shape,index,offset,across)) {
+		if (shape == 6) {
+			// AttackPlan._screen: shields and armour up front, shooters behind,
+			// everyone else between; no role offset.
+			const auto tags = w.definitions[size_t(d.troops[size_t(kind)].type)].tags;
+			const int row = (tags & BattleEvents::SHIELD) || ((tags & BattleEvents::ARMORED) && !(tags & BattleEvents::CAVALRY)) ? 0 :
+					(tags & BattleEvents::RANGED) ? 2 : 1;
+			const int count = screen_rows[row]++;
+			offset = row*110.0+(count/5)*110.0*0.6;
+			across = abreast(count%5)*150.0;
+		} else if (d.company.enabled && two_front_shape(shape,index,offset,across)) {
 			// Role offset is added before the shared double-front fan.
 		} else if (shape == 1 || shape == 4) {
 			const int file = index%5;
@@ -369,7 +407,7 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 		entries.push_back({false,kind,main,at,first+140+offset,0,-1,true});
 		return true;
 	};
-	hire(f.line);
+	hire(lead);
 	hire(f.special);
 	hire(f.flank,true);
 	if (!d.sortie.enabled && d.field_front() && (d.company.enabled || d.veteran.flank_seed[size_t(d.waves)]%100 < d.rules.split ||
@@ -397,11 +435,13 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 	}
 	if (d.company.enabled) hire(d.wight);
 	hire(f.line);
-	const int64_t reserve[] = {f.line,f.line,d.company.enabled ? d.wight : f.special};
+	std::vector<int64_t> reserve = {f.line,lead,d.company.enabled ? d.wight : f.special};
+	reserve.insert(reserve.end(),counters.begin(),counters.end());
+	const auto kinds = int64_t(reserve.size());
 	for (int64_t i=0; i<d.extra; ++i) {
-		int j = 0;
-		while (j < 3 && !hire(reserve[(i+j)%3])) ++j;
-		if (j == 3) break;
+		int64_t j = 0;
+		while (j < kinds && !hire(reserve[size_t((i+j)%kinds)])) ++j;
+		if (j == kinds) break;
 	}
 	return true;
 }
@@ -514,6 +554,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		ranged = (ranged*3+d.seen_ranged)/4;
 		riders = (riders*3+d.seen_riders)/4;
 	}
+	this->ranged = ranged;
+	this->riders = riders;
 	// Recruit rotates ordinary drill into column/echelon/crescent/T. Other
 	// deployments require additional role offsets; do not approximate them.
 	const auto drill = r.seed+d.waves;
@@ -549,15 +591,19 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		if (t.hp > 0 && !t.masked && (t.on_field || (size_t(t.section) < w.sections.size() && !w.sections[size_t(t.section)].captured))) ++built;
 	}
 	if (built >= 5) shape = 6;
-	if (d.company.enabled && (ranged || riders || (shape!=5 && shape!=7 && shape!=12 &&
+	// A courtyard front answers the defenders (Town.append_answer): AttackPlan's
+	// screen and line join the faction drills below; without it a threat refuses.
+	const bool threat = (ranged || riders) && !d.answer.enabled;
+	const bool answer_shape = d.answer.enabled && (shape == 6 || shape == 1);
+	if (d.company.enabled && (threat || (!answer_shape && shape!=5 && shape!=7 && shape!=12 &&
 			!(opening && (shape==2 || shape==8 || shape==11))))) return false;
-	if (d.evacuation.beasts && !d.company.enabled && (ranged || riders || (shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
-	if (d.bank && (ranged || riders || (shape != 1 && shape != 2 && shape != 4 &&
+	if (d.evacuation.beasts && !d.company.enabled && (threat || (!answer_shape && shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
+	if (d.bank && (threat || (!answer_shape && shape != 1 && shape != 2 && shape != 4 &&
 			!(opening && (shape == 8 || shape == 11))))) return false;
 	const bool orchard_shape = d.baron_boss && (shape==10 || (opening && (shape==2 || shape==11)));
-	if (d.barons() && (ranged || riders || (shape!=1 && shape!=8 && shape!=9 && !orchard_shape))) return false;
-	if (d.marshal.enabled && !d.baron_boss && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
-	if (d.sortie.enabled && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
+	if (d.barons() && (threat || (!answer_shape && shape!=1 && shape!=8 && shape!=9 && !orchard_shape))) return false;
+	if (d.marshal.enabled && !d.baron_boss && !d.company.enabled && (threat || (!answer_shape && shape != 1 && shape != 3 && shape != 11))) return false;
+	if (d.sortie.enabled && !d.company.enabled && (threat || (!answer_shape && shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
 	const bool veteran_counters = d.veteran.enabled && d.town;
 	if (d.veteran.enabled && ((!veteran_counters && (ranged || riders)) ||
 			(shape != 1 && shape != 4 && shape != 9 && shape != 11 && !(veteran_counters && shape == 6) &&

@@ -65,7 +65,6 @@ static func fits(w: SimWorld) -> bool:
 		kinds.append(b.kind)
 	if (
 		not first(w)
-		or w.front != null
 		or rows.size() > MAX_SITES
 		or s.ring_turrets == null
 		or (s.powder_hp != 135 and not absent_store)
@@ -130,6 +129,25 @@ static func append_sites(w: SimWorld, out: PackedFloat64Array) -> void:
 		out.append(b.point.x)
 		out.append(b.point.y)
 		out.append(b.hp)
+
+
+## A faction front's answer to the defenders on a day with a courtyard (FactionWave):
+## the doctrine's screen and brace squads (its role by difficulty and threat) and
+## EnemyAdaptation.counters. Kinds go by their roster index, -1 when the roster has none:
+## the owner refuses a wave that would need a missing one.
+static func append_answer(w: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
+	var doctrine := w.front.faction
+	var tactic := w.db.rules.stratagems
+	var role: Array[StringName] = [
+		StringName(str(doctrine["screen"])), StringName(str(doctrine["brace"]))
+	]
+	for kind: StringName in role + ([&"crossbowman", &"pavise", &"pikeman"] as Array[StringName]):
+		out.append(troops.find(kind))
+		out.append(w.db.get_unit(kind).cost_gold)
+	var level := clampi(w.commander.difficulty, 0, tactic.adapt_counters.size() - 1)
+	out.append_array(
+		PackedFloat64Array([tactic.adapt_ranged, tactic.adapt_riders, tactic.adapt_counters[level]])
+	)
 
 
 ## The captain's cooldown is fixed by the campaign's own progression and doctrine.

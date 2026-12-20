@@ -216,6 +216,21 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				d.yard.push_back({point,hp,name});
 			}
 		}
+		if (d.town && d.faction_wave()) {
+			// SiegeSession.Defense.Town.append_answer, same order.
+			auto &a = d.answer;
+			a.enabled = true;
+			for (auto [kind,cost] : {std::pair{&a.screen,&a.screen_cost},{&a.brace,&a.brace_cost},
+					{&a.crossbow,&a.crossbow_cost},{&a.pavise,&a.pavise_cost},{&a.pike,&a.pike_cost}}) {
+				*kind = count(n-1,-1);
+				*cost = count(100000,1);
+				if (!ok || (*kind >= 0 && d.troops[size_t(*kind)].type < 0)) return false;
+			}
+			a.ranged = count(1000,1);
+			a.riders = count(1000,1);
+			a.weight = count(10);
+			if (!ok) return false;
+		}
 	}
 	if (d.raid) {
 		d.saboteur = count(n-1,7);
@@ -1088,9 +1103,13 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		}
 		const auto &type = d.troops[size_t(e.kind)];
 		const auto &stats = roster[size_t(type.type)];
-		const bool loose = !d.horde && !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special;
+		const auto kind_tags = w.definitions[size_t(type.type)].tags;
+		// AttackPlan.formation_for: a courtyard front's counter shooters loosen in a line.
+		const bool answer_loose = d.answer.enabled && e.formed && (plan.shape == 1 || plan.shape == 5) &&
+				(kind_tags & BattleEvents::RANGED);
+		const bool loose = answer_loose || (!d.horde && !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special);
 		int layout = loose ? 1 : 0;
-		if (e.formed && plan.shape == 6 && !d.faction_wave()) {
+		if (e.formed && plan.shape == 6 && (!d.faction_wave() || d.answer.enabled)) {
 			// AttackPlan.formation_for: shields close into a turtle, shooters loosen.
 			const auto tags = w.definitions[size_t(type.type)].tags;
 			layout = (tags & BattleEvents::SHIELD) ? 2 : (tags & BattleEvents::RANGED) ? 1 : 0;
