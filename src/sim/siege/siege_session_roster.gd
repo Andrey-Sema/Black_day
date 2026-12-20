@@ -253,7 +253,9 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool) -> bool:
 	):
 		return false
 	var d := s.drill
-	return d == null or not (d.steady or d.resolve > 0 or d.fearless or d.engine_percent)
+	# Positive drill resolve (the cathedral's blessing, the doctrine's morale) travels in the
+	# deployment's resolve bonus, as the hungry morning's negative one does.
+	return d == null or not (d.steady or d.fearless or d.engine_percent)
 
 
 static func _ready_actor(u: SimUnit, s: SimSquad, id: int) -> bool:

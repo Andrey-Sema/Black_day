@@ -1,0 +1,56 @@
+extends TestCase
+## Morning purchases of the town and the doctrine that act only through the garrison's drill
+## at deployment, on the C++ owner (docs/ACT1_CPP.md, "утренние покупки"): each fixture is a
+## real defense morning after the scripted garrison's purchases (StoryBot.prepare) and used to
+## be refused at tick 0. Each runs on the owner to its outcome and the campaign settles it.
+const Day = preload("res://src/sim/siege/siege_session_day.gd")
+const Recorder = preload("res://src/core/siege_checked_state.gd")
+const RAVEN_CATHEDRAL := "res://tests/sim/fixtures/raven_keep_d1_cathedral.json"
+const GEN := 64019
+
+
+## A cathedral in the yard: a yard site, a battle building and the garrison's blessing
+## (TownDrill: resolve and the ward against the undead), the same on both owners.
+func test_cathedral_morning() -> void:
+	var w := _matched(RAVEN_CATHEDRAL)
+	if w == null:
+		return
+	assert_true(w.supplies.buildings.has("cathedral"))
+
+
+## Loads [param path] twice: the C++ owner plays one, the frozen reference the other, tick by
+## tick to the outcome; both settle the campaign the same way.
+func _matched(path: String) -> SimWorld:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return null
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var text := FileAccess.get_file_as_string(path)
+	var state := CampaignCodec.decode(text, db, false, true)
+	var other := CampaignCodec.decode(text, db, false, true)
+	if state == null or other == null:
+		fail("%s must load" % path)
+		return null
+	assert_true(CampaignBattle.begin(state, false))
+	assert_true(CampaignBattle.begin(other, false))
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(other, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var trial := Day.new()
+	if not trial.begin(state, db, GEN):
+		fail("%s refused at tick 0" % path)
+		return null
+	var rec := Recorder.new()
+	assert_true(rec.capture(w, GEN) == trial.session.snapshot(), "t0 snapshots match")
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not trial.session.step() or rec.capture(w, GEN) != trial.session.snapshot():
+			fail("%s mismatch at tick %d" % [path, tick])
+			return null
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_true(w.get_winner() != SimWorld.NO_WINNER, "an outcome")
+	assert_true(CampaignBattle.settle(other, w))
+	assert_true(trial.settle(state, GEN))
+	assert_true(CampaignCodec.encode(state) == CampaignCodec.encode(other), "the same settlement")
+	return w
