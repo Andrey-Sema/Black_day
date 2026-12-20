@@ -213,7 +213,9 @@ func _take_countryside(layout: Vector4) -> void:
 	_dressing.set_season(CountryScene.named(_scene).season, grade)
 	_surface.set_shader_parameter("field_grade", Vector4(grade.r, grade.g, grade.b, grade.a))
 	_surface.set_shader_parameter("brook", plan.brook)
-	var cliffs := CountryScene.named(_scene).cliffs
+	var scene := CountryScene.named(_scene)
+	_surface.set_shader_parameter("hay_meadow", scene.hay_meadow)
+	var cliffs := scene.cliffs
 	var tone: Color = CountryScene.CLIFFS.get(cliffs, CountryScene.CLIFFS["rock"])
 	_surface.set_shader_parameter("cliff_tone", Vector3(tone.r, tone.g, tone.b))
 	_surface.set_shader_parameter("rocky_woods", plan.forest == "crags")
