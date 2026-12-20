@@ -4,6 +4,7 @@ extends RefCounted
 ## Views retain their references. Additions and removals are applied at
 ## publication boundaries, not at each skipped simulation tick.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
+const Director = preload("res://src/sim/siege/siege_session_director.gd")
 const Walk = preload("res://src/core/siege_walk_route.gd")
 const EFFECTS := [&"", &"tar", &"frost", &"fire"]
 var _seen := 0
@@ -434,6 +435,13 @@ static func _defense(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 		and not incident.barn_gold
 	)
 	war = war or (evacuation and w.front.faction_id == "barons")
+	var typed_officer := Director.typed_barn_officer(w)
+	var officer_kind := -1
+	if typed_officer:
+		if not p.get("single_captain_kind") is int or p.single_captain_kind not in [-1, 0, 1, 2]:
+			return false
+		officer_kind = p.single_captain_kind
+		war = officer_kind == 1
 	var pair := d.hard and w.front == null and d.escalation in [12, 13]
 	var company := SiegeSession.Defense.Orchard.company_profile(w)
 	var tracked := (
@@ -490,6 +498,16 @@ static func _defense(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 		if not p.get("shield_planned", false) is bool:
 			return false
 		var shield: bool = p.get("shield_planned", false)
+		if (
+			typed_officer
+			and (
+				p.drill_planned != (officer_kind == 0)
+				or shield != (officer_kind == 2)
+				or p.has("war_cry_ready") != (officer_kind == 1)
+				or (officer_kind < 0 and (p.captain_id != -1 or p.escort_id != -1))
+			)
+		):
+			return false
 		if war:
 			if (
 				shield
