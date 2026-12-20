@@ -358,6 +358,19 @@ static func _slot(
 		and (team != 0 or world.front == null or world.front.objective != "evacuate")
 	):
 		return null
+	if (
+		world.assault_player == null
+		and team == 0
+		and kind not in royal
+		and _raid(world, kind, count)
+	):
+		# A night-raid hire (RaidHireCommand): the campaign pays it from this record.
+		s = world.spawn_squad(kind, 0, world.bounds.get_center(), Vector2.RIGHT, count)
+		if s == null or s.id != id:
+			return null
+		BattleSupplies.drill_garrison(world, s)
+		world.supplies.record_raid_hire(s, world.supplies.raid_price(kind))
+		return s
 	if world.assault_player == null and team == 0:
 		if not royal.is_empty() and royal[0] == &"refugees" and kind != royal[0]:
 			return null
@@ -380,6 +393,19 @@ static func _slot(
 	else:
 		world.assault_player.hired.append(s)
 	return s
+
+
+static func _raid(world: SimWorld, kind: StringName, count: int) -> bool:
+	var p := world.supplies
+	return (
+		world.commander != null
+		and world.commander.raid
+		and p != null
+		and p.raid_squads.size() < p.raid_room
+		and p.raid_price(kind) > 0
+		and world.db.has_unit(kind)
+		and count == world.db.get_unit(kind).squad_size
+	)
 
 
 static func _fort(world: SimWorld, r: Dictionary) -> bool:
