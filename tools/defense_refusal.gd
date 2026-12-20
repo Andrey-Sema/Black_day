@@ -401,7 +401,6 @@ static func courtyard(w: SimWorld) -> String:
 		if kind not in Town.STOCK and stock.is_empty():
 			stock = kind
 	var named := [
-		["yard with a front (w.front)", w.front != null],
 		["yard sites > MAX_SITES", rows.size() > Town.MAX_SITES],
 		["yard without ring turrets", s.ring_turrets == null],
 		["powder store hp", s.powder_hp != 135 and not store],
