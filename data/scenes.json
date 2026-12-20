@@ -1,5 +1,5 @@
 {
- "_doc": "The countryside around each story battle (view only, see CountrysideLayout). season: summer, autumn, winter, ash. forest: forest, forest_pine, forest_autumn, crags. farms: crop tiles for the parcels. cover: ash, marsh or snow over the ground with cover_share. brook: a stream and pond north of the field. cliffs: rock or chalk, the bluffs of a coast. sets: set pieces placed in the countryside; side north/south, x from the gate in world px.",
+ "_doc": "The countryside around each story battle (view only, see CountrysideLayout). season: summer, autumn, winter, ash. forest: forest, forest_pine, forest_autumn, crags. farms: crop tiles for the parcels. cover: ash, marsh or snow over the ground with cover_share. field_finish: mill_rills or burnt_ground, two optional site-specific paint profiles. brook: a stream and pond north of the field. cliffs: rock or chalk, the bluffs of a coast. sets: set pieces placed in the countryside; side north/south, x from the gate in world px.",
  "default": {
   "season": "summer",
   "forest": "forest",
@@ -41,6 +41,7 @@
    ]
   },
   "white_mill": {
+   "field_finish": "mill_rills",
    "farms": ["wheat", "wheat", "stubble", "furrows"],
    "brook": true,
    "sets": [
@@ -77,6 +78,7 @@
    ]
   },
   "cinder_yard": {
+   "field_finish": "burnt_ground",
    "season": "ash",
    "forest": "forest_autumn",
    "cover": "ash",

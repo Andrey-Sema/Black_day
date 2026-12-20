@@ -4,6 +4,8 @@ extends RefCounted
 ## and the set pieces that make the scene recognisable (a mill, a chapel, a harbour). Read by
 ## the view only; a scene without an entry, or a battle outside the story, gets "default".
 
+enum FieldFinish { ORIGINAL, MILL_RILLS, BURNT_GROUND }
+
 const PATH: String = "res://data/scenes.json"
 const SEASONS: Array[String] = ["summer", "autumn", "winter", "ash"]
 const FORESTS: Array[String] = ["forest", "forest_pine", "forest_autumn", "crags"]
@@ -34,6 +36,7 @@ var hay_meadow: bool = false
 var brook: bool = false
 var cliffs: String = "rock"
 var sets: Array[SetPiece] = []
+var field_finish := FieldFinish.ORIGINAL
 
 
 static func named(scene_id: String) -> CountryScene:
@@ -67,6 +70,14 @@ func _read(entry: Dictionary) -> void:
 	hay_meadow = DataConvert.to_bool(entry.get("hay_meadow", hay_meadow))
 	brook = DataConvert.to_bool(entry.get("brook", brook))
 	cliffs = str(entry.get("cliffs", cliffs))
+	if entry.has("field_finish"):
+		match str(entry["field_finish"]):
+			"mill_rills":
+				field_finish = FieldFinish.MILL_RILLS
+			"burnt_ground":
+				field_finish = FieldFinish.BURNT_GROUND
+			_:
+				field_finish = FieldFinish.ORIGINAL
 	if entry.has("farms"):
 		farms = PackedStringArray()
 		for crop: Variant in entry["farms"]:

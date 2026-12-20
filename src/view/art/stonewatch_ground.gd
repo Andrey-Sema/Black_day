@@ -219,6 +219,7 @@ func _take_countryside(layout: Vector4) -> void:
 	var tone: Color = CountryScene.CLIFFS.get(cliffs, CountryScene.CLIFFS["rock"])
 	_surface.set_shader_parameter("cliff_tone", Vector3(tone.r, tone.g, tone.b))
 	_surface.set_shader_parameter("rocky_woods", plan.forest == "crags")
+	_take_field_finish(CountryScene.named(_scene), field)
 	# The default valley's lanes lead to its mill and farm (CountrysideSets).
 	var yards := (
 		CountryScene.named(_scene).id == "default"
@@ -226,6 +227,23 @@ func _take_countryside(layout: Vector4) -> void:
 		and field.size.y >= 1000.0
 	)
 	_surface.set_shader_parameter("valley_yards", yards)
+
+
+## Existing countryside landmarks are the anchors for local paint, never for simulation.
+func _take_field_finish(scene: CountryScene, field: Rect2) -> void:
+	_surface.set_shader_parameter("field_finish", int(scene.field_finish))
+	var burn_sites := Vector4.ZERO
+	if scene.field_finish == CountryScene.FieldFinish.BURNT_GROUND:
+		var landmarks: Vector3 = _surface.get_shader_parameter("landmarks")
+		for site: CountryScene.SetPiece in scene.sets:
+			if site.kind == "ruins":
+				if site.north:
+					burn_sites.x = landmarks.x + site.x
+					burn_sites.y = field.position.y - CountrysideSets.NORTH_DEPTH
+				else:
+					burn_sites.z = landmarks.x + site.x
+					burn_sites.w = field.end.y + CountrysideSets.SOUTH_DEPTH
+	_surface.set_shader_parameter("burn_sites", burn_sites)
 
 
 ## Paints the ground shader at [param share] of the screen's resolution (1 the full one; 0.5
