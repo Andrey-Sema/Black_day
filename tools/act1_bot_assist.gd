@@ -27,13 +27,7 @@ static func reinforce(db: GameDB, state: CampaignState) -> Dictionary:
 static func _reinforce(db: GameDB, state: CampaignState, barracks: bool) -> Dictionary:
 	var rules := db.rules.act1_bot
 	var report := {
-		"granted": 0,
-		"ranged": 0,
-		"melee": 0,
-		"towers": 0,
-		"barracks": barracks,
-		"fed": false,
-		"castle": 0
+		"granted": 0, "ranged": 0, "melee": 0, "towers": 0, "barracks": barracks, "fed": false
 	}
 	# A hungry garrison fights with less damage, guard and resolve (TownDrill): buy the
 	# day's food again with visible gold when the market still works.
@@ -47,7 +41,6 @@ static func _reinforce(db: GameDB, state: CampaignState, barracks: bool) -> Dict
 	report["ranged"] = hired.x
 	report["melee"] = hired.y
 	report["towers"] = _assist_towers(db, state, rules.assist_towers, report)
-	report["castle"] = _assist_keep(db, state, report)
 	StoryBot.post_unassigned_shooters(db, state)
 	return report
 
@@ -157,20 +150,4 @@ static func _assist_towers(db: GameDB, state: CampaignState, count: int, report:
 		_grant(state, profile.cost + state.stock_price("metal"), report)
 		if StoryBot.buy_tower(db, state, section.index, ASSIST_TOWER, 0).is_empty():
 			built += 1
-	return built
-
-
-## A keep below half its base health falls to the first breach; the castle's upgrades are the
-## campaign's only bought keep health (keep_hp_rank_1, keep_hp_rank_2). Returns the upgrades.
-static func _assist_keep(db: GameDB, state: CampaignState, report: Dictionary) -> int:
-	var built := 0
-	while (
-		state.fort.has("keep_hp")
-		and DataConvert.to_int(state.fort["keep_hp"]) * 2 < roundi(db.siege.number("keep_hp"))
-		and state.building_count("castle") < state.building_limit("castle")
-	):
-		_grant(state, state.building_price("castle"), report)
-		if not state.build(db, "castle").is_empty():
-			break
-		built += 1
 	return built
