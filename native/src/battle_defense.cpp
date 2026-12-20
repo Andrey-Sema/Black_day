@@ -65,7 +65,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
 	raid = p[4] == 1;
 	// A courtyard stands with any ordinary or faction mode (Town.fits).
-	if (town && (p[1] < 1 || p[1] > 3)) return false;
+	if (town && p[1] < 1) return false;
 	reserve_task = p[0] == 1 && !raid;
 	if (p[4] != int(raid) || (raid && p[0] != 1)) return false;
 	for (int j = 1; j < 28; ++j) {
@@ -82,9 +82,9 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	} else {
 		// Dread needs a distinct reserve roster and two officers.
 		const bool hard = (veteran.enabled || company.enabled) && p[2] == 2 && p[3] == 5;
-		// A plain recruit day (mode 2) also stands on the second morning.
-		if ((p[1] != 1 && !((p[1] == 2 || p[1] == 3) && p[0] == 2)) || (!hard && p[2] != int(faction_wave() || veteran.enabled)) ||
-				(p[3] && !hard && !(veteran.enabled && p[3] == 1) && !(p[0] == 2 && p[1] == 3 && p[3] == 2)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
+		// A plain recruit day (mode 2) also stands on every later morning.
+		if ((p[1] != 1 && !(p[1] >= 2 && p[0] == 2)) || (!hard && p[2] != int(faction_wave() || veteran.enabled)) ||
+				(p[3] && !hard && !(veteran.enabled && p[3] == 1) && !(p[0] == 2 && p[1] >= 3 && p[3] == 2)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
 	}
 	if (p[1] < 1 || p[2] > 2 ||
 			p[10] < 1 || p[10] > p[11] || p[12] > p[11] || p[15] != 1 ||

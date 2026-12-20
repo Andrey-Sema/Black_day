@@ -83,7 +83,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 				at + int64_t(row[PIECES]) + count * SOLDIER > initial.size()) return false;
 		for (int k = DAMAGE; k < DEPLOYMENT; ++k) {
 			// Hungry defenders (a second or third morning) take a signed modifier on these three axes.
-			const bool levy = defense.active && (defense.day == 2 || defense.day == 3) && !d.team &&
+			const bool levy = defense.active && defense.day >= 2 && !d.team &&
 					(k == DAMAGE || k == GUARD || k == VETERAN);
 			if (row[k] < (levy ? -100 : 0) || row[k] > 1000) return false;
 		}

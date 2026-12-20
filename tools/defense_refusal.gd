@@ -172,7 +172,6 @@ static func configuration(w: SimWorld) -> String:
 			["s.tower_health", s.tower_health != 0],
 			["s.tower_rate", s.tower_rate != 0],
 			["s.engine_rate", s.engine_rate != 0],
-			["s.tower_reach", s.tower_reach != 0],
 			["s.powder_heat", s.powder_heat != 0],
 			["Keep.fits (castle rank %d)" % s.keep.level, not Keep.fits(w)],
 			["s.keep.held_ticks", s.keep.held_ticks != 0],
@@ -254,7 +253,7 @@ static func day_camp(w: SimWorld) -> String:
 	elif term.is_empty():
 		term = _first(
 			[
-				["d.camp_day not 2 or 3", d.camp_day not in [2, 3]],
+				["d.camp_day < 2", d.camp_day < 2],
 				["d.intel", d.intel == null],
 			]
 		)
@@ -316,8 +315,7 @@ static func night(w: SimWorld) -> String:
 
 static func _doctrine(effects: Dictionary[String, int]) -> String:
 	for key: String in effects:
-		var known := key in Defense.DOCTRINE or key in DoctrineDrill.AT_DEPLOYMENT
-		if not known or effects[key] < 0 or effects[key] > 100:
+		if key not in Defense.DOCTRINE or effects[key] < 0 or effects[key] > 100:
 			return key
 	return ""
 

@@ -57,7 +57,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 			and s.drill.resolve < 0
 			and not (
 				world.commander != null
-				and world.commander.camp_day in [2, 3]
+				and world.commander.camp_day >= 2
 				and world.supplies != null
 				and world.supplies.hungry
 			)
@@ -260,9 +260,8 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false) -> 
 	):
 		return false
 	var d := s.drill
-	# Positive drill resolve (the cathedral's blessing, the doctrine's morale) travels in the
-	# deployment's resolve bonus, as the hungry morning's negative one does; a book's steadiness
-	# travels in its own field.
+	# drill.resolve travels in the VETERAN column (BattleMorale adds it to the bonus either way);
+	# a book's steadiness travels in its own column.
 	return d == null or not (d.fearless or d.engine_percent)
 
 

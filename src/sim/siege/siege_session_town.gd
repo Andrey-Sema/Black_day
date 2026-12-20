@@ -35,7 +35,7 @@ static func first(w: SimWorld) -> bool:
 	return (
 		w.commander.camp_day == 1
 		or w.siege.powder_hp != 0
-		or (w.commander.camp_day == 3 and not w.commander.raid)
+		or (w.commander.camp_day >= 3 and not w.commander.raid)
 	)
 
 
@@ -43,7 +43,7 @@ static func first(w: SimWorld) -> bool:
 ## a lost store fights without it (no powder, no warehouse among the supplies).
 static func no_store(w: SimWorld) -> bool:
 	return (
-		(w.commander.raid or w.commander.camp_day == 3)
+		(w.commander.raid or w.commander.camp_day >= 3)
 		and w.siege.powder_hp == 0
 		and "warehouse" not in w.supplies.buildings
 	)

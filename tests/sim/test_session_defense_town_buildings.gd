@@ -39,13 +39,13 @@ func test_heraldry_morning() -> void:
 
 
 ## Six ranks of the house and six of the war: every drill the doctrine gives at deployment
-## (DoctrineDrill.AT_DEPLOYMENT), the heroes' health, armour and crits included.
+## (SiegeSession.Defense.DOCTRINE), the heroes' health, armour and crits included.
 func test_drill_doctrines_morning() -> void:
 	var w := _matched(RAVEN_DOCTRINES)
 	if w == null:
 		return
 	for key: String in w.supplies.doctrine:
-		assert_true(key in DoctrineDrill.AT_DEPLOYMENT, "%s acts at deployment" % key)
+		assert_true(key in SiegeSession.Defense.DOCTRINE, "%s is admitted" % key)
 
 
 ## A guild in the yard: a yard site, and a battle building whose effect is the shaved ill

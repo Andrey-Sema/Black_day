@@ -1,0 +1,1320 @@
+{
+  "signature": "f8c079c956d2b373e73240324a1f37fb94606c3774329f2b6e25de53a0f706a0",
+  "state": {
+    "assault_intel": {
+      "cavalry": 0.0,
+      "lanes": [
+        120.0,
+        120.0,
+        120.0,
+        120.0,
+        101.0,
+        67.0,
+        10.0,
+        44.0,
+        -18.0,
+        -12.0,
+        -59.0,
+        76.0,
+        96.0,
+        82.0,
+        60.0,
+        68.0,
+        20.0,
+        2.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -15.0,
+        9.0,
+        120.0
+      ],
+      "ranged": 4.0
+    },
+    "barn_found": false,
+    "barracks_upgrades": 2.0,
+    "boons": [],
+    "buildings": {
+      "barracks": 2.0,
+      "castle": 1.0,
+      "house": 1.0,
+      "market": 1.0,
+      "smithy": 1.0,
+      "war_school": true
+    },
+    "challenge": 0.0,
+    "crystal_buys": 0.0,
+    "day": 4.0,
+    "days_before": 2.0,
+    "difficulty": 0.0,
+    "doctrine": {
+      "castle": 1.0,
+      "lies": 3.0,
+      "war": 3.0
+    },
+    "enemy_camp": {
+      "buildings": [
+        "smithy",
+        "market",
+        "barracks",
+        "warehouse",
+        "infirmary",
+        "guild"
+      ],
+      "day": 3.0,
+      "stakes": 1.0,
+      "tents": [
+        {
+          "branch": "cavalry",
+          "level": 3.0,
+          "spent": 410.0
+        },
+        {
+          "branch": "mages",
+          "level": 3.0,
+          "spent": 410.0
+        }
+      ]
+    },
+    "expedition": false,
+    "fort": {
+      "buildings": [
+        {
+          "hp": 20.0,
+          "kind": "market",
+          "x": 440.0,
+          "y": 250.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "house",
+          "x": 211.568542480469,
+          "y": 109.568542480469
+        },
+        {
+          "hp": 100.0,
+          "kind": "smithy",
+          "x": 395.0,
+          "y": 947.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "war_school",
+          "x": 395.0,
+          "y": 1144.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "barracks",
+          "x": 298.0,
+          "y": 250.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "barracks",
+          "x": 422.0,
+          "y": 114.0
+        }
+      ],
+      "castle": 1.0,
+      "keep_hp": 1277.0,
+      "perimeter": [
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        376.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        148.0,
+        817.0,
+        1190.0,
+        822.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0
+      ],
+      "powder_site": {
+        "x": 800.0,
+        "y": 1002.0
+      },
+      "ring_turret_hp": {
+        "0": 0.0,
+        "1": 420.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0
+      },
+      "towers": {
+        "10096": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10096.0
+        },
+        "10224": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10224.0
+        },
+        "10352": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10352.0
+        },
+        "10480": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10480.0
+        }
+      },
+      "traps": {},
+      "wall_levels": {},
+      "walls": [
+        850.0,
+        340.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        268.0,
+        319.0,
+        367.0,
+        824.0,
+        835.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        783.0,
+        0.0
+      ],
+      "warehouse": 0.0,
+      "west_field": true,
+      "west_march_v1": true,
+      "works": {
+        "towers": [],
+        "traps": [],
+        "unified_field_walls_v1": true,
+        "walls": []
+      }
+    },
+    "gate_broken": false,
+    "gold": 2576.0,
+    "heraldry": 0.0,
+    "hires_today": [],
+    "hires_yesterday": [
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "pikeman",
+      "arquebusier",
+      "pikeman",
+      "arquebusier",
+      "pikeman",
+      "arquebusier",
+      "pikeman",
+      "arquebusier",
+      "pikeman"
+    ],
+    "idle_buildings": {
+      "market": 3.0
+    },
+    "keep": {},
+    "ledger": [
+      [
+        1.0,
+        "start",
+        2915.0
+      ],
+      [
+        1.0,
+        "build",
+        -120.0
+      ],
+      [
+        1.0,
+        "build",
+        -245.0
+      ],
+      [
+        1.0,
+        "build",
+        -130.0
+      ],
+      [
+        1.0,
+        "stock",
+        -51.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "stock",
+        -42.0
+      ],
+      [
+        1.0,
+        "fort",
+        -280.0
+      ],
+      [
+        1.0,
+        "fort",
+        -280.0
+      ],
+      [
+        1.0,
+        "fort",
+        -270.0
+      ],
+      [
+        1.0,
+        "stock",
+        -51.0
+      ],
+      [
+        1.0,
+        "fort",
+        -270.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "build",
+        -200.0
+      ],
+      [
+        1.0,
+        "hire",
+        -200.0
+      ],
+      [
+        1.0,
+        "hire",
+        -200.0
+      ],
+      [
+        1.0,
+        "assault",
+        1484.0
+      ],
+      [
+        1.0,
+        "ransom",
+        72.0
+      ],
+      [
+        2.0,
+        "income",
+        396.0
+      ],
+      [
+        2.0,
+        "reservists",
+        34.0
+      ],
+      [
+        2.0,
+        "village",
+        16.0
+      ],
+      [
+        2.0,
+        "food",
+        -28.0
+      ],
+      [
+        2.0,
+        "upkeep",
+        -165.0
+      ],
+      [
+        2.0,
+        "build",
+        -245.0
+      ],
+      [
+        2.0,
+        "fort",
+        -52.0
+      ],
+      [
+        2.0,
+        "fort",
+        -100.0
+      ],
+      [
+        2.0,
+        "stock",
+        -42.0
+      ],
+      [
+        2.0,
+        "build",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "build",
+        -255.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        9.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        210.0
+      ],
+      [
+        2.0,
+        "hire",
+        -210.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        210.0
+      ],
+      [
+        2.0,
+        "hire",
+        -210.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        290.0
+      ],
+      [
+        2.0,
+        "build",
+        -290.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        210.0
+      ],
+      [
+        2.0,
+        "hire",
+        -210.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        318.0
+      ],
+      [
+        2.0,
+        "build",
+        -318.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        210.0
+      ],
+      [
+        2.0,
+        "hire",
+        -210.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        210.0
+      ],
+      [
+        2.0,
+        "hire",
+        -210.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        331.0
+      ],
+      [
+        2.0,
+        "fort",
+        -280.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        280.0
+      ],
+      [
+        2.0,
+        "fort",
+        -280.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        280.0
+      ],
+      [
+        2.0,
+        "stock",
+        -51.0
+      ],
+      [
+        2.0,
+        "fort",
+        -280.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        331.0
+      ],
+      [
+        2.0,
+        "fort",
+        -280.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        280.0
+      ],
+      [
+        2.0,
+        "fort",
+        -280.0
+      ],
+      [
+        2.0,
+        "bot_assist",
+        280.0
+      ],
+      [
+        2.0,
+        "stock",
+        -51.0
+      ],
+      [
+        2.0,
+        "fort",
+        -280.0
+      ],
+      [
+        2.0,
+        "assault",
+        2016.0
+      ],
+      [
+        2.0,
+        "raid",
+        953.0
+      ],
+      [
+        2.0,
+        "ransom",
+        132.0
+      ],
+      [
+        3.0,
+        "income",
+        316.0
+      ],
+      [
+        3.0,
+        "reservists",
+        46.0
+      ],
+      [
+        3.0,
+        "village",
+        16.0
+      ],
+      [
+        3.0,
+        "upkeep",
+        -225.0
+      ],
+      [
+        3.0,
+        "fort",
+        -17.0
+      ],
+      [
+        3.0,
+        "fort",
+        -17.0
+      ],
+      [
+        3.0,
+        "fort",
+        -17.0
+      ],
+      [
+        3.0,
+        "fort",
+        -17.0
+      ],
+      [
+        3.0,
+        "stock",
+        -42.0
+      ],
+      [
+        3.0,
+        "fort",
+        -280.0
+      ],
+      [
+        3.0,
+        "fort",
+        -100.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "build",
+        -300.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        66.0
+      ],
+      [
+        3.0,
+        "build",
+        -330.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        210.0
+      ],
+      [
+        3.0,
+        "hire",
+        -210.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        381.0
+      ],
+      [
+        3.0,
+        "build",
+        -381.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        210.0
+      ],
+      [
+        3.0,
+        "hire",
+        -210.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        210.0
+      ],
+      [
+        3.0,
+        "hire",
+        -210.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        370.0
+      ],
+      [
+        3.0,
+        "build",
+        -370.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        210.0
+      ],
+      [
+        3.0,
+        "hire",
+        -210.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        200.0
+      ],
+      [
+        3.0,
+        "hire",
+        -200.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        444.0
+      ],
+      [
+        3.0,
+        "build",
+        -444.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        210.0
+      ],
+      [
+        3.0,
+        "hire",
+        -210.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        331.0
+      ],
+      [
+        3.0,
+        "fort",
+        -280.0
+      ],
+      [
+        3.0,
+        "bot_assist",
+        280.0
+      ],
+      [
+        3.0,
+        "assault",
+        2018.0
+      ],
+      [
+        3.0,
+        "ransom",
+        72.0
+      ],
+      [
+        4.0,
+        "income",
+        396.0
+      ],
+      [
+        4.0,
+        "smithy",
+        40.0
+      ],
+      [
+        4.0,
+        "reservists",
+        18.0
+      ],
+      [
+        4.0,
+        "village",
+        16.0
+      ],
+      [
+        4.0,
+        "food",
+        -30.0
+      ],
+      [
+        4.0,
+        "upkeep",
+        -285.0
+      ]
+    ],
+    "limits_quiet": 0.0,
+    "mana": 10.0,
+    "masons_due": false,
+    "next_id": 49.0,
+    "oaths": 0.0,
+    "phase": 0.0,
+    "plan": {
+      "towers": {
+        "10096": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10096.0
+        },
+        "10224": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10224.0
+        },
+        "10352": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10352.0
+        },
+        "10480": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10480.0
+        },
+        "1120": {
+          "branch": 0.0,
+          "hp": 330.0,
+          "kind": "watch",
+          "level": 1.0,
+          "site": 1120.0
+        },
+        "480": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 480.0
+        },
+        "736": {
+          "branch": 1.0,
+          "hp": 456.0,
+          "kind": "crossbow",
+          "level": 2.0,
+          "site": 736.0
+        },
+        "864": {
+          "aim": 54.0,
+          "branch": 1.0,
+          "hp": 641.0,
+          "kind": "cannon",
+          "level": 3.0,
+          "site": 864.0
+        },
+        "992": {
+          "branch": 1.0,
+          "hp": 456.0,
+          "kind": "crossbow",
+          "level": 2.0,
+          "site": 992.0
+        }
+      },
+      "traps": {
+        "13": "tar_pit"
+      },
+      "works": {
+        "towers": [],
+        "traps": [],
+        "unified_field_walls_v1": true,
+        "walls": []
+      }
+    },
+    "powder": 0.0,
+    "prisoners": 0.0,
+    "quarry_crew": 0.0,
+    "reserve": 4.0,
+    "roster": [
+      {
+        "fit": 7.0,
+        "gear": 0.0,
+        "id": 1.0,
+        "kind": "pikeman",
+        "wounded": [],
+        "xp": 84.0
+      },
+      {
+        "fit": 3.0,
+        "gear": 0.0,
+        "id": 2.0,
+        "kind": "pikeman",
+        "wounded": [
+          5.0
+        ],
+        "xp": 84.0
+      },
+      {
+        "fit": 2.0,
+        "gear": 0.0,
+        "id": 3.0,
+        "kind": "swordsman",
+        "wounded": [
+          5.0
+        ],
+        "xp": 84.0
+      },
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 9.0,
+        "kind": "sapper",
+        "wounded": [
+          5.0,
+          5.0,
+          5.0
+        ],
+        "xp": 84.0
+      },
+      {
+        "fit": 1.0,
+        "gear": 0.0,
+        "id": 10.0,
+        "kind": "captain",
+        "wounded": [],
+        "xp": 84.0
+      },
+      {
+        "fit": 1.0,
+        "gear": 0.0,
+        "id": 12.0,
+        "kind": "standard",
+        "wounded": [],
+        "xp": 48.0
+      },
+      {
+        "fit": 7.0,
+        "gear": 0.0,
+        "id": 20.0,
+        "kind": "pikeman",
+        "wounded": [],
+        "xp": 60.0
+      },
+      {
+        "fit": 7.0,
+        "gear": 0.0,
+        "id": 22.0,
+        "kind": "pikeman",
+        "wounded": [],
+        "xp": 60.0
+      },
+      {
+        "fit": 1.0,
+        "gear": 0.0,
+        "id": 23.0,
+        "kind": "arquebusier",
+        "wall": 51.0,
+        "wall_modules": [
+          51.0,
+          50.0
+        ],
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 7.0,
+        "gear": 0.0,
+        "id": 24.0,
+        "kind": "pikeman",
+        "wounded": [],
+        "xp": 60.0
+      },
+      {
+        "fit": 1.0,
+        "gear": 0.0,
+        "id": 26.0,
+        "kind": "pikeman",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 2.0,
+        "gear": 0.0,
+        "id": 27.0,
+        "kind": "arquebusier",
+        "wall": 23.0,
+        "wall_modules": [
+          23.0,
+          24.0
+        ],
+        "wounded": [
+          5.0,
+          5.0
+        ],
+        "xp": 60.0
+      },
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 28.0,
+        "kind": "pikeman",
+        "wounded": [
+          5.0,
+          5.0,
+          5.0,
+          5.0
+        ],
+        "xp": 60.0
+      },
+      {
+        "fit": 2.0,
+        "gear": 0.0,
+        "id": 39.0,
+        "kind": "arquebusier",
+        "wall": 49.0,
+        "wall_modules": [
+          49.0,
+          48.0
+        ],
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 7.0,
+        "gear": 0.0,
+        "id": 42.0,
+        "kind": "pikeman",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 43.0,
+        "kind": "arquebusier",
+        "wounded": [
+          5.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 45.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 46.0,
+        "kind": "pikeman",
+        "wounded": [
+          5.0,
+          5.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 1.0,
+        "gear": 0.0,
+        "id": 47.0,
+        "kind": "arquebusier",
+        "wounded": [
+          5.0
+        ],
+        "xp": 24.0
+      }
+    ],
+    "seed": 1822.0,
+    "story": "white_mill",
+    "town": {
+      "books": {},
+      "hungry": false,
+      "kits": 0.0,
+      "mercenaries": 0.0,
+      "metal": 8.0,
+      "powder_assault": [
+        150.0,
+        5342.0
+      ],
+      "smithy_crew": 2.0,
+      "stall": [
+        {
+          "kind": "powder",
+          "percent": 0.0,
+          "price": 26.0,
+          "stats": [],
+          "target": ""
+        },
+        {
+          "kind": "voucher",
+          "percent": 34.0,
+          "price": 20.0,
+          "stats": [],
+          "target": "market"
+        },
+        {
+          "kind": "voucher",
+          "percent": 33.0,
+          "price": 34.0,
+          "stats": [],
+          "target": "guild"
+        },
+        {
+          "kind": "book",
+          "percent": 14.0,
+          "price": 190.0,
+          "stats": [
+            "morale",
+            "damage"
+          ],
+          "target": "special"
+        }
+      ],
+      "vouchers": {}
+    },
+    "traitor_bonus": 300.0,
+    "trials": 0.0,
+    "verified": false
+  },
+  "version": 12
+}

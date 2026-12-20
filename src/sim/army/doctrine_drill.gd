@@ -5,24 +5,6 @@ extends RefCounted
 ## fortress's sturdier towers and castle. The effects come from the battle's replay
 ## (BattleSupplies.doctrine), so a replay plays the same whatever the campaign does later.
 
-## Effects whose whole battle part is [method equip]'s drill on a garrison squad at deployment
-## (the C++ owner imports it with the roster, SiegeSession.Defense).
-const AT_DEPLOYMENT: Array[String] = [
-	"damage",
-	"damage_percent",
-	"armor",
-	"crit",
-	"health",
-	"morale",
-	"ranged_aim",
-	"ranged_damage_percent",
-	"hero_damage",
-	"hero_health",
-	"hero_armor",
-	"hero_morale",
-	"hero_crit",
-]
-
 
 ## The doctrine's drill for a newly fielded [param squad]: the garrison's for ours, the
 ## Science of Lies for the attackers'.
