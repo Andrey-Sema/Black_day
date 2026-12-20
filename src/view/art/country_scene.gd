@@ -29,6 +29,8 @@ var forest: String = "forest"
 var farms: PackedStringArray = ["wheat", "furrows", "pasture"]
 var cover: String = ""
 var cover_share: float = 0.0
+## Hand-mown summer meadow with a cart lane under the farmstead. View only.
+var hay_meadow: bool = false
 var brook: bool = false
 var cliffs: String = "rock"
 var sets: Array[SetPiece] = []
@@ -62,6 +64,7 @@ func _read(entry: Dictionary) -> void:
 	forest = str(entry.get("forest", forest))
 	cover = str(entry.get("cover", cover))
 	cover_share = DataConvert.to_float(entry.get("cover_share", cover_share))
+	hay_meadow = DataConvert.to_bool(entry.get("hay_meadow", hay_meadow))
 	brook = DataConvert.to_bool(entry.get("brook", brook))
 	cliffs = str(entry.get("cliffs", cliffs))
 	if entry.has("farms"):

@@ -16,6 +16,7 @@ uniform vec4 moat = vec4(0.0);
 // Crags past the field on a mountain pass (the crags woods tile).
 uniform sampler2D rocks : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool valley_yards = false;
+uniform bool hay_meadow = false;
 uniform vec4 court_paving[8];
 // Actual rear/front gate centerlines in projected ground px. Equal x values disable them.
 uniform vec2 ring_road_x = vec2(0.0);
@@ -391,6 +392,48 @@ float yard_wear(vec2 p, vec2 center, vec2 span, float roughness) {
 	return (1.0 - smoothstep(.28, 1.0, edge)) * .55;
 }
 
+// A summer hay meadow laid out around the keep's farm. The mowing follows two broad
+// parcels rather than world axes. Leave the gate road and garrison apron to the actual road.
+vec3 paint_hay_meadow(vec3 base, vec2 p, vec2 local, vec3 blades) {
+	float road_band = smoothstep(60.0, 125.0, abs(local.y));
+	float apron = smoothstep(70.0, 290.0, local.x);
+	float north = 1.0 - smoothstep(-45.0, 45.0, local.y);
+	float yard = min(extent.y * 0.5, 570.0);
+	// On the north side the old pasture rises into the hayfield. On the south side it
+	// retains moisture. The speckle of blades still comes from the existing grass texture.
+	float swale = local.y + 42.0 * sin(local.x * .0024) + 24.0 * sin(local.x * .0057 + .6);
+	float moisture = noise(vec2(local.x * .00096, swale * .0027) + vec2(4.1, 7.3));
+	float damp = smoothstep(.26, .75, moisture);
+	float midtone = dot(base, vec3(.30, .55, .15));
+	vec3 wet = mix(base, vec3(midtone * .86, midtone * 1.075, midtone * .72), .69);
+	vec3 dry = mix(base, vec3(midtone * 1.12, midtone * 1.04, midtone * .76), .48);
+	vec3 meadow = mix(dry, wet, damp);
+	meadow *= .98 + .075 * (moisture - .5);
+	// Irregular headlands interrupt the swaths. At both ends they peter into rough grass.
+	float head = mix(370.0, 680.0, north) + 55.0 * sin(local.y * .008);
+	float reach = mix(1280.0, 1780.0, north) + 90.0 * sin(local.y * .009);
+	float depth = smoothstep(120.0, 195.0, abs(swale)) * (1.0 - smoothstep(.85 * yard, 1.15 * yard, abs(local.y)));
+	float strips = smoothstep(head - 48.0, head + 72.0, local.x)
+		* (1.0 - smoothstep(reach - 85.0, reach + 65.0, local.x)) * depth;
+	float arc = p.y + mix(.14, -.18, north) * local.x + 25.0 * sin(local.x * .0032);
+	float furrow = (.5 + .5 * cos(arc * .20 + sin(arc * .024) * .62));
+	float stubble = dot(blades, vec3(.30, .55, .15));
+	meadow += strips * (.52 + .48 * damp) * ((furrow - .34) * .060 + (stubble - .32) * .07)
+		* vec3(1.0, .89, .55);
+	// Meadow and crop taper into undisturbed turf; no new collision or cover is implied.
+	meadow = mix(base, meadow, .77 * road_band * apron);
+	// A cart travelling from the gate road to the northern farm leaves a grassy centre,
+	// not a uniform strip of brown. It ends in the existing verge, outside the fighting line.
+	float t = clamp((-local.y - 18.0) / max(1.0, yard - 18.0), 0.0, 1.0);
+	float lane_x = mix(395.0, 640.0, t) - 56.0 * sin(t * 3.14159);
+	float offset = abs(local.x - lane_x);
+	float ends = smoothstep(-7.0, 36.0, -local.y) * (1.0 - smoothstep(yard - 45.0, yard, -local.y));
+	float worn = 1.0 - smoothstep(1.5, 5.7, abs(offset - 6.4));
+	float bed = 1.0 - smoothstep(6.0, 16.0, offset);
+	vec3 soil = mix(meadow, vec3(midtone * 1.12, midtone * .94, midtone * .72), .80);
+	return mix(meadow, soil, ends * (.53 * worn + .19 * bed));
+}
+
 vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness, float wind) {
 	// Smaller layers break up the large illustration at troop zoom.
 	float relief = sin(p.x * .006 - p.y * .016) * .58 + sin(p.x * .019 + p.y * .014) * .42;
@@ -398,6 +441,9 @@ vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness, float wind) 
 	float meadow = smoothstep(-.45, .72, relief) * edge;
 	float gust = .0028 * wind * sin(battle_seconds * 1.8 + p.x * .022 + p.y * .019);
 	vec3 blades = texture(grass, p / vec2(237.0, 184.0) + vec2(gust, 0.0)).rgb;
+	if (hay_meadow) {
+		return paint_hay_meadow(ground, p, local, blades);
+	}
 	ground *= mix(vec3(.98, .995, .96), vec3(.83, .94, .89), meadow);
 	ground = mix(ground, blades * vec3(.92, .99, .84), .10 + meadow * .21);
 
@@ -515,6 +561,13 @@ vec3 paint_parcels(vec3 ground, vec2 p) {
 		float ragged = (noise(w * 0.045 + float(i) * 7.3) - 0.5) * 22.0 * info.z;
 		float edge = max(q.x, q.y) + ragged;
 		float cover = 1.0 - smoothstep(-4.0 - 14.0 * info.z, 1.5, edge);
+		if (hay_meadow) {
+			// Rounded, weathered corners and a grassy headland instead of a square cut-out.
+			vec2 rounded = q + vec2(22.0);
+			float curved = length(max(rounded, vec2(0.0))) + min(max(rounded.x, rounded.y), 0.0) - 22.0;
+			edge = curved + ragged + 8.0 * sin(edge_space.x * .018 + edge_space.y * .031 + float(i));
+			cover = 1.0 - smoothstep(-22.0, 8.0, edge);
+		}
 		if (cover <= 0.0) {
 			continue;
 		}
@@ -665,7 +718,8 @@ void fragment() {
 	vec3 ground = texture(valley, sample_uv).rgb;
 	// The painting's own woodland rows along the edges were stretched across the field: near
 	// the edges the pasture tile takes their place, in the valley's colour.
-	vec2 tone_uv = vec2(sample_uv.x, mix(0.3, 0.7, step(0.5, sample_uv.y)));
+	float tone_side = hay_meadow ? smoothstep(.23, .77, sample_uv.y) : step(.5, sample_uv.y);
+	vec2 tone_uv = vec2(sample_uv.x, mix(.3, .7, tone_side));
 	vec3 valley_tone = textureLod(valley, tone_uv, 5.0).rgb;
 	vec2 ground_w = vec2(field_position.x, field_position.y / DEPTH);
 	vec3 pasture = pasture_of(ground_w, valley_tone);
