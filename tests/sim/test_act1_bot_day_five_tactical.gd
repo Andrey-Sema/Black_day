@@ -1,6 +1,7 @@
 extends TestCase
-## Genuine mornings from the long-ledger regressions. This exercises paid tactical
-## preparation and native admission, not a forced victory or the optional dawn grant.
+## Genuine earned mornings: the unfunded long-ledger defenses must still admit under a
+## tight purse; a separate funded Bell retry really afforded repairs and artillery upgrades.
+## No battle outcome is assumed by these preparation tests.
 
 const Assist = preload("res://tools/act1_bot_assist.gd")
 const Play = preload("res://tools/act1_play.gd")
@@ -8,11 +9,17 @@ const FIXTURES := "res://tests/sim/fixtures/"
 
 
 func test_late_tactical_linden_plan_is_real_and_native() -> void:
-	_start("linden_gate_d5_ledger_earned", 4337)
+	_start("linden_gate_d5_ledger_earned", 4337, false, true)
 
 
 func test_late_tactical_bell_plan_is_real_and_native() -> void:
-	_start("bellfoundry_d5_ledger_earned", 8633)
+	_start("bellfoundry_d5_ledger_earned", 8633, false, false)
+
+
+func test_funded_bell_retry_pays_for_breaches_and_native_range() -> void:
+	# This dawn was earned after the native funded Bell d5 hold. The ordinary d6
+	# reinforcement used no assist grant before its loss; the tactical retry did not either.
+	_start("bellfoundry_d6_funded_tactical_earned", 0, true, true)
 
 
 func test_tactical_grant_cannot_exceed_the_ordinary_retry() -> void:
@@ -34,7 +41,7 @@ func test_tactical_grant_cannot_exceed_the_ordinary_retry() -> void:
 
 
 ## Grant limit is the previously observed ordinary assisted attempt, not a new dawn grant.
-func _start(name: String, grant_limit: int) -> void:
+func _start(name: String, grant_limit: int, funded: bool, expect_range: bool) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
@@ -43,12 +50,23 @@ func _start(name: String, grant_limit: int) -> void:
 	if state == null:
 		fail("the earned defense morning must decode")
 		return
-	assert_eq(state.day, 5)
+	assert_eq(state.day, 6 if funded else 5)
+	assert_eq(state.ledger.test_daily_amount(state.day), -1, "authentic morning before funding")
+	var dawn_gold := state.gold
+	var play := Play.new(db)
+	play.test_daily_gold = funded
+	play.fund_test_dawn(state)
+	var grant := CampaignLedger.TEST_DAILY_GOLD if funded else 0
+	assert_eq(state.gold, dawn_gold + grant, "only the opted-in morning adds gold")
+	assert_eq(state.ledger.test_daily_amount(state.day), grant if funded else -1)
 	Play.DefenseBot.CampaignDay.prepare(db, state)
 	var opening_gold := state.gold
 	var opening_metal := state.metal
 	var opening_id := state.next_id
-	var prior := Play.DefenseBot.CampaignDay._morning(db, state).fortress
+	if funded:
+		assert_eq(state.roster.size(), 46, "stock prep fills the authentic Bell d6 garrison")
+		assert_eq(state.roster.size(), state.squad_cap(), "no lawful hire slot remains")
+	var prior := Play.DefenseBot.CampaignDay._morning(db, state)
 	var ledger := state.ledger.entries.size()
 	var report := Assist.reinforce_tactical(db, state, grant_limit)
 	if report.is_empty():
@@ -56,8 +74,7 @@ func _start(name: String, grant_limit: int) -> void:
 		return
 	assert_empty(state.audit())
 	assert_false(state.verified)
-	assert_true(DataConvert.to_int(report["breaches"]) > 0)
-	_paid(db, state, report, opening_gold, opening_metal, opening_id, ledger)
+	_paid(db, state, report, opening_gold, opening_metal, opening_id, ledger, not funded)
 	if not CampaignBattle.begin(state, false):
 		fail("the prepared battle must begin")
 		return
@@ -71,14 +88,26 @@ func _start(name: String, grant_limit: int) -> void:
 	assert_eq(world.cpp_ticks, 1)
 	assert_eq(runner.live.stopped, "")
 	assert_empty(world.validate())
-	_deployed(world, report)
+	_deployed(world, prior, report, expect_range)
+	_repaired(db, world, prior, report, funded)
+
+
+func _repaired(
+	db: GameDB, world: SimWorld, prior: SiegeBattle, report: Dictionary, funded: bool
+) -> void:
 	var repaired: PackedInt32Array = report["repaired_sections"]
-	assert_true(DataConvert.to_int(report["repair_spent"]) > 0)
-	assert_eq(repaired.size(), DataConvert.to_int(report["breaches"]))
-	assert_true(repaired.size() <= db.rules.act1_bot.repair_limit)
+	var spent := DataConvert.to_int(report["repair_spent"])
+	assert_eq(repaired.size(), DataConvert.to_int(report["breaches"]), "reported repairs")
+	assert_true(repaired.size() <= db.rules.act1_bot.repair_limit, "ordinary repair limit")
+	if funded:
+		assert_true(not repaired.is_empty(), "this funded morning must close real breaches")
+		assert_true(spent > 0, "this funded morning must actually pay for repairs")
+	else:
+		assert_true(repaired.is_empty(), "the low-purse fixtures must not spend the reserve")
+		assert_eq(spent, 0, "no repair charge on the two low-purse mornings")
 	for index: int in repaired:
-		assert_eq(prior.segment(index).hp, 0)
-		assert_true(world.siege.fortress.segment(index).hp > 0)
+		assert_eq(prior.fortress.segment(index).hp, 0, "repair started on a destroyed module")
+		assert_true(world.siege.fortress.segment(index).hp > 0, "native module actually repaired")
 
 
 func _paid(
@@ -88,10 +117,12 @@ func _paid(
 	gold: int,
 	metal: int,
 	opening_id: int,
-	ledger: int
+	ledger: int,
+	expect_hires: bool
 ) -> void:
 	var grant := 0
 	var spent := 0
+	var hire_debits := 0
 	for index: int in range(ledger, state.ledger.entries.size()):
 		var row := state.ledger.entries[index]
 		var amount: int = row["amount"]
@@ -99,20 +130,23 @@ func _paid(
 			grant += amount
 		elif amount < 0:
 			spent -= amount
-	assert_eq(grant, DataConvert.to_int(report["granted"]))
-	assert_true(grant <= DataConvert.to_int(report["grant_limit"]))
-	assert_eq(gold + grant - spent, state.gold)
-	assert_true(DataConvert.to_int(report.get("artillery")) > 0)
-	assert_true(DataConvert.to_int(report.get("range_upgrades")) > 0)
+			if row["reason"] == "hire":
+				hire_debits += 1
+	assert_eq(grant, DataConvert.to_int(report["granted"]), "actual tactical funding")
+	assert_true(grant <= DataConvert.to_int(report["grant_limit"]), "prior assist cap")
+	assert_eq(gold + grant - spent, state.gold, "actual tactical ledger debits")
 	assert_true(
 		(
 			DataConvert.to_int(report.get("upgrades"))
 			>= DataConvert.to_int(report.get("range_upgrades"))
-		)
+		),
+		"range levels are included in paid upgrade count"
 	)
-	assert_true(DataConvert.to_bool(report.get("protected_general")))
-	assert_true(state.powder <= state.powder_cap())
-	assert_true(state.metal <= metal or DataConvert.to_int(report["metal"]) > 0)
+	assert_true(DataConvert.to_bool(report.get("protected_general")), "General was posted")
+	assert_true(state.powder <= state.powder_cap(), "real powder cap")
+	assert_true(
+		state.metal <= metal or DataConvert.to_int(report["metal"]) > 0, "metal from paid stock"
+	)
 	var elite := 0
 	for row: Dictionary in state.roster:
 		if DataConvert.to_int(row.get("id")) < opening_id:
@@ -121,12 +155,19 @@ func _paid(
 		if def != null and def.tier == 5:
 			assert_eq(CampaignEvents.rank_requirement(state, def), "")
 			elite += 1
-	assert_eq(elite, DataConvert.to_int(report["elite"]))
-	assert_true(state.next_id > opening_id)
+	assert_eq(elite, DataConvert.to_int(report["elite"]), "legally unlocked elite hires")
+	var hires := elite + DataConvert.to_int(report["ranged"]) + DataConvert.to_int(report["melee"])
+	assert_eq(state.next_id - opening_id, hires, "every reported hire has a new roster ID")
+	assert_eq(hire_debits, hires, "every reported hire has an actual paid ledger entry")
+	if expect_hires:
+		assert_true(hires > 0, "the two original late hiring regressions still hire")
+	else:
+		assert_eq(hires, 0, "a full funded Bell retry must not add an extra purchase")
+		assert_eq(state.squad_cap(), 46, "tactical prep did not increase the hire cap")
+		assert_eq(state.roster.size(), state.squad_cap(), "tactical retained the full garrison")
 
 
-func _deployed(world: SimWorld, report: Dictionary) -> void:
-	var weapons: Array[StringName] = []
+func _deployed(world: SimWorld, prior: SiegeBattle, report: Dictionary, expect_range: bool) -> void:
 	var ranged := 0
 	var general := false
 	for u: SimUnit in world.units:
@@ -136,14 +177,51 @@ func _deployed(world: SimWorld, report: Dictionary) -> void:
 			ranged += 1
 		if u.def.id == &"captain":
 			general = u.z == 0 and world.siege.fortress.courtyard_bounds().has_point(u.pos)
-	for tower: SiegeTower in world.siege.towers.values():
-		if tower.profile.id not in Assist.HEAVY_TOWERS:
-			continue
-		if tower.branch == SiegeTower.Branch.RANGE and tower.level > 1:
-			assert_true(tower.reach(world.db.siege) > tower.profile.reach)
-			assert_true(tower.damage_value(world.db.siege) > tower.profile.damage)
-			weapons.append(tower.profile.id)
 	assert_true(ranged > 0, "native wall shooters must actually be mounted")
 	assert_true(general, "the General remains deployed inside the courtyard, not on a rampart")
-	assert_true(not weapons.is_empty())
-	assert_true(DataConvert.to_int(report.get("artillery")) <= weapons.size())
+	_artillery(world, prior, report, expect_range)
+
+
+func _artillery(
+	world: SimWorld, prior: SiegeBattle, report: Dictionary, expect_range: bool
+) -> void:
+	var actual: Array[SiegeTower] = []
+	actual.append_array(world.siege.towers.values())
+	actual.append_array(world.siege.works.towers)
+	var new_heavy := 0
+	var range_levels := 0
+	var new_ranged_heavy := 0
+	for tower: SiegeTower in actual:
+		var old := _previous_tower(prior, tower)
+		var new_heavy_here := (
+			not tower.on_field() and old == null and tower.profile.id in Assist.HEAVY_TOWERS
+		)
+		if new_heavy_here:
+			new_heavy += 1
+			assert_true(tower.hp > 0, "reported new heavy is live at native tick 1")
+		if tower.branch != SiegeTower.Branch.RANGE or tower.level <= 1:
+			continue
+		range_levels += tower.level - (old.level if old != null else 1)
+		new_ranged_heavy += int(new_heavy_here)
+		assert_true(tower.reach(world.db.siege) > tower.profile.reach, "native range bonus")
+		assert_true(
+			tower.damage_value(world.db.siege) > tower.profile.damage, "native damage bonus"
+		)
+	assert_true(new_heavy > 0, "these mornings can afford at least one real heavy emplacement")
+	assert_eq(new_heavy, DataConvert.to_int(report.get("artillery")), "all new native heavies")
+	assert_eq(range_levels, DataConvert.to_int(report.get("range_upgrades")), "native level delta")
+	if expect_range:
+		assert_true(range_levels > 0, "these mornings can afford a range upgrade")
+		assert_true(new_ranged_heavy > 0, "at least one new native heavy gains range")
+	else:
+		assert_eq(range_levels, 0, "Bell can place a heavy but cannot afford its range branch")
+
+
+func _previous_tower(prior: SiegeBattle, tower: SiegeTower) -> SiegeTower:
+	if tower.on_field():
+		for old: SiegeTower in prior.works.towers:
+			if old.ground == tower.ground and old.profile.id == tower.profile.id:
+				return old
+		return null
+	var old := prior.towers.get(tower.site) as SiegeTower
+	return old if old != null and old.profile.id == tower.profile.id else null
