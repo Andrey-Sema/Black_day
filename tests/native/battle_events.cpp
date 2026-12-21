@@ -1,6 +1,8 @@
 // Replays only integer records from the independent Godot reference process.
 // No expected value is used to seed a transition or patch the native answer.
 #include "battle_march.hpp"
+#include "battle_targeting.hpp"
+#include "battle_grid.hpp"
 #include "battle_defense.hpp"
 #include "battle_water.hpp"
 
@@ -992,7 +994,78 @@ static bool rain_controls() {
 	return events.fire(a,b,true) == BattleEvents::IGNORED && w.rng_state == expected;
 }
 
+bool targeting_controls() {
+	BattleState w;
+	w.definitions.resize(2);
+	w.actors.resize(3);
+	BattleSquad enemy;
+	enemy.key = {2, 1};
+	enemy.members = {{2, 1}, {3, 1}};
+	for (int i = 0; i < 3; ++i) {
+		auto &actor = w.actors[i];
+		actor.key = {i + 1, 1};
+		actor.squad_id = i ? 2 : 1;
+		actor.alive = true;
+		actor.def_id = i ? 1 : 0;
+	}
+	auto &a = w.actors[0], &b = w.actors[1], &c = w.actors[2];
+	a.position = Vec(90, 100);
+	b.position = Vec(104, 100);
+	c.position = Vec(70, 100);
+	siege_shadow::Map map{};
+	map.height = 20;
+	map.x = 100;
+	map.bounds = godot::Rect2(0, 0, 200, 200);
+	map.front.push_back({0, 200, true, true, false, 100});
+	map.opening = 50;
+	const auto pick = [&](const BattleActor *current) {
+		return focus_target(w, map, a, enemy, current, true);
+	};
+	if (pick(&b) != 3 || pick(nullptr) != 3) return false;
+	c.alive = false;
+	if (pick(&b) != -1) return false;
+	map.front[0].open = true;
+	if (pick(&c) != 2) return false;
+	c.alive = true;
+	if (pick(&c) != 3 || pick(nullptr) != 2) return false;
+	b.z = 20;
+	if (pick(&b) != 3) return false;
+	map.front[0].open = false;
+	w.definitions[0].tags = BattleEvents::RANGED;
+	if (pick(&b) != 2) return false;
+	b.z = 0;
+	if (pick(&b) != 3) return false;
+	w.definitions[1].tags = BattleEvents::FLYER;
+	if (pick(&b) != 2) return false;
+
+	BattleGrid grid;
+	if (!grid.configure(map.bounds, 50)) return false;
+	grid.insert_body(a.position, 0, 0);
+	grid.insert_body(b.position, 1, 1);
+	grid.insert_body(c.position, 2, 1);
+	std::vector<size_t> slots;
+	const auto collect = [&](const auto &bucket) {
+		slots.insert(slots.end(), bucket.begin(), bucket.end());
+	};
+	grid.visit_buckets(a.position, 55, collect);
+	if (slots != std::vector<size_t>{0, 2, 1}) return false;
+	grid.move(a.position, b.position, 0);
+	slots.clear();
+	grid.visit_buckets(a.position, 55, collect);
+	if (slots != std::vector<size_t>{2, 1, 0}) return false;
+	slots.clear();
+	grid.visit_buckets(a.position, 55, collect, 1);
+	if (slots != std::vector<size_t>{2, 1}) return false;
+	slots.clear();
+	grid.visit_buckets(b.position, 1, collect, 0);
+	return slots == std::vector<size_t>{0};
+}
+
 int main() {
+	if (!targeting_controls()) {
+		std::cerr << "Targeting controls failed\n";
+		return 1;
+	}
 	if (!controls() || !chain_controls() || !bridge_controls() || !palisade_controls() || !hill_controls() || !well_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
 		std::cerr << "Failure-mode controls failed\n";
 		return 1;
