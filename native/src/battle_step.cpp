@@ -345,7 +345,7 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	const bool ranged = d.tags & BattleEvents::RANGED;
 	// A stalled melee attacker first hits a visible original turret. Use
 	// the square footprint and authored order, not a nearest-centre circle.
-	if (turrets.count && !ranged) {
+	if (turrets.count && !ranged && !map.turrets.clear(a.position.x,a.position.x,a.radius+d.reach)) {
 		const auto &s = w.squads[size_t(a.squad_id-1)];
 		if (attacking || a.still_ticks >= 10 || s.anchor.distance_squared_to(s.previous) < 0.25) {
 			const auto base = w.towers.size() - size_t(turrets.count);

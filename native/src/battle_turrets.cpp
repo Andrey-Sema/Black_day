@@ -79,9 +79,10 @@ bool NativeSiegeSession::Core::turret_obstacles(bool verify) {
 		}
 		++pos;
 	}
-	if (verify) return pos == map.solids.size() && pos == map.blocks.size();
+	if (verify && (pos != map.solids.size() || pos != map.blocks.size())) return false;
 	map.solids.resize(pos);
 	map.blocks.resize(pos);
+	map.turrets.rebuild(map.solids,(map.x+map.rear)*0.5);
 	return true;
 }
 

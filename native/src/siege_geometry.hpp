@@ -51,12 +51,34 @@ struct Segment {
 	}
 };
 
+// Only enabled for verified castle turrets. Split their x extents around
+// the courtyard, keeping a conservative margin for float-rounded edges.
+struct TurretColumns {
+	double left = -inf, inner_left = inf, inner_right = -inf, right = inf;
+	void rebuild(const std::vector<Rect> &boxes, double middle) {
+		left = inner_right = inf;
+		right = inner_left = -inf;
+		for (const auto &box : boxes) {
+			const double lo = box.position.x - 2.0, hi = box.get_end().x + 2.0;
+			left = min(left,lo);
+			right = max(right,hi);
+			if (lo < middle) inner_left = max(inner_left,hi);
+			else inner_right = min(inner_right,lo);
+		}
+	}
+	bool clear(double lo, double hi, double pad) const {
+		return lo > right + pad || hi < left - pad ||
+				(lo > inner_left + pad && hi < inner_right - pad);
+	}
+};
+
 struct Map {
 	double x, half, height, opening, rear, north, south, span, clearance, detour_margin;
 	bool west;
 	Rect bounds;
 	std::vector<Segment> front, back, top, bottom;
 	std::vector<Rect> ring, bastions, walls, solids, blocks;
+	TurretColumns turrets;
 	bool load(const Array &data);
 	void rebuild_ring();
 	const Segment &at(double y) const {
@@ -254,6 +276,7 @@ struct Map {
 		return low;
 	}
 	V slide(V a, V b, double r) const {
+		if (turrets.clear(b.x,b.x,r)) return b;
 		for (Rect solid : solids) {
 			Rect area = solid.grow(real_t(r));
 			if (!area.has_point(b)) continue;
@@ -293,6 +316,7 @@ struct Map {
 	}
 	template <class Leg>
 	V route(V a, V b, double r, const Leg &leg, bool breakthrough) const {
+		if (turrets.clear(min(a.x,b.x),max(a.x,b.x),r+1)) return b;
 		double nearest = inf;
 		Rect blocking;
 		for (Rect block : blocks) {
