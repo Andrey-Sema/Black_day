@@ -175,6 +175,8 @@ func _profile_buttons(
 	buttons.clear()
 	var tower := operation == ACTION.BUILD_TOWER
 	for profile: SiegeProfile in profiles.values():
+		if tower and not _sources.can_build_tower(profile.id):
+			continue
 		var button := UiTiles.tile(
 			tr(profile.title), "", &"build" if tower else &"traps", UiTiles.SMALL_SIZE
 		)
@@ -185,8 +187,8 @@ func _profile_buttons(
 		var picture := UiIcons.tower(profile.id) if tower else UiIcons.trap(profile.mode)
 		UiTiles.set_icon(button, picture)
 		UiTiles.inspect_tile(button, _show_profile.bind(profile, tower))
-	if not profiles.is_empty():
-		_show_profile(profiles.values()[0] as SiegeProfile, tower)
+	if not buttons.is_empty():
+		_show_profile(profiles[buttons.keys()[0]] as SiegeProfile, tower)
 
 
 func _place_profile(button: Button, operation: SiegeCommand.Action, profile: StringName) -> void:

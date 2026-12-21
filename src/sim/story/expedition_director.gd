@@ -44,7 +44,7 @@ const BATTERIES: Array[String] = [
 	"crossbow ballista watch",
 	"cannon mortar watch",
 	"arquebus crossbow",
-	"frost arrow tar",
+	"flame arrow tar",
 	"ballista mortar watch",
 	"crossbow arrow watch",
 	"flame tar mortar watch",
@@ -197,6 +197,8 @@ func _lane(wall: SiegeFortress, i: int) -> int:
 func _build(world: SimWorld) -> void:
 	var siege := world.siege
 	var towers := BATTERIES[policy].split(" ")
+	if policy == Plan.MARSH and world.db.legacy_frost:
+		towers[0] = String(SiegeCatalog.RETIRED_FROST_TOWER)
 	var rules := world.db.rules.director
 	var obstacle := StringName(OBSTACLES[policy])
 	for i in siege.fortress.segments.size():

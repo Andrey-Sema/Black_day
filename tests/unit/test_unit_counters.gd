@@ -26,11 +26,12 @@ func test_the_guide_lists_every_available_soldier_once_cheapest_first() -> void:
 			seen[def.id] = true
 			assert_true(def.cost_gold >= last, "cheapest first in %s" % kind)
 			last = def.cost_gold
+	assert_true(db.has_unit(&"frost_mage"), "the old unit ID still resolves")
+	assert_false(seen.has(&"frost_mage"), "the fresh guide omits the retired mage")
 	for id: StringName in db.units:
 		var def := db.get_unit(id)
-		var listed := (
-			not def.has_tag(&"civilian") and (def.is_player_offer() or not def.is_hireable())
-		)
+		var visible := not def.hidden and not def.has_tag(&"civilian")
+		var listed := visible and (def.is_player_offer() or not def.is_hireable())
 		assert_eq(seen.has(id), listed, "%s in the guide" % id)
 
 

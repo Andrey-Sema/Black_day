@@ -577,7 +577,7 @@ static func _profile(
 	catalog: SiegeCatalog, action: SiegeCommand.Action, kind: StringName
 ) -> SiegeProfile:
 	if action == SiegeCommand.Action.BUILD_TOWER:
-		return catalog.towers.get(kind)
+		return catalog.towers.get(kind) if catalog.can_build_tower(kind) else null
 	return catalog.traps.get(kind) if action == SiegeCommand.Action.BUILD_TRAP else null
 
 
