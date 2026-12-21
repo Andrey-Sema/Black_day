@@ -6,6 +6,9 @@ extends SceneTree
 ## Sharding (tools/run_tests.sh runs one process per core): --shard=K/N runs the K-th of N
 ## shares of the tests. Tests are dealt out by their measured length (tests/durations.json,
 ## longest first, each to the least loaded share), so the shares end at about the same time.
+## --queue=DIR shares the tests of the share among the processes that name the same folder:
+## each takes the longest test nobody has taken yet (claimed by creating DIR/<index>, which only
+## one process can do), so the processes end together even when durations.json is out of date.
 ## --durations=PATH writes this run's lengths (tools/run_tests.sh --record merges them).
 ## --quick skips the tests that took QUICK_LIMIT seconds or more (tests/durations.json): the
 ## long simulations. For work in progress; the whole suite still runs before a merge.
@@ -29,6 +32,7 @@ func _run() -> void:
 	var shard := 0
 	var shards := 1
 	var record := ""
+	var queue := ""
 	var quick := false
 	var require_native := false
 	for arg in OS.get_cmdline_user_args():
@@ -39,6 +43,8 @@ func _run() -> void:
 			if parts.size() == 2:
 				shard = parts[0].to_int()
 				shards = maxi(1, parts[1].to_int())
+		elif arg.begins_with("--queue="):
+			queue = arg.trim_prefix("--queue=")
 		elif arg.begins_with("--durations="):
 			record = arg.trim_prefix("--durations=")
 		elif arg == "--quick":
@@ -95,12 +101,17 @@ func _run() -> void:
 			print("--quick: %d long tests skipped" % (tests.size() - short.size()))
 		tests = short
 	var mine := _deal(tests, shard, shards)
+	if not queue.is_empty():
+		tests = _longest_first(tests)
 	var lengths: Dictionary[String, float] = {}
 	var started := Time.get_ticks_msec()
-	for test in tests:
+	for index in tests.size():
+		var test := tests[index]
 		var key := _key(test)
 		if not mine.has(key):
 			continue
+		if not queue.is_empty() and DirAccess.make_dir_absolute(queue.path_join(str(index))) != OK:
+			continue  # another process has it
 		var instance := scripts[test[0]].new() as TestCase
 		instance.tree = self
 		var test_started := Time.get_ticks_usec()
@@ -134,13 +145,7 @@ static func _deal(
 	tests: Array[PackedStringArray], shard: int, shards: int
 ) -> Dictionary[String, bool]:
 	var known := _durations()
-	var order := tests.duplicate()
-	order.sort_custom(
-		func(a: PackedStringArray, b: PackedStringArray) -> bool:
-			var weight_a: float = known.get(_key(a), UNKNOWN_SECONDS)
-			var weight_b: float = known.get(_key(b), UNKNOWN_SECONDS)
-			return weight_a > weight_b or (weight_a == weight_b and _key(a) < _key(b))
-	)
+	var order := _longest_first(tests)
 	var loads := PackedFloat64Array()
 	loads.resize(shards)
 	var mine: Dictionary[String, bool] = {}
@@ -153,6 +158,20 @@ static func _deal(
 		if lightest == shard:
 			mine[_key(test)] = true
 	return mine
+
+
+## [param tests] by their measured length, longest first (ties by name): the same order in
+## every process.
+static func _longest_first(tests: Array[PackedStringArray]) -> Array[PackedStringArray]:
+	var known := _durations()
+	var order: Array[PackedStringArray] = tests.duplicate()
+	order.sort_custom(
+		func(a: PackedStringArray, b: PackedStringArray) -> bool:
+			var weight_a := DataConvert.to_float(known.get(_key(a), UNKNOWN_SECONDS))
+			var weight_b := DataConvert.to_float(known.get(_key(b), UNKNOWN_SECONDS))
+			return weight_a > weight_b or (weight_a == weight_b and _key(a) < _key(b))
+	)
+	return order
 
 
 static func _key(test: PackedStringArray) -> String:
