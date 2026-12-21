@@ -52,9 +52,8 @@ public:
 		buckets[cell(at)].push_back(slot);
 	}
 
-	// Actors have immutable teams and consecutive slots. Anchor grids only
-	// use insert(), so they never allocate the two extra indices.
-	void insert_body(Vec at, size_t slot, int64_t team) {
+	// Bodies and squads have immutable teams and consecutive slots.
+	void insert_team(Vec at, size_t slot, int64_t team) {
 		if (teams.empty()) {
 			for (auto &side : sides) side.resize(buckets.size());
 		}
@@ -85,11 +84,11 @@ public:
 		}
 	}
 
-	const std::vector<size_t> &query(Vec center, double radius) {
+	const std::vector<size_t> &query(Vec center, double radius, int team = -1) {
 		scratch.clear();
 		visit_buckets(center, radius, [&](const auto &bucket) {
 			scratch.insert(scratch.end(), bucket.begin(), bucket.end());
-		});
+		}, team);
 		return scratch;
 	}
 };

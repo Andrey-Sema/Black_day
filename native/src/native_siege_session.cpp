@@ -287,7 +287,7 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 	const auto &d = roster[type];
 	const bool flying = (w.definitions[type].tags & BattleEvents::FLYER) != 0;
 	if (!flying && water.active()) anchor = water.dry(anchor, d.radius);
-	anchors.insert(anchor, w.squads.size());
+	anchors.insert_team(anchor, w.squads.size(), d.team);
 	auto &s = w.squads.emplace_back();
 	s.key = {int64_t(w.squads.size()), w.generation};
 	s.hunter = (w.definitions[type].tags & BattleEvents::HUNTER) != 0;
@@ -318,7 +318,7 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 		if (std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
 		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
 		max_body_radius = std::max(max_body_radius, d.radius);
-		bodies.insert_body(pos, w.actors.size(), d.team);
+		bodies.insert_team(pos, w.actors.size(), d.team);
 		const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
 		s.members.push_back(key);
 		auto &a = w.actors.emplace_back();

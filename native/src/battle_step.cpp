@@ -1,3 +1,4 @@
+#include "battle_tactics.hpp"
 #include "native_siege_session.h"
 #include "battle_fire.hpp"
 #include "battle_ring.hpp"
@@ -280,13 +281,19 @@ int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
 int64_t NativeSiegeSession::Core::nearest_shot(const BattleActor &a, int64_t target, double &distance) {
 	const auto &enemy = w.squads[size_t(target - 1)];
 	distance = w.definitions[a.def_id].reach + (a.z > 0 ? wall_reach : 0);
+	const auto level = defense.active && a.team == 1 ? defense.difficulty : 0;
+	const auto limit = distance;
+	double best = limit;
 	target = -1;
 	for (const auto &key : enemy.members) {
 		const auto &b = w.actors[size_t(key.id - 1)];
 		if (!b.alive) continue;
 		const double value = gap(a, b);
-		if (value > distance || (value == distance && target > 0 && target < key.id) ||
+		if (value > limit) continue;
+		const auto cost = tactics::shot_cost(level, value, b);
+		if (cost > best || (cost == best && target > 0 && target < key.id) ||
 				(balanced && !airborne(a) && !airborne(b) && a.z == 0 && b.z == 0 && map.blocked(a.position, b.position, 0))) continue;
+		best = cost;
 		distance = value;
 		target = key.id;
 	}

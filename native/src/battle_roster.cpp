@@ -90,7 +90,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		}
 		if (row[AIM] > 100 || row[POWDER] > 100 || row[WARD] > 100 || row[STEADY] > 100 || row[GRADE] > 3) return false;
 		teams |= 1 << d.team;
-		anchors.insert(anchor,w.squads.size());
+		anchors.insert_team(anchor,w.squads.size(), d.team);
 		auto &s = w.squads.emplace_back();
 		auto &o = orders.emplace_back();
 		if (row[STANCE] == 1) {
@@ -146,7 +146,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 				seats.erase(seat);
 				middle += pos;
 			}
-			bodies.insert_body(pos, w.actors.size(), d.team);
+			bodies.insert_team(pos, w.actors.size(), d.team);
 			s.members.push_back(key);
 			auto &a = w.actors.emplace_back();
 			a.key = key;

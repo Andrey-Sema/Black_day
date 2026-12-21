@@ -1,3 +1,4 @@
+#include "battle_tactics.hpp"
 #include "native_siege_session.h"
 #include "battle_targeting.hpp"
 
@@ -57,11 +58,19 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 				distance - a.radius - b->radius < 140 && std::any_of(s.members.begin(), s.members.end(),
 				[&](const auto &key) { return w.actors[size_t(key.id - 1)].cooldown_ticks > 0; })) {
 			o.mode = 4;
-			o.kite = s.anchor + (s.anchor - enemy.anchor).normalized() * real_t(1000);
+			const auto away = (s.anchor - enemy.anchor).normalized();
+			o.kite = defense.active && s.team == 1 && defense.difficulty && s.wall_section < 0 ?
+					tactics::escape(s.anchor, away, map.bounds, a.radius) : s.anchor + away * real_t(1000);
 		}
 	}
 	if ((ranged && guarding) || o.mode == 3 || regroup(i,enemy,decide,elapsed)) return;
 	Vec point = o.mode == 4 ? o.kite : enemy.anchor;
+	if (defense.active && s.team == 1 && defense.difficulty && !ranged && (d.tags & BattleEvents::CAVALRY) &&
+			s.wall_section < 0 && enemy.wall_section < 0 && o.mode == 1 &&
+			enemy.anchor != enemy.previous && s.anchor.distance_squared_to(enemy.anchor) > 100*100) {
+		const auto lead = tactics::intercept(enemy, defense.difficulty);
+		if (map.bounds.has_point(lead) && !map.blocked(s.anchor, lead, 0)) point = lead;
+	}
 	if (!ranged && enemy.wall_section < 0 && !(d.tags & BattleEvents::CAVALRY)) {
 		double best = siege_shadow::inf;
 		for (const auto &key : enemy.members) {
