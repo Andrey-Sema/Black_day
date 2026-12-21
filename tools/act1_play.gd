@@ -16,6 +16,7 @@ const LOST: String = "lost (C++ ran up to here)"
 const AssaultBot = preload("res://tools/act1_assault_bot.gd")
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const Assist = preload("res://tools/act1_bot_assist.gd")
+const RetryBenchmark = preload("res://tools/act1_retry_benchmark.gd")
 const RaidMasonry = preload("res://tools/act1_raid_masonry.gd")
 const RaidRations = preload("res://tools/act1_raid_rations.gd")
 const PowderReserve = preload("res://tools/act1_powder_reserve.gd")
@@ -31,6 +32,9 @@ var prep: bool = true  ## the scripted morning purchases of a defense day
 ## (tools/act1_bot_assist.gd): balance comes later, the act must be playable.
 var assist: bool = true
 var test_daily_gold: bool = false
+## Independent opt-in experiments; neither modifies player campaigns.
+var test_retry_gold: bool = false
+var report_bot_prep: bool = false
 ## One optional alternative after an ordinary reinforced daylight defeat.
 var tactical_assist: bool = false
 var _generation: int = GENERATION
@@ -51,6 +55,7 @@ class Scene:
 	var next: String = ""
 	var reinforced: PackedStringArray = []
 	var tactical: PackedStringArray = []
+	var retries: PackedStringArray = []
 	var signed_raid_night: String = ""
 
 
@@ -122,6 +127,11 @@ func _play(id: String, scene: Scene) -> void:
 			continue
 		var battles := scene.battles
 		var failed := _day(state, scene)
+		if test_retry_gold:
+			failed = RetryBenchmark.run(
+				db, Callable(self, "_day"), story, scene, morning, failed, battles
+			)
+			state = story.battle
 		if assist and failed.ends_with(LOST) and not state.story_assault:
 			var retry := CampaignCodec.decode(morning, db)
 			if retry != null:
@@ -236,9 +246,14 @@ func _tactical_day(state: CampaignState, scene: Scene, grant_limit: int) -> Stri
 ## One day: the morning, the day battle, the raid if due and the dawn. Empty when the campaign
 ## is at the next morning (or its victory); otherwise the reason, after the day's label.
 func _day(state: CampaignState, scene: Scene, reinforced: bool = false) -> String:
+	var before_ranks := state.doctrine.duplicate()
+	var before_mana := state.mana
+	var before_gold := state.gold
 	if prep and not state.story_assault:
 		DefenseBot.CampaignDay.prepare(db, state)
 		_rebuild_funded_magazine(state)
+	if report_bot_prep:
+		RetryBenchmark.report_prep(state, before_ranks, before_mana, before_gold)
 	if reinforced:
 		var first := state.ledger.entries.size()
 		Assist.reinforce(db, state)
