@@ -691,7 +691,8 @@ func _measure_frame(held: bool) -> void:
 		history.scene(world, _frame_mode(), day, ticker.time_scale)
 	var calls := roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	history.trace_camera = _camera.position
-	history.view(_camera.zoom.x, _camera.visible_area().size, _soldiers.drawn.size(), calls, held)
+	var area := _camera.visible_area()
+	history.view(_camera.zoom.x, area.size, _soldiers.drawn.size(), calls, held, area.position)
 	history.mark(FrameHistory.Stage.HELD if held else FrameHistory.Stage.FEEDBACK)
 
 
