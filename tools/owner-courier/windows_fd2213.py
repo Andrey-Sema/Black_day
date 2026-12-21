@@ -91,6 +91,12 @@ def extract(archive, member, dest):
         shutil.copyfileobj(src, dst, 1024 * 1024)
 
 
+def cms_seal(openssl, cert, source, cipher, label):
+    run(label, [openssl, "cms", "-encrypt", "-binary", "-aes-256-gcm", "-outform", "DER",
+                "-in", source, "-out", cipher, "-recip", cert, "-keyopt", "rsa_padding_mode:oaep",
+                "-keyopt", "rsa_oaep_md:sha256", "-keyopt", "rsa_mgf1_md:sha256"], timeout=300)
+
+
 def windoors():
     require(os.name == "nt" and platform.machine().lower() in ("amd64", "x86_64"))
     require(E.get("GITHUB_REPOSITORY", "").lower() == "andrey-sema/black_day")
@@ -104,10 +110,8 @@ def windoors():
     require(git("bindings-head", "rev-parse", "HEAD", cwd=P / "native/godot-cpp") == BINDINGS)
     require(git("prebuild-status", "status", "--porcelain", "--ignore-submodules=untracked") == "")
     bash = Path(os.environ["ProgramFiles"]) / "Git/bin/bash.exe"
-    openssl = next((str(x) for x in (Path(os.environ["ProgramFiles"]) / "Git/usr/bin/openssl.exe",
-                                   Path(os.environ["ProgramFiles"]) / "Git/mingw64/bin/openssl.exe")
-                    if x.is_file()), shutil.which("openssl"))
-    require(bash.is_file() and openssl and shutil.which("dumpbin.exe"))
+    openssl = Path(os.environ["ProgramFiles"]) / "OpenSSL/bin/openssl.exe"
+    require(bash.is_file() and openssl.is_file() and shutil.which("dumpbin.exe"))
 
     stage("toolchain-download")
     tool = W / "godot"
@@ -139,8 +143,33 @@ def windoors():
     require(run("godot-version", [gd, "--version"]).read_text().strip().startswith(GODOT + ".stable"))
     stage("go-program-version")
     require(run("go-version", ["go", "version"]).read_text().startswith("go version go1.26.8 "))
-    stage("openssl-program-version")
-    require(re.match(r"OpenSSL 3\.", run("openssl-version", [openssl, "version"]).read_text()))
+    stage("official-image-openssl-version")
+    ssl_version = run("opensslofficial-version", [openssl, "version"]).read_text().strip()
+    require(re.fullmatch(r"OpenSSL 3\.6\.5[ \t]+[^(\r\n]*\(Library: OpenSSL 3\.6\.5[ \t]+[^)\r\n]*\)", ssl_version))
+    libraries = []
+    for name in ("libcrypto", "libssl"):
+        found = sorted(openssl.parent.glob(name + "*.dll"))
+        require(len(found) == 1 and found[0].is_file())
+        libraries.extend(found)
+    runtime = {x.name: hash_file(x) for x in [openssl, *libraries]}
+    cert = C / "tools/owner-courier/owner-recipient.pem"
+    cert_sha = run("cert-id", [openssl, "x509", "-in", cert, "-noout", "-fingerprint", "-sha256"]).read_text()
+    require(cert_sha.strip().split("=", 1)[-1].strip().upper() == "5D:2E:CC:88:0A:32:15:62:3B:6A:10:31:41:69:51:58:60:57:B6:7C:05:4A:1C:59:9A:77:9B:B6:DF:C0:27:6F")
+    stage("official-windows-cms-compatibility-probe")
+    probe = W / "cms-probe.txt"
+    probe.write_bytes(b"Black Day CMS Windows compatibility probe; not a game file.\n")
+    probe_sealed = W / "cms-probe.der"
+    cms_seal(openssl, cert, probe, probe_sealed, "cms-probe-cipher")
+    cms_meta = run("cms-probe-algorithms", [openssl, "cms", "-cmsout", "-print", "-inform", "DER",
+                                          "-in", probe_sealed]).read_text()
+    require(all(x in cms_meta for x in ("1.2.840.113549.1.9.16.1.23", "2.16.840.1.101.3.4.1.46",
+                                        "1.2.840.113549.1.1.7")) and
+            re.search(r"\bmgf1\b|1\.2\.840\.113549\.1\.1\.8", cms_meta, re.I) and
+            sum(bool(re.search(r"sha256|2\.16\.840\.1\.101\.3\.4\.2\.1", ln, re.I))
+                for ln in cms_meta.splitlines()) >= 2)
+    probe.unlink()
+    probe_sealed.unlink()
+    require(runtime == {x.name: hash_file(x) for x in [openssl, *libraries]})
     stage("verified-scons-wheel-for-vs2026")
     wheel = W / "scons-4.11.1-py3-none-any.whl"
     download("https://files.pythonhosted.org/packages/8e/43/"
@@ -251,12 +280,11 @@ def windoors():
                    run_id=int(E["GITHUB_RUN_ID"]), run_attempt=1, commit=COMMIT, tree=TREE,
                    platform="Windows x64", version=VERSION, abi=ABI, godot=GODOT,
                    boot="release-extracted-windows", native=proofs, game=manifest,
+                   cms_runtime={"openssl_version": "3.6.5", "bin_sha256": runtime},
                    runtime_members={name: hash_file(files / name) for name in FILES},
                    limits=["F9 UI and mid-battle Save/Continue not exercised in the packed harness",
                            "Measured native windows, not full-battle outcomes or default flag coverage"])
-    cert = C / "tools/owner-courier/owner-recipient.pem"
-    cert_sha = run("cert-id", [openssl, "x509", "-in", cert, "-noout", "-fingerprint", "-sha256"]).read_text()
-    require(cert_sha.strip().split("=", 1)[-1].strip().upper() == "5D:2E:CC:88:0A:32:15:62:3B:6A:10:31:41:69:51:58:60:57:B6:7C:05:4A:1C:59:9A:77:9B:B6:DF:C0:27:6F")
+    require(runtime == {x.name: hash_file(x) for x in [openssl, *libraries]})
     content = W / "authenticated-content.zip"
     with zipfile.ZipFile(content, "w", compression=zipfile.ZIP_STORED) as z:
         z.write(game, game.name)
@@ -265,9 +293,8 @@ def windoors():
     sealed = W / "sealed"
     sealed.mkdir()
     temp = W / "owner-unpublished.cms"
-    run("seal", [openssl, "cms", "-encrypt", "-binary", "-aes-256-gcm", "-outform", "DER",
-                 "-in", content, "-out", temp, "-recip", cert, "-keyopt", "rsa_padding_mode:oaep",
-                 "-keyopt", "rsa_oaep_md:sha256", "-keyopt", "rsa_mgf1_md:sha256"], timeout=300)
+    cms_seal(openssl, cert, content, temp, "seal")
+    require(runtime == {x.name: hash_file(x) for x in [openssl, *libraries]})
     require(content.stat().st_size < temp.stat().st_size <= LIMIT + 16384)
     temp.rename(sealed / "owner.cms")
     print("Sealed a package which passed isolated packed Windows boot and both ABI49 battle windows.", flush=True)
