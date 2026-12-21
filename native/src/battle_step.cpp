@@ -281,7 +281,7 @@ int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
 int64_t NativeSiegeSession::Core::nearest_shot(const BattleActor &a, int64_t target, double &distance) {
 	const auto &enemy = w.squads[size_t(target - 1)];
 	distance = w.definitions[a.def_id].reach + (a.z > 0 ? wall_reach : 0);
-	const auto level = defense.active && a.team == 1 ? defense.difficulty : 0;
+	const auto level = defense.active && a.team == 1 ? defense.tactics_level : 0;
 	const auto limit = distance;
 	double best = limit;
 	target = -1;

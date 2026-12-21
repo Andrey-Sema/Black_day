@@ -127,7 +127,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	const int64_t focus = defense.drill_focus(w,s,[&](size_t slot) { return orders[slot].target; });
 	int64_t winner_id = -1;
 	double best = siege_shadow::inf;
-	const auto level = defense.active && s.team == 1 ? defense.difficulty : 0;
+	const auto level = defense.active && s.team == 1 ? defense.tactics_level : 0;
 	for (auto j : anchors.query(s.anchor,reach+1,1-int(s.team))) {
 		const auto &b = w.squads[j];
 		if (b.members.empty() || (expedition.imported && orders[i].seeking && orders[i].keep_priority && b.routed)) continue;

@@ -92,6 +92,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		settings["opening"] = state.story_id == db.story.start
 		settings["escalation"] = state.days_before
 		settings["challenge"] = state.challenge
+		if state.enemy_tactics and not state.story_assault:
+			settings["enemy_tactics"] = state.enemy_tactics
 		settings["deadline"] = DataConvert.to_int(mission["seconds"]) * time_share / 100
 		settings["waves"] = director.by_challenge(director.challenge_waves, state.challenge)
 		settings["extra_squads"] = (

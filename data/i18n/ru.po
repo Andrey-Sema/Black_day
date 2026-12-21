@@ -9534,3 +9534,18 @@ msgstr "Этот маршрут недоступен в демо."
 
 msgid "Version %s · Demo"
 msgstr "Версия %s · Demo"
+
+msgid "Enemy tactics"
+msgstr "Тактика противника"
+
+msgid "Applies to new story defenses on the C++ core. Changes decisions without stat bonuses."
+msgstr "Для новых сюжетных осад на C++. Меняет решения врага без усиления войск."
+
+msgid "Classic tactics"
+msgstr "Классическая"
+
+msgid "Adaptive tactics"
+msgstr "Адаптивная"
+
+msgid "Relentless tactics"
+msgstr "Беспощадная"

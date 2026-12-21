@@ -534,7 +534,8 @@ static func _launch(
 			roundi(db.siege.number("night_seconds") * SimWorld.TICK_RATE),
 			SimSchedule.squad_think,
 			SimSchedule.doze,
-			int(world.army_balance)
+			int(world.army_balance),
+			source.commander.enemy_tactics if source.commander != null else 0
 		]
 	)
 	var sections := PackedInt64Array()

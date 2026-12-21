@@ -1,8 +1,6 @@
 class_name CampaignCodec
 extends RefCounted
-## Campaign checkpoints. Files from version 6 are signed (Seal) and carry the gold ledger; a file
-## whose signature or ledger does not hold is rejected. Older files (plain SHA-256 checksum,
-## no ledger) still load, but as unverified campaigns: no achievements, no records.
+## v6+ requires signature and gold ledger. Older campaigns load without achievements or records.
 
 const VERSION: int = 12
 const FIRST_SIGNED: int = 6
@@ -16,6 +14,7 @@ static func encode(state: CampaignState) -> String:
 		"story": state.story_id,
 		"expedition": state.story_assault,
 		"challenge": state.challenge,
+		"enemy_tactics": state.enemy_tactics,
 		"difficulty": state.difficulty,
 		"heraldry": state.heraldry,
 		"oaths": state.oaths,
@@ -193,6 +192,7 @@ static func _decode_state(
 	state.hires_today = _read_hires(data.get("hires_today"), db)
 	state.hires_yesterday = _read_hires(data.get("hires_yesterday"), db)
 	state.challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
+	state.enemy_tactics = clampi(DataConvert.to_int(data.get("enemy_tactics")), 0, 2)
 	if not _read_duration(state, db):
 		return null
 	var early := state.day != state.duration and not state.story_assault
