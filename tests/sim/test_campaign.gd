@@ -365,3 +365,115 @@ func test_up_to_five_barracks_each_adding_squads_and_costing_more() -> void:
 	assert_eq(legacy.building_count("barracks"), 1, "older saves had one barracks")
 	assert_false(CampaignCodec._read_buildings({"barracks": economy.max_barracks + 1}, legacy))
 	assert_false(CampaignCodec._read_buildings({"barracks": 0}, legacy))
+
+
+func _late_ledger_fixture(name: String) -> CampaignState:
+	var path := "res://tests/sim/fixtures/%s.json" % name
+	return CampaignCodec.decode(FileAccess.get_file_as_string(path), db)
+
+
+func test_actual_long_day_five_ledgers_are_not_discarded() -> void:
+	# Unmodified signed campaigns reached through act1_play on owner 47. Ordinary day-five
+	# preparations only; earlier bot grants are fully accounted and remain unverified.
+	var cases := {
+		"linden_gate_d5_ledger_earned": Vector2i(431, 4844),
+		"linden_gate_d5_ledger_prepared": Vector2i(464, 474),
+		"bellfoundry_d5_ledger_earned": Vector2i(405, 2919),
+	}
+	for name: String in cases:
+		var state := _late_ledger_fixture(name)
+		assert_true(state != null, name + " is a valid retry morning")
+		if state == null:
+			continue
+		var expected: Vector2i = cases[name]
+		assert_eq(state.day, 5)
+		assert_eq(state.phase, PHASE.MORNING)
+		assert_eq(state.ledger.entries.size(), expected.x)
+		assert_eq(state.gold, expected.y)
+		assert_eq(state.ledger.total(), state.gold)
+		assert_empty(state.audit())
+		assert_false(state.verified)
+		var saved_again := CampaignCodec.decode(CampaignCodec.encode(state), db)
+		assert_true(saved_again != null)
+		if saved_again != null:
+			assert_eq(saved_again.ledger.to_array(), state.ledger.to_array())
+
+
+func test_checkpoint_keeps_the_last_save_when_either_size_limit_is_exceeded() -> void:
+	var state := _late_ledger_fixture("linden_gate_d5_ledger_prepared")
+	assert_true(state != null)
+	if state == null:
+		return
+	# Stress the supported ledger length; each debit is balanced by a test grant.
+	while state.ledger.entries.size() < CampaignLedger.MAX_ENTRIES:
+		state.pay("fort", 1)
+		state.earn("bot_assist", 1)
+	assert_eq(state.ledger.entries.size(), CampaignLedger.MAX_ENTRIES)
+	assert_empty(state.audit())
+	var path := "user://test-campaign-long-ledger.json"
+	assert_eq(CampaignFile.save(state, path), OK)
+	var last := FileAccess.get_file_as_string(path)
+	assert_true(last.to_utf8_buffer().size() < CampaignFile.MAX_BYTES)
+	var reopened := CampaignFile.load_checkpoint(db, path)
+	assert_true(reopened != null)
+	if reopened != null:
+		assert_eq(reopened.ledger.to_array(), state.ledger.to_array())
+		assert_eq(reopened.gold, state.gold)
+	state.fort["serialization_padding"] = "x".repeat(CampaignFile.MAX_BYTES)
+	assert_eq(CampaignFile.save(state, path), ERR_INVALID_DATA)
+	assert_eq(FileAccess.get_file_as_string(path), last)
+	state.fort.erase("serialization_padding")
+	state.pay("fort", 1)
+	assert_eq(CampaignFile.save(state, path), ERR_INVALID_DATA)
+	assert_eq(CampaignCodec.decode(CampaignCodec.encode(state), db), null)
+	assert_eq(FileAccess.get_file_as_string(path), last)
+	assert_true(SaveJournal.is_latest(path, last))
+	BattleSave.remove(path)
+
+
+func test_day_five_long_ledger_survives_native_save_and_continue() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var state := _late_ledger_fixture("linden_gate_d5_ledger_prepared")
+	if state == null or not CampaignBattle.begin(state, false):
+		fail("the authentic prepared morning must load and start")
+		return
+	var source := CampaignBattle.scenario(state, db)
+	var world := BattleSetup.from_replay(db, source)
+	var owner := SimRunner.new(world, false)
+	if not owner.begin_defense(state, 9501):
+		fail("native defense must admit the prepared morning")
+		return
+	owner.start(1)
+	owner.collect()
+	assert_eq(world.cpp_ticks, 1)
+	assert_empty(world.validate())
+	var path := "user://test-campaign-day-five-native-save.json"
+	assert_eq(BattleSave.write(world, source, 0, CampaignCodec.encode(state), "", path), OK)
+	var save := BattleSave.read(path)
+	BattleSave.remove(path)
+	if save == null:
+		fail("day-five battle save could not be read")
+		return
+	assert_true(save.latest)
+	var restored := CampaignCodec.decode(save.campaign, db, true)
+	if restored == null:
+		fail("the embedded day-five campaign could not be restored")
+		return
+	assert_eq(restored.ledger.to_array(), state.ledger.to_array())
+	assert_eq(restored.ledger.entries.size(), 464)
+	assert_eq(restored.gold, state.gold)
+	assert_empty(restored.audit())
+	assert_false(restored.verified)
+	var replayed := SimRunner.new(BattleSetup.from_replay(db, save.replay), false)
+	if not replayed.begin_defense(restored, 9502):
+		fail("Continue must use the C++ owner")
+		return
+	assert_true(
+		replayed.live.restore(
+			replayed.world, save.tick, BattleWitness.taken_orders(save.replay), save.checksum
+		)
+	)
+	assert_eq(replayed.world.cpp_ticks, 1)
+	assert_eq(BattleSave.Proof.claim(replayed.world), save.checksum)
+	assert_empty(replayed.world.validate())

@@ -5,10 +5,17 @@ extends RefCounted
 ## unverified.
 
 const PATH: String = "user://siege-checkpoint.json"
+## The full fort, army and up to CampaignLedger.MAX_ENTRIES dated transactions.
+const MAX_BYTES: int = 512 * 1024
 
 
 static func save(state: CampaignState, path: String = PATH) -> Error:
-	return SaveJournal.write(path, CampaignCodec.encode(state))
+	if state == null or state.ledger.entries.size() > CampaignLedger.MAX_ENTRIES:
+		return ERR_INVALID_DATA
+	var text := CampaignCodec.encode(state)
+	if text.to_utf8_buffer().size() > MAX_BYTES:
+		return ERR_INVALID_DATA
+	return SaveJournal.write(path, text)
 
 
 static func write_checkpoint(text: String, path: String) -> Error:
@@ -30,7 +37,7 @@ static func write_checkpoint(text: String, path: String) -> Error:
 
 static func load_checkpoint(db: GameDB, path: String = PATH) -> CampaignState:
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() > 128 * 1024:
+	if file == null or file.get_length() > MAX_BYTES:
 		return null
 	var text := file.get_as_text()
 	var state := CampaignCodec.decode(text, db)
