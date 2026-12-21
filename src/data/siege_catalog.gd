@@ -167,6 +167,9 @@ const REQUIRED: Dictionary[String, Array] = {
 	"traps": ["stakes", "caltrops", "tar_pit", "mine", "moat", "ward_rune"],
 }
 
+const RETIRED_FROST_TOWER := &"frost"
+
+var legacy_frost: bool = false
 var machines: Dictionary[StringName, SiegeProfile] = {}
 var towers: Dictionary[StringName, SiegeProfile] = {}
 var traps: Dictionary[StringName, SiegeProfile] = {}
@@ -196,6 +199,24 @@ static func parse(text: String, source: String, tick_rate: int) -> SiegeCatalog:
 	catalog._read_profiles(root, "traps", catalog.traps, tick_rate)
 	catalog._read_castles(root.get("castles", {}))
 	return catalog
+
+
+## The blueprint still exists for restoring an older fort, but new construction cannot buy it.
+func can_build_tower(kind: StringName) -> bool:
+	return towers.has(kind) and (legacy_frost or kind != RETIRED_FROST_TOWER)
+
+
+func for_legacy_frost() -> SiegeCatalog:
+	var archive := SiegeCatalog.new()
+	archive.legacy_frost = true
+	archive.machines = machines
+	archive.towers = towers
+	archive.traps = traps
+	archive.rules = rules
+	archive.castles = castles
+	archive.errors = errors
+	archive._source = _source
+	return archive
 
 
 ## The castle shape of [param act] (null: the straight curtain with the usual gates).

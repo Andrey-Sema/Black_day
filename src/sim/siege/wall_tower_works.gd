@@ -39,7 +39,7 @@ static func allows(catalog: SiegeCatalog, kind: StringName) -> bool:
 static func blocker(
 	siege: SiegeBattle, index: int, kind: StringName, world: SimWorld = null
 ) -> String:
-	if not allows(siege.catalog, kind):
+	if not siege.catalog.can_build_tower(kind) or not allows(siege.catalog, kind):
 		return "This tower cannot be built into the wall."
 	var wall := siege.fortress
 	var section := wall.segment(index)

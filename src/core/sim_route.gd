@@ -156,7 +156,7 @@ static func refusal(world: SimWorld, asked: bool) -> String:
 	var battle := kind(world)
 	if not asked:
 		var flag := DEFENSE_FLAG if battle == "defense" else FLAG
-		return "not requested: the C++ core is opt-in (%s)" % flag
+		return "not requested: the C++ core was not enabled (%s)" % flag
 	if not NativeBridge.enabled:
 		return "native code switched off (--no-native)"
 	if not NativeBridge.available():

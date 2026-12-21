@@ -12,6 +12,7 @@ func test_lower_route_launches_expedition_and_support_orders_join_replay() -> vo
 	hud.menu.allow_quit = false
 	tree.root.add_child(_sandbox)
 	await _play(3)
+	hud.options.native_battles = false  # The GDScript scene path; C++ orders have their own tests.
 	hud.menu.hide()
 	var story := _sandbox._story
 	story.open = true
@@ -164,6 +165,7 @@ func test_map_launch_deadline_dawn_and_profile_resume_without_retry() -> void:
 	hud.menu.allow_quit = false
 	tree.root.add_child(_sandbox)
 	await _play(3)
+	hud.options.native_battles = false  # The GDScript scene path; C++ orders have their own tests.
 	hud.menu.hide()
 	var story := _sandbox._story
 	story.open = true

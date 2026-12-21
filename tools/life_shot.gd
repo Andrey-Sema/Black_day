@@ -13,7 +13,7 @@ extends SceneTree
 
 ## Scene, house level and whether the village was plundered (blazing cottages).
 const SCENES: Array[Array] = [
-	["raven_keep", 2, 0], ["salt_road", 3, 1], ["iron_pass", 1, 0], ["cinder_yard", 2, 1]
+	["raven_keep", 2, 0], ["salt_road", 3, 1], ["white_mill", 1, 0], ["cinder_yard", 2, 1]
 ]
 ## Camera spots from the field's middle (projected px) and zoom.
 const SPOTS: Array[Vector3] = [

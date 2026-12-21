@@ -43,3 +43,20 @@ func forget(panel: StringName = &"") -> void:
 		_keys.clear()
 	else:
 		_keys.erase(panel)
+
+
+## During assaults the simulation changes on ticks. Keep purchases and truce prices live.
+func update_siege(
+	panel: SiegePanel, world: SimWorld, squads: Array[SimSquad], preparation: CampaignState = null
+) -> void:
+	var siege := world.siege
+	if siege == null:
+		return
+	if preparation != null or siege.phase != SiegeBattle.Phase.ASSAULT:
+		forget(&"siege")
+	elif not due(
+		&"siege", [panel, world, siege, world.tick, squads.duplicate(), panel.refresh_key()]
+	):
+		return
+	var gold := preparation.gold if preparation != null else -1
+	panel.update_scenario(world, squads, preparation != null, gold, preparation)

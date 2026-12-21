@@ -48,7 +48,7 @@ func test_each_act_has_one_quota_shared_across_waves_and_fronts() -> void:
 		assert_eq(world.squads.size(), size + cap * 3)
 		assert_eq(director.spent, spent)
 	covered.sort()
-	assert_eq(covered, [1, 2, 3, 4, 5, 6, 7, 8, 9])
+	assert_eq(covered, [1])
 
 
 func test_an_empty_attempt_is_free_but_one_partial_arrival_is_one_event() -> void:

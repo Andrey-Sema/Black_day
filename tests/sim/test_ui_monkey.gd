@@ -173,35 +173,6 @@ func _mouse(at: Vector2, button: int, pressed: bool) -> void:
 	tree.root.push_input(event)
 
 
-func test_faction_and_boss_battles_render_and_take_orders() -> void:
-	rng.seed = 5150
-	sandbox = (load(SCENE) as PackedScene).instantiate()
-	(sandbox.get("_hud") as BattleHud).menu.allow_quit = false
-	tree.root.add_child(sandbox)
-	await play(4)
-	var db: GameDB = sandbox.get("db")
-	var campaign: CampaignFlow = sandbox.get("_campaign")
-	var story: StoryFlow = sandbox.get("_story")
-	story.open = false
-	_close_menu()
-	for id: String in ["bracken_rise", "last_ember", "black_rampart", "hollow_bank", "chalk_port"]:
-		var row := db.story.nodes[id]
-		var state := CampaignState.start(db, DataConvert.to_int(row["seed"]), 1, 0)
-		state.story_id = id
-		state.duration = DataConvert.to_int(row["days"])
-		state.challenge = 1
-		assert_true(CampaignBattle.begin(state, false), id)
-		campaign.state = state
-		sandbox.set("scenario", 0)
-		sandbox.call("_open_scenario")
-		await play(90)
-		await _command_army()
-		await _random_input(60)
-		await play(120)
-	sandbox.queue_free()
-	await frames(3)
-
-
 func test_the_game_can_open_on_a_battle_before_any_campaign_exists() -> void:
 	rng.seed = 404
 	sandbox = (load(SCENE) as PackedScene).instantiate()

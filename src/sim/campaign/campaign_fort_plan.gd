@@ -56,9 +56,14 @@ static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) 
 			orders.append([SiegeCommand.Action.UPGRADE_WALL, &"", at])
 	for row: Variant in works.get("towers", []) as Array:
 		var kind := StringName(str((row as Dictionary).get("kind")))
-		orders.append(
-			[SiegeCommand.Action.BUILD_TOWER, kind, CampaignBuildings.point_of(row as Dictionary)]
-		)
+		if db.siege.can_build_tower(kind):
+			orders.append(
+				[
+					SiegeCommand.Action.BUILD_TOWER,
+					kind,
+					CampaignBuildings.point_of(row as Dictionary)
+				]
+			)
 	for row: Variant in works.get("traps", []) as Array:
 		var kind := StringName(str((row as Dictionary).get("kind")))
 		orders.append(
@@ -108,8 +113,7 @@ static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) ->
 	var kind := StringName(str(row.get("kind")))
 	var built: Dictionary = (state.fort["towers"] as Dictionary).get(str(site), {})
 	if built.is_empty():
-		var profile: SiegeProfile = db.siege.towers.get(kind)
-		if profile == null:
+		if not db.siege.can_build_tower(kind):
 			return ""
 		var integrated := DataConvert.to_bool(row.get("in_wall"))
 		var action := (

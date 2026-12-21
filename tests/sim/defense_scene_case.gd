@@ -22,6 +22,7 @@ func _open(native: bool, mission := "raven_keep", purchases := []) -> void:
 	tree.root.add_child(scene)
 	await _frames(3)
 	var hud := scene._hud
+	hud.options.native_battles = false  # This fixture selects the path via launch flags.
 	hud.menu.hide()
 	scene._story.open = true
 	scene._story.profile = StoryProfile.new()
@@ -33,12 +34,9 @@ func _open(native: bool, mission := "raven_keep", purchases := []) -> void:
 		scene._story.profile.completed.append("raven_keep")
 	elif mission == "white_mill":
 		scene._story.profile.completed = PackedStringArray(["raven_keep", "salt_road"])
-	elif mission not in ["raven_keep", "iron_pass"]:
+	elif mission != "raven_keep":
 		const Veteran = preload("res://tests/sim/test_session_defense_pale.gd")
 		scene._story.profile.completed = PackedStringArray(Veteran.predecessors(mission))
-	elif mission == "iron_pass":
-		var route := preload("res://tests/sim/test_session_defense_iron.gd").ROUTE
-		scene._story.profile.completed = PackedStringArray(route)
 	scene._story.dirty = true
 	await _frames(2)
 	hud.story._select(mission)

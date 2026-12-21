@@ -41,6 +41,7 @@ var _described_tower: SiegeProfile
 var _described_trap: SiegeProfile
 var _fixed_profile_reasons: Dictionary[int, String] = {}
 var _fixed_profile_locale := ""
+var _binding: int = 0
 
 
 func _ready() -> void:
@@ -125,6 +126,7 @@ func _build_traps() -> void:
 
 
 func bind_scenario(siege: SiegeBattle) -> void:
+	_binding += 1
 	visible = siege != null
 	if siege == null:
 		return
@@ -172,10 +174,11 @@ func _profile_buttons(
 		button.queue_free()
 	buttons.clear()
 	var tower := operation == ACTION.BUILD_TOWER
+	var kind := &"build" if tower else &"traps"
 	for profile: SiegeProfile in profiles.values():
-		var button := UiTiles.tile(
-			tr(profile.title), "", &"build" if tower else &"traps", UiTiles.SMALL_SIZE
-		)
+		if tower and not _sources.can_build_tower(profile.id):
+			continue
+		var button := UiTiles.tile(tr(profile.title), "", kind, UiTiles.SMALL_SIZE)
 		button.pressed.connect(_place_profile.bind(button, operation, profile.id))
 		row.add_child(button)
 		row.move_child(button, buttons.size())
@@ -183,8 +186,8 @@ func _profile_buttons(
 		var picture := UiIcons.tower(profile.id) if tower else UiIcons.trap(profile.mode)
 		UiTiles.set_icon(button, picture)
 		UiTiles.inspect_tile(button, _show_profile.bind(profile, tower))
-	if not profiles.is_empty():
-		_show_profile(profiles.values()[0] as SiegeProfile, tower)
+	if not buttons.is_empty():
+		_show_profile(profiles[buttons.keys()[0]] as SiegeProfile, tower)
 
 
 func _place_profile(button: Button, operation: SiegeCommand.Action, profile: StringName) -> void:
@@ -269,6 +272,10 @@ func _mark_sections() -> void:
 		var pressed := index == _section_id
 		if button.button_pressed != pressed:
 			button.set_pressed_no_signal(pressed)
+
+
+func refresh_key() -> Array:
+	return [_binding, _section_id, _site, _gate_choice, _repair_choice, endless_record]
 
 
 func update_scenario(

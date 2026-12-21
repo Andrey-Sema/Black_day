@@ -30,7 +30,7 @@ func _initialize() -> void:
 		elif arg.begins_with("--ticks="):
 			ticks = arg.trim_prefix("--ticks=").to_int()
 	if stories.is_empty():
-		stories = ["raven_keep", "white_mill", "ash_citadel", "sable_ford", "last_ember"]
+		stories = ["raven_keep", "white_mill", "pale_bridge", "bellfoundry"]
 	print(
 		(
 			"scene | day | east budget | west budget | east spent | west spent"

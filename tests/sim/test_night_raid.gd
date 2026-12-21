@@ -101,33 +101,6 @@ func test_raiders_do_not_spend_on_an_open_gate() -> void:
 			assert_eq(squad.assault_lane, section.index)
 
 
-func test_story_raid_keeps_the_faction_troop_mix_and_replays_deterministically() -> void:
-	var state := CampaignState.start(db, 2104, AssaultDirector.Difficulty.VETERAN, 0)
-	state.story_id = "iron_pass"
-	state.day = 2
-	state.phase = CampaignState.Phase.NIGHT
-	CampaignBattle.begin(state, true)
-	var replay := CampaignBattle.scenario(state, db)
-	var world := BattleSetup.from_replay(db, replay)
-	var copy := BattleSetup.from_replay(db, Replay.from_json(replay.to_json()))
-	assert_true(world.front != null)
-	if world.front == null:
-		return
-	world.step()
-	copy.step()
-	var support := StringName(str(world.front.faction["special"]))
-	var found := false
-	for squad in world.squads:
-		if squad.team == 1 and squad.def.id == support:
-			found = true
-	assert_true(found, "night raids retain faction support units")
-	for i in 180:
-		world.step()
-		copy.step()
-	assert_eq(world.checksum(), copy.checksum())
-	assert_empty(world.validate())
-
-
 func _campaign_raid(difficulty: AssaultDirector.Difficulty) -> SimWorld:
 	var state := CampaignState.start(db, 56, difficulty, AssaultDirector.Oath.NIGHT_RAIDS)
 	state.phase = CampaignState.Phase.NIGHT

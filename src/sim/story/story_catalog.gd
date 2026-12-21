@@ -5,9 +5,10 @@ const PATH: String = "res://data/story.json"
 const REWARDS: Array[String] = ["powder", "mana", "gold", "troops"]
 const EFFECTS: Array[String] = ["powder", "mana", "gold", "medicine", "training", "armor", "horses"]
 const SPEAKERS: Array[String] = ["captain", "marshal", "warden"]
-const ACT_COUNT: int = 9
-const MISSION_COUNT: int = 80
-const ROUTE_DEPTH_COUNT: int = 52
+## The campaign is Act 1 alone (0.29.0): later acts were removed; a new campaign will follow.
+const ACT_COUNT: int = 1
+const MISSION_COUNT: int = 12
+const ROUTE_DEPTH_COUNT: int = 7
 const OPPONENT_NAMES: Dictionary[String, String] = {
 	"local_lord": "Local Lord",
 	"imperial_king": "Imperial King",
@@ -25,6 +26,7 @@ const MAX_DAYS: int = 10
 
 var errors: PackedStringArray = []
 var start: String
+## The default ending; any scene of the last act without exits also ends the campaign.
 var finale: String
 var order: Array[String] = []
 var nodes: Dictionary[String, Dictionary] = {}
@@ -190,12 +192,12 @@ func _valid_scene(row: Dictionary, db: GameDB, foe: String) -> bool:
 
 
 func _graph() -> void:
-	if order.is_empty() or order.front() != start or order.back() != finale:
+	if order.is_empty() or order.front() != start or not nodes.has(finale):
 		errors.append("story: invalid start or finale")
 		return
 	if (
 		DataConvert.to_int(nodes[start].get("act")) != 1
-		or DataConvert.to_int(nodes[finale].get("act")) < 2
+		or DataConvert.to_int(nodes[finale].get("act")) != ACT_COUNT
 	):
 		errors.append("story: campaign acts must be reachable")
 	stages = {start: 0}
@@ -207,7 +209,12 @@ func _graph() -> void:
 			errors.append("story: missing or unreachable route at " + id)
 			continue
 		var exits: Array = links
-		if exits.is_empty() != (id == finale) or exits.size() > 2:
+		var ending := DataConvert.to_int(row.get("act")) == ACT_COUNT
+		if (
+			(exits.is_empty() and not ending)
+			or (id == finale and not exits.is_empty())
+			or exits.size() > 2
+		):
 			errors.append("story: route dead end or too many exits at " + id)
 		for target: Variant in exits:
 			var next := str(target)
@@ -218,6 +225,14 @@ func _graph() -> void:
 				errors.append("story: route reverses an act at " + id)
 			else:
 				stages[next] = maxi(DataConvert.to_int(stages.get(next)), stages[id] + 1)
+
+
+## True once the profile won a scene that ends the campaign (no exits).
+func finished(completed: PackedStringArray) -> bool:
+	for id: String in completed:
+		if nodes.has(id) and next_after(id).is_empty():
+			return true
+	return false
 
 
 ## Upper and center nodes retain their defense rules; the authored lower lane is an attack.

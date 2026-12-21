@@ -21,10 +21,10 @@ const OFFICER_TAGS: Array[StringName] = [&"drill", &"warcry", &"bulwark"]
 const OFFICER_FIELDS := 17
 
 
-static func kinds(raid := false) -> Array[StringName]:
+static func kinds(raid := false, db: GameDB = null) -> Array[StringName]:
 	var list: Array[StringName] = TROOPS.duplicate()
 	for branch in EnemyCamp.BRANCHES:
-		for troop: StringName in EnemyCamp.TENT_SQUADS[branch]:
+		for troop: StringName in EnemyCamp.tent_kinds(branch, db):
 			if not list.has(troop):
 				list.append(troop)
 	if raid:
@@ -46,9 +46,9 @@ static func _veteran(world: SimWorld) -> bool:
 
 ## A kind an enemy camp tent sends (mages and monsters from day two's higher tents):
 ## the owner hires it by its imported definition, as on the faction fronts.
-static func _tent_kind(kind: StringName) -> bool:
+static func _tent_kind(kind: StringName, db: GameDB) -> bool:
 	for branch: StringName in EnemyCamp.BRANCHES:
-		if kind in EnemyCamp.TENT_SQUADS[branch]:
+		if kind in EnemyCamp.tent_kinds(branch, db):
 			return true
 	return false
 
@@ -125,7 +125,7 @@ static func append_single_officer(
 
 
 static func _troops(world: SimWorld) -> Array[StringName]:
-	var list := kinds(world.commander.raid)
+	var list := kinds(world.commander.raid, world.db)
 	if world.commander.raid and world.commander.difficulty and world.front == null:
 		list.append(&"scout_rider")  # a veteran raid's second front (NightRaid._second_front)
 	if _veteran(world):
@@ -235,7 +235,7 @@ static func inputs(world: SimWorld) -> PackedFloat64Array:
 	var list := _troops(world)
 	settings.append(list.size())
 	for branch in EnemyCamp.BRANCHES:
-		for kind: StringName in EnemyCamp.TENT_SQUADS[branch]:
+		for kind: StringName in EnemyCamp.tent_kinds(branch, world.db):
 			settings.append(list.find(kind))
 	# AssaultRuses.RESERVE on every difficulty (veteran packets repeat these).
 	settings.append(r.stratagems.ruse_reserve_percent)
@@ -337,7 +337,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	for kind in troop_kinds:
 		if (
 			kind not in SiegeSession.ADMITTED
-			and not _tent_kind(kind)
+			and not _tent_kind(kind, world.db)
 			and not (typed_officer and kind in OFFICER_KINDS)
 			and not (
 				inc.barn_gold
@@ -508,7 +508,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		out.append_array(
 			PackedFloat64Array(
 				[
-					kinds(true).find(&"saboteur"),
+					_troops(world).find(&"saboteur"),
 					world.db.get_unit(&"saboteur").cost_gold,
 					d.rules.extra_squads[d.difficulty],
 					d.rules.smoke_radius,

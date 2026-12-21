@@ -29,6 +29,8 @@ static func refusal(
 	if state.gold < cost:
 		return "This work costs %d gold." % cost
 	if action in [SiegeCommand.Action.BUILD_TOWER, SiegeCommand.Action.BUILD_WALL_TOWER]:
+		if not db.siege.can_build_tower(profile):
+			return "Choose a tower."
 		if state.has_trial(CampaignState.Trial.BARE_WALLS):
 			return "Challenge: no new towers or upgrades."
 		if CampaignEvents.hard(state) and siege != null:

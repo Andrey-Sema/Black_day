@@ -27,6 +27,7 @@ func test_opt_out_keeps_the_ordinary_feedback_path() -> void:
 func _exercise(restore: bool, native_preview: bool = true) -> void:
 	scene = (load(SCENE) as PackedScene).instantiate() as BattleSession
 	scene.experimental_assault = native_preview
+	scene._hud.options.native_battles = false  # Exercise the explicit preview opt-in and opt-out.
 	scene._hud.menu.allow_quit = false
 	tree.root.add_child(scene)
 	await _frames(3)

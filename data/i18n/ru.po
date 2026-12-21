@@ -4936,8 +4936,8 @@ msgstr "Левый щелчок по солдату выделяет его от
 msgid "Who beats whom"
 msgstr "Кто кого бьёт"
 
-msgid "Pikes, spears and halberds set against charges: cavalry dies on them (pikeman ×2.5, guard pike ×2.9 against riders).\nCavalry runs down shooters, mages and engine crews; gendarmes also crush light infantry (×1.4). Keep riders away from set pikes.\nShooters behind the wall shred slow infantry and pikes before they climb. Archers also hit flyers hard (×1.65).\nCrossbows, guns, halberds and curse magic pierce armour: send them against knights, armoured infantry and heavy horse.\nGreatswords cut through pike blocks (×1.55); swords and shields beat pikes and spears up close, and shields stop arrows.\nWitch hunters and the Warden destroy mages (×2) and the undead.\nFrost mages slow and punish cavalry; fire mages burn armoured crowds.\nThe card beside every hire button lists what a squad is strong and weak against; the Troops tab of this guide shows it for every unit."
-msgstr "Пики, копья и алебарды упираются против натиска: конница гибнет на них (пикинёр ×2,5, гвардейская пика ×2,9 против всадников).\nКонница топчет стрелков, магов и расчёты машин; жандармы ещё и давят лёгкую пехоту (×1,4). Не пускайте всадников на упёртые пики.\nСтрелки за стеной выкашивают медленную пехоту и пикинёров, пока те не залезли. Лучники к тому же сильно бьют летунов (×1,65).\nАрбалеты, ружья, алебарды и магия проклятий пробивают броню: шлите их на рыцарей, латную пехоту и тяжёлую конницу.\nДвуручники рубят строй пикинёров (×1,55); мечники и щитоносцы бьют пики и копья вплотную, а щиты держат стрелы.\nОхотники на ведьм и Хранитель уничтожают магов (×2) и нежить.\nСвященники льда замедляют и наказывают конницу; священники огня жгут латные толпы.\nКарточка рядом с каждой кнопкой найма показывает, против кого отряд силён и кого боится; вкладка «Войска» этого справочника — для любого юнита."
+msgid "Pikes, spears and halberds set against charges: cavalry dies on them (pikeman ×2.5, guard pike ×2.9 against riders).\nCavalry runs down shooters, mages and engine crews; gendarmes also crush light infantry (×1.4). Keep riders away from set pikes.\nShooters behind the wall shred slow infantry and pikes before they climb. Archers also hit flyers hard (×1.65).\nCrossbows, guns, halberds and curse magic pierce armour: send them against knights, armoured infantry and heavy horse.\nGreatswords cut through pike blocks (×1.55); swords and shields beat pikes and spears up close, and shields stop arrows.\nWitch hunters and the Warden destroy mages (×2) and the undead.\nFire mages burn armoured crowds.\nThe card beside every hire button lists what a squad is strong and weak against; the Troops tab of this guide shows it for every unit."
+msgstr "Пики, копья и алебарды упираются против натиска: конница гибнет на них (пикинёр ×2,5, гвардейская пика ×2,9 против всадников).\nКонница топчет стрелков, магов и расчёты машин; жандармы ещё и давят лёгкую пехоту (×1,4). Не пускайте всадников на упёртые пики.\nСтрелки за стеной выкашивают медленную пехоту и пикинёров, пока те не залезли. Лучники к тому же сильно бьют летунов (×1,65).\nАрбалеты, ружья, алебарды и магия проклятий пробивают броню: шлите их на рыцарей, латную пехоту и тяжёлую конницу.\nДвуручники рубят строй пикинёров (×1,55); мечники и щитоносцы бьют пики и копья вплотную, а щиты держат стрелы.\nОхотники на ведьм и Хранитель уничтожают магов (×2) и нежить.\nОгненные маги жгут латные толпы.\nКарточка рядом с каждой кнопкой найма показывает, против кого отряд силён и кого боится; вкладка «Войска» этого справочника — для любого юнита."
 
 msgid "Your army"
 msgstr "Ваше войско"
@@ -9442,8 +9442,8 @@ msgstr "Бой: остановлен (%s)"
 msgid "Native battle refused: %s"
 msgstr "Бой C++ не запущен: %s"
 
-msgid "not requested: the C++ core is opt-in (%s)"
-msgstr "ядро C++ не запрошено (%s)"
+msgid "not requested: the C++ core was not enabled (%s)"
+msgstr "не запрошено: ядро C++ не включено (%s)"
 
 msgid "native code switched off (--no-native)"
 msgstr "нативный код отключён (--no-native)"
@@ -9516,3 +9516,21 @@ msgstr "Сначала постройте казарму: каждую можн�
 
 msgid "This upgrade costs %d gold."
 msgstr "Это улучшение стоит %d золота."
+
+msgid "End of demo"
+msgstr "Конец демо"
+
+msgid "Campaign completed"
+msgstr "Кампания пройдена"
+
+msgid "You held the realm through Act I. Thank you for playing."
+msgstr "Вы удержали королевство до конца I акта. Спасибо за игру."
+
+msgid "You reached the end of Act I. Thank you for playing the demo."
+msgstr "Вы дошли до конца первого акта. Спасибо, что сыграли в демо."
+
+msgid "This route is not available in the demo."
+msgstr "Этот маршрут недоступен в демо."
+
+msgid "Version %s · Demo"
+msgstr "Версия %s · Demo"

@@ -371,12 +371,12 @@ static func town_campaign(state: CampaignState, w: SimWorld) -> String:
 		placed[b.kind] = DataConvert.to_int(placed.get(b.kind, 0)) + 1
 	var count := ""
 	for kind: String in state.buildings.keys():
-		var built := state.building_count(kind)
+		var built := Town.expected_sites(state, kind)
 		if (
 			kind in CampaignBuildings.DEFAULT_PLOTS
 			and built != DataConvert.to_int(placed.get(kind, 0))
 		):
-			count = "%s: %d built, %d in the yard" % [kind, built, placed.get(kind, 0)]
+			count = "%s: %d expected sites, %d in the yard" % [kind, built, placed.get(kind, 0)]
 			break
 	var stray := ""
 	for kind: String in placed.keys():

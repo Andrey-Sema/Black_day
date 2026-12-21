@@ -38,7 +38,7 @@ const TOPICS: Array[Array] = [
 			+ "Greatswords cut through pike blocks (×1.55); swords and shields beat pikes and"
 			+ " spears up close, and shields stop arrows.\n"
 			+ "Witch hunters and the Warden destroy mages (×2) and the undead.\n"
-			+ "Frost mages slow and punish cavalry; fire mages burn armoured crowds.\n"
+			+ "Fire mages burn armoured crowds.\n"
 			+ "The card beside every hire button lists what a squad is strong and weak"
 			+ " against; the Troops tab of this guide shows it for every unit."
 		),
