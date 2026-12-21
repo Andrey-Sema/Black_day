@@ -14,10 +14,13 @@ void NativeSiegeSession::Core::squeeze(size_t i) {
 	const auto &d = roster[size_t(a.def_id)];
 	bool unsafe = s.team != (defense.active ? 0 : 1) || airborne(a) || s.wall_section >= 0;
 	if (!unsafe) {
-		for (auto j : anchors.query(s.anchor, 261)) {
+		for (auto j : anchors.query(s.anchor, 261, 1-int(s.team))) {
 			const auto &other = w.squads[j];
 			if (other.team != s.team && !other.members.empty() && !other.routed &&
-					other.anchor.distance_squared_to(s.anchor) <= 260 * 260) unsafe = true;
+					other.anchor.distance_squared_to(s.anchor) <= 260 * 260) {
+				unsafe = true;
+				break;
+			}
 		}
 	}
 	bool jam = false, gathered = true;

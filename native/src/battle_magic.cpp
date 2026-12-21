@@ -100,7 +100,7 @@ void NativeSiegeSession::Core::cast(size_t index) {
 	const int64_t count = priest ? spells.heal_targets : (s.surge_until > w.tick ? w.combat.surge_shots : 1);
 	std::vector<size_t> treated(size_t(std::max<int64_t>(count,0)));
 	size_t done = 0;
-	const auto &nearby = bodies.query(s.anchor,spells.heal_range + 1);
+	const auto &nearby = bodies.query(s.anchor,spells.heal_range + 1,int(s.team));
 	for (int64_t n = 0; n < count; ++n) {
 		size_t best = w.actors.size();
 		for (auto j : nearby) {

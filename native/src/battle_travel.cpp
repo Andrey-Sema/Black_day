@@ -104,7 +104,7 @@ bool NativeSiegeSession::Core::storm_keep(size_t i) {
 	auto &o = orders[i];
 	o.every_tick = false;
 	if (s.team != 1 || s.anchor.x >= map.x) return false;
-	for (size_t other : anchors.query(s.anchor, 220)) {
+	for (size_t other : anchors.query(s.anchor, 220, 1-int(s.team))) {
 		const auto &b = w.squads[other];
 		if (b.team != s.team && !b.routed && b.wall_section < 0 && !b.members.empty() &&
 				b.anchor.distance_squared_to(s.anchor) < 220 * 220) return false;

@@ -1,3 +1,4 @@
+#include "battle_tactics.hpp"
 #include "battle_defense.hpp"
 #include "battle_events.hpp"
 #include <cstring>
@@ -43,7 +44,7 @@ int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const M
 		double pressure = 0;
 		for (size_t j=0;j+d.fixed_towers<w.towers.size();++j) {
 			const auto &tower = w.towers[j];
-			if (tower.hp <= 0) continue;
+			if (!tactics::tower_threat(d.tactics_level, tower)) continue;
 			if (tower.section == int64_t(i)) weight += 150;
 			else if ((d.difficulty || !d.intel.empty()) && tower.base_damage > 0 && tower.reach > 0) {
 				const auto delta = vec(map.x+map.half+180,y)-tower.position;
@@ -57,7 +58,10 @@ int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const M
 			if (s.team || s.routed || s.members.empty() || std::abs(double(s.anchor.y)-y) >= 75) continue;
 			if (w.actors[size_t(s.members.front().id-1)].def_id == d.evacuation.type) continue;
 			if (s.wall_section < 0 ? (s.anchor.x >= map.x && s.anchor.x <= map.x+260) :
-					size_t(s.wall_section) < map.front.size()) weight += 70;
+					size_t(s.wall_section) < map.front.size()) {
+				const auto &body = w.actors[size_t(s.members.front().id-1)];
+				weight += tactics::line_cost(d.tactics_level, s, w.definitions[size_t(body.def_id)].tags);
+			}
 		}
 		if (weight < best) { best = weight; winner = int64_t(i); }
 	}

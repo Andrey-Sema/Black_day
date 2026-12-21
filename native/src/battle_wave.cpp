@@ -1377,7 +1377,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		// manned rampart can be visible before the first breach.
 		bool sortie = false;
 		if (decide && !rear && !mounted && !entry && outside && !breach && !(d.tags & BattleEvents::RANGED)) {
-			for (auto other : anchors.query(s.anchor,220)) {
+			for (auto other : anchors.query(s.anchor,220,0)) {
 				const auto &foe = w.squads[other];
 				if (!foe.team && foe.wall_section < 0 && !foe.routed && !foe.members.empty() &&
 						foe.anchor.x >= map.x && s.anchor.distance_squared_to(foe.anchor)<220*220) {

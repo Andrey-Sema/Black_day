@@ -76,7 +76,7 @@ bool NativeSiegeSession::Core::keep_fire() {
 		emitter.position = k.emitter[side];
 		const BattleActor *best = nullptr;
 		double distance = reach;
-		for (auto j : bodies.query(emitter.position, reach + emitter.radius + max_body_radius)) {
+		for (auto j : bodies.query(emitter.position, reach + emitter.radius + max_body_radius, 1)) {
 			const auto &b = w.actors[j];
 			if (!b.alive || b.team == 0) continue;
 			const double gap = double(emitter.position.distance_to(b.position)) - emitter.radius - b.radius;

@@ -1,3 +1,4 @@
+#include "battle_tactics.hpp"
 #include "native_siege_session.h"
 #include "battle_events.hpp"
 #include "battle_ring.hpp"
@@ -17,7 +18,7 @@ void NativeSiegeSession::Core::treat(size_t index) {
 		size_t best = w.actors.size();
 		double share = 1;
 		const auto reach = morale.medic_range;
-		for (auto j : bodies.query(medic.position,reach+1)) {
+		for (auto j : bodies.query(medic.position,reach+1,int(medic.team))) {
 			const auto &b = w.actors[j];
 			if (!b.alive || b.team != medic.team || b.z != medic.z || b.hp >= b.max_hp ||
 					medic.position.distance_squared_to(b.position) > reach*reach) continue;
@@ -106,7 +107,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	std::vector<Vector2> guarded;
 	bool in_melee = false;
 	if (!ranged && orders[i].stance && !orders[i].seeking && !orders[i].patrol && orders[i].wave.lane < 0) {
-		for (auto j : anchors.query(s.anchor, r.guard_reach + 1)) {
+		for (auto j : anchors.query(s.anchor, r.guard_reach + 1, int(s.team))) {
 			const auto &b = w.squads[j];
 			if (j == i || s.team != b.team || b.routed || b.members.empty()) continue;
 			const auto &unit = w.actors[size_t(b.members.front().id-1)];
@@ -118,15 +119,18 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	// SquadAI.any_engaged applies equally to defenders and an active
 	// AttackMove. A unit in contact does not chase a better counter matchup.
 	if (!ranged) {
-		for (const auto &key : s.members) in_melee |= w.actors[size_t(key.id-1)].engaged_ticks > 0;
+		for (const auto &key : s.members) {
+			if (w.actors[size_t(key.id-1)].engaged_ticks > 0) { in_melee = true; break; }
+		}
 	}
 	const auto &drill = defense.drill;
 	const int64_t focus = defense.drill_focus(w,s,[&](size_t slot) { return orders[slot].target; });
 	int64_t winner_id = -1;
 	double best = siege_shadow::inf;
-	for (auto j : anchors.query(s.anchor,reach+1)) {
+	const auto level = defense.active && s.team == 1 ? defense.tactics_level : 0;
+	for (auto j : anchors.query(s.anchor,reach+1,1-int(s.team))) {
 		const auto &b = w.squads[j];
-		if (s.team == b.team || b.members.empty() || (expedition.imported && orders[i].seeking && orders[i].keep_priority && b.routed)) continue;
+		if (b.members.empty() || (expedition.imported && orders[i].seeking && orders[i].keep_priority && b.routed)) continue;
 		double distance = s.anchor.distance_squared_to(b.anchor);
 		if (distance >= reach*reach) continue;
 		const auto &other = w.actors[size_t(b.members.front().id-1)];
@@ -135,6 +139,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 				map.blocked(s.anchor,b.anchor,0)) continue;
 		if (!guarded.empty() && distance > 160*160 && std::none_of(guarded.begin(),guarded.end(),
 				[&](Vector2 p){ return b.anchor.distance_squared_to(p) <= r.guard_threat * r.guard_threat; })) continue;
+		const double range_squared = distance;
 		if (w.definitions[size_t(other.def_id)].tags & BattleEvents::SABOTEUR) distance *= 0.45;
 		double factor = 1;
 		if (!in_melee) {
@@ -145,6 +150,9 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 				return -1;
 			}
 			factor = r.fit[source_type * r.types + target_type];
+			if (level) factor *= tactics::matchup(level, defense.waves, w.tick,
+					w.definitions[source_type].tags, w.definitions[target_type].tags, s, b,
+					range_squared);
 			if (!ranged && (w.definitions[size_t(a.def_id)].tags & BattleEvents::CAVALRY) &&
 					(w.definitions[size_t(other.def_id)].tags & BattleEvents::BRACE) &&
 					std::none_of(b.members.begin(),b.members.end(),[&](const auto &key){

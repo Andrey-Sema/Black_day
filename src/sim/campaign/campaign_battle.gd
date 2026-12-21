@@ -7,7 +7,6 @@ const RANSOM_LIMIT: int = 12
 const MAX_RENT_KILLS: int = 600
 const RATING_TITLES: Array[String] = ["Normal", "Good", "Excellent"]
 const STORY_WAVES: int = 2
-## Sanity bounds for values read back from a replay (rules.json sets the real numbers).
 const MAX_WAVES: int = 6
 const MAX_EXTRA_SQUADS: int = 40
 const MAX_EXTRA_LADDERS: int = 10
@@ -92,6 +91,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		settings["opening"] = state.story_id == db.story.start
 		settings["escalation"] = state.days_before
 		settings["challenge"] = state.challenge
+		if state.enemy_tactics and not state.story_assault:
+			settings["enemy_tactics"] = state.enemy_tactics
 		settings["deadline"] = DataConvert.to_int(mission["seconds"]) * time_share / 100
 		settings["waves"] = director.by_challenge(director.challenge_waves, state.challenge)
 		settings["extra_squads"] = (
@@ -435,8 +436,7 @@ static func raid_refusal(state: CampaignState, def: UnitDef) -> String:
 	return ""
 
 
-## Squads hired during the raid (RaidHireCommand) join the army: paid now, from the gold the
-## battle began with, and their survivors are counted like the rest of the roster.
+## Raid hires pay immediately from starting gold. Their survivors join the roster.
 static func _enlist_raid_hires(state: CampaignState, world: SimWorld) -> void:
 	var supplies := world.supplies
 	for i in supplies.raid_squads.size():
