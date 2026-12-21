@@ -92,12 +92,62 @@ public:
 			const godot::PackedByteArray &kinds, const godot::Dictionary &flashes,
 			const godot::Dictionary &strikes, int64_t tick);
 
-	int64_t version() const { return 5; }
+	// regroup() and select() for every atlas in one call (the camera-only regroup and the one
+	// of a new tick alike): per atlas, kRegroupColumns entries in a row: the [units] regroup()
+	// picks, back to front (an array typed like [units], the world's), then the nine arrays of
+	// select() for them. [ends] are the positions regroup() culls and sorts by.
+	godot::Array regroup_select(const godot::Array &units, const godot::PackedInt32Array &ids,
+			const godot::PackedVector2Array &starts, const godot::PackedVector2Array &ends,
+			const godot::PackedFloat64Array &heights, const godot::PackedVector2Array &velocities,
+			const godot::PackedFloat64Array &speeds, const godot::PackedFloat64Array &alongs,
+			const godot::PackedFloat64Array &squad_facings, const godot::PackedInt32Array &batches,
+			const godot::PackedInt32Array &slots, const godot::PackedInt32Array &teams,
+			const godot::PackedFloat32Array &sizes, const godot::PackedInt32Array &states,
+			const godot::PackedInt32Array &run_ticks, const godot::PackedInt32Array &cooldowns,
+			const godot::PackedInt32Array &intervals, const godot::PackedByteArray &kinds,
+			const godot::Dictionary &flashes, const godot::Dictionary &strikes,
+			const godot::Rect2 &cull, int64_t batch_count, int64_t limit, bool advance, bool fresh,
+			int64_t tick);
+	static constexpr int64_t kSelectColumns = 9;
+	static constexpr int64_t kRegroupColumns = kSelectColumns + 1;
+
+	// 6: regroup_select. SoldierArtNative still drives a version 5 library with regroup and
+	// select (NativeSprites.MIN_VERSION there).
+	int64_t version() const { return 6; }
 
 protected:
 	static void _bind_methods();
 
 private:
+	// The gathered columns select() reads, by soldier.
+	struct Inputs {
+		const int32_t *id;
+		const godot::Vector2 *start;
+		const godot::Vector2 *end;
+		const double *height;
+		const int32_t *slot;
+		const int32_t *team;
+		const float *size;
+		const godot::Vector2 *velocity;
+		const double *speed;
+		const int32_t *state;
+		const int32_t *run;
+		const int32_t *cooldown;
+		const int32_t *interval;
+		const uint8_t *kind;
+	};
+
+	// regroup() up to its lists: gait and facing, culling, depth order, limit (in picked_).
+	bool pick(const godot::PackedInt32Array &ids, const godot::PackedVector2Array &positions,
+			const godot::PackedFloat64Array &heights, const godot::PackedVector2Array &velocities,
+			const godot::PackedFloat64Array &speeds, const godot::PackedFloat64Array &alongs,
+			const godot::PackedFloat64Array &squad_facings, const godot::PackedInt32Array &batches,
+			const godot::Rect2 &cull, int64_t batch_count, int64_t limit, bool advance, bool fresh);
+	static godot::PackedInt32Array order_of(const int32_t *at, int64_t count);
+	// select() for the soldiers at [at]: its kSelectColumns arrays into [result] from [out].
+	void write_columns(godot::Array &result, int64_t out, const int32_t *at, int64_t count, const Inputs &in,
+			const godot::Dictionary &flashes, const godot::Dictionary &strikes, int64_t tick) const;
+
 	struct Climb {
 		godot::Vector2 from;
 		double start = 0.0;

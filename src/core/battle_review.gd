@@ -123,9 +123,8 @@ func report(
 	issues: PackedStringArray,
 	manual: Dictionary = {}
 ) -> String:
-	var performance := (
-		{} if frame_history == null else frame_history.snapshot(Time.get_ticks_usec())
-	)
+	var now := Time.get_ticks_usec()
+	var performance := {} if frame_history == null else frame_history.snapshot(now)
 	performance["memory"] = MemorySnapshot.capture()
 	performance["tick_rate"] = SimWorld.TICK_RATE
 	if DisplayServer.get_name() != "headless":
@@ -165,6 +164,10 @@ func report(
 			performance["simulation"] = route
 	if not manual.is_empty():
 		performance["f9_flight"] = manual["flight"]
+	var pane := (
+		{"reason": "no_frame_history"} if frame_history == null else frame_history.ab_window(now)
+	)
+	performance["f9_comparison"] = F9Comparison.capture(replay, options, performance, pane)
 	var saved := BugReport.save(
 		replay, world.tick, issues, Log.log_path, options.snapshot(), performance, manual
 	)

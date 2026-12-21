@@ -53,6 +53,10 @@ static func save(
 		)
 		return ""
 	file.store_string(JSON.stringify(data, "  "))
+	file.close()
+	var witness: Variant = performance.get("f9_comparison")
+	if witness is Dictionary:
+		F9Comparison.write_summary(path.get_basename() + "_perf.txt", witness as Dictionary)
 	return path
 
 
@@ -74,6 +78,11 @@ static func share_copy(path: String, folder: String = "") -> String:
 	if error != OK:
 		Log.warn("report", "cannot copy the report to %s (%s)" % [copy, error_string(error)])
 		return ""
+	var summary := path.get_basename() + "_perf.txt"
+	if FileAccess.file_exists(summary):
+		DirAccess.copy_absolute(
+			ProjectSettings.globalize_path(summary), target.path_join(summary.get_file())
+		)
 	return copy
 
 
