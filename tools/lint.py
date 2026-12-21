@@ -53,7 +53,8 @@ def _check(batch: list) -> tuple:
     code, out = _run("formatter", ["--check", "--line-length", LINE_LENGTH], batch)
     report = ""
     if code != 0:
-        # Print the change gdformat wants, so that CI logs show the fix.
+        # What gdformat reported, then the change it wants, so that CI logs show the fix.
+        report += "gdformat --check exited with %d:\n%s" % (code, out)
         _, diff = _run("formatter", ["--diff", "--line-length", LINE_LENGTH], batch)
         report += diff
     lint_code, lint_out = _run("linter", [], batch)
@@ -88,8 +89,14 @@ def main() -> int:
     batches = [todo[i : i + size] for i in range(0, len(todo), size)]
     passed = {p: h for p, h in known.items() if hashes.get(p) == h}
     failed = False
+    results = []
+    if batches:
+        # gdtoolkit builds its parser cache (~/.cache/gdtoolkit) on first use; parallel first
+        # runs on a fresh machine race on it and fail. The first batch runs alone to build it.
+        results.append(_check(batches[0]))
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        for batch, (ok, report) in zip(batches, pool.map(_check, batches)):
+        results.extend(pool.map(_check, batches[1:]))
+        for batch, (ok, report) in zip(batches, results):
             if ok:
                 passed.update((p, hashes[p]) for p in batch)
             else:
