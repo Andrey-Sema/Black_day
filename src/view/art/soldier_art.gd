@@ -80,6 +80,8 @@ var _native: SoldierArtNative = null
 var _instance_limit: int
 ## Batches in the order they were made (their index in NativeSprites.regroup).
 var _batch_list: Array[Batch] = []
+## Only batches with interpolated soldiers need a buffer submission between regroups.
+var _moving: Array[Batch] = []
 
 
 class Batch:
@@ -87,6 +89,7 @@ class Batch:
 	var index: int = 0
 	var center: Vector2
 	var count: int = 0
+	var body_count: int = 0
 	## Instance data for MultiMesh: 8 floats of 2D transform, 4 of custom data, per sprite.
 	## Filled per frame and handed to the renderer in one call.
 	var buffer := PackedFloat32Array()
@@ -152,6 +155,7 @@ func reset() -> void:
 		batch.node.queue_free()
 	_batches.clear()
 	_batch_list.clear()
+	_moving.clear()
 
 
 func events(messages: Array[SimEvent], tick: int) -> void:
@@ -190,6 +194,20 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 	var cull := cull_of(shown)
 	if world != _grouped_world or world.tick != _grouped_tick or cull != _grouped_cull:
 		_regroup(world, cull)
+		_moving.clear()
+		for batch in _batch_list:
+			# The death frame and the visible bodies only change on a tick or camera regroup.
+			batch.count = 0
+			_draw_corpses(batch, world.tick)
+			batch.body_count = batch.count
+			if not batch.ids.is_empty():
+				_moving.append(batch)
+				continue
+			var mesh := batch.node.multimesh
+			if batch.count > 0:
+				RenderingServer.multimesh_set_buffer(mesh.get_rid(), batch.buffer)
+			if mesh.visible_instance_count != batch.count:
+				mesh.visible_instance_count = batch.count
 		_previous_atlases.clear()
 	glide(alpha, delta)
 	if _native != null:
@@ -225,9 +243,8 @@ func glide(alpha: float, delta: float = 0.0) -> void:
 	_speeds = _speeds_before
 	_speeds_before = speeds_before
 	_speeds.clear()
-	for batch: Batch in _batches.values():
-		batch.count = 0
-		_draw_corpses(batch, tick)
+	for batch in _moving:
+		batch.count = batch.body_count
 		for i in batch.ids.size():
 			var id := batch.ids[i]
 			var frame := batch.frames[i]

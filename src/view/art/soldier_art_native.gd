@@ -162,9 +162,8 @@ func glide(
 	var tick := art._grouped_tick
 	_glides += 1
 	_sprites.call(&"begin_frame")
-	for batch: SoldierArt.Batch in art._batches.values():
-		batch.count = 0
-		SoldierArt._draw_corpses(batch, tick)
+	for batch in art._moving:
+		batch.count = batch.body_count
 		var output: PackedFloat32Array = _sprites.call(
 			&"glide_batch",
 			batch.buffer,
