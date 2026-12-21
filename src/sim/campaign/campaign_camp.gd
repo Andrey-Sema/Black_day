@@ -14,6 +14,9 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		siege.tower_rate += world.db.rules.settlement.school_tower_rate_percent
 	if world.commander == null:
 		return
+	world.commander.enemy_tactics = clampi(
+		DataConvert.to_int(configuration.get("enemy_tactics")), 0, 2
+	)
 	world.camp = EnemyCamp.read(configuration.get("enemy_camp", {}))
 	if world.commander.raid:
 		# The camp does not strike its tents for the night (playtest 0.26.0).

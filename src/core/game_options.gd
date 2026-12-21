@@ -35,6 +35,7 @@ var color_safe: bool = false
 var show_fps: bool = false
 var interface_scale: int = 1
 var challenge: int = 0
+var enemy_tactics: int = 0
 ## The title continues the profile the player last opened, not always the default one.
 var story_profile: String = "default"
 var oaths: int = 0
@@ -100,6 +101,7 @@ func apply(data: Dictionary) -> void:
 	show_fps = DataConvert.to_bool(data.get("show_fps"))
 	interface_scale = clampi(DataConvert.to_int(data.get("scale"), 1), 0, SCALES.size() - 1)
 	challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
+	enemy_tactics = clampi(DataConvert.to_int(data.get("enemy_tactics")), 0, 2)
 	var profile := str(data.get("story_profile", ""))
 	story_profile = profile if StoryCatalog.valid_id(profile) else "default"
 	oaths = DataConvert.to_int(data.get("oaths")) & 7
@@ -151,6 +153,7 @@ func snapshot() -> Dictionary:
 		"show_fps": show_fps,
 		"scale": interface_scale,
 		"challenge": challenge,
+		"enemy_tactics": enemy_tactics,
 		"story_profile": story_profile,
 		"oaths": oaths,
 		"frame_limit": frame_limit,

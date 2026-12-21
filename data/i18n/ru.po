@@ -9538,5 +9538,20 @@ msgstr "Версия %s · Demo"
 msgid "No comparable baseline. One measurement only."
 msgstr "Нет сравнимой базы. Это один замер."
 
+msgid "Enemy tactics"
+msgstr "Тактика противника"
+
+msgid "Applies to new story defenses on the C++ core. Changes decisions without stat bonuses."
+msgstr "Для новых сюжетных осад на C++. Меняет решения врага без усиления войск."
+
+msgid "Classic tactics"
+msgstr "Классическая"
+
+msgid "Adaptive tactics"
+msgstr "Адаптивная"
+
+msgid "Relentless tactics"
+msgstr "Беспощадная"
+
 msgid "Test: +%d dawn gold (unverified)"
 msgstr "Тест: +%d золота на рассвете (без зачёта)"

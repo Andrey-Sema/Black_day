@@ -195,3 +195,22 @@ func test_replays_carry_the_build_that_recorded_them() -> void:
 	var release := str(project.get_value("application", "config/version", ""))
 	assert_false(release.is_empty(), "the project declares a build version")
 	assert_eq(BugReport.build_version(), release)
+
+
+func test_enemy_tactics_survive_story_checkpoint_and_replay_without_bonus() -> void:
+	var baseline := -1
+	for level in 3:
+		var state := StoryProfile.new().prepare(db, db.story.start)
+		state.enemy_tactics = level
+		var saved := CampaignCodec.decode(CampaignCodec.encode(state), db, false, true)
+		assert_true(saved != null)
+		if saved == null:
+			return
+		assert_eq(saved.enemy_tactics, level)
+		assert_true(CampaignBattle.begin(saved, false))
+		var replay := CampaignBattle.scenario(saved, db)
+		var world := BattleSetup.from_replay(db, replay)
+		assert_eq(world.commander.enemy_tactics, level)
+		if level == 0:
+			baseline = world.commander.budget
+		assert_eq(world.commander.budget, baseline)

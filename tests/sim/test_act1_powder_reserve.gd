@@ -5,7 +5,7 @@ const Reserve = preload("res://tools/act1_powder_reserve.gd")
 const MORNING := "res://tests/sim/fixtures/bellfoundry_d4_funded_stock_morning.json"
 const UNFUNDED := "res://tests/sim/fixtures/bellfoundry_d4_before_test_dawn.json"
 const MORNING_SHA := "c73d60aa9e39685f8e58264d8ffa8a942eb3eb561f591077ad5513a4fc9156c3"
-const PAID_SHA := "2898001e8398ccfd64ae522a5e49e501f0d33f7d051103fb30adc22318d221c0"
+const UNFUNDED_SHA := "8ac27e943e1d5ab06f919e6f83fb35083267fd48f28d04f2de8f7e7350411942"
 
 
 func test_funded_reserve_fills_an_admitted_morning_once_with_owned_gold() -> void:
@@ -24,8 +24,11 @@ func test_funded_reserve_fills_an_admitted_morning_once_with_owned_gold() -> voi
 	assert_eq(state.gold, 4269)
 	assert_eq(state.powder_cap(), 500)
 	var rows := state.ledger.entries.size()
+	var canonical := CampaignCodec.encode(state)
+	var expected := _assert_classic_normalization(signed, canonical)
+	assert_eq(state.enemy_tactics, 0)
 	assert_eq(Reserve.prepare(db, state, false), 0)
-	assert_eq(CampaignCodec.encode(state), signed)
+	assert_eq(CampaignCodec.encode(state), canonical)
 	assert_eq(Reserve.prepare(db, state, true), 252)
 	assert_eq(state.gold, 4017)
 	assert_eq(state.powder, 500)
@@ -36,7 +39,21 @@ func test_funded_reserve_fills_an_admitted_morning_once_with_owned_gold() -> voi
 	for row: Dictionary in appended:
 		assert_eq(row, {"day": 4, "reason": "stock", "amount": -42})
 	var stocked := CampaignCodec.encode(state)
-	assert_eq(stocked.sha256_text(), PAID_SHA, "only the six ordinary purchases change")
+	expected["gold"] = 4017.0
+	expected["powder"] = 500.0
+	var expected_ledger: Array = expected["ledger"]
+	for ignored in 6:
+		expected_ledger.append([4.0, "stock", -42.0])
+	var paid := DataConvert.parse_json(stocked) as Dictionary
+	assert_eq(
+		JSON.stringify(paid["state"]),
+		JSON.stringify(expected),
+		"the six ordinary purchases are the only payload changes"
+	)
+	var restored := CampaignCodec.decode(stocked, db)
+	assert_true(restored != null, "the ABI49 paid checkpoint is signed and loadable")
+	if restored != null:
+		assert_eq(CampaignCodec.encode(restored), stocked)
 	assert_eq(Reserve.prepare(db, state, true), 0)
 	assert_eq(CampaignCodec.encode(state), stocked, "already full incurs no double debit")
 
@@ -44,13 +61,17 @@ func test_funded_reserve_fills_an_admitted_morning_once_with_owned_gold() -> voi
 func test_unfunded_dawn_does_not_buy_a_test_reserve() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var signed := FileAccess.get_file_as_string(UNFUNDED)
+	assert_eq(signed.sha256_text(), UNFUNDED_SHA)
 	var state := CampaignCodec.decode(signed, db)
 	if state == null:
 		fail("The earned dawn before funding did not load.")
 		return
 	assert_eq(state.ledger.test_daily_amount(state.day), -1)
+	var canonical := CampaignCodec.encode(state)
+	_assert_classic_normalization(signed, canonical)
+	assert_eq(state.enemy_tactics, 0)
 	assert_eq(Reserve.prepare(db, state, true), 0)
-	assert_eq(CampaignCodec.encode(state), signed)
+	assert_eq(CampaignCodec.encode(state), canonical)
 
 
 func test_reserving_the_raid_meal_prevents_partial_ammunition_spending() -> void:
@@ -66,3 +87,19 @@ func test_reserving_the_raid_meal_prevents_partial_ammunition_spending() -> void
 	var before := CampaignCodec.encode(state)
 	assert_eq(Reserve.prepare(db, state, true), 0)
 	assert_eq(CampaignCodec.encode(state), before)
+
+
+## Keep the old signed fixture: the v12 writer now explicitly emits the default.
+func _assert_classic_normalization(signed: String, canonical: String) -> Dictionary:
+	var original := DataConvert.parse_json(signed) as Dictionary
+	var encoded := DataConvert.parse_json(canonical) as Dictionary
+	var expected := (original["state"] as Dictionary).duplicate(true)
+	assert_false(expected.has("enemy_tactics"), "historical input did not name a tactics mode")
+	assert_eq(encoded["version"], original["version"])
+	expected["enemy_tactics"] = 0.0
+	assert_eq(
+		JSON.stringify(encoded["state"]),
+		JSON.stringify(expected),
+		"loading the historic signing adds only Classic tactics to the payload"
+	)
+	return expected

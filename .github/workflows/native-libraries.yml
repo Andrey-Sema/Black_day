@@ -11,6 +11,8 @@ on:
   push:
     paths:
       - "native/**"
+      - "tools/build_native.sh"
+      - "tools/check_android_native.sh"
       - ".github/workflows/native-libraries.yml"
 
 # Separate push, pull request and manual runs. Keep every main run even if queued.

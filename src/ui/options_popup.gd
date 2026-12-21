@@ -29,6 +29,7 @@ var options: GameOptions
 var _language := OptionButton.new()
 var _scale := OptionButton.new()
 var _difficulty := OptionButton.new()
+var _tactics := OptionButton.new()
 var _captions := CheckButton.new()
 var _palette := CheckButton.new()
 var _fps := CheckButton.new()
@@ -177,7 +178,7 @@ func _page(caption: String) -> VBoxContainer:
 
 
 func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
-	_heading(body, "Display and interface")
+	OptionRows.add_heading(body, "Display and interface")
 	_picker(
 		body,
 		"Interface scale",
@@ -231,7 +232,7 @@ func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 			state.desktop_ground_detail
 		)
 	_toggle(body, _native, "C++ battle core (experimental)", NATIVE_HINT, state.native_battles)
-	_heading(body, "Readability")
+	OptionRows.add_heading(body, "Readability")
 	_toggle(body, _fps, "Show frames per second", "A small counter in the corner.", state.show_fps)
 	_toggle(
 		body,
@@ -245,10 +246,10 @@ func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 
 
 func _build_sound(body: VBoxContainer, state: GameOptions) -> void:
-	_heading(body, "Audio levels")
+	OptionRows.add_heading(body, "Audio levels")
 	for i in VOLUME_NAMES.size():
 		_volumes.append(_slider(body, VOLUME_NAMES[i], state.volumes[i], i))
-	_heading(body, "Speech and captions")
+	OptionRows.add_heading(body, "Speech and captions")
 	_toggle(
 		body,
 		_captions,
@@ -266,7 +267,7 @@ func _build_sound(body: VBoxContainer, state: GameOptions) -> void:
 
 
 func _build_system(body: VBoxContainer, state: GameOptions) -> void:
-	_heading(body, "Campaign and controls")
+	OptionRows.add_heading(body, "Campaign and controls")
 	_picker(
 		body,
 		"Language",
@@ -283,6 +284,7 @@ func _build_system(body: VBoxContainer, state: GameOptions) -> void:
 		["Story", "Standard difficulty", "Hard"],
 		state.challenge + 1
 	)
+	_rows[_tactics] = OptionRows.enemy_tactics(body, _tactics, state.enemy_tactics)
 	_toggle(
 		body,
 		_confine,
@@ -305,7 +307,7 @@ func _build_system(body: VBoxContainer, state: GameOptions) -> void:
 		"Switching them on again shows every hint once more.",
 		state.battle_hints
 	)
-	_heading(body, "Oaths")
+	OptionRows.add_heading(body, "Oaths")
 	var note := Label.new()
 	note.text = "The Hard challenge and the Oathbound difficulty force Two fronts and Dread."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -320,7 +322,7 @@ func _build_system(body: VBoxContainer, state: GameOptions) -> void:
 		_oaths.append(toggle)
 	_difficulty.item_selected.connect(_lock_oaths)
 	_lock_oaths(_difficulty.selected)
-	_heading(body, "Soldier dialogue")
+	OptionRows.add_heading(body, "Soldier dialogue")
 	_picker(
 		body,
 		"Soldier chatter",
@@ -352,16 +354,12 @@ func _build_system(body: VBoxContainer, state: GameOptions) -> void:
 		_draft_profane
 	)
 	_profane.toggled.connect(_request_profane)
-	_heading(body, "Progress")
+	OptionRows.add_heading(body, "Progress")
 	var award_button := Button.new()
 	award_button.text = "Show"
 	award_button.custom_minimum_size = Vector2(CONTROL_WIDTH * 0.6, 38.0)
 	award_button.pressed.connect(_show_awards)
 	_row(body, "Achievements", "What you have earned so far.", award_button)
-
-
-func _heading(body: VBoxContainer, key: String) -> void:
-	OptionRows.add_heading(body, key)
 
 
 func _row(body: VBoxContainer, title_text: String, hint: String, control: Control) -> void:
@@ -448,6 +446,7 @@ func _show_values(source: GameOptions) -> void:
 	_language.select(int(source.language == "ru"))
 	_scale.select(source.interface_scale)
 	_difficulty.select(source.challenge + 1)
+	_tactics.select(source.enemy_tactics)
 	_frames.select(source.android_frame_limit if OS.has_feature("android") else source.frame_limit)
 	if _ground != null:
 		_ground.select(
@@ -547,6 +546,7 @@ func _write(target: GameOptions) -> void:
 	target.language = "ru" if _language.selected == 1 else "en"
 	target.interface_scale = _scale.selected
 	target.challenge = _difficulty.selected - 1
+	target.enemy_tactics = _tactics.selected
 	if OS.has_feature("android"):
 		target.android_frame_limit = _frames.selected
 		if _ground != null:
@@ -583,7 +583,7 @@ func _mark_pending() -> void:
 
 func _watch_changes() -> void:
 	var refresh := func(_value: Variant = null) -> void: _mark_pending.call_deferred()
-	for picker: OptionButton in [_language, _scale, _difficulty, _frames, _talk, _window]:
+	for picker: OptionButton in [_language, _scale, _difficulty, _tactics, _frames, _talk, _window]:
 		picker.item_selected.connect(refresh)
 	if _ground != null:
 		_ground.item_selected.connect(refresh)

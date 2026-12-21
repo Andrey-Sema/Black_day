@@ -141,6 +141,7 @@ func _deploy(campaign: CampaignFlow, id: String) -> bool:
 			return false
 		if options != null:
 			profile.battle.challenge = options.challenge
+			profile.battle.enemy_tactics = options.enemy_tactics
 			profile.battle.oaths |= options.oaths
 			if profile.battle.story_assault:
 				StoryAssault.fund(profile.battle, _db)

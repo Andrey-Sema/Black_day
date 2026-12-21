@@ -12,6 +12,7 @@ namespace blackday {
 // The two treasuries and the reserve opening belong to the director, not
 // the player-expedition purse. These are inputs at the first tick boundary.
 struct NativeDefense {
+	int64_t tactics_level = 0;
 	struct Template {
 		int64_t type = -1, morale = 0, branch = -1;
 		double pace = 1;
