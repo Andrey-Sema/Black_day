@@ -24,6 +24,7 @@ enum Event {
 }
 
 const Flight = preload("res://src/core/f9_flight.gd")
+const RenderProbe = preload("res://src/core/render_probe.gd")
 
 const BUCKET_USEC: int = 1_000_000
 const WINDOW_SECONDS: int = 300
@@ -169,6 +170,7 @@ var _job_total: int = 0
 var _job_sim: int = 0
 var _job_handover: int = 0
 var _native_live: bool = false
+var _render_probe: RenderProbe
 
 
 func _init() -> void:
@@ -280,7 +282,7 @@ func _frame(usec: int) -> void:
 	var b := _current
 	b.frames += 1
 	b.held += int(_frame_held)
-	b.draw_calls += _frame_calls
+	b.draw_calls += maxi(0, _frame_calls)
 	b.ab_draw_known = b.ab_draw_known and _frame_calls >= 0
 	b.over_33 += int(usec > 33_333)
 	b.over_100 += int(usec > 100_000)
@@ -308,7 +310,8 @@ func _frame(usec: int) -> void:
 		b.stage_totals[i] += _parts[i]
 		measured += _parts[i]
 	var valid := (
-		_signals == 2
+		_render_probe == null
+		and _signals == 2
 		and _pre_draw >= _stage_start
 		and _post_draw >= _pre_draw
 		and _post_draw <= _last_usec + usec
@@ -394,7 +397,7 @@ func _frame(usec: int) -> void:
 			"held": _frame_held,
 			"zoom": snappedf(_frame_zoom, 0.001),
 			"units": _frame_units,
-			"draw_calls": _frame_calls,
+			"draw_calls": _frame_calls if _render_probe == null else null,
 			"process_ms": measured / 1000.0,
 			"outside_ms": maxi(0, usec - measured) / 1000.0,
 			"stages_ms": _stages(_parts, 1)
@@ -423,7 +426,8 @@ func _row(elapsed: int) -> Dictionary:
 		"mixed": b.mixed,
 		"worst_frame": b.worst,
 		"process_stages_ms": _stages(b.stage_totals, b.frames),
-		"draw_calls": snappedf(float(b.draw_calls) / b.frames, 0.1),
+		"draw_calls":
+		snappedf(float(b.draw_calls) / b.frames, 0.1) if _render_probe == null else null,
 		"tick_end": _frame_tick,
 		"mode_end": _frame_mode,
 		"day_end": _frame_day,
@@ -512,13 +516,49 @@ func _close(now: int) -> void:
 	_start_usec = now
 
 
+func use_separate_render(root_viewport: RID = RID()) -> void:
+	_render_probe = RenderProbe.new(root_viewport)
+
+
+func request_render_probe() -> void:
+	if _render_probe != null:
+		_render_probe.request(_pre_draw)
+
+
+func reset_render_probe() -> void:
+	if _render_probe != null:
+		_render_probe.reset()
+
+
+func close_render_probe() -> void:
+	if _render_probe != null:
+		_render_probe.close()
+
+
+func per_frame_draw_calls() -> int:
+	if _render_probe != null:
+		return -1
+	return roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+
+
 func observe_render(viewport: RID, ground: RID = RID()) -> void:
-	var cpu := RenderingServer.viewport_get_measured_render_time_cpu(viewport)
-	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+	var cpu := 0.0
+	var gpu := 0.0
 	var ground_cpu := 0.0
 	var ground_gpu := 0.0
-	observe_render_times(cpu, gpu)
-	if ground.is_valid():
+	if _render_probe != null:
+		# Separate rendering: the probe's sample only, no synchronous viewport getters.
+		var sample := _render_probe.take(_last_usec)
+		if sample == null:
+			return
+		cpu = sample.cpu_ms
+		gpu = sample.gpu_ms
+		observe_render_times(cpu, gpu)
+	else:
+		cpu = RenderingServer.viewport_get_measured_render_time_cpu(viewport)
+		gpu = RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+		observe_render_times(cpu, gpu)
+	if ground.is_valid() and _render_probe == null:
 		ground_cpu = RenderingServer.viewport_get_measured_render_time_cpu(ground)
 		ground_gpu = RenderingServer.viewport_get_measured_render_time_gpu(ground)
 		_current.ground.add(ground_cpu, ground_gpu)
@@ -621,6 +661,8 @@ func snapshot(now_usec: int) -> Dictionary:
 	var result := {
 		"window_seconds": WINDOW_SECONDS, "samples": samples, "duration_ms": duration / 1000.0
 	}
+	if _render_probe != null:
+		result["render_capture"] = _render_probe.info(now_usec)
 	# Keep a just-finished hitch when F9 is pressed before the second rolls over.
 	if _current.frames > 0 and now_usec - _last_usec < HISTORY_USEC:
 		result["partial"] = _row(_last_usec - _start_usec).duplicate(true)
