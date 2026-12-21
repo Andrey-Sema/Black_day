@@ -2,7 +2,10 @@ class_name CampaignFlow
 extends RefCounted
 
 const PHASE := CampaignState.Phase
+
 const WORKSHOP_ACTIONS: Array[String] = ["promote", "school_research"]
+
+var test_daily_gold: bool = false
 
 var state: CampaignState
 var requests: Array[PackedStringArray] = []
@@ -21,6 +24,16 @@ func reset(database: GameDB, seed_id: int, menu: CommanderMenu) -> void:
 	requests.clear()
 	retry = ""
 	notice = ""
+	fund_test_dawn(state)
+
+
+func fund_test_dawn(campaign: CampaignState) -> void:
+	if test_daily_gold:
+		CampaignLedger.grant_test_dawn(campaign)
+
+
+func checkpoint_path() -> String:
+	return "user://test-daily-gold-checkpoint.json" if test_daily_gold else CampaignFile.PATH
 
 
 func receive(action: String, argument: String) -> void:
@@ -46,6 +59,7 @@ func needs_scenario(map_open: bool) -> bool:
 func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) -> bool:
 	if world.cpp_generation != 0 and (live == null or not live.stopped.is_empty()):
 		return false
+	var day_before := state.day
 	var changed := (
 		live.settle(state, world) if live != null else CampaignBattle.settle(state, world)
 	)
@@ -56,6 +70,8 @@ func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) 
 			and world.assault_player != null
 			and world.assault_player.director != null
 		):
+			if state.day > day_before:
+				fund_test_dawn(state)
 			# A release in the last combat frame cannot launch tomorrow's assault.
 			requests.clear()
 			return true
@@ -310,7 +326,9 @@ func _restore(action: String) -> bool:
 		return false
 	var checkpoint := action == "load"
 	var restored := (
-		CampaignFile.load_checkpoint(db) if checkpoint else CampaignCodec.decode(retry, db)
+		CampaignFile.load_checkpoint(db, checkpoint_path())
+		if checkpoint
+		else CampaignCodec.decode(retry, db)
 	)
 	if restored == null:
 		notice = "No readable checkpoint." if checkpoint else "No morning preparations to restore."
@@ -346,10 +364,11 @@ func _advance(menu: CommanderMenu) -> bool:
 			var arrived := CampaignEvents.arrive(state, db)
 			if not arrived.is_empty():
 				state.summary += "\n" + arrived
+	fund_test_dawn(state)
 	if state.phase == PHASE.VICTORY and state.story_id.is_empty():
 		PlatformProgress.record_campaign(state)
 	if not state.story_id.is_empty():
 		return true
-	var error := CampaignFile.save(state)
+	var error := CampaignFile.save(state, checkpoint_path())
 	notice = "Day saved." if error == OK else "Checkpoint write failed (%s)." % error_string(error)
 	return true

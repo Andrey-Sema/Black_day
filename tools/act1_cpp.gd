@@ -10,6 +10,8 @@ extends SceneTree
 ##   [--max-days=N] (play at most N days of each scene) [--act=1]
 ##   [--no-prep] (no morning purchases: the authored start of every day as it is)
 ##   [--no-assist] (no replay of a lost day with the bot's reinforcement)
+##   [--test-daily-gold] (explicit test funding once per eligible dawn; requires --jobs=1)
+##   [--tactical-assist] (one paid alternative after a reinforced loss; requires --jobs=1)
 ##   [--defense-day-one] (Act I prepared daylight defenses only; separate diagnostic table)
 ##   [--jobs=N] (scenes played side by side in N processes; default: one per core, at most 8;
 ##   1 plays them all in this process). Every scene starts from its own route of won scenes,
@@ -32,15 +34,20 @@ func _initialize() -> void:
 	var only := PackedStringArray()
 	var jobs := mini(OS.get_processor_count(), MAX_JOBS)
 	var rows_only := false
-	for arg in OS.get_cmdline_user_args():
+	var flags := OS.get_cmdline_user_args()
+	for arg in flags:
 		if arg.begins_with("--scenes="):
 			only = arg.trim_prefix("--scenes=").split(",", false)
 		elif arg.begins_with("--max-days="):
 			player.max_days = maxi(0, arg.trim_prefix("--max-days=").to_int())
+		elif arg == "--test-daily-gold":
+			player.test_daily_gold = true
 		elif arg == "--no-prep":
 			player.prep = false
 		elif arg == "--no-assist":
 			player.assist = false
+		elif arg == "--tactical-assist":
+			player.tactical_assist = true
 		elif arg == "--defense-day-one":
 			defense_day_one = true
 		elif arg.begins_with("--act="):
@@ -49,6 +56,19 @@ func _initialize() -> void:
 			jobs = maxi(1, arg.trim_prefix("--jobs=").to_int())
 		elif arg == ROWS_ONLY:
 			rows_only = true
+	if (
+		(player.test_daily_gold or player.tactical_assist)
+		and (rows_only or jobs != 1 or "--jobs=1" not in flags)
+	):
+		printerr("Funded and tactical Act I runs require explicit --jobs=1 and no --rows-only.")
+		quit(2)
+		return
+	if player.test_daily_gold:
+		print("Mode: funded test (+5000 per eligible dawn; treasury cap applies)")
+	if player.tactical_assist and (defense_day_one or not player.prep or not player.assist):
+		printerr("--tactical-assist needs the normal preparation and reinforcement.")
+		quit(2)
+		return
 	if not NativeBridge.available():
 		print("The native library is not loaded: nothing runs on C++ here.")
 	if defense_day_one:
@@ -83,6 +103,8 @@ func _play_act(player: Play, act: int, only: PackedStringArray, jobs: int) -> vo
 	if jobs > 1 and ids.size() > 1:
 		rows = _rows_in_processes(ids, jobs)
 	var done := 0
+	if player.tactical_assist:
+		print("Mode: tactical assist")
 	print("| Scene | Kind | Days | Battles on C++ | Result | Next |")
 	print("|---|---|---:|---:|---|---|")
 	for id in ids:
@@ -186,7 +208,11 @@ func _prepared_defenses(player: Play, only: PackedStringArray) -> void:
 
 ## The Next column; days won only after the bot's reinforcement come first.
 static func _next(scene: Play.Scene) -> String:
-	if scene.reinforced.is_empty():
-		return scene.next
-	var note := "reinforced %s" % ", ".join(scene.reinforced)
-	return note if scene.next.is_empty() else "%s; %s" % [note, scene.next]
+	var notes := PackedStringArray()
+	if not scene.reinforced.is_empty():
+		notes.append("reinforced %s" % ", ".join(scene.reinforced))
+	if not scene.tactical.is_empty():
+		notes.append("tactical %s" % ", ".join(scene.tactical))
+	if not scene.next.is_empty():
+		notes.append(scene.next)
+	return "; ".join(notes)

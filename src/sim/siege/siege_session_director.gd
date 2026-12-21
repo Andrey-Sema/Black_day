@@ -200,7 +200,8 @@ static func inputs(world: SimWorld) -> PackedFloat64Array:
 			c.max_buildings,
 			c.market_gold_percent,
 			c.camp_budget_percent[level],
-			c.tent_cap[level],
+			# Bribed carpenters limit new purchases, not the tents already standing.
+			maxi(0, c.tent_cap[level] - DoctrineDrill.camp_cut(world, "camp_tents")),
 			c.stake_cap[level],
 			c.tent_cost,
 			c.stake_cost,

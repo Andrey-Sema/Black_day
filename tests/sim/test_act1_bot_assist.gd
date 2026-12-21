@@ -77,9 +77,8 @@ func test_elite_reinforcement_buys_castle_rank_two_and_rank_five_squads() -> voi
 	assert_true(CampaignCodec.decode(CampaignCodec.encode(state), db) != null, "it saves")
 
 
-## A held line lives into the second wave, where the recruit director may roll a hidden reserve
-## (AssaultRuses.RESERVE). The owner used to refuse that wave at tick 1370 of Raven Keep's
-## reinforced third day; it must now play the battle to an outcome.
+## The earned Raven morning must win its third day, not just admit a hidden reserve.
+## The stock reinforcement used to lose the General while the keep was still intact.
 func test_reinforced_raven_third_day_survives_a_hidden_reserve_on_cpp() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
@@ -90,11 +89,50 @@ func test_reinforced_raven_third_day_survives_a_hidden_reserve_on_cpp() -> void:
 		fail("Raven Keep third morning checkpoint must load")
 		return
 	DefenseBot.CampaignDay.prepare(db, state)
-	Assist.reinforce(db, state)
-	var result := Play.new(db)._battle(state, false, Play.Scene.new())
-	assert_true(
-		result.is_empty() or result == Play.LOST, "the owner reaches an outcome: %s" % result
-	)
+	var report := Assist.reinforce(db, state)
+	assert_true(DataConvert.to_int(report["breaches"]) > 0, "paid repairs close campaign breaches")
+	var row := Play.Scene.new()
+	var result := Play.new(db)._battle(state, false, row)
+	assert_eq(result, "", "Raven must win day three on C++: %s" % result)
+	assert_eq(row.battles, 1, "The native outcome must replay and settle")
+	if not result.is_empty():
+		return
+	assert_eq(state.phase, CampaignState.Phase.NIGHT)
+	assert_false(CampaignBattle.raid_due(state))
+	state.ransom()
+	assert_true(state.advance())
+	assert_eq(state.phase, CampaignState.Phase.VICTORY)
+
+
+func test_late_assist_spends_its_existing_wall_budget_on_actual_breaches() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var path := "res://tests/sim/fixtures/raven_keep_d3_morning.json"
+	var state := CampaignCodec.decode(FileAccess.get_file_as_string(path), db)
+	if state == null:
+		fail("Raven Keep third morning checkpoint must load")
+		return
+	var dawn := DefenseBot.CampaignDay._morning(db, state)
+	var broken: Array[int] = []
+	for wall in DefenseBot.CampaignDay.exposed_sections(dawn):
+		if wall.hp == 0:
+			broken.append(wall.index)
+	var allowance := 0
+	for wall in dawn.fortress.segments:
+		if not wall.gate and wall.hp > 0 and wall.level < 2:
+			allowance += db.rules.economy.wall_upgrade_cost
+	var gold := state.gold
+	var report := {"granted": 0, "breaches": 0}
+	Assist._assist_walls(db, state, report)
+	var prepared := DefenseBot.CampaignDay._morning(db, state)
+	var closed := 0
+	for id in broken:
+		if not prepared.fortress.segment(id).passable():
+			closed += 1
+	assert_true(closed > 0)
+	assert_eq(closed, DataConvert.to_int(report["breaches"]))
+	assert_true(gold + DataConvert.to_int(report["granted"]) - state.gold <= allowance)
+	assert_true(DataConvert.to_int(report["granted"]) <= maxi(0, allowance - gold))
+	assert_empty(state.audit())
 
 
 func _tier_five(db: GameDB, state: CampaignState) -> int:

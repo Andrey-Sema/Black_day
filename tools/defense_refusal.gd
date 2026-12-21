@@ -176,7 +176,10 @@ static func configuration(w: SimWorld) -> String:
 			["s.shots", not s.shots.is_empty()],
 			["s.gate_sealed", s.gate_sealed],
 			["s.tower_damage", s.tower_damage != 0],
-			["s.tower_health", s.tower_health != 0],
+			[
+				"doctrine durability is not applied to the fort",
+				not Defense.Doctrines.fortification_fits(w)
+			],
 			["s.tower_rate", s.tower_rate != 0],
 			["s.engine_rate", s.engine_rate != 0],
 			["s.powder_heat", s.powder_heat != 0],

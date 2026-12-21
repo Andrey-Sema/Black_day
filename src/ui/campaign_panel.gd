@@ -438,6 +438,9 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	for entry: Array in UiHints.TRIALS:
 		if (state.trials & DataConvert.to_int(entry[0])) != 0:
 			_header.text += " · " + tr(str(entry[1]))
+	var test_gold := state.ledger.test_daily_amount(state.day)
+	if test_gold >= 0:
+		_header.text += " · " + tr("Test: +%d dawn gold (unverified)") % test_gold
 	var fighting := state.phase in [PHASE.ASSAULT, PHASE.RAID]
 	if _was_fighting != fighting:
 		_was_fighting = fighting

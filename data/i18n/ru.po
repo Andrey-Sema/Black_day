@@ -9552,3 +9552,6 @@ msgstr "Адаптивная"
 
 msgid "Relentless tactics"
 msgstr "Беспощадная"
+
+msgid "Test: +%d dawn gold (unverified)"
+msgstr "Тест: +%d золота на рассвете (без зачёта)"
