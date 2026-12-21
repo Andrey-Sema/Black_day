@@ -126,9 +126,13 @@ static func append_single_officer(
 
 static func _troops(world: SimWorld) -> Array[StringName]:
 	var list := kinds(world.commander.raid)
+	if world.commander.raid and world.commander.difficulty and world.front == null:
+		list.append(&"scout_rider")  # a veteran raid's second front (NightRaid._second_front)
 	if _veteran(world):
 		if Town.first(world):
 			list.append(&"pavise")
+		# AssaultDirector._smoke_attack's saboteur, before the medic and the officers.
+		list.append(&"saboteur")
 		list.append(&"medic")
 		if world.commander.escalation in [6, 8]:
 			list.append(&"shield_captain")
@@ -345,7 +349,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			and not (_veteran(world) and d.escalation == 7 and kind == &"frost_mage")
 			and not (_veteran(world) and Town.first(world) and kind == &"bone_guard")
 			and not (d.raid and kind == &"saboteur")
-			and not (_veteran(world) and kind == &"medic")
+			and not (_veteran(world) and kind in [&"medic", &"saboteur"])
 			and not (_veteran(world) and d.escalation == 8 and kind == &"shield_captain")
 			and not (
 				_veteran(world) and d.escalation == 9 and kind in [&"bone_guard", &"war_captain"]
@@ -529,6 +533,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					[ENGINES.find(m.profile.id), m.target_section, m.pos.x, m.pos.y, m.hp]
 				)
 			)
+		if d.difficulty:
+			out.append(_troops(world).find(&"scout_rider"))
+			out.append(world.db.get_unit(&"scout_rider").cost_gold)
 	out.append(d.rules.decoy_ticks)
 	out.append(d.rules.decoy_distance)
 	out.append(d.rules.decoy_sweep)
@@ -621,6 +628,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 						_troops(world).find(&"medic"),
 						world.db.get_unit(&"medic").cost_gold,
 						world.db.get_unit(&"saboteur").cost_gold,
+						_troops(world).find(&"saboteur"),
+						d.rules.smoke_radius,
+						world.db.rules.combat.smoke_spread,
 						tactic.sapper_squads[d.difficulty],
 						tactic.sapper_traps,
 					]
@@ -632,7 +642,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		# Veterans can buy an infirmary outright, even before there is
 		# an inherited camp to restore on day two.
 		out.append(world.db.rules.camp.infirmary_ticks)
-		if d.escalation == 9 or d.hard:
+		# A later veteran morning sends no officer contract (the owner keeps its officer home).
+		if (d.escalation == 9 and d.camp_day < 2) or d.hard:
 			var war := world.db.get_unit(&"war_captain")
 			if (
 				not war.has_tag(&"warcry")
@@ -684,7 +695,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					)
 				)
 		elif inc.barn_gold:
-			if inc.barn_bandits or d.escalation not in [6, 7, 8, 10]:
+			# A later veteran morning keeps the barn whatever the escalation.
+			if inc.barn_bandits or (d.escalation not in [6, 7, 8, 10] and d.camp_day < 2):
 				return PackedFloat64Array()
 			out.append_array(
 				PackedFloat64Array(
@@ -698,7 +710,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					]
 				)
 			)
-			if d.escalation in [6, 8]:
+			if d.escalation in [6, 8] and d.camp_day < 2:
 				if (
 					(
 						EnemyCaptains.faction_captains(world)

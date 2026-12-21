@@ -240,14 +240,16 @@ static func _empire_sortie(w: SimWorld) -> bool:
 
 
 # Plain veteran: no frontier doctrine, preassigned captain or field works, raid or
-# opening. The day boundary separately requires the authored campaign route.
+# opening. The day boundary separately requires the authored campaign route. A later
+# veteran morning (not oathbound) carries yesterday's intel and the enemy camp.
 static func _veteran(w: SimWorld) -> bool:
 	var d := w.commander
 	var s := w.siege
+	var later := d.camp_day >= 2 and d.difficulty == AssaultDirector.Difficulty.VETERAN
 	return (
 		w.front == null
 		and w.opening == null
-		and d.camp_day == 1
+		and (d.camp_day == 1 or later)
 		and not d.raid
 		and (
 			(
@@ -263,14 +265,18 @@ static func _veteran(w: SimWorld) -> bool:
 				and d.oaths == AssaultDirector.HARD_OATHS
 			)
 		)
-		and d.intel == null
+		and (d.intel != null) == later
 		and d.wave_count == 3
 		and d.captain_kinds.is_empty()
 		and s.incidents != null
 		and (
-			(s.incidents.barn_gold > 0 and not s.incidents.barn_bandits)
-			if d.escalation in [6, 7, 8, 10, 12]
-			else s.incidents.barn_gold == 0
+			not s.incidents.barn_bandits
+			if later
+			else (
+				(s.incidents.barn_gold > 0 and not s.incidents.barn_bandits)
+				if d.escalation in [6, 7, 8, 10, 12]
+				else s.incidents.barn_gold == 0
+			)
 		)
 		and s.works.walls.is_empty()
 		and s.works.towers.is_empty()
@@ -316,7 +322,9 @@ static func _day_camp(w: SimWorld) -> bool:
 		d.camp_day >= 2
 		and d.intel != null
 		and d.intel.lanes.size() == w.siege.fortress.segments.size()
-		and not d.difficulty
+		and (
+			not d.difficulty or (d.difficulty == AssaultDirector.Difficulty.VETERAN and not d.hard)
+		)
 		and c.day == d.camp_day - 1
 		and (p.buildings.is_empty() or Town.first(w))
 		and EnemyCamp.valid(c.write(w))
@@ -337,7 +345,8 @@ static func _night(w: SimWorld) -> bool:
 		or d.raid_smoke_squad != -1
 		or d.vigor_level >= 0
 		or (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) != 0  # the oath only schedules raids
-		or d.difficulty
+		# A veteran raid adds a second front (NightRaid._second_front); oathbound is not ported.
+		or (d.difficulty and (d.hard or d.difficulty != AssaultDirector.Difficulty.VETERAN))
 		or not w.siege.works.towers.is_empty()
 		or w.siege.machines.size() != camp.tents.size() + camp.buildings.size()
 	):

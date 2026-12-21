@@ -183,8 +183,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (d.town) {
 				// Named sabotage targets are SiegeIncidents.buildings, sent in full.
 				d.named_sites = count(4);
-				// The store may have blown up earlier: the third morning or a night raid.
-				if ((w.powder_hp != 135 && !((d.raid || d.day >= 3) && w.powder_hp == 0)) ||
+				// The store keeps the health it carried in: whole, damaged in an earlier
+				// battle, or blown up (a night raid or a later morning).
+				if (w.powder_hp > 135 || (w.powder_hp == 0 && !d.raid && d.day < 3) ||
 						(heal && !threshold)) return false;
 				d.extra_rallies = rallies;
 				d.infirmary_heal = heal;
@@ -268,6 +269,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			m.position = vec(x,y);
 			m.hp = health;
 			d.engine_caps.push_back(health);
+		}
+		if (d.difficulty) {
+			// A veteran raid's second front sends the faction's flank rider.
+			d.raid_flank = count(n-1,7);
+			d.raid_flank_cost = count(100000,1);
+			if (!ok || d.troops[size_t(d.raid_flank)].type < 0) return false;
 		}
 	}
 	d.decoy_ticks = count(100000,1);
@@ -496,7 +503,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			while (sample < (0u-3u)%3u);
 			war = sample%3 == 1;
 			shield = sample%3 == 2;
-			if (!war && !shield) return false;
+			// A later veteran morning keeps any officer home (below), a drill captain too.
+			if (!war && !shield && !(d.veteran.enabled && d.day >= 2)) return false;
 		}
 	}
 	if (d.veteran.enabled) {
@@ -511,8 +519,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!ok || d.pavise == d.pike || d.troops[size_t(d.pavise)].type < 0 ||
 					d.troops[size_t(d.pike)].type < 0) return false;
 		}
-		const auto tail = p.size()-at-6-d.wave_count;
-		if (d.wave_count != 3 || d.day != 1) return false;
+		const auto tail = p.size()-at-9-d.wave_count;
+		// A later veteran morning adds the camp and intel block read above.
+		if (d.wave_count != 3 || (d.day != 1 && d.oathbound())) return false;
+		// A later veteran morning carries no officer contract: a rolled officer stays home.
+		if (d.day >= 2) war = shield = false;
 		if (d.oathbound()) {
 			if (tail != 13 && tail != 17) return false;
 		} else {
@@ -523,6 +534,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.medic = count(n-1,P::ARCHER+1);
 		v.care = count(10000,1);
 		v.smoke = count(10000,1);
+		d.saboteur = count(n-1,7);
+		w.combat.smoke_radius = read(1000,1);
+		w.combat.smoke_spread = read(1000);
+		if (!ok || d.troops[size_t(d.saboteur)].type < 0 ||
+				!(w.definitions[size_t(d.troops[size_t(d.saboteur)].type)].tags & BattleEvents::SABOTEUR)) return false;
 		v.sappers = count(8);
 		v.traps_per_sapper = count(100,1);
 		for (int64_t i = 0; i < d.wave_count; ++i) v.flank_seed[size_t(i)] = count(4294967295LL);
@@ -1135,7 +1151,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			if (d.marshal.squad > 0) return false;
 			d.marshal.squad = s.key.id;
 		}
-		if (d.raid && e.kind == d.saboteur) d.smoke_id = s.key.id;
+		if ((d.raid || d.veteran.enabled) && e.kind == d.saboteur) d.smoke_id = s.key.id;
 		if (w.definitions[size_t(type.type)].tags & BattleEvents::FLYER) orders.back().stance = 0;
 		auto &march = orders.back().wave;
 		march.lane = e.lane;

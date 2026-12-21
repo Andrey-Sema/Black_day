@@ -21,8 +21,11 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		const auto capacity = inherited ? hp[int64_t(count+i)] : health;
 		const bool sortie_gate = defense.sortie.enabled && int64_t(i) == defense.rules.gate;
 		if (sortie_gate && (side != curtain::EAST || !m.gate || !health)) return false;
+		// A standing front gate may come in open: a sortie gate, or leaves the traitors' incident
+		// broke yesterday (SiegeIncidents.gate_broken), which stay open with the grate raised.
+		const bool left_open = m.gate && health > 0 && m.open && side == curtain::EAST;
 		if (health < 0 || health > capacity || capacity <= 0 || capacity > 1000000 ||
-				m.standing != (health > 0) || m.open != (health == 0 || sortie_gate)) return false;
+				m.standing != (health > 0) || (m.open != (health == 0 || sortie_gate) && !left_open)) return false;
 		if (m.gate) {
 			if (side == curtain::EAST) {
 				if (front_gates++ == 0) gate = int64_t(i);
@@ -33,7 +36,7 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		s.key = {int64_t(i), w.generation};
 		s.band = vec(m.lo, m.hi);
 		s.flammable_gate = m.gate;
-		if (sortie_gate) s.open_gate = latches[i].leaves = true;
+		if (sortie_gate || left_open) s.open_gate = latches[i].leaves = true;
 		s.front = side == curtain::EAST;
 		s.horizontal = side == curtain::NORTH || side == curtain::SOUTH;
 		s.center = s.horizontal ? vec(m.middle(), m.line) : vec(m.line, m.middle());

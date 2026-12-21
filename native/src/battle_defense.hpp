@@ -274,6 +274,7 @@ struct NativeDefense {
 	bool active = false, reserve_task = false, general_fell = false;
 	size_t fixed_towers = 8;
 	int64_t saboteur = -1, smoke_id = -1, raid_extra = 0, raid_cost = 0;
+	int64_t raid_flank = -1, raid_flank_cost = 0; // a veteran raid's second front (NightRaid)
 	int64_t adapt_ranged = 0, adapt_riders = 0, petard_damage = 0, miner_damage = 0;
 	// AssaultIntel.troops seen yesterday; the second day's front answers them.
 	int64_t seen_ranged = 0, seen_riders = 0, pavise = -1, pavise_cost = 0, pike = -1, pike_cost = 0;

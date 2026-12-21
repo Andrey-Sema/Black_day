@@ -270,7 +270,13 @@ static func day_camp(w: SimWorld) -> String:
 			term = _first(
 				[
 					["d.intel.lanes", d.intel.lanes.size() != w.siege.fortress.segments.size()],
-					["d.difficulty", d.difficulty != 0],
+					[
+						"d.difficulty",
+						(
+							d.difficulty != 0
+							and (d.difficulty != AssaultDirector.Difficulty.VETERAN or d.hard)
+						)
+					],
 					["c.day", c.day != d.camp_day - 1],
 					[
 						"p.buildings (no courtyard)",
@@ -298,7 +304,10 @@ static func night(w: SimWorld) -> String:
 			["d.raid_smoke_squad", d.raid_smoke_squad != -1],
 			["d.vigor_level >= 0", d.vigor_level >= 0],
 			["oaths other than night raids", (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) != 0],
-			["d.difficulty", d.difficulty != 0],
+			[
+				"d.difficulty",
+				d.difficulty != 0 and (d.hard or d.difficulty != AssaultDirector.Difficulty.VETERAN)
+			],
 			["s.works.towers", not w.siege.works.towers.is_empty()],
 			[
 				"machines != tents + camp buildings",
@@ -410,7 +419,7 @@ static func courtyard(w: SimWorld) -> String:
 	var named := [
 		["yard sites > MAX_SITES", rows.size() > Town.MAX_SITES],
 		["yard without ring turrets", s.ring_turrets == null],
-		["powder store hp", s.powder_hp != 135 and not store],
+		["powder store hp", s.powder_hp > 135 or (s.powder_hp == 0 and not store)],
 		["not p.town_forge_rules", not p.town_forge_rules],
 		["yard without a warehouse", "warehouse" not in p.buildings and not store],
 		["p.armor not 0 or 2", p.armor not in [0, 2]],

@@ -168,6 +168,9 @@ class CampaignDay:
 	## The first morning stays identical. On later days prioritize real damage from the previous
 	## wave before the stock bot spends its discretionary gold.
 	static func prepare(db: GameDB, state: CampaignState) -> void:
+		# Traitors' damage keeps the gate open in every later battle until it is mended.
+		if state.gate_broken and not state.story_assault:
+			CampaignEvents.repair_gate(state)
 		if not handles(state.story_id) or state.day <= 1 or state.story_assault:
 			StoryBot.prepare(db, state)
 			return

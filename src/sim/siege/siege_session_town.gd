@@ -83,7 +83,8 @@ static func fits(w: SimWorld) -> bool:
 		not first(w)
 		or rows.size() > MAX_SITES
 		or s.ring_turrets == null
-		or (s.powder_hp != 135 and not absent_store)
+		or s.powder_hp > 135
+		or (s.powder_hp == 0 and not absent_store)
 		or not p.town_forge_rules
 		or ("warehouse" not in p.buildings and not absent_store)
 		or p.armor not in [0, 2]

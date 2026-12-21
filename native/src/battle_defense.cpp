@@ -83,7 +83,8 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 		// Dread needs a distinct reserve roster and two officers.
 		const bool hard = (veteran.enabled || company.enabled) && p[2] == 2 && p[3] == 5;
 		// A plain recruit day (mode 2) also stands on every later morning.
-		if ((p[1] != 1 && !(p[1] >= 2 && p[0] == 2)) || (!hard && p[2] != int(faction_wave() || veteran.enabled)) ||
+		// A plain veteran (mode 4) stands on later mornings too, with intel.
+		if ((p[1] != 1 && !(p[1] >= 2 && (p[0] == 2 || (p[0] == 4 && !hard)))) || (!hard && p[2] != int(faction_wave() || veteran.enabled)) ||
 				(p[3] && !hard && !(veteran.enabled && p[3] == 1) && !(p[0] == 2 && p[1] >= 3 && p[3] == 2)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
 	}
 	if (p[1] < 1 || p[2] > 2 ||

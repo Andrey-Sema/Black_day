@@ -69,7 +69,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 45 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 46 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
@@ -309,7 +309,12 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 		auto pos = slot(s, d, o.files, n);
 		if (!flying && water.active()) pos = water.step(anchor, pos.clamp(w.combat.field_min, w.combat.field_max), d.radius);
 		if (facing != godot::Vector2()) pos = pos.clamp(w.combat.field_min, w.combat.field_max);
-		else if (!map.bounds.has_point(pos)) return false;
+		else if (!map.bounds.has_point(pos)) {
+			// A group anchored at the field's edge keeps its files inside it (it used to abort).
+			const godot::Vector2 margin(real_t(d.radius), real_t(d.radius));
+			pos = pos.clamp(map.bounds.position + margin, map.bounds.get_end() - margin);
+			if (!map.bounds.has_point(pos)) return false;
+		}
 		if (std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
 		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
 		max_body_radius = std::max(max_body_radius, d.radius);
