@@ -117,6 +117,7 @@ func test_the_witness_replays_truce_hires_of_the_endless_siege() -> void:
 func test_battles_played_through_the_scene_are_confirmed_by_their_replay() -> void:
 	sandbox = (load(SCENE) as PackedScene).instantiate()
 	var hud: BattleHud = sandbox.get("_hud")
+	hud.options.native_battles = false  # The witness replays the GDScript scene path.
 	hud.menu.allow_quit = false
 	tree.root.add_child(sandbox)
 	await play(3)
