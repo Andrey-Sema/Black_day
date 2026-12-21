@@ -38,9 +38,15 @@ E["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
 STAGE = "provenance"
 
 
+class GateFailure(RuntimeError):
+    """Safe failure code drawn only from this script, never from a child or exception."""
+    def __init__(self, code):
+        self.code = code
+
+
 def require(condition):
     if not condition:
-        raise RuntimeError("required gate failed")
+        raise GateFailure(f"check-line-{sys._getframe(1).f_lineno}")
 
 
 def hash_file(path):
@@ -58,7 +64,8 @@ def run(name, args, cwd=P, env=E, timeout=180, output=None):
     with (output or (W / f"{name}.log")).open("xb") as f:
         done = subprocess.run([str(a) for a in args], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                               stdout=f, stderr=subprocess.STDOUT, timeout=timeout, check=False)
-    require(done.returncode == 0)
+    if done.returncode != 0:
+        raise GateFailure(f"process-{name}-exit-{done.returncode}")
     return output or (W / f"{name}.log")
 
 
@@ -108,15 +115,18 @@ def windoors():
     base = f"{GITHUB}godotengine/godot-builds/releases/download/{GODOT}-stable/"
     archives = {}
     for label, (suffix, size, digest) in ASSETS.items():
+        stage(f"official-godot-{label}-bytes")
         name = f"Godot_v{GODOT}-stable_{suffix}"
         archives[label] = W / name
         download(base + name, archives[label], size, digest)
+    stage("godot-editor-members")
     with zipfile.ZipFile(archives["editor"]) as z:
         for member in z.namelist():
             if re.fullmatch(r"(?:[^/]+/)?Godot_v4\.7\.2-stable_win64(?:_console)?\.exe", member):
                 extract(z, member, tool / Path(member).name)
     gd = tool / f"Godot_v{GODOT}-stable_win64_console.exe"
     require(gd.is_file() and (tool / f"Godot_v{GODOT}-stable_win64.exe").is_file())
+    stage("godot-template-members")
     templates = Path(E["APPDATA"]) / "Godot/export_templates" / f"{GODOT}.stable"
     templates.mkdir(parents=True, exist_ok=False)
     with zipfile.ZipFile(archives["templates"]) as z:
@@ -125,10 +135,19 @@ def windoors():
     require((templates / "version.txt").read_text().strip() == f"{GODOT}.stable")
     for path in archives.values():
         path.unlink()
+    stage("godot-program-version")
     require(run("godot-version", [gd, "--version"]).read_text().strip().startswith(GODOT + ".stable"))
+    stage("go-program-version")
     require(run("go-version", ["go", "version"]).read_text().startswith("go version go1.26.8 "))
+    stage("openssl-program-version")
     require(re.match(r"OpenSSL 3\.", run("openssl-version", [openssl, "version"]).read_text()))
-    run("scons-install", [sys.executable, "-m", "pip", "install", "--no-input", "SCons==4.9.1"])
+    stage("verified-scons-wheel-for-vs2026")
+    wheel = W / "scons-4.11.1-py3-none-any.whl"
+    download("https://files.pythonhosted.org/packages/8e/43/"
+             "d6285848e893c19682c06e92679dc1a07d37ff7ea148747b1df681ec496c/" + wheel.name,
+             wheel, 4123659, "454cef364348053422696e3d2ecb4fa593c96a624f955842eaaea64f95c8d11d")
+    run("scons-install", [sys.executable, "-m", "pip", "install", "--no-input", "--no-index",
+                         "--no-deps", wheel])
 
     stage("strict-release-dll")
     dll = P / "bin" / DLL
@@ -259,6 +278,7 @@ if __name__ == "__main__":
         windoors()
     except Exception as exc:
         # Do not print tracebacks, child output, paths or reports to the public runner log.
-        print(f"::error::Owner courier stopped at {STAGE} ({type(exc).__name__}). No game artifact was uploaded.",
+        code = exc.code if isinstance(exc, GateFailure) else type(exc).__name__
+        print(f"::error::Owner courier stopped at {STAGE} ({code}). No game artifact was uploaded.",
               flush=True)
         sys.exit(1)
