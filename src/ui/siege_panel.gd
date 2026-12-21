@@ -174,12 +174,11 @@ func _profile_buttons(
 		button.queue_free()
 	buttons.clear()
 	var tower := operation == ACTION.BUILD_TOWER
+	var kind := &"build" if tower else &"traps"
 	for profile: SiegeProfile in profiles.values():
 		if tower and not _sources.can_build_tower(profile.id):
 			continue
-		var button := UiTiles.tile(
-			tr(profile.title), "", &"build" if tower else &"traps", UiTiles.SMALL_SIZE
-		)
+		var button := UiTiles.tile(tr(profile.title), "", kind, UiTiles.SMALL_SIZE)
 		button.pressed.connect(_place_profile.bind(button, operation, profile.id))
 		row.add_child(button)
 		row.move_child(button, buttons.size())
