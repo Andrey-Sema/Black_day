@@ -280,7 +280,7 @@ func preview_camp(world: SimWorld, projected: Vector2) -> void:
 	_camp_coverage.clear()
 	var hint := tr("Click or tap a clear spot in your camp.")
 	if projected.is_finite():
-		var at := BuildPlacement.field_point(projected)
+		var at := _camp_point(world, projected)
 		var hover_problem := camp.blocker(world, _camp_kind, at)
 		_camp_valid = hover_problem.is_empty()
 		_camp_footprint = _projected_outline(StoryFieldCamp.footprint(at))
@@ -330,6 +330,13 @@ func draw_camp_ghost(canvas: Node2D) -> void:
 		canvas.draw_polyline(_camp_footprint, color, 2.0, true)
 
 
+## The native expedition ABI uses integral camp coordinates. Preview and validate the same
+## point that is sent to the owner; script battles and tabletop preparations keep precision.
+static func _camp_point(world: SimWorld, projected: Vector2) -> Vector2:
+	var at := BuildPlacement.field_point(projected)
+	return at.round() if world.cpp_owner != null else at
+
+
 ## Invalid clicks keep the placement tool active and show the simulation's refusal.
 func place_camp(world: SimWorld, projected: Vector2) -> bool:
 	if not visible or not camp_armed() or world.assault_player == null:
@@ -337,7 +344,7 @@ func place_camp(world: SimWorld, projected: Vector2) -> bool:
 	var camp := world.assault_player.field_camp
 	if camp == null:
 		return false
-	var at := BuildPlacement.field_point(projected)
+	var at := _camp_point(world, projected)
 	_camp_problem = camp.blocker(world, _camp_kind, at)
 	_camp_preview_tick = -1  # refresh the clicked site and its validation notice
 	if _camp_problem.is_empty():

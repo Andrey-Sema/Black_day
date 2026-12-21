@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 45; }
+	int64_t owner_version() const { return 46; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -335,8 +335,11 @@ private:
 		bool configure_expedition(const F &packet);
 		bool opening_orders(const I &commands);
 		bool allowed_expedition_order(const I &commands);
+		static int64_t expedition_order_width(int64_t op);
+		int64_t expedition_bundle_count(const I &commands) const;
+		bool expedition_bundle(const I &commands, bool preview);
 		bool hire(size_t offer);
-		void buy_engine(size_t offer);
+		bool buy_engine(size_t offer);
 		BattleMachine *engine(int64_t id);
 		void command_engine(int64_t id, int64_t section);
 		void respond();
@@ -359,7 +362,7 @@ private:
 		static bool gate_op(int64_t op) { return op >= OPEN && op <= LOWER; }
 		static I gate_packet(const I &commands);
 		void preview_gate(const I &gate, siege_shadow::Map &preview) const;
-		bool apply_orders(const I &commands);
+		bool apply_orders(const I &commands, bool split_expedition = true);
 		void to_wall(size_t index);
 		int64_t wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path = nullptr,
 				const std::vector<int64_t> *preview = nullptr);
