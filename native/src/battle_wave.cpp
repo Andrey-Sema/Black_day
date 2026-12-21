@@ -1663,8 +1663,8 @@ void NativeSiegeSession::Core::convoy_step() {
 	}
 	if (!c.escorted || c.blocked) return;
 	const auto next = c.point.move_toward(c.goal, real_t(c.speed));
-	const auto &gate = w.sections[c.gate];
-	if (gate.hp > 0 && !gate.open_gate && c.point.x >= c.threshold && next.x <= c.threshold) return;
+	const auto &convoy_gate = w.sections[c.gate];
+	if (convoy_gate.hp > 0 && !convoy_gate.open_gate && c.point.x >= c.threshold && next.x <= c.threshold) return;
 	c.point = next;
 	c.complete = c.point == c.goal;
 }

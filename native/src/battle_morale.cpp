@@ -205,12 +205,12 @@ bool NativeSiegeSession::Core::assess_morale() {
 				const auto tags = w.definitions[size_t(w.actors[size_t(other.members.front().id - 1)].def_id)].tags;
 				// FactionDoctrine replaces fear for all threatening attackers,
 				// including undead hired at the Wild Host's monster tents.
-				const auto aura = other.team == 1 && defense.evacuation.beasts ? defense.evacuation.terror : r.fear_pressure;
+				const auto enemy_aura = other.team == 1 && defense.evacuation.beasts ? defense.evacuation.terror : r.fear_pressure;
 				if ((tags & BattleEvents::UNDEAD) && !roster[self_type].steadfast) {
-					const auto fear = tags & BattleEvents::FEAR ? aura : r.undead_fear_pressure;
+					const auto fear = tags & BattleEvents::FEAR ? enemy_aura : r.undead_fear_pressure;
 					pressure += fear - fear * s.drill.undead_ward / 100;
 				} else if ((tags & BattleEvents::FEAR) && !(tags & BattleEvents::UNDEAD)) {
-					pressure += aura;
+					pressure += enemy_aura;
 				}
 				if (d < r.flank_range * r.flank_range &&
 						s.facing.dot(delta.normalized()) < 0.25) pressure += r.flank_pressure;
