@@ -39,7 +39,7 @@ bool NativeTalk::load(const I &packet, const BattleState &state) {
 	if (packet.size() == 1 && packet[0] == 0) return true;
 	if (packet.size() < 31 || packet.size() > 2000000 || !state.combat.morale) return false;
 	Reader in{packet};
-	if (in.read() != 1) return false;
+	if (in.read() != 2) return false;
 	seed = in.read();
 	dice = uint64_t(in.read());
 	aware = in.flag();
@@ -124,6 +124,7 @@ bool NativeTalk::load(const I &packet, const BattleState &state) {
 		s.rank = in.integer(0,10);
 		s.dread = in.flag();
 		s.holds = in.flag();
+		s.voice = in.integer(0,voices-1);
 	}
 	return in.valid && in.at == packet.size();
 }
@@ -138,6 +139,7 @@ bool NativeTalk::enlist(const BattleState &state, size_t type) {
 		const auto &previous = speakers[size_t(a.squad_id-1)];
 		Speaker fresh;
 		fresh.profile = previous.profile;
+		fresh.voice = previous.voice;
 		fresh.rank = previous.rank;
 		fresh.dread = previous.dread;
 		fresh.holds = previous.holds;
