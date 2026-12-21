@@ -18,6 +18,7 @@ const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const Assist = preload("res://tools/act1_bot_assist.gd")
 const RaidMasonry = preload("res://tools/act1_raid_masonry.gd")
 const RaidRations = preload("res://tools/act1_raid_rations.gd")
+const PowderReserve = preload("res://tools/act1_powder_reserve.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
 const Refusal = preload("res://tools/defense_refusal.gd")
 
@@ -227,7 +228,17 @@ func _day(state: CampaignState, scene: Scene, reinforced: bool = false) -> Strin
 		DefenseBot.CampaignDay.prepare(db, state)
 		_rebuild_funded_magazine(state)
 	if reinforced:
+		var first := state.ledger.entries.size()
 		Assist.reinforce(db, state)
+		var budget_owned := _assist_spent(state, first) == 0
+		var spent := PowderReserve.prepare(db, state, _paid_raid_enabled() and budget_owned)
+		if spent > 0:
+			print(
+				(
+					"Act I bot powder reserve %s d%d: paid %d gold."
+					% [state.story_id, state.day, spent]
+				)
+			)
 	return _fight_day(state, scene)
 
 
