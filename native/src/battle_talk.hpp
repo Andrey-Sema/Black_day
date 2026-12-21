@@ -18,7 +18,9 @@ struct NativeTalk {
 		SAID_WAITING = 16, SAID_OUTNUMBER = 32, SAID_OUTNUMBERED = 64,
 		SAID_SURROUNDED = 128, SAID_IDLE = 256, SAID_SURVIVOR = 512, SAID_NO_AMMO = 1024 };
 	struct Speaker {
-		int64_t profile = 0, rank = 0, mode = 0;
+		// The profile a squad is heard with, and the one it speaks with (BattleTalk.voice:
+		// from the second grade a veteran of the line speaks as a veteran).
+		int64_t profile = 0, voice = 0, rank = 0, mode = 0;
 		bool dread = false, holds = false;
 		int64_t heart = 0, awareness = 0, ready = 0, heat = 0, heat_until = 0, flags = 0;
 		int64_t orders = 0, order_since = 0, idle_since = 0, kills = 0, kills_since = 0;
@@ -88,7 +90,7 @@ class TalkTurn {
 	BattleGrid &grid;
 	const T::Rules &r;
 	void emit(size_t i, S topic, int64_t text, int64_t plain, int64_t style, bool wink = false);
-	void mood(size_t i, int64_t effect);
+	void mood(size_t i, int64_t effect, bool voiced);
 	void stage(size_t i, S topic, const T::Profile &voice);
 	void say(size_t i, S topic, int side, bool free);
 	bool start(size_t i, S topic);

@@ -84,7 +84,7 @@ bool NativeSiegeSession::Core::configure_raid_hires(const F &defs, const F &data
 		for (int64_t k = 0; k < count; ++k) {
 			const auto *v = data.ptr() + RAID_HEAD + k * RAID_OFFER + 17;
 			auto &voice = talk.archetypes.emplace_back();
-			voice.profile = int64_t(v[0]);
+			voice.profile = voice.voice = int64_t(v[0]);
 			voice.rank = int64_t(v[1]);
 			voice.dread = v[2] != 0;
 			voice.holds = v[3] != 0;

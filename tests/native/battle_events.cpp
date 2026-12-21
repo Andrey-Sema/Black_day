@@ -2,6 +2,7 @@
 // No expected value is used to seed a transition or patch the native answer.
 #include "battle_march.hpp"
 #include "battle_targeting.hpp"
+#include "battle_tactics.hpp"
 #include "battle_grid.hpp"
 #include "battle_defense.hpp"
 #include "battle_water.hpp"
@@ -1040,9 +1041,9 @@ bool targeting_controls() {
 
 	BattleGrid grid;
 	if (!grid.configure(map.bounds, 50)) return false;
-	grid.insert_body(a.position, 0, 0);
-	grid.insert_body(b.position, 1, 1);
-	grid.insert_body(c.position, 2, 1);
+	grid.insert_team(a.position, 0, 0);
+	grid.insert_team(b.position, 1, 1);
+	grid.insert_team(c.position, 2, 1);
 	std::vector<size_t> slots;
 	const auto collect = [&](const auto &bucket) {
 		slots.insert(slots.end(), bucket.begin(), bucket.end());
@@ -1061,7 +1062,62 @@ bool targeting_controls() {
 	return slots == std::vector<size_t>{0};
 }
 
+bool tactics_controls() {
+	using E = BattleEvents;
+	using namespace tactics;
+	BattleSquad s, b;
+	s.anchor = Vec(100,100);
+	b.anchor = Vec(300,100);
+	b.previous = Vec(303,100);
+	b.members.resize(1);
+	const auto thin = line_cost(1, b, E::INFANTRY);
+	b.members.resize(8);
+	if (line_cost(0,b,E::INFANTRY) != 70 || line_cost(1,b,E::INFANTRY) <= thin) return false;
+	BattleTower tower{};
+	tower.hp = 100;
+	tower.reach = 250;
+	tower.base_damage = 10;
+	if (!tower_threat(1,tower)) return false;
+	tower.masked = true;
+	if (tower_threat(1,tower) || !tower_threat(0,tower)) return false;
+	const auto rank = [&](int level, int wave, uint64_t own, uint64_t foe) {
+		return matchup(level,wave,100,own,foe,s,b,s.anchor.distance_squared_to(b.anchor));
+	};
+	if (rank(0,1,E::BRACE,E::CAVALRY) != 1 ||
+			rank(2,1,E::BRACE,E::CAVALRY) >= rank(1,1,E::BRACE,E::CAVALRY)) return false;
+	b.previous = Vec(295,100);
+	if (rank(2,1,E::BRACE,E::CAVALRY) != 1) return false;
+	if (rank(1,1,E::CAVALRY,E::RANGED) >= 1 || rank(1,1,E::CAVALRY,E::RANGED|E::BRACE) != 1) return false;
+	if (intercept(b,1).x <= b.anchor.x || intercept(b,2).x != b.anchor.x + 48) return false;
+	b.wall_section = 1;
+	if (rank(1,1,E::RANGED,E::RANGED) >= rank(1,2,E::RANGED,E::RANGED)) return false;
+	b.wall_section = -1;
+	b.spirit.role = BattleSpirit::MEDIC;
+	if (rank(1,1,E::RANGED,E::INFANTRY) >= 1) return false;
+	b.spirit.role = BattleSpirit::ORDINARY;
+	b.spirit.resolve = 30;
+	if (rank(1,2,E::INFANTRY,E::INFANTRY) >= rank(1,1,E::INFANTRY,E::INFANTRY)) return false;
+	b.spirit.immune = true;
+	if (rank(2,2,E::INFANTRY,E::INFANTRY) != 1) return false;
+	b.anchor = Vec(190,100);
+	if (rank(1,1,E::RANGED,E::INFANTRY) >= 1) return false;
+	b.routed = true;
+	if (rank(1,1,E::RANGED,E::INFANTRY) != 1) return false;
+	const godot::Rect2 bounds(0,0,400,400);
+	const auto turn = escape(Vec(380,100),Vec(1,0),bounds,8);
+	if (!bounds.has_point(turn) || turn.y <= 100) return false;
+	BattleActor hurt;
+	hurt.hp = 20;
+	hurt.max_hp = 100;
+	return shot_cost(1,100,hurt) < 90 && shot_cost(0,100,hurt) == 100 &&
+			shot_cost(2,25,hurt) > 22 && shot_cost(2,20,hurt) == 20;
+}
+
 int main() {
+	if (!tactics_controls()) {
+		std::cerr << "Tactics controls failed\n";
+		return 1;
+	}
 	if (!targeting_controls()) {
 		std::cerr << "Targeting controls failed\n";
 		return 1;
