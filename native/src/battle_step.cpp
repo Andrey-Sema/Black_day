@@ -1018,6 +1018,11 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		w.aborted = true;
 		return false;
 	}
+	// CastleSiegeEvents.step: relief, recovered gold and the guard at a breach.
+	if (!castle_step()) {
+		w.aborted = true;
+		return false;
+	}
 	int teams = 0, holding = 0;
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		auto &a = w.actors[i];

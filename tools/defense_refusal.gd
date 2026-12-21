@@ -17,6 +17,7 @@ const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 const Director = preload("res://src/sim/siege/siege_session_director.gd")
 const Raid = preload("res://src/sim/siege/siege_session_raid_hire.gd")
 const Keep = preload("res://src/sim/siege/siege_session_keep.gd")
+const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
 
 ## Collect every refusing term instead of stopping at the first (terms()).
 static var _all := false
@@ -77,7 +78,11 @@ static func first(state: CampaignState, db: GameDB, generation: int) -> String:
 	s._native = kernel
 	if not Raid.configure(s, w, templates, captured.roster as Array):
 		return "raid hire configure"
-	if not s._quotes.is_empty():
+	if not Keep.configure(kernel, generation, w):
+		return "core: keep defense"
+	if not Castle.configure(s, w, templates, captured.roster as Array):
+		return "castle events configure (rank 2)"
+	if not s._quotes.is_empty() or w.siege.castle_events != null:
 		var factors := SiegeSession.Care.raid_matchups(templates, s._types, s._quotes)
 		if factors.is_empty() or not kernel.call(&"raid_matchups", generation, factors):
 			return "core: raid matchups"

@@ -1,19 +1,23 @@
 extends RefCounted
 ## The castle's upgrades on the C++ owner (NativeSiegeSession::keep_defense): rank 1 with
-## KeepDefense, its battlement shots and its autonomous gate guard. Rank 2 (its swordsmen and
-## CastleSiegeEvents) and the old archer squads of a plain rank 1 are not admitted yet.
+## KeepDefense, its battlement shots and its autonomous gate guard; rank 2 adds the gate's
+## swordsmen and CastleSiegeEvents (siege_session_castle.gd). The old archer squads of a plain
+## rank 1 are not admitted yet.
+
+const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
 
 
-## Whether the keep's level is one the owner runs: none, or rank 1 with KeepDefense on a
-## fortress whose corner turrets lend the battlements their archer row.
+## Whether the keep's level is one the owner runs: none, or rank 1 or 2 with KeepDefense on
+## a fortress whose corner turrets lend the battlements their archer row.
 static func fits(w: SimWorld) -> bool:
 	var s := w.siege
 	if s.keep.level == 0:
 		return s.keep.defense == null
 	return (
-		s.keep.level == 1
+		s.keep.level in [1, 2]
 		and s.keep.defense != null
-		and s.castle_events == null
+		and (s.keep.level == 2 or s.castle_events == null)
+		and Castle.fits(w)
 		and s.ring_turrets != null
 		and _guard(w) != null
 	)

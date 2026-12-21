@@ -126,15 +126,20 @@ static func encode(
 
 
 ## Extends the original authored matchup square in native type-ID order. The dormant
-## corner archer has a fixed slot; the sorted raid offers follow in quote order.
+## corner archer has a fixed slot; the sorted raid offers follow in quote order, then the
+## types a rank-2 castle spawns (siege_session_castle.gd).
 static func raid_matchups(
 	world: SimWorld, kinds: Array[StringName], quotes: Dictionary[StringName, int]
 ) -> PackedFloat64Array:
-	var base := kinds.size() - quotes.size() - 1
+	var base := kinds.find(&"")
 	var first := base + 1
-	if base <= 0 or quotes.is_empty() or world.squads.size() != kinds.size() - 1:
-		return PackedFloat64Array()
-	if kinds[base] != &"":
+	if (
+		base <= 0
+		or first >= kinds.size()
+		or kinds.count(&"") != 1
+		or quotes.size() > kinds.size() - first
+		or world.squads.size() != kinds.size() - 1
+	):
 		return PackedFloat64Array()
 	var defs: Array[UnitDef] = []
 	for i in base:
@@ -147,7 +152,11 @@ static func raid_matchups(
 		var kind := kinds[i]
 		# Raid.configure appends the same garrison templates as the native offers.
 		var shape := world.squads[i - 1]
-		if shape.team != 0 or shape.def.id != kind or quotes.get(kind, -1) != i - first:
+		if (
+			shape.team != 0
+			or shape.def.id != kind
+			or (i - first < quotes.size() and quotes.get(kind, -1) != i - first)
+		):
 			return PackedFloat64Array()
 		defs.append(shape.def)
 	var values := PackedFloat64Array()

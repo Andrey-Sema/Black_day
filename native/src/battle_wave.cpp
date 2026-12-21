@@ -254,6 +254,16 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		d.adapt_riders = count(1000,1);
 		d.petard_damage = count(100000,1);
 		d.miner_damage = count(100000,1);
+		// NightRaid._equipment: the charges, each with its price, health and template.
+		for (const auto kind : {P::PETARDIER, P::MINER}) {
+			q.cost[kind] = count(100000,-1);
+			q.hp[kind] = count(100000,1);
+			auto &m = d.machines[size_t(kind)];
+			const auto *v = p.ptr()+at;
+			if (!ok || at+17 > p.size() || !decode_machine(m,v) || int64_t(v[4]) != q.hp[kind] ||
+					m.action != (kind == P::PETARDIER ? M::GATE_BLAST : M::DIG)) return false;
+			at += 17;
+		}
 		const auto camp_count = count(12);
 		if (!ok || d.troops[size_t(d.saboteur)].type < 0 ||
 				!(w.definitions[size_t(d.troops[size_t(d.saboteur)].type)].tags & BattleEvents::SABOTEUR)) return false;

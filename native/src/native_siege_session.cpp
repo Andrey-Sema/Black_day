@@ -45,6 +45,7 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("raid_hires", "generation", "definitions", "offers"), &NativeSiegeSession::raid_hires);
 	ClassDB::bind_method(D_METHOD("raid_matchups", "generation", "factors"), &NativeSiegeSession::raid_matchups);
 	ClassDB::bind_method(D_METHOD("keep_defense", "generation", "data"), &NativeSiegeSession::keep_defense);
+	ClassDB::bind_method(D_METHOD("castle_events", "generation", "definitions", "data"), &NativeSiegeSession::castle_events);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
@@ -67,7 +68,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 43 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 44 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||

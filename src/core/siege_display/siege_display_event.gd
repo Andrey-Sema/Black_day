@@ -16,6 +16,11 @@ const TUNNEL: int = 18
 const RAISED: int = 19  ## Object is the summoned squad id on campaign defense.
 const GATE_OCCUPIED: int = 20
 const DEFENDER_RALLIED: int = 21
+## A rank-2 castle (CastleSiegeEvents): the object is the recovered gold for CASTLE_GOLD.
+const CASTLE_VASSAL: int = 22
+const CASTLE_GOLD: int = 23
+const CASTLE_CAVALRY: int = 24
+const CASTLE_GUARD: int = 25
 
 var kind: Kind = Kind.COMBAT
 var generation: int = 0

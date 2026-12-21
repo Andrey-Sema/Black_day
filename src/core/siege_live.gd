@@ -148,6 +148,14 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 		w.siege.message("Tar burning at section %d", [object_id + 1])
 	elif kind == SiegeDisplayEvent.DEFENDER_RALLIED and object_id > 0:
 		w.siege.message("A routed squad rallies")
+	elif kind == SiegeDisplayEvent.CASTLE_VASSAL:
+		w.siege.message("Vassal's Loyalty: two cavalry squads ride for the north gate")
+	elif kind == SiegeDisplayEvent.CASTLE_GOLD and object_id > 0:
+		w.siege.message("Corrupt official exposed: +%d gold", [object_id])
+	elif kind == SiegeDisplayEvent.CASTLE_CAVALRY:
+		w.siege.message("Vassal's cavalry assembled at the well")
+	elif kind == SiegeDisplayEvent.CASTLE_GUARD:
+		w.siege.message("Ferdinand's Guard: reinforcements are rushing to the breach!")
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:

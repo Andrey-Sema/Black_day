@@ -107,6 +107,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 			else if (m.action == BattleMachine::CAMP) camp_health.append(m.hp);
 		}
 		if (d.hollow) out["raised"] = c.front_abilities.raised;
+		if (c.castle.enabled) out["castle"] = c.castle_record();
 		if (d.well.enabled) {
 			out["well_taint"] = d.well.taint;
 			out["well_lost"] = d.well.lost();

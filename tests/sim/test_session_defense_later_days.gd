@@ -5,6 +5,8 @@ extends TestCase
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const LINDEN := "res://tests/sim/fixtures/linden_gate_d4_morning.json"
 const WHITE := "res://tests/sim/fixtures/white_mill_d4_morning.json"
+const SALT := "res://tests/sim/fixtures/salt_road_d4_morning.json"
+const CATHEDRAL := "res://tests/sim/fixtures/white_mill_d3_cathedral_morning.json"
 
 
 ## Linden Gate's fourth morning: a courtyard on day 4 and heroes with the Heraldry doctrine.
@@ -21,6 +23,22 @@ func test_white_fourth_morning_with_tower_reach_is_admitted() -> void:
 	if w != null:
 		assert_eq(w.commander.camp_day, 4)
 		assert_true(w.siege.tower_reach > 0, "the towers shoot farther")
+
+
+## Salt Road's fourth morning: the barn's officer still waits to be armed after the third
+## morning, and the owner used to admit his typed squad only on the third.
+func test_salt_fourth_morning_with_the_barn_officer_is_admitted() -> void:
+	var w := _admitted(SALT)
+	if w != null:
+		assert_eq(w.commander.camp_day, 4)
+
+
+## White Mill's third morning: the bot raised a cathedral, a courtyard site the owner refused.
+func test_white_third_morning_with_a_cathedral_is_admitted() -> void:
+	var w := _admitted(CATHEDRAL)
+	if w != null:
+		assert_eq(w.commander.camp_day, 3)
+		assert_true(w.supplies.buildings.has("cathedral"), "the courtyard has its cathedral")
 
 
 func _admitted(path: String) -> SimWorld:
