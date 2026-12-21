@@ -7,7 +7,7 @@ const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 ## campaign is marked unverified.
 const ASSIST: String = "bot_assist"
 const ASSIST_TOWER: StringName = &"crossbow"
-const ASSIST_ATTEMPTS: int = 24
+const ASSIST_ATTEMPTS: int = 64
 ## Rank-5 squads the reinforcement tries, best first; a locked or unknown one is skipped. They
 ## need the castle at rank 2, which the reinforcement buys for them.
 const ELITE_MELEE: Array[StringName] = [&"swordmaster", &"guard_pike", &"faith_sword", &"gendarme"]
@@ -44,7 +44,10 @@ static func _reinforce(db: GameDB, state: CampaignState, barracks: bool, elite: 
 		"towers": 0,
 		"barracks": barracks,
 		"fed": false,
-		"castle": 0
+		"castle": 0,
+		"dismissed": 0,
+		"metal": 0,
+		"upgrades": 0
 	}
 	# A hungry garrison fights with less damage, guard and resolve (TownDrill): buy the
 	# day's food again with visible gold when the market still works.
@@ -52,6 +55,9 @@ static func _reinforce(db: GameDB, state: CampaignState, barracks: bool, elite: 
 		_grant(state, TownLife.food_cost(state), report)
 		TownLife.feed(state)
 		report["fed"] = not state.hungry
+	# A squad with nobody fit today does not deploy, but holds a place under the cap.
+	report["dismissed"] = _dismiss_empty(state)
+	_assist_smithy(db, state, report)
 	var kinds: Array = [DefenseBot.CampaignDay.SHOOTERS, DefenseBot.CampaignDay.MELEE]
 	var budgets: Array[int] = [rules.assist_ranged_gold, rules.assist_melee_gold]
 	var hired := _assist_hire(db, state, kinds, budgets, barracks, report)
@@ -64,6 +70,7 @@ static func _reinforce(db: GameDB, state: CampaignState, barracks: bool, elite: 
 			db, state, [ELITE_MELEE, ELITE_SHOOTERS], [half, half], barracks, report
 		)
 		report["elite"] = best.x + best.y
+	report["metal"] = _assist_metal(state, rules.assist_towers, report)
 	report["towers"] = _assist_towers(db, state, rules.assist_towers, report)
 	report["castle"] = maxi(DataConvert.to_int(report["castle"]), _assist_keep(db, state, report))
 	StoryBot.post_unassigned_shooters(db, state)
@@ -76,6 +83,50 @@ static func _admitted(db: GameDB, copy: CampaignState) -> bool:
 		return false
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(copy, db))
 	return SimRunner.new(world, false).begin_defense(copy, 1)
+
+
+## Squads without a soldier fit for today's battle (all wounded) are dismissed; the captain's
+## squad stays. Returns how many went.
+static func _dismiss_empty(state: CampaignState) -> int:
+	var empty: Array[int] = []
+	for row in state.roster:
+		if DataConvert.to_int(row["fit"]) <= 0 and str(row["kind"]) != "captain":
+			empty.append(DataConvert.to_int(row["id"]))
+	var dismissed := 0
+	for id in empty:
+		dismissed += int(state.dismiss(id))
+	return dismissed
+
+
+## A fully staffed smithy arms the whole garrison (TownDrill armor) and forges metal at dawn.
+static func _assist_smithy(db: GameDB, state: CampaignState, report: Dictionary) -> void:
+	if CampaignSmithy.full(state) or not state.working("market"):
+		return
+	if not state.buildings.has("smithy"):
+		_grant(state, state.building_price("smithy"), report)
+		state.build(db, "smithy")
+	while state.smithy_crew < state.town_rules.smithy_crew_cap:
+		if state.reserve < 1:
+			_grant(state, state.building_price("house"), report)
+			if not state.build(db, "house").is_empty():
+				break
+		if not CampaignSmithy.crew(state, 1).is_empty():
+			break
+
+
+## Metal bought at the market for [param towers] new towers (each costs tower_metal), while
+## the store has room for a full shipment. Returns the shipments bought.
+static func _assist_metal(state: CampaignState, towers: int, report: Dictionary) -> int:
+	var rules := state.town_rules
+	if rules == null or not state.working("market"):
+		return 0
+	var bought := 0
+	while state.metal < towers * rules.tower_metal:
+		_grant(state, rules.metal_price, report)
+		if not CampaignSmithy.buys_metal(state).is_empty():
+			break
+		bought += 1
+	return bought
 
 
 ## Tops the treasury up to [param amount], adding the grant to the report.
@@ -185,10 +236,37 @@ static func _assist_towers(db: GameDB, state: CampaignState, count: int, report:
 	for section in _assist_posts(wall, threat):
 		if built >= count:
 			break
-		_grant(state, profile.cost + state.stock_price("metal"), report)
+		# The store holds a few shipments: buy each tower's metal just before it.
+		if state.town_rules != null and state.metal < state.town_rules.tower_metal:
+			_grant(state, state.town_rules.metal_price, report)
+			CampaignSmithy.buys_metal(state)
+		_grant(state, profile.cost, report)
 		if StoryBot.buy_tower(db, state, section.index, ASSIST_TOWER, 0).is_empty():
 			built += 1
+	report["upgrades"] = _assist_upgrades(db, state, count - built, report)
 	return built
+
+
+## The wall has room for only so many towers (spacing): the towers it could not place go into
+## power upgrades of the standing ones, two upgrades per missing tower, up to level 3 each.
+static func _assist_upgrades(
+	db: GameDB, state: CampaignState, missing: int, report: Dictionary
+) -> int:
+	var bought := 0
+	if missing <= 0:
+		return 0
+	var cost := db.rules.economy.upgrade_cost
+	for tower: SiegeTower in DefenseBot.CampaignDay._morning(db, state).towers.values():
+		while bought < missing * 2 and tower.level < 3:
+			_grant(state, cost, report)
+			var notice := CampaignFort.change(
+				state, db, SiegeCommand.Action.UPGRADE_POWER, tower.section, &"", tower.site
+			)
+			if not notice.is_empty():
+				break
+			bought += 1
+			tower.level += 1
+	return bought
 
 
 ## A keep below half its base health falls to the first breach. The castle's first upgrade

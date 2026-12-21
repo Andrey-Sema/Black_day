@@ -20,20 +20,24 @@ func test_reinforcement_buys_squads_and_towers_with_visible_gold() -> void:
 	var rules := db.rules.act1_bot
 	assert_true(DataConvert.to_int(report["ranged"]) > 0, "shooters were hired")
 	assert_true(DataConvert.to_int(report["melee"]) > 0, "infantry was hired")
-	assert_eq(DataConvert.to_int(report["towers"]), rules.assist_towers)
+	var built := DataConvert.to_int(report["towers"])
+	assert_true(built > 0, "towers were built")
+	assert_true(
+		built == rules.assist_towers or DataConvert.to_int(report["upgrades"]) > 0,
+		"towers the wall had no room for went into upgrades"
+	)
 	assert_eq(
 		state.roster.size(),
 		(
 			squads
+			- DataConvert.to_int(report["dismissed"])
 			+ DataConvert.to_int(report["ranged"])
 			+ DataConvert.to_int(report["melee"])
 			+ DataConvert.to_int(report["elite"])
 		)
 	)
 	assert_eq(state.barracks_upgrades, DataConvert.to_int(report["raised"]))
-	assert_eq(
-		DefenseBot.CampaignDay._morning(db, state).towers.size(), towers + rules.assist_towers
-	)
+	assert_eq(DefenseBot.CampaignDay._morning(db, state).towers.size(), towers + built)
 	var granted := 0
 	for row: Array in state.ledger.to_array():
 		if str(row[1]) == Assist.ASSIST:
