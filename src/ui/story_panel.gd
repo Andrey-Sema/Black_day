@@ -370,12 +370,12 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 		progress = Demo.progress(catalog, profile)
 	_progress.text = tr("Campaign stages completed: %d / %d") % [progress.x, progress.y]
 	_notice.text = UiText.t(message)
-	if profile.completed.has(catalog.finale):
+	if catalog.finished(profile.completed):
 		_notice.text = tr("Campaign completed. ") + UiText.t(message)
 	_profile_notice.text = _notice.text
 	_profile_notice.visible = _profile_edit.visible and not _notice.text.is_empty()
 	_notice.visible = not _profile_edit.visible and not _notice.text.is_empty()
-	var finished := demo and Demo.completed(catalog, profile)
+	var finished := Demo.completed(catalog, profile)
 	_demo_end.visible = finished
 	_act_nav.visible = not finished
 	_columns.visible = not finished

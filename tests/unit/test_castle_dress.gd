@@ -73,7 +73,7 @@ func test_the_far_curtains_come_out_of_their_corner_towers() -> void:
 
 func test_story_scenes_pick_their_act_and_others_the_first() -> void:
 	assert_eq(CastleDress.act_of(_db.story, "raven_keep"), 1)
-	assert_eq(CastleDress.act_of(_db.story, "dawn_citadel"), 9)
+	assert_eq(CastleDress.act_of(_db.story, "oak_barrier"), 1)
 	assert_eq(CastleDress.act_of(_db.story, ""), 0)
 	assert_eq(CastleDress.act_of(_db.story, "no_such_scene"), 0)
 

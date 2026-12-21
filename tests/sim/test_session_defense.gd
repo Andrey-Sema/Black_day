@@ -475,22 +475,3 @@ func _check_king(sim: SimWorld, forced: bool, ordered: bool) -> void:
 			assert_eq(squad.def.id, &"guard_pike" if id < 54 else &"winged_hussar")
 			assert_eq(squad.king_rally_until, 0)
 			assert_true(squad.king_destination.is_finite())
-
-
-func test_unproven_defense_declined_before_mutation() -> void:
-	# Salt Road became a pilot; Fen Bell has no end-to-end proof yet.
-	var db := GameDB.load_default(20)
-	var profile := StoryProfile.new()
-	profile.completed.append("silt_well")
-	var state := profile.prepare(db, "fen_bell")
-	assert_true(CampaignBattle.begin(state, false))
-	assert_false(state.story_assault)
-	var before := StoryCodec.encode(profile)
-	var sim := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	assert_true(sim.validate().is_empty())
-	var original := sim.checksum()
-	assert_true(SiegeSession.start_defense(sim, GEN) == null)
-	assert_eq(sim.checksum(), original)
-	assert_eq(sim.tick, 0)
-	assert_false(Day.new().begin(state, db, GEN))
-	assert_true(StoryCodec.encode(profile) == before)

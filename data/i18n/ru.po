@@ -9520,6 +9520,12 @@ msgstr "Это улучшение стоит %d золота."
 msgid "End of demo"
 msgstr "Конец демо"
 
+msgid "Campaign completed"
+msgstr "Кампания пройдена"
+
+msgid "You held the realm through Act I. Thank you for playing."
+msgstr "Вы удержали королевство до конца I акта. Спасибо за игру."
+
 msgid "You reached the end of Act I. Thank you for playing the demo."
 msgstr "Вы дошли до конца первого акта. Спасибо, что сыграли в демо."
 

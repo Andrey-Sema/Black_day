@@ -4,22 +4,7 @@ extends TestCase
 func test_every_campaign_mission_has_portraits_for_its_cast_and_opponent() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	assert_empty(db.story.errors)
-	assert_eq(
-		db.story.act_opponents,
-		PackedStringArray(
-			[
-				"local_lord",
-				"imperial_king",
-				"field_marshal",
-				"black_shafrano",
-				"black_shafrano",
-				"field_marshal",
-				"black_shafrano",
-				"imperial_king",
-				"black_shafrano"
-			]
-		)
-	)
+	assert_eq(db.story.act_opponents, PackedStringArray(["local_lord"]))
 	var appearances: Dictionary[int, bool] = {}
 	for id in db.story.order:
 		var row := db.story.nodes[id]

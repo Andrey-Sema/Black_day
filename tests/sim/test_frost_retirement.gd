@@ -112,27 +112,3 @@ func _has_tower(world: SimWorld, kind: StringName) -> bool:
 		if tower.profile.id == kind:
 			return true
 	return false
-
-
-func test_native_ash_citadel_musters_fire_mages_without_frost() -> void:
-	if not NativeBridge.enabled or not NativeBridge.available():
-		return
-	var profile := StoryProfile.new()
-	profile.completed = PackedStringArray(VeteranCase.predecessors("ash_citadel"))
-	var state := profile.prepare(db, "ash_citadel")
-	assert_true(state != null and CampaignBattle.begin(state, false))
-	if state == null or state.phase != CampaignState.Phase.ASSAULT:
-		return
-	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	var app := Live.new()
-	var opened := app.open(world, state, 41171, true)
-	assert_true(opened, "the real veteran scene is still admitted")
-	if not opened:
-		return
-	var events: Array[SimEvent] = []
-	assert_true(app.advance(world) and app.present(world, events))
-	assert_true(
-		world.squads.any(func(s: SimSquad) -> bool: return s.team == 1 and s.def.id == FIRE_MAGE)
-	)
-	assert_false(world.squads.any(func(s: SimSquad) -> bool: return s.def.id == FROST_MAGE))
-	assert_true(world.validate().is_empty())

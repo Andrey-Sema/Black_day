@@ -3,7 +3,7 @@ extends TestCase
 const PHASE := CampaignState.Phase
 
 const STORY_CHALLENGE: int = -1
-## The bot of the five acts plays every this many scenes to the end (and the finale).
+## The bot of Act 1 plays every this many scenes to the end (and the finale).
 const FIGHT_EVERY: int = 4
 
 var db: GameDB
@@ -27,21 +27,21 @@ func test_validates_graph_links_and_reward_references() -> void:
 
 
 ## The bot plays every FIGHT_EVERY-th scene and the finale to the end; the scenes between are
-## prepared and then won outright (each battle on its own is test_all_forty_two_..., this test
+## prepared and then won outright (each battle on its own is test_story_scenes_..., this test
 ## is about what a story carries from scene to scene).
-func test_bot_reaches_end_of_five_acts_with_persistent_upgrades() -> void:
+func test_bot_reaches_end_of_act_one_with_persistent_upgrades() -> void:
 	_gentle_story()
 	var profile := StoryProfile.new()
 	profile.name = "story_test"
 	var initial_veteran_id := 1
 	var fought := 0
-	while not profile.unlocked(db.story).is_empty() and not profile.completed.has("last_ember"):
+	while not profile.unlocked(db.story).is_empty() and not db.story.finished(profile.completed):
 		var id := profile.unlocked(db.story)[0]
 		var state := profile.prepare(db, id)
 		if state == null:
 			fail("unavailable stage " + id)
 			return
-		if profile.completed.size() % FIGHT_EVERY == 0 or id == "last_ember":
+		if profile.completed.size() % FIGHT_EVERY == 0 or db.story.next_after(id).is_empty():
 			fought += 1
 			if not _finish(state):
 				return
@@ -68,44 +68,27 @@ func test_bot_reaches_end_of_five_acts_with_persistent_upgrades() -> void:
 		assert_eq(StoryCodec.encode(loaded), encoded)
 		assert_true(loaded.battle.next_id > initial_veteran_id)
 		profile = loaded
-	assert_eq(profile.completed[-1], "last_ember")
-	assert_true(profile.completed.size() >= 12)
+	assert_true(db.story.next_after(profile.completed[-1]).is_empty(), "the campaign ended")
+	assert_true(profile.completed.size() >= 7)
 	assert_true(profile.choices.size() == db.story.research.size())
 	assert_true(profile.specialty == "artillery")
 	assert_true(profile.verified, "an honest playthrough stays verified")
-	assert_true(fought >= 4, "fought %d scenes" % fought)
+	assert_true(fought >= 3, "fought %d scenes" % fought)
 
 
-## All forty-two scene definitions are playable, in six parts of seven so that parallel test
-## runs share them out (tools/run_tests.sh --jobs).
-func test_story_scenes_01_to_07_are_playable() -> void:
+## All twelve Act 1 scenes are playable, in two parts of six so that parallel test runs share
+## them out (tools/run_tests.sh --jobs).
+func test_story_scenes_01_to_06_are_playable() -> void:
 	_scenes(0)
 
 
-func test_story_scenes_08_to_14_are_playable() -> void:
-	_scenes(7)
-
-
-func test_story_scenes_15_to_21_are_playable() -> void:
-	_scenes(14)
-
-
-func test_story_scenes_22_to_28_are_playable() -> void:
-	_scenes(21)
-
-
-func test_story_scenes_29_to_35_are_playable() -> void:
-	_scenes(28)
-
-
-func test_story_scenes_36_to_42_are_playable() -> void:
-	_scenes(35)
+func test_story_scenes_07_to_12_are_playable() -> void:
+	_scenes(6)
 
 
 func _scenes(first: int) -> void:
-	assert_eq(db.story.order[41], "last_ember", "legacy six groups remain playable")
 	_gentle_story()
-	for id: String in db.story.order.slice(first, first + 7):
+	for id: String in db.story.order.slice(first, first + 6):
 		var row := db.story.nodes[id]
 		var state := CampaignState.start(
 			db,
@@ -347,21 +330,3 @@ func _gentle_story() -> void:
 	db.rules.stratagems.necronomicon_chance = 0.0
 	for id: String in db.story.nodes:  # one day a scene: the walk through the story stays short
 		db.story.nodes[id]["days"] = 1
-
-
-func test_a_sortie_does_not_send_the_required_captain_after_the_camp() -> void:
-	var state := CampaignState.start(db, 10291, 1, 0)
-	state.story_id = "iron_pass"
-	assert_true(CampaignBattle.begin(state, false))
-	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	StoryBot.order_sortie(world)
-	world.step()
-	var hitters := 0
-	for squad in world.squads:
-		if squad.team != 0:
-			continue
-		if squad.def.id == &"captain":
-			assert_false(world.siege.tasks.has(squad.id), "the captain stays with the keep")
-		elif world.siege.tasks.has(squad.id):
-			hitters += 1
-	assert_true(hitters > 0, "the other infantry still attack the camp")

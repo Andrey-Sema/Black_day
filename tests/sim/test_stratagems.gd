@@ -87,7 +87,7 @@ func test_the_act_caps_catapults_and_the_battery_brings_ballistas() -> void:
 		assert_true(
 			caps[act] >= caps[act - 1] and caps[act] <= 3, "act %d: %d" % [act + 1, caps[act]]
 		)
-	assert_eq(caps[caps.size() - 1], 3, "three at most in the last acts")
+	assert_eq(caps.size(), StoryCatalog.ACT_COUNT, "one cap per act")
 
 
 func test_ruses_are_rolled_per_wave_without_touching_the_combat_dice() -> void:

@@ -10,17 +10,7 @@ static func includes(catalog: StoryCatalog, id: String) -> bool:
 
 
 static func completed(catalog: StoryCatalog, profile: StoryProfile) -> bool:
-	for id: String in profile.completed:
-		if not includes(catalog, id):
-			continue
-		var terminal := true
-		for next: String in catalog.next_after(id):
-			if includes(catalog, next):
-				terminal = false
-				break
-		if terminal:
-			return true
-	return false
+	return catalog.finished(profile.completed)
 
 
 static func progress(catalog: StoryCatalog, profile: StoryProfile) -> Vector2i:
