@@ -55,8 +55,7 @@ func _ready() -> void:
 		_soldiers.history = _review.frame_history
 		_ground.measure_with(_review.frame_history)
 		_siege_requests.history = _review.frame_history
-		RenderingServer.frame_post_draw.connect(_review.frame_history.post_draw)
-		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+		_configure_render_probe()
 	if not db.is_valid():
 		data_error = "DATA ERRORS:\n" + "\n".join(db.load_errors)
 		Log.error("data", data_error)
@@ -462,7 +461,7 @@ func _show_village() -> void:
 
 
 func _exit_tree() -> void:
-	_review.cancel()
+	_close_battle_review()
 	if runner != null:
 		runner.collect()
 		_finish_manual_report(true)

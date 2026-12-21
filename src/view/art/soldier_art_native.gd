@@ -7,7 +7,13 @@ extends RefCounted
 
 const CLASS: StringName = &"NativeSprites"
 ## What the GDScript reference does now (NativeSprites.version). Older builds are not used.
-const VERSION: int = 5
+const VERSION: int = 6
+const MIN_VERSION: int = 5  ## version 5: regroup, then select per atlas
+## regroup_select returns, per atlas, the picked soldiers and select's nine columns.
+const REGROUP_COLUMNS: int = 10
+const COLUMN_FIELDS: Array[StringName] = [
+	&"ids", &"starts", &"ends", &"heights", &"slots", &"teams", &"sizes", &"facings", &"frames"
+]
 const SELECT_TYPES: Array[int] = [
 	TYPE_PACKED_INT32_ARRAY,
 	TYPE_PACKED_VECTOR2_ARRAY,
@@ -26,6 +32,9 @@ const ELITE: int = 4  ## tier 5: the shader's elite trim
 
 ## Off: this path never prefetches (profilers keep a second path as the baseline).
 var prefetching: bool = true
+## The library has NativeSprites.regroup_select (version 6): one call regroups and selects
+## every atlas. Off: regroup, then select per atlas (version 5, and the A/B tools).
+var fused: bool = false
 var _sprites: Object
 ## Per world unit, gathered once per tick (in the world's order), in two sets: the one the
 ## last regroup used (_front; a SoldierPrefetch job on the pool may be reading it) and the
@@ -76,7 +85,7 @@ static func create() -> SoldierArtNative:
 	if sprites == null:
 		return null
 	var built: int = sprites.call(&"version")
-	if built != VERSION:
+	if built < MIN_VERSION or built > VERSION:
 		return null
 	sprites.call(
 		&"setup",
@@ -124,6 +133,7 @@ static func create() -> SoldierArtNative:
 	)
 	var path := SoldierArtNative.new()
 	path._sprites = sprites
+	path.fused = built >= 6
 	return path
 
 
@@ -230,34 +240,15 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 	_back.world = null
 	if job != null and job.batch_count != art._batch_list.size():
 		job = null  # the corpses in this cell needed a new atlas
-	var lists: Array = job.orders if job != null else _cull(art, cull, advance, fresh)
-	if lists.size() != art._batch_list.size():
+	var done := false
+	if job != null:
+		done = _apply(art, world, job.orders, job.selected)
+	elif fused:
+		done = _regroup_select(art, world, cull, advance, fresh)
+	else:
+		done = _regroup_then_select(art, world, cull, advance, fresh)
+	if not done:
 		return false
-	var units := world.units
-	for b in art._batch_list.size():
-		if typeof(lists[b]) != TYPE_PACKED_INT32_ARRAY:
-			return false
-		var batch := art._batch_list[b]
-		var order: PackedInt32Array = lists[b]
-		var picked := order.size()
-		for unit_index in order:
-			if unit_index < 0 or unit_index >= units.size():
-				return false
-		SoldierArt._reserve(batch, batch.bodies.size() + picked, art._instance_limit)
-		var columns: Array = job.selected[b] if job != null else _select(art, order, world.tick)
-		if not valid_columns(columns, picked):
-			return false
-		batch.ids = columns[0]
-		batch.starts = columns[1]
-		batch.ends = columns[2]
-		batch.heights = columns[3]
-		batch.slots = columns[4]
-		batch.teams = columns[5]
-		batch.sizes = columns[6]
-		batch.facings = columns[7]
-		batch.frames = columns[8]
-		for i in picked:
-			batch.units.append(units[order[i]])
 	art._gait_tick = world.tick
 	art._grouped_world = world
 	art._grouped_tick = world.tick
@@ -325,6 +316,104 @@ static func timers_key(art: SoldierArt) -> int:
 	return hash([art.flashes, art.strikes])
 
 
+## One call for every atlas (NativeSprites.regroup_select): the lists, frames and columns of
+## _regroup_then_select, without a crossing per atlas.
+func _regroup_select(
+	art: SoldierArt, world: SimWorld, cull: Rect2, advance: bool, fresh: bool
+) -> bool:
+	var c := _front
+	var batches := art._batch_list.size()
+	var units := world.units
+	var lists: Array = _sprites.call(
+		&"regroup_select",
+		units,
+		c.ids,
+		c.starts,
+		c.ends,
+		c.heights,
+		c.velocities,
+		c.speeds,
+		c.alongs,
+		c.squad_x,
+		c.batches,
+		c.slots,
+		c.teams,
+		c.sizes,
+		c.states,
+		c.run_ticks,
+		c.cooldowns,
+		c.intervals,
+		c.kinds,
+		art.flashes,
+		art.strikes,
+		cull,
+		batches,
+		art._instance_limit,
+		advance,
+		fresh,
+		world.tick
+	)
+	if lists.size() != batches * REGROUP_COLUMNS:
+		return false
+	for b in batches:
+		var at := b * REGROUP_COLUMNS
+		# Typed like world.units by the kernel; anything else is not a list of soldiers.
+		if typeof(lists[at]) != TYPE_ARRAY:
+			return false
+		var listed: Array = lists[at]
+		if not units.is_same_typed(listed):
+			return false
+		var batch := art._batch_list[b]
+		var picked_units: Array[SimUnit] = listed
+		var picked := picked_units.size()
+		if not valid_columns(lists, picked, at + 1):
+			return false
+		SoldierArt._reserve(batch, batch.bodies.size() + picked, art._instance_limit)
+		batch.units = picked_units
+		_assign(batch, lists, at + 1)
+	return true
+
+
+## A version 5 library: regroup, then select per atlas.
+func _regroup_then_select(
+	art: SoldierArt, world: SimWorld, cull: Rect2, advance: bool, fresh: bool
+) -> bool:
+	return _apply(art, world, _cull(art, cull, advance, fresh), [])
+
+
+## Fills the atlases from per-atlas unit orders and, when known, their selected columns
+## (a prefetch job's); empty [param selected]: select here.
+func _apply(art: SoldierArt, world: SimWorld, lists: Array, selected: Array) -> bool:
+	if lists.size() != art._batch_list.size():
+		return false
+	var units := world.units
+	for b in art._batch_list.size():
+		if typeof(lists[b]) != TYPE_PACKED_INT32_ARRAY:
+			return false
+		var batch := art._batch_list[b]
+		var order: PackedInt32Array = lists[b]
+		var picked := order.size()
+		for unit_index in order:
+			if unit_index < 0 or unit_index >= units.size():
+				return false
+		SoldierArt._reserve(batch, batch.bodies.size() + picked, art._instance_limit)
+		var columns: Array = (
+			selected[b] if not selected.is_empty() else _select(art, order, world.tick)
+		)
+		if not valid_columns(columns, picked):
+			return false
+		_assign(batch, columns, 0)
+		for i in picked:
+			batch.units.append(units[order[i]])
+	return true
+
+
+## Takes select's nine columns, from [param at] on, as the batch's.
+static func _assign(batch: SoldierArt.Batch, columns: Array, at: int) -> void:
+	for i in COLUMN_FIELDS.size():
+		batch.set(COLUMN_FIELDS[i], columns[at + i])
+
+
 func _cull(art: SoldierArt, cull: Rect2, advance: bool, fresh: bool) -> Array:
 	var c := _front
 	return _sprites.call(
@@ -370,15 +459,18 @@ func _select(art: SoldierArt, order: PackedInt32Array, tick: int) -> Array:
 	)
 
 
-static func valid_columns(columns: Array, expected: int) -> bool:
-	if columns.size() != SELECT_TYPES.size():
+## [param columns] holds select's arrays from [param start] on (the whole array from 0),
+## each [param expected] long.
+static func valid_columns(columns: Array, expected: int, start: int = 0) -> bool:
+	var end := start + SELECT_TYPES.size()
+	if columns.size() < end or (start == 0 and columns.size() != end):
 		return false
 	for i in SELECT_TYPES.size():
 		# All types in this ABI are packed arrays and share size(); guard before the call.
-		if typeof(columns[i]) != SELECT_TYPES[i]:
+		if typeof(columns[start + i]) != SELECT_TYPES[i]:
 			return false
 		@warning_ignore("unsafe_method_access")
-		var count: int = columns[i].size()
+		var count: int = columns[start + i].size()
 		if count != expected:
 			return false
 	return true

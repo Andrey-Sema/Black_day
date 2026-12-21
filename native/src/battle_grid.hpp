@@ -87,7 +87,7 @@ public:
 	const std::vector<size_t> &query(Vec center, double radius, int team = -1) {
 		scratch.clear();
 		visit_buckets(center, radius, [&](const auto &bucket) {
-			scratch.insert(scratch.end(), bucket.begin(), bucket.end());
+			if (!bucket.empty()) scratch.insert(scratch.end(), bucket.begin(), bucket.end());
 		}, team);
 		return scratch;
 	}
