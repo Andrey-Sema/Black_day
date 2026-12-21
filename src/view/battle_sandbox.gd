@@ -362,9 +362,8 @@ func _process(delta: float) -> void:
 		world, FramePointer.local(self) if not over_interface else Vector2.INF
 	)
 	if not world.attacker_controlled:
-		var treasury := _campaign.state.gold if management else -1
-		_hud.siege_panel.update_scenario(
-			world, squads, management, treasury, _campaign.state if management else null
+		_hud.refresh.update_siege(
+			_hud.siege_panel, world, squads, _campaign.state if management else null
 		)
 		_hud.wall_popup.refresh(world, _campaign.state if management else null)
 		_hud.building_popup.refresh(_campaign.state if scenario == 0 else null, world)

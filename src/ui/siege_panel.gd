@@ -41,6 +41,7 @@ var _described_tower: SiegeProfile
 var _described_trap: SiegeProfile
 var _fixed_profile_reasons: Dictionary[int, String] = {}
 var _fixed_profile_locale := ""
+var _binding: int = 0
 
 
 func _ready() -> void:
@@ -125,6 +126,7 @@ func _build_traps() -> void:
 
 
 func bind_scenario(siege: SiegeBattle) -> void:
+	_binding += 1
 	visible = siege != null
 	if siege == null:
 		return
@@ -269,6 +271,10 @@ func _mark_sections() -> void:
 		var pressed := index == _section_id
 		if button.button_pressed != pressed:
 			button.set_pressed_no_signal(pressed)
+
+
+func refresh_key() -> Array:
+	return [_binding, _section_id, _site, _gate_choice, _repair_choice, endless_record]
 
 
 func update_scenario(

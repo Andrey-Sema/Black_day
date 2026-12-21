@@ -44,6 +44,17 @@ func _run() -> void:
 		if i >= 0:
 			times.append(Time.get_ticks_usec() - start)
 	_report("siege panel", times)
+	var refresh := HudRefresh.new()
+	root.add_child(refresh)
+	times.clear()
+	for i in range(-WARMUP, SAMPLES):
+		siege.tick = (i + WARMUP) / 6
+		var start := Time.get_ticks_usec()
+		refresh.update_siege(panel, siege, squads)
+		if i >= 0:
+			times.append(Time.get_ticks_usec() - start)
+	_report("siege panel with HudRefresh", times)
+	refresh.free()
 	map.free()
 	panel.free()
 	quit()

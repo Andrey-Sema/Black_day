@@ -66,3 +66,38 @@ func test_a_campaign_request_counts_as_a_change_without_a_tick() -> void:
 	panel.free()
 	refresh.queue_free()
 	await frames(1)
+
+
+func test_assault_panel_tracks_selection_and_resets_without_waiting_for_a_tick() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(17, 1, 0, false))
+	var panel := SiegePanel.new()
+	var refresh := HudRefresh.new()
+	tree.root.add_child(panel)
+	tree.root.add_child(refresh)
+	panel.bind_scenario(world.siege)
+	var squads: Array[SimSquad] = []
+	var update := func() -> void: refresh.update_siege(panel, world, squads)
+	update.call()
+	var heading := panel._status.text
+	assert_true(not heading.is_empty())
+	panel._status.text = "sentinel"
+	update.call()
+	assert_eq(panel._status.text, "sentinel")
+	squads.append(world.squads[0])
+	update.call()
+	assert_eq(panel._status.text, heading)
+	panel._status.text = "sentinel"
+	panel.choose_site(panel.selected_section(), 1)
+	update.call()
+	assert_eq(panel._status.text, heading)
+	panel._status.text = "sentinel"
+	panel.bind_scenario(world.siege)
+	update.call()
+	assert_eq(panel._status.text, heading)
+	panel._status.text = "sentinel"
+	world.tick += 1
+	update.call()
+	assert_true(panel._status.text != "sentinel")
+	panel.free()
+	refresh.free()
