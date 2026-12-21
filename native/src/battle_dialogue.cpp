@@ -75,7 +75,7 @@ void TalkTurn::emit(size_t i, S topic, int64_t text, int64_t plain, int64_t look
 	++t.spoken;
 }
 
-void TalkTurn::mood(size_t i, int64_t effect) {
+void TalkTurn::mood(size_t i, int64_t effect, bool voiced) {
 	if (!effect) return;
 	const auto &s = w.squads[i];
 	const double weight = t.speakers[i].rank >= r.threshold ? r.rank : 1;
@@ -117,14 +117,14 @@ void TalkTurn::mood(size_t i, int64_t effect) {
 	}
 	if (effect == T::FEAR) {
 		auto &a = t.speakers[i];
-		frighten(w.squads[i],t.profiles[size_t(a.profile)],double(r.fear)*fade(a));
+		frighten(w.squads[i],t.profiles[size_t(voiced ? a.voice : a.profile)],double(r.fear)*fade(a));
 	}
 }
 
 void TalkTurn::say(size_t i, S topic, int side, bool free) {
 	const auto &s = w.squads[i];
 	auto &a = t.speakers[i];
-	const auto &p = t.profiles[size_t(a.profile)];
+	const auto &p = t.profiles[size_t(a.voice)];
 	if (p.lines[topic].empty()) return;
 	const bool holds = a.holds || s.wall_section >= 0 || a.mode == 2 || a.mode == 3 || (!s.team && a.mode != 1);
 	const int feeling = (s.routed || s.spirit.resolve < 45) ? 1 : 2;
@@ -157,7 +157,7 @@ void TalkTurn::say(size_t i, S topic, int side, bool free) {
 	const int effect = effect_of(topic,p);
 	if (line && plain) emit(i,topic,line->text,plain->text,style(effect,line->tone,s.team),line->tone == 2);
 	else ++t.spoken; // Situation exists, even if no line fits the formation.
-	mood(i,effect);
+	mood(i,effect,true);
 }
 
 void TalkTurn::speak(T::Chat &chat) {
@@ -171,10 +171,10 @@ void TalkTurn::speak(T::Chat &chat) {
 		chat.spoke[step.by] = true;
 		a.ready = w.tick+r.cooldown;
 		effect = step.effect;
-		if (effect == T::STEADY && !t.profiles[size_t(a.profile)].authority) effect = T::NONE;
+		if (effect == T::STEADY && !t.profiles[size_t(a.voice)].authority) effect = T::NONE;
 	}
 	emit(i,chat.situation,step.text,step.text,style(effect,plan.aware ? 3 : 0,s.team));
-	mood(i,effect);
+	mood(i,effect,false);
 	++chat.step;
 	chat.next = w.tick+r.step;
 }
@@ -185,7 +185,7 @@ bool TalkTurn::start(size_t i, S topic) {
 	const auto &a = t.speakers[i];
 	std::vector<size_t> fit;
 	for (size_t j = 0; j < options.size(); ++j) {
-		if (has(options[j].openers,a.profile) && (!options[j].aware || a.awareness)) fit.push_back(j);
+		if (has(options[j].openers,a.voice) && (!options[j].aware || a.awareness)) fit.push_back(j);
 	}
 	if (fit.empty()) return false;
 	T::Chat chat;
@@ -204,7 +204,7 @@ bool TalkTurn::start(size_t i, S topic) {
 			if (other.routed || other.members.empty() || listener.ready > w.tick || has(chat.participants,j)) continue;
 			const bool ally = other.team == w.squads[i].team;
 			if ((step.side == 1 && !ally) || (step.side == 2 && ally)) continue;
-			if (!step.profiles.empty() && !has(step.profiles,listener.profile)) continue;
+			if (!step.profiles.empty() && !has(step.profiles,listener.voice)) continue;
 			const auto d = other.anchor.distance_squared_to(w.squads[i].anchor);
 			if (d < distance) { distance = d; best = j; }
 		}

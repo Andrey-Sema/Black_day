@@ -37,7 +37,7 @@ static func encode(world: SimWorld, templates: SimWorld = null) -> PackedInt64Ar
 		return PackedInt64Array()
 	var out := PackedInt64Array(
 		[
-			1,
+			2,
 			world.rng_seed,
 			t.dice.state,
 			int(t.awareness_effects),
@@ -169,7 +169,8 @@ static func encode(world: SimWorld, templates: SimWorld = null) -> PackedInt64Ar
 					names.find(p.id),
 					TalkMood.rank_of(s),
 					int(fear),
-					int(s.stance == SimSquad.Stance.HOLD_GROUND)
+					int(s.stance == SimSquad.Stance.HOLD_GROUND),
+					names.find(t.voice(s, p).id)
 				]
 			)
 		)
