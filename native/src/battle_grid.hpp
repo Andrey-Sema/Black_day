@@ -50,16 +50,24 @@ public:
 		insert(to, slot);
 	}
 
-	const std::vector<size_t> &query(Vec center, double radius) {
-		scratch.clear();
+	// Read-only scans can visit buckets directly without copying their slots.
+	// Visitors must not move bodies or otherwise mutate the grid.
+	template<class Visitor>
+	void visit_buckets(Vec center, double radius, Visitor visit) const {
 		const int x1 = column(center.x + radius), y1 = row(center.y + radius);
 		const int x0 = column(center.x - radius), y0 = row(center.y - radius);
 		for (int y = y0; y <= y1; ++y) {
 			for (int x = x0; x <= x1; ++x) {
-				const auto &bucket = buckets[size_t(y * columns + x)];
-				scratch.insert(scratch.end(), bucket.begin(), bucket.end());
+				visit(buckets[size_t(y * columns + x)]);
 			}
 		}
+	}
+
+	const std::vector<size_t> &query(Vec center, double radius) {
+		scratch.clear();
+		visit_buckets(center, radius, [&](const auto &bucket) {
+			scratch.insert(scratch.end(), bucket.begin(), bucket.end());
+		});
 		return scratch;
 	}
 };

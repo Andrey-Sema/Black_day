@@ -1,5 +1,5 @@
 #include "native_siege_session.h"
-#include "battle_events.hpp"
+#include "battle_targeting.hpp"
 
 namespace blackday {
 using siege_shadow::dist;
@@ -124,25 +124,8 @@ void NativeSiegeSession::Core::autonomous(size_t i, bool decide) {
 	if (o.mode == 0 && move_anchor(i,o.kite,0) && !decide) s.think_now = true;
 }
 
-// Retain an individual target in the designated squad until lost or obscured.
 int64_t NativeSiegeSession::Core::focused(const BattleActor &a, int64_t squad) {
-	const auto visible = [&](const BattleActor &b) {
-		return !balanced || !(w.definitions[a.def_id].tags & BattleEvents::RANGED) ||
-				a.z > 0 || b.z > 0 || !map.blocked(a.position, b.position, 0);
-	};
-	const auto *current = alive(a.target_id);
-	if (current && current->squad_id == squad && visible(*current)) return current->key.id;
-	double best = siege_shadow::inf;
-	int64_t selected = -1;
-	for (const auto &key : w.squads[size_t(squad - 1)].members) {
-		const auto &b = w.actors[size_t(key.id - 1)];
-		if (!b.alive) continue;
-		const double gap = dist(a.position, b.position) - a.radius - b.radius;
-		if (gap >= best || !visible(b)) continue;
-		best = gap;
-		selected = key.id;
-	}
-	return selected;
+	return focus_target(w, map, a, w.squads[size_t(squad - 1)], alive(a.target_id), balanced);
 }
 
 bool NativeSiegeSession::Core::approach(size_t i, const BattleActor &target, Vec point) {
