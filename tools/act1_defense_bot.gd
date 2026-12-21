@@ -4,8 +4,10 @@ extends RefCounted
 
 const PULSE_TICKS: int = SimWorld.TICK_RATE
 const RESERVE_LIMIT: int = 2
+const CounterBattery = preload("res://tools/act1_counter_battery.gd")
 
 var accepted: int = 0
+var counter_battery: bool = true
 var _replay: Replay
 var _closed: Dictionary[int, bool] = {}
 var _shooters: Dictionary[int, bool] = {}
@@ -21,7 +23,10 @@ func act(runner: SimRunner) -> bool:
 	var world := runner.world
 	if runner.live == null or world.siege == null or world.assault_player != null:
 		return false
-	return _close_gate(runner) or _post_shooter(runner) or _cover_passage(runner)
+	if _close_gate(runner) or _post_shooter(runner) or _cover_passage(runner):
+		return true
+	var turn := CounterBattery.order(world) if counter_battery else null
+	return turn != null and _submit(runner, turn)
 
 
 func _submit(runner: SimRunner, command: SimCommand) -> bool:
