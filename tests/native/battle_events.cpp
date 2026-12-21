@@ -1107,10 +1107,22 @@ bool tactics_controls() {
 	const godot::Rect2 bounds(0,0,400,400);
 	const auto turn = escape(Vec(380,100),Vec(1,0),bounds,8);
 	if (!bounds.has_point(turn) || turn.y <= 100) return false;
+	const Vec march(-100,0);
+	if (!bypass(march,Vec(170,0),170*170) || bypass(march,Vec(169,0),169*169) ||
+			bypass(march,Vec(-180,0),180*180) || bypass(march,Vec(0,180),180*180)) return false;
+	if (!change_front(2,1,false,4) || change_front(2,1,true,4) || change_front(2,0,false,4) ||
+			change_front(2,1,false,3) || change_front(1,1,false,4) || change_front(0,1,false,4)) return false;
+	BattleSection gate{};
+	gate.open_gate = true;
+	gate.hp = 1;
+	if (rush_reserve(2,80,gate)) return false;
+	gate.hp = 0;
+	if (!rush_reserve(2,80,gate) || rush_reserve(1,80,gate) || rush_reserve(0,80,gate) ||
+			rush_reserve(2,81,gate) || rush_reserve(2,0,gate)) return false;
 	BattleActor hurt;
 	hurt.hp = 20;
 	hurt.max_hp = 100;
-	return shot_cost(1,100,hurt) < 90 && shot_cost(0,100,hurt) == 100 &&
+	return shot_cost(2,100,hurt) == 68 && shot_cost(1,100,hurt) < 90 && shot_cost(0,100,hurt) == 100 &&
 			shot_cost(2,25,hurt) > 22 && shot_cost(2,20,hurt) == 20;
 }
 

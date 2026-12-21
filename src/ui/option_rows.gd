@@ -203,7 +203,7 @@ static func _click_row(event: InputEvent, button: CheckButton) -> void:
 
 
 static func enemy_tactics(body: VBoxContainer, picker: OptionButton, index: int) -> PanelContainer:
-	return add_picker(
+	var row := add_picker(
 		body,
 		"Enemy tactics",
 		"Applies to new story defenses on the C++ core. Changes decisions without stat bonuses.",
@@ -211,3 +211,9 @@ static func enemy_tactics(body: VBoxContainer, picker: OptionButton, index: int)
 		["Classic tactics", "Adaptive tactics", "Relentless tactics"],
 		index
 	)
+	picker.set_item_tooltip(0, "Original siege orders. Nearby defenders can lure attackers away.")
+	picker.set_item_tooltip(1, "Attackers counter cavalry and push past distant decoys.")
+	picker.set_item_tooltip(
+		2, "Watch the flanks after heavy losses at the gate. Breaches can bring reserves early."
+	)
+	return row
