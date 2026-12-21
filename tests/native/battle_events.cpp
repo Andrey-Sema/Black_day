@@ -1067,6 +1067,21 @@ bool targeting_controls() {
 			!grid.query(b.position,1,0).empty()) return false;
 	// Closed slabs keep endpoint and tangent hits in both directions.
 	const godot::Rect2 box(100,100,10,10);
+	map.solids = map.blocks = {box, godot::Rect2(10,100,10,10)};
+	auto columns = map;
+	columns.turrets.rebuild(map.solids,50);
+	if (!columns.turrets.clear(40,70,8) || columns.turrets.clear(100,101,0) ||
+			columns.turrets.clear(0,150,0) || columns.turrets.clear(28,50,8)) return false;
+	for (int x = 0; x <= 150; ++x) {
+		const Vec start(x,105);
+		for (int step : {-50,-5,0,5,50}) {
+			const Vec end(x+step,105);
+			if (columns.slide(start,end,8) != map.slide(start,end,8) ||
+					columns.detour(start,end,8) != map.detour(start,end,8)) return false;
+		}
+	}
+	columns.turrets.rebuild({},50);
+	if (!columns.turrets.clear(0,150,8)) return false;
 	return map.entry(box,Vec(90,100),Vec(100,100)) == 1 &&
 			map.entry(box,Vec(110,120),Vec(110,110)) == 1 &&
 			map.entry(box,Vec(111,120),Vec(111,100)) < 0 &&
