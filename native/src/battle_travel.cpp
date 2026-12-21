@@ -1,6 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_ring.hpp"
-#include "battle_events.hpp"
+#include "battle_tactics.hpp"
 #include "battle_formation.hpp"
 
 namespace blackday {
@@ -104,12 +104,19 @@ bool NativeSiegeSession::Core::storm_keep(size_t i) {
 	auto &o = orders[i];
 	o.every_tick = false;
 	if (s.team != 1 || s.anchor.x >= map.x) return false;
-	for (size_t other : anchors.query(s.anchor, 220, 1-int(s.team))) {
-		const auto &b = w.squads[other];
-		if (b.team != s.team && !b.routed && b.wall_section < 0 && !b.members.empty() &&
-				b.anchor.distance_squared_to(s.anchor) < 220 * 220) return false;
-	}
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
+	const auto tags = w.definitions[size_t(a.def_id)].tags;
+	const bool assault = defense.active && defense.tactics_level && o.wave.lane >= 0 &&
+			!(tags & (BattleEvents::RANGED | BattleEvents::MAGE)) && s.spirit.role == BattleSpirit::ORDINARY;
+	for (size_t other : anchors.query(s.anchor, 220, 0)) {
+		const auto &b = w.squads[other];
+		if (b.team == s.team || b.routed || b.wall_section >= 0 || b.members.empty()) continue;
+		const auto delta = b.anchor - s.anchor;
+		const auto squared = delta.length_squared();
+		if (squared >= 220 * 220) continue;
+		if (!assault || !tactics::bypass(keep - s.anchor, delta, squared))
+			return false;
+	}
 	const double dy = clip(double(s.anchor.y) - keep.y, -radius, radius);
 	const bool west = defense.active && o.wave.lane >= 0 &&
 			curtain::run(map,size_t(o.wave.lane)) == curtain::WEST;

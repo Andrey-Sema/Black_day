@@ -9555,3 +9555,12 @@ msgstr "Беспощадная"
 
 msgid "Test: +%d dawn gold (unverified)"
 msgstr "Тест: +%d золота на рассвете (без зачёта)"
+
+msgid "Original siege orders. Nearby defenders can lure attackers away."
+msgstr "Обычный штурм. Защитники поблизости могут отвлечь врага от крепости."
+
+msgid "Attackers counter cavalry and push past distant decoys."
+msgstr "Враг перехватывает конницу и оставляет далёкие приманки позади."
+
+msgid "Watch the flanks after heavy losses at the gate. Breaches can bring reserves early."
+msgstr "После больших потерь у ворот ждите удара с фланга. При проломе резерв может прийти раньше."

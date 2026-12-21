@@ -529,6 +529,13 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	const auto reserve_percent = d.veteran.reserve_delay ? d.veteran.reserve_percent : r.reserve_percent;
 	const bool reserve = ploy == 3 && reserve_delay && reserve_delay < r.interval*100/r.speed;
 	main = d.raid ? raid_lane(d,w,map) : (d.veteran.enabled || d.faction_wave()) ? weakest(d,w,map,true,d.sortie.enabled ? r.gate : -1) : r.gate;
+	// Plain waves normally repeat the gate attack. After a costly approach
+	// switch to the least defended alternative while the gate stays closed.
+	if (!d.raid && !d.veteran.enabled && !d.faction_wave() &&
+			tactics::change_front(d.tactics_level,d.waves,map.front[size_t(r.gate)].open,observed[size_t(r.gate)])) {
+		const auto flank = weakest(d,w,map,true,r.gate);
+		if (flank >= 0) main = flank;
+	}
 	const auto chief_lane = main; // boss is deployed before any feint changes the formation lane
 	// AssaultRuses.WHEEL: the whole group starts at the decoy. Veterans wheel too (C++ reference).
 	const bool wheels = d.ordered_ruses() || d.veteran.enabled;

@@ -1060,7 +1060,32 @@ bool targeting_controls() {
 	if (slots != std::vector<size_t>{2, 1}) return false;
 	slots.clear();
 	grid.visit_buckets(b.position, 1, collect, 0);
-	return slots == std::vector<size_t>{0};
+	if (slots != std::vector<size_t>{0}) return false;
+	grid.move(b.position, b.position, 0);
+	grid.move(b.position, a.position, 0);
+	if (grid.query(a.position,55) != std::vector<size_t>{2,0,1} ||
+			!grid.query(b.position,1,0).empty()) return false;
+	// Closed slabs keep endpoint and tangent hits in both directions.
+	const godot::Rect2 box(100,100,10,10);
+	map.solids = map.blocks = {box, godot::Rect2(10,100,10,10)};
+	auto columns = map;
+	columns.turrets.rebuild(map.solids,50);
+	if (!columns.turrets.clear(40,70,8) || columns.turrets.clear(100,101,0) ||
+			columns.turrets.clear(0,150,0) || columns.turrets.clear(28,50,8)) return false;
+	for (int x = 0; x <= 150; ++x) {
+		const Vec start(x,105);
+		for (int step : {-50,-5,0,5,50}) {
+			const Vec end(x+step,105);
+			if (columns.slide(start,end,8) != map.slide(start,end,8) ||
+					columns.detour(start,end,8) != map.detour(start,end,8)) return false;
+		}
+	}
+	columns.turrets.rebuild({},50);
+	if (!columns.turrets.clear(0,150,8)) return false;
+	return map.entry(box,Vec(90,100),Vec(100,100)) == 1 &&
+			map.entry(box,Vec(110,120),Vec(110,110)) == 1 &&
+			map.entry(box,Vec(111,120),Vec(111,100)) < 0 &&
+			map.entry(box,Vec(90,105),Vec(99,105)) < 0;
 }
 
 bool tactics_controls() {
@@ -1107,10 +1132,22 @@ bool tactics_controls() {
 	const godot::Rect2 bounds(0,0,400,400);
 	const auto turn = escape(Vec(380,100),Vec(1,0),bounds,8);
 	if (!bounds.has_point(turn) || turn.y <= 100) return false;
+	const Vec march(-100,0);
+	if (!bypass(march,Vec(170,0),170*170) || bypass(march,Vec(169,0),169*169) ||
+			bypass(march,Vec(-180,0),180*180) || bypass(march,Vec(0,180),180*180)) return false;
+	if (!change_front(2,1,false,4) || change_front(2,1,true,4) || change_front(2,0,false,4) ||
+			change_front(2,1,false,3) || change_front(1,1,false,4) || change_front(0,1,false,4)) return false;
+	BattleSection gate{};
+	gate.open_gate = true;
+	gate.hp = 1;
+	if (rush_reserve(2,80,gate)) return false;
+	gate.hp = 0;
+	if (!rush_reserve(2,80,gate) || rush_reserve(1,80,gate) || rush_reserve(0,80,gate) ||
+			rush_reserve(2,81,gate) || rush_reserve(2,0,gate)) return false;
 	BattleActor hurt;
 	hurt.hp = 20;
 	hurt.max_hp = 100;
-	return shot_cost(1,100,hurt) < 90 && shot_cost(0,100,hurt) == 100 &&
+	return shot_cost(2,100,hurt) == 68 && shot_cost(1,100,hurt) < 90 && shot_cost(0,100,hurt) == 100 &&
 			shot_cost(2,25,hurt) > 22 && shot_cost(2,20,hurt) == 20;
 }
 

@@ -129,6 +129,8 @@ func test_native_tactics_picker_round_trip() -> void:
 	popup.build(options)
 	popup.open()
 	assert_eq(popup._tactics.item_count, 3)
+	for index in range(3):
+		assert_false(popup._tactics.get_item_tooltip(index).is_empty())
 	popup._tactics.select(2)
 	assert_true(popup.has_changes())
 	var draft := GameOptions.new()

@@ -32,6 +32,7 @@ inline int64_t cell_coord(double value) {
 
 
 struct Scratch {
+	std::vector<uint8_t> flags_;
 	std::vector<int32_t> cell_start_, cell_items_, cell_of_, touching_;
 
 	template <class Pos, class Radius, class Height, class Id, class Flag, class Dispatch>
@@ -50,8 +51,11 @@ struct Scratch {
 		double first_height = 0.0;
 		bool multiple_heights = false;
 		bool first = true;
+		// Positions and status are immutable until dispatch completes.
+		flags_.resize(static_cast<size_t>(count));
 		for (int64_t i = 0; i < count; ++i) {
-			if ((flag(i) & (kAlive | kSlips)) != kAlive) {
+			flags_[size_t(i)] = flag(i);
+			if ((flags_[size_t(i)] & (kAlive | kSlips)) != kAlive) {
 				continue;
 			}
 			if (!valid_length(pos(i).x) || !valid_length(pos(i).y) ||
@@ -82,7 +86,7 @@ struct Scratch {
 		cell_start_.assign(cells + 1, 0);
 		cell_of_.resize(static_cast<size_t>(count));
 		for (int64_t i = 0; i < count; ++i) {
-			if ((flag(i) & (kAlive | kSlips)) != kAlive) {
+			if ((flags_[size_t(i)] & (kAlive | kSlips)) != kAlive) {
 				cell_of_[static_cast<size_t>(i)] = -1;
 				continue;
 			}
@@ -109,7 +113,7 @@ struct Scratch {
 		const auto by_id = [&id](int32_t a, int32_t b) { return id(a) < id(b); };
 		const auto solve = [&](int64_t begin, int64_t end, std::vector<int32_t> &touching) {
 			for (int64_t i = begin; i < end; ++i) {
-				if ((flag(i) & kAlive) == 0 || (flag(i) & kLooks) == 0 || (flag(i) & kSlips) != 0) {
+				if ((flags_[size_t(i)] & (kAlive | kLooks | kSlips)) != (kAlive | kLooks)) {
 					continue;
 				}
 				// The GDScript reference, step by step (Movement.find_pushes): godot::Vector2 math in
@@ -170,7 +174,7 @@ struct Scratch {
 						const int direction = static_cast<int>(id(i) > id(j)) - static_cast<int>(id(i) < id(j));
 						away = godot::Vector2(static_cast<real_t>(direction), 0.0f);
 					}
-					const double share = (flag(j) & kSettled) != 0 ? 1.0 : 0.5;
+					const double share = (flags_[size_t(j)] & kSettled) != 0 ? 1.0 : 0.5;
 					push = push + (away * static_cast<real_t>(reach - dist)) * static_cast<real_t>(share);
 				}
 				out[i] = push;

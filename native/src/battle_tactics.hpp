@@ -6,7 +6,7 @@ using Vec = godot::Vector2;
 using E = BattleEvents;
 
 // All tactics use information already available to the order or lane scan.
-// Recruit keeps the original rules. No additional rolls or decision passes.
+// Classic keeps the original rules. No additional rolls or decision passes.
 inline double line_cost(int64_t level, const BattleSquad &s, uint64_t tags) {
 	if (!level) return 70;
 	const double count = double(std::min<size_t>(s.members.size(), 12));
@@ -41,6 +41,22 @@ inline double matchup(int64_t level, int64_t wave, int64_t tick, uint64_t own, u
 	return 1;
 }
 
+// Beyond the inner perimeter, only distant squads behind the assault
+// can be bypassed. A defender barring the route always stops the column.
+inline bool bypass(Vec advance, Vec threat, double squared) {
+	return squared >= 170*170 && advance.dot(threat) < 0;
+}
+
+inline bool change_front(int64_t level, int64_t waves, bool open, int losses) {
+	return level == 2 && waves > 0 && !open && losses >= 4;
+}
+
+// A reserve can exploit a permanent opening. A gate opened as bait
+// cannot trigger this commitment. Never borrow from the next wave.
+inline bool rush_reserve(int64_t level, int64_t ticks_left, const BattleSection &lane) {
+	return level == 2 && ticks_left > 0 && ticks_left <= 80 && lane.hp <= 0;
+}
+
 // Lead a crossing formation, with a short horizon so a reversal is recoverable.
 inline Vec intercept(const BattleSquad &b, int64_t level) {
 	const Vec lead = (b.anchor - b.previous) * real_t(level == 2 ? 12 : 7);
@@ -60,6 +76,6 @@ inline Vec escape(Vec at, Vec away, godot::Rect2 bounds, double radius) {
 inline double shot_cost(int64_t level, double gap, const BattleActor &b) {
 	// A close attacker always outranks a wounded soldier in the rear.
 	if (!level || gap <= 22 || b.hp * 3 > b.max_hp) return gap;
-	return std::max(23.0, gap - (level == 2 ? 52 : 32));
+	return std::max(23.0, gap - 32);
 }
 } // namespace blackday::tactics
