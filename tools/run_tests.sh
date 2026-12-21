@@ -2,13 +2,13 @@
 # Runs the headless test suite. Fails on any test failure OR any engine/script error in a log.
 # Usage: tools/run_tests.sh [--jobs=N] [--part=K/N] [--record] [--filter=name] [--quick]
 #   --jobs=N   test processes side by side (default: one per core, at most 8; 1 = one process,
-#              its log streamed as it runs). Each process takes the longest test that no other
-#              has taken yet (tests/durations.json), so they end at about the same time.
+#              its log streamed as it runs). Tests are dealt out by their measured length
+#              (tests/durations.json), so the processes end at about the same time.
 #   --part=K/N only the K-th of N shares of the suite (0-based; CI runs the shares on separate
 #              machines). Shares are dealt by measured length.
 #   --record   write this run's lengths to tests/durations.json (the whole suite rewrites
 #              it; a run with --filter or --quick updates its own tests only).
-#   --quick    skip the long simulations (5 s or more): half a minute instead of five, for work
+#   --quick    skip the long simulations (5 s or more): minutes instead of most of an hour, for work
 #              in progress. Before a merge, run the whole suite.
 #   --filter=  only test files whose path contains this text, e.g. --filter=sim/test_siege
 set -uo pipefail
@@ -50,16 +50,17 @@ godot_path() {
 	# A path on Godot's command line: C:/... under Git Bash / MSYS.
 	if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi
 }
-# The processes share one queue: a test is claimed by creating its folder in it.
-mkdir -p "$WORK/queue"
-QUEUE="$(godot_path "$WORK/queue")"
+# Share K of N on this machine, one process per share of it: process k runs share K*JOBS+k of
+# N*JOBS.
+PART_INDEX="${PART%/*}"
+PARTS="${PART#*/}"
 run_shard() {
 	local k="$1"
 	mkdir -p "$WORK/user$k"
 	XDG_DATA_HOME="$WORK/user$k" APPDATA="$(user_dir "$WORK/user$k")" \
 		"$GODOT" --headless --path . -s res://tests/run_tests.gd -- \
-		--shard="$PART" --queue="$QUEUE" --durations="$(godot_path "$WORK/durations$k.json")" \
-		${ARGS[@]+"${ARGS[@]}"}
+		--shard="$((PART_INDEX * JOBS + k))/$((PARTS * JOBS))" \
+		--durations="$(godot_path "$WORK/durations$k.json")" ${ARGS[@]+"${ARGS[@]}"}
 }
 STATUS=0
 if [ "$JOBS" -eq 1 ]; then

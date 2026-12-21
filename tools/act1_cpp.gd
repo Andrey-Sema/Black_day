@@ -123,6 +123,11 @@ func _rows_in_processes(ids: PackedStringArray, jobs: int) -> Dictionary:
 	return shared["rows"]
 
 
+## Godot's and the game's start-up lines, which every child prints.
+static func _is_banner(line: String) -> bool:
+	return line.begins_with("Godot Engine v") or line.begins_with("[INFO] [app] ")
+
+
 static func _child_loop(
 	ids: PackedStringArray, passed: PackedStringArray, shared: Dictionary, lock: Mutex
 ) -> void:
@@ -146,7 +151,7 @@ static func _child_loop(
 		for line: String in "".join(PackedStringArray(output)).split("\n", false):
 			if line.begins_with("| %s |" % id):
 				row = line
-			elif not line.strip_edges().is_empty():
+			elif not (line.strip_edges().is_empty() or _is_banner(line)):
 				other.append(line)
 		lock.lock()
 		(shared["rows"] as Dictionary)[id] = row
