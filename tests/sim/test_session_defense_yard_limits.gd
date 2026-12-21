@@ -95,8 +95,8 @@ func test_full_day_two_yard_keeps_its_stock_without_a_warehouse() -> void:
 func _finish_bell(db: GameDB, state: CampaignState, source: Replay, runner: SimRunner) -> void:
 	var w := runner.world
 	var play := Play.new(db)
-	assert_empty(play._run(runner, w.siege.assault_end + Play.SLACK_TICKS, null, null, null))
-	assert_empty(play._verify(state, source, w))
+	assert_eq(play._run(runner, w.siege.assault_end + Play.SLACK_TICKS, null, null, null), "")
+	assert_eq(play._verify(state, source, w), "")
 	assert_true(runner.live.settle(state, w))
 	assert_eq(state.building_count("warehouse"), 0)
 	assert_empty(state.audit())
@@ -111,4 +111,4 @@ func test_storeless_day_two_rejects_a_claimed_warehouse() -> void:
 	var invalid := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	invalid.supplies.buildings.append("warehouse")
 	assert_false(SiegeSession.Defense.Town.no_store(invalid))
-	assert_empty(SiegeSession.Defense.configuration(invalid, true))
+	assert_true(SiegeSession.Defense.configuration(invalid, true).is_empty())

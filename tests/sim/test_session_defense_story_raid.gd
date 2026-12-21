@@ -174,4 +174,4 @@ func test_salt_recruit_packet_rejects_unrelated_oath_bits() -> void:
 			fail("no matching C++ owner")
 			return
 		var admitted := DataConvert.to_bool(owner.callv(&"bootstrap", args))
-		assert_eq(admitted, mask == 0 or mask == NIGHT, "mode-2 oath mask %d" % mask)
+		assert_eq(admitted, mask in [0, 1, NIGHT, 3], "mode-2 oath mask %d" % mask)

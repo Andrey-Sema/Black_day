@@ -94,10 +94,38 @@ func test_hungry_raid_keeps_its_garrison_penalties_and_paid_hire_on_native() -> 
 	if not runner.begin_defense(state, HUNGRY_GEN):
 		fail("the genuine hungry raid did not admit its signed garrison drill")
 		return
-	_check_hungry_drill(w, w.get_squad(1), fed.get_squad(1))
-	if not _hire_hungry(db, state, source, runner, fed):
+	if not _check_initial_drill(w, fed) or not _hire_hungry(db, state, source, runner, fed):
 		return
 	_finish_hungry(db, state, source, runner)
+
+
+func _check_initial_drill(w: SimWorld, fed: SimWorld) -> bool:
+	# The autonomous castle guard is installed before the campaign garrison.
+	var hungry_guard := w.get_squad(1)
+	var fed_guard := fed.get_squad(1)
+	if hungry_guard == null or fed_guard == null:
+		fail("Both variants must deploy the autonomous guard")
+		return false
+	assert_true(hungry_guard.autonomous_guard)
+	assert_true(fed_guard.autonomous_guard)
+	if hungry_guard.drill == null or fed_guard.drill == null:
+		fail("Both autonomous guards must have their normal side drill")
+		return false
+	assert_eq(hungry_guard.drill.damage_percent, fed_guard.drill.damage_percent)
+	assert_eq(hungry_guard.drill.guard_percent, fed_guard.drill.guard_percent)
+	assert_eq(hungry_guard.drill.resolve, fed_guard.drill.resolve)
+	const CAPTAIN_ROSTER := 10
+	var hungry_id: int = w.supplies.deployment.get(CAPTAIN_ROSTER, -1)
+	var fed_id: int = fed.supplies.deployment.get(CAPTAIN_ROSTER, -1)
+	var hungry_captain := w.get_squad(hungry_id)
+	var fed_captain := fed.get_squad(fed_id)
+	if hungry_captain == null or fed_captain == null:
+		fail("Both variants must deploy the same persistent campaign captain")
+		return false
+	assert_eq(hungry_captain.def.id, &"captain")
+	assert_false(hungry_captain.autonomous_guard)
+	_check_hungry_drill(w, hungry_captain, fed_captain)
+	return true
 
 
 func _fed_control(db: GameDB, content: String) -> SimWorld:
@@ -192,8 +220,8 @@ func _check_hungry_drill(w: SimWorld, squad: SimSquad, fed: SimSquad) -> void:
 func _finish_hungry(db: GameDB, state: CampaignState, source: Replay, runner: SimRunner) -> void:
 	var w := runner.world
 	var play := Play.new(db)
-	assert_empty(play._run(runner, w.siege.assault_end + Play.SLACK_TICKS, null, null, null))
-	assert_empty(play._verify(state, source, w))
+	assert_eq(play._run(runner, w.siege.assault_end + Play.SLACK_TICKS, null, null, null), "")
+	assert_eq(play._verify(state, source, w), "")
 	assert_true(runner.live.settle(state, w))
 	assert_true(state.hungry)
 	assert_eq(state.building_count("market"), 0)
