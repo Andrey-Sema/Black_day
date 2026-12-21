@@ -18,6 +18,7 @@ const RAVEN_BOOKS := "res://tests/sim/fixtures/raven_keep_d1_books.json"
 ## squads have earned their first veteran grade (CampaignBattle, HeroProgress).
 const PALE_VETERANS := "res://tests/sim/fixtures/pale_bridge_d1_veterans.json"
 const RAVEN_VETERANS := "res://tests/sim/fixtures/raven_keep_d1_veterans.json"
+const RAVEN_OLD_VETERANS := "res://tests/sim/fixtures/raven_keep_d1_old_veterans.json"
 const LINDEN_GUILD := "res://tests/sim/fixtures/linden_gate_d1_guild.json"
 const GEN := 64019
 
@@ -106,23 +107,44 @@ func test_veterans_morning() -> void:
 		assert_eq(_graded(w), 2, "two veterans of the first grade fight")
 
 
+## Veterans of the second and third grade also speak with the veteran's voice
+## (BattleTalk.voice): their lines, chat openers and partners and the authority of their
+## words, while listeners still hear them by their own profile. Matches the reference.
+func test_old_veterans_morning() -> void:
+	var w := _matched(RAVEN_OLD_VETERANS)
+	if w == null:
+		return
+	var grades := PackedInt32Array()
+	for squad in w.squads:
+		if squad.team == 0 and squad.veteran_grade >= 2:
+			grades.append(squad.veteran_grade)
+			assert_true(w.talk.voice(squad, w.talk.catalog.profile_of(squad.def)).id != &"pikes")
+	assert_eq(grades, PackedInt32Array([2, 3]), "veterans of the second and third grade fight")
+
+
 ## The act 1 bot's real Pale Bridge after Reed Tower, whose first admission has the C++
 ## owner as its reference (docs/ACT1_CPP.md): admitted, played to the outcome, settled.
 func test_veterans_after_reed_tower() -> void:
+	var w := _played(PALE_VETERANS)
+	if w != null:
+		assert_true(_graded(w) > 0, "the garrison has veterans")
+
+
+## Admitted on the C++ owner, played to the outcome on C++ alone (no fallback, the world
+## passes validate) and settled by the campaign from the owner's receipt.
+func _played(path: String) -> SimWorld:
 	if not NativeBridge.enabled or not NativeBridge.available():
-		return
+		return null
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	var text := FileAccess.get_file_as_string(PALE_VETERANS)
-	var state := CampaignCodec.decode(text, db, false, true)
-	assert_true(state != null and CampaignBattle.begin(state, false))
+	var state := CampaignCodec.decode(FileAccess.get_file_as_string(path), db, false, true)
+	assert_true(state != null and CampaignBattle.begin(state, false), "%s begins" % path)
 	if state == null:
-		return
+		return null
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	assert_true(_graded(w) > 0, "the garrison has veterans")
 	var runner := SimRunner.new(w, false)
 	if not runner.begin_defense(state, GEN):
-		fail("refused at tick 0: %s" % SimRoute.refusal(w, true))
-		return
+		fail("%s refused at tick 0: %s" % [path, SimRoute.refusal(w, true)])
+		return null
 	while runner.live.winner == SimWorld.NO_WINNER and runner.live.stopped.is_empty():
 		runner.start(200)
 		runner.collect()
@@ -133,6 +155,7 @@ func test_veterans_after_reed_tower() -> void:
 	assert_eq(w.cpp_ticks, w.tick, "no fallback")
 	assert_true(w.validate().is_empty())
 	assert_true(runner.live.settle(state, w), "the campaign settles the receipt")
+	return w
 
 
 func _graded(w: SimWorld) -> int:
