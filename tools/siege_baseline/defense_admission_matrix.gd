@@ -61,7 +61,7 @@ func _case(db: GameDB, id: String) -> bool:
 		)
 	)
 	var intact := w.tick == 0 and w.checksum() == before and w.validate().is_empty()
-	if w.front == null or id in ["bracken_rise", "iron_pass"]:
+	if w.front == null:
 		w.native = null
 		w.soldier_batch = null
 		w.grid.target_mirror = null

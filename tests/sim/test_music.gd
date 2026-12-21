@@ -1,20 +1,20 @@
 extends TestCase
-## The battle music follows the battle: quiet before it, the enemy faction's theme, a tense
-## loop while the gate is about to fall, then a fanfare or a lament.
+## The battle music follows the battle: quiet before it, the combat loop (Act 1 has no enemy
+## factions), a tense loop while the gate is about to fall, then a fanfare or a lament.
 
 
 func test_music_follows_the_battle() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	var row := db.story.nodes["pale_bastion"]
+	var row := db.story.nodes["pale_bridge"]
 	var state := CampaignState.start(db, DataConvert.to_int(row["seed"]), 1, 0)
-	state.story_id = "pale_bastion"
+	state.story_id = "pale_bridge"
 	state.duration = 1
 	state.challenge = 1
 	assert_true(CampaignBattle.begin(state, false))
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.QUIET, "before the battle")
 	world.step()
-	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.THEMES["undead"], "the undead")
+	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.COMBAT, "the fight")
 	var wall := world.siege.fortress
 	var gate := wall.segments[wall.gate_index]
 	gate.hp = gate.max_hp / 4

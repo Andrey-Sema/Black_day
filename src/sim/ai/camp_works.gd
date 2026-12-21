@@ -50,7 +50,7 @@ static func muster(world: SimWorld, camp: EnemyCamp, director: AssaultDirector) 
 		if machine == null or not machine.active():
 			continue
 		var branch := StringName(str(camp.tents[i]["branch"]))
-		var kinds: Array = EnemyCamp.TENT_SQUADS[branch]
+		var kinds := EnemyCamp.tent_kinds(branch, world.db)
 		var level := clampi(DataConvert.to_int(camp.tents[i]["level"]), 1, kinds.size())
 		var kind: StringName = kinds[level - 1]
 		if world.db.has_unit(kind):

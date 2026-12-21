@@ -15,8 +15,8 @@ func test_campaign_actions_distinguish_fresh_locked_and_active_sieges() -> void:
 	)
 	panel._deploy.pressed.emit()
 	assert_eq(actions, ["deploy:" + db.story.start])
-	panel._act_next.pressed.emit()
-	assert_eq(panel._act, 2)
+	assert_true(panel._act_next.disabled, "Act 1 is the whole campaign")
+	panel._select("bellfoundry")
 	assert_eq(panel._deploy.text, panel.tr("Siege locked"))
 	assert_true(panel._deploy.disabled)
 	panel._deploy.pressed.emit()
@@ -26,15 +26,12 @@ func test_campaign_actions_distinguish_fresh_locked_and_active_sieges() -> void:
 	assert_eq(panel._act, 1)
 	assert_eq(panel._deploy.text, panel.tr("Continue siege"))
 	assert_false(panel._deploy.disabled)
-	panel._act_next.pressed.emit()
-	var selected := panel._selected
+	panel._select("bellfoundry")
 	panel.bind(db.story, profile, "Profile checkpoint saved.")
-	assert_eq(panel._selected, selected, "refresh does not knock a player out of the browsed act")
+	assert_eq(panel._selected, "bellfoundry", "refresh keeps the browsed scene")
 	assert_true(panel._resume_active.visible)
 	panel._resume_active.pressed.emit()
 	assert_eq(actions, ["deploy:" + db.story.start, "deploy:" + db.story.start])
-	panel._act_prev.pressed.emit()
-	assert_eq(panel._selected, db.story.start)
 	panel.free()
 
 
@@ -80,3 +77,54 @@ func test_campaign_layout_stacks_the_map_and_briefing_for_narrow_windows() -> vo
 		"map %s, panel %s" % [panel._map.get_global_rect(), panel.size]
 	)
 	panel.free()
+
+
+func test_act_one_is_the_campaign_and_both_route_exits_show_the_ending() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var panel := StoryPanel.new()
+	panel.demo = true
+	tree.root.add_child(panel)
+	var profile := StoryProfile.new()
+	panel.bind(db.story, profile, "")
+	assert_eq(panel._selected, db.story.start)
+	assert_true(panel._act_next.disabled)
+	assert_false(panel._demo_end.visible)
+	panel._choose_act(2)
+	assert_eq(panel._act, 1)
+	assert_eq(panel._selected, db.story.start)
+	for finale: String in ["bellfoundry", "oak_barrier"]:
+		profile.completed = PackedStringArray([finale])
+		panel.bind(db.story, profile, "Stage completed and saved.")
+		assert_true(panel._demo_end.visible, finale)
+		assert_false(panel._columns.visible)
+		assert_true(panel._deploy.disabled)
+	panel.demo = false
+	panel.bind(db.story, profile, "")
+	assert_true(panel._demo_end.visible, "the full game ends with Act 1 too")
+	panel.free()
+
+
+func test_demo_rejects_a_route_after_the_ending_and_offers_only_demo_modes() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var flow := StoryFlow.new()
+	flow.demo = true
+	flow._db = db
+	var campaign := CampaignFlow.new()
+	flow.profile.completed = PackedStringArray(["oak_barrier"])
+	flow.request("deploy", "bellfoundry")
+	flow.request("assault", "")
+	assert_false(flow.process(campaign))
+	assert_false(flow.assault_requested)
+	assert_true(campaign.state == null)
+	assert_eq(flow.notice, "This route is not available in the demo.")
+	var menu := GameMenu.new()
+	menu.demo = true
+	tree.root.add_child(menu)
+	menu.open(GameMenu.Mode.MAIN, false)
+	assert_true(menu._footer.text.contains("Demo"))
+	assert_true(menu.has_item(&"story"))
+	assert_false(menu.has_item(&"commander"))
+	assert_false(menu.has_item(&"assault"))
+	assert_false(menu.has_item(&"endless"))
+	assert_false(menu.has_item(&"update_windows"))
+	menu.free()

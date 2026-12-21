@@ -19,7 +19,6 @@ const RAVEN_BOOKS := "res://tests/sim/fixtures/raven_keep_d1_books.json"
 const PALE_VETERANS := "res://tests/sim/fixtures/pale_bridge_d1_veterans.json"
 const RAVEN_VETERANS := "res://tests/sim/fixtures/raven_keep_d1_veterans.json"
 const RAVEN_OLD_VETERANS := "res://tests/sim/fixtures/raven_keep_d1_old_veterans.json"
-const RAVEN_INFIRMARY_2 := "res://tests/sim/fixtures/raven_keep_d1_infirmary_2.json"
 const LINDEN_GUILD := "res://tests/sim/fixtures/linden_gate_d1_guild.json"
 const GEN := 64019
 
@@ -121,21 +120,6 @@ func test_old_veterans_morning() -> void:
 			grades.append(squad.veteran_grade)
 			assert_true(w.talk.voice(squad, w.talk.catalog.profile_of(squad.def)).id != &"pikes")
 	assert_eq(grades, PackedInt32Array([2, 3]), "veterans of the second and third grade fight")
-
-
-## An infirmary of the second rank: one yard site for both ranks (CampaignState.LEVELED),
-## as the campaign places it; its rank acts only on the campaign's casualties after the battle.
-## The act 1 bot's reinforced Cinder Yard was refused on its fifth morning for this. A yard
-## infirmary leaves the frozen reference at tick 160 at either rank, so the owner is the
-## reference here (docs/ACT1_CPP.md, "Что меняется в приёмке").
-func test_infirmary_of_rank_two_morning() -> void:
-	var w := _played(RAVEN_INFIRMARY_2)
-	if w == null:
-		return
-	var sites := 0
-	for b in w.siege.works.buildings:
-		sites += int(b.kind == "infirmary")
-	assert_eq(sites, 1, "one infirmary site")
 
 
 ## The act 1 bot's real Pale Bridge after Reed Tower, whose first admission has the C++

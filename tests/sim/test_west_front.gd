@@ -186,8 +186,9 @@ func test_shot_targeting_uses_west_tower_at_same_height_as_east() -> void:
 
 
 func test_separate_budget_funds_both_fronts_and_replays_deterministically() -> void:
+	db.rules.director.story_catapult_cap[0] = 3  # Act 1 brings one; the west needs its own
 	var state := CampaignState.start(db, 191, 1, AssaultDirector.Oath.NIGHT_RAIDS)
-	state.story_id = "last_ember"
+	state.story_id = "bellfoundry"
 	state.phase = CampaignState.Phase.ASSAULT
 	state.fort["west_field"] = true
 	var setup := CampaignBattle.scenario(state, db)

@@ -11,6 +11,47 @@ target="${1:-desktop}"
 expected_commit="${BLACK_DAY_EXPECT_COMMIT:-}"
 require_native="${BLACK_DAY_REQUIRE_NATIVE:-0}"
 windows_dll="libblackday.windows.template_release.x86_64.dll"
+demo="${BLACK_DAY_DEMO:-0}"
+windows_preset="Windows"
+
+# These read-only workflows have no dispatch inputs for the demo. On the one
+# private ref they must exercise the real Windows Demo export, not the ordinary game.
+if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${GITHUB_EVENT_NAME:-}" = workflow_dispatch ] &&
+    [ "${GITHUB_REF:-}" = refs/heads/release/act1-demo-windows ]; then
+    case "${GITHUB_WORKFLOW:-}" in
+        "Package PC builds"|"Windows release check")
+            if [ "${BLACK_DAY_DEMO:-1}" != 1 ]; then
+                printf 'The private demo ref must export the Windows Demo preset\n' >&2
+                exit 2
+            fi
+            demo=1
+            if [ "$GITHUB_WORKFLOW" = "Package PC builds" ]; then
+                expected_commit="${BLACK_DAY_EXPECT_COMMIT:-${GITHUB_SHA:?}}"
+            fi
+            ;;
+    esac
+fi
+case "$demo" in
+    0) ;;
+    1)
+        case "$target" in
+            windows|desktop) ;;
+            *) printf 'BLACK_DAY_DEMO=1 requires the windows or desktop target\n' >&2; exit 2 ;;
+        esac
+        if ! awk '
+            /^\[preset\.[0-9]+\]$/ { wanted = 0 }
+            /^name="Windows Demo"$/ { wanted = 1 }
+            wanted && /^custom_features="demo"$/ { found = 1 }
+            END { exit !found }
+        ' export_presets.cfg; then
+            printf 'Missing Windows Demo preset with the demo feature\n' >&2
+            exit 2
+        fi
+        windows_preset="Windows Demo"
+        require_native=1
+        ;;
+    *) printf 'BLACK_DAY_DEMO must be 0 or 1\n' >&2; exit 2 ;;
+esac
 
 # A published build should be auditable and must not reuse artifacts from a previous export.
 check_checkout() {
@@ -108,14 +149,14 @@ case "$target" in
         native_library libblackday.linux.template_release.x86_64.so
         ;;
     windows)
-        build Windows --export-release BlackDay.exe
+        build "$windows_preset" --export-release BlackDay.exe
         native_library "$windows_dll"
         windows_updater
         ;;
     desktop)
         build Linux --export-release BlackDay.x86_64
         native_library libblackday.linux.template_release.x86_64.so
-        build Windows --export-release BlackDay.exe
+        build "$windows_preset" --export-release BlackDay.exe
         native_library "$windows_dll"
         windows_updater
         ;;

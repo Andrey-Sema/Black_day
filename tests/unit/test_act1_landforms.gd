@@ -37,7 +37,7 @@ func test_landforms_apply_to_exact_nine_act_one_battles_only() -> void:
 	for id: String in CountryScene.ids():
 		if id not in PILOTS:
 			assert_eq(CountryScene.named(id).landform, CountryScene.Landform.ORIGINAL, id)
-	for id: String in ["raven_keep", "white_mill", "cinder_yard", "ash_citadel", ""]:
+	for id: String in ["raven_keep", "white_mill", "cinder_yard", ""]:
 		ground.render(camera, siege, 0.0, "plain", id)
 		assert_eq(shader.get_shader_parameter("landform"), 0, id)
 		assert_eq(shader.get_shader_parameter("landform_origin"), Vector2.ZERO, id)

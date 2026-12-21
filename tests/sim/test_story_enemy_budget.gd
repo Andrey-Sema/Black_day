@@ -12,7 +12,6 @@ func test_parallel_routes_share_a_non_decreasing_budget_curve() -> void:
 	var first := db.rules.director.story_first_day_gold
 	var last := db.rules.director.story_last_day_gold
 	assert_eq(db.story.stages["salt_road"], db.story.stages["ridge_pass"])
-	assert_eq(db.story.stages["last_ember"], 25)
 	assert_eq(db.story.stages[db.story.finale], StoryCatalog.ROUTE_DEPTH_COUNT - 1)
 	for id: String in db.story.order:
 		var stage := db.story.stages[id]
@@ -85,13 +84,13 @@ func test_story_loot_uses_its_own_caps_and_does_not_change_other_modes() -> void
 
 func test_no_raid_means_no_reserved_gold_even_with_the_night_raid_oath() -> void:
 	var state := CampaignState.start(db, 9, 2, AssaultDirector.Oath.NIGHT_RAIDS)
-	state.story_id = "last_ember"
+	state.story_id = "bellfoundry"
 	state.day = 10
 	state.duration = 10
 	state.phase = CampaignState.Phase.ASSAULT
 	var settings: Dictionary = CampaignBattle.scenario(state, db).setup["campaign"]
 	assert_eq(DataConvert.to_int(settings["story_budget_limit"]), 140000)
-	assert_eq(DataConvert.to_int(settings["story_budget"]), 29000)
+	assert_eq(DataConvert.to_int(settings["story_budget"]), 19000)
 
 
 func test_loot_caps_follow_the_act_on_every_campaign_branch() -> void:

@@ -19,7 +19,7 @@ func test_field_finishes_do_not_follow_the_camera_into_another_battle() -> void:
 	var field := BattleSpace.PROJECTION * siege.fortress.bounds
 	assert_true(burns.y < field.position.y, "the northern anchor is outside the field")
 	assert_true(burns.w > field.end.y, "the southern anchor is outside the field")
-	for scene: String in ["raven_keep", "pale_bridge", "ash_citadel", ""]:
+	for scene: String in ["raven_keep", "pale_bridge", "oak_barrier", ""]:
 		ground.render(camera, siege, 0.0, "plain", scene)
 		assert_eq(
 			shader.get_shader_parameter("field_finish"),

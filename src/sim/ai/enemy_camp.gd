@@ -18,13 +18,13 @@ extends RefCounted
 const BRANCHES: Array[StringName] = [
 	&"swords", &"polearms", &"shooters", &"cavalry", &"mages", &"monsters"
 ]
-## Soldiers a tent sends, by branch and level (tier = level + 1).
+## Soldiers a tent sends, by branch and level. The authored slot chooses the troop.
 const TENT_SQUADS: Dictionary[StringName, Array] = {
 	&"swords": [&"swordsman", &"rondashier", &"greatsword"],
 	&"polearms": [&"billman", &"pikeman", &"halberdier"],
 	&"shooters": [&"archer", &"crossbowman", &"arquebusier"],
 	&"cavalry": [&"dragoon", &"reiter", &"winged_hussar"],
-	&"mages": [&"frost_mage", &"life_mage", &"curse_mage"],
+	&"mages": [&"fire_mage", &"life_mage", &"curse_mage"],
 	&"monsters": [&"orc_raider", &"bone_guard", &"wight"],
 }
 ## Camp buildings in the order the camp raises them (the keep's own kinds first).
@@ -51,6 +51,16 @@ var asleep: bool = false
 ## Gold the camp spent in this battle.
 var spent: int = 0
 var _fallen: Dictionary[int, bool] = {}
+
+
+## Keep the native muster slots stable; old recordings keep the original mage in slot zero.
+static func tent_kinds(branch: StringName, db: GameDB = null) -> Array:
+	var kinds: Array = TENT_SQUADS[branch]
+	if db == null or not db.legacy_frost or branch != &"mages":
+		return kinds
+	var old := kinds.duplicate()
+	old[0] = GameDB.RETIRED_FROST_MAGE
+	return old
 
 
 ## A camp from campaign data (null data: a new, empty camp). Invalid data gives an empty camp.

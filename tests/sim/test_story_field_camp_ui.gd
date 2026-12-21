@@ -12,6 +12,7 @@ func test_click_and_tap_build_only_inside_the_expedition_camp() -> void:
 	hud.menu.allow_quit = false
 	tree.root.add_child(_battle)
 	await _frames(3)
+	hud.options.native_battles = false  # The GDScript scene path; C++ orders have their own tests.
 	hud.menu.hide()
 	# Boot can restore an unrelated active profile from preceding tests.
 	_battle._story.profile = StoryProfile.new()

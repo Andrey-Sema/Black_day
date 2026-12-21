@@ -12,8 +12,7 @@ const MAPS := [
 	"linden_gate",
 	"cinder_yard",
 	"pale_bridge",
-	"needle_fort",
-	"iron_pass"
+	"bellfoundry"
 ]
 
 
@@ -23,96 +22,7 @@ func _initialize() -> void:
 		return
 	var args := OS.get_cmdline_user_args()
 	var missions := MAPS.duplicate()
-	if (
-		args.size() == 1
-		and args[0] in ["--through-bracken", "--through-tarn", "--through-quay", "--through-river"]
-	):
-		missions.append_array(
-			[
-				"ash_citadel",
-				"bellfoundry",
-				"torch_vale",
-				"drum_keep",
-				"marrow_gate",
-				"brass_gate",
-				"daybreak",
-				"chalk_port",
-				"hushed_gates",
-				"bracken_rise"
-			]
-		)
-		if args[0] in ["--through-tarn", "--through-quay", "--through-river"]:
-			missions.append("tarn_orchards")
-		if args[0] in ["--through-quay", "--through-river"]:
-			missions.append("silver_quay")
-		if args[0] == "--through-river":
-			missions.append("river_ash")
-	elif args == PackedStringArray(["--through-hushed"]):
-		missions.append_array(
-			[
-				"ash_citadel",
-				"bellfoundry",
-				"torch_vale",
-				"drum_keep",
-				"marrow_gate",
-				"brass_gate",
-				"daybreak",
-				"chalk_port",
-				"hushed_gates"
-			]
-		)
-	elif args == PackedStringArray(["--through-chalk"]):
-		missions.append_array(
-			[
-				"ash_citadel",
-				"bellfoundry",
-				"torch_vale",
-				"drum_keep",
-				"marrow_gate",
-				"brass_gate",
-				"daybreak",
-				"chalk_port"
-			]
-		)
-	elif args == PackedStringArray(["--through-oaths"]):
-		missions.append_array(
-			[
-				"ash_citadel",
-				"bellfoundry",
-				"torch_vale",
-				"drum_keep",
-				"marrow_gate",
-				"brass_gate",
-				"daybreak"
-			]
-		)
-	elif args == PackedStringArray(["--through-marrow"]):
-		missions.append_array(
-			["ash_citadel", "bellfoundry", "torch_vale", "drum_keep", "marrow_gate"]
-		)
-	elif args == PackedStringArray(["--through-drum"]):
-		missions.append_array(["ash_citadel", "bellfoundry", "torch_vale", "drum_keep"])
-	elif args == PackedStringArray(["--through-bell"]):
-		missions.append_array(["ash_citadel", "bellfoundry"])
-	elif args == PackedStringArray(["--include-ash"]):
-		missions.append("ash_citadel")
-	elif args == PackedStringArray(["--marshal-only"]):
-		missions.assign(["storm_breakwater", "last_lock"])
-	elif args == PackedStringArray(["--palisade-only"]):
-		missions.assign(["cargo_wall", "tarn_crossroads"])
-	elif args == PackedStringArray(["--watch-ferry-only"]):
-		missions.assign(["floodgate_watch", "ferrymen_bank"])
-	elif args == PackedStringArray(["--bridge-only"]):
-		missions.assign(["tarn_bridge"])
-	elif args == PackedStringArray(["--harbor-only"]):
-		missions.assign(["harbor_refuge"])
-	elif args == PackedStringArray(["--pier-only"]):
-		missions.assign(["saltbreak_pier"])
-	elif args == PackedStringArray(["--troll-only"]):
-		missions.assign(["troll_causeway"])
-	elif args == PackedStringArray(["--ash-only"]):
-		missions.assign(["ash_citadel"])
-	elif not args.is_empty():
+	if not args.is_empty():
 		printerr("Unknown opening gate matrix mode")
 		quit(2)
 		return

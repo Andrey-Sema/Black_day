@@ -49,6 +49,12 @@ static func no_store(w: SimWorld) -> bool:
 	)
 
 
+static func expected_sites(state: CampaignState, kind: String) -> int:
+	var count := state.building_count(kind)
+	# Each rank upgrades the same site; repeatable purchases occupy separate sites.
+	return mini(count, 1) if kind in CampaignState.LEVELED else count
+
+
 static func campaign(state: CampaignState, w: SimWorld) -> bool:
 	var absent_store := no_store(w)
 	if state.challenge or state.building_count("warehouse") != (0 if absent_store else 1):
@@ -60,13 +66,9 @@ static func campaign(state: CampaignState, w: SimWorld) -> bool:
 		placed[b.kind] = DataConvert.to_int(placed.get(b.kind, 0)) + 1
 	for kind: String in state.buildings.keys():
 		# The castle's upgrades raise the keep and the store is the powder; neither is a site.
-		# A leveled building (an infirmary of rank 2) is one site for all its ranks.
-		var count := state.building_count(kind)
-		if kind in CampaignState.LEVELED:
-			count = mini(count, 1)
 		if (
 			kind in CampaignBuildings.DEFAULT_PLOTS
-			and count != DataConvert.to_int(placed.get(kind, 0))
+			and expected_sites(state, kind) != DataConvert.to_int(placed.get(kind, 0))
 		):
 			return false
 	for kind: String in placed.keys():

@@ -204,7 +204,7 @@ func _break_story(data: Dictionary, problem: String) -> void:
 		"story: invalid start or finale":
 			data["finale"] = "nowhere"
 		"story: route dead end":
-			(entries[1] as Dictionary)["next"] = []
+			(entries[1] as Dictionary)["next"] = ["white_mill", "iron_chapel", "linden_gate"]
 
 
 func _last_scene_of_an_act() -> String:

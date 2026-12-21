@@ -43,6 +43,7 @@ func _raven() -> QuietSession:
 	scene.scenario = 0
 	scene.experimental_defense = false
 	scene.experimental_assault = false
+	scene._hud.options.native_battles = false  # Only the strict mode enables the owner here.
 	var state := StoryProfile.new().prepare(scene.db, "raven_keep")
 	assert_true(state != null)
 	if state == null:
@@ -101,46 +102,6 @@ func test_without_requirement_existing_script_fallback_still_ticks() -> void:
 	scene.runner.collect()
 	NativeBridge.enabled = was_enabled
 	assert_eq(scene.world.tick, 1)
-	scene.free()
-
-
-func test_requirement_does_not_apply_to_other_acts_or_preparations() -> void:
-	var scene := _raven()
-	scene.require_native = true
-	assert_true(scene._requires_native(scene._campaign.state))
-	scene._campaign.state.story_id = "ash_citadel"
-	assert_false(scene._requires_native(scene._campaign.state))
-	scene._campaign.state.story_id = "raven_keep"
-	scene._campaign.state.phase = CampaignState.Phase.MORNING
-	assert_false(scene._requires_native(scene._campaign.state))
-	assert_false(scene._requires_native(null))
-	scene.free()
-
-
-func test_required_mode_leaves_standalone_and_act_two_on_their_normal_path() -> void:
-	var scene := _raven()
-	scene.require_native = true
-	var was_enabled := NativeBridge.enabled
-	NativeBridge.enabled = false
-	# An unfinished Act I battle can stay in the profile while standalone is open.
-	scene.scenario = 1
-	var standalone := BattleSetup.commander_replay(314, 1, 0)
-	scene.world = BattleSetup.from_replay(scene.db, standalone)
-	assert_true(scene._requires_native(scene._campaign.state))
-	_assert_script_tick(scene)
-	var profile := StoryProfile.new()
-	profile.completed = PackedStringArray(["bellfoundry"])
-	var second_act := profile.prepare(scene.db, "ash_citadel")
-	assert_true(second_act != null)
-	if second_act != null:
-		assert_true(CampaignBattle.begin(second_act, false))
-		scene.scenario = 0
-		scene._campaign.state = second_act
-		scene.world = BattleSetup.from_replay(
-			scene.db, CampaignBattle.scenario(second_act, scene.db)
-		)
-		_assert_script_tick(scene)
-	NativeBridge.enabled = was_enabled
 	scene.free()
 
 

@@ -10,6 +10,7 @@ const ROW_GAP: float = 30.0
 ## Length of a night raid (s): 60 before sieges were lengthened by 40%.
 const RAID_SECONDS: int = 84
 const PATRIARCH_BALANCE: String = "patriarch_balance_v1"
+const FROST_RETIRED: String = "frost_retirement_v1"
 const CASTLE_BALANCE: String = "castle_balance_v1"
 const TOUGHER_ENGINES: String = "enemy_engine_durability_v1"
 
@@ -43,6 +44,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		SideStats.TUNING_V2: true,
 		CASTLE_BALANCE: true,
 		PATRIARCH_BALANCE: true,
+		FROST_RETIRED: true,
 	}
 	return replay
 
@@ -104,6 +106,8 @@ static func open_field(
 static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	if not DataConvert.to_bool(replay.setup.get(PATRIARCH_BALANCE)):
 		db = db.for_legacy_patriarch()
+	if not DataConvert.to_bool(replay.setup.get(FROST_RETIRED)):
+		db = db.for_legacy_frost()
 	if DataConvert.to_bool(replay.setup.get("story_assault")) and db.siege != null:
 		var expedition := StoryAssault.from_replay(db, replay)
 		expedition.allied_walkaround = DataConvert.to_bool(replay.setup.get("allied_walkaround_v1"))

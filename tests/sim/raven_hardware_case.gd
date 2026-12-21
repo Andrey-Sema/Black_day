@@ -25,6 +25,7 @@ func _prepared(native: bool, west: bool, sid: int) -> void:
 	tree.root.add_child(scene)
 	await _frames(3)
 	var hud := scene._hud
+	hud.options.native_battles = false  # The fixture selects the path via launch flags.
 	hud.menu.hide()
 	scene._story.open = true
 	scene._story.profile = StoryProfile.new()

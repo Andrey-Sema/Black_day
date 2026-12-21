@@ -33,14 +33,13 @@ func test_lower_lane_dispatch_and_equal_expedition_purses() -> void:
 		if world.assault_player != null:
 			assert_eq(world.assault_player.starting_gold, state.gold, "live purse: " + id)
 		assert_empty(state.audit())
-	assert_eq(seen, [1, 2, 3, 4, 5, 6, 7, 8, 9])
-	var late := _state("white_harbor")
+	assert_eq(seen, [1])
+	var late := _state("oak_barrier")
 	late.day = late.duration
 	late.challenge = 1
 	StoryAssault.fund(late, db)
-	assert_true(late.gold > late.economy.gold_limit)
 	var saved := CampaignCodec.decode(CampaignCodec.encode(late), db)
-	assert_true(saved != null, "expedition purses above defense cap round-trip")
+	assert_true(saved != null, "the last expedition purse round-trips")
 	if saved != null:
 		assert_eq(saved.gold, late.gold)
 		assert_empty(saved.audit())

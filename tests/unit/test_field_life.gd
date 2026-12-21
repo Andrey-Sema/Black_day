@@ -104,7 +104,7 @@ func test_each_scene_lays_its_own_meadow_inside_the_field() -> void:
 	var again := BattlefieldDressing.compose(wall, "plain", 0)
 	assert_eq(stock.size(), again.size(), "seed 0 is the stock field")
 	var looks: Dictionary[String, bool] = {}
-	for scene: String in ["winter_road", "cinder_yard", "salt_road", "first"]:
+	for scene: String in ["white_mill", "cinder_yard", "salt_road", "first"]:
 		var patches := BattlefieldDressing.compose(wall, "plain", absi(hash(scene)))
 		assert_true(patches.size() >= 10, "%s keeps a meadow: %d" % [scene, patches.size()])
 		var key := ""

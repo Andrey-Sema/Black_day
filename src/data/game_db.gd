@@ -6,6 +6,7 @@ extends RefCounted
 
 const UNITS_PATH: String = "res://data/units.csv"
 const FORMATIONS_PATH: String = "res://data/formations.csv"
+const RETIRED_FROST_MAGE := &"frost_mage"
 
 var units: Dictionary[StringName, UnitDef] = {}
 var formations: Dictionary[int, FormationDef] = {}
@@ -18,6 +19,7 @@ var voices: VoiceCatalog
 var doctrine: DoctrineCatalog
 var load_errors: PackedStringArray = []
 var legacy_patriarch: bool = false
+var legacy_frost: bool = false
 
 
 static func load_default(tick_rate: int) -> GameDB:
@@ -50,10 +52,13 @@ static func load_default(tick_rate: int) -> GameDB:
 	return db
 
 
-## Hides the holy orders (units tagged "order") while rules.json orders.open is 0.
+## Hides closed holy orders and the retired frost unit from new offers, not old rosters.
 func hide_orders() -> void:
 	for def: UnitDef in units.values():
-		def.hidden = def.has_tag(&"order") and rules.orders.open == 0
+		def.hidden = (
+			(def.has_tag(&"order") and rules.orders.open == 0)
+			or (def.id == RETIRED_FROST_MAGE and not legacy_frost)
+		)
 
 
 ## Isolate old recordings before deployment, including later hires. All other read-only
@@ -61,12 +66,7 @@ func hide_orders() -> void:
 func for_legacy_patriarch() -> GameDB:
 	if legacy_patriarch or not has_unit(&"patriarch"):
 		return self
-	var archive := GameDB.new()
-	for property in get_property_list():
-		if DataConvert.to_int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			var name: String = property["name"]
-			archive.set(name, get(name))
-	archive.units = units.duplicate()
+	var archive := _archive()
 	var old := get_unit(&"patriarch").scaled(100, 100, 100, 100)
 	old.max_hp = rules.orders.legacy_patriarch_max_hp
 	old.damage = rules.orders.legacy_patriarch_damage
@@ -74,6 +74,29 @@ func for_legacy_patriarch() -> GameDB:
 	old.cost_gold = rules.orders.legacy_patriarch_cost_gold
 	archive.units[&"patriarch"] = old
 	archive.legacy_patriarch = true
+	return archive
+
+
+## Reconstructs old battle rules without exposing retired purchases in the current registry.
+func for_legacy_frost() -> GameDB:
+	if legacy_frost or not has_unit(RETIRED_FROST_MAGE):
+		return self
+	var archive := _archive()
+	archive.legacy_frost = true
+	var old := get_unit(RETIRED_FROST_MAGE).scaled(100, 100, 100, 100)
+	old.hidden = false
+	archive.units[RETIRED_FROST_MAGE] = old
+	archive.siege = siege.for_legacy_frost() if siege != null else null
+	return archive
+
+
+func _archive() -> GameDB:
+	var archive := GameDB.new()
+	for property in get_property_list():
+		if DataConvert.to_int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var name: String = property["name"]
+			archive.set(name, get(name))
+	archive.units = units.duplicate()
 	return archive
 
 

@@ -193,7 +193,7 @@ func test_legacy_replay_does_not_buy_a_director_or_change_riders() -> void:
 	assert_empty(world.validate())
 
 
-func test_all_twenty_eight_stages_have_a_neighbor_and_keep_their_own_castle() -> void:
+func test_every_assault_stage_has_a_neighbor_and_keeps_its_own_castle() -> void:
 	var openings := {}
 	for id in db.story.order:
 		if not db.story.is_assault(id):
@@ -229,9 +229,12 @@ func test_all_twenty_eight_stages_have_a_neighbor_and_keep_their_own_castle() ->
 		assert_eq(tomorrow.siege.ring_turrets.towers[0].hp, tower.hp, id)
 		assert_true(tomorrow.assault_player.director.purse >= 0, id)
 		assert_empty(tomorrow.validate())
-	assert_eq(openings.size(), ExpeditionDirector.COUNT)
+	var stages := 0
+	for id in db.story.order:
+		stages += int(db.story.is_assault(id))
+	assert_eq(openings.size(), stages, "Act 1 assaults each open differently")
 	for policy: int in openings:
-		assert_eq(openings[policy], 2, "opening %d" % policy)
+		assert_eq(openings[policy], 1, "opening %d" % policy)
 
 
 func test_every_sortie_destroys_its_priority_work_without_a_player_order() -> void:
