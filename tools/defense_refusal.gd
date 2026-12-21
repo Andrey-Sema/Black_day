@@ -372,6 +372,8 @@ static func town_campaign(state: CampaignState, w: SimWorld) -> String:
 	var count := ""
 	for kind: String in state.buildings.keys():
 		var built := state.building_count(kind)
+		if kind in CampaignState.LEVELED:
+			built = mini(built, 1)  # one site for all its ranks
 		if (
 			kind in CampaignBuildings.DEFAULT_PLOTS
 			and built != DataConvert.to_int(placed.get(kind, 0))
