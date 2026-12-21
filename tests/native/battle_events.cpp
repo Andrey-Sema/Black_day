@@ -1024,7 +1024,7 @@ bool targeting_controls() {
 	};
 	if (pick(&b) != 3 || pick(nullptr) != 3) return false;
 	c.alive = false;
-	if (pick(&b) != -1) return false;
+	if (pick(&b) != 2 || pick(nullptr) != 2) return false;
 	map.front[0].open = true;
 	if (pick(&c) != 2) return false;
 	c.alive = true;
