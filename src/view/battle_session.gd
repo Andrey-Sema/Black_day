@@ -172,6 +172,7 @@ func _submit_order(command: SimCommand) -> bool:
 func _init() -> void:
 	var test_gold := OS.is_debug_build() and OS.get_cmdline_user_args().has("--test-daily-gold")
 	_campaign.test_daily_gold = test_gold
+	_campaign.gameplay_recording = GameplayRecording.from_arguments(OS.get_cmdline_user_args())
 	_story.test_daily_gold = test_gold
 	_hud.first_sight.pause_requested.connect(_pause_for_hint)
 	_hud.menu.standalone_available = _has_standalone_save
@@ -334,6 +335,8 @@ func _menu_action(action: StringName) -> void:
 			_continue_standalone()
 		&"save", &"main", &"quit":
 			_save_battle()
+			if action != &"save":
+				_finish_gameplay_recording("left_scene")
 		&"commander":
 			_story.open = false
 			scenario = 1
@@ -614,6 +617,20 @@ func _valid_save(save: BattleSave, state: CampaignState, story: bool) -> bool:
 func _failed_save() -> void:
 	_story.notice = "The saved battle cannot be loaded on this version."
 	_story.dirty = true
+
+
+func _finish_gameplay_recording(reason: String) -> void:
+	var recording := _campaign.gameplay_recording
+	if recording == null or not recording.tracks(_campaign.state):
+		return
+	runner.collect()
+	var outcome := "terminal" if world.get_winner() != SimWorld.NO_WINNER else reason
+	var path := recording.finish(_campaign.state, world, replay, outcome)
+	if not path.is_empty():
+		_review.notice = "Gameplay recording saved locally"
+		Log.info("recording", "gameplay recording saved: " + ProjectSettings.globalize_path(path))
+	else:
+		_review.notice = "Could not save gameplay recording"
 
 
 func _notification(what: int) -> void:

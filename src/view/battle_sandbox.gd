@@ -305,6 +305,14 @@ func _process(delta: float) -> void:
 	_feedback.events(messages, _camera)
 	_hud.stats_panel.stats.feed(world, messages, 1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.stats_panel.refresh()
+	var recording := _campaign.gameplay_recording
+	if recording != null and scenario == 0 and not _story.open:
+		if not _hud.menu.visible and recording.arm(_campaign.state):
+			_review.notice = "Recording this campaign day locally"
+		if _in_battle() and world.get_winner() != SimWorld.NO_WINNER:
+			_finish_gameplay_recording("terminal")
+		elif _in_battle() and world.cpp_failed:
+			_finish_gameplay_recording("native_stopped")
 	_review_battle()
 	_mark_stage(FrameHistory.Stage.COLLECT_REVIEW)
 	_hud.siege_panel.endless_record = _records.endless_waves
@@ -465,6 +473,7 @@ func _exit_tree() -> void:
 	if runner != null:
 		runner.collect()
 		_finish_manual_report(true)
+		_finish_gameplay_recording("closed")
 
 
 ## Settings changed in the options window: the window mode too (a new battle keeps the window
@@ -638,6 +647,10 @@ func _submit(command: SimCommand) -> void:
 		return
 	var active := _battle_active()
 	var accepted := active and _submit_order(command)
+	var recording := _campaign.gameplay_recording
+	if recording != null and scenario == 0:
+		var status := "queued" if accepted else ("rejected" if active else "not_in_battle")
+		recording.order(_campaign.state, command, status)
 	var history := _review.frame_history
 	if history != null and history.flight != null:
 		(

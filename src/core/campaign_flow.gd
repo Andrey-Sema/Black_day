@@ -6,6 +6,7 @@ const PHASE := CampaignState.Phase
 const WORKSHOP_ACTIONS: Array[String] = ["promote", "school_research"]
 
 var test_daily_gold: bool = false
+var gameplay_recording: GameplayRecording
 
 var state: CampaignState
 var requests: Array[PackedStringArray] = []
@@ -91,6 +92,7 @@ func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) 
 			if notice.is_empty():
 				notice = "Preparations changed. Choose the workshop action again."
 			continue
+		var before := _recording_preparation()
 		var applied := false
 		match request[0]:
 			"build_expedition":
@@ -100,6 +102,8 @@ func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) 
 				applied = notice.is_empty()
 			_:
 				applied = _apply(request[0], request[1], menu)
+		if not before.is_empty():
+			gameplay_recording.prepared(state, request[0], request[1], before)
 		changed = applied or changed
 	if changed:
 		changes += 1
@@ -252,6 +256,19 @@ func _deploy(action: String, argument: String) -> bool:
 ## True only for work already applied to the fort. A refused order still updates notice.
 ## MOUNT queues deployment for process(), which owns its subsequent rebuild.
 func fortify(world: SimWorld, command: SiegeCommand) -> bool:
+	var before := _recording_preparation()
+	var applied := _apply_fortification(world, command)
+	# MOUNT is deferred to post_wall with roster ids; do not count the intent twice.
+	if not before.is_empty() and command.operation != SiegeCommand.Action.MOUNT:
+		gameplay_recording.prepared(state, "fortification", command.to_dict(), before)
+	return applied
+
+
+func _recording_preparation() -> Dictionary:
+	return {} if gameplay_recording == null else gameplay_recording.snapshot_preparation(state)
+
+
+func _apply_fortification(world: SimWorld, command: SiegeCommand) -> bool:
 	if state.story_assault:
 		return false
 	if command.operation == SiegeCommand.Action.BUILD_BUILDING:
