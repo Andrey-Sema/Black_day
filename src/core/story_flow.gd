@@ -4,6 +4,9 @@ extends RefCounted
 const Demo = preload("res://src/core/story_demo.gd")
 const PHASE := CampaignState.Phase
 const DIRECTORY: String = "user://black-day-profile-%s.json"
+const TEST_DIRECTORY: String = "user://test-daily-gold-profile-%s.json"
+
+var test_daily_gold: bool = false
 
 var demo: bool = OS.has_feature("demo")
 var profile := StoryProfile.new()
@@ -141,6 +144,9 @@ func _deploy(campaign: CampaignFlow, id: String) -> bool:
 			profile.battle.oaths |= options.oaths
 			if profile.battle.story_assault:
 				StoryAssault.fund(profile.battle, _db)
+		campaign.fund_test_dawn(profile.battle)
+		if campaign.test_daily_gold:
+			profile.verified = false
 		_save("Route selected and saved.")
 	_active_profile = profile
 	campaign.state = profile.battle
@@ -175,7 +181,7 @@ func _open_profile(raw_name: String) -> void:
 	if not StoryCatalog.valid_id(label):
 		notice = "Use up to 28 letters, numbers or underscores."
 		return
-	var path := DIRECTORY % label
+	var path := _profile_path(label)
 	if FileAccess.file_exists(path):
 		var file := FileAccess.open(path, FileAccess.READ)
 		if file == null or file.get_length() > 512 * 1024:
@@ -194,11 +200,15 @@ func _open_profile(raw_name: String) -> void:
 		profile = StoryProfile.new()
 		profile.name = label
 		_save("Profile created.")
-	if options != null and options.story_profile != profile.name:
+	if not test_daily_gold and options != null and options.story_profile != profile.name:
 		options.story_profile = profile.name
 		options.save_local()
 
 
+func _profile_path(label: String) -> String:
+	return (TEST_DIRECTORY if test_daily_gold else DIRECTORY) % label
+
+
 func _save(message: String) -> void:
-	var error := SaveJournal.write(DIRECTORY % profile.name, StoryCodec.encode(profile))
+	var error := SaveJournal.write(_profile_path(profile.name), StoryCodec.encode(profile))
 	notice = message if error == OK else "Could not save profile (%s)." % error_string(error)

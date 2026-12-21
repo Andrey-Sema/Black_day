@@ -168,6 +168,9 @@ func _submit_order(command: SimCommand) -> bool:
 
 
 func _init() -> void:
+	var test_gold := OS.is_debug_build() and OS.get_cmdline_user_args().has("--test-daily-gold")
+	_campaign.test_daily_gold = test_gold
+	_story.test_daily_gold = test_gold
 	_hud.first_sight.pause_requested.connect(_pause_for_hint)
 	_hud.menu.standalone_available = _has_standalone_save
 	_hud.menu.campaign_available = func() -> bool: return not _story.unfinished().is_empty()
@@ -373,10 +376,20 @@ func _can_continue() -> bool:
 	return not _story.unfinished().is_empty() or _has_standalone_save()
 
 
+func _standalone_battle_path() -> String:
+	return "user://test-daily-gold-battle.json" if _campaign.test_daily_gold else BattleSave.PATH
+
+
+func _story_battle_path(profile: String) -> String:
+	if _campaign.test_daily_gold:
+		return "user://test-daily-gold-battle-story-%s.json" % profile
+	return BattleSave.story_path(profile)
+
+
 func _has_standalone_save() -> bool:
 	if _story.demo:
 		return false
-	var save := BattleSave.read()
+	var save := BattleSave.read(_standalone_battle_path())
 	if save == null:
 		return false
 	var state := CampaignCodec.decode(save.campaign, db, true) if save.scenario == 0 else null
@@ -386,7 +399,7 @@ func _has_standalone_save() -> bool:
 func _continue_standalone() -> void:
 	if _story.demo:
 		return
-	if not _load_battle(BattleSave.PATH, false):
+	if not _load_battle(_standalone_battle_path(), false):
 		_story.open = true
 		_failed_save()
 
@@ -404,7 +417,7 @@ func _request_story(action: String, value: String) -> void:
 
 
 func _continue_story() -> void:
-	var path := BattleSave.story_path(_story.profile.name)
+	var path := _story_battle_path(_story.profile.name)
 	# A new native refusal ends this attempt; an older error still blocks ticks
 	# but must not be mistaken for the result of reading a missing or invalid save.
 	var prior_error := _native_error_id
@@ -413,7 +426,7 @@ func _continue_story() -> void:
 	# Older builds wrote story and standalone battles to the same slot. Inspect it without
 	# consuming it unless it is demonstrably the active story's valid save.
 	if not BattleSave.exists(path):
-		if _load_battle(BattleSave.PATH, true) or _native_error_id != prior_error:
+		if _load_battle(_standalone_battle_path(), true) or _native_error_id != prior_error:
 			return
 	if BattleSave.exists(path):
 		_failed_save()
@@ -515,7 +528,7 @@ func _save_battle() -> void:
 	if scenario == 0 and not _campaign.state.story_id.is_empty() and owner.is_empty():
 		return  # never place an ownerless story battle in the standalone slot
 	var state := CampaignCodec.encode(_campaign.state) if scenario == 0 else ""
-	var path := BattleSave.story_path(owner) if not owner.is_empty() else BattleSave.PATH
+	var path := _story_battle_path(owner) if not owner.is_empty() else _standalone_battle_path()
 	var error := BattleSave.write(world, replay, scenario, state, _campaign.retry, path, owner)
 	_hud.menu.say("Battle saved." if error == OK else "Could not save the battle.")
 

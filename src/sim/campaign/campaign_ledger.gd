@@ -23,7 +23,8 @@ const DAILY: Array[String] = [
 	"corruption",
 	"school_assault",
 	"school_raid",
-	"smithy"
+	"smithy",
+	"test_daily_gold"
 ]
 const SPENDING: Array[String] = [
 	"hire", "build", "stock", "fort", "gear", "upkeep", "food", "market", "engines", "promotion"
@@ -35,6 +36,8 @@ const MAX_GRANTS: int = 8
 const MAX_ENTRIES: int = 4096
 ## Most gold one doctrine payment may bring (a morning's income or a battle's royal treasury).
 const MAX_TREASURY: int = 20000
+const TEST_DAILY_GOLD: int = 5000
+const TEST_DAILY_REASON: String = "test_daily_gold"
 
 var entries: Array[Dictionary] = []
 
@@ -158,6 +161,8 @@ static func _check(
 			limit = Vector2i(0, 100)  # maximum permitted town.smithy_gold_upgrade_max
 		"corruption":
 			limit = Vector2i(0, 20000)  # bounded by EventRules and global treasury cap
+		TEST_DAILY_REASON:
+			limit = Vector2i(0, TEST_DAILY_GOLD)
 		"bot_assist":  # tools/act1_bot_assist.gd: the test bot's visible grant (unverified)
 			limit = Vector2i(0, economy.gold_limit)
 		"demolish":  # CampaignDemolition: part of a tower's or building's price
@@ -178,6 +183,23 @@ static func _most_carried(economy: RulesCatalog.Economy, progress: ProgressRules
 	if progress != null:
 		return economy.gold_limit
 	return economy.story_base_gold + economy.gold_limit / economy.story_gold_carry_divisor
+
+
+## A capped grant can be zero; only -1 means the dawn is unclaimed.
+func test_daily_amount(day: int) -> int:
+	for index in range(entries.size() - 1, -1, -1):
+		var row := entries[index]
+		if DataConvert.to_int(row["day"]) == day and row["reason"] == TEST_DAILY_REASON:
+			return DataConvert.to_int(row["amount"])
+	return -1
+
+
+## The caller is an opted-in campaign/test entry point, not a combat rule.
+static func grant_test_dawn(state: CampaignState) -> int:
+	if state.phase != CampaignState.Phase.MORNING or state.ledger.test_daily_amount(state.day) >= 0:
+		return -1
+	state.verified = false
+	return state.earn(TEST_DAILY_REASON, TEST_DAILY_GOLD)
 
 
 func to_array() -> Array:

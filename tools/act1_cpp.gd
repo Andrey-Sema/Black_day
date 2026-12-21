@@ -10,6 +10,8 @@ extends SceneTree
 ##   [--max-days=N] (play at most N days of each scene) [--act=1]
 ##   [--no-prep] (no morning purchases: the authored start of every day as it is)
 ##   [--no-assist] (no replay of a lost day with the bot's reinforcement)
+##   [--test-daily-gold] (explicit test funding once per eligible dawn)
+##   [--tactical-assist] (one paid alternative if an ordinary reinforced daylight battle loses)
 ##   [--defense-day-one] (Act I prepared daylight defenses only; separate diagnostic table)
 
 const Play = preload("res://tools/act1_play.gd")
@@ -29,14 +31,24 @@ func _initialize() -> void:
 			only = arg.trim_prefix("--scenes=").split(",", false)
 		elif arg.begins_with("--max-days="):
 			player.max_days = maxi(0, arg.trim_prefix("--max-days=").to_int())
+		elif arg == "--test-daily-gold":
+			player.test_daily_gold = true
 		elif arg == "--no-prep":
 			player.prep = false
 		elif arg == "--no-assist":
 			player.assist = false
+		elif arg == "--tactical-assist":
+			player.tactical_assist = true
 		elif arg == "--defense-day-one":
 			defense_day_one = true
 		elif arg.begins_with("--act="):
 			act = maxi(1, arg.trim_prefix("--act=").to_int())
+	if player.test_daily_gold:
+		print("Mode: funded test (+5000 per eligible dawn; treasury cap applies)")
+	if player.tactical_assist and (defense_day_one or not player.prep or not player.assist):
+		printerr("--tactical-assist needs the normal preparation and reinforcement.")
+		quit(2)
+		return
 	if not NativeBridge.available():
 		print("The native library is not loaded: nothing runs on C++ here.")
 	if defense_day_one:
@@ -57,6 +69,8 @@ func _play_act(player: Play, act: int, only: PackedStringArray) -> void:
 	var db := player.db
 	var done := 0
 	var total := 0
+	if player.tactical_assist:
+		print("Mode: tactical assist")
 	print("| Scene | Kind | Days | Battles on C++ | Result | Next |")
 	print("|---|---|---:|---:|---|---|")
 	for id: String in db.story.order:
@@ -103,7 +117,11 @@ func _prepared_defenses(player: Play, only: PackedStringArray) -> void:
 
 ## The Next column; days won only after the bot's reinforcement come first.
 static func _next(scene: Play.Scene) -> String:
-	if scene.reinforced.is_empty():
-		return scene.next
-	var note := "reinforced %s" % ", ".join(scene.reinforced)
-	return note if scene.next.is_empty() else "%s; %s" % [note, scene.next]
+	var notes := PackedStringArray()
+	if not scene.reinforced.is_empty():
+		notes.append("reinforced %s" % ", ".join(scene.reinforced))
+	if not scene.tactical.is_empty():
+		notes.append("tactical %s" % ", ".join(scene.tactical))
+	if not scene.next.is_empty():
+		notes.append(scene.next)
+	return "; ".join(notes)

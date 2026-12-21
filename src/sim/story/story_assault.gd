@@ -97,6 +97,9 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 	replay.setup["raid"] = false
 	var configuration: Dictionary = replay.setup["campaign"]
 	configuration["story_budget"] = StoryEnemyBudget.expedition(state, db)
+	var test_gold := state.ledger.test_daily_amount(state.day)
+	if test_gold >= 0 and not state.verified:
+		configuration[CampaignLedger.TEST_DAILY_REASON] = test_gold
 	configuration["fortress_director_v1"] = ExpeditionDirector.select(state, db)
 	if not state.expedition_front.is_empty():
 		configuration["expedition_front"] = state.expedition_front.duplicate(true)
@@ -159,6 +162,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			return world
 		assault.director = ExpeditionDirector.new(policy, assault.enemy_budget)
 		limit = assault.enemy_budget
+	# Only the explicit replay of a funded test dawn receives this allowance.
+	var test_gold := DataConvert.to_int(configuration.get(CampaignLedger.TEST_DAILY_REASON))
+	limit += clampi(test_gold, 0, CampaignLedger.TEST_DAILY_GOLD)
 	assault.starting_gold = clampi(DataConvert.to_int(configuration.get("gold")), 0, limit)
 	assault.room = clampi(DataConvert.to_int(configuration.get("expedition_room")), 0, 100)
 	assault.vigor = clampi(DataConvert.to_int(configuration.get("challenge")), -1, 1) + 1

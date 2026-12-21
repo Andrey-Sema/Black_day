@@ -17,6 +17,8 @@ const LIST: Array[String] = [
 	"enemy_health",
 	"enemy_aim",
 	"enemy_morale",
+	# The director reduces only its cap for buying new camp tents.
+	"camp_tents",
 	# Heroes' drill, set before the roster is captured (DoctrineDrill.equip).
 	"hero_damage",
 	"hero_armor",
@@ -28,6 +30,9 @@ const LIST: Array[String] = [
 	"ranged_damage_percent",
 	# Every tower row carries its reach with this bonus (TowerLines.reach).
 	"tower_reach",
+	# Their actual current and maximum HP already travel in the tower and keep packets.
+	"tower_health",
+	"keep_health",
 ]
 
 
@@ -36,3 +41,29 @@ static func fits(effects: Dictionary[String, int]) -> bool:
 		if key not in LIST or effects[key] < 0 or effects[key] > 100:
 			return false
 	return true
+
+
+## Allow only durability already applied to the starting fort by DoctrineDrill.fortify.
+## Existing wall towers and fixed turrets keep their actual caps in the native rows.
+## Field works and new construction during battle remain separate admission contracts.
+static func fortification_fits(w: SimWorld) -> bool:
+	var s := w.siege
+	var effects := w.supplies.doctrine
+	var tower_health := Doctrine.amount(effects, "tower_health")
+	if tower_health != s.tower_health:
+		return false
+	if tower_health > 0:
+		if s.works == null or s.works.tower_health != tower_health:
+			return false
+		for t: SiegeTower in s.towers.values():
+			if t.health_percent != tower_health:
+				return false
+		for t in s.works.ring_towers:
+			if t.health_percent != tower_health:
+				return false
+	var keep_health := Doctrine.amount(effects, "keep_health")
+	if keep_health <= 0:
+		return true
+	var base := SiegeKeep.capacity(s.catalog, s.keep.level)
+	var extra := base * keep_health / 100
+	return s.keep.max_hp == base + extra and s.keep.hp > extra

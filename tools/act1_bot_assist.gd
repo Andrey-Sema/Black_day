@@ -3,6 +3,8 @@ extends RefCounted
 ## later; the bot must reach the end of Act 1). Never used by the game.
 
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
+const Positions = preload("res://tools/act1_bot_positions.gd")
+const HEAVY_TOWERS: Array[StringName] = [&"catapult", &"mortar"]
 ## Ledger reason of the reinforcement gold (CampaignLedger bounds it); a reinforced tool
 ## campaign is marked unverified.
 const ASSIST: String = "bot_assist"
@@ -33,8 +35,31 @@ static func reinforce(db: GameDB, state: CampaignState) -> Dictionary:
 	return _reinforce(db, state, false, false)
 
 
-static func _reinforce(db: GameDB, state: CampaignState, barracks: bool, elite: bool) -> Dictionary:
+## Optional paid plan after the ordinary reinforced day still loses. Refuse without touching
+## the morning when no plan is admitted on the same C++ owner.
+static func reinforce_tactical(db: GameDB, state: CampaignState, grant_limit: int) -> Dictionary:
+	if (
+		grant_limit < 0
+		or state.story_assault
+		or state.day < 2
+		or state.phase != CampaignState.Phase.MORNING
+	):
+		return {}
+	for choice: Vector2i in [Vector2i(1, 1), Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, 0)]:
+		var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
+		if copy == null:
+			break
+		_reinforce(db, copy, choice.x != 0, choice.y != 0, grant_limit)
+		if _admitted(db, copy, true):
+			return _reinforce(db, state, choice.x != 0, choice.y != 0, grant_limit)
+	return {}
+
+
+static func _reinforce(
+	db: GameDB, state: CampaignState, barracks: bool, elite: bool, grant_limit: int = -1
+) -> Dictionary:
 	var rules := db.rules.act1_bot
+	var tactical := grant_limit >= 0
 	var report := {
 		"granted": 0,
 		"ranged": 0,
@@ -48,8 +73,11 @@ static func _reinforce(db: GameDB, state: CampaignState, barracks: bool, elite: 
 		"dismissed": 0,
 		"metal": 0,
 		"upgrades": 0,
+		"breaches": 0,
 		"walls": 0
 	}
+	if tactical:
+		report["grant_limit"] = grant_limit
 	# A hungry garrison fights with less damage, guard and resolve (TownDrill): buy the
 	# day's food again with visible gold when the market still works.
 	if state.hungry and state.working("market"):
@@ -61,10 +89,16 @@ static func _reinforce(db: GameDB, state: CampaignState, barracks: bool, elite: 
 	if state.gate_broken and state.event_rules != null:
 		_grant(state, state.event_rules.gate_repair_cost, report)
 		CampaignEvents.repair_gate(state)
+	if tactical:
+		_refill_owned_magazine(db, state, rules.assist_elite_gold, report)
 	_assist_smithy(db, state, report)
+	if tactical:
+		report["walls"] = _assist_walls(db, state, report, true)
 	var kinds: Array = [DefenseBot.CampaignDay.SHOOTERS, DefenseBot.CampaignDay.MELEE]
 	var budgets: Array[int] = [rules.assist_ranged_gold, rules.assist_melee_gold]
-	var hired := _assist_hire(db, state, kinds, budgets, barracks, report)
+	var hired := Vector2i.ZERO
+	if not tactical:
+		hired = _assist_hire(db, state, kinds, budgets, barracks, report)
 	report["ranged"] = hired.x
 	report["melee"] = hired.y
 	if elite:
@@ -79,20 +113,36 @@ static func _reinforce(db: GameDB, state: CampaignState, barracks: bool, elite: 
 			var more := _assist_hire(db, state, kinds, [half, half], barracks, report)
 			report["ranged"] = DataConvert.to_int(report["ranged"]) + more.x
 			report["melee"] = DataConvert.to_int(report["melee"]) + more.y
+	if tactical:
+		hired = _assist_hire(db, state, kinds, budgets, barracks, report)
+		report["ranged"] = DataConvert.to_int(report["ranged"]) + hired.x
+		report["melee"] = DataConvert.to_int(report["melee"]) + hired.y
 	report["metal"] = _assist_metal(state, rules.assist_towers, report)
-	report["towers"] = _assist_towers(db, state, rules.assist_towers, report)
-	report["walls"] = _assist_walls(db, state, report)
+	report["towers"] = _assist_towers(db, state, rules.assist_towers, report, tactical)
+	if not tactical:
+		report["walls"] = _assist_walls(db, state, report)
 	report["castle"] = maxi(DataConvert.to_int(report["castle"]), _assist_keep(db, state, report))
 	StoryBot.post_unassigned_shooters(db, state)
+	if tactical:
+		report["wall_posts"] = Positions.fill_wall_posts(db, state)
+		report["protected_general"] = Positions.protect_general(db, state)
 	return report
 
 
-## Whether the owner admits the reinforced copy's battle (one tick, as the bot's forecast).
-static func _admitted(db: GameDB, copy: CampaignState) -> bool:
+## Whether the owner admits the reinforced copy. The tactical variant also checks its first
+## tick before spending on the original morning; the legacy preview remains open-only.
+static func _admitted(db: GameDB, copy: CampaignState, check_tick := false) -> bool:
 	if not CampaignBattle.begin(copy, false):
 		return false
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(copy, db))
-	return SimRunner.new(world, false).begin_defense(copy, 1)
+	var runner := SimRunner.new(world, false)
+	if not runner.begin_defense(copy, 1):
+		return false
+	if not check_tick:
+		return true
+	runner.start(1)
+	runner.collect()
+	return world.cpp_ticks == 1 and runner.live.stopped.is_empty() and world.validate().is_empty()
 
 
 ## Squads without a soldier fit for today's battle (all wounded) are dismissed; the captain's
@@ -141,11 +191,13 @@ static func _assist_metal(state: CampaignState, towers: int, report: Dictionary)
 
 ## Tops the treasury up to [param amount], adding the grant to the report.
 static func _grant(state: CampaignState, amount: int, report: Dictionary) -> void:
-	if state.gold < amount:
+	var granted := DataConvert.to_int(report["granted"])
+	var gap := amount - state.gold
+	if report.has("grant_limit"):
+		gap = mini(gap, DataConvert.to_int(report["grant_limit"]) - granted)
+	if gap > 0:
 		state.verified = false
-		report["granted"] = (
-			DataConvert.to_int(report["granted"]) + state.earn(ASSIST, amount - state.gold)
-		)
+		report["granted"] = granted + state.earn(ASSIST, gap)
 
 
 ## Squads of [param kinds] hired in turn, each list for at least its budget, raising barracks
@@ -228,9 +280,36 @@ static func _assist_room(
 	return state.build(db, "barracks").is_empty()
 
 
+## Buy at most one magazine level and fill its ordinary powder stock from the existing
+## campaign treasury. The optional test-dawn grant is not awarded by this policy.
+static func _refill_owned_magazine(
+	db: GameDB, state: CampaignState, budget: int, report: Dictionary
+) -> void:
+	var left := mini(budget, state.gold)
+	var old := state.powder
+	var level := state.building_count("warehouse")
+	report["magazine"] = 0
+	# The current owner accepts one live store; upgrade only after its rank-2
+	# campaign effects are native. Rebuilding a missing store reaches rank 1.
+	if level == 0 and state.can_build("warehouse"):
+		var quote := state.building_price("warehouse")
+		if quote > 0 and quote <= left:
+			if state.build(db, "warehouse").is_empty():
+				left -= quote
+				report["magazine"] = state.building_count("warehouse") - level
+	var price := state.stock_price("powder")
+	while price > 0 and left >= price and state.powder < state.powder_cap():
+		if not state.stock("powder").is_empty():
+			break
+		left -= price
+	report["powder_bought"] = state.powder - old
+
+
 ## Towers built nearest the threatened lane: the last wave's worst damage, else the
 ## commander's main lane.
-static func _assist_towers(db: GameDB, state: CampaignState, count: int, report: Dictionary) -> int:
+static func _assist_towers(
+	db: GameDB, state: CampaignState, count: int, report: Dictionary, tactical := false
+) -> int:
 	var wall := DefenseBot.CampaignDay._morning(db, state).fortress
 	var damage := DefenseBot.CampaignDay.exposed_sections(
 		DefenseBot.CampaignDay._morning(db, state)
@@ -239,55 +318,172 @@ static func _assist_towers(db: GameDB, state: CampaignState, count: int, report:
 	var threat := wall.segment(lane)
 	if threat == null:
 		return 0
-	var profile: SiegeProfile = db.siege.towers.get(ASSIST_TOWER)
-	if profile == null:
+	var standard: SiegeProfile = db.siege.towers.get(ASSIST_TOWER)
+	if standard == null:
 		return 0
 	var built := 0
-	for section in _assist_posts(wall, threat):
+	var heavy := 0
+	# A catapult may use the price of more than one ordinary tower. Reallocate the
+	# existing package instead of increasing the artillery grant.
+	var tower_budget := count * Doctrine.discount(state, "fort_percent", standard.cost)
+	for section: SiegeSegment in _assist_posts(wall, threat):
 		if built >= count:
+			break
+		var kind := ASSIST_TOWER
+		if tactical and CampaignSmithy.staffed(state) and heavy < HEAVY_TOWERS.size():
+			kind = HEAVY_TOWERS[heavy]
+		var profile: SiegeProfile = db.siege.towers.get(kind)
+		if profile == null:
+			continue
+		var price := (
+			Doctrine.discount(state, "fort_percent", profile.cost) if tactical else profile.cost
+		)
+		if tactical and price > tower_budget:
 			break
 		# The store holds a few shipments: buy each tower's metal just before it.
 		if state.town_rules != null and state.metal < state.town_rules.tower_metal:
 			_grant(state, state.town_rules.metal_price, report)
-			CampaignSmithy.buys_metal(state)
-		_grant(state, profile.cost, report)
-		if StoryBot.buy_tower(db, state, section.index, ASSIST_TOWER, 0).is_empty():
+			var notice := CampaignSmithy.buys_metal(state)
+			if tactical and notice.is_empty():
+				report["metal"] = DataConvert.to_int(report["metal"]) + 1
+		_grant(state, price, report)
+		if StoryBot.buy_tower(db, state, section.index, kind, 0).is_empty():
 			built += 1
-	report["upgrades"] = _assist_upgrades(db, state, report)
+			heavy += int(kind in HEAVY_TOWERS)
+			tower_budget -= price
+	if tactical:
+		report["artillery"] = heavy
+	report["upgrades"] = _assist_upgrades(db, state, report, tactical)
 	return built
 
 
-## Power upgrades for every standing tower up to level 3 (the wall has room for only so many
-## towers, so strength goes into the ones that stand).
-static func _assist_upgrades(db: GameDB, state: CampaignState, report: Dictionary) -> int:
+## Respect an existing upgrade branch. New long-reach artillery may specialize in range;
+## the old policy remains exactly power-only on its first attempt.
+static func _assist_upgrades(
+	db: GameDB, state: CampaignState, report: Dictionary, tactical := false
+) -> int:
 	var bought := 0
-	var cost := db.rules.economy.upgrade_cost
-	for tower: SiegeTower in DefenseBot.CampaignDay._morning(db, state).towers.values():
+	var siege := DefenseBot.CampaignDay._morning(db, state)
+	var towers: Array[SiegeTower] = []
+	towers.append_array(siege.towers.values())
+	if tactical:
+		towers.append_array(siege.works.towers)
+		report["range_upgrades"] = 0
+	for tower: SiegeTower in towers:
+		var range_branch := (
+			tactical
+			and (
+				tower.branch == SiegeTower.Branch.RANGE
+				or (tower.branch == SiegeTower.Branch.NONE and tower.profile.id in HEAVY_TOWERS)
+			)
+		)
+		var action := (
+			SiegeCommand.Action.UPGRADE_RANGE if range_branch else SiegeCommand.Action.UPGRADE_POWER
+		)
+		var cost := CampaignFort.cost_of(db.rules.economy, action)
+		if tactical:
+			cost = Doctrine.discount(state, "fort_percent", cost)
+		var point := Vector2.INF if tower.section >= 0 else tower.point(siege.fortress)
 		while tower.level < 3:
 			_grant(state, cost, report)
 			var notice := CampaignFort.change(
-				state, db, SiegeCommand.Action.UPGRADE_POWER, tower.section, &"", tower.site
+				state, db, action, tower.section, &"", tower.site, point
 			)
 			if not notice.is_empty():
 				break
 			bought += 1
+			if range_branch:
+				report["range_upgrades"] = DataConvert.to_int(report["range_upgrades"]) + 1
 			tower.level += 1
 	return bought
 
 
-## Reinforces every standing wall section (not the gates) to level 2. Returns the sections.
-static func _assist_walls(db: GameDB, state: CampaignState, report: Dictionary) -> int:
+## A late, vulnerable keep needs its breaches closed before more masonry is added to
+## intact walls. Repairs may replace part of the existing upgrade budget, never add to it.
+static func _assist_walls(
+	db: GameDB, state: CampaignState, report: Dictionary, force_breaches := false
+) -> int:
+	var siege := DefenseBot.CampaignDay._morning(db, state)
+	var upgrades: Array[SiegeSegment] = []
+	for wall in siege.fortress.segments:
+		if not wall.gate and wall.hp > 0 and wall.level < 2:
+			upgrades.append(wall)
+	var price := db.rules.economy.wall_upgrade_cost
+	var left := upgrades.size() * price
+	var keep_capacity := SiegeKeep.capacity(db.siege, state.building_count("castle"))
+	var keep_hp := DataConvert.to_int(state.fort.get("keep_hp"), keep_capacity)
+	if force_breaches:
+		var owned := maxi(0, state.gold - db.rules.act1_bot.reserve_gold)
+		report["repair_spent"] = _assist_breaches(db, state, siege, owned, report, true)
+	elif state.day >= 3 and keep_hp * 2 < keep_capacity:
+		left -= _assist_breaches(db, state, siege, left, report)
 	var done := 0
-	var cost := db.rules.economy.wall_upgrade_cost
-	for wall in DefenseBot.CampaignDay._morning(db, state).fortress.segments:
-		if wall.gate or wall.hp <= 0 or wall.level >= 2:
-			continue
-		_grant(state, cost, report)
+	for wall in upgrades:
+		if left < price:
+			break
+		_grant(state, price, report)
 		var notice := CampaignFort.change(
 			state, db, SiegeCommand.Action.UPGRADE_WALL, wall.index, &""
 		)
-		done += int(notice.is_empty())
+		if notice.is_empty():
+			left -= price
+			done += 1
 	return done
+
+
+## Buy one standard repair per eligible destroyed section, including the west curtain.
+## The existing fortress query skips dismantled or captured work; gates still need a forge.
+## Tactical work reuses the ordinary repair limit and reserve, paying from owned gold only.
+static func _assist_breaches(
+	db: GameDB,
+	state: CampaignState,
+	siege: SiegeBattle,
+	budget: int,
+	report: Dictionary,
+	owned := false
+) -> int:
+	var spent := 0
+	var closed := 0
+	var repaired := PackedInt32Array()
+	var damaged := DefenseBot.CampaignDay.exposed_sections(siege)
+	if owned:
+		_repair_priority(damaged, siege)
+	for wall in damaged:
+		if owned and closed >= db.rules.act1_bot.repair_limit:
+			break
+		if wall.hp != 0 or (wall.gate and not CampaignSmithy.gate_refusal(state).is_empty()):
+			continue
+		var price := CampaignTowerRepair.section_price(state, siege, wall)
+		if price <= 0 or spent + price > budget:
+			continue
+		if not owned:
+			_grant(state, price, report)
+		if CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, wall.index, &"").is_empty():
+			spent += price
+			closed += 1
+			if owned:
+				repaired.append(wall.index)
+	report["breaches"] = closed
+	if owned:
+		report["repaired_sections"] = repaired
+	return spent
+
+
+## The eastern army already receives prepared posts. Close unguarded rear holes first, then
+## the nearest masonry to the keep. Mechanism-only orders never enter the physical repair list.
+static func _repair_priority(damaged: Array[SiegeSegment], siege: SiegeBattle) -> void:
+	var fort := siege.fortress
+	var keep := siege.keep.point
+	damaged.sort_custom(
+		func(a: SiegeSegment, b: SiegeSegment) -> bool:
+			if a.gate != b.gate:
+				return not a.gate
+			if fort.west_section(a.index) != fort.west_section(b.index):
+				return fort.west_section(a.index)
+			var da := fort.center(a).distance_squared_to(keep)
+			var dbb := fort.center(b).distance_squared_to(keep)
+			return a.index < b.index if is_equal_approx(da, dbb) else da < dbb
+	)
 
 
 ## A keep below half its base health falls to the first breach. The castle's first upgrade

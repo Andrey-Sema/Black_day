@@ -98,7 +98,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or not s.shots.is_empty()
 		or s.gate_sealed
 		or s.tower_damage
-		or s.tower_health
+		or not Doctrines.fortification_fits(w)
 		or s.engine_rate
 		or s.powder_heat
 		or not preload("res://src/sim/siege/siege_session_keep.gd").fits(w)

@@ -16,6 +16,8 @@ const LOST: String = "lost (C++ ran up to here)"
 const AssaultBot = preload("res://tools/act1_assault_bot.gd")
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const Assist = preload("res://tools/act1_bot_assist.gd")
+const RaidMasonry = preload("res://tools/act1_raid_masonry.gd")
+const RaidRations = preload("res://tools/act1_raid_rations.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
 const Refusal = preload("res://tools/defense_refusal.gd")
 
@@ -25,6 +27,9 @@ var prep: bool = true  ## the scripted morning purchases of a defense day
 ## A lost defense day is replayed once from its morning with the bot's reinforcement
 ## (tools/act1_bot_assist.gd): balance comes later, the act must be playable.
 var assist: bool = true
+var test_daily_gold: bool = false
+## One optional alternative after an ordinary reinforced daylight defeat.
+var tactical_assist: bool = false
 var _generation: int = GENERATION
 
 
@@ -41,6 +46,8 @@ class Scene:
 	var result: String = ""
 	var next: String = ""
 	var reinforced: PackedStringArray = []
+	var tactical: PackedStringArray = []
+	var signed_raid_night: String = ""
 
 
 ## Separate first-day evidence. Tick -1 means the campaign did not produce a battle.
@@ -69,6 +76,7 @@ func prepared_defense_day(id: String) -> DayReport:
 		report.result = "the campaign could not prepare the scene"
 		return report
 	StoryBot.prepare(db, state)
+	fund_test_dawn(state)
 	report.prepared = true
 	var result := _battle(state, false, Scene.new(), report)
 	report.result = "held on C++" if result.is_empty() else result
@@ -97,6 +105,7 @@ func _play(id: String, scene: Scene) -> void:
 			scene.result = "C++ through d%d (--max-days)" % played
 			return
 		var day := "d%d" % state.day
+		fund_test_dawn(state)
 		var morning := CampaignCodec.encode(state)
 		var battles := scene.battles
 		var failed := _day(state, scene)
@@ -106,8 +115,34 @@ func _play(id: String, scene: Scene) -> void:
 				state = retry
 				story.battle = state
 				scene.battles = battles
+				var ledger_first := retry.ledger.entries.size()
 				failed = _day(state, scene, true)
 				scene.reinforced.append(day)
+				if tactical_assist and prep and retry.day > 1 and failed == ": " + LOST:
+					var grants := _assist_spent(retry, ledger_first)
+					var alternate := CampaignCodec.decode(morning, db)
+					if alternate == null:
+						scene.tactical.append("%s could not restore its signed dawn" % day)
+					elif not _same_funded_dawn(retry, alternate):
+						scene.tactical.append("%s could not recover the original dawn grant" % day)
+					else:
+						var trial := Scene.new()
+						var result := _tactical_day(alternate, trial, grants)
+						scene.tactical.append("%s %s" % [day, result if result else "held"])
+						if trial.battles > 0 and result != ": " + LOST:
+							state = alternate
+							story.battle = state
+							scene.battles = battles + trial.battles
+							failed = result
+							scene.signed_raid_night = trial.signed_raid_night
+		if failed == " raid: " + LOST:
+			var repaired := _retry_paid_raid(scene.signed_raid_night)
+			if repaired != null:
+				state = repaired
+				story.battle = state
+				scene.tactical.append("%s raid held after paid masonry" % day)
+				failed = ""
+		scene.signed_raid_night = ""
 		if not failed.is_empty():
 			scene.result = "%s%s" % [day, failed]
 			return
@@ -127,6 +162,7 @@ func _advance_story(story: StoryProfile, scene: Scene) -> String:
 		var state := story.prepare(db, id)
 		if state == null:
 			return "the next scene %s could not be prepared" % id
+		fund_test_dawn(state)
 		if prep and not state.story_assault:
 			StoryBot.prepare(db, state)
 		if not CampaignBattle.begin(state, false):
@@ -152,17 +188,85 @@ func _advance_story(story: StoryProfile, scene: Scene) -> String:
 	return "C++"
 
 
+## The extra attempt spends no more aid than the ordinary retry it replaces. The legitimate
+## treasury already belongs to the signed morning; a configured dawn grant is never added here.
+static func _assist_spent(state: CampaignState, first: int) -> int:
+	var granted := 0
+	for index in range(first, state.ledger.entries.size()):
+		var row := state.ledger.entries[index]
+		if row["day"] == state.day and row["reason"] == Assist.ASSIST:
+			granted += maxi(0, DataConvert.to_int(row["amount"]))
+	return granted
+
+
+## A funded alternative must inherit the same recorded (possibly capped) payout, not earn
+## another one. The ordinary retry and the untouched dawn agree on both the day and its credit.
+func _same_funded_dawn(ordinary: CampaignState, alternate: CampaignState) -> bool:
+	if not test_daily_gold:
+		return true
+	var payout := ordinary.ledger.test_daily_amount(ordinary.day)
+	return (
+		alternate.day == ordinary.day
+		and payout >= 0
+		and alternate.ledger.test_daily_amount(alternate.day) == payout
+	)
+
+
+func _tactical_day(state: CampaignState, scene: Scene, grant_limit: int) -> String:
+	DefenseBot.CampaignDay.prepare(db, state)
+	var report := Assist.reinforce_tactical(db, state, grant_limit)
+	if report.is_empty():
+		return ": no tactical morning admitted on C++"
+	return _fight_day(state, scene)
+
+
 ## One day: the morning, the day battle, the raid if due and the dawn. Empty when the campaign
 ## is at the next morning (or its victory); otherwise the reason, after the day's label.
 func _day(state: CampaignState, scene: Scene, reinforced: bool = false) -> String:
 	if prep and not state.story_assault:
 		DefenseBot.CampaignDay.prepare(db, state)
+		_rebuild_funded_magazine(state)
 	if reinforced:
 		Assist.reinforce(db, state)
+	return _fight_day(state, scene)
+
+
+## In the funded rehearsal only, restore a lost store before the second defense day.
+## The ruined-store courtyard is not owned on that day yet. Spend only after the same
+## legal purchase on a signed copy proves the whole native start, not just one guard.
+func _rebuild_funded_magazine(state: CampaignState) -> bool:
+	if (
+		not test_daily_gold
+		or state.phase != CampaignState.Phase.MORNING
+		or state.story_assault
+		or state.day != 2
+		or state.ledger.test_daily_amount(state.day) < 0
+		or state.building_count("warehouse") != 0
+		or DataConvert.to_int(state.fort.get("warehouse"), -1) != 0
+		or state.gold < state.building_price("warehouse")
+	):
+		return false
+	var morning := DefenseBot.CampaignDay._morning(db, state)
+	if not morning.works.buildings.any(func(site: SiegeBuilding) -> bool: return site.hp > 0):
+		return false
+	var signed := CampaignCodec.encode(state)
+	var before := CampaignCodec.decode(signed, db)
+	if before == null or Assist._admitted(db, before):
+		return false  # An already supported second morning needs no special purchase.
+	var copy := CampaignCodec.decode(signed, db)
+	if copy == null or not copy.build(db, "warehouse").is_empty():
+		return false
+	if not Assist._admitted(db, copy, true):
+		return false
+	return state.build(db, "warehouse").is_empty()
+
+
+func _fight_day(state: CampaignState, scene: Scene) -> String:
+	scene.signed_raid_night = ""
 	var failed := _battle(state, false, scene)
 	if failed.is_empty() and state.phase == CampaignState.Phase.NIGHT:
 		if CampaignBattle.raid_due(state):
-			failed = _battle(state, true, scene)
+			failed = _night_battle(state, scene)
 			if not failed.is_empty():
 				return " raid: " + failed
 	if not failed.is_empty():
@@ -175,6 +279,44 @@ func _day(state: CampaignState, scene: Scene, reinforced: bool = false) -> Strin
 	elif state.phase not in [CampaignState.Phase.MORNING, CampaignState.Phase.VICTORY]:
 		return ": unexpected campaign phase %s" % CampaignState.Phase.keys()[state.phase]
 	return ""
+
+
+## This is an optional paid test-bot purchase, not a player action. Snapshot only after
+## the purchase so a later masonry alternative reuses the same ledger, never pays twice.
+func _night_battle(state: CampaignState, scene: Scene) -> String:
+	if test_daily_gold and assist and prep:
+		RaidRations.prepare(db, state, true)
+	if _paid_raid_enabled():
+		scene.signed_raid_night = CampaignCodec.encode(state)
+	return _battle(state, true, scene)
+
+
+func _paid_raid_enabled() -> bool:
+	return test_daily_gold and tactical_assist and assist and prep
+
+
+## From the actual signed end of the held day. The caller uses this only after a verified
+## raid defeat. A held retry replaces that already counted raid: never add a second bout.
+## No morning preparation, funding, or orders run on the retry.
+func _retry_paid_raid(night: String) -> CampaignState:
+	if not _paid_raid_enabled() or night.is_empty():
+		return null
+	var state := CampaignCodec.decode(night, db, false, true)
+	if state == null or RaidMasonry.prepare(db, state, true).is_empty():
+		return null
+	if not state.audit().is_empty():
+		return null
+	var trial := Scene.new()
+	if (
+		not _battle(state, true, trial).is_empty()
+		or trial.battles != 1
+		or state.phase != CampaignState.Phase.NIGHT
+	):
+		return null
+	state.ransom()
+	if not state.advance() or not state.audit().is_empty():
+		return null
+	return state
 
 
 ## Empty when the battle ran on the C++ owner to an outcome the campaign settled as held
@@ -286,6 +428,19 @@ func _verify(state: CampaignState, source: Replay, world: SimWorld) -> String:
 	):
 		return "the C++ owner did not replay its own battle to t%d" % world.tick
 	return ""
+
+
+func fund_test_dawn(state: CampaignState) -> void:
+	if not test_daily_gold:
+		return
+	var added := CampaignLedger.grant_test_dawn(state)
+	if added >= 0:
+		print(
+			(
+				"Test dawn gold %s d%d: +%d/%d (unverified)"
+				% [state.story_id, state.day, added, CampaignLedger.TEST_DAILY_GOLD]
+			)
+		)
 
 
 func _story_from_predecessor(id: String) -> StoryProfile:

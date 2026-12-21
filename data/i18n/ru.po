@@ -9534,3 +9534,6 @@ msgstr "Этот маршрут недоступен в демо."
 
 msgid "Version %s · Demo"
 msgstr "Версия %s · Demo"
+
+msgid "Test: +%d dawn gold (unverified)"
+msgstr "Тест: +%d золота на рассвете (без зачёта)"
