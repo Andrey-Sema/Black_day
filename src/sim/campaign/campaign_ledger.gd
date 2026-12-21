@@ -30,8 +30,9 @@ const SPENDING: Array[String] = [
 ]
 ## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
 const MAX_GRANTS: int = 8
-## Entries a save may hold (a three-day campaign writes a few dozen).
-const MAX_ENTRIES: int = 400
+## Bound rebuild work for a signed save. Long story scenes last ten days, with over 250
+## individual transactions on heavily prepared days. Never discard the earlier transactions.
+const MAX_ENTRIES: int = 4096
 ## Most gold one doctrine payment may bring (a morning's income or a battle's royal treasury).
 const MAX_TREASURY: int = 20000
 
