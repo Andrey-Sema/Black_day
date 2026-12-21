@@ -19,6 +19,8 @@ const Assist = preload("res://tools/act1_bot_assist.gd")
 const RaidMasonry = preload("res://tools/act1_raid_masonry.gd")
 const RaidRations = preload("res://tools/act1_raid_rations.gd")
 const PowderReserve = preload("res://tools/act1_powder_reserve.gd")
+const PalePlan = preload("res://tools/act1_pale_plan.gd")
+const PaleLadders = preload("res://tools/act1_pale_ladders.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
 const Refusal = preload("res://tools/defense_refusal.gd")
 
@@ -32,6 +34,7 @@ var test_daily_gold: bool = false
 ## One optional alternative after an ordinary reinforced daylight defeat.
 var tactical_assist: bool = false
 var _generation: int = GENERATION
+var _pale_plan: PalePlan
 
 
 func _init(p_db: GameDB) -> void:
@@ -108,6 +111,15 @@ func _play(id: String, scene: Scene) -> void:
 		var day := "d%d" % state.day
 		fund_test_dawn(state)
 		var morning := CampaignCodec.encode(state)
+		if PalePlan.handles(state, _paid_raid_enabled()):
+			var bridge := _paid_bridge_day(story, morning, scene)
+			if not bridge.is_empty():
+				scene.result = "%s%s" % [day, bridge]
+				return
+			state = story.battle
+			scene.tactical.append("%s paid bridge defense held" % day)
+			played += 1
+			continue
 		var battles := scene.battles
 		var failed := _day(state, scene)
 		if assist and failed.ends_with(LOST) and not state.story_assault:
@@ -282,6 +294,10 @@ func _fight_day(state: CampaignState, scene: Scene) -> String:
 				return " raid: " + failed
 	if not failed.is_empty():
 		return ": " + failed
+	return _settled_day(state)
+
+
+static func _settled_day(state: CampaignState) -> String:
 	# A story assault settles straight into the next morning (or its victory).
 	if state.phase == CampaignState.Phase.NIGHT:
 		state.ransom()
@@ -289,6 +305,81 @@ func _fight_day(state: CampaignState, scene: Scene) -> String:
 			return ": the campaign did not advance after the battle"
 	elif state.phase not in [CampaignState.Phase.MORNING, CampaignState.Phase.VICTORY]:
 		return ": unexpected campaign phase %s" % CampaignState.Phase.keys()[state.phase]
+	return ""
+
+
+## One opted-in bridge plan on the real dawn, in place of (not in addition to) reinforcement.
+## Neither this path nor the default runner counts a lost or refused battle as a scene win.
+func _paid_bridge_day(story: StoryProfile, morning: String, scene: Scene) -> String:
+	var state := CampaignCodec.decode(morning, db)
+	if state == null:
+		return ": the paid bridge morning did not reopen"
+	print(
+		(
+			"Act I paid bridge d%d dawn %s (gold %d, fit %d, keep %d)."
+			% [
+				state.day,
+				morning.sha256_text(),
+				state.gold,
+				state.fit_count(),
+				DataConvert.to_int(state.fort.get("keep_hp"), -1)
+			]
+		)
+	)
+	var plan := PalePlan.new()
+	var gold := state.gold
+	var failure := plan.prepare_day(db, state)
+	if not failure.is_empty():
+		return ": " + failure
+	var prepared := CampaignCodec.encode(state)
+	state = CampaignCodec.decode(prepared, db)
+	if state == null or CampaignCodec.encode(state) != prepared:
+		return ": the ordinary paid bridge preparation did not reopen"
+	print(
+		(
+			"Act I paid bridge d%d prep %s (paid %d, fit %d, powder %d)."
+			% [
+				state.day,
+				prepared.sha256_text(),
+				gold - state.gold,
+				state.fit_count(),
+				state.powder
+			]
+		)
+	)
+	story.battle = state
+	_pale_plan = plan
+	failure = _battle(state, false, scene)
+	_pale_plan = null
+	if not failure.is_empty():
+		return ": " + failure
+	if state.phase == CampaignState.Phase.NIGHT and CampaignBattle.raid_due(state):
+		failure = _paid_bridge_night(story, plan, scene)
+		if not failure.is_empty():
+			return " raid: " + failure
+	return _paid_bridge_advance(story.battle)
+
+
+func _paid_bridge_night(story: StoryProfile, plan: PalePlan, scene: Scene) -> String:
+	var state := CampaignCodec.decode(CampaignCodec.encode(story.battle), db, false, true)
+	if state == null:
+		return "the earned bridge night did not reopen"
+	var failure := plan.prepare_night(db, state)
+	if not failure.is_empty():
+		return failure
+	story.battle = state
+	return _night_battle(state, scene)
+
+
+func _paid_bridge_advance(state: CampaignState) -> String:
+	var failure := _settled_day(state)
+	if not failure.is_empty():
+		return failure
+	if (
+		not state.audit().is_empty()
+		or CampaignCodec.decode(CampaignCodec.encode(state), db) == null
+	):
+		return ": the settled bridge checkpoint did not reopen with a clean ledger"
 	return ""
 
 
@@ -365,7 +456,15 @@ func _battle(
 	):
 		campaign_bot = DefenseBot.CampaignDay.new(source)
 		defender = DefenseBot.new(source)
-	var failed := _run(runner, world.siege.assault_end + SLACK_TICKS, bot, defender, campaign_bot)
+	var ladders: PaleLadders
+	if _pale_plan != null and not raid:
+		ladders = PaleLadders.new(source, _pale_plan)
+		var preflight := ladders.preflight(world, state)
+		if not preflight.is_empty():
+			return preflight
+	var failed := _run(
+		runner, world.siege.assault_end + SLACK_TICKS, bot, defender, campaign_bot, ladders
+	)
 	if day_report != null:
 		day_report.tick = world.tick
 		day_report.native_ticks = world.cpp_ticks
@@ -388,7 +487,8 @@ func _run(
 	limit: int,
 	bot: AssaultBot,
 	defender: DefenseBot,
-	campaign_bot: DefenseBot.CampaignDay
+	campaign_bot: DefenseBot.CampaignDay,
+	ladders: PaleLadders = null
 ) -> String:
 	var ran := 0
 	var live := runner.live
@@ -401,8 +501,14 @@ func _run(
 		var batch := (
 			BATCH_TICKS if defender == null and campaign_bot == null else DefenseBot.PULSE_TICKS
 		)
-		runner.start(1 if busy else batch)
+		if ladders != null:
+			var refusal := ladders.queue(runner)
+			if not refusal.is_empty():
+				return refusal
+		runner.start(1 if busy or ladders != null else batch)
 		runner.collect()
+		if ladders != null and not ladders.confirmed(runner):
+			return "the native bridge ladder push did not apply as journaled"
 		if runner.last_tick_count == 0 and live.winner == SimWorld.NO_WINNER:
 			break
 		ran += runner.last_tick_count
