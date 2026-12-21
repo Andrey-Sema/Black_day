@@ -37,6 +37,8 @@ var _orders_given: int = 0
 
 func _ready() -> void:
 	UiTheme.install()
+	if _story.demo:
+		Log.info("demo", "Black Day Demo: Act I")
 	_configure_native_experiments()
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 30
@@ -688,6 +690,8 @@ func _update_hud() -> void:
 	var text := BattleHud.heading(
 		title, world, ticker, queued, last_tick_usec, _battle_input.show_debug
 	)
+	if _story.demo and _in_battle() and not _battle_input.show_debug:
+		text += "\n" + UiText.t(SimRoute.owner_label(world))
 	text += _held_note(_battle_input.show_debug)
 	if not Reports.notice.is_empty():
 		_review.notice = Reports.take_notice()

@@ -115,6 +115,7 @@ const GOLD := Color("f2c94c")
 const PALE := Color("e8dcc4")
 const MUTED := Color("9fb0bd")
 
+var demo: bool = OS.has_feature("demo")
 var mode: Mode = Mode.MAIN
 ## Tests that press every button switch this off so "Quit" does not end the test run.
 var allow_quit: bool = true
@@ -272,6 +273,8 @@ func show_page(name: StringName) -> void:
 
 
 func choose(action: StringName) -> void:
+	if demo and _demo_hidden(action):
+		return
 	if _pages().has(action) and action != FIRST_PAGE:
 		show_page(action)
 		return
@@ -353,8 +356,9 @@ func _show_items() -> void:
 			if mode == Mode.MAIN
 			else tr("The battle stands still while this menu is open.")
 		)
+	var version := str(ProjectSettings.get_setting("application/config/version", ""))
 	_footer.text = (
-		tr("Version %s") % str(ProjectSettings.get_setting("application/config/version", ""))
+		tr("Version %s · Demo") % version if demo and front else tr("Version %s") % version
 	)
 	for old: Button in _buttons.values():
 		old.get_parent().remove_child(old)
@@ -468,6 +472,8 @@ func _focus_lead() -> void:
 
 ## Whether the menu offers [param action] at all (Continue needs a battle to return to).
 func _offered(action: StringName) -> bool:
+	if demo and _demo_hidden(action):
+		return false
 	if action == &"update_windows":
 		return mode == Mode.MAIN and WindowsUpdateWindow.offered()
 	if action == &"continue":
@@ -477,6 +483,12 @@ func _offered(action: StringName) -> bool:
 	if action == &"quit":
 		return not OS.has_feature("web")
 	return true
+
+
+static func _demo_hidden(action: StringName) -> bool:
+	return (
+		action in [&"continue_standalone", &"commander", &"endless", &"assault", &"update_windows"]
+	)
 
 
 func _action_of(button: Button) -> StringName:

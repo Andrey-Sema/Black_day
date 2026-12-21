@@ -66,6 +66,7 @@ func _make_runner() -> SimRunner:
 		_restored_owner = null
 		assert(restored.world == world and restored.live != null)
 		world.set_meta(&"require_native_act1", _requires_native(_campaign.state))
+		world.set_meta(&"native_requested", true)
 		return restored
 	var simulation := SimRunner.new(world)
 	var defense := world.assault_player == null and world.commander != null
@@ -373,6 +374,8 @@ func _can_continue() -> bool:
 
 
 func _has_standalone_save() -> bool:
+	if _story.demo:
+		return false
 	var save := BattleSave.read()
 	if save == null:
 		return false
@@ -381,6 +384,8 @@ func _has_standalone_save() -> bool:
 
 
 func _continue_standalone() -> void:
+	if _story.demo:
+		return
 	if not _load_battle(BattleSave.PATH, false):
 		_story.open = true
 		_failed_save()

@@ -1,9 +1,11 @@
 class_name StoryFlow
 extends RefCounted
 
+const Demo = preload("res://src/core/story_demo.gd")
 const PHASE := CampaignState.Phase
 const DIRECTORY: String = "user://black-day-profile-%s.json"
 
+var demo: bool = OS.has_feature("demo")
 var profile := StoryProfile.new()
 var open: bool = true
 var assault_requested: bool = false
@@ -33,7 +35,7 @@ func process(campaign: CampaignFlow) -> bool:
 		var value := item[1]
 		match action:
 			"assault":
-				assault_requested = true
+				assault_requested = not demo
 			"open":
 				open = true
 			"close":
@@ -54,6 +56,7 @@ func sync(state: CampaignState, changed: bool) -> void:
 		or not changed
 		or _active_profile != profile
 		or not _belongs(state)
+		or (demo and not Demo.includes(_db.story, state.story_id))
 	):
 		return
 	profile.battle = state
@@ -84,7 +87,8 @@ func adopt(campaign: CampaignFlow, state: CampaignState, retry: String) -> void:
 func unfinished() -> String:
 	if profile.battle == null or profile.battle.phase == PHASE.VICTORY:
 		return ""
-	return profile.battle.story_id
+	var id := profile.battle.story_id
+	return "" if demo and not Demo.includes(_db.story, id) else id
 
 
 func can_return(state: CampaignState) -> bool:
@@ -117,6 +121,9 @@ func _belongs(state: CampaignState) -> bool:
 
 
 func _deploy(campaign: CampaignFlow, id: String) -> bool:
+	if demo and (not Demo.includes(_db.story, id) or Demo.completed(_db.story, profile)):
+		notice = "This route is not available in the demo."
+		return false
 	if (
 		profile.battle != null
 		and profile.battle.story_id == id

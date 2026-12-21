@@ -5,6 +5,9 @@ signal requested(action: String, argument: String)
 signal endless_requested
 signal options_requested
 
+const Demo = preload("res://src/core/story_demo.gd")
+const DemoEnd = preload("res://src/ui/story_demo_end.gd")
+
 const PORTRAITS: Dictionary[String, Texture2D] = {
 	"captain": preload("res://assets/art/portraits/captain.png"),
 	"marshal": preload("res://assets/art/portraits/marshal.png"),
@@ -17,11 +20,14 @@ const PORTRAITS: Dictionary[String, Texture2D] = {
 
 ## Keep upgrade rules (renown costs and effects), set by the HUD.
 var keep_rules: KeepRules
+var demo: bool = OS.has_feature("demo")
 var _catalog: StoryCatalog
 var _profile: StoryProfile
 var _map := RouteBoard.new()
 var _map_frame := AspectRatioContainer.new()
 var _canvas := Control.new()
+var _demo_end := DemoEnd.new()
+var _act_nav: HFlowContainer
 var _columns := BoxContainer.new()
 var _scroll := ScrollContainer.new()
 var _act_label := Label.new()
@@ -83,6 +89,8 @@ func _ready() -> void:
 	_title.add_theme_color_override("font_color", Color("e9c47c"))
 	_header(body)
 	body.add_child(_title)
+	body.add_child(_demo_end)
+	_demo_end.back_requested.connect(func() -> void: requested.emit("menu", ""))
 	_act_bar(body)
 	_columns.add_theme_constant_override("separation", 22)
 	body.add_child(_columns)
@@ -169,11 +177,12 @@ func _return_requested() -> void:
 
 
 func show_return(available: bool) -> void:
-	_return_to_battle.visible = available
+	_return_to_battle.visible = available and not _demo_end.visible
 
 
 func _act_bar(body: VBoxContainer) -> void:
 	var row := _flow(body)
+	_act_nav = row
 	_act_prev.text = "‹"
 	_act_prev.accessibility_name = tr("Previous act")
 	_act_prev.tooltip_text = tr("Previous act")
@@ -341,12 +350,13 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 			_last_choice.clear()
 			_profile_name.clear()
 			_profile_edit.hide()
-		var hints := profile.unlocked(catalog)
-		_selected = (
-			active
-			if not active.is_empty()
-			else (hints[0] if not hints.is_empty() else catalog.finale)
-		)
+		_selected = catalog.start if demo else catalog.finale
+		for id: String in profile.unlocked(catalog):
+			if not demo or Demo.includes(catalog, id):
+				_selected = id
+				break
+		if not active.is_empty():
+			_selected = active
 		_act = _scene_act(_selected)
 		_last_choice[_act] = _selected
 		_scene_index = 0
@@ -355,15 +365,25 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 		tr("Campaign profile: %s")
 		% (tr("Default profile") if profile.name == "default" else profile.name)
 	)
-	_progress.text = (
-		tr("Campaign stages completed: %d / %d") % [profile.completed.size(), catalog.order.size()]
-	)
+	var progress := Vector2i(profile.completed.size(), catalog.order.size())
+	if demo:
+		progress = Demo.progress(catalog, profile)
+	_progress.text = tr("Campaign stages completed: %d / %d") % [progress.x, progress.y]
 	_notice.text = UiText.t(message)
 	if profile.completed.has(catalog.finale):
 		_notice.text = tr("Campaign completed. ") + UiText.t(message)
 	_profile_notice.text = _notice.text
 	_profile_notice.visible = _profile_edit.visible and not _notice.text.is_empty()
 	_notice.visible = not _profile_edit.visible and not _notice.text.is_empty()
+	var finished := demo and Demo.completed(catalog, profile)
+	_demo_end.visible = finished
+	_act_nav.visible = not finished
+	_columns.visible = not finished
+	_upgrades.visible = not finished
+	if finished:
+		_return_to_battle.hide()
+		_deploy.disabled = true
+		return
 	_board()
 	_show_scene()
 	_options()
@@ -381,17 +401,21 @@ func _board() -> void:
 	_act_next.tooltip_text = _act_next.accessibility_name
 	for index in _acts.size():
 		var tab := _acts[index]
+		tab.visible = not demo or index + 1 == Demo.ACT
 		tab.text = tr("Act %d") % (index + 1)
 		_style_button(tab, index + 1 == _act)
 		tab.accessibility_name = (
 			tr("Act %d (current)") % (index + 1) if index + 1 == _act else tab.text
 		)
-	_act_label.text = tr("Act %d of %d") % [_act, _acts.size()]
+	var visible_acts := Demo.ACT if demo else _acts.size()
+	_act_label.text = tr("Act %d of %d") % [_act, visible_acts]
 	_act_prev.disabled = _act <= 1
-	_act_next.disabled = _act >= _acts.size()
+	_act_next.disabled = _act >= visible_acts
 
 
 func _select(id: String) -> void:
+	if _catalog == null or (demo and not Demo.includes(_catalog, id)):
+		return
 	_selected = id
 	_last_choice[_act] = id
 	_scene_index = 0
@@ -400,7 +424,8 @@ func _select(id: String) -> void:
 
 
 func _choose_act(act: int) -> void:
-	if _catalog == null or act == _act or act < 1 or act > _acts.size():
+	var max_act := Demo.ACT if demo else _acts.size()
+	if _catalog == null or act == _act or act < 1 or act > max_act:
 		return
 	_act = act
 	if _last_choice.has(act):
@@ -423,7 +448,8 @@ func _choose_act(act: int) -> void:
 func _active() -> String:
 	if _profile.battle == null or _profile.battle.phase == CampaignState.Phase.VICTORY:
 		return ""
-	return _profile.battle.story_id
+	var id := _profile.battle.story_id
+	return "" if demo and not Demo.includes(_catalog, id) else id
 
 
 func _show_scene() -> void:
