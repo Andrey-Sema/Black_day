@@ -192,7 +192,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		m.led = false;
 		const size_t self_type = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
 		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range, defense.marshal.reach, spells.active ? spells.aura_range : 0.0});
-		int64_t blessing = 0, imperial_command = 0;
+		int64_t blessing = 0, imperial_command = 0, aura = 0;
 		int64_t support = s.veteran_support + (m.rally_until > w.tick ? r.rally_support : 0);
 		int64_t pressure = 0;
 		for (auto j : anchors.query(s.anchor, reach + 1)) {
@@ -224,7 +224,10 @@ bool NativeSiegeSession::Core::assess_morale() {
 			const bool chief = other.key.id == defense.marshal.squad;
 			if (chief && i != j && d <= defense.marshal.reach*defense.marshal.reach)
 				imperial_command = defense.marshal.resolve;
-			if ((role == Role::CAPTAIN || chief) && d <= r.legend_aura_range * r.legend_aura_range) m.led = true;
+			if ((role == Role::CAPTAIN || chief) && d <= r.legend_aura_range * r.legend_aura_range) {
+				m.led = true;
+				aura = std::max(aura, other.hero_aura); // the strongest level aura in reach
+			}
 			if (d <= r.support_range * r.support_range) {
 				if (role == Role::CAPTAIN || chief) support += r.hero_support;
 				if (const auto *leader = defense.captain(other.key.id)) support += leader->support;
@@ -250,7 +253,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		const auto losses = (m.initial - int64_t(s.members.size())) * r.loss_weight / m.initial;
 		auto steady = r.base + m.baseline;
 		if (s.team == 1) steady = steady * r.attacker_resolve_percent / 100;
-		auto bonus = s.veteran_resolve + imperial_command + (m.led ? r.command_resolve : 0);
+		auto bonus = s.veteran_resolve + imperial_command + (m.led ? r.command_resolve + aura : 0);
 		if (orders[i].layout == 1) bonus -= loose_penalty;
 		if (s.team == 1 && r.barons && w.tick <= r.barons_pay_ticks) bonus += r.barons_pay_resolve;
 		if (orders[i].wave.grace_until > w.tick) bonus += defense.incident.boost;

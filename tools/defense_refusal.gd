@@ -82,6 +82,8 @@ static func first(state: CampaignState, db: GameDB, generation: int) -> String:
 		return "core: keep defense"
 	if not Castle.configure(s, w, templates, captured.roster as Array):
 		return "castle events configure (rank 2)"
+	if not preload("res://src/sim/siege/siege_session_escort.gd").configure(kernel, generation, w):
+		return "core: escort opening"
 	if not s._quotes.is_empty() or w.siege.castle_events != null:
 		var factors := SiegeSession.Care.raid_matchups(templates, s._types, s._quotes)
 		if factors.is_empty() or not kernel.call(&"raid_matchups", generation, factors):
@@ -152,8 +154,8 @@ static func configuration(w: SimWorld) -> String:
 			["d.smoke_until", d.smoke_until != 0],
 			["d.feint_until", d.feint_until != 0],
 			[
-				"d.escalation with an opening or raid",
-				d.escalation and (w.opening != null or d.raid)
+				"d.escalation with a reserve opening or raid",
+				d.escalation and (d.raid or (w.opening != null and w.opening.kind != "escort"))
 			],
 			["s.phase", s.phase != SiegeBattle.Phase.ASSAULT],
 			["s.winner", s.winner != SimWorld.NO_WINNER],
@@ -227,8 +229,10 @@ static func _day(w: SimWorld) -> String:
 	if term.is_empty():
 		term = _part("_day_camp: ", day_camp.bind(w))
 	if term.is_empty() and w.front == null:
-		var opening := Defense._opening(d, w.opening, true) or Defense._veteran(w)
-		term = _first([["_opening (and not _veteran)", not opening]])
+		var opening := (
+			Defense._opening(d, w.opening, true) or Defense._veteran(w) or Defense.Escort.fits(w)
+		)
+		term = _first([["_opening (and not _veteran or an escort)", not opening]])
 	return term
 
 

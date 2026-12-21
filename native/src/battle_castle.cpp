@@ -43,6 +43,15 @@ bool NativeSiegeSession::castle_events(int64_t generation, const F &definitions,
 	return c.configure_castle(definitions, data);
 }
 
+// The escort opening rides on an ordinary defense day (not a raid, not the reserve task).
+bool NativeSiegeSession::escort_opening(int64_t generation, const F &data) {
+	auto &c = core_;
+	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
+			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.tick != 0 ||
+			!c.defense.active || c.defense.raid || c.defense.reserve_task || c.convoy.enabled) return false;
+	return c.configure_convoy(data);
+}
+
 // Header: [day, room, seed low, seed high, cavalry day, gold day, guard used, vassal period,
 //  vassal chance, spacing, pace, gold period, gold chance, gold min, gold max, gold cap,
 //  lost walls, hit towers, route points R, walls W, towers T, breaches B, hit towers H,

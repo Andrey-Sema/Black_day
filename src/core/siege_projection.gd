@@ -587,6 +587,8 @@ static func _defense(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 		w.opening.held = p.opening_held
 		w.opening.blocked = p.opening_blocked
 		w.opening.escorted = p.opening_escorted
+		if p.has("opening_point"):  # the escort's convoy on the road
+			w.opening.point = p.opening_point
 	return true
 
 

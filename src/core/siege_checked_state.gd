@@ -329,15 +329,13 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 					[s.climb_machine, s.climb_at, s.wall_since, s.wall_place, s.engine_ready]
 				)
 			)
-	if w.opening != null:
-		out.append_array(
-			PackedInt64Array(
-				[w.opening.deadline, int(w.opening.complete), w.opening._relief.size()]
-			)
-		)
+	# The escort's convoy is not a task of the owner's record (SiegeSessionEscort).
+	var task := w.opening if w.opening != null and w.opening.kind != "escort" else null
+	if task != null:
+		out.append_array(PackedInt64Array([task.deadline, int(task.complete), task._relief.size()]))
 	if w.commander != null and not w.commander.raid and w.supplies != null:
 		var d := w.commander
-		var o := w.opening
+		var o := task
 		if o == null:
 			out.append(-1)
 		out.append_array(PackedInt64Array([d.camp_day, d.difficulty, d.oaths, 0]))

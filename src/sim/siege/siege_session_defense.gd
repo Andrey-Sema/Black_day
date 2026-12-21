@@ -4,6 +4,7 @@ const Town = preload("res://src/sim/siege/siege_session_town.gd")
 const Baron = preload("res://src/sim/siege/siege_session_baron.gd")
 const Quay = preload("res://src/sim/siege/siege_session_quay.gd")
 const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
+const Escort = preload("res://src/sim/siege/siege_session_escort.gd")
 ## A defense imports the actual deployed day boundary, never an invented
 ## mirrored attack. No commander update, shop order or RNG draw during capture.
 
@@ -63,6 +64,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 			w.front == null
 			and not _opening(d, o, ordinary_trial)
 			and not (ordinary_trial and _veteran(w))
+			and not ((ordinary_trial or d.camp_day >= 2) and Escort.fits(w))
 		)
 	):
 		return {}
@@ -83,7 +85,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or not d.recent_lane_losses.is_empty()
 		or d.smoke_until
 		or d.feint_until
-		or (d.escalation and (o != null or d.raid))
+		or (d.escalation and (d.raid or (o != null and o.kind != "escort")))
 		or s.phase != SiegeBattle.Phase.ASSAULT
 		or s.winner != SimWorld.NO_WINNER
 		or not s.fortress.west_march
@@ -359,6 +361,9 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var o := w.opening
 	var s := w.siege
 	var p := w.supplies
+	# The escort rides on an ordinary day (Escort.packet); only the reserve is a task mode.
+	if o != null and o.kind == "escort":
+		o = null
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
 	if w.front != null:
 		if Baron.leader(w.front):

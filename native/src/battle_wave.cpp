@@ -1623,6 +1623,56 @@ void NativeSiegeSession::Core::escort() {
 	d.held = d.escorted && !d.blocked ? d.held+1 : 0;
 	d.complete = d.held >= d.needed;
 }
+// StoryOpening.update for an escort: every fourth tick a living defender squad on the
+// ground (not on a wall, not civilian) within the radius escorts the convoy and a living
+// attacker inside it blocks it. Escorted and unblocked, it walks its speed toward the
+// goal, but a closed gate stops it at the threshold line before the wall.
+void NativeSiegeSession::Core::convoy_step() {
+	auto &c = convoy;
+	if (c.complete) return;
+	if (w.tick%4 == 0) {
+		c.escorted = c.blocked = false;
+		const auto radius_sq = c.radius*c.radius;
+		for (const auto &s : w.squads) {
+			if (s.team != 0 || s.routed || s.wall_section >= 0 || s.members.empty() ||
+					s.anchor.distance_squared_to(c.point) > radius_sq) continue;
+			const auto &lead = w.actors[size_t(s.members.front().id-1)];
+			if (airborne(lead) || (w.definitions[size_t(lead.def_id)].tags & BattleEvents::CIVILIAN)) continue;
+			for (const auto &m : s.members) if (w.actors[size_t(m.id-1)].alive) c.escorted = true;
+		}
+		for (auto i : bodies.query(c.point,c.radius+1)) {
+			const auto &a = w.actors[i];
+			if (a.team && a.alive && a.position.distance_squared_to(c.point) <= radius_sq) c.blocked = true;
+		}
+	}
+	if (!c.escorted || c.blocked) return;
+	const auto next = c.point.move_toward(c.goal, real_t(c.speed));
+	const auto &gate = w.sections[c.gate];
+	if (gate.hp > 0 && !gate.open_gate && c.point.x >= c.threshold && next.x <= c.threshold) return;
+	c.point = next;
+	c.complete = c.point == c.goal;
+}
+
+// Packet: [point x, y, goal x, y, radius, speed (pixels a tick), threshold x, gate section].
+bool NativeSiegeSession::Core::configure_convoy(const F &data) {
+	if (data.size() != 8) return false;
+	for (int64_t j = 0; j < data.size(); ++j) if (!std::isfinite(data[j])) return false;
+	const double *p = data.ptr();
+	const godot::Rect2 field = map.bounds.grow(1000);
+	auto &c = convoy;
+	c.point = {real_t(p[0]),real_t(p[1])};
+	c.goal = {real_t(p[2]),real_t(p[3])};
+	c.radius = p[4];
+	c.speed = p[5];
+	c.threshold = p[6];
+	if (!field.has_point(c.point) || !field.has_point(c.goal) || c.point == c.goal ||
+			!(c.radius > 0 && c.radius <= 1000) || !(c.speed > 0 && c.speed <= 100) ||
+			p[7] < 0 || p[7] != std::floor(p[7]) || size_t(p[7]) >= w.sections.size()) return false;
+	c.gate = size_t(p[7]);
+	c.enabled = true;
+	return true;
+}
+
 // SiegeIncidents._visit_barn. The first living defender in spatial bucket
 // order claims it. An ambush is not a paid wave: no treasury, camp, drill
 // or attacker HP bonus applies, and it starts acting on the following tick.

@@ -139,6 +139,7 @@ struct BattleSquad {
 	bool hunter = false;
 	BattleDrill drill;
 	int64_t hero_bonus = 0, veteran_resolve = 0;
+	int64_t hero_aura = 0; // Leadership.aura_of: the resolve a legend lends to allies in reach
 	// A named squad's grade from its experience (SimSquad.veteran_grade, 0..3) and the morale
 	// support it brings (grade x morale.veteran_support).
 	int64_t veteran_grade = 0, veteran_support = 0;

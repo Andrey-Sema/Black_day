@@ -49,8 +49,9 @@ inline bool east_crossing(const Map &map, V from, V to, double radius) {
 	const bool entering = from.x >= map.x+map.half+radius && to.x <= map.x-map.half-radius-4;
 	if (!leaving && !entering) return false;
 	const double y = leaving ? to.y : from.y;
+	// Through an open gate or a breach (a fallen section is open across its whole band).
 	const auto &gate = map.at(y);
-	return gate.gate && gate.standing && gate.admits(map.opening,y,radius) &&
+	return (gate.gate || !gate.standing) && gate.admits(map.opening,y,radius) &&
 			!map.detour(from,map.goal(from,to,radius),radius).is_equal_approx(from);
 }
 
