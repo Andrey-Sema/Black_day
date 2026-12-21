@@ -1,0 +1,45 @@
+name: Owner-encrypted Windows beta 47560cb
+on:
+  push:
+    branches: [courier-windows-beta-47560cb]
+permissions:
+  contents: read
+concurrency:
+  group: owner-encrypted-windows-beta-47560cb
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: github.repository == 'Andrey-Sema/Black_day' && github.run_attempt == '1'
+    runs-on: windows-2025
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: courier
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: '47560cba9eb6ad57ffbe23569e7f98ae2bfcc666'
+          submodules: true
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.8'
+          cache: false
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        with:
+          arch: x64
+      - name: Build, test exact unpacked Windows binary, and seal
+        shell: pwsh
+        run: python -I courier/tools/owner-courier/windows_47560cb.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owner-beta-47560cb-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/blackday-owner-beta/sealed/owner.cms
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
