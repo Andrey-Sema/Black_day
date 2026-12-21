@@ -30,24 +30,8 @@ func _battle(scene: String, mode: int, position: int, turn: int) -> Battle:
 	StoryBot.prepare(db, state, true)
 	var fort := CampaignFort.saved_battle(db, state.fort).fortress
 	var section := fort.gate_index + position
-	var site := WallTowerWorks.platform_site(fort, section)
-	var paid := StoryBot.buy_tower(db, state, section, &"catapult", 0)
-	if not paid.is_empty():
-		fail("Could not buy the campaign catapult: %s" % paid)
+	if not _equip(db, state, fort, section, turn):
 		return null
-	var direction := SiegeCommand.AIM_LEFT if turn < 0 else SiegeCommand.AIM_RIGHT
-	for _click in absi(turn):
-		if not CampaignTowerAim.turn(state, db, direction, site, Vector2.INF).is_empty():
-			fail("The paid catapult could not face its prescribed approach")
-			return null
-	for _level in 2:
-		if not (
-			CampaignFort
-			. change(state, db, SiegeCommand.Action.UPGRADE_RANGE, section, &"", site)
-			. is_empty()
-		):
-			fail("The catapult could not buy its range upgrade")
-			return null
 	state = CampaignCodec.decode(CampaignCodec.encode(state), db)
 	if state == null or not state.verified or not CampaignBattle.begin(state, false):
 		fail("The signed morning with no test aid did not begin")
@@ -63,6 +47,28 @@ func _battle(scene: String, mode: int, position: int, turn: int) -> Battle:
 		fail("The defense needs a real C++ owner: %s" % SimRoute.refusal(play.world, true))
 		return null
 	return play
+
+
+func _equip(db: GameDB, state: CampaignState, fort: SiegeFortress, section: int, turn: int) -> bool:
+	var site := WallTowerWorks.platform_site(fort, section)
+	var paid := StoryBot.buy_tower(db, state, section, &"catapult", 0)
+	if not paid.is_empty():
+		fail("Could not buy the campaign catapult: %s" % paid)
+		return false
+	var direction := SiegeCommand.AIM_LEFT if turn < 0 else SiegeCommand.AIM_RIGHT
+	for _click in absi(turn):
+		if not CampaignTowerAim.turn(state, db, direction, site, Vector2.INF).is_empty():
+			fail("The paid catapult could not face its prescribed approach")
+			return false
+	for _level in 2:
+		if not (
+			CampaignFort
+			. change(state, db, SiegeCommand.Action.UPGRADE_RANGE, section, &"", site)
+			. is_empty()
+		):
+			fail("The catapult could not buy its range upgrade")
+			return false
+	return true
 
 
 func _run(play: Battle, ticks: int) -> bool:
