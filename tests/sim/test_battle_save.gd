@@ -199,11 +199,18 @@ func test_map_resume_ignores_a_foreign_profile_and_a_divergent_replay() -> void:
 	var morning := CampaignCodec.encode(campaign.state)
 	campaign.receive("advance", "")
 	await play(12)
+	# play() may finish by dispatching a native tick. Join it before snapshotting, like Save.
+	var runner: SimRunner = sandbox.get("runner")
+	runner.collect()
 	var world: SimWorld = sandbox.get("world")
 	var replay: Replay = sandbox.get("replay")
 	var encoded := CampaignCodec.encode(campaign.state)
 	var path := BattleSave.story_path(NAME)
-	assert_eq(BattleSave.write(world, replay, 0, encoded, morning, path, "other"), OK)
+	assert_eq(
+		BattleSave.write(world, replay, 0, encoded, morning, path, "other"),
+		OK,
+		"the valid foreign-profile fixture was written"
+	)
 	await _close()
 
 	hud = _boot()
