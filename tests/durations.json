@@ -1135,6 +1135,8 @@
 	"test_session_defense_raven_wall_occupied.gd :: test_real_rampart_reassignment_matches_reference": 4.12,
 	"test_session_defense_raven_wall_transfer.gd :: test_real_rampart_reassignment_matches_reference": 5.75,
 	"test_session_defense_relentless_crossfire.gd :: test_classic_and_adaptive_keep_the_gate_under_the_same_pressure": 0.58,
+	"test_session_defense_relentless_crossfire.gd :: test_low_losses_or_open_gate_do_not_trigger_a_flank": 0.51,
+	"test_session_defense_relentless_crossfire.gd :: test_relentless_leaves_a_neighboring_catapult_sector": 1.23,
 	"test_session_defense_resume_days.gd :: test_continue_raven_night_raid_on_cpp": 0.61,
 	"test_session_defense_resume_days.gd :: test_continue_raven_second_morning_on_cpp": 0.76,
 	"test_session_defense_story_raid.gd :: test_salt_night_oath_preserves_daylight_and_schedules_the_raid": 4.13,
