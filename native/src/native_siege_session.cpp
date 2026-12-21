@@ -69,7 +69,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 47 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != OWNER_VERSION || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
@@ -318,7 +318,7 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 		if (std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
 		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
 		max_body_radius = std::max(max_body_radius, d.radius);
-		bodies.insert(pos, w.actors.size());
+		bodies.insert_body(pos, w.actors.size(), d.team);
 		const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
 		s.members.push_back(key);
 		auto &a = w.actors.emplace_back();

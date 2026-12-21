@@ -146,7 +146,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 				seats.erase(seat);
 				middle += pos;
 			}
-			bodies.insert(pos, w.actors.size());
+			bodies.insert_body(pos, w.actors.size(), d.team);
 			s.members.push_back(key);
 			auto &a = w.actors.emplace_back();
 			a.key = key;
