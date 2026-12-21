@@ -12,6 +12,8 @@ const Escort = preload("res://src/sim/siege/siege_session_escort.gd")
 # (imported with the roster) or the attackers' weakness on hiring (director inputs).
 const Doctrines = preload("res://src/sim/siege/siege_session_doctrine.gd")
 const DOCTRINE: Array[String] = Doctrines.LIST
+## An explicit NativeDefense mode flag; the raid's camp day is still one.
+const HUNGRY_RAID_MODE := 128
 
 
 static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
@@ -245,6 +247,7 @@ static func _veteran(w: SimWorld) -> bool:
 	var d := w.commander
 	var s := w.siege
 	var later := d.camp_day >= 2 and d.difficulty == AssaultDirector.Difficulty.VETERAN
+	var day_oaths := AssaultDirector.Oath.DOUBLE_FRONT if d.escalation in [8, 10] else 0
 	return (
 		w.front == null
 		and w.opening == null
@@ -255,7 +258,11 @@ static func _veteran(w: SimWorld) -> bool:
 				d.difficulty == AssaultDirector.Difficulty.VETERAN
 				and not d.hard
 				and d.escalation in [5, 6, 7, 8, 9, 10, 11]
-				and d.oaths == (AssaultDirector.Oath.DOUBLE_FRONT if d.escalation in [8, 10] else 0)
+				# A raid-scheduling oath alone does not change this daylight contract.
+				and (
+					d.oaths == day_oaths
+					or (day_oaths == 0 and d.oaths == AssaultDirector.Oath.NIGHT_RAIDS)
+				)
 			)
 			or (
 				d.difficulty == AssaultDirector.Difficulty.OATHBOUND
@@ -290,7 +297,10 @@ static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: 
 		return (
 			(ordinary_trial or d.camp_day >= 2)
 			and d.difficulty == 0
-			and (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) == 0
+			and (
+				(d.oaths & ~(AssaultDirector.Oath.NIGHT_RAIDS | AssaultDirector.Oath.DOUBLE_FRONT))
+				== 0
+			)
 		)
 	return (
 		opening.kind == "reserve"
@@ -335,7 +345,6 @@ static func _night(w: SimWorld) -> bool:
 	var d := w.commander
 	if (
 		d.camp_day != 1
-		or w.supplies.hungry
 		or not _night_stock(w)
 		or w.opening != null
 		or not camp.asleep
@@ -418,6 +427,8 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 			mode = 5 if w.front.objective == "commander" else 3
 	if Town.first(w):
 		mode += Town.YARD_MODE
+	if d.raid and p.hungry:
+		mode += HUNGRY_RAID_MODE
 	var payload := PackedFloat64Array(
 		[
 			mode,

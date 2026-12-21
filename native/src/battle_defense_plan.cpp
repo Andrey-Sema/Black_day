@@ -504,9 +504,10 @@ int64_t DefensePlan::raid_lane(const NativeDefense &d, const BattleState &w, con
 
 bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
 	const auto &r = d.rules;
+	const bool recruit_two = d.recruit_two_front_day();
 	if (!d.active || w.tick+1 != d.next || d.day < 1 || d.waves >= d.wave_count ||
 			(!d.faction_wave() && !d.veteran.enabled && !d.raid && (d.difficulty || r.split || r.battery <= 1)) ||
-			(d.oaths & 5 && !(d.veteran.enabled && d.oaths == 1) && !d.oathbound() && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2 || (d.day >= 3 && !d.raid)) ||
+			(d.oaths & 5 && !recruit_two && !(d.veteran.enabled && d.oaths == 1) && !d.oathbound() && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2 || (d.day >= 3 && !d.raid)) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers) return false;
 	// NightRaid.send: one wave from the raid purse, no ruses, captains,
@@ -575,7 +576,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	// Recruit rotates ordinary drill into column/echelon/crescent/T. Other
 	// deployments require additional role offsets; do not approximate them.
 	const auto drill = r.seed+d.waves;
-	const auto alternate = (d.veteran.enabled || d.company.enabled) ? weakest(d,w,map,false,main) : -1;
+	const auto alternate = (d.veteran.enabled || d.company.enabled || recruit_two) ? weakest(d,w,map,false,main) : -1;
 	const bool two = alternate >= 0 && (d.oaths & 1);
 	if (opposing_ranged >= 6 && opposing_ranged > opposing_riders*2) shape = 6; // SCREEN
 	else if (opposing_riders >= 3) shape = 1;
@@ -944,15 +945,15 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		for (size_t slot = 0; slot < 5 && !d.raid; ++slot) {
 			auto kind = regular[slot];
 			if (kind < 0) continue;
-			if (kind == CROSSBOW && d.veteran.enabled) {
+			if (kind == CROSSBOW && (d.veteran.enabled || recruit_two)) {
 				// AssaultDirector._contest_flank pays for the entire
 				// detachment or none of it. A free passage needs no engine.
-				if (alternate >= 0 && (two || d.veteran.flank_seed[size_t(d.waves)]%100 < r.split)) {
+				if (alternate >= 0 && (two || (d.veteran.enabled && d.veteran.flank_seed[size_t(d.waves)]%100 < r.split))) {
 					const auto &row = map.front[size_t(alternate)];
 					const auto engine = row.gate ? RAM : LADDER;
 					const auto pack = r.troops[RONDASH]+r.troops[CROSSBOW]+(row.open ? 0 : r.cost[engine]);
 					// One front or two: the detachment marches at the alternate lane either way.
-					if (spent+pack <= limit) {
+					if ((!recruit_two || row.open || r.cost[engine] >= 0) && spent+pack <= limit) {
 						if (!row.open) buy(engine,alternate,115);
 						for (auto fighter : {RONDASH,CROSSBOW}) {
 							const auto point = vec(first+(fighter==RONDASH ? 145 : 330),row.middle());
@@ -964,7 +965,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				}
 				// AssaultDirector._smoke_attack: from the second wave a saboteur keeps out
 				// of the formation and carries the smoke to the wall (as in a night raid).
-				if (d.waves && spent+d.veteran.smoke <= limit) {
+				if (d.veteran.enabled && d.waves && spent+d.veteran.smoke <= limit) {
 					if (d.saboteur < 0) return false;
 					spent += d.veteran.smoke;
 					const auto at = vec(first+105,gate.middle());
@@ -975,7 +976,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			if (kind == CROSSBOW && d.oathbound()) kind = d.wight;
 			const auto cost = price(kind);
 			if (spent+cost > limit) continue;
-			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
+			if (!recruit_two && kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
 			spent += cost;
 			if (!hire(kind,shape ? 0.0 : slots[slot]))
 				return false;
@@ -993,7 +994,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				if (spent+price(candidate) <= limit) kind = candidate;
 			}
 			if (kind < 0) break;
-			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
+			if (!recruit_two && kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
 			spent += price(kind);
 			if (shape) {
 				if (!hire(kind,0)) return false;

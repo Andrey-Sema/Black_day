@@ -51,6 +51,8 @@ bool NativeSiegeSession::Core::configure_raid_hires(const F &defs, const F &data
 		if (!whole(v[0], 1, 1000000) || !whole(v[1], -1, v[0]) || v[1] == 0 ||
 				!whole(v[2], 0, 1000) || !whole(v[3], -100, 1000)) return false;
 		for (int j = 4; j < 17; ++j) if (!whole(v[j], -100, 1000)) return false;
+		// The same hunger context that admits the initial garrison also covers new hires.
+		if (!defense.hungry_raid && (v[3] < 0 || v[4] < 0 || v[6] < 0)) return false;
 		// SquadDrill.aim_percent, powder_save, undead_ward and steady are percentages.
 		if (v[8] > 100 || v[10] > 100 || v[15] > 100 || v[16] < 0 || v[16] > 100 ||
 				v[6] != double(d.guard)) return false;

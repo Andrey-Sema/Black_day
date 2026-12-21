@@ -1060,7 +1060,17 @@ bool targeting_controls() {
 	if (slots != std::vector<size_t>{2, 1}) return false;
 	slots.clear();
 	grid.visit_buckets(b.position, 1, collect, 0);
-	return slots == std::vector<size_t>{0};
+	if (slots != std::vector<size_t>{0}) return false;
+	grid.move(b.position, b.position, 0);
+	grid.move(b.position, a.position, 0);
+	if (grid.query(a.position,55) != std::vector<size_t>{2,0,1} ||
+			!grid.query(b.position,1,0).empty()) return false;
+	// Closed slabs keep endpoint and tangent hits in both directions.
+	const godot::Rect2 box(100,100,10,10);
+	return map.entry(box,Vec(90,100),Vec(100,100)) == 1 &&
+			map.entry(box,Vec(110,120),Vec(110,110)) == 1 &&
+			map.entry(box,Vec(111,120),Vec(111,100)) < 0 &&
+			map.entry(box,Vec(90,105),Vec(99,105)) < 0;
 }
 
 bool tactics_controls() {

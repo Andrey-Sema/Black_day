@@ -255,8 +255,8 @@ func _day(state: CampaignState, scene: Scene, reinforced: bool = false) -> Strin
 
 
 ## In the funded rehearsal only, restore a lost store before the second defense day.
-## The ruined-store courtyard is not owned on that day yet. Spend only after the same
-## legal purchase on a signed copy proves the whole native start, not just one guard.
+## A ruined yard can fight without a store, but that does not make the store expendable.
+## Spend only if the legal purchase on a signed copy proves the full native start.
 func _rebuild_funded_magazine(state: CampaignState) -> bool:
 	if (
 		not test_daily_gold
@@ -272,11 +272,7 @@ func _rebuild_funded_magazine(state: CampaignState) -> bool:
 	var morning := DefenseBot.CampaignDay._morning(db, state)
 	if not morning.works.buildings.any(func(site: SiegeBuilding) -> bool: return site.hp > 0):
 		return false
-	var signed := CampaignCodec.encode(state)
-	var before := CampaignCodec.decode(signed, db)
-	if before == null or Assist._admitted(db, before):
-		return false  # An already supported second morning needs no special purchase.
-	var copy := CampaignCodec.decode(signed, db)
+	var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
 	if copy == null or not copy.build(db, "warehouse").is_empty():
 		return false
 	if not Assist._admitted(db, copy, true):

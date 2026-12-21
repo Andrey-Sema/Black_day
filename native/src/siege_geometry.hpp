@@ -234,6 +234,12 @@ struct Map {
 
 	static double entry(Rect box, V a, V b) {
 		V d = b - a, from_min = a - box.position, from_max = box.get_end() - a;
+		// Reject segments wholly outside a slab before dividing. Use the
+		// same rounded offsets as the clip below and retain closed tangents.
+		if (from_min.x < 0 && d.x < -from_min.x) return -1;
+		if (from_max.x < 0 && d.x > from_max.x) return -1;
+		if (from_min.y < 0 && d.y < -from_min.y) return -1;
+		if (from_max.y < 0 && d.y > from_max.y) return -1;
 		double low = 0, high = 1;
 		for (int i = 0; i < 2; ++i) {
 			double v = d[i], left = from_min[i], right = from_max[i];

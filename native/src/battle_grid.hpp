@@ -18,6 +18,9 @@ class BattleGrid {
 	using Buckets = std::vector<std::vector<size_t>>;
 	Buckets buckets, sides[2];
 	std::vector<unsigned char> teams;
+	// Team slots are stable. Keep their current cell so each movement only
+	// converts the destination to grid coordinates.
+	std::vector<size_t> locations;
 
 	static void relocate(Buckets &index, size_t src, size_t dst, size_t slot) {
 		auto &bucket = index[src];
@@ -57,16 +60,21 @@ public:
 		if (teams.empty()) {
 			for (auto &side : sides) side.resize(buckets.size());
 		}
-		insert(at, slot);
+		const auto index = cell(at);
+		locations.push_back(index);
+		buckets[index].push_back(slot);
 		teams.push_back(static_cast<unsigned char>(team));
-		sides[team][cell(at)].push_back(slot);
+		sides[team][index].push_back(slot);
 	}
 
 	void move(Vec from, Vec to, size_t slot) {
-		const size_t src = cell(from), dst = cell(to);
+		const size_t src = teams.empty() ? cell(from) : locations[slot], dst = cell(to);
 		if (src == dst) return;
 		relocate(buckets, src, dst, slot);
-		if (!teams.empty()) relocate(sides[teams[slot]], src, dst, slot);
+		if (!teams.empty()) {
+			relocate(sides[teams[slot]], src, dst, slot);
+			locations[slot] = dst;
+		}
 	}
 
 	// Read-only scans can visit buckets directly without copying their slots.

@@ -59,7 +59,8 @@ struct NativeDefense {
 	};
 	std::vector<Outbuilding> yard;
 	static constexpr double YARD_MODE = 64;
-	bool town = false;
+	static constexpr double HUNGRY_RAID_MODE = 128;
+	bool town = false, hungry_raid = false;
 	int64_t named_sites = 0, extra_rallies = 0, infirmary_heal = 0, infirmary_return = 0;
 	int64_t decoy_ticks = 0;
 	double decoy_distance = 0, decoy_sweep = 0;
@@ -248,6 +249,9 @@ struct NativeDefense {
 	// Oathbound openings order two independently paid retinues.
 	bool war_first = false;
 	int64_t wight = -1, wight_cost = 0;
+	bool recruit_two_front_day() const {
+		return !raid && !veteran.enabled && !faction_wave() && difficulty == 0 && (oaths == 1 || oaths == 3);
+	}
 	bool oathbound() const { return veteran.enabled && difficulty == 2 && oaths == 5; }
 	bool ordered_ruses() const { return oathbound() || company.enabled || (sortie.enabled && !sortie.winter); }
 	const Drill &officer(int index) const { return (oathbound() && (index == 0) == war_first) ? war : drill; }
@@ -292,6 +296,7 @@ struct NativeDefense {
 	godot::Vector2 point;
 	double radius = 0;
 	bool load(const godot::PackedFloat64Array &packet);
+	bool signed_defender_drill() const { return active && (day >= 2 || hungry_raid); }
 	void record(std::vector<int64_t> &out) const;
 };
 } // namespace blackday

@@ -12,6 +12,7 @@
 #include "siege_geometry.hpp"
 
 #include <array>
+#include <optional>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
@@ -25,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 50;
+	static constexpr int64_t OWNER_VERSION = 51;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -336,6 +337,11 @@ private:
 		bool configure_expedition(const F &packet);
 		bool opening_orders(const I &commands);
 		bool allowed_expedition_order(const I &commands);
+		static int64_t expedition_support_width(int64_t op);
+		int64_t expedition_support_count(const I &commands, int64_t command_tick) const;
+		bool expedition_support(const I &commands, bool commit);
+		std::optional<godot::Vector2> expedition_hire_site(size_t offer, bool exact);
+		bool enlist_expedition_hire(size_t offer, godot::Vector2 at);
 		bool hire(size_t offer);
 		void buy_engine(size_t offer);
 		BattleMachine *engine(int64_t id);
