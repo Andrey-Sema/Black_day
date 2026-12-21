@@ -18,6 +18,33 @@ class GatherProbe:
 		return super._gather(art, world, worker)
 
 
+## Counts which regroup path ran, so a test can tell the one call from a fallback.
+class PathProbe:
+	extends SoldierArtNative
+	var one_calls: int = 0
+	var two_calls: int = 0
+
+	func _regroup_select(
+		art: SoldierArt, world: SimWorld, cull: Rect2, advance: bool, fresh: bool
+	) -> bool:
+		one_calls += 1
+		return super._regroup_select(art, world, cull, advance, fresh)
+
+	func _regroup_then_select(
+		art: SoldierArt, world: SimWorld, cull: Rect2, advance: bool, fresh: bool
+	) -> bool:
+		two_calls += 1
+		return super._regroup_then_select(art, world, cull, advance, fresh)
+
+
+static func _probe_path(art: SoldierArt, fused: bool) -> PathProbe:
+	var probe := PathProbe.new()
+	probe._sprites = art._native._sprites
+	probe.fused = fused
+	art._native = probe
+	return probe
+
+
 func _pair() -> Array[SoldierArt]:
 	var native := SoldierArt.new()
 	var was := NativeBridge.enabled
@@ -64,6 +91,7 @@ func _same_frame(native: SoldierArt, reference: SoldierArt, tick: int) -> bool:
 func _probed(native: SoldierArt) -> GatherProbe:
 	var probe := GatherProbe.new()
 	probe._sprites = native._native._sprites
+	probe.fused = native._native.fused
 	native._native = probe
 	return probe
 
@@ -179,6 +207,127 @@ func test_camera_only_regroups_preserve_batches_and_refresh_on_world_changes() -
 	assert_eq(probe.gathers, 4)
 	native.free()
 	reference.free()
+
+
+## Every column regroup leaves in the batches, the world units too.
+func _same_batches(art: SoldierArt, expected_art: SoldierArt, tick: int) -> bool:
+	for kind: StringName in expected_art._batches:
+		var expected: SoldierArt.Batch = expected_art._batches[kind]
+		var batch: SoldierArt.Batch = art._batches[kind]
+		if (
+			batch.units != expected.units
+			or batch.ids != expected.ids
+			or batch.starts != expected.starts
+			or batch.ends != expected.ends
+			or batch.heights != expected.heights
+			or batch.slots != expected.slots
+			or batch.teams != expected.teams
+			or batch.sizes != expected.sizes
+			or batch.facings != expected.facings
+			or batch.frames != expected.frames
+		):
+			fail("tick %d batch %s: columns differ" % [tick, kind])
+			return false
+	return true
+
+
+## NativeSprites.regroup_select (one call) and the version 5 path (regroup, then select per
+## atlas) leave the same batches as the reference, through ticks, a scrolling camera with
+## camera-only regroups between ticks, hits and strikes, and squads moved in one tick.
+func test_one_call_regroup_matches_two_calls_and_the_reference() -> void:
+	if not NativeBridge.available() or not NativeBridge.enabled:
+		return
+	var arts := _pair()
+	var native := arts[0]
+	var reference := arts[1]
+	var two_calls := SoldierArt.new()
+	tree.root.add_child(two_calls)
+	assert_true(native.is_native() and native._native.fused, "the library has regroup_select")
+	assert_eq(
+		native._native._sprites.call(&"version") as int,
+		SoldierArtNative.VERSION,
+		"the committed library is the version the GDScript side drives"
+	)
+	var one_path := _probe_path(native, true)
+	var two_path := _probe_path(two_calls, false)
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.open_field(
+		db,
+		11,
+		{&"pikeman": 4, &"arquebusier": 3, &"gendarme": 2},
+		{&"swordsman": 4, &"archer": 3, &"scout_rider": 2}
+	)
+	var size := Vector2(1400, 900)
+	var all: Array[SoldierArt] = [native, two_calls, reference]
+	var camera_only := 0
+	var shown := 0
+	var hits := 0
+	var frame := 0
+	while world.tick < SimWorld.TICK_RATE * 30 and world.get_winner() == SimWorld.NO_WINNER:
+		world.step()
+		if world.tick % 60 == 0:
+			_jump(world)
+		for art in all:
+			art.events(world.events, world.tick)
+		hits += int(not native.flashes.is_empty() or not native.strikes.is_empty())
+		# Several frames per tick: the camera sweeps the field, crossing cull cells.
+		for f in 4:
+			var x := pingpong(frame * 37.0, 3600.0) - 1600.0
+			var view := Rect2(Vector2(x, -450.0), size)
+			var same_tick := native._grouped_tick == world.tick
+			var cull := native._grouped_cull
+			for art in all:
+				art.render(world, 0.25 * f, view, 0.007)
+			camera_only += int(same_tick and native._grouped_cull != cull)
+			shown += native.drawn.size()
+			frame += 1
+			if not (
+				_same_frame(native, reference, world.tick)
+				and _same_frame(two_calls, reference, world.tick)
+				and _same_batches(native, reference, world.tick)
+				and _same_batches(two_calls, reference, world.tick)
+			):
+				for art in all:
+					art.free()
+				return
+	assert_true(native.is_native() and two_calls.is_native(), "no fallback to GDScript")
+	assert_true(
+		one_path.one_calls > 0 and one_path.two_calls == 0,
+		"one-call path ran: %d one, %d two calls" % [one_path.one_calls, one_path.two_calls]
+	)
+	assert_true(
+		two_path.two_calls > 0 and two_path.one_calls == 0,
+		"two-call path ran: %d one, %d two calls" % [two_path.one_calls, two_path.two_calls]
+	)
+	assert_true(camera_only > 100, "camera-only regroups compared: %d" % camera_only)
+	assert_true(hits > 0, "ticks with hit or strike frames: %d" % hits)
+	assert_true(shown > frame * 20, "soldiers in view per frame: %d" % (shown / maxi(frame, 1)))
+	for art in all:
+		art.free()
+
+
+func test_select_columns_are_checked_from_an_offset() -> void:
+	var columns: Array = [PackedInt32Array([1])]
+	(
+		columns
+		. append_array(
+			[
+				PackedInt32Array(),
+				PackedVector2Array(),
+				PackedVector2Array(),
+				PackedFloat32Array(),
+				PackedInt32Array(),
+				PackedInt32Array(),
+				PackedFloat32Array(),
+				PackedFloat32Array(),
+				PackedColorArray(),
+			]
+		)
+	)
+	assert_true(SoldierArtNative.valid_columns(columns, 0, 1))
+	assert_false(SoldierArtNative.valid_columns(columns, 1, 1))
+	assert_false(SoldierArtNative.valid_columns(columns, 0, 2), "one column short")
+	assert_false(SoldierArtNative.valid_columns(columns, 0), "the whole array is not 9 columns")
 
 
 func test_experimental_capacity_preserves_legacy_frames_until_cap() -> void:

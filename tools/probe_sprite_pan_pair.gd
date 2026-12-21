@@ -29,6 +29,7 @@ func _setup() -> void:
 func _attach_mode(art: SoldierArt, gather_every_regroup: bool) -> void:
 	var wrapper := GatherMode.new()
 	wrapper._sprites = art._native._sprites
+	wrapper.fused = art._native.fused
 	wrapper.gather_every_regroup = gather_every_regroup
 	art._native = wrapper
 
