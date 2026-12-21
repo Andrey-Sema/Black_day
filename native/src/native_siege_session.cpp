@@ -318,7 +318,7 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 		if (std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
 		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
 		max_body_radius = std::max(max_body_radius, d.radius);
-		bodies.insert(pos, w.actors.size());
+		bodies.insert_body(pos, w.actors.size(), d.team);
 		const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
 		s.members.push_back(key);
 		auto &a = w.actors.emplace_back();

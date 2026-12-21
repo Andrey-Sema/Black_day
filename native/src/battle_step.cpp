@@ -318,7 +318,7 @@ int64_t NativeSiegeSession::Core::nearest(const BattleActor &a, double reach, in
 	bodies.visit_buckets(a.position, reach + a.radius + max_radius + 1, [&](const auto &bucket) {
 		for (auto j : bucket) {
 			const auto &b = w.actors[j];
-			if (!b.alive || b.team == a.team || a.z != b.z) continue;
+			if (!b.alive || a.z != b.z) continue;
 			double distance = std::sqrt(double(a.position.distance_squared_to(b.position))) - a.radius - b.radius;
 			if (distance > reach) continue;
 			if (w.combat.morale && (w.definitions[size_t(b.def_id)].tags & BattleEvents::SABOTEUR)) distance -= 45.0;
@@ -327,7 +327,7 @@ int64_t NativeSiegeSession::Core::nearest(const BattleActor &a, double reach, in
 			best = distance;
 			result = b.key.id;
 		}
-	});
+	}, 1 - int(a.team));
 	return result;
 }
 
