@@ -61,6 +61,8 @@ var _pending_camp_builds: Array[Array] = []
 
 func _make_runner() -> SimRunner:
 	_clear_native_error()
+	if _review.frame_history != null:
+		_review.frame_history.reset_render_probe()
 	if _restored_owner != null:
 		var restored := _restored_owner
 		_restored_owner = null
@@ -677,12 +679,38 @@ static func held_alpha(shown: float, clock: FixedTicker, delta: float) -> float:
 	return minf(1.0, shown + delta * clock.time_scale * float(clock.tick_rate))
 
 
+func _configure_render_probe() -> void:
+	_soldiers.history = _review.frame_history
+	var viewport := get_viewport()
+	if RenderingServer.is_on_render_thread():
+		RenderingServer.frame_post_draw.connect(_review.frame_history.post_draw)
+		RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), true)
+	else:
+		# A child SubViewport can disappear with its scene. Only the root Window outlives
+		# the queued read; a nested battle leaves these metrics unavailable.
+		var root_viewport := viewport.get_viewport_rid() if viewport == get_tree().root else RID()
+		_review.frame_history.use_separate_render(root_viewport)
+		if root_viewport.is_valid():
+			RenderingServer.viewport_set_measure_render_time(root_viewport, true)
+
+
+func _close_battle_review() -> void:
+	if _review.frame_history != null:
+		_review.frame_history.close_render_probe()
+		var viewport := get_viewport()
+		if not RenderingServer.is_on_render_thread() and viewport == get_tree().root:
+			RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), false)
+	_review.cancel()
+
+
 ## Drawing for this frame is done: simulate the next ticks in the background.
 func _on_frame_pre_draw() -> void:
 	if _review.frame_history != null:
 		_review.frame_history.pre_draw()
 	if runner != null and _native_error.is_empty():
 		runner.start_due(_bench.tick_dispatch_limit() if _bench != null else -1)
+	if _review.frame_history != null:
+		_review.frame_history.request_render_probe()
 
 
 ## Debug heading suffix: how many frames skipped the world while a job overran.
@@ -702,9 +730,10 @@ func _measure_frame(held: bool) -> void:
 	if not held:
 		var day := _campaign.state.day if scenario == 0 else 0
 		history.scene(world, _frame_mode(), day, ticker.time_scale)
-	var calls := roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var calls := history.per_frame_draw_calls()
 	history.trace_camera = _camera.position
-	history.view(_camera.zoom.x, _camera.visible_area().size, _soldiers.drawn.size(), calls, held)
+	var area := _camera.visible_area()
+	history.view(_camera.zoom.x, area.size, _soldiers.drawn.size(), calls, held, area.position)
 	history.mark(FrameHistory.Stage.HELD if held else FrameHistory.Stage.FEEDBACK)
 
 

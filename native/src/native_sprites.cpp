@@ -52,6 +52,12 @@ void NativeSprites::_bind_methods() {
 								 "teams", "sizes", "velocities", "speeds", "states", "run_ticks",
 								 "cooldowns", "intervals", "kinds", "flashes", "strikes", "tick"),
 			&NativeSprites::select);
+	ClassDB::bind_method(D_METHOD("regroup_select", "units", "ids", "starts", "ends", "heights",
+								 "velocities", "speeds", "alongs", "squad_facings", "batches",
+								 "slots", "teams", "sizes", "states", "run_ticks", "cooldowns",
+								 "intervals", "kinds", "flashes", "strikes", "cull", "batch_count",
+								 "limit", "advance", "fresh", "tick"),
+			&NativeSprites::regroup_select);
 	ClassDB::bind_method(D_METHOD("setup_frames", "idle", "walk", "ready", "attack", "reload",
 								 "hit", "gallop_row", "hit_ticks", "attack_ticks", "run_threshold",
 								 "bracing_state", "attacking_state"),
@@ -314,19 +320,18 @@ void NativeSprites::end_frame() {
 	}
 }
 
-Array NativeSprites::regroup(const PackedInt32Array &ids, const PackedVector2Array &positions,
+bool NativeSprites::pick(const PackedInt32Array &ids, const PackedVector2Array &positions,
 		const PackedFloat64Array &heights, const PackedVector2Array &velocities,
 		const PackedFloat64Array &speeds, const PackedFloat64Array &alongs,
 		const PackedFloat64Array &squad_facings, const PackedInt32Array &batches,
 		const Rect2 &cull, int64_t batch_count, int64_t limit, bool advance, bool fresh) {
-	Array result;
 	const int64_t n = ids.size();
 	ERR_FAIL_COND_V_MSG(positions.size() != n || heights.size() != n || velocities.size() != n ||
 					speeds.size() != n || alongs.size() != n || squad_facings.size() != n ||
 					batches.size() != n,
-			result, "regroup: arrays of different lengths");
+			false, "regroup: arrays of different lengths");
 	// A handful of atlases: a nonsense count must not allocate millions of lists.
-	ERR_FAIL_COND_V(batch_count < 0 || batch_count > 4096 || limit < 0, result);
+	ERR_FAIL_COND_V(batch_count < 0 || batch_count > 4096 || limit < 0, false);
 	const int32_t *id = ids.ptr();
 	const Vector2 *pos = positions.ptr();
 	const double *height = heights.ptr();
@@ -425,39 +430,39 @@ Array NativeSprites::regroup(const PackedInt32Array &ids, const PackedVector2Arr
 		if (static_cast<int64_t>(list.size()) > limit) {
 			list.resize(static_cast<size_t>(limit));
 		}
-		PackedInt32Array order;
-		order.resize(static_cast<int64_t>(list.size()));
-		int32_t *out = order.ptrw();
-		for (size_t i = 0; i < list.size(); ++i) {
-			out[i] = list[i];
-		}
-		result.push_back(order);
+	}
+	return true;
+}
+
+Array NativeSprites::regroup(const PackedInt32Array &ids, const PackedVector2Array &positions,
+		const PackedFloat64Array &heights, const PackedVector2Array &velocities,
+		const PackedFloat64Array &speeds, const PackedFloat64Array &alongs,
+		const PackedFloat64Array &squad_facings, const PackedInt32Array &batches,
+		const Rect2 &cull, int64_t batch_count, int64_t limit, bool advance, bool fresh) {
+	Array result;
+	if (!pick(ids, positions, heights, velocities, speeds, alongs, squad_facings, batches, cull,
+				batch_count, limit, advance, fresh)) {
+		return result;
+	}
+	for (const auto &list : picked_) {
+		result.push_back(order_of(list.data(), static_cast<int64_t>(list.size())));
 	}
 	return result;
 }
 
-Array NativeSprites::select(const PackedInt32Array &order, const PackedInt32Array &ids,
-		const PackedVector2Array &starts, const PackedVector2Array &ends,
-		const PackedFloat64Array &heights, const PackedInt32Array &slots,
-		const PackedInt32Array &teams, const PackedFloat32Array &sizes,
-		const PackedVector2Array &velocities, const PackedFloat64Array &speeds,
-		const PackedInt32Array &states, const PackedInt32Array &run_ticks,
-		const PackedInt32Array &cooldowns, const PackedInt32Array &intervals,
-		const PackedByteArray &kinds, const Dictionary &flashes, const Dictionary &strikes,
-		int64_t tick) {
-	Array result;
-	const int64_t n = ids.size();
-	ERR_FAIL_COND_V_MSG(starts.size() != n || ends.size() != n || heights.size() != n ||
-					slots.size() != n || teams.size() != n || sizes.size() != n ||
-					velocities.size() != n || speeds.size() != n || states.size() != n ||
-					run_ticks.size() != n || cooldowns.size() != n || intervals.size() != n ||
-					kinds.size() != n || sides_.size() != n || holds_.size() != n,
-			result, "select: arrays of different lengths");
-	const int64_t count = order.size();
-	const int32_t *at = order.ptr();
+PackedInt32Array NativeSprites::order_of(const int32_t *at, int64_t count) {
+	PackedInt32Array order;
+	order.resize(count);
+	int32_t *out = order.ptrw();
 	for (int64_t i = 0; i < count; ++i) {
-		ERR_FAIL_INDEX_V(at[i], n, result);
+		out[i] = at[i];
 	}
+	return order;
+}
+
+void NativeSprites::write_columns(Array &result, int64_t out, const int32_t *at, int64_t count,
+		const Inputs &in, const Dictionary &flashes, const Dictionary &strikes,
+		int64_t tick) const {
 	PackedInt32Array out_ids;
 	PackedVector2Array out_starts;
 	PackedVector2Array out_ends;
@@ -487,34 +492,25 @@ Array NativeSprites::select(const PackedInt32Array &order, const PackedInt32Arra
 	Color *w_frames = out_frames.ptrw();
 	const int32_t *side = sides_.ptr();
 	const int32_t *hold = holds_.ptr();
-	const int32_t *id = ids.ptr();
-	const int32_t *team = teams.ptr();
-	const Vector2 *velocity = velocities.ptr();
-	const double *speed = speeds.ptr();
-	const int32_t *state = states.ptr();
-	const int32_t *run = run_ticks.ptr();
-	const int32_t *cooldown = cooldowns.ptr();
-	const int32_t *interval = intervals.ptr();
-	const uint8_t *kind = kinds.ptr();
 	const bool any_flash = !flashes.is_empty();
 	const bool any_strike = !strikes.is_empty();
 	for (int64_t i = 0; i < count; ++i) {
 		const int64_t k = at[i];
-		const int64_t uid = id[k];
-		w_ids[i] = id[k];
-		w_starts[i] = starts[k];
-		w_ends[i] = ends[k];
-		w_heights[i] = static_cast<float>(heights[k]);
-		w_slots[i] = slots[k];
-		w_teams[i] = team[k];
-		w_sizes[i] = sizes[k];
+		const int64_t uid = in.id[k];
+		w_ids[i] = in.id[k];
+		w_starts[i] = in.start[k];
+		w_ends[i] = in.end[k];
+		w_heights[i] = static_cast<float>(in.height[k]);
+		w_slots[i] = in.slot[k];
+		w_teams[i] = in.team[k];
+		w_sizes[i] = in.size[k];
 		w_facings[i] = static_cast<float>(side[k]);
 		// SoldierArt._unit_frame.
 		int64_t action = pose_idle_;
 		int64_t index = ((tick + uid) / 4) % frames_;
 		const Variant key = uid;
 		const bool flash = any_flash && flashes.has(key);
-		const double moved_sq = static_cast<double>(velocity[k].length_squared());
+		const double moved_sq = static_cast<double>(in.velocity[k].length_squared());
 		if (flash) {
 			action = pose_hit_;
 			index = one_shot(tick, static_cast<int64_t>(flashes[key]), hit_ticks_, frames_);
@@ -523,9 +519,9 @@ Array NativeSprites::select(const PackedInt32Array &order, const PackedInt32Arra
 			index = one_shot(tick, static_cast<int64_t>(strikes[key]), attack_ticks_, frames_);
 		} else if (hold[k] > 0 || moved_sq > walk_speed_sq_) {
 			action = pose_walk_;
-			if ((kind[k] & kCavalry) != 0) {
-				const double gallop = speed[k] * run_threshold_;
-				if (run[k] >= 4 && moved_sq >= gallop * gallop) {
+			if ((in.kind[k] & kCavalry) != 0) {
+				const double gallop = in.speed[k] * run_threshold_;
+				if (in.run[k] >= 4 && moved_sq >= gallop * gallop) {
 					action = gallop_row_;
 					index = (tick * 2 / 3 + uid) % frames_;
 				} else {
@@ -534,27 +530,104 @@ Array NativeSprites::select(const PackedInt32Array &order, const PackedInt32Arra
 			} else {
 				index = ((tick + uid) / 2) % frames_;
 			}
-		} else if (state[k] == bracing_state_) {
+		} else if (in.state[k] == bracing_state_) {
 			action = pose_ready_;
-		} else if ((kind[k] & kRanged) != 0 && cooldown[k] > 0) {
+		} else if ((in.kind[k] & kRanged) != 0 && in.cooldown[k] > 0) {
 			action = pose_reload_;
-			const int64_t duration = std::max(static_cast<int64_t>(interval[k]), int64_t(1));
-			index = one_shot(tick, tick + cooldown[k], duration, frames_);
-		} else if (state[k] == attacking_state_) {
+			const int64_t duration = std::max(static_cast<int64_t>(in.interval[k]), int64_t(1));
+			index = one_shot(tick, tick + in.cooldown[k], duration, frames_);
+		} else if (in.state[k] == attacking_state_) {
 			action = pose_ready_;
 		}
 		w_frames[i] = Color(static_cast<float>(static_cast<double>(action * frames_ + index) / 255.0),
-				team[k] != 0 ? 1.0f : 0.0f, flash ? 1.0f : 0.0f, (kind[k] & kElite) != 0 ? 1.0f : 0.0f);
+				in.team[k] != 0 ? 1.0f : 0.0f, flash ? 1.0f : 0.0f,
+				(in.kind[k] & kElite) != 0 ? 1.0f : 0.0f);
 	}
-	result.push_back(out_ids);
-	result.push_back(out_starts);
-	result.push_back(out_ends);
-	result.push_back(out_heights);
-	result.push_back(out_slots);
-	result.push_back(out_teams);
-	result.push_back(out_sizes);
-	result.push_back(out_facings);
-	result.push_back(out_frames);
+	result[out + 0] = out_ids;
+	result[out + 1] = out_starts;
+	result[out + 2] = out_ends;
+	result[out + 3] = out_heights;
+	result[out + 4] = out_slots;
+	result[out + 5] = out_teams;
+	result[out + 6] = out_sizes;
+	result[out + 7] = out_facings;
+	result[out + 8] = out_frames;
+}
+
+Array NativeSprites::select(const PackedInt32Array &order, const PackedInt32Array &ids,
+		const PackedVector2Array &starts, const PackedVector2Array &ends,
+		const PackedFloat64Array &heights, const PackedInt32Array &slots,
+		const PackedInt32Array &teams, const PackedFloat32Array &sizes,
+		const PackedVector2Array &velocities, const PackedFloat64Array &speeds,
+		const PackedInt32Array &states, const PackedInt32Array &run_ticks,
+		const PackedInt32Array &cooldowns, const PackedInt32Array &intervals,
+		const PackedByteArray &kinds, const Dictionary &flashes, const Dictionary &strikes,
+		int64_t tick) {
+	Array result;
+	const int64_t n = ids.size();
+	ERR_FAIL_COND_V_MSG(starts.size() != n || ends.size() != n || heights.size() != n ||
+					slots.size() != n || teams.size() != n || sizes.size() != n ||
+					velocities.size() != n || speeds.size() != n || states.size() != n ||
+					run_ticks.size() != n || cooldowns.size() != n || intervals.size() != n ||
+					kinds.size() != n || sides_.size() != n || holds_.size() != n,
+			result, "select: arrays of different lengths");
+	const int64_t count = order.size();
+	const int32_t *at = order.ptr();
+	for (int64_t i = 0; i < count; ++i) {
+		ERR_FAIL_INDEX_V(at[i], n, result);
+	}
+	const Inputs in{ ids.ptr(), starts.ptr(), ends.ptr(), heights.ptr(), slots.ptr(),
+		teams.ptr(), sizes.ptr(), velocities.ptr(), speeds.ptr(), states.ptr(), run_ticks.ptr(),
+		cooldowns.ptr(), intervals.ptr(), kinds.ptr() };
+	result.resize(kSelectColumns);
+	write_columns(result, 0, at, count, in, flashes, strikes, tick);
+	return result;
+}
+
+Array NativeSprites::regroup_select(const Array &units, const PackedInt32Array &ids,
+		const PackedVector2Array &starts, const PackedVector2Array &ends,
+		const PackedFloat64Array &heights, const PackedVector2Array &velocities,
+		const PackedFloat64Array &speeds, const PackedFloat64Array &alongs,
+		const PackedFloat64Array &squad_facings, const PackedInt32Array &batches,
+		const PackedInt32Array &slots, const PackedInt32Array &teams,
+		const PackedFloat32Array &sizes, const PackedInt32Array &states,
+		const PackedInt32Array &run_ticks, const PackedInt32Array &cooldowns,
+		const PackedInt32Array &intervals, const PackedByteArray &kinds,
+		const Dictionary &flashes, const Dictionary &strikes, const Rect2 &cull,
+		int64_t batch_count, int64_t limit, bool advance, bool fresh, int64_t tick) {
+	Array result;
+	const int64_t n = ids.size();
+	// regroup() checks the columns it reads; these are the ones only select() reads.
+	ERR_FAIL_COND_V_MSG(units.size() != n || starts.size() != n || slots.size() != n ||
+					teams.size() != n ||
+					sizes.size() != n || states.size() != n || run_ticks.size() != n ||
+					cooldowns.size() != n || intervals.size() != n || kinds.size() != n,
+			result, "regroup_select: arrays of different lengths");
+	// The batches' unit lists have the type of the world's (Array[SimUnit]).
+	const int64_t unit_type = units.get_typed_builtin();
+	const StringName unit_class = units.get_typed_class_name();
+	const Variant unit_script = units.get_typed_script();
+	if (!pick(ids, ends, heights, velocities, speeds, alongs, squad_facings, batches, cull,
+				batch_count, limit, advance, fresh)) {
+		return result;
+	}
+	const Inputs in{ ids.ptr(), starts.ptr(), ends.ptr(), heights.ptr(), slots.ptr(),
+		teams.ptr(), sizes.ptr(), velocities.ptr(), speeds.ptr(), states.ptr(), run_ticks.ptr(),
+		cooldowns.ptr(), intervals.ptr(), kinds.ptr() };
+	result.resize(batch_count * kRegroupColumns);
+	int64_t at = 0;
+	for (const auto &list : picked_) {
+		const int32_t *order = list.data();
+		const int64_t count = static_cast<int64_t>(list.size());
+		Array picked(Array(), unit_type, unit_class, unit_script);
+		picked.resize(count);
+		for (int64_t i = 0; i < count; ++i) {
+			picked[i] = units[order[i]];
+		}
+		result[at] = picked;
+		write_columns(result, at + 1, order, count, in, flashes, strikes, tick);
+		at += kRegroupColumns;
+	}
 	return result;
 }
 

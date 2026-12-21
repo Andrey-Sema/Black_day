@@ -11,6 +11,8 @@ static func capture() -> Dictionary:
 	var renderer := ""
 	if DisplayServer.get_name() != "headless":
 		renderer = RenderingServer.get_current_rendering_method()
+	# These utility counters aren't routed through the server command queue like viewport getters.
+	if not renderer.is_empty() and RenderingServer.is_on_render_thread():
 		vram = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
 		textures = RenderingServer.get_rendering_info(
 			RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED
