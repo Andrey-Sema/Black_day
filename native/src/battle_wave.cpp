@@ -1,5 +1,5 @@
 #include "native_siege_session.h"
-#include "battle_events.hpp"
+#include "battle_tactics.hpp"
 #include "battle_ring.hpp"
 #include "battle_queue.hpp"
 #include <limits>
@@ -1055,8 +1055,14 @@ bool NativeSiegeSession::Core::deploy_opening() {
 bool NativeSiegeSession::Core::release_reserve() {
 	auto &d = defense;
 	auto &plan = d.wave;
-	if (!plan.reserve_gold || w.tick < plan.reserve_at) return true;
-	const auto lane = plan.weakest(d,w,map,true);
+	if (!plan.reserve_gold) return true;
+	const bool early = w.tick < plan.reserve_at;
+	if (early) {
+		if (!tactics::rush_reserve(d.tactics_level, plan.reserve_at - w.tick,
+				w.sections[size_t(plan.main)])) return true;
+		plan.reserve_at = d.veteran.last_release_at = w.tick;
+	}
+	const auto lane = early ? plan.main : plan.weakest(d,w,map,true);
 	const auto limit = d.spent+plan.reserve_gold;
 	plan.reserve_gold = 0;
 	if (lane < 0) return true;
