@@ -313,3 +313,39 @@ func test_threaded_runner_prepares_sprites_without_changing_the_battle() -> void
 	assert_true(probe.gathers <= 1, "main-thread gathers: %d" % probe.gathers)
 	native.free()
 	reference.free()
+
+
+func test_corpse_prefix_survives_glides_and_updates_on_camera_or_tick() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var view := Rect2(-1000, -500, 2000, 1000)
+	var away := Rect2(5000, 5000, 2000, 1000)
+	var def := db.get_unit(&"swordsman")
+	var kind := ArmySpriteCatalog.model(def)
+	for art in _pair():
+		var world := SimWorld.new(db, 9, view)
+		world.corpses.append(SimCorpse.new(Vector2.ZERO, def, 1, 0))
+		art.render(world, 0.0, view)
+		var batch: SoldierArt.Batch = art._batches[kind]
+		var mesh := batch.node.multimesh
+		assert_eq(mesh.visible_instance_count, 1)
+		var first := batch.buffer.slice(0, SoldierArt.STRIDE)
+		art.glide(0.75, 0.007)
+		assert_eq(batch.buffer.slice(0, SoldierArt.STRIDE), first)
+		art.render(world, 0.0, away)
+		assert_eq(mesh.visible_instance_count, 0)
+		assert_eq(batch.count, 0)
+		art.render(world, 0.0, view)
+		assert_eq(mesh.visible_instance_count, 1)
+		world.tick += 2
+		var squad := world.spawn_squad(&"swordsman", 0, Vector2.ZERO, Vector2.RIGHT)
+		art.render(world, 0.0, view)
+		var next := batch.buffer.slice(0, SoldierArt.STRIDE)
+		assert_true(first[8] != next[8], "the death animation advanced")
+		art.glide(0.75, 0.007)
+		assert_eq(batch.buffer.slice(0, SoldierArt.STRIDE), next)
+		assert_eq(mesh.visible_instance_count, 1 + squad.members.size())
+		world.corpses.clear()
+		world.tick += 1
+		art.render(world, 0.0, view)
+		assert_eq(mesh.visible_instance_count, squad.members.size())
+		art.free()
