@@ -2,7 +2,7 @@ extends RefCounted
 ## Cold start only. Capture the actual deployment after SideStats, promotions,
 ## camp drill and wall placement. Never replay purchases or run AI to rebuild it.
 ## A refusal doesn't touch either the live world or the native owner.
-const VERSION := 4
+const VERSION := 5
 ## The stance column of a defender that starts holding ground in Mode.HOLD.
 const HOLDING: int = 3
 ## Defenders, not player offers.
@@ -68,7 +68,9 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 			)
 		):
 			return {}
-		if s.hero_level >= world.db.rules.heroes.legend_level:
+		# A legend's aura travels in the AURA column; the tactician's quicker abilities and the
+		# paragon's wider aura are not in the owner.
+		if s.hero_level >= world.db.rules.progress.tactician_level:
 			return {}
 		var kind := s.def.id
 		if not (
@@ -185,7 +187,8 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 				),
 				d.steady,
 				s.veteran_grade,
-				s.veteran_grade * world.db.rules.morale.veteran_support
+				s.veteran_grade * world.db.rules.morale.veteran_support,
+				Leadership.aura_of(world.db.rules.heroes, s) if s.def.has_tag(&"hero") else 0
 			]
 		)
 	)

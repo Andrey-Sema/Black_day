@@ -151,10 +151,12 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		out["smoke"] = w.combat.smoke;
 		out["smoke_until"] = w.combat.smoke_until;
 		out["smoke_squad"] = d.smoke_id;
-		out["opening_complete"] = d.complete;
-		out["opening_blocked"] = d.blocked;
-		out["opening_held"] = d.held;
-		out["opening_escorted"] = d.escorted;
+		const auto &convoy = c.convoy;
+		out["opening_complete"] = convoy.enabled ? convoy.complete : d.complete;
+		out["opening_blocked"] = convoy.enabled ? convoy.blocked : d.blocked;
+		out["opening_held"] = convoy.enabled ? 0 : d.held;
+		out["opening_escorted"] = convoy.enabled ? convoy.escorted : d.escorted;
+		if (convoy.enabled) out["opening_point"] = convoy.point;
 		out["king_arrived"] = d.incident.arrived;
 		out["king_at"] = d.incident.king_at;
 		if (d.barn.gold) out["barn_taken"] = d.barn.taken;

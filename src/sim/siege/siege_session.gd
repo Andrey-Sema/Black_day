@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 44
+const VERSION: int = 45
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -423,6 +423,9 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 			kernel, generation, source
 		)
 		or not Castle.configure(s, source, templates, captured.roster as Array)
+		or not preload("res://src/sim/siege/siege_session_escort.gd").configure(
+			kernel, generation, source
+		)
 	):
 		return null
 	# A restored raid goes through this same setup before its first replayed tick.

@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 44; }
+	int64_t owner_version() const { return 45; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -42,6 +42,7 @@ public:
 	bool raid_matchups(int64_t generation, const F &factors);
 	bool keep_defense(int64_t generation, const F &data);
 	bool castle_events(int64_t generation, const F &definitions, const F &data);
+	bool escort_opening(int64_t generation, const F &data);
 
 protected:
 	static void _bind_methods();
@@ -221,6 +222,16 @@ private:
 			int64_t corruption_gold = 0, roll_start = 0, pending = 0, guard_next = 0;
 			godot::Vector2 guard_target{INFINITY, INFINITY};
 		} castle;
+		// StoryOpening "escort": a convoy walks from the road to the gate while a living
+		// defender holds its circle and no attacker stands in it; a closed gate stops it.
+		struct Convoy {
+			bool enabled = false, complete = false, escorted = false, blocked = false;
+			godot::Vector2 point, goal;
+			double radius = 0, speed = 0, threshold = 0;
+			size_t gate = 0;
+		} convoy;
+		bool configure_convoy(const F &data);
+		void convoy_step();
 		bool configure_castle(const F &defs, const F &data);
 		bool castle_step();
 		I castle_record() const;

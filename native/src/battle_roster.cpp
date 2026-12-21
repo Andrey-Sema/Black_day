@@ -14,7 +14,7 @@ using siege_shadow::vec;
 enum DeploymentField {
 	SQUAD_ID, FACE_X, FACE_Y, STANCE, WALL, PIECES, CAP, SPACING, BONUS_REACH,
 	MORALE, RESOLVE, DAMAGE, FLAT, GUARD, ARMOR, AIM, CRIT, POWDER, SCHOOL,
-	SHOT, KILL, EXTRA, WARD, HERO_BONUS, VETERAN, STEADY, GRADE, GRADE_SUPPORT, DEPLOYMENT
+	SHOT, KILL, EXTRA, WARD, HERO_BONUS, VETERAN, STEADY, GRADE, GRADE_SUPPORT, AURA, DEPLOYMENT
 };
 enum SoldierField { ACTOR_ID, POS_X, POS_Y, ELEVATION, HP, MAX_HP, SOLDIER };
 
@@ -52,7 +52,7 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 // including the spellbook, director, fort and restore_roster, has validated.
 bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) {
 	if (actors.is_empty() || actors.size() % 4 || actors.size() > 4 * MAX_ACTORS ||
-			initial.size() < 3 || initial.size() > 100000 || initial[0] != 4 ||
+			initial.size() < 3 || initial.size() > 100000 || initial[0] != 5 ||
 			initial[1] != double(actors.size() / 4) || initial[2] < 1 || initial[2] > MAX_ACTORS ||
 			!finite_packet(actors) || !finite_packet(initial)) return false;
 	std::vector<size_t> reserved;
@@ -106,6 +106,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		s.veteran_resolve = int64_t(row[VETERAN]);
 		s.veteran_grade = int64_t(row[GRADE]);
 		s.veteran_support = int64_t(row[GRADE_SUPPORT]);
+		s.hero_aura = int64_t(row[AURA]);
 		s.think_now = true;
 		s.anchor = s.previous = anchor;
 		s.facing = vec(row[FACE_X],row[FACE_Y]);

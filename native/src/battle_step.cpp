@@ -1013,6 +1013,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		relief_complete = true;
 	}
 	if (defense.reserve_task) escort();
+	if (convoy.enabled) convoy_step();
 	// SiegeKeep.update: the battlements fire before the hold is counted.
 	if (!keep_fire()) {
 		w.aborted = true;
