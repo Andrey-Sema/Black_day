@@ -7,6 +7,7 @@ import platform
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import sys
 from urllib.request import urlopen
@@ -22,6 +23,22 @@ FILES = ("BlackDay.exe", DLL, "BlackDayUpdater.exe")
 OLD = "836b506d961ebb01f4ee6164505d34a545be55fd"
 OLD_BLOB = "ee76328082c60de7e3bd3b45dcbdb9a93557668c"
 LIMIT = 512 * 1024 * 1024
+# Only these exact fd2213 files are recognized as a possible editor UID source.
+UID_SOURCES = {
+    "tests/sim/test_act1_bot_day_five_tactical.gd.uid": "33b7c6853467afc0ff938c986df2c8938f852d85",
+    "tests/sim/test_act1_funded_magazine.gd.uid": "977f7e235443dcb76f5d09ed800b97cb6192daa0",
+    "tests/sim/test_act1_paid_bridge.gd.uid": "e45eefd2597c6d97e1252cec1b48ca0602b50863",
+    "tests/sim/test_act1_powder_reserve.gd.uid": "52522025bf2c28a222a73bf29b652f4facfa6044",
+    "tests/sim/test_act1_raid_masonry.gd.uid": "96d77ce5e3e95df192f29f0a22c1fcbc2d468ebf",
+    "tests/sim/test_act1_raid_rations.gd.uid": "df4a4cea973808d012c75f0bc0f222453db7e4a0",
+    "tests/sim/test_campaign_daily_test_gold.gd.uid": "6b28fd7380e13e203d6dba803c58fad3d4e6ed58",
+    "tools/act1_bot_positions.gd.uid": "e7bf83eea91420f4c9f8c8da2eea6b5cf40db231",
+    "tools/act1_pale_ladders.gd.uid": "b0628fa975e3f9c55e7a5ad46f19128ca971d8f1",
+    "tools/act1_pale_plan.gd.uid": "45329899fea60ef44f72289043dab75f71d5e4ad",
+    "tools/act1_powder_reserve.gd.uid": "52d74aac34ec102a9d3a37a305c244ae3f71a16a",
+    "tools/act1_raid_masonry.gd.uid": "362b396f3ae5bbdef740830150b0222566f77335",
+    "tools/act1_raid_rations.gd.uid": "9f9f6d28d2caab319d62ddb40334afbc9c2dccf1",
+}
 GITHUB = "https://github.com/"
 ASSETS = {
     "editor": ("win64.exe.zip", 86013866,
@@ -89,6 +106,71 @@ def extract(archive, member, dest):
             not stat.S_ISLNK(info.external_attr >> 16) and 0 < info.file_size <= LIMIT)
     with archive.open(info) as src, dest.open("xb") as dst:
         shutil.copyfileobj(src, dst, 1024 * 1024)
+
+
+def tracked_and_uid_state(label, allow_generated):
+    def names(name, args):
+        b = run(label + "-" + name, ["git", *args]).read_bytes()
+        require(not b or b.endswith(b"\0"))
+        return [x.decode("utf-8", "strict") for x in b.split(b"\0")[:-1]]
+
+    staged = names("index", ["diff", "--cached", "--name-only", "--ignore-submodules=none", "-z", "HEAD", "--"])
+    require(not staged)
+    tracked = names("tracked", ["status", "--porcelain=v1", "-z", "--untracked-files=no",
+                                 "--ignore-submodules=none", "--"])
+    require(tracked == [f" M bin/{DLL}"])
+    require((P / "native/godot-cpp").is_dir() and
+            git(label + "-binding", "rev-parse", "HEAD", cwd=P / "native/godot-cpp") == BINDINGS)
+    pending = names("untracked", ["ls-files", "--others", "--exclude-standard", "-z", "--"])
+    require(len(pending) == len(set(pending)))
+    if not allow_generated:
+        require(not pending)
+        require(all(not (P / name).exists() and not (P / name).is_symlink() for name in UID_SOURCES))
+        return []
+    print(f"Post-export provenance counts: tracked={len(tracked)} generated_candidates={len(pending)}", flush=True)
+    require(all(name in UID_SOURCES for name in pending))
+
+    files = []
+    values = set()
+    for i, name in enumerate(sorted(pending)):
+        sidecar = P / name
+        gd = P / name.removesuffix(".uid")
+        st = sidecar.lstat()
+        require(stat.S_ISREG(st.st_mode) and
+                not getattr(st, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT and
+                sidecar.resolve() == sidecar.absolute() and 8 <= st.st_size <= 21)
+        value = sidecar.read_bytes()
+        require(re.fullmatch(rb"uid://[a-y0-8]{1,13}\r?\n", value) and value.strip() not in values)
+        values.add(value.strip())
+        base = git(f"{label}-uid-parent-{i}", "hash-object", "--no-filters", "--", str(gd))
+        require(base == UID_SOURCES[name])
+        files.append((sidecar, value))
+    return files
+
+
+def no_generated_uid_in_embedded_pack(exe):
+    """Inspect the unencrypted Godot 4.7.2 Windows PCK directory, not resource contents."""
+    with exe.open("rb") as stream:
+        end = exe.stat().st_size
+        require(end > 4096)
+        stream.seek(-12, os.SEEK_END)
+        size, magic = struct.unpack("<Q4s", stream.read(12))
+        require(magic == b"GDPC" and 128 < size < end - 12)
+        start = end - 12 - size
+        stream.seek(start)
+        kind, fmt, major, minor, patch, flags, _file_base, rel_dir = struct.unpack("<4s5I2Q", stream.read(40))
+        require((kind, fmt, major, minor, patch, flags) == (b"GDPC", 4, 4, 7, 2, 2)
+                and 104 <= rel_dir < size - 4)
+        stream.seek(start + rel_dir)
+        count, = struct.unpack("<I", stream.read(4))
+        require(0 < count < 100000)
+        for _ in range(count):
+            require(stream.tell() + 4 < end - 12)
+            length, = struct.unpack("<I", stream.read(4))
+            require(0 < length <= 4096 and length % 4 == 0 and stream.tell() + length + 36 <= end - 12)
+            path = stream.read(length).rstrip(b"\0").decode("utf-8", "strict").removeprefix("res://")
+            require(path not in UID_SOURCES)
+            stream.seek(36, os.SEEK_CUR)
 
 
 def cms_seal(openssl, cert, source, cipher, label):
@@ -199,6 +281,7 @@ def windoors():
     checker = P / "tools/release/release_check.py"
     stamp = P / "data/build_stamp.json"
     require(not stamp.exists())
+    tracked_and_uid_state("pre-export", allow_generated=False)
     run("stamp", [sys.executable, checker, "stamp", "--commit", COMMIT])
     try:
         args = E | {"GODOT": gd.as_posix(), "BLACK_DAY_OUTPUT": (W / "files").as_posix(),
@@ -208,10 +291,20 @@ def windoors():
         require(not re.search(r"SCRIPT ERROR|Parse Error|ERROR:", reexport.read_text(errors="replace")))
     finally:
         stamp.unlink(missing_ok=True)
+    stage("post-export-known-uid-provenance")
+    uid_files = tracked_and_uid_state("post-export", allow_generated=True)
+    require(not stamp.exists())
+    stage("exact-scratch-uid-cleanup")
+    for sidecar, content in uid_files:
+        require(sidecar.read_bytes() == content and not sidecar.is_symlink())
+        sidecar.unlink()
+    tracked_and_uid_state("post-sidecar-cleanup", allow_generated=False)
     status = git("postbuild-status", "status", "--porcelain", "--ignore-submodules=untracked",
                  "--", ".", f":(exclude)bin/{DLL}")
     require(status == "")
     files = W / "files"
+    stage("verify-embedded-pack-has-no-generated-uid")
+    no_generated_uid_in_embedded_pack(files / "BlackDay.exe")
     require(hash_file(files / DLL) == hash_file(dll))
     run("inspect", [sys.executable, checker, "inspect", "--commit", COMMIT, "--exe",
                     files / "BlackDay.exe", "--dll", files / DLL])
@@ -281,6 +374,7 @@ def windoors():
                    platform="Windows x64", version=VERSION, abi=ABI, godot=GODOT,
                    boot="release-extracted-windows", native=proofs, game=manifest,
                    cms_runtime={"openssl_version": "3.6.5", "bin_sha256": runtime},
+                   generated_uid_cleanup=sorted(x.relative_to(P).as_posix() for x, _ in uid_files),
                    runtime_members={name: hash_file(files / name) for name in FILES},
                    limits=["F9 UI and mid-battle Save/Continue not exercised in the packed harness",
                            "Measured native windows, not full-battle outcomes or default flag coverage"])
