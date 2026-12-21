@@ -18,7 +18,7 @@ void NativeSiegeSession::Core::treat(size_t index) {
 		size_t best = w.actors.size();
 		double share = 1;
 		const auto reach = morale.medic_range;
-		for (auto j : bodies.query(medic.position,reach+1)) {
+		for (auto j : bodies.query(medic.position,reach+1,int(medic.team))) {
 			const auto &b = w.actors[j];
 			if (!b.alive || b.team != medic.team || b.z != medic.z || b.hp >= b.max_hp ||
 					medic.position.distance_squared_to(b.position) > reach*reach) continue;
@@ -107,7 +107,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	std::vector<Vector2> guarded;
 	bool in_melee = false;
 	if (!ranged && orders[i].stance && !orders[i].seeking && !orders[i].patrol && orders[i].wave.lane < 0) {
-		for (auto j : anchors.query(s.anchor, r.guard_reach + 1)) {
+		for (auto j : anchors.query(s.anchor, r.guard_reach + 1, int(s.team))) {
 			const auto &b = w.squads[j];
 			if (j == i || s.team != b.team || b.routed || b.members.empty()) continue;
 			const auto &unit = w.actors[size_t(b.members.front().id-1)];

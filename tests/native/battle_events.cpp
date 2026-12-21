@@ -1020,8 +1020,9 @@ bool targeting_controls() {
 	map.front.push_back({0, 200, true, true, false, 100});
 	map.opening = 50;
 	const auto pick = [&](const BattleActor *current) {
-		return focus_target(w, map, a, enemy, current, true);
+		return focus_target(w, map, a, enemy, current, true, true);
 	};
+	if (focus_target(w, map, a, enemy, &b, true, false) != 2) return false;
 	if (pick(&b) != 3 || pick(nullptr) != 3) return false;
 	c.alive = false;
 	if (pick(&b) != 2 || pick(nullptr) != 2) return false;

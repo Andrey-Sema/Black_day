@@ -100,7 +100,7 @@ bool NativeSiegeSession::Core::turret_fire() {
 		if (w.sections[size_t(t.section)].captured) continue;
 		const BattleActor *best = nullptr;
 		double nearest_gap = t.reach;
-		for (auto j : bodies.query(t.position,t.reach + emitter.radius + max_body_radius)) {
+		for (auto j : bodies.query(t.position,t.reach + emitter.radius + max_body_radius,1)) {
 			const auto &b = w.actors[j];
 			if (!b.alive || b.team != 1 || court.has_point(b.position) ||
 					Map::entry(court,t.position,b.position) >= 0) continue;

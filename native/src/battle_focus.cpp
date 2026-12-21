@@ -134,7 +134,8 @@ void NativeSiegeSession::Core::autonomous(size_t i, bool decide) {
 }
 
 int64_t NativeSiegeSession::Core::focused(const BattleActor &a, int64_t squad) {
-	return focus_target(w, map, a, w.squads[size_t(squad - 1)], alive(a.target_id), balanced);
+	return focus_target(w, map, a, w.squads[size_t(squad - 1)], alive(a.target_id), balanced,
+			defense.tactics_level > 0);
 }
 
 bool NativeSiegeSession::Core::approach(size_t i, const BattleActor &target, Vec point) {

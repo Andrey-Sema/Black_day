@@ -263,7 +263,7 @@ int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
 	if (w.combat.morale) return weighted_target(i, reach, ranged, lost);
 	double best = reach * reach;
 	int64_t chosen = -1;
-	for (auto j : anchors.query(s.anchor, reach / 0.85 + 1)) {
+	for (auto j : anchors.query(s.anchor, reach / 0.85 + 1, 1-int(s.team))) {
 		const auto &other = w.squads[j];
 		if (s.team == other.team || other.members.empty()) continue;
 		double distance = s.anchor.distance_squared_to(other.anchor);

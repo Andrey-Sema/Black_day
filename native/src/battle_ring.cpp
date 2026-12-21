@@ -239,7 +239,7 @@ bool NativeSiegeSession::Core::corner_fire() {
 		if (!manned) continue;
 		const BattleActor *chosen = nullptr;
 		double best = d.reach;
-		for (auto j : bodies.query(corner, d.reach + emitter.radius + max_radius)) {
+		for (auto j : bodies.query(corner, d.reach + emitter.radius + max_radius, 1)) {
 			const auto &b = w.actors[j];
 			if (!b.alive || !b.team) continue;
 			const double gap = double(corner.distance_to(b.position)) - emitter.radius - b.radius;

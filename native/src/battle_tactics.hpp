@@ -9,7 +9,7 @@ using E = BattleEvents;
 // Recruit keeps the original rules. No additional rolls or decision passes.
 inline double line_cost(int64_t level, const BattleSquad &s, uint64_t tags) {
 	if (!level) return 70;
-	const auto count = std::min<size_t>(s.members.size(), 12);
+	const double count = double(std::min<size_t>(s.members.size(), 12));
 	double cost = 16 + 8 * count;
 	if ((tags & E::RANGED) && s.wall_section >= 0) cost += 4 * count;
 	if (level == 2 && (tags & E::BRACE) && s.wall_section < 0) cost += 3 * count;

@@ -741,7 +741,7 @@ V NativeSiegeSession::Core::around(size_t i, V goal, V geometric) {
 	const double reach = std::min(190.0,length-a.radius);
 	bool blocked = false;
 	double far = 0, low = 0, high = 0;
-	for (auto id : bodies.query(s.anchor,385)) {
+	for (auto id : bodies.query(s.anchor,385,int(s.team))) {
 		const auto &u = w.actors[id];
 		if (!u.alive || u.team!=s.team || u.squad_id==s.key.id || u.z>0 || u.engaged_ticks || airborne(u) ||
 				u.def_id == defense.evacuation.type) continue;
