@@ -23,14 +23,26 @@ func test_only_funded_day_two_rebuilds_the_magazine_once() -> void:
 	assert_false(player._rebuild_funded_magazine(state))
 	assert_eq(CampaignCodec.encode(state), unchanged, "ordinary tool buys nothing")
 	var before := CampaignCodec.decode(signed, db)
-	assert_true(CampaignBattle.begin(before, false))
-	var old := BattleSetup.from_replay(db, CampaignBattle.scenario(before, db))
-	assert_false(SimRunner.new(old, false).begin_defense(before, 5171))
+	if before == null or not CampaignBattle.begin(before, false):
+		fail("the original ruined-yard morning must launch")
+		return
+	var raw := BattleSetup.from_replay(db, CampaignBattle.scenario(before, db))
+	var runner := SimRunner.new(raw, false)
+	if not runner.begin_defense(before, 5171):
+		fail("the original ruined-yard morning already has a C++ owner")
+		return
+	runner.start(1)
+	runner.collect()
+	assert_eq(raw.cpp_ticks, 1)
+	assert_eq(raw.siege.powder_hp, 0)
+	assert_eq(runner.live.stopped, "")
+	assert_empty(raw.validate())
 	player.test_daily_gold = true
-	assert_true(player._rebuild_funded_magazine(state))
+	if not player._rebuild_funded_magazine(state):
+		fail("the funded bot still buys a warehouse when the ruins already admit")
+		return
 	assert_eq(state.gold, gold - cost)
-	assert_eq(state.ledger.entries.size(), entries + 1)
-	assert_eq(state.ledger.entries[entries], {"day": 2, "reason": "build", "amount": -cost})
+	assert_eq(state.ledger.entries.slice(entries), [{"day": 2, "reason": "build", "amount": -cost}])
 	assert_eq(state.ledger.test_daily_amount(2), 5000)
 	assert_empty(state.audit())
 	assert_false(player._rebuild_funded_magazine(state), "the same store is never charged twice")
@@ -45,7 +57,7 @@ func _native_day(db: GameDB, state: CampaignState) -> void:
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var runner := SimRunner.new(world, false)
 	if not runner.begin_defense(state, 5172):
-		fail("the funded rebuild must restore native admission")
+		fail("the funded rebuild must keep native admission")
 		return
 	runner.start(1)
 	runner.collect()
