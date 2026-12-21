@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <vector>
 
 namespace blackday {
@@ -14,7 +15,16 @@ class BattleGrid {
 	using Vec = godot::Vector2;
 	int columns = 0, rows = 0, left = 0, top = 0;
 	double width = 0;
-	std::vector<std::vector<size_t>> buckets;
+	using Buckets = std::vector<std::vector<size_t>>;
+	Buckets buckets, sides[2];
+	std::vector<unsigned char> teams;
+
+	static void relocate(Buckets &index, size_t src, size_t dst, size_t slot) {
+		auto &bucket = index[src];
+		const auto i = std::find(bucket.begin(), bucket.end(), slot);
+		if (i != bucket.end()) bucket.erase(i);
+		index[dst].push_back(slot);
+	}
 	std::vector<size_t> scratch;
 
 	int column(double x) const {
@@ -42,24 +52,43 @@ public:
 		buckets[cell(at)].push_back(slot);
 	}
 
-	void move(Vec from, Vec to, size_t slot) {
-		if (cell(from) == cell(to)) return;
-		auto &bucket = buckets[cell(from)];
-		const auto i = std::find(bucket.begin(), bucket.end(), slot);
-		if (i != bucket.end()) bucket.erase(i);
-		insert(to, slot);
+	// Bodies and squads have immutable teams and consecutive slots.
+	void insert_team(Vec at, size_t slot, int64_t team) {
+		if (teams.empty()) {
+			for (auto &side : sides) side.resize(buckets.size());
+		}
+		insert(at, slot);
+		teams.push_back(static_cast<unsigned char>(team));
+		sides[team][cell(at)].push_back(slot);
 	}
 
-	const std::vector<size_t> &query(Vec center, double radius) {
-		scratch.clear();
+	void move(Vec from, Vec to, size_t slot) {
+		const size_t src = cell(from), dst = cell(to);
+		if (src == dst) return;
+		relocate(buckets, src, dst, slot);
+		if (!teams.empty()) relocate(sides[teams[slot]], src, dst, slot);
+	}
+
+	// Read-only scans can visit buckets directly without copying their slots.
+	// Visitors must not move bodies or otherwise mutate the grid.
+	template<class Visitor>
+	void visit_buckets(Vec center, double radius, Visitor visit, int team = -1) const {
+		const auto &index = team < 0 ? buckets : sides[team];
+		if (index.empty()) return;
 		const int x1 = column(center.x + radius), y1 = row(center.y + radius);
 		const int x0 = column(center.x - radius), y0 = row(center.y - radius);
 		for (int y = y0; y <= y1; ++y) {
 			for (int x = x0; x <= x1; ++x) {
-				const auto &bucket = buckets[size_t(y * columns + x)];
-				scratch.insert(scratch.end(), bucket.begin(), bucket.end());
+				visit(index[size_t(y * columns + x)]);
 			}
 		}
+	}
+
+	const std::vector<size_t> &query(Vec center, double radius, int team = -1) {
+		scratch.clear();
+		visit_buckets(center, radius, [&](const auto &bucket) {
+			scratch.insert(scratch.end(), bucket.begin(), bucket.end());
+		}, team);
 		return scratch;
 	}
 };

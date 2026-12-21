@@ -1,5 +1,6 @@
+#include "battle_tactics.hpp"
 #include "native_siege_session.h"
-#include "battle_events.hpp"
+#include "battle_targeting.hpp"
 
 namespace blackday {
 using siege_shadow::dist;
@@ -57,11 +58,19 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 				distance - a.radius - b->radius < 140 && std::any_of(s.members.begin(), s.members.end(),
 				[&](const auto &key) { return w.actors[size_t(key.id - 1)].cooldown_ticks > 0; })) {
 			o.mode = 4;
-			o.kite = s.anchor + (s.anchor - enemy.anchor).normalized() * real_t(1000);
+			const auto away = (s.anchor - enemy.anchor).normalized();
+			o.kite = defense.active && s.team == 1 && defense.tactics_level && s.wall_section < 0 ?
+					tactics::escape(s.anchor, away, map.bounds, a.radius) : s.anchor + away * real_t(1000);
 		}
 	}
 	if ((ranged && guarding) || o.mode == 3 || regroup(i,enemy,decide,elapsed)) return;
 	Vec point = o.mode == 4 ? o.kite : enemy.anchor;
+	if (defense.active && s.team == 1 && defense.tactics_level && !ranged && (d.tags & BattleEvents::CAVALRY) &&
+			s.wall_section < 0 && enemy.wall_section < 0 && o.mode == 1 &&
+			enemy.anchor != enemy.previous && s.anchor.distance_squared_to(enemy.anchor) > 100*100) {
+		const auto lead = tactics::intercept(enemy, defense.tactics_level);
+		if (map.bounds.has_point(lead) && !map.blocked(s.anchor, lead, 0)) point = lead;
+	}
 	if (!ranged && enemy.wall_section < 0 && !(d.tags & BattleEvents::CAVALRY)) {
 		double best = siege_shadow::inf;
 		for (const auto &key : enemy.members) {
@@ -124,25 +133,8 @@ void NativeSiegeSession::Core::autonomous(size_t i, bool decide) {
 	if (o.mode == 0 && move_anchor(i,o.kite,0) && !decide) s.think_now = true;
 }
 
-// Retain an individual target in the designated squad until lost or obscured.
 int64_t NativeSiegeSession::Core::focused(const BattleActor &a, int64_t squad) {
-	const auto visible = [&](const BattleActor &b) {
-		return !balanced || !(w.definitions[a.def_id].tags & BattleEvents::RANGED) ||
-				a.z > 0 || b.z > 0 || !map.blocked(a.position, b.position, 0);
-	};
-	const auto *current = alive(a.target_id);
-	if (current && current->squad_id == squad && visible(*current)) return current->key.id;
-	double best = siege_shadow::inf;
-	int64_t selected = -1;
-	for (const auto &key : w.squads[size_t(squad - 1)].members) {
-		const auto &b = w.actors[size_t(key.id - 1)];
-		if (!b.alive) continue;
-		const double gap = dist(a.position, b.position) - a.radius - b.radius;
-		if (gap >= best || !visible(b)) continue;
-		best = gap;
-		selected = key.id;
-	}
-	return selected;
+	return focus_target(w, map, a, w.squads[size_t(squad - 1)], alive(a.target_id), balanced);
 }
 
 bool NativeSiegeSession::Core::approach(size_t i, const BattleActor &target, Vec point) {

@@ -200,3 +200,14 @@ static func _click_row(event: InputEvent, button: CheckButton) -> void:
 		return
 	if not button.disabled:
 		button.button_pressed = not button.button_pressed
+
+
+static func enemy_tactics(body: VBoxContainer, picker: OptionButton, index: int) -> PanelContainer:
+	return add_picker(
+		body,
+		"Enemy tactics",
+		"Applies to new story defenses on the C++ core. Changes decisions without stat bonuses.",
+		picker,
+		["Classic tactics", "Adaptive tactics", "Relentless tactics"],
+		index
+	)

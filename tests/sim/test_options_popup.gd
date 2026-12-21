@@ -118,3 +118,23 @@ func test_a_click_on_a_switch_row_flips_it_unless_locked() -> void:
 	assert_true(dread.button_pressed, "a locked oath stays on")
 	assert_true(popup._rows[dread].modulate.a < 1.0, "and its row is dimmed")
 	popup.free()
+
+
+func test_native_tactics_picker_round_trip() -> void:
+	var options := GameOptions.new()
+	options.apply({})
+	assert_eq(options.enemy_tactics, 0)
+	var popup := OptionsPopup.new()
+	tree.root.add_child(popup)
+	popup.build(options)
+	popup.open()
+	assert_eq(popup._tactics.item_count, 3)
+	popup._tactics.select(2)
+	assert_true(popup.has_changes())
+	var draft := GameOptions.new()
+	popup._write(draft)
+	var restored := GameOptions.new()
+	restored.apply(draft.snapshot())
+	assert_eq(restored.enemy_tactics, 2)
+	assert_eq(options.enemy_tactics, 0)
+	popup.free()

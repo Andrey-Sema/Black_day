@@ -6,8 +6,7 @@ enum Oath { DOUBLE_FRONT = 1, NIGHT_RAIDS = 2, DREAD = 4 }
 
 const HARD_OATHS: int = Oath.DOUBLE_FRONT | Oath.DREAD
 
-## Reinforcement rows keep this far from the field's far edge (px), and wrapped columns
-## stand this far apart across the field.
+## Reinforcement edge margin and wrapped column spacing in pixels.
 const REINFORCE_MARGIN: float = 60.0
 const REINFORCE_COLUMN_GAP: float = 70.0
 ## Waves form up towards the far edge of the field: a squad this far from the wall (px)
@@ -24,6 +23,7 @@ const MIN_FRONT_SEPARATION: float = 225.0
 
 var rules: RulesCatalog.Director
 var difficulty: int
+var enemy_tactics: int = 0
 var hard: bool = false
 var oaths: int
 var raid: bool

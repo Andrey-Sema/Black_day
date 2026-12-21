@@ -1,3 +1,4 @@
+#include "battle_tactics.hpp"
 #include "native_siege_session.h"
 #include "battle_fire.hpp"
 #include "battle_ring.hpp"
@@ -280,13 +281,19 @@ int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
 int64_t NativeSiegeSession::Core::nearest_shot(const BattleActor &a, int64_t target, double &distance) {
 	const auto &enemy = w.squads[size_t(target - 1)];
 	distance = w.definitions[a.def_id].reach + (a.z > 0 ? wall_reach : 0);
+	const auto level = defense.active && a.team == 1 ? defense.tactics_level : 0;
+	const auto limit = distance;
+	double best = limit;
 	target = -1;
 	for (const auto &key : enemy.members) {
 		const auto &b = w.actors[size_t(key.id - 1)];
 		if (!b.alive) continue;
 		const double value = gap(a, b);
-		if (value > distance || (value == distance && target > 0 && target < key.id) ||
+		if (value > limit) continue;
+		const auto cost = tactics::shot_cost(level, value, b);
+		if (cost > best || (cost == best && target > 0 && target < key.id) ||
 				(balanced && !airborne(a) && !airborne(b) && a.z == 0 && b.z == 0 && map.blocked(a.position, b.position, 0))) continue;
+		best = cost;
 		distance = value;
 		target = key.id;
 	}
@@ -315,17 +322,19 @@ int64_t NativeSiegeSession::Core::choose(const BattleActor &a, int64_t target) {
 
 int64_t NativeSiegeSession::Core::nearest(const BattleActor &a, double reach, int64_t result) {
 	double best = siege_shadow::inf;
-	for (auto j : bodies.query(a.position, reach + a.radius + max_radius + 1)) {
-		const auto &b = w.actors[j];
-		if (!b.alive || b.team == a.team) continue;
-		double distance = std::sqrt(double(a.position.distance_squared_to(b.position))) - a.radius - b.radius;
-		if (distance > reach) continue;
-		if (w.combat.morale && (w.definitions[size_t(b.def_id)].tags & BattleEvents::SABOTEUR)) distance -= 45.0;
-		if (distance > best || (distance == best && b.key.id >= result) ||
-				a.z != b.z || map.blocked(a.position, b.position, a.z)) continue;
-		best = distance;
-		result = b.key.id;
-	}
+	bodies.visit_buckets(a.position, reach + a.radius + max_radius + 1, [&](const auto &bucket) {
+		for (auto j : bucket) {
+			const auto &b = w.actors[j];
+			if (!b.alive || a.z != b.z) continue;
+			double distance = std::sqrt(double(a.position.distance_squared_to(b.position))) - a.radius - b.radius;
+			if (distance > reach) continue;
+			if (w.combat.morale && (w.definitions[size_t(b.def_id)].tags & BattleEvents::SABOTEUR)) distance -= 45.0;
+			if (distance > best || (distance == best && b.key.id >= result) ||
+					map.blocked(a.position, b.position, a.z)) continue;
+			best = distance;
+			result = b.key.id;
+		}
+	}, 1 - int(a.team));
 	return result;
 }
 
