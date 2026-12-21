@@ -1,5 +1,5 @@
 extends TestCase
-## A veteran's later morning on the C++ owner (version 46): Pale Bridge's second day carries
+## A veteran's later morning on the C++ owner (version 47): Pale Bridge's second day carries
 ## yesterday's intel, the enemy camp, an unarmed barn and a gate whose mechanism the traitors
 ## broke on day one (SiegeIncidents.gate_broken: the leaves stay open). Before, the day was
 ## refused at tick 0 (_day_camp: d.difficulty) and went to the GDScript path.

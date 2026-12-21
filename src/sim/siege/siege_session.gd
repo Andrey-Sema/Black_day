@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 46
+const VERSION: int = 47
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -402,6 +402,8 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	templates.attacker_controlled = false
 	templates.siege_tuning = source.siege_tuning
 	templates.castle_balance = source.castle_balance
+	# The bow school's tower reload goes to the core in the towers' packet (Towers._batteries).
+	templates.siege.tower_rate = source.siege.tower_rate
 	var captured := Roster.capture(source, templates)
 	if captured.is_empty():
 		return null

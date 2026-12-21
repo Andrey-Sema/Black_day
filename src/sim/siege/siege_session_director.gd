@@ -407,6 +407,13 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				]
 			)
 		)
+	# A courtyard front's counter pavise outside its roster gets its own template here,
+	# before the reinforcement tails (Town.append_answer sends the row).
+	var counter := PackedFloat64Array()
+	if world.front != null and Town.first(world) and not troop_kinds.has(&"pavise"):
+		counter = Town.counter_template(world, samples, defs, indexes)
+		if counter.is_empty():
+			return PackedFloat64Array()
 	if not SiegeSession.Roster.append_reinforcements(world, samples, defs, out):
 		return PackedFloat64Array()
 	tables[0] = defs
@@ -496,7 +503,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	if (not d.raid and d.camp_day >= 2) or Town.first(world):
 		Town.append_sites(world, out)
 		if world.front != null and Town.first(world):
-			Town.append_answer(world, _troops(world), out)
+			Town.append_answer(world, troop_kinds, out, counter)
 	if d.raid:
 		out.append_array(
 			PackedFloat64Array(

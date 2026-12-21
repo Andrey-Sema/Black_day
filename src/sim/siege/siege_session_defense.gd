@@ -99,7 +99,6 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or s.gate_sealed
 		or s.tower_damage
 		or s.tower_health
-		or s.tower_rate
 		or s.engine_rate
 		or s.powder_heat
 		or not preload("res://src/sim/siege/siege_session_keep.gd").fits(w)

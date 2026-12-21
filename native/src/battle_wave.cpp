@@ -223,8 +223,20 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			a.enabled = true;
 			for (auto [kind,cost] : {std::pair{&a.screen,&a.screen_cost},{&a.brace,&a.brace_cost},
 					{&a.crossbow,&a.crossbow_cost},{&a.pavise,&a.pavise_cost},{&a.pike,&a.pike_cost}}) {
-				*kind = count(n-1,-1);
+				*kind = count(n-1,kind == &a.pavise ? -2 : -1);
 				*cost = count(100000,1);
+				if (*kind == -2) {
+					// Town.counter_template: a troop row like the roster's.
+					auto &t = a.counter;
+					t.type = count(int64_t(roster.size())-2);
+					t.morale = count();
+					t.branch = count(5,-1);
+					t.pace = read(10);
+					a.counter_lucky = count(1) != 0;
+					a.extra = true;
+					if (!ok || roster[size_t(t.type)].team != 1 || t.pace <= 0) return false;
+					continue;
+				}
 				if (!ok || (*kind >= 0 && d.troops[size_t(*kind)].type < 0)) return false;
 			}
 			a.ranged = count(1000,1);
@@ -992,6 +1004,14 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	if (incident.broken && w.sections[size_t(gate)].hp > 0) {
 		operate_gate(gate,true,true);
 		operate_gate(gate,false,true);
+	}
+	if (d.answer.extra) {
+		// The counter pavise joins as one more kind only now: the mode checks
+		// above read the roster's own last kinds (d.troops.back(), n-1).
+		if (d.troops.size() >= d.sortie.cost.size()) return false;
+		d.answer.pavise = int64_t(d.troops.size());
+		d.troops.push_back(d.answer.counter);
+		w.definitions[size_t(d.answer.counter.type)].lucky = d.answer.counter_lucky;
 	}
 	const bool inspect = d.reserve_task || d.raid;
 	// Ordinary defenses must not advertise an active owner if the first

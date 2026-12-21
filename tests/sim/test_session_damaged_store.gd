@@ -1,6 +1,6 @@
 extends TestCase
 ## A powder store damaged in an earlier battle keeps its health into the courtyard night
-## (version 46). Cinder Yard's second night used to be refused at tick 0 (Town.fits: powder
+## (version 47). Cinder Yard's second night used to be refused at tick 0 (Town.fits: powder
 ## store hp): the core took the yard's store only whole or blown up.
 const FIXTURE := "res://tests/sim/fixtures/cinder_yard_d2_raid.json"
 const Town = preload("res://src/sim/siege/siege_session_town.gd")

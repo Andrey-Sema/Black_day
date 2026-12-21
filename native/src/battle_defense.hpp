@@ -123,6 +123,11 @@ struct NativeDefense {
 		int64_t screen = -1, brace = -1, crossbow = -1, pavise = -1, pike = -1;
 		int64_t screen_cost = 0, brace_cost = 0, crossbow_cost = 0, pavise_cost = 0, pike_cost = 0;
 		int64_t ranged = 0, riders = 0, weight = 0;
+		// The pavise's own troop row when the roster has none; it joins
+		// d.troops as one more kind after the mode's roster checks.
+		bool extra = false;
+		Template counter;
+		bool counter_lucky = false;
 	} answer;
 	bool sworn_marshal() const { return marshal.enabled && company.enabled; }
 	bool faction_wave() const { return sortie.enabled || field_front(); }
