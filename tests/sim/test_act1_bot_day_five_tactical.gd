@@ -74,7 +74,13 @@ func _start(name: String, grant_limit: int, funded: bool, expect_range: bool) ->
 		return
 	assert_empty(state.audit())
 	assert_false(state.verified)
-	_paid(db, state, report, opening_gold, opening_metal, opening_id, ledger, not funded)
+	var hires := _paid(db, state, report, opening_gold, opening_metal, opening_id, ledger)
+	if not funded:
+		assert_true(hires > 0, "the two original late hiring regressions still hire")
+	else:
+		assert_eq(hires, 0, "a full funded Bell retry must not add an extra purchase")
+		assert_eq(state.squad_cap(), 46, "tactical prep did not increase the hire cap")
+		assert_eq(state.roster.size(), state.squad_cap(), "tactical retained the full garrison")
 	if not CampaignBattle.begin(state, false):
 		fail("the prepared battle must begin")
 		return
@@ -117,9 +123,8 @@ func _paid(
 	gold: int,
 	metal: int,
 	opening_id: int,
-	ledger: int,
-	expect_hires: bool
-) -> void:
+	ledger: int
+) -> int:
 	var grant := 0
 	var spent := 0
 	var hire_debits := 0
@@ -159,12 +164,7 @@ func _paid(
 	var hires := elite + DataConvert.to_int(report["ranged"]) + DataConvert.to_int(report["melee"])
 	assert_eq(state.next_id - opening_id, hires, "every reported hire has a new roster ID")
 	assert_eq(hire_debits, hires, "every reported hire has an actual paid ledger entry")
-	if expect_hires:
-		assert_true(hires > 0, "the two original late hiring regressions still hire")
-	else:
-		assert_eq(hires, 0, "a full funded Bell retry must not add an extra purchase")
-		assert_eq(state.squad_cap(), 46, "tactical prep did not increase the hire cap")
-		assert_eq(state.roster.size(), state.squad_cap(), "tactical retained the full garrison")
+	return hires
 
 
 func _deployed(world: SimWorld, prior: SiegeBattle, report: Dictionary, expect_range: bool) -> void:
