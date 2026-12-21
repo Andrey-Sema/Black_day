@@ -608,6 +608,8 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
+	const auto support = expedition_support_count(commands, w.tick + 1);
+	if (support) return support > 0 && expedition_support(commands, false);
 	if (!commands.is_empty() && commands[0] == DEFENSE_PAIR) return defense_pair(commands);
 	if (!commands.is_empty() && commands[0] == MOUNT_COMPANY) return mount_company(commands,false);
 	if (!commands.is_empty() && (commands[0] == SQUAD_BATCH || commands[0] == SORTIE_PLAN))
@@ -659,6 +661,13 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 }
 
 bool NativeSiegeSession::Core::apply_orders(const I &commands) {
+	const auto support = expedition_support_count(commands, w.tick);
+	if (support) {
+		if (support > 0 && expedition_support(commands, true)) return true;
+		// Validation already succeeded before incrementing the tick.
+		w.aborted = true;
+		return false;
+	}
 	if (!commands.is_empty() && commands[0] == DEFENSE_PAIR) {
 		const auto next = 2+commands[1];
 		const auto apply_one = [&](const I &order) {

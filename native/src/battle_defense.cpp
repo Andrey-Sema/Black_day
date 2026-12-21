@@ -17,6 +17,12 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	// Bit 64 of the mode: a day-one courtyard (SiegeSession.Defense.Town) on
 	// top of the ordinary mode; the rest of the header is unchanged.
 	godot::PackedFloat64Array p = header;
+	if (p.size() >= 28 && p[0] >= HUNGRY_RAID_MODE) {
+		const auto mode = p[0] - HUNGRY_RAID_MODE;
+		if ((mode != 1 && mode != 1+YARD_MODE) || p[1] != 1 || p[4] != 1) return false;
+		hungry_raid = true;
+		p.set(0, mode);
+	}
 	town = p.size() >= 28 && p[0] > YARD_MODE && p[0] <= YARD_MODE + 38;
 	if (town) p.set(0, p[0] - YARD_MODE);
 	rules.yard = town;
@@ -82,10 +88,12 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	} else {
 		// Dread needs a distinct reserve roster and two officers.
 		const bool hard = (veteran.enabled || company.enabled) && p[2] == 2 && p[3] == 5;
+		const bool recruit_two = p[0] == 2 && p[2] == 0 && (p[3] == 1 || p[3] == 3);
 		// A plain recruit day (mode 2) also stands on every later morning.
+		// NIGHT_RAIDS only schedules nights; it does not change this daylight wave.
 		// A plain veteran (mode 4) stands on later mornings too, with intel.
 		if ((p[1] != 1 && !(p[1] >= 2 && (p[0] == 2 || (p[0] == 4 && !hard)))) || (!hard && p[2] != int(faction_wave() || veteran.enabled)) ||
-				(p[3] && !hard && !(veteran.enabled && p[3] == 1) && !(p[0] == 2 && p[1] >= 3 && p[3] == 2)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
+				(p[3] && !hard && !recruit_two && !(veteran.enabled && p[3] == 1) && !((p[0] == 2 || veteran.enabled) && p[3] == 2)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
 	}
 	if (p[1] < 1 || p[2] > 2 ||
 			p[10] < 1 || p[10] > p[11] || p[12] > p[11] || p[15] != 1 ||

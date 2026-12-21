@@ -27,23 +27,22 @@ const NAMED := 4
 const MAX_SITES := 32
 
 
-## A courtyard with buildings on any day but the legacy second morning, whose store
-## already blew up the day before (that one keeps its three-site import).
+## A full courtyard, including a later defense after the physical magazine was lost.
+## Leave a valid old three-site second morning on its original packet.
 static func first(w: SimWorld) -> bool:
 	if w.siege.works.buildings.is_empty():
 		return false
 	return (
 		w.commander.camp_day == 1
 		or w.siege.powder_hp != 0
-		or (w.commander.camp_day >= 3 and not w.commander.raid)
+		or (no_store(w) and not _legacy_courtyard(w))
 	)
 
 
-## The store blew up in an earlier battle: the third morning or a night raid after
-## a lost store fights without it (no powder, no warehouse among the supplies).
+## The lost structure is not the same as the keep's remaining reserve of powder.
 static func no_store(w: SimWorld) -> bool:
 	return (
-		(w.commander.raid or w.commander.camp_day >= 3)
+		(w.commander.raid or w.commander.camp_day >= 2)
 		and w.siege.powder_hp == 0
 		and "warehouse" not in w.supplies.buildings
 	)
@@ -55,9 +54,26 @@ static func expected_sites(state: CampaignState, kind: String) -> int:
 	return mini(count, 1) if kind in CampaignState.LEVELED else count
 
 
+## Story Recruit changes timing and purchases through the authored director packet.
+## Keep distinct Hard, faction-special, and additional oath combinations fail-closed.
+static func challenge_fits(state: CampaignState, w: SimWorld) -> bool:
+	if state.challenge == 0:
+		return true
+	var d := w.commander
+	return (
+		state.challenge == -1
+		and d.difficulty == AssaultDirector.Difficulty.RECRUIT
+		and not d.hard
+		and (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) == 0
+	)
+
+
 static func campaign(state: CampaignState, w: SimWorld) -> bool:
 	var absent_store := no_store(w)
-	if state.challenge or state.building_count("warehouse") != (0 if absent_store else 1):
+	if (
+		not challenge_fits(state, w)
+		or state.building_count("warehouse") != (0 if absent_store else 1)
+	):
 		return false
 	var placed := {}
 	for b in w.siege.works.buildings:
@@ -276,8 +292,15 @@ static func courtyard(w: SimWorld) -> bool:
 		return fits(w)
 	if rows.is_empty():
 		return not w.supplies.smithy_working and inc.buildings.is_empty()
+	return _legacy_courtyard(w)
+
+
+static func _legacy_courtyard(w: SimWorld) -> bool:
+	var rows := w.siege.works.buildings
+	var inc := w.siege.incidents
 	if (
-		not w.supplies.smithy_working
+		inc == null
+		or not w.supplies.smithy_working
 		or w.commander.raid
 		or w.commander.camp_day != 2
 		or w.siege.powder_hp != 0

@@ -184,8 +184,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				// Named sabotage targets are SiegeIncidents.buildings, sent in full.
 				d.named_sites = count(4);
 				// The store keeps the health it carried in: whole, damaged in an earlier
-				// battle, or blown up (a night raid or a later morning).
-				if (w.powder_hp > 135 || (w.powder_hp == 0 && !d.raid && d.day < 3) ||
+				// battle, or blown up. A second morning without the structure may
+				// still have ordinary powder in reserve but must not list a warehouse.
+				constexpr int64_t warehouse = int64_t{1} << 5; // EnemyCamp.BUILDINGS
+				if (w.powder_hp > 135 || (w.powder_hp == 0 && !d.raid &&
+						(d.day < 2 || (d.day == 2 && (q.keep & warehouse)))) ||
 						(heal && !threshold)) return false;
 				d.extra_rallies = rallies;
 				d.infirmary_heal = heal;
@@ -539,8 +542,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (d.oathbound()) {
 			if (tail != 13 && tail != 17) return false;
 		} else {
-			if (d.oaths && (d.oaths != 1 || !tail)) return false;
-			if (war ? (tail != 9 || d.oaths) : shield ? tail != 11 : (tail != 0 && tail != 6)) return false;
+			// The night-raid oath leaves the ordinary veteran's daylight contract unchanged.
+			const auto day_oaths = d.oaths == 2 ? 0 : d.oaths;
+			if (day_oaths && (day_oaths != 1 || !tail)) return false;
+			if (war ? (tail != 9 || day_oaths) : shield ? tail != 11 : (tail != 0 && tail != 6)) return false;
 		}
 		auto &v = d.veteran;
 		v.medic = count(n-1,P::ARCHER+1);
@@ -1153,7 +1158,9 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		// AttackPlan.formation_for: a courtyard front's counter shooters loosen in a line.
 		const bool answer_loose = d.answer.enabled && e.formed && (plan.shape == 1 || plan.shape == 5) &&
 				(kind_tags & BattleEvents::RANGED);
-		const bool loose = answer_loose || (!d.horde && !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special);
+		const bool recruit_loose = d.recruit_two_front_day() && e.formed && (plan.shape == 1 || plan.shape == 4 || plan.shape == 5) &&
+				(kind_tags & BattleEvents::RANGED);
+		const bool loose = recruit_loose || answer_loose || (!d.horde && !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special);
 		int layout = loose ? 1 : 0;
 		if (e.formed && plan.shape == 6 && (!d.faction_wave() || d.answer.enabled)) {
 			// AttackPlan.formation_for: shields close into a turtle, shooters loosen.

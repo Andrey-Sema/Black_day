@@ -177,7 +177,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 	for (int64_t i = 0; i < data.size(); i += ROW) {
 		const auto *v = data.ptr() + i;
 		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD, RANKS, COUNT, BOUNTY, CRYSTALS}) {
-			const bool levy = field == GUARD && defense.active && defense.day >= 2 && v[TEAM] == 0;
+			const bool levy = field == GUARD && defense.signed_defender_drill() && v[TEAM] == 0;
 			if (v[field] < (levy ? -100 : 0) || v[field] != std::floor(v[field])) return false;
 		}
 		if (v[TEAM] > 1 || v[HP] <= 0 || v[RADIUS] < 1 || v[RADIUS] > max_radius ||
@@ -380,8 +380,9 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	if (!commands.is_empty()) {
 		const auto op = commands[0];
 		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP || op == MOUNT;
-		committed_commands_ += op == SQUAD_BATCH ? commands[1] :
-				(op == DEFENSE_PAIR ? 2 : (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2)));
+		const auto support = core_.expedition_support_count(commands, tick);
+		committed_commands_ += support > 0 ? support : (op == SQUAD_BATCH ? commands[1] :
+				(op == DEFENSE_PAIR ? 2 : (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2))));
 	}
 	if (w.publish) publish_events();
 	event_count_ += int64_t(w.events.size());

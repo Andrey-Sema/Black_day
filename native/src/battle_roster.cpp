@@ -83,8 +83,8 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 				row[SPACING] <= 0 || row[SPACING] > d.spacing ||
 				at + int64_t(row[PIECES]) + count * SOLDIER > initial.size()) return false;
 		for (int k = DAMAGE; k < DEPLOYMENT; ++k) {
-			// Hungry defenders (a second or third morning) take a signed modifier on these three axes.
-			const bool levy = defense.active && defense.day >= 2 && !d.team &&
+			// The three signed modifiers come from dawn hunger, including a night raid.
+			const bool levy = defense.signed_defender_drill() && !d.team &&
 					(k == DAMAGE || k == GUARD || k == VETERAN);
 			if (row[k] < (levy ? -100 : 0) || row[k] > 1000) return false;
 		}

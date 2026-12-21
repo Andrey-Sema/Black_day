@@ -155,6 +155,66 @@ bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 	return true;
 }
 
+int64_t NativeSiegeSession::Core::expedition_support_width(int64_t op) {
+	if (op == ADVANCE_ENGINE) return 4;
+	if (op == HOLD_ENGINE || op == HIRE) return 2;
+	return 0;
+}
+
+// Only mixed support for an imported expedition after its opening tick.
+// Other command families and homogeneous packets keep their existing decoder.
+int64_t NativeSiegeSession::Core::expedition_support_count(const I &commands, int64_t command_tick) const {
+	if (!expedition.imported || command_tick <= 1 || commands.is_empty()) return 0;
+	bool mixed = false;
+	int64_t count = 0;
+	for (int64_t at = 0; at < commands.size(); ++count) {
+		const auto op = commands[at];
+		const auto width = expedition_support_width(op);
+		if (!width) return 0;
+		if (width > commands.size() - at) return -1;
+		mixed |= op != commands[0];
+		at += width;
+	}
+	constexpr int64_t max_support_orders = 128;
+	return !mixed ? 0 : (count <= max_support_orders ? count : -1);
+}
+
+bool NativeSiegeSession::Core::expedition_support(const I &commands, bool commit) {
+	std::optional<Vec> landing;
+	// One paid recruit may be mixed with engine controls. Engine orders
+	// change no position, occupation or treasury before movement runs,
+	// so the same recruitment site and validations apply in journal order.
+	for (int64_t at = 0; at < commands.size();) {
+		const auto op = commands[at];
+		const auto width = expedition_support_width(op);
+		if (!width || width > commands.size() - at) return false;
+		const auto leaf = commands.slice(at, at + width);
+		if (!allowed_expedition_order(leaf)) return false;
+		if (op == ADVANCE_ENGINE && size_t(leaf[2]) >= map.front.size()) return false;
+		if (op == HIRE) {
+			if (landing) return false;
+			const auto offer = size_t(leaf[1]);
+			const auto type = expedition.offers[offer].type;
+			if (talk.active() && (talk.speakers.size() != w.squads.size() ||
+					type >= talk.archetypes.size())) return false;
+			landing = expedition_hire_site(offer, true);
+			if (!landing) return false;
+		}
+		at += width;
+	}
+	if (!commit) return true;
+	for (int64_t at = 0; at < commands.size(); at += expedition_support_width(commands[at])) {
+		const auto op = commands[at];
+		const auto id = commands[at + 1];
+		if (op == HIRE) {
+			if (!enlist_expedition_hire(size_t(id), *landing)) return false;
+		} else {
+			command_engine(id, op == HOLD_ENGINE ? -1 : commands[at + 2]);
+		}
+	}
+	return true;
+}
+
 void NativeSiegeSession::Core::buy_engine(size_t offer) {
 	auto &e = expedition;
 	const auto &q = e.purchases[offer];
@@ -198,10 +258,9 @@ void NativeSiegeSession::Core::command_engine(int64_t id, int64_t section) {
 	m.moved_at = w.tick;
 }
 
-// StoryAssault._muster: centre first, then column-major. A paid order with
-// no free ground is consumed without charging gold or allocating any ID.
-bool NativeSiegeSession::Core::hire(size_t offer) {
-	auto &e = expedition;
+// StoryAssault._muster: centre first, then column-major.
+std::optional<Vec> NativeSiegeSession::Core::expedition_hire_site(size_t offer, bool exact) {
+	const auto &e = expedition;
 	const auto &q = e.offers[offer];
 	const auto &d = roster[q.type];
 	const auto *barracks = building(Camp::BARRACKS);
@@ -212,9 +271,17 @@ bool NativeSiegeSession::Core::hire(size_t offer) {
 	shape.facing = {-1, 0};
 	const size_t files = size_t((d.size + d.ranks - 1) / d.ranks);
 	auto fits = [&](Vec at) {
+		auto placement = shape;
+		placement.anchor = at;
 		for (size_t n = 0; n < size_t(d.size); ++n) {
-			const auto point = at + slot(shape, d, files, n) - center;
+			const auto point = exact ? slot(placement, d, files, n) : at + slot(shape, d, files, n) - center;
 			if (!safe.has_point(point) || covers(point, d.radius)) return false;
+			if (exact) {
+				// A mixed purchase must be guaranteed to fit the actual enlist call,
+				// not merely the historical camp-vacancy estimate.
+				if (std::abs(double(point.x) - map.x) < map.half + d.radius) return false;
+				for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(point)) return false;
+			}
 			for (size_t j : bodies.query(point, d.radius + max_body_radius + 1)) {
 				const auto &b = w.actors[j];
 				if (!b.alive) continue;
@@ -224,21 +291,11 @@ bool NativeSiegeSession::Core::hire(size_t offer) {
 		}
 		return true;
 	};
-	auto accept = [&](Vec at) {
-		if (!enlist(q.type, at, d.size) || !talk.enlist(w, q.type)) return false;
-		auto &s = w.squads.back();
-		s.spirit.initial = d.size;
-		s.spirit.baseline = q.baseline;
-		s.drill.damage_percent = q.damage;
-		e.hired.push_back(s.key.id);
-		e.spent += q.cost;
-		return true;
-	};
-	if (fits(center)) return accept(center);
+	if (fits(center)) return center;
 	if (barracks) {
 		for (Vec offset : {vec(0, -e.step), vec(0, e.step), vec(e.step, 0), vec(-e.step, 0)}) {
 			const auto at = (center + offset).clamp(e.camp.position, e.camp.get_end());
-			if (fits(at)) return accept(at);
+			if (fits(at)) return at;
 		}
 	}
 	const int rows = int(std::ceil(e.camp.size.y / e.step));
@@ -246,10 +303,30 @@ bool NativeSiegeSession::Core::hire(size_t offer) {
 	for (int x = 0; x < columns; ++x) {
 		for (int y = 0; y < rows; ++y) {
 			const auto at = e.camp.position + vec(x + 0.5, y + 0.5) * real_t(e.step);
-			if (e.camp.has_point(at) && fits(at)) return accept(at);
+			if (e.camp.has_point(at) && fits(at)) return at;
 		}
 	}
+	return std::nullopt;
+}
+
+bool NativeSiegeSession::Core::enlist_expedition_hire(size_t offer, Vec at) {
+	auto &e = expedition;
+	const auto &q = e.offers[offer];
+	const auto size = roster[q.type].size;
+	if (!enlist(q.type, at, size) || !talk.enlist(w, q.type)) return false;
+	auto &s = w.squads.back();
+	s.spirit.initial = size;
+	s.spirit.baseline = q.baseline;
+	s.drill.damage_percent = q.damage;
+	e.hired.push_back(s.key.id);
+	e.spent += q.cost;
 	return true;
+}
+
+// Keep the old single-order no-vacancy response: no charge and no new ID.
+bool NativeSiegeSession::Core::hire(size_t offer) {
+	const auto at = expedition_hire_site(offer, false);
+	return !at || enlist_expedition_hire(offer, *at);
 }
 
 // StoryGarrisonResponse.update. Reactive reserves see only grounded enemy

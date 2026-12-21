@@ -298,7 +298,6 @@ static func night(w: SimWorld) -> String:
 	var term := _first(
 		[
 			["d.camp_day != 1", d.camp_day != 1],
-			["p.hungry", w.supplies.hungry],
 			["_night_stock", not Defense._night_stock(w)],
 			["w.opening", w.opening != null],
 			["not camp.asleep", not camp.asleep],
@@ -388,7 +387,7 @@ static func town_campaign(state: CampaignState, w: SimWorld) -> String:
 			break
 	return _first(
 		[
-			["state.challenge", state.challenge != 0],
+			["state.challenge", not Town.challenge_fits(state, w)],
 			["warehouse count", state.building_count("warehouse") != store],
 			["yard site not in Town.SITES: " + foreign, not foreign.is_empty()],
 			["count " + count, not count.is_empty()],
