@@ -245,7 +245,10 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 				s.spirit.role==BattleSpirit::CAPTAIN && s.members.size()==1 &&
 				(p[0]==LINE_ATTACK || (sortie && p[0]==NEXT_ASSAULT)) &&
 				curtain::east_advance(map,r.anchor,r.point,r.body);
-		const bool crossing = !descent && (gate_move || captain_advance);
+		const bool recall = p[1] == 1 && (p[5] == LINE || p[5] == COLUMN) &&
+				(p[0] == LINE_MOVE || p[0] == LINE_RETREAT) &&
+				cancel_engine_sortie(r.index,intent,geometry,r.anchor,r.point,r.body);
+		const bool crossing = !descent && (gate_move || captain_advance || recall);
 		if (!crossing && ((!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,r.anchor))) ||
 				curtain::outside(map,r.point) || r.point.x >= map.x ||
 				(descent ? r.point.x > map.x-map.half-r.body :
