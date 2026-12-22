@@ -272,7 +272,7 @@ int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
 		if (distance > best || (distance == best && (chosen < 0 || chosen < other.key.id))) continue;
 		if (!ranged && (s.wall_section >= 0) != (other.wall_section >= 0)) continue;
 		if (ranged && balanced && !airborne(a) && !airborne(w.actors[size_t(other.members.front().id - 1)]) && s.wall_section < 0 && other.wall_section < 0 &&
-				map.blocked(s.anchor, other.anchor, 0.0)) continue;
+				map.shot_blocked(s.anchor, other.anchor)) continue;
 		best = distance;
 		chosen = other.key.id;
 	}
@@ -293,7 +293,7 @@ int64_t NativeSiegeSession::Core::nearest_shot(const BattleActor &a, int64_t tar
 		if (value > limit) continue;
 		const auto cost = tactics::shot_cost(level, value, b);
 		if (cost > best || (cost == best && target > 0 && target < key.id) ||
-				(balanced && !airborne(a) && !airborne(b) && a.z == 0 && b.z == 0 && map.blocked(a.position, b.position, 0))) continue;
+				(balanced && !airborne(a) && !airborne(b) && a.z == 0 && b.z == 0 && map.shot_blocked(a.position, b.position))) continue;
 		best = cost;
 		distance = value;
 		target = key.id;
@@ -561,7 +561,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 			a.z == target->z && !map.blocked(a.position, target->position, a.z);
 	const bool shoot = !melee && ranged && dist(a.position, point) < formation_spacing(size_t(a.squad_id-1),roster[size_t(a.def_id)]) &&
 			distance <= d.reach + (s.wall_section >= 0 ? wall_reach : 0) &&
-			(!balanced || airborne(a) || airborne(*target) || a.z > 0 || target->z > 0 || !map.blocked(a.position, target->position, 0));
+			(!balanced || airborne(a) || airborne(*target) || a.z > 0 || target->z > 0 || !map.shot_blocked(a.position, target->position));
 	const bool attacking = m.attacking;
 	m.moving = false;
 	m.attacking = melee || shoot;

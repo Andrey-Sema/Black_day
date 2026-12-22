@@ -136,7 +136,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 		const auto &other = w.actors[size_t(b.members.front().id-1)];
 		if (!ranged && (s.wall_section >= 0) != (b.wall_section >= 0)) continue;
 		if (ranged && balanced && !airborne(a) && !airborne(other) && s.wall_section < 0 && b.wall_section < 0 &&
-				map.blocked(s.anchor,b.anchor,0)) continue;
+				map.shot_blocked(s.anchor,b.anchor)) continue;
 		if (!guarded.empty() && distance > 160*160 && std::none_of(guarded.begin(),guarded.end(),
 				[&](Vector2 p){ return b.anchor.distance_squared_to(p) <= r.guard_threat * r.guard_threat; })) continue;
 		const double range_squared = distance;

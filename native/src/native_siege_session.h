@@ -265,7 +265,7 @@ private:
 		struct FieldWalls {
 			std::vector<FieldWall> walls;
 			double strike = 0;
-			bool shield_break = false, answered = false;
+			bool shield_break = false, shield = false, answered = false;
 		} ramparts;
 		F field_offer;
 		int64_t public_section(int64_t id) const;

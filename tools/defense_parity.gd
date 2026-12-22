@@ -176,7 +176,7 @@ func _where(w: SimWorld, a: PackedInt64Array, b: PackedInt64Array) -> String:
 		i += 1
 	if i == mini(a.size(), b.size()):
 		return "sizes gd=%d cpp=%d" % [a.size(), b.size()]
-	var at := 15 + 2 * a[14]
+	var at := 15 + 2 * a[14] + 4 * w.siege.works.walls.size()
 	if i < at:
 		return "header[%d] gd=%d cpp=%d" % [i, a[i], b[i]]
 	var n := a[at]
@@ -222,7 +222,7 @@ func _where(w: SimWorld, a: PackedInt64Array, b: PackedInt64Array) -> String:
 
 
 func _trace(w: SimWorld, a: PackedInt64Array, b: PackedInt64Array, squad_id: int) -> void:
-	var at := 15 + 2 * a[14]
+	var at := 15 + 2 * a[14] + 4 * w.siege.works.walls.size()
 	if a.size() != b.size():
 		return
 	for k in a[at]:

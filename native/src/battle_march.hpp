@@ -77,7 +77,7 @@ class BattleMarch {
 		return t.hp > 0 && !t.masked && s && (t.on_field || !s->captured);
 	}
 
-	bool western(const BattleSection &s) const { return map.west && !s.front && !s.horizontal; }
+	bool western(const BattleSection &s) const { return map.west && !s.front && !s.horizontal && !s.field; }
 
 	bool same_front(const M &m, const BattleTower &t) {
 		if (!map.west) return true;

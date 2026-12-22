@@ -248,12 +248,7 @@ private:
 		if (!writable() || (w.combat.siege && (!map || map->front.empty()))) return INVALID;
 		auto clear = [&](godot::Vector2 a, godot::Vector2 b) {
 			if (!map || !army_balance) return true;
-			if (map->blocked(a, b, 0)) return false;
-			for (const auto &wall : map->walls) {
-				const auto t = siege_shadow::Map::entry(wall, a, b);
-				if (t >= 0 && t < 1) return false;
-			}
-			return true;
+			return !map->shot_blocked(a, b);
 		};
 		auto splash_clear = [&](godot::Vector2 a, godot::Vector2 b, double z) {
 			return !map || !map->blocked(a, b, z);

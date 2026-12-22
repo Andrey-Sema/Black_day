@@ -189,6 +189,14 @@ struct Map {
 			best = min(best, contact(a, b, box.grow(real_t(r))));
 		return best;
 	}
+	// Combat.ground_line_clear: a shot along the ground stops at masonry and at field walls.
+	bool shot_blocked(V a, V b) const {
+		if (blocked(a, b, 0)) return true;
+		return std::any_of(walls.begin(), walls.end(), [&](const Rect &wall) {
+			const double t = entry(wall, a, b);
+			return t >= 0 && t < 1;
+		});
+	}
 	bool blocked(V a, V b, double z) const {
 		if (z >= height) return false;
 		if (first_contact(a, b, 0) < 1) return true;

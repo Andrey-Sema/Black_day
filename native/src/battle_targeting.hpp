@@ -15,7 +15,7 @@ inline int64_t focus_target(const BattleState &w, const siege_shadow::Map &map,
 			return !tactical || (a.z == b.z && !map.blocked(a.position, b.position, a.z));
 		return !balanced || a.z > 0 || b.z > 0 ||
 				(tactical && ((tags | w.definitions[size_t(b.def_id)].tags) & BattleEvents::FLYER)) ||
-				!map.blocked(a.position, b.position, 0);
+				!map.shot_blocked(a.position, b.position);
 	};
 	const bool assigned = current && current->alive && current->squad_id == enemy.key.id;
 	if (assigned && accessible(*current))

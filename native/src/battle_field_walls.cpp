@@ -65,6 +65,8 @@ bool NativeSiegeSession::Core::load_field_walls(const F &data) {
 				(row[4] != 0 && !across) || !box.get_center().is_equal_approx(vec(row[5], row[6])) ||
 				out.length_squared() != 1 || (across ? out.x : out.y) != 0 ||
 				!map.bounds.encloses(box)) return false;
+		const double middle_x = box.get_center().x;
+		ramparts.shield = ramparts.shield || middle_x >= map.x || (map.west && middle_x <= map.rear);
 		ramparts.walls.push_back({int64_t(row[0]), int64_t(row[3]), w.sections.size(), box});
 		const double start = across ? box.position.x : box.position.y;
 		const double length = across ? box.size.x : box.size.y;
@@ -136,9 +138,9 @@ int64_t NativeSiegeSession::Core::field_blow(const BattleDefinition &d) const {
 }
 
 // Shield Break: once the player shields the castle with walls of their own, enemy sappers
-// break masonry with their whole blow.
+// break masonry with their whole blow. The walls of the castle's own court shield nothing.
 bool NativeSiegeSession::Core::full_sapper(const BattleDefinition &d) const {
-	return ramparts.shield_break && !ramparts.walls.empty() && (d.tags & BattleEvents::SAPPER);
+	return ramparts.shield_break && ramparts.shield && (d.tags & BattleEvents::SAPPER);
 }
 
 // The first pair of the player's walls standing shoulder to shoulder on one open approach, in
