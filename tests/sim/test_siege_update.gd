@@ -214,23 +214,6 @@ func test_next_day_ai_keeps_a_bounded_observation_across_save() -> void:
 		assert_eq(intel.lane_weight(breached), AssaultIntel.MAX_BREACH_WEIGHT)
 
 
-func test_previous_signed_starting_balances_still_load() -> void:
-	var state := _campaign()
-	for previous in [895, 1695] as Array[int]:
-		var root: Dictionary = JSON.parse_string(CampaignCodec.encode(state))
-		var data: Dictionary = root["state"]
-		data["gold"] = float(previous)
-		data["ledger"] = [[1.0, "start", float(previous)]]
-		root["version"] = 6
-		root["signature"] = Seal.signature_of(JSON.stringify(data))
-		var restored := CampaignCodec.decode(JSON.stringify(root), db)
-		assert_true(restored != null)
-		if restored != null:
-			assert_eq(restored.gold, previous)
-			assert_true(restored.verified)
-			assert_empty(restored.audit())
-
-
 func test_hard_oaths_are_locked_in_the_commander_menu() -> void:
 	var menu := CommanderMenu.new()
 	tree.root.add_child(menu)

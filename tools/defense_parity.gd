@@ -6,6 +6,7 @@ extends SceneTree
 ## Usage: godot --headless --path . -s res://tools/defense_parity.gd -- raven_keep [salt_road ...]
 ##   [--no-prep] (authored morning) [--build=market,smithy,post,basic,rest,crew] (instead of the
 ##   whole bot morning: buildings, StoryBot.post_unassigned_shooters, _basic, spend_rest, a crew)
+##   a path to a signed morning (tests/sim/fixtures/*.json) instead of a scene plays that one
 ##   [--watch=SQUAD --at=TICK] (print that squad's soldiers on the ticks before TICK)
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
@@ -71,7 +72,18 @@ func _run() -> void:
 		elif arg.begins_with("--build="):
 			builds = arg.trim_prefix("--build=").split(",", false)
 	for id: String in args:
-		if not id.begins_with("--"):
+		if id.ends_with(".json"):
+			var text := FileAccess.get_file_as_string(id)
+			var state := CampaignCodec.decode(text, db, false, true)
+			_compare(
+				db,
+				id.get_file(),
+				state,
+				CampaignCodec.decode(text, db, false, true),
+				watch,
+				at_tick
+			)
+		elif not id.begins_with("--"):
 			_scene(db, id, "--no-prep" in args, builds, watch, at_tick)
 	quit()
 
@@ -86,14 +98,20 @@ func _scene(
 		_morning(db, story.battle, builds)
 	story = StoryCodec.decode(StoryCodec.encode(story), db)
 	var other := StoryCodec.decode(StoryCodec.encode(story), db)
-	CampaignBattle.begin(story.battle, false)
-	CampaignBattle.begin(other.battle, false)
-	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(other.battle, db))
+	_compare(db, id, story.battle, other.battle, watch, at_tick)
+
+
+func _compare(
+	db: GameDB, id: String, state: CampaignState, other: CampaignState, watch: int, at_tick: int
+) -> void:
+	CampaignBattle.begin(state, false)
+	CampaignBattle.begin(other, false)
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(other, db))
 	w.native = null
 	w.grid.target_mirror = null
 	w.soldier_batch = null
 	var trial := Day.new()
-	if not trial.begin(story.battle, db, GEN):
+	if not trial.begin(state, db, GEN):
 		print(id, ": refused at tick 0")
 		return
 	var rec := Recorder.new()

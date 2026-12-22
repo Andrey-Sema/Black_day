@@ -12,7 +12,7 @@ static func _rectangles(data: PackedFloat64Array, rects: Array[Rect2]) -> void:
 
 
 static func _segments(
-	data: PackedFloat64Array, row: Array[SiegeSegment], line: float, rear: SiegeRing = null
+	data: PackedFloat64Array, row: Array[SiegeSegment], line: float, ring: SiegeRing = null
 ) -> void:
 	data.append(row.size())
 	for s in row:
@@ -24,7 +24,8 @@ static func _segments(
 					int(s.hp > 0),
 					int(s.gate),
 					int(s.passable()),
-					line if rear == null else rear.line_of(s)
+					line if ring == null else ring.wall_line(s),
+					ring.depth_of(s) if ring != null else 0.0
 				]
 			)
 		)
@@ -47,17 +48,17 @@ static func capture(siege: SiegeBattle) -> PackedFloat64Array:
 			SiegeRing.CLEARANCE,
 			FieldWorks.DETOUR_MARGIN,
 			int(f.west_field),
-			f.bounds.position.x,
-			f.bounds.position.y,
-			f.bounds.size.x,
-			f.bounds.size.y
+			f.field.position.x,
+			f.field.position.y,
+			f.field.size.x,
+			f.field.size.y
 		]
 	)
 	_segments(data, f.segments, f.x)
 	if ring:
-		_segments(data, ring.pieces.slice(0, ring.side_pieces), ring.north_y)
+		_segments(data, ring.pieces.slice(0, ring.side_pieces), ring.north_y, ring)
 		_segments(data, ring.rear_sections(), ring.rear_x, ring)
-		_segments(data, ring.pieces.slice(-ring.side_pieces), ring.south_y)
+		_segments(data, ring.pieces.slice(-ring.side_pieces), ring.south_y, ring)
 		_rectangles(data, ring.bastion_blocks)
 	else:
 		data.append_array(PackedFloat64Array([0, 0, 0, 0]))

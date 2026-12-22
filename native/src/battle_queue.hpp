@@ -26,7 +26,7 @@ godot::Vector2 line_up(const Session &session, size_t index, godot::Vector2 entr
 		if (j!=index && other.team==s.team && !other.members.empty() && !other.routed &&
 				other.wall_section<0 && orders[j].mode==2) allies.push_back(extent(j));
 	}
-	return formation::waiting(extent(index),allies,entry,side,map.bounds,along,ladder.gap,9,ladder.limit)
+	return formation::waiting(extent(index),allies,entry,side,map.band,along,ladder.gap,9,ladder.limit)
 			.clamp(w.combat.field_min,w.combat.field_max);
 }
 } // namespace blackday::formation

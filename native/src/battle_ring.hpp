@@ -43,7 +43,7 @@ inline V outward(const Map &map, Run side) {
 }
 
 inline bool outside(const Map &map, V p) {
-	return map.west && (p.x < map.rear || p.y < map.north || p.y > map.south);
+	return map.west && map.outside(p);
 }
 
 // The eastern gate corridor accepts an outside endpoint aligned to its real
@@ -72,8 +72,8 @@ inline bool east_advance(const Map &map, V from, V to, double radius) {
 
 inline bool west_crossing(const Map &map, V from, V to, double radius) {
 	if (!map.west || map.back.empty() || !map.bounds.has_point(to) ||
-			from.x >= map.x || to.x >= map.x || from.y < map.north || from.y > map.south ||
-			to.y < map.north || to.y > map.south) return false;
+			from.x >= map.x || to.x >= map.x || (from.x >= map.rear && outside(map,from)) ||
+			(to.x >= map.rear && outside(map,to))) return false;
 	const bool leaving = from.x >= map.rear && to.x <= map.rear-map.half-radius-4;
 	const bool entering = from.x <= map.rear-map.half-radius && to.x >= map.rear+map.half+radius+4;
 	if (!leaving && !entering) return false;
@@ -100,7 +100,7 @@ inline double half(const Map &map, int64_t section) {
 }
 inline V inner_foot(const Map &map, const BattleSection &s, double clearance) {
 	const auto side = run(map, size_t(s.key.id));
-	auto point = s.center - outward(map, side) * real_t(half(map, s.key.id) + clearance);
+	auto point = s.center - outward(map, side) * real_t(half(map, s.key.id) + s.deep + clearance);
 	if (side == WEST) point.x = real_t(map.rear + map.half + clearance);
 	return point;
 }
@@ -118,9 +118,9 @@ inline bool closed(const Map &map, size_t id) {
 
 inline Rect area(const Map &map, const BattleSection &s) {
 	const double lo = s.band.x, length = double(s.band.y) - lo;
-	if (s.horizontal) return rect(lo, s.center.y - map.half, length, 2 * map.half);
-	const double depth = s.front ? 0 : map.rear - s.center.x;
-	return rect(s.center.x - map.half, lo, 2 * map.half + depth, length);
+	if (s.horizontal) return rect(lo, s.center.y - map.half - (s.center.y > map.y_middle() ? s.deep : 0),
+			length, 2 * map.half + s.deep);
+	return rect(s.center.x - map.half, lo, 2 * map.half + s.deep, length);
 }
 
 inline V slot(const Map &map, const BattleSection &s, int index) {

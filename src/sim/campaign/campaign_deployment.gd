@@ -326,7 +326,7 @@ static func _post_on_wall(
 	compact: bool
 ) -> String:
 	var standing: Array = state.fort.get("walls", [])
-	var siege := SiegeBattle.new(db.siege, wall.bounds)
+	var siege := SiegeBattle.new(db.siege, wall.field)
 	CampaignFort.restore(siege, CampaignBuildings.ready_fort(state, db))
 	if siege.fortress.ring != null:
 		return CampaignRangedPosts.post(state, db, siege.fortress, rows, start, compact)

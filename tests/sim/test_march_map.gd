@@ -7,9 +7,9 @@ func test_all_outer_sites_can_be_built_and_recalled_from_a_checkpoint() -> void:
 	CampaignSupplyFixture.stock(db, state)
 	var replay := CampaignBattle.scenario(state, db)
 	var world := BattleSetup.from_replay(db, replay)
-	assert_eq(world.bounds, Rect2(-128, 0, 4224, 1664))
+	assert_eq(world.bounds, db.siege.march_field())
 	var segments := world.siege.fortress.segments.size()
-	assert_eq(segments, 26)
+	assert_eq(segments, 2 * roundi(db.siege.number("march_sections")))
 	assert_eq(world.siege.towers.size(), 3)
 	for flank: int in [0, segments - 1]:
 		assert_eq(

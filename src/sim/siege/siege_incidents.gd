@@ -71,7 +71,7 @@ func install(world: SimWorld) -> void:
 static func barn_point(world: SimWorld) -> Vector2:
 	var wall := world.siege.fortress
 	var gate := wall.center(wall.segments[wall.gate_index])
-	return world.clamp_to_field(Vector2(gate.x + BARN_OFFSET, world.bounds.end.y - 46.0))
+	return world.clamp_to_field(Vector2(gate.x + BARN_OFFSET, wall.bounds.end.y - 46.0))
 
 
 func update(world: SimWorld) -> void:
@@ -158,7 +158,7 @@ func _king_relief(world: SimWorld) -> void:
 		start = wall.courtyard_bounds().position.x + 90.0
 	for i in 3:
 		var y := clampf(
-			keep.point.y + (i - 1) * 85.0, world.bounds.position.y + 32.0, world.bounds.end.y - 32.0
+			keep.point.y + (i - 1) * 85.0, wall.bounds.position.y + 32.0, wall.bounds.end.y - 32.0
 		)
 		var kind := &"guard_pike" if i < 2 else &"winged_hussar"
 		var at := Vector2(start, y)

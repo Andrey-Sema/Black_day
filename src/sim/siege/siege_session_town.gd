@@ -133,7 +133,7 @@ static func fits(w: SimWorld) -> bool:
 			or b.hp <= 0
 			or b.hp > b.max_hp
 			or not b.point.is_finite()
-			or not s.fortress.courtyard_bounds().encloses(rect)
+			or not s.fortress.holds(rect)
 		):
 			return false
 		for other in boxes:
@@ -316,7 +316,7 @@ static func _legacy_courtyard(w: SimWorld) -> bool:
 			or not b.point.is_finite()
 			or b.hp <= 0
 			or b.hp > b.max_hp
-			or not w.siege.fortress.courtyard_bounds().encloses(SiegeBuilding.footprint(b.point))
+			or not w.siege.fortress.holds(SiegeBuilding.footprint(b.point))
 		):
 			return false
 		expected.remove_at(index)

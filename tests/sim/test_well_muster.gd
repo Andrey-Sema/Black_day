@@ -53,8 +53,8 @@ func test_postern_reuses_solid_north_module_and_cannot_open_normally() -> void:
 	var wall := world.siege.fortress
 	var postern := CampaignDeployment.north_postern(wall)
 	assert_eq(postern.y, wall.ring.north_y)
-	assert_true(postern.x > wall.ring.rear_x and postern.x < wall.courtyard_bounds().get_center().x)
-	var section := wall.ring.pieces[wall.ring.side_pieces / 3]
+	assert_near(postern.x, wall.courtyard_bounds().get_center().x, wall.ring.module_span * 0.5)
+	var section := wall.ring.pieces[wall.ring.side_pieces / 2]
 	assert_false(section.gate)
 	var outer := postern - Vector2(0.0, wall.half_width + 20.0)
 	var inner := postern + Vector2(0.0, wall.half_width + 20.0)
@@ -69,7 +69,7 @@ func test_rank_two_postern_cannot_be_sold_or_replaced() -> void:
 	state.buildings["castle"] = 2
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var ring := world.siege.fortress.ring
-	var index := ring.pieces[ring.side_pieces / 3].index
+	var index := ring.pieces[ring.side_pieces / 2].index
 	var gold := state.gold
 	var reason := "The north postern is reserved for reinforcements."
 	assert_eq(CampaignDemolition.rampart(state, db, world, index), reason)
@@ -85,7 +85,7 @@ func test_older_wall_sale_uses_next_module_but_battle_damage_does_not_move_it() 
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var wall := world.siege.fortress
 	var ring := wall.ring
-	var preferred := ring.side_pieces / 3
+	var preferred := ring.side_pieces / 2
 	var piece := ring.pieces[preferred]
 	piece.hp = 0
 	assert_eq(CampaignDeployment.north_postern(wall), ring.center(piece))

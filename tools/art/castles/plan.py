@@ -20,6 +20,7 @@ from pathlib import Path
 from shapely import constrained_delaunay_triangles
 from shapely.affinity import rotate
 from shapely.affinity import scale as flip
+from shapely.affinity import translate as shift
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
@@ -27,11 +28,11 @@ from shapely.prepared import prep
 
 MODULE = 64
 HALF = 32
-FRONT = 34  # modules of the front and rear curtains
+FRONT = 26  # modules of the front and rear curtains
 SIDE = 25  # modules of a side curtain
 SPAN = FRONT * MODULE
 WEST = HALF - SIDE * MODULE  # outer face of the rear curtain
-GATES = (13, 20)  # of the front and of the rear alike: the castle is its own mirror image
+GATES = (9, 16)  # of the front and of the rear alike: the castle is its own mirror image
 HEIGHT = 80
 AXIS = (WEST + HALF) / 2  # north to south, through the passages of the long walls
 MIDDLE = SPAN / 2  # west to east
@@ -46,8 +47,38 @@ def mirrored(points):
     return [(x, SPAN - y) for x, y in points]
 
 
-def ring():
-    return box(WEST, 0, HALF, SPAN).difference(box(WEST + 64, 64, -HALF, SPAN - 64))
+THICK = 64  # of the curtain
+SWELL = 576  # how far a long wall may step out of the straight castle (CastleShape.SWELL)
+
+
+def ring(north=(), south=()):
+    """The curtain: one wall round an outline. [north] is the outer line of the north wall
+    from the west corner to the east one (none: straight), y negative outwards; [south] the
+    same for the south wall, y counted from the castle's south edge."""
+    pts = [(WEST, 0)] + list(north) + [(HALF, 0), (HALF, SPAN)]
+    pts += [(x, SPAN + y) for x, y in reversed(south)] + [(WEST, SPAN)]
+    whole = Polygon(pts).buffer(0)
+    return whole.difference(whole.buffer(-THICK, join_style="mitre", mitre_limit=3))
+
+
+def twin(north):
+    """The south line that mirrors a north one."""
+    return [(x, -y) for x, y in north]
+
+
+def at(module):
+    """The x of a side module's west edge."""
+    return WEST + module * MODULE
+
+
+def bow(y, rx=None, turns=(0, 180), steps=28, x=None):
+    """An arc of the long wall, [y] high at its crown."""
+    x, rx = AXIS if x is None else x, rx or (HALF - WEST) / 2
+    out = []
+    for i in range(steps + 1):
+        a = math.radians(turns[0] + (turns[1] - turns[0]) * i / steps)
+        out.append((x - rx * math.cos(a), -y * math.sin(a)))
+    return out
 
 
 class Castle:
@@ -55,6 +86,8 @@ class Castle:
 
     def __init__(self):
         self.masses = []  # (polygon, height, lawn polygons)
+        self.curtain = None
+        self.inner = []  # walls within the court: (x, y, across), field walls of the battle
         self.outworks = []  # the same, standing before the walls: no module of the battle's
         self.towers = []
         self.gates = []
@@ -93,21 +126,6 @@ def lee(work):
     return work.intersection(box(-9e3, -9e3, WEST + 64, 9e3))
 
 
-def outer_yard(c, outline, wide=46, high=58):
-    """A walled yard before each of the two passages; its wall leans against the curtain."""
-    for yard, curtain in zip(both([outline]), (box(-9e3, 0, 9e3, 9e3), box(-9e3, -9e3, 9e3, SPAN))):
-        wall = yard.difference(yard.buffer(-wide, join_style="mitre")).difference(curtain)
-        c.outworks.append((wall, high, []))
-
-
-def outer_gate(c, y, h=92, r=24, top="cone", w=92, **more):
-    """The arch of the outer yards, on the road out of the passages."""
-    for at, name, out in ((y, "north", -1), (SPAN - y, "south", 1)):
-        c.gate(AXIS, at, name, key=name + " outer", w=w, h=h - 16)
-        for side in (-1, 1):
-            c.tower(AXIS + side * (w / 2 + 4), at + out * 8, r, h, top, key="flank", **more)
-
-
 def field_gates(c, h=124, r=30, top="cone", **more):
     """The working gates of the front and of the rear, each between two equal towers that
     stand where the simulation has its solid turrets (RingTurretLayout)."""
@@ -120,12 +138,15 @@ def field_gates(c, h=124, r=30, top="cone", **more):
                         **more)
 
 
-def side_gate(c, h=126, r=34, top="cone", w=108, **more):
-    """The passages in the long walls (the town's road): an arch between two towers."""
-    for y, name, out in ((HALF, "north", -1), (SPAN - HALF, "south", 1)):
-        c.gate(POSTERN, y, name, key=name, w=w, h=h - 22)
+def side_gate(c, y, south=None, x=None, h=126, r=34, top="cone", w=108, **more):
+    """The passages in the long walls (the town's road): an arch between two towers. [y] is
+    the outer line of the north wall there, [south] of the south one (from its own edge)."""
+    x = AXIS if x is None else x
+    for line, name, out, along in ((y + HALF, "north", -1, AXIS),
+                                   (SPAN + (-y if south is None else south) - HALF, "south", 1, x)):
+        c.gate(along, line, name, key=name, w=w, h=h - 22)
         for s in (-1, 1):
-            c.tower(POSTERN + s * (w / 2 + 4), y + out * 14, r, h, top, key="%s %d" % (name, s),
+            c.tower(along + s * (w / 2 + 4), line + out * 14, r, h, top, key="%s %d" % (name, s),
                     **more)
 
 
@@ -141,56 +162,75 @@ def polygon_work(x, y, r, sides, turn=0.0):
                      y + r * math.sin(turn + math.tau * i / sides)) for i in range(sides)])
 
 
+def ellipse(x, y, rx, ry):
+    return flip(Point(x, y).buffer(1, 48), rx, ry, origin=(x, y))
+
+
 def crown():
-    """The twin crown: round works everywhere, the great ones carrying a second drum."""
+    """The twin crown: a stepped outer ring and a citadel of its own round the keep."""
     c = Castle()
     c.look = dict(stone="bfa577", dressed="ded2b2", flag="b4a785", roof="slate",
                   tones=["b0946a", "cbb48a", "a48b68", "c79f7b", "b3a585", "d2bd92", "a99a7c"],
                   cloth="9c3029", ivy_cover=.56)
-    flanks = (AXIS - 520, AXIS - 288)
-    works = four([round_work(WEST + 24, 24, 92)] + [round_work(x, 14, 76) for x in flanks]
-                 + [round_work(WEST + 14, mid(6), 84)])
-    works = [w for w in works if not (w.centroid.x > AXIS and 200 < w.centroid.y < SPAN - 200)]
-    works.append(round_work(WEST + 14, MIDDLE, 118))
-    c.masses.append((unary_union([ring()] + works), HEIGHT, []))
-    side_gate(c, h=140, r=38, w=112)
+    deep = 384
+    north = [(at(4), 0), (at(4), -deep), (at(21), -deep), (at(21), 0)]
+    c.curtain = ring(north, twin(north))
+    works = [lee(round_work(WEST + 14, y, r)) for y, r in ((mid(4.5), 84), (MIDDLE, 104),
+                                                           (SPAN - mid(4.5), 84))]
+    c.masses.append((unary_union([c.curtain] + works), HEIGHT, []))
+    side_gate(c, -deep, h=140, r=38, w=112)
     field_gates(c, h=132)
     for x, y in corners(WEST + 14, 14):
         c.tower(x, y, 56, 168, "cone", key="corner")
-    c.tower(WEST - 40, MIDDLE, 46, 150, "cone", key="flank")
+    for x, y in corners(at(4) + 30, 30 - deep):
+        c.tower(x, y, 54, 168, "cone", key="flank")
+    for x, y in corners(at(4) + 32, 32):
+        c.tower(x, y, 44, 128, "crenel", key="flank")
+    for x, y in corners(AXIS - 290, 24 - deep):
+        c.tower(x, y, 42, 122, "hoarding", key="flank")
+    c.tower(WEST - 24, MIDDLE, 46, 150, "cone", key="flank")
+    citadel(c, 424, 352)
     return c
 
 
 def star():
-    """The star fort: ten salients of brick, so that every face is swept from the next one."""
+    """The star fort: a hexagon of brick, its two long walls drawn out to a point, a bastion on
+    every corner of it, so that every face is swept from the next one."""
     c = Castle()
     c.look = dict(stone="9c6a50", dressed="cbbd9d", flag="a89b80", roof="slate", brick=True,
                   tones=["8a5340", "a8694c", "b98263", "7d4c40", "a5795f", "93584a"],
                   cloth="2f5f8f", moat=True)
-    ear = Polygon([(WEST, 192), (WEST - 66, 160), (WEST - 52, -206), (WEST + 196, -84),
-                   (WEST + 150, 0), (WEST + 150, 64), (WEST + 64, 150), (WEST + 64, 192)])
-    ray = Polygon([(AXIS - 552, 64), (AXIS - 552, 0), (AXIS - 410, -204), (AXIS - 268, 0),
-                   (AXIS - 268, 64)])
-    side = [Polygon([(WEST + 64, y - 158), (WEST, y - 158), (WEST - 150, y), (WEST, y + 158),
-                     (WEST + 64, y + 158)]) for y in (512, SPAN - 512)]
-    spur = Polygon([(WEST + 64, 964), (WEST - 60, 964), (WEST - 200, MIDDLE), (WEST - 60, 1212),
-                    (WEST + 64, 1212)])
-    bastions = four([ear, ray]) + side + [spur]
-    mass = unary_union([ring()] + bastions)
+    peak = SWELL - 40
+    north = [(AXIS - 60, -peak), (AXIS + 60, -peak)]
+    c.curtain = ring(north, twin(north))
+    slope = math.atan2(peak, AXIS - 60 - WEST)
+    ear = Polygon([(WEST - 150, -150), (WEST + 150, -230), (WEST + 262, -120), (WEST + 180, -10),
+                   (WEST + 64, 150), (WEST + 64, 268), (WEST - 20, 268), (WEST - 96, 196)])
+    east = flip(ear, -1, 1, origin=(AXIS, MIDDLE)).difference(box(HALF + 44, -9e3, 9e3, 9e3))
+    ears = [ear, east] + [flip(e, 1, -1, origin=(AXIS, MIDDLE)) for e in (ear, east)]
+    point = Polygon([(AXIS - 330, -peak + 190), (AXIS - 238, -peak - 40), (AXIS - 62, -peak - 40),
+                     (AXIS - 62, -peak + 64), (AXIS - 230, -peak + 214)])
+    points = four([point])
+    spur = Polygon([(WEST + 64, 708), (WEST - 40, 708), (WEST - 190, MIDDLE), (WEST - 40, 956),
+                    (WEST + 64, 956)])
+    along = [Polygon([(-106, 40), (-106, 0), (0, -140), (106, 0), (106, 40)])]
+    rays = four([shift(rotate(p, -math.degrees(slope), origin=(0, 0)),
+                       (WEST + AXIS - 60) / 2 + 26, -peak / 2 - 6) for p in along])
+    bastions = ears + points + rays + [spur]
+    mass = unary_union([c.curtain] + bastions)
     lawns = [p.buffer(-34, join_style="mitre") for p in bastions]
     c.masses.append((mass, HEIGHT, lawns))
-    # A ravelin before each passage, open at its back, the road out through its point.
-    outer_yard(c, Polygon([(AXIS - 250, 64), (AXIS - 250, -120), (AXIS - 62, -400),
-                           (AXIS + 62, -400), (AXIS + 250, -120), (AXIS + 250, 64)]))
-    side_gate(c)
-    outer_gate(c, -376)
+    side_gate(c, -peak)
     field_gates(c)
-    for x, y in corners(WEST + 24, 12):
-        c.tower(x, y, 44, 150, "cone", key="corner")
+    for x, y in corners(WEST + 34, -24):
+        c.tower(x, y, 46, 150, "cone", key="corner")
+    for x, y in corners(AXIS - 226, -peak + 62):
+        c.tower(x, y, 36, 138, "cone", key="flank")
+    c.tower(WEST - 70, MIDDLE, 40, 138, "cone", key="flank")
     # Sentry boxes on the salients.
-    for x, y in (corners(WEST - 36, -178) + corners(AXIS - 410, -178)
-                 + [(WEST - 176, MIDDLE), (WEST - 126, 512), (WEST - 126, SPAN - 512)]):
-        c.tower(x, y, 13, 112, "cone", key="sentry", corbel=True)
+    for x, y in (corners(WEST - 122, -132) + [(WEST - 164, MIDDLE)]):
+        if x < AXIS:
+            c.tower(x, y, 13, 112, "cone", key="sentry", corbel=True)
     for p in bastions:
         guns(c, p, mass)
     return c
@@ -218,151 +258,214 @@ def guns(c, work, mass, spacing=92):
 
 
 def wards():
-    """The three wards: two walled outer wards step out before the passages, all of square
-    works of rough granite under timber galleries, with a hall in the west wall."""
+    """The three wards: the upper one steps out to the north-west, the lower one to the south;
+    a wall across the court and one down it part them, all of square granite works."""
     c = Castle()
     c.look = dict(stone="8f8b80", dressed="b9b19c", flag="9a9484", roof="shingle",
                   tones=["7c7a74", "a09a8a", "87807a", "a89c84", "70706c", "94866f"],
                   cloth="4f7040", ivy_cover=.62)
-    works = four([box(WEST - 62, -62, WEST + 150, 192), box(AXIS - 560, -46, AXIS - 420, 64),
-                  box(WEST - 78, 330, WEST + 64, 560)])
-    works = [w for w in works if not (w.centroid.x > AXIS and 200 < w.centroid.y < SPAN - 200)]
-    works.append(box(WEST - 150, 960, WEST + 64, 1216))
-    c.masses.append((unary_union([ring()] + works), HEIGHT, []))
-    yard = unary_union([box(AXIS - 470, -240, AXIS + 470, 64), box(AXIS - 270, -424, AXIS + 270, 0)])
-    outer_yard(c, yard)
+    top, mid_ward, low = 560, 192, 512
+    north = [(WEST, -top), (at(8), -top), (at(8), -top + 144), (at(11), -top + 144), (at(11), 0)]
+    south = [(at(4), 0), (at(4), mid_ward), (at(15), mid_ward), (at(15), low), (at(23), low),
+             (at(23), 192), (HALF, 192)]
+    south = [(at(4), 0), (at(4), mid_ward), (at(15), mid_ward), (at(15), low), (at(22), low),
+             (at(22), 0)]
+    c.curtain = ring(north, south)
+    works = [lee(box(WEST - 62, y - 90, WEST + 64, y + 90)) for y in (mid(4), SPAN - mid(4))]
+    works.append(lee(box(WEST - 120, MIDDLE - 128, WEST + 64, MIDDLE + 128)))
+    c.masses.append((unary_union([c.curtain] + works), HEIGHT, []))
     square = dict(shape="square")
-    side_gate(c, h=132, r=32, top="hoarding", **square)
-    outer_gate(c, -400, r=26, h=96, top="pyramid", **square)
+    side_gate(c, 0, low, at(18.5), h=132, r=32, top="hoarding", **square)
     field_gates(c, h=126, r=26, top="pyramid", **square)
-    for x, y in corners(WEST + 6, 6):
+    for x, y in corners(WEST + 8, 8):
         c.tower(x, y, 52, 172, "pyramid", key="corner", **square)
-    for x, y in corners(AXIS - 446, -216):
-        c.tower(x, y, 30, 94, "crenel", key="flank", **square)
-    for x, y in corners(AXIS - 246, -400):
-        c.tower(x, y, 28, 104, "pyramid", key="flank", **square)
-    c.tower(WEST - 84, MIDDLE, 48, 142, "hoarding", key="flank", **square)
+    great = dict(key="flank", **square)
+    for x, y in ((WEST + 12, 12 - top), (at(8) - 32, 26 - top)):
+        c.tower(x, y, 54, 190, "pyramid", **great)
+    c.tower(at(4), 24 - top, 38, 150, "crenel", **great)
+    c.tower(at(11) - 32, 176 - top, 46, 160, "pyramid", **great)
+    c.tower(at(11) - 32, 34, 38, 128, "crenel", **great)
+    c.tower(at(4) + 32, SPAN - 34, 36, 124, "crenel", **great)
+    c.tower(at(4) + 30, SPAN + mid_ward - 30, 46, 156, "pyramid", **great)
+    c.tower(at(9.5), SPAN + mid_ward - 30, 34, 128, "crenel", **great)
+    c.tower(at(15) + 32, SPAN + mid_ward - 30, 40, 140, "crenel", **great)
+    for x in (at(15) + 30, at(22) - 30):
+        c.tower(x, SPAN + low - 30, 46, 160, "pyramid", **great)
+    c.tower(at(22) - 32, SPAN - 34, 38, 128, "crenel", **great)
+    c.tower(WEST - 62, MIDDLE, 46, 142, "hoarding", **great)
+    # The upper ward's own wall, and the wall between the middle and the lower ward.
+    across(c, at(1) + 100, at(10) - 100, 96, gaps=())
+    along(c, at(17), 160, SPAN - 96, gaps=((MIDDLE, 1), (SPAN - 330, 1), (330, 1)))
     return c
 
 
-def ellipse(x, y, rx, ry):
-    return flip(Point(x, y).buffer(1, 48), rx, ry, origin=(x, y))
-
-
 def river():
-    """The river castle: pale chalk, round yards swelling out of the long walls and a crowd of
-    slender towers under red cones all along them."""
+    """The river castle: pale chalk, both long walls one great bow, slender towers under red
+    cones all along it."""
     c = Castle()
     c.look = dict(stone="cfc8b4", dressed="e6dfc9", flag="bdb59e", roof="tile",
                   tones=["bdb7a4", "d8d0b8", "c4baa0", "b3b0a2", "dcd3bd", "c9bda2"],
                   cloth="b8862f", ivy_cover=.52, moat=True)
-    works = four([round_work(WEST + 18, 18, 84)])
-    works += [lee(round_work(WEST + 6, y, 128)) for y in (mid(6), SPAN - mid(6))]
-    works.append(lee(round_work(WEST - 14, MIDDLE, 126)))
-    c.masses.append((unary_union([ring()] + works), HEIGHT, []))
-    rx, ry = 560, 420
-    outer_yard(c, ellipse(AXIS, 0, rx, ry), wide=40)
-    side_gate(c, h=150, r=30, w=100)
-    outer_gate(c, -ry + 20, h=104, r=22, w=88)
+    high = 520
+    north = bow(high)[1:-1]
+    c.curtain = ring(north, twin(north))
+    works = [lee(round_work(WEST + 6, y, 112)) for y in (mid(4), SPAN - mid(4))]
+    works.append(lee(round_work(WEST - 14, MIDDLE, 118)))
+    works += corners_round(WEST + 18, 18, 84)
+    c.masses.append((unary_union([c.curtain] + works), HEIGHT, []))
+    side_gate(c, -high, h=150, r=30, w=100)
     field_gates(c, h=142, r=28)
     for x, y in corners(WEST + 12, 12):
         c.tower(x, y, 46, 186, "cone", key="corner")
-    for turn in (14, 34, 56):
+    for turn in (22, 43, 65):
         a = math.radians(turn)
-        for x, y in corners(AXIS - math.cos(a) * (rx - 16), -math.sin(a) * (ry - 16)):
-            c.tower(x, y, 24, 112 + turn * .3, "cone", key="flank")
-    for y, x in ((mid(6), WEST - 74), (MIDDLE, WEST - 88), (SPAN - mid(6), WEST - 74)):
+        for x, y in corners(AXIS - math.cos(a) * 776, -math.sin(a) * (high - 24)):
+            c.tower(x, y, 32, 140 + turn * .3, "cone", key="flank")
+    for y, x in ((mid(4), WEST - 62), (MIDDLE, WEST - 84), (SPAN - mid(4), WEST - 62)):
         c.tower(x, y, 30, 156, "cone", key="flank")
     return c
 
 
 def forge():
-    """The cinder keep: a great cogwheel of dark stone, a tooth between every two embrasures,
-    iron and embers on its eight-sided corners."""
+    """The cinder keep: an eight-sided cogwheel of dark stone, teeth all along its slanting and
+    its long faces, iron and embers on its corners."""
     c = Castle()
     c.look = dict(stone="6d6660", dressed="98897a", flag="7d746a", roof="slate",
                   tones=["5d5854", "7a6c61", "685d58", "84705f", "57585a", "74695c"],
                   cloth="b04a24", ivy_cover=.3)
     eight = math.pi / 8
+    high, cut = 480, at(8)
+    north = [(cut, -high), (2 * AXIS - cut, -high)]
+    c.curtain = ring(north, twin(north))
+    slope = math.degrees(math.atan2(high, cut - WEST))
 
     def tooth(x, y, wide, deep, turn):
-        """A cog on the curtain at (x, y), narrower at its tip; turned to the north or west."""
-        cog = Polygon([(x - wide / 2, y + 64), (x - wide / 2, y), (x - wide * .34, y - deep),
-                       (x + wide * .34, y - deep), (x + wide / 2, y), (x + wide / 2, y + 64)])
-        return rotate(cog, -90, origin=(x, y)) if turn else cog
+        """A cog on the curtain at (x, y), narrower at its tip, turned with the wall."""
+        cog = Polygon([(x - wide / 2, y + 60), (x - wide / 2, y), (x - wide * .34, y - deep),
+                       (x + wide * .34, y - deep), (x + wide / 2, y), (x + wide / 2, y + 60)])
+        return rotate(cog, turn, origin=(x, y))
 
-    works = four([polygon_work(WEST + 20, 20, 112, 8, eight)]
-                 + [tooth(x, 0, 126, 104, False) for x in (AXIS - 540, AXIS - 374, AXIS - 208)])
-    works += [tooth(WEST, y, 126, 104, True) for k in (3.5, 6.5, 9.5)
-              for y in (mid(k), SPAN - mid(k))]
-    works.append(lee(polygon_work(WEST - 4, MIDDLE, 134, 8, eight)))
-    c.masses.append((unary_union([ring()] + works), HEIGHT, []))
+    def on(t):
+        return WEST + (cut - WEST) * t, -high * t
+
+    works = four([polygon_work(WEST + 20, 20, 100, 8, eight), polygon_work(cut + 6, 26 - high, 92,
+                                                                           8, eight)]
+                 + [tooth(*on(t), 112, 84, -slope) for t in (.36, .66)]
+                 + [tooth(AXIS - 176, -high, 112, 84, 0)])
+    works += [tooth(WEST, y, 120, 92, -90) for k in (3, 6) for y in (mid(k), SPAN - mid(k))]
+    works.append(lee(polygon_work(WEST - 4, MIDDLE, 122, 8, eight)))
+    c.masses.append((unary_union([c.curtain] + works), HEIGHT, []))
     eightfold = dict(shape="oct")
-    side_gate(c, h=124, r=34, top="machicolate", w=112)
-    half = polygon_work(AXIS, 0, 420, 8, eight).buffer(0)
-    outer_yard(c, flip(half, .964, 1, origin=(AXIS, 0)), wide=50)  # its feet on the second cogs
-    outer_gate(c, -366, r=28, h=94, top="machicolate", w=100)
-    for x, y in corners(AXIS - 362, -164) + corners(AXIS - 156, -366):
-        c.tower(x, y, 32, 98, "crenel", key="flank", **eightfold)
+    side_gate(c, -high, h=124, r=34, top="machicolate", w=112)
     field_gates(c, h=122, r=30, top="machicolate")
     for x, y in corners(WEST + 12, 12):
-        c.tower(x, y, 58, 142, "beacon", key="corner", **eightfold)
-    c.tower(WEST - 60, MIDDLE, 52, 146, "beacon", key="flank", **eightfold)
+        c.tower(x, y, 56, 142, "beacon", key="corner", **eightfold)
+    for x, y in corners(cut + 6, 26 - high):
+        c.tower(x, y, 54, 142, "beacon", key="flank", **eightfold)
+    c.tower(WEST - 52, MIDDLE, 50, 146, "beacon", key="flank", **eightfold)
     return c
 
 
 def bridge():
-    """The bridge castle: rose sandstone, long barbicans carrying the road out of the walls."""
+    """The bridge castle: rose sandstone, a walled bridgehead before each long wall."""
     c = Castle()
     c.look = dict(stone="b98d78", dressed="dcc8ae", flag="b09c86", roof="shingle",
                   tones=["a87c69", "c79c84", "b58674", "cfac90", "9d7768", "c2a28c"],
                   cloth="35557f", ivy_cover=.5, moat=True)
-    works = four([box(WEST - 54, -54, WEST + 140, 192), box(AXIS - 500, -46, AXIS - 350, 64)])
-    works += [box(AXIS - 104, -170, AXIS + 104, 64), box(AXIS - 104, SPAN - 64, AXIS + 104,
-                                                         SPAN + 170),
-              box(WEST - 84, 960, WEST + 64, 1216)]
-    c.masses.append((unary_union([ring()] + works), HEIGHT, []))
+    out = 416
+    north = [(at(8), 0), (at(8), -out), (at(17), -out), (at(17), 0)]
+    c.curtain = ring(north, twin(north))
+    works = four([box(WEST - 54, -54, WEST + 140, 172)])
+    works = [w if w.centroid.x < AXIS else w.difference(box(HALF + 44, -9e3, 9e3, 9e3))
+             for w in works]
+    works.append(lee(box(WEST - 84, MIDDLE - 120, WEST + 64, MIDDLE + 120)))
+    c.masses.append((unary_union([c.curtain] + works), HEIGHT, []))
     square = dict(shape="square")
-    side_gate(c, h=140, r=34, w=112)
-    for y, name in ((-128, "north"), (SPAN + 128, "south")):
-        c.gate(AXIS, y, name, key=name + " outer", w=96, h=96)
-        for s in (-1, 1):
-            c.tower(AXIS + s * 68, y, 32, 112, "crenel", key="flank", **square)
+    side_gate(c, -out, h=140, r=34, w=112)
     field_gates(c, h=130)
     for x, y in corners(WEST + 8, 8):
         c.tower(x, y, 50, 166, "pyramid", key="corner", **square)
+    for x, y in corners(at(8) + 26, 26 - out):
+        c.tower(x, y, 44, 150, "pyramid", key="flank", **square)
+    for x, y in corners(at(8) + 32, 32):
+        c.tower(x, y, 40, 126, "crenel", key="flank", **square)
+    for x, y in corners(at(4), 28):
+        c.tower(x, y, 38, 128, "crenel", key="flank", **square)
     c.tower(WEST - 34, MIDDLE, 40, 140, "hoarding", key="flank", **square)
     return c
 
 
 def bells():
-    """The bell castle: a rose of round petals in greenish stone, copper roofs and one great
-    bell tower over all."""
+    """The bell castle: three great petals to the north and three to the south, greenish stone,
+    copper roofs and one bell tower over all."""
     c = Castle()
     c.look = dict(stone="8f9684", dressed="c9c7ae", flag="a1a38f", roof="slate",
                   roof_color="5f8f7c", tones=["7f8878", "9fa38c", "8a8d7a", "aaa88f", "757f74",
                                               "98977f"], cloth="7a3b6e", ivy_cover=.6)
-    petals = [round_work(WEST + 14, 14, 116)]
-    petals += [round_work(x, -20, r) for x, r in ((AXIS - 545, 118), (AXIS - 350, 132),
-                                                  (AXIS - 160, 104))]
-    works = four(petals)
-    works += [lee(round_work(WEST - 4, y, 124)) for k in (4, 7.6) for y in (mid(k), SPAN - mid(k))]
-    works.append(lee(round_work(WEST - 26, MIDDLE, 138)))
+    rose = unary_union([ellipse(AXIS, -170, 330, 390), ellipse(AXIS - 500, -40, 300, 370),
+                        ellipse(AXIS + 500, -40, 300, 370)]).union(box(WEST, -20, HALF, SPAN / 2))
+    rose = rose.intersection(box(WEST, -9e3, HALF, SPAN / 2))
+    line = [p for p in list(orient(rose).exterior.coords)[:-1] if p[1] < -21]
+    c.curtain = ring([(WEST, -20)] + sorted(line) + [(HALF, -20)],
+                     twin([(WEST, -20)] + sorted(line) + [(HALF, -20)]))
+    works = corners_round(WEST + 14, 14, 104)
+    works += [lee(round_work(WEST - 4, y, 112)) for y in (mid(4), SPAN - mid(4))]
+    works.append(lee(round_work(WEST - 26, MIDDLE, 128)))
     lawns = [w.buffer(-42) for w in works]
-    c.masses.append((unary_union([ring()] + works), HEIGHT, lawns))
+    c.masses.append((unary_union([c.curtain] + works), HEIGHT, lawns))
     eightfold = dict(shape="oct")
-    side_gate(c, h=136, r=34)
-    outer_yard(c, unary_union([ellipse(AXIS, -210, 200, 200),
-                                box(AXIS - 342, -60, AXIS + 342, 64)]
-                              + [ellipse(AXIS + k * 215, -120, 180, 170) for k in (-1, 1)]))
-    outer_gate(c, -392, h=100)
-    for x, y in corners(AXIS - 190, -272) + corners(AXIS - 372, -130):
-        c.tower(x, y, 24, 112, "spire", key="flank", **eightfold)
+    side_gate(c, -560, h=136, r=34)
     field_gates(c, h=128)
     for x, y in corners(WEST + 6, 6):
         c.tower(x, y, 50, 168, "spire", key="corner", **eightfold)
-    c.tower(WEST - 74, MIDDLE, 48, 236, "spire", key="flank", **eightfold)
+    for x, y in corners(AXIS - 500, -384):
+        c.tower(x, y, 40, 150, "spire", key="flank", **eightfold)
+    for x, y in corners(AXIS - 275, -300):
+        c.tower(x, y, 36, 136, "spire", key="flank", **eightfold)
+    c.tower(WEST - 70, MIDDLE, 48, 236, "spire", key="flank", **eightfold)
     return c
+
+
+# ------------------------------------------------------------------- walls in the court ---
+
+PIECE = 120  # a field wall of the battle (siege.json field_wall_length)
+GAP = 116  # the way through a wall of the court
+
+
+def across(c, x0, x1, y, gaps):
+    """A wall of the court from west to east, whole pieces between its gaps."""
+    lay_wall(c, x0, x1, y, gaps, True)
+
+
+def along(c, x, y0, y1, gaps):
+    lay_wall(c, y0, y1, x, gaps, False)
+
+
+def lay_wall(c, start, end, line, gaps, lies):
+    cuts = sorted(g[0] for g in gaps)
+    froms = [start] + [g + GAP / 2 for g in cuts]
+    tos = [g - GAP / 2 for g in cuts] + [end]
+    for i, (a, b) in enumerate(zip(froms, tos)):
+        n = int((b - a + 1) // PIECE)
+        # The pieces keep to the gap (the outer stretches) or to the middle.
+        base = (a + b - n * PIECE) / 2 if not gaps else b - n * PIECE if i == 0 else a if i == len(froms) - 1 else (a + b - n * PIECE) / 2
+        for k in range(n):
+            s = base + (k + .5) * PIECE
+            c.inner.append((s, line, True) if lies else (line, s, False))
+
+
+def citadel(c, rx, ry):
+    """The inner ring round the keep, a way through the middle of each of its four walls."""
+    for y in (MIDDLE - ry, MIDDLE + ry):
+        across(c, AXIS - rx, AXIS + rx, y, gaps=((AXIS, 1),))
+    for x in (AXIS - rx, AXIS + rx):
+        along(c, x, MIDDLE - ry + 32, MIDDLE + ry - 32, gaps=((MIDDLE, 1),))
+
+
+def corners_round(x, y, r):
+    """Round corner works; the eastern ones keep to the wall's face, the lanes are before it."""
+    return [w if w.centroid.x < AXIS else w.difference(box(HALF + 44, -9e3, 9e3, 9e3))
+            for w in four([round_work(x, y, r)])]
 
 
 # ----------------------------------------------------------------- what the battle takes ---
@@ -403,7 +506,7 @@ def seats(castle, mass, run, k):
     files = []
     for t in (.25, .75):
         along = start + MODULE * t
-        free = [o for o in range(-20, 260, 2)
+        free = [o for o in range(-20, 700, 2)
                 if deck.contains(Point(on_wall(run, along, o)))
                 and not any(hidden(w, *on_wall(run, along, o)) for w in castle.towers)]
         ranks = [(o, o - APART - gap) for o in free for gap in (4, 0, 8, 16)
@@ -437,10 +540,43 @@ def rules(castle):
         rows = {}
         for k in range(count):
             row = seats(castle, mass, run, k)
-            if row != PLAIN:
+            if row != PLAIN:  # compared with the wall's own line below
                 rows[str(k)] = row or []
         places[run] = rows
-    return {"rear_gates": list(GATES), "bastions": bastions, "places": places}
+    out = {"rear_gates": list(GATES), "bastions": bastions}
+    for run in ("north", "south"):
+        lines = [swell(castle.curtain, run, k) for k in range(SIDE)]
+        out[run] = {"out": [a for a, _ in lines], "deep": [b for _, b in lines]}
+        for k, (o, _) in enumerate(lines):  # a place on the plain curtain follows its line
+            if places[run].get(str(k)) == [o + p for p in PLAIN]:
+                del places[run][str(k)]
+    out["places"] = places
+    if castle.inner:
+        out["inner"] = [[round(x - AXIS), round(y - MIDDLE), int(lies)]
+                        for x, y, lies in castle.inner]
+    return out
+
+
+def swell(curtain, run, k):
+    """How far module [k]'s wall stands out of the straight castle and how much deeper than a
+    curtain its masonry reaches back: the slice of the outline over the module."""
+    x0, _, x1, _ = curtain.bounds
+    half = box(x0, -9e3, x1, MIDDLE) if run == "north" else box(x0, MIDDLE, x1, 9e3)
+    strip = box(at(k) + 1, -9e3, at(k + 1) - 1, 9e3).intersection(half)
+    clear = [p for p in polygons(strip.difference(curtain)) if p.bounds[1] > -8e3
+             and p.bounds[3] < 8e3]
+    wall = curtain.intersection(strip)
+    side = 1 if run == "north" else -1
+    edge = 0 if run == "north" else SPAN
+    outer = -wall.bounds[1] if run == "north" else wall.bounds[3] - SPAN
+    # The inner face: where the court's ground is open over the whole module.
+    inner = -9e3
+    for p in clear:
+        for x, y in p.exterior.coords:
+            if abs(y - MIDDLE) > 1 and at(k) < x < at(k + 1):
+                inner = max(inner, (y - edge) * side) if abs(y - MIDDLE) > 40 else inner
+    inner = THICK if inner < -8e3 else min(inner, THICK)
+    return math.ceil(outer), max(0, math.floor(inner + outer - THICK))
 
 
 PLANS = {"crown": crown, "star": star, "wards": wards, "river": river, "forge": forge,

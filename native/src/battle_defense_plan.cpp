@@ -156,7 +156,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 	if (count < 1 || size_t(base+count) > w.sections.size()) return false;
 	auto entry = [&](int64_t index, double row, double file) {
 		const auto &section = map.back[size_t(index)];
-		const auto first = map.bounds.position.y+85.0, last = map.bounds.get_end().y-85.0;
+		const auto first = map.band.position.y+85.0, last = map.band.get_end().y-85.0;
 		const auto center = clip(section.middle(),first+195,last-195);
 		return vec(map.bounds.position.x+85.0+65.0*row,clip(center+file,first,last));
 	};
@@ -323,7 +323,7 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 	const double edge = map.bounds.get_end().x;
 	const auto flank = weakest(d,w,map,false,main);
 	if (flank < 0) return false;
-	const auto middle = clip(map.front[size_t(main)].middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0);
+	const auto middle = clip(map.front[size_t(main)].middle(),map.band.position.y+410.0,map.band.get_end().y-410.0);
 	// FactionWave: from VETERAN on the wave's role squad answers the threat (the
 	// doctrine's screen against shooters, its brace against riders) and
 	// EnemyAdaptation.counters join the reinforcement mix. Only a courtyard
@@ -511,7 +511,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (!d.active || w.tick+1 != d.next || d.day < 1 || d.waves >= d.wave_count ||
 			(!d.faction_wave() && !d.veteran.enabled && !d.raid && (d.difficulty || r.split || r.battery <= 1)) ||
 			(d.oaths & 5 && !recruit_two && !(d.veteran.enabled && d.oaths == 1) && !d.oathbound() && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2 || (d.day >= 3 && !d.raid)) ||
-			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
+			size_t(r.gate) >= map.front.size() || !map.west || map.band.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers) return false;
 	// NightRaid.send: one wave from the raid purse, no ruses, captains,
 	// battery or second front (a split needs veterans or two fronts).
@@ -647,7 +647,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	auto entry = [&](V point) { return vec(std::min(edge,point.x+shift),point.y); };
 	const auto x = std::min(map.x+double(r.depth),edge-60);
 	auto row_y = [&](size_t i,size_t count) {
-		return map.bounds.position.y+80.0 + (map.bounds.size.y-160.0)*double(i+1)/double(count+1);
+		return map.band.position.y+80.0 + (map.band.size.y-160.0)*double(i+1)/double(count+1);
 	};
 	for (size_t i = 0; !d.waves && i < tents.size()+buildings.size(); ++i) {
 		const bool tent = i < tents.size();
@@ -755,7 +755,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				double distance = (shape ? 140 : 114)+45+(shape==4 ? 121 : 0);
 				double lateral = shape==3 ? -2*150*0.7 : 0;
 				if (two) jaws(formed,distance,lateral);
-				const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0) + lateral;
+				const auto y = clip(gate.middle(),map.band.position.y+410.0,map.band.get_end().y-410.0) + lateral;
 				const auto point = shape ? vec(edge+60-900+8+distance-140,y) : entry(vec(first+distance,y));
 				entries.push_back({false,SAPPER,main,point,first+distance,0,-1,true});
 				++formed;
@@ -905,7 +905,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			}
 			depth = std::min(depth,780.0);
 			lateral = std::clamp(lateral,-390.0,390.0);
-			const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)+lateral;
+			const auto y = clip(gate.middle(),map.band.position.y+410.0,map.band.get_end().y-410.0)+lateral;
 			const auto point = shape ? vec(edge+60-900+8+depth-140,y) : entry(vec(first+depth,y));
 			entries.push_back({false,kind,main,point,first+depth,0,-1,true});
 			++squads;

@@ -180,7 +180,7 @@ bool NativeSiegeSession::Core::shield_break() {
 			w.actors.size() + size_t(roster[size_t(sapper)].size) > MAX_ACTORS) return true;
 	constexpr double REACH = 300, STEP = 65, LEAD = 114;
 	const bool west = size_t(lane) >= map.front.size();
-	const auto low = map.bounds.position, high = map.bounds.get_end();
+	const auto low = map.band.position, high = map.band.get_end();
 	const double edge = high.x - 60.0, first = map.x + map.half;
 	const double shift = std::max(double(r.approach), edge - map.x - 900.0);
 	const auto &back = map.back[west ? size_t(lane) - map.front.size() - map.top.size() : 0];

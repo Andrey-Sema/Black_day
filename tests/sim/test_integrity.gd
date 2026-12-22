@@ -110,17 +110,12 @@ func test_memory_edit_marks_the_campaign_unverified() -> void:
 	assert_false(loaded.verified, "the flag survives a save")
 
 
-func test_legacy_save_loads_unverified() -> void:
-	var state := _campaign()
-	var root: Dictionary = JSON.parse_string(CampaignCodec.encode(state))
-	var data: Dictionary = root["state"]
-	data.erase("ledger")
-	data.erase("verified")
-	var legacy := {"version": 5, "checksum": CampaignCodec._checksum(data), "state": data}
-	var loaded := CampaignCodec.decode(JSON.stringify(legacy), db)
-	assert_true(loaded != null)
-	assert_false(loaded.verified)
-	assert_empty(loaded.audit(), "legacy opening balance explains the gold")
+func test_a_save_of_another_format_does_not_open() -> void:
+	var root: Dictionary = JSON.parse_string(CampaignCodec.encode(_campaign()))
+	assert_true(CampaignCodec.decode(JSON.stringify(root), db) != null)
+	for version: int in [1, CampaignCodec.VERSION - 1, CampaignCodec.VERSION + 1]:
+		root["version"] = version
+		assert_true(CampaignCodec.decode(JSON.stringify(root), db) == null, "v%d" % version)
 
 
 func test_unverified_scene_taints_the_story_profile() -> void:

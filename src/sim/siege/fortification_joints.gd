@@ -122,7 +122,7 @@ static func push_out(works: FieldWorks, area: Rect2, point: Vector2, radius: flo
 
 static func _clear(works: FieldWorks, point: Vector2, at: Vector2, radius: float) -> bool:
 	var wall := works.fortress
-	if not wall.bounds.has_point(at) or not wall.ground_step(point, at, radius).is_equal_approx(at):
+	if not wall.field.has_point(at) or not wall.ground_step(point, at, radius).is_equal_approx(at):
 		return false
 	for solid in works.solids():
 		if solid.grow(radius).has_point(at):

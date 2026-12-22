@@ -290,6 +290,17 @@ func build_wall(point: Vector2, across: bool) -> FieldWall:
 	return wall
 
 
+## Builds the walls of the castle's court (CastleShape.inner): the garrison mans and the player
+## mends them like the walls they raise.
+func raise_inner() -> void:
+	var shape := catalog.castle(fortress.ring.shape_id) if fortress.ring != null else null
+	if shape == null or not walls.is_empty():
+		return
+	var middle := fortress.courtyard_bounds().get_center()
+	for row in shape.inner:
+		build_wall(middle + Vector2(row.x, row.y), row.z > 0.0)
+
+
 func build_tower(point: Vector2, kind: StringName) -> SiegeTower:
 	if not catalog.towers.has(kind) or not blocker(TOWER, point).is_empty():
 		return null
@@ -413,7 +424,7 @@ func detour(
 		Vector2(ring.position.x, ring.end.y)
 	]
 	for corner in corners:
-		if origin.distance_to(corner) < 6.0 or not fortress.bounds.has_point(corner):
+		if origin.distance_to(corner) < 6.0 or not fortress.field.has_point(corner):
 			continue  # already there, or no way round on that side
 		if _solid_at(corner, radius) or _entry(blocking, origin, corner) >= 0.0:
 			continue
@@ -444,7 +455,7 @@ func _remaining_detour(
 		return _leg_cost(corner, destination, danger)
 	var best := INF
 	for exit in corners:
-		if exit == corner or not fortress.bounds.has_point(exit) or _solid_at(exit, radius):
+		if exit == corner or not fortress.field.has_point(exit) or _solid_at(exit, radius):
 			continue
 		if _entry(blocking, corner, exit) >= 0.0 or _entry(blocking, exit, destination) >= 0.0:
 			continue

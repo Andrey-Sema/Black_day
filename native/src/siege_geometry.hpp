@@ -35,7 +35,8 @@ inline double y_at(V a, V b, double x) {
 struct Segment {
 	double lo, hi;
 	bool standing, gate, open;
-	double line;
+	double line; // the wall walk: x of a front or rear module, y of a side one
+	double deep = 0; // how much deeper than the curtain the masonry reaches back into the castle
 	double middle() const { return (lo + hi) * 0.5; }
 	double gap(double opening) const {
 		double half = (hi - lo) * 0.5;
@@ -85,17 +86,21 @@ struct Map {
 	double field_height = 0, field_half = 0;
 	std::vector<FieldModule> field;
 	Rect bounds;
+	// The band of the field the front wall closes; side walls may swell out of it.
+	Rect band;
+	bool swollen = false;
 	std::vector<Segment> front, back, top, bottom;
 	std::vector<Rect> ring, bastions, walls, solids, blocks;
 	// Where the garrison of the ring's modules stands: four places a module, px outside the
 	// module's plain line (CastleShape.places). Empty: the plain curtain's two ranks.
 	std::vector<double> seats;
 	TurretColumns turrets;
+	double y_middle() const { return (north + south) * 0.5; }
 	bool load(const Array &data);
 	void rebuild_ring();
 	size_t pieces() const { return front.size() + top.size() + back.size() + bottom.size(); }
 	const Segment &at(double y) const {
-		double f = (y - bounds.position.y) / bounds.size.y;
+		double f = (y - band.position.y) / band.size.y;
 		return front[size_t(clip(std::floor(f * double(front.size())), 0, double(front.size() - 1)))];
 	}
 	V walk(V a, V b, double r) const {
@@ -197,6 +202,60 @@ struct Map {
 		if (t >= 1) return b;
 		return a.lerp(b, real_t(max(0.0, t - clearance / max(clearance, dist(a, b)))));
 	}
+	// The side module over field x, and the ground between the side walls there.
+	const Segment &side_at(double at_x, bool upper) const {
+		const auto &row = upper ? top : bottom;
+		return row[size_t(clip(std::floor((at_x - row.front().lo) / span), 0, double(row.size() - 1)))];
+	}
+	// SiegeRing.yard: the box round all the ground inside, the rooms of swollen walls included.
+	Rect yard() const {
+		double high = north, low = south;
+		for (const auto &s : top) high = min(high, s.line + s.deep);
+		for (const auto &s : bottom) low = max(low, s.line - s.deep);
+		return rect(rear + half, high + half, x - rear - 2 * half, low - high - 2 * half);
+	}
+	// Whether a body stands on that ground (SiegeRing.holds).
+	bool holds(V p, double r) const {
+		for (double at_x : {double(p.x) - r, double(p.x), double(p.x) + r}) {
+			const auto &high = side_at(at_x, true), &low = side_at(at_x, false);
+			if (p.y - r < high.line + half + high.deep || p.y + r > low.line - half - low.deep) return false;
+		}
+		return p.x - r >= rear + half && p.x + r <= x - half;
+	}
+	bool outside(V p) const {
+		if (p.x < rear) return true;
+		if (!swollen || (p.y >= north && p.y <= south)) return p.y < north || p.y > south;
+		return (p.y < side_at(p.x, p.y < north).line) == (p.y < north);
+	}
+	// SiegeRing._around_swell: the taut line within a room a side wall makes by swelling out.
+	V around_side(V a, V b, double r, bool upper) const {
+		const double margin = r + 8, into = upper ? 1 : -1, way = b.x >= a.x ? 1 : -1;
+		double best = (double(b.y) - a.y) * into / max(abs(double(b.x) - a.x), .01);
+		V chosen = vec(inf, inf);
+		for (const auto &s : upper ? top : bottom) {
+			const double y = s.line + into * (half + s.deep + margin);
+			for (double corner : {s.lo - margin, s.hi + margin}) {
+				const double ahead = (corner - a.x) * way, out = (y - a.y) * into;
+				if (ahead <= 0 && (ahead < -margin || out <= 4)) continue;
+				if (vec(corner, y).distance_squared_to(a) <= 1) continue;
+				if ((corner - b.x) * way > ((y - b.y) * into > 0 ? margin : 0)) continue;
+				const double turn = out / max(ahead, .01);
+				if (turn > best) {
+					best = turn;
+					chosen = vec(corner, y);
+				}
+			}
+		}
+		return chosen;
+	}
+	V around_swell(V a, V b, double r) const {
+		if (swollen && a.x >= rear)
+			for (V p : {a, b}) {
+				if (p.y < north + (half + r)) return around_side(a, b, r, true);
+				if (p.y > south - (half + r)) return around_side(a, b, r, false);
+			}
+		return vec(inf, inf);
+	}
 	V around(V a, V b, double r) const {
 		// The taut line round the outside of the salients: the corner that turns the walker
 		// outwards most is always in clear view (SiegeRing._around_salient).
@@ -205,16 +264,16 @@ struct Map {
 		double best = (double(a.x) - b.x) / std::max(std::abs(double(b.y) - a.y), .01);
 		V chosen = vec(inf, inf);
 		for (Rect box : bastions) {
-			const double x = box.position.x - margin, out = a.x - x;
+			const double corner = box.position.x - margin, out = a.x - corner;
 			for (double y : {box.position.y - margin, box.get_end().y + margin}) {
 				const double ahead = (y - a.y) * way;
 				if (ahead <= 0 && (ahead < -margin || out <= reached)) continue;
-				if (dist(a, vec(x, y)) <= 1) continue;
-				if ((y - b.y) * way > (x < b.x ? margin : 0)) continue;
+				if (dist(a, vec(corner, y)) <= 1) continue;
+				if ((y - b.y) * way > (corner < b.x ? margin : 0)) continue;
 				const double turn = out / std::max(ahead, .01);
 				if (turn > best) {
 					best = turn;
-					chosen = vec(x, y);
+					chosen = vec(corner, y);
 				}
 			}
 		}
@@ -237,6 +296,8 @@ struct Map {
 		if (first_contact(a, b, r) >= 1) return b;
 		double dir = side(a.x, rear);
 		if (dir == side(b.x, rear)) {
+			const V round = around_swell(a, b, r);
+			if (round.is_finite()) return round;
 			if (a.x < rear - half && !bastions.empty()) {
 				V via = around(a, b, r);
 				if (via.is_finite()) return via;
@@ -259,8 +320,8 @@ struct Map {
 			if (abs(a.x - rear) <= pad + 6 && abs(a.y - s.middle()) < gap - r) entry = exit;
 			V via = entry;
 			if (first_contact(a, entry, r) < 1) {
-				if (dir > 0 || bastions.empty()) continue;
-				via = around(a, entry, r);
+				if (dir < 0 && bastions.empty()) continue;
+				via = dir > 0 ? around_swell(a, entry, r) : around(a, entry, r);
 				if (!via.is_finite()) continue;
 			}
 			double score = dist(a, via) + dist(via, entry) + dist(exit, b);

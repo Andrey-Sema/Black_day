@@ -1,13 +1,9 @@
 {
-  "signature": "0c9efc6e5ba091eec14655455f04255c3d7d60be97a0f604ee93f6df1850e4d8",
+  "signature": "520db80ffa08336b01fe45a7acfcda16bcadc778f8b5f6f6ed33fb85aa674ec2",
   "state": {
     "assault_intel": {
       "cavalry": 0.0,
       "lanes": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
         0.0,
         0.0,
         0.0,
@@ -33,11 +29,7 @@
         0.0,
         108.0,
         120.0,
-        120.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
+        120.0
       ],
       "ranged": 6.0
     },
@@ -85,28 +77,24 @@
           "hp": 160.0,
           "kind": "house",
           "x": 42.0,
-          "y": 613.0
+          "y": 357.0
         },
         {
           "hp": 128.0,
           "kind": "barracks",
           "x": 212.0,
-          "y": 1528.0
+          "y": 1272.0
         },
         {
           "hp": 160.0,
           "kind": "barracks",
           "x": 622.0,
-          "y": 1713.0
+          "y": 1457.0
         }
       ],
       "castle": 5.0,
       "keep_hp": 1175.0,
       "perimeter": [
-        850.0,
-        850.0,
-        850.0,
-        850.0,
         850.0,
         850.0,
         850.0,
@@ -182,15 +170,11 @@
         850.0,
         850.0,
         850.0,
-        850.0,
-        850.0,
-        850.0,
-        850.0,
         850.0
       ],
       "powder_site": {
         "x": 800.0,
-        "y": 1258.0
+        "y": 1002.0
       },
       "ring_turret_hp": {
         "0": 420.0,
@@ -207,6 +191,20 @@
         "9": 0.0
       },
       "towers": {
+        "10096": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10096.0
+        },
+        "10224": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10224.0
+        },
         "10352": {
           "branch": 0.0,
           "hp": 407.0,
@@ -221,35 +219,17 @@
           "level": 1.0,
           "site": 10480.0
         },
-        "10608": {
-          "branch": 0.0,
-          "hp": 407.0,
-          "kind": "crossbow",
-          "level": 1.0,
-          "site": 10608.0
-        },
         "10736": {
           "branch": 0.0,
           "hp": 407.0,
           "kind": "crossbow",
           "level": 1.0,
           "site": 10736.0
-        },
-        "10992": {
-          "branch": 0.0,
-          "hp": 407.0,
-          "kind": "crossbow",
-          "level": 1.0,
-          "site": 10992.0
         }
       },
       "traps": {},
       "wall_levels": {},
       "walls": [
-        850.0,
-        850.0,
-        850.0,
-        850.0,
         850.0,
         850.0,
         850.0,
@@ -275,11 +255,7 @@
         850.0,
         83.0,
         0.0,
-        0.0,
-        850.0,
-        850.0,
-        850.0,
-        850.0
+        0.0
       ],
       "warehouse": 0.0,
       "west_field": true,
@@ -747,6 +723,20 @@
     "phase": 2.0,
     "plan": {
       "towers": {
+        "10096": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10096.0
+        },
+        "10224": {
+          "branch": 0.0,
+          "hp": 407.0,
+          "kind": "crossbow",
+          "level": 1.0,
+          "site": 10224.0
+        },
         "10352": {
           "branch": 0.0,
           "hp": 407.0,
@@ -761,13 +751,6 @@
           "level": 1.0,
           "site": 10480.0
         },
-        "10608": {
-          "branch": 0.0,
-          "hp": 407.0,
-          "kind": "crossbow",
-          "level": 1.0,
-          "site": 10608.0
-        },
         "10736": {
           "branch": 0.0,
           "hp": 407.0,
@@ -775,47 +758,40 @@
           "level": 1.0,
           "site": 10736.0
         },
-        "10992": {
+        "10864": {
           "branch": 0.0,
           "hp": 407.0,
           "kind": "crossbow",
           "level": 1.0,
-          "site": 10992.0
-        },
-        "11120": {
-          "branch": 0.0,
-          "hp": 407.0,
-          "kind": "crossbow",
-          "level": 1.0,
-          "site": 11120.0
+          "site": 10864.0
         },
         "1120": {
+          "branch": 0.0,
+          "hp": 330.0,
+          "kind": "watch",
+          "level": 1.0,
+          "site": 1120.0
+        },
+        "608": {
+          "branch": 0.0,
+          "hp": 374.0,
+          "kind": "arrow",
+          "level": 1.0,
+          "site": 608.0
+        },
+        "736": {
+          "branch": 1.0,
+          "hp": 456.0,
+          "kind": "crossbow",
+          "level": 2.0,
+          "site": 736.0
+        },
+        "864": {
           "aim": -24.0,
           "branch": 1.0,
           "hp": 641.0,
           "kind": "cannon",
           "level": 3.0,
-          "site": 1120.0
-        },
-        "1248": {
-          "branch": 1.0,
-          "hp": 456.0,
-          "kind": "crossbow",
-          "level": 2.0,
-          "site": 1248.0
-        },
-        "1376": {
-          "branch": 0.0,
-          "hp": 330.0,
-          "kind": "watch",
-          "level": 1.0,
-          "site": 1376.0
-        },
-        "864": {
-          "branch": 0.0,
-          "hp": 374.0,
-          "kind": "arrow",
-          "level": 1.0,
           "site": 864.0
         },
         "992": {
@@ -827,7 +803,7 @@
         }
       },
       "traps": {
-        "15": {
+        "11": {
           "hp": 55.0,
           "kind": "moat"
         }
@@ -869,10 +845,10 @@
         "gear": 0.0,
         "id": 6.0,
         "kind": "archer",
-        "wall": 74.0,
+        "wall": 62.0,
         "wall_modules": [
-          74.0,
-          75.0
+          62.0,
+          63.0
         ],
         "wounded": [
           3.0
@@ -914,6 +890,45 @@
         "gear": 0.0,
         "id": 17.0,
         "kind": "arquebusier",
+        "wall": 19.0,
+        "wall_modules": [
+          19.0,
+          20.0
+        ],
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 21.0,
+        "kind": "arquebusier",
+        "wall": 21.0,
+        "wall_modules": [
+          21.0,
+          22.0
+        ],
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 4.0,
+        "gear": 0.0,
+        "id": 22.0,
+        "kind": "arquebusier",
+        "wall": 58.0,
+        "wall_modules": [
+          58.0,
+          57.0
+        ],
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 8.0,
+        "gear": 0.0,
+        "id": 24.0,
+        "kind": "archer",
         "wall": 23.0,
         "wall_modules": [
           23.0,
@@ -925,51 +940,12 @@
       {
         "fit": 5.0,
         "gear": 0.0,
-        "id": 21.0,
-        "kind": "arquebusier",
-        "wall": 25.0,
-        "wall_modules": [
-          25.0,
-          26.0
-        ],
-        "wounded": [],
-        "xp": 24.0
-      },
-      {
-        "fit": 4.0,
-        "gear": 0.0,
-        "id": 22.0,
-        "kind": "arquebusier",
-        "wall": 70.0,
-        "wall_modules": [
-          70.0,
-          69.0
-        ],
-        "wounded": [],
-        "xp": 24.0
-      },
-      {
-        "fit": 8.0,
-        "gear": 0.0,
-        "id": 24.0,
-        "kind": "archer",
-        "wall": 27.0,
-        "wall_modules": [
-          27.0,
-          28.0
-        ],
-        "wounded": [],
-        "xp": 24.0
-      },
-      {
-        "fit": 5.0,
-        "gear": 0.0,
         "id": 25.0,
         "kind": "arquebusier",
-        "wall": 68.0,
+        "wall": 56.0,
         "wall_modules": [
-          68.0,
-          67.0
+          56.0,
+          55.0
         ],
         "wounded": [],
         "xp": 24.0

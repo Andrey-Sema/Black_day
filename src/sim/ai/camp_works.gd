@@ -38,8 +38,8 @@ static func pitch(world: SimWorld, camp: EnemyCamp, rules: CampRules) -> void:
 
 
 static func _row_y(world: SimWorld, index: int, count: int) -> float:
-	var top := world.bounds.position.y + 80.0
-	var height := world.bounds.size.y - 160.0
+	var top := world.siege.fortress.bounds.position.y + 80.0
+	var height := world.siege.fortress.bounds.size.y - 160.0
 	return top + height * (index + 1) / float(count + 1)
 
 

@@ -1,9 +1,8 @@
 class_name CampaignCodec
 extends RefCounted
-## v6+ requires signature and gold ledger. Older campaigns load without achievements or records.
+## A save of another format version does not open: the game is in development (AGENTS.md).
 
 const VERSION: int = 13
-const FIRST_SIGNED: int = 6
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
 
@@ -85,39 +84,15 @@ static func decode(
 	if version != VERSION or not raw is Dictionary:
 		return null
 	var data: Dictionary = raw
-	if version >= FIRST_SIGNED:
-		if not Seal.verify(JSON.stringify(data), root.get("signature")):
-			return null
-	elif version >= 2 and str(root.get("checksum", "")) != _checksum(data):
+	if not Seal.verify(JSON.stringify(data), root.get("signature")):
 		return null
-	if version == 1:
-		data["prisoners"] = 0
-		data["oaths"] = 0
-		data["phase"] = CampaignState.Phase.MORNING
-	if version < 3:
-		data["heraldry"] = 0
 	var state := _decode_state(data, db, in_battle, story_checkpoint)
-	if state == null:
+	if state == null or not state.ledger.read(data.get("ledger")):
 		return null
-	if version < FIRST_SIGNED:
-		state.verified = false
-		state.ledger.reopen(state.day, "legacy", state.gold)
-		return state
-	if not state.ledger.read(data.get("ledger")):
-		return null
-	if version == FIRST_SIGNED and not state.ledger.entries.is_empty():
-		var opening := state.ledger.entries[0]
-		if opening["reason"] == "start" and DataConvert.to_int(opening["amount"]) in [895, 1695]:
-			opening["reason"] = "legacy"
 	if not state.audit().is_empty():
 		return null
 	state.verified = DataConvert.to_bool(data.get("verified"))
 	return state
-
-
-## Integrity hash of pre-signature saves (versions 2..5), kept to read them.
-static func _checksum(data: Dictionary) -> String:
-	return JSON.stringify(data).sha256_text()
 
 
 static func _decode_state(

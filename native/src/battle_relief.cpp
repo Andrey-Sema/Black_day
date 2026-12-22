@@ -60,8 +60,8 @@ bool NativeSiegeSession::Core::deploy_relief(const Relief &task) {
 	formation::Landing q;
 	q.radius = def.radius;
 	q.preferred = q.old_anchor = task.preferred;
-	q.courtyard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
-			map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
+	q.courtyard = map.yard();
+	q.inside = true;
 	for (size_t n = 0; n < sq.members.size(); ++n) q.original_slots.push_back(slot(sq,def,orders[i].files,n));
 	auto clear = [&](godot::Vector2 at) {
 		for (const auto j : bodies.query(at, def.radius + max_body_radius)) {

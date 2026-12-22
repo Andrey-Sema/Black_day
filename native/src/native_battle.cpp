@@ -212,7 +212,7 @@ PackedFloat64Array NativeBattle::squad_placement(const PackedInt64Array &key, co
 		for (int64_t i = 12; i < size; i += 6) {
 			waiting_.push_back({int64_t(p[i]), vec(p[i + 1], p[i + 2]), p[i + 3], p[i + 4], p[i + 5]});
 		}
-		point = formation::waiting(self, waiting_, vec(p[1], p[2]), p[3], map->bounds,
+		point = formation::waiting(self, waiting_, vec(p[1], p[2]), p[3], map->band,
 				p[0] == 2, p[4], int(p[5]), int(p[6]));
 	} else if (p[0] == 3) {
 		// Formation slots, live buildings, other ground bodies. A failed search

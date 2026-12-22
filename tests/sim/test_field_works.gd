@@ -94,14 +94,14 @@ func test_the_campaign_buys_and_keeps_field_works() -> void:
 	CampaignSupplyFixture.commission(db, state)
 	CampaignSupplyFixture.stock(db, state)
 	var gold := state.gold
-	var at := Vector2(500, 600)
+	var at := Vector2(700, 1000)  # the lawn before the keep
 	var notice := CampaignFort.change(
 		state, db, ACTION.BUILD_WALL, -1, SiegeCommand.WALL_ACROSS, -1, at
 	)
 	assert_eq(notice, "")
 	assert_eq(gold - state.gold, db.rules.economy.field_wall_cost)
 	notice = CampaignFort.change(
-		state, db, ACTION.BUILD_TOWER, -1, &"cannon", -1, Vector2(450, 800)
+		state, db, ACTION.BUILD_TOWER, -1, &"cannon", -1, Vector2(640, 1200)
 	)
 	assert_eq(notice, "")
 	var works: Dictionary = state.fort["works"]
@@ -472,7 +472,7 @@ func test_new_campaign_width_survives_preparation_save_and_battle_creation() -> 
 	CampaignSupplyFixture.commission(db, state)
 	CampaignSupplyFixture.stock(db, state)
 	var action := SiegeCommand.Action.BUILD_WALL
-	var at := Vector2(500, 600)
+	var at := Vector2(700, 1000)
 	assert_eq(CampaignFort.change(state, db, action, -1, SiegeCommand.WALL_ACROSS, -1, at), "")
 	var restored := CampaignCodec.decode(CampaignCodec.encode(state), db)
 	assert_true(restored != null)

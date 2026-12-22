@@ -35,6 +35,7 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		auto &s = w.sections.emplace_back();
 		s.key = {int64_t(i), w.generation};
 		s.band = vec(m.lo, m.hi);
+		s.deep = m.deep;
 		s.flammable_gate = m.gate;
 		s.closed = curtain::closed(map, i);
 		if (sortie_gate || left_open) s.open_gate = latches[i].leaves = true;

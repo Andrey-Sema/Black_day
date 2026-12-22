@@ -80,7 +80,8 @@ func _install_water(world: SimWorld) -> void:
 	if terrain == "ford":
 		water.add_band(FORD_X - FORD_HALF_WIDTH, FORD_X + FORD_HALF_WIDTH, _gate_y, FORD_BANK)
 	elif terrain == "port":
-		var shore := field.position.y + field.size.y * PORT_DEPTH_SHARE
+		var band := world.siege.fortress.bounds
+		var shore := band.position.y + band.size.y * PORT_DEPTH_SHARE
 		water.add_area(Rect2(PORT_X, shore, field.end.x - PORT_X, field.end.y - shore))
 	if layout == "river":
 		water.add_band(

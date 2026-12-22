@@ -34,14 +34,14 @@ bool NativeSiegeSession::Core::royal_aid() {
 		const size_t type = size_t(unit.type);
 		const auto &def = roster[type];
 		const auto y = std::clamp(double(keep.y) + lane * 85.0,
-				double(map.bounds.position.y) + 32, double(map.bounds.get_end().y) - 32);
+				double(map.band.position.y) + 32, double(map.band.get_end().y) - 32);
 		auto landing = vec(map.bounds.position.x + 42,y);
 		if (map.west) {
 			// DefenderGround.muster, unlike place(), must not issue ids for
 			// a formation that will not fit. Its preceding peers do obstruct it.
 			formation::Landing q;
-			q.courtyard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
-					map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
+			q.courtyard = map.yard();
+	q.inside = true;
 			q.radius = def.radius;
 			q.preferred = q.old_anchor = vec(q.courtyard.position.x + 90,y);
 			BattleSquad shape;

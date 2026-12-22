@@ -304,8 +304,8 @@ func _squad(
 		return _squad_at(world, kind, lane, wall.face(wall.segments[lane], 1, distance))
 	var offset := plan.place(def, distance)
 	var y := wall.segments[lane].center()
-	if world.bounds.size.y > AttackPlan.FILE_GAP * 8.0:
-		y = clampf(y, world.bounds.position.y + 410.0, world.bounds.end.y - 410.0)
+	if wall.bounds.size.y > AttackPlan.FILE_GAP * 8.0:
+		y = clampf(y, wall.bounds.position.y + 410.0, wall.bounds.end.y - 410.0)
 	var point := world.clamp_to_field(Vector2(wall.x + wall.half_width + offset.x, y + offset.y))
 	# The squad keeps its lane (the engines' lane) and remembers its place across the field
 	# from the lane's middle: every attacker routine aims at lane middle + this offset.

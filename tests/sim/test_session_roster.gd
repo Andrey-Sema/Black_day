@@ -99,7 +99,7 @@ func test_innate_windows_emit_real_arrows_not_extra_troops() -> void:
 		if event.type == SimEvent.Type.FIRE and event.source_id == -1:
 			assert_eq(event.source_team, 0)
 			arrows += 1
-	assert_eq(arrows, 2)
+	assert_eq(arrows, 4, "both towers of the gatehouse")
 	assert_eq(w.units.size(), 192)
 	assert_true(Recorder.new().capture(w, GEN) == owner.snapshot())
 

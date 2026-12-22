@@ -87,7 +87,7 @@ bool NativeSiegeSession::Core::restore_camp(const double *sites, size_t count) {
 void NativeSiegeSession::Core::build(size_t kind, Vec point, bool prepaid) {
 	auto &c = camp_works;
 	auto &m = w.machines.emplace_back();
-	const auto lane = (double(point.y) - map.bounds.position.y) / map.bounds.size.y * double(map.front.size());
+	const auto lane = (double(point.y) - map.band.position.y) / map.band.size.y * double(map.front.size());
 	m.key = {int64_t(w.machines.size()), w.generation};
 	m.target_section = std::clamp(int64_t(std::floor(lane)), int64_t(0), int64_t(map.front.size()) - 1);
 	m.position = point;

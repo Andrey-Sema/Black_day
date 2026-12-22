@@ -30,7 +30,7 @@ static func find(
 			return Vector2(answer[2], answer[3]) if answer[1] != 0 else Vector2.INF
 	var wall := world.siege.fortress
 	var near: Array[SimUnit] = []
-	var courtyard := area if area.has_area() else wall.courtyard_bounds()
+	var courtyard := area if area.has_area() else wall.yard_bounds()
 	var origin := desired.clamp(
 		courtyard.position + Vector2.ONE * squad.def.radius,
 		Vector2(courtyard.end.x - STEP, courtyard.end.y - squad.def.radius)
@@ -70,11 +70,12 @@ static func _fits(
 	var radius := squad.def.radius
 	var outside := area.has_area()
 	# The formation may trail behind the strip, never into the masonry or off the field.
-	var safe := (wall.bounds if outside else wall.courtyard_bounds()).grow(-radius)
+	var safe := (wall.bounds if outside else wall.yard_bounds()).grow(-radius)
 	for member in squad.members:
 		var point := at + squad.slot_position(member.slot_index) - squad.anchor
 		if (
 			not safe.has_point(point)
+			or (not outside and not wall.holds(Rect2(point, Vector2.ZERO).grow(radius)))
 			or (keep_clear.has_area() and keep_clear.grow(radius).has_point(point))
 			or not _clear(siege, point, radius)
 			or (outside and _in_masonry(wall, point, radius))

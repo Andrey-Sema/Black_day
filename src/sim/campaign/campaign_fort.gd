@@ -41,6 +41,7 @@ static func refit(state: CampaignState, db: GameDB) -> void:
 	var had_buildings := state.fort.has("buildings")
 	var siege := SiegeBattle.new(db.siege, field_for(db, state.fort))
 	restore(siege, state.fort)
+	siege.works.raise_inner()
 	state.fort = snapshot(siege)
 	if not had_buildings:
 		state.fort.erase("buildings")

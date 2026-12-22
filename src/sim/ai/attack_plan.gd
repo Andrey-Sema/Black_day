@@ -211,7 +211,7 @@ func mark_march(
 	var release := wall.x + release_distance + squad.lane_offset.x
 	squad.assault_marker = Vector2(release, point.y)
 	squad.anchor = Vector2(edge + squad.lane_offset.x, point.y).clamp(
-		world.bounds.position + Vector2(30, 30), world.bounds.end - Vector2(40, 30)
+		wall.bounds.position + Vector2(30, 30), wall.bounds.end - Vector2(40, 30)
 	)
 	var water := world.water if not squad.def.flyer else null
 	if water != null:

@@ -45,6 +45,7 @@ inline Vector2 slot(Vector2 anchor, Vector2 facing, Vector2 right, int64_t files
 struct Landing {
 	Rect2 courtyard;
 	Rect2 keep_clear;
+	bool inside = false; // the castle's own ground: its walls may swell out of the plain court
 	Vector2 preferred;
 	double radius = 0;
 	double step = 44;
@@ -65,7 +66,7 @@ bool landing(const Landing &q, const siege_shadow::Map &map, Clear clear, Vector
 	const auto fits = [&](Vector2 at) {
 		for (const auto &original : q.original_slots) {
 			const Vector2 point = at + original - q.old_anchor;
-			if (!safe.has_point(point) || (avoid && exclusion.has_point(point)) ||
+			if (!safe.has_point(point) || (q.inside && map.swollen && !map.holds(point, q.radius)) || (avoid && exclusion.has_point(point)) ||
 					!map.available(point, q.radius) || !clear(point)) return false;
 		}
 		selected = at;

@@ -21,6 +21,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"west_front_depth": Vector2(160, 600),
 	"outside_post_reach": Vector2(160, 900),
 	"march_sections": Vector2(7, 21),
+	"march_wings": Vector2(0, 1024),
 	"march_side_modules": Vector2(8, 40),
 	"section_depth": Vector2(112, 192),
 	"wall_hp": Vector2(100, 20000),
@@ -259,8 +260,14 @@ func march_field(west_field: bool = false, west_march: bool = false) -> Rect2:
 	var rear := number("march_rear")
 	if west_field:
 		rear += number("west_front_depth") + (WEST_MARCH_EXTRA if west_march else 0.0)
+	# North and south of the castle's front the field keeps room for the works that swell out
+	# of the side walls (CastleShape.runs).
+	var wings := number("march_wings")
 	return Rect2(
-		-rear, 0, number("march_width") + rear, number("march_sections") * number("section_depth")
+		-rear,
+		-wings,
+		number("march_width") + rear,
+		number("march_sections") * number("section_depth") + wings * 2.0
 	)
 
 

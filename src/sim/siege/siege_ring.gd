@@ -12,6 +12,9 @@ const CLEARANCE: float = 0.02
 var pieces: Array[SiegeSegment] = []
 var corners := PackedVector2Array()
 var courtyard: Rect2
+## The box round all the ground inside the walls: the courtyard and the rooms of the side walls
+## that swell out of it (see holds).
+var yard: Rect2
 var rear_x: float
 var north_y: float
 var south_y: float
@@ -29,6 +32,11 @@ var seats := PackedFloat32Array()
 var bastion_blocks: Array[Rect2] = []
 ## The act whose castle shape the ring wears (0: the default curtain).
 var shape_id: int = 0
+## Per module of the whole ring: x = how far its wall line stands out of the straight curtain,
+## y = how much deeper than the curtain its masonry reaches back (CastleShape.swells; a rear
+## bastion's depth is its salient). Only the side walls' lines move.
+var swell := PackedVector2Array()
+var _swollen: bool = false
 var _west_field: bool
 var _rear_passages := WallPassageIndex.new()
 var _deepest: float = 0.0
@@ -57,6 +65,7 @@ func _init(wall: SiegeFortress, catalog: SiegeCatalog) -> void:
 		Vector2(rear_x + half_width, north_y + half_width),
 		Vector2(_front_x - rear_x - half_width * 2.0, south_y - north_y - half_width * 2.0)
 	)
+	yard = courtyard
 	corners = PackedVector2Array(
 		[
 			Vector2(_front_x, north_y),
@@ -70,6 +79,7 @@ func _init(wall: SiegeFortress, catalog: SiegeCatalog) -> void:
 	_add_run(Vector2(wall.bounds.position.y, wall.bounds.end.y), _rear_count, catalog, true)
 	_add_run(side_band, side_pieces, catalog)
 	salient.resize(_rear_count)
+	swell.resize(pieces.size())
 
 
 ## Gives the rear curtain the gates and bastions of [param shape] (null: the default two gates,
@@ -81,10 +91,21 @@ func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
 		gates = shape.rear_gates
 	shape_id = id if shape != null else 0
 	_deepest = 0.0
+	_swollen = false
+	swell.fill(Vector2.ZERO)
 	bastion_blocks.clear()
 	seats = shape.seats(side_pieces, _rear_count) if shape != null else PackedFloat32Array()
 	for local in pieces.size():
 		pieces[local].closed = shape != null and seats[local * 4] == CastleShape.CLOSED
+	for local in side_pieces if shape != null else 0:
+		swell[local] = shape.swell("north", local)
+		swell[side_pieces + _rear_count + local] = shape.swell("south", local)
+	yard = courtyard
+	for local in side_pieces if shape != null else 0:
+		var band := ground_band_of(local)
+		yard = yard.merge(Rect2(yard.position.x, band.x, yard.size.x, band.y - band.x))
+	for row in swell:
+		_swollen = _swollen or row != Vector2.ZERO
 	for local in _rear_count:
 		var piece := pieces[side_pieces + local]
 		var gate := local in gates
@@ -94,6 +115,7 @@ func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
 			piece.hp = piece.max_hp
 			piece.gate = gate
 		salient[local] = shape.reach(local) if shape != null else 0.0
+		swell[side_pieces + local].y = salient[local]
 		_deepest = maxf(_deepest, salient[local])
 	if shape == null:
 		return
@@ -124,6 +146,61 @@ func seat(section: SiegeSegment, index: int) -> Vector2:
 		REAR:
 			return Vector2(rear_x - out, along)
 	return Vector2(along, south_y + out)
+
+
+## How much deeper than the curtain the masonry of [param section] reaches back.
+func depth_of(section: SiegeSegment) -> float:
+	return swell[section.index - _first].y
+
+
+## The line of [param section]'s wall walk: x of a rear module, y of a side one.
+func wall_line(section: SiegeSegment) -> float:
+	match run_of(section):
+		TOP:
+			return north_y - swell[section.index - _first].x
+		REAR:
+			return line_of(section)
+	return south_y + swell[section.index - _first].x
+
+
+## The side module over field x [param x] of the [param north] (or the south) wall.
+func side_section_at(x: float, north: bool) -> SiegeSegment:
+	var local := clampi(floori((x - pieces[0].band.x) / module_span), 0, side_pieces - 1)
+	return pieces[local if north else side_pieces + _rear_count + local]
+
+
+## Where the ground of the castle begins behind the side walls at field x [param x]:
+## x = the inner face of the north wall, y = of the south one.
+func ground_band(x: float) -> Vector2:
+	if not _swollen:
+		return Vector2(north_y + half_width, south_y - half_width)
+	return ground_band_of(clampi(floori((x - pieces[0].band.x) / module_span), 0, side_pieces - 1))
+
+
+func ground_band_of(module: int) -> Vector2:
+	var top := pieces[module]
+	var low := pieces[side_pieces + _rear_count + module]
+	return Vector2(
+		wall_line(top) + half_width + depth_of(top), wall_line(low) - half_width - depth_of(low)
+	)
+
+
+## Whether all of [param area] is ground inside the walls: the straight courtyard and the
+## rooms of the side walls that swell out of it.
+func holds(area: Rect2) -> bool:
+	if courtyard.encloses(area):
+		return true
+	if area.position.x < courtyard.position.x or area.end.x > courtyard.end.x:
+		return false
+	var x := area.position.x
+	while true:
+		var band := ground_band(x)
+		if area.position.y < band.x or area.end.y > band.y:
+			return false
+		if x >= area.end.x:
+			return true
+		x = minf(area.end.x, x + module_span)
+	return false
 
 
 ## The x of the wall walk of rear section [param section] (outer for a bastion).
@@ -182,7 +259,7 @@ func center(section: SiegeSegment) -> Vector2:
 	var run := run_of(section)
 	if run == REAR:
 		return Vector2(line_of(section), section.center())
-	return Vector2(section.center(), north_y if run == TOP else south_y)
+	return Vector2(section.center(), wall_line(section))
 
 
 func outward(section: SiegeSegment) -> Vector2:
@@ -210,8 +287,9 @@ func _rect_for(section: SiegeSegment, band: Vector2) -> Rect2:
 	if run == REAR:
 		var line := line_of(section)
 		return Rect2(line - half_width, band.x, half_width * 2.0 + rear_x - line, size)
-	var y := north_y if run == TOP else south_y
-	return Rect2(band.x, y - half_width, size, half_width * 2.0)
+	var y := wall_line(section) - half_width
+	var deep := depth_of(section)
+	return Rect2(band.x, y if run == TOP else y - deep, size, half_width * 2.0 + deep)
 
 
 ## Original masonry is not a free build footprint, even if damaged.
@@ -239,7 +317,12 @@ func crossing(a: Vector2, b: Vector2) -> float:
 
 ## Held buildings/keep must not attract melee strikes through a closed rear wall.
 func outside(point: Vector2) -> bool:
-	return point.x < rear_x or point.y < north_y or point.y > south_y
+	if point.x < rear_x:
+		return true
+	if not _swollen or (point.y >= north_y and point.y <= south_y):
+		return point.y < north_y or point.y > south_y
+	var section := side_section_at(point.x, point.y < north_y)
+	return (point.y < wall_line(section)) == (point.y < north_y)
 
 
 func nearby_wall(point: Vector2, reach: float) -> SiegeSegment:
@@ -281,7 +364,10 @@ func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
 			return exit
 	if _first_contact(a, b, radius) >= 1.0:
 		return b
+	var round := _around_swell(a, b, radius)
 	if (a.x < rear_x) == (b.x < rear_x):
+		if round.is_finite():
+			return round
 		if a.x < rear_x - half_width and not bastion_blocks.is_empty():
 			var around := _around_salient(a, b, radius)
 			if around.is_finite():
@@ -305,9 +391,12 @@ func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
 			entry = exit
 		var via := entry
 		if _first_contact(a, entry, radius) < 1.0:
-			if side > 0.0 or bastion_blocks.is_empty():
+			if side > 0.0:
+				via = _around_swell(a, entry, radius)
+			elif bastion_blocks.is_empty():
 				continue
-			via = _around_salient(a, entry, radius)
+			else:
+				via = _around_salient(a, entry, radius)
 			if not via.is_finite():
 				continue
 		var score := a.distance_to(via) + via.distance_to(entry) + exit.distance_to(b)
@@ -335,6 +424,47 @@ func _around_salient(a: Vector2, b: Vector2, radius: float) -> Vector2:
 			if Vector2(x, y).distance_squared_to(a) <= 1.0:
 				continue
 			if (y - b.y) * way > (margin if x < b.x else 0.0):
+				continue
+			var turn := out / maxf(ahead, 0.01)
+			if turn > best:
+				best = turn
+				chosen = Vector2(x, y)
+	return chosen
+
+
+## The next corner of the taut line from [param a] to [param b] within a room that a side wall
+## makes by swelling out of the curtain (the same rule as _around_salient, seen from inside).
+## INF when neither end is in such a room or nothing stands in the way.
+func _around_swell(a: Vector2, b: Vector2, radius: float) -> Vector2:
+	if not _swollen or a.x < rear_x:
+		return Vector2.INF
+	var line := half_width + radius
+	for from: Vector2 in [a, b]:
+		if from.y < north_y + line:
+			return _around_side(a, b, radius, true)
+		if from.y > south_y - line:
+			return _around_side(a, b, radius, false)
+	return Vector2.INF
+
+
+func _around_side(a: Vector2, b: Vector2, radius: float, north: bool) -> Vector2:
+	var margin := radius + 8.0
+	var into := 1.0 if north else -1.0
+	var way := 1.0 if b.x >= a.x else -1.0
+	var best := (b.y - a.y) * into / maxf(absf(b.x - a.x), 0.01)
+	var chosen := Vector2.INF
+	var first := 0 if north else side_pieces + _rear_count
+	for local in range(first, first + side_pieces):
+		var piece := pieces[local]
+		var y := wall_line(piece) + into * (half_width + swell[local].y + margin)
+		for x: float in [piece.band.x - margin, piece.band.y + margin]:
+			var ahead := (x - a.x) * way
+			var out := (y - a.y) * into
+			if ahead <= 0.0 and (ahead < -margin or out <= SALIENT_REACHED):
+				continue
+			if Vector2(x, y).distance_squared_to(a) <= 1.0:
+				continue
+			if (x - b.x) * way > (margin if (y - b.y) * into > 0.0 else 0.0):
 				continue
 			var turn := out / maxf(ahead, 0.01)
 			if turn > best:
@@ -412,11 +542,11 @@ func _first_contact(a: Vector2, b: Vector2, radius: float) -> float:
 	var min_y := minf(a.y, b.y)
 	var max_y := maxf(a.y, b.y)
 	var best := 1.0
-	if min_y <= north_y + margin and max_y >= north_y - margin:
+	if min_y <= north_y + margin and (_swollen or max_y >= north_y - margin):
 		best = minf(best, _run_contact(a, b, radius, 0, side_pieces, min_x, max_x))
 	if min_x <= rear_x + margin and max_x >= rear_x - margin - _deepest:
 		best = minf(best, _run_contact(a, b, radius, side_pieces, _rear_count, min_y, max_y))
-	if min_y <= south_y + margin and max_y >= south_y - margin:
+	if (_swollen or min_y <= south_y + margin) and max_y >= south_y - margin:
 		best = minf(
 			best, _run_contact(a, b, radius, side_pieces + _rear_count, side_pieces, min_x, max_x)
 		)

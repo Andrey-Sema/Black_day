@@ -214,7 +214,7 @@ func test_powder_spent_only_when_shots_launch_and_mages_cast_freely() -> void:
 	assert_eq(world.projectiles.active.size(), 3, "one bullet, two spells")
 
 
-func test_wounded_miss_the_next_day_and_checkpoint_migrates() -> void:
+func test_wounded_miss_the_next_day() -> void:
 	var state := CampaignState.start(db, 123, 1, 7)
 	assert_true(CampaignBattle.begin(state, false))
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state))
@@ -226,16 +226,6 @@ func test_wounded_miss_the_next_day_and_checkpoint_migrates() -> void:
 	assert_eq(state.roster[0]["fit"], expected - 1)
 	assert_true(state.advance())
 	assert_eq(state.roster[0]["fit"], expected - 1)
-	var save: Dictionary = JSON.parse_string(CampaignCodec.encode(state))
-	save["version"] = 1
-	var old: Dictionary = save["state"]
-	old.erase("oaths")
-	old.erase("prisoners")
-	old.erase("phase")
-	var loaded := CampaignCodec.decode(JSON.stringify(save), db)
-	assert_true(loaded != null and loaded.day == 2 and loaded.oaths == 0)
-	save["version"] = 2
-	assert_true(CampaignCodec.decode(JSON.stringify(save), db) == null)
 	state.phase = PHASE.NIGHT
 	assert_true(state.advance())
 	assert_eq(state.roster[0]["fit"], expected)

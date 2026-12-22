@@ -129,6 +129,7 @@ bool NativeSiegeSession::Core::raid_hire(int64_t offer) {
 	const auto point = r.points[r.hired.size()];
 	formation::Landing landing;
 	landing.courtyard = r.courtyard;
+	landing.inside = map.west;
 	landing.keep_clear = r.keep_clear;
 	landing.radius = def.radius;
 	landing.preferred = landing.old_anchor = point;

@@ -113,6 +113,7 @@ struct BattleSection {
 	int64_t max_hp = 0;
 	uint32_t flags = 0;
 	godot::Vector2 center, band;
+	double deep = 0; // of a ring module: its masonry behind the curtain (siege_shadow::Segment)
 	uint8_t occupation = 0;
 	bool captured = false, horizontal = false, field = false;
 	int64_t tower_bonus = 0, heat_until = 0;

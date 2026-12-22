@@ -4,7 +4,10 @@ extends RefCounted
 
 const FRONT_MODULES_PER_LANE: int = SiegeCatalog.MODULES_PER_LANE
 
+## The band of the field the front wall closes, from its first module to its last.
 var bounds: Rect2
+## The whole field: a castle's side walls may swell out of the band (CastleShape.runs).
+var field: Rect2
 var segments: Array[SiegeSegment] = []
 ## Gate iteration has stable section order and needs no array allocation per pulse.
 var gates: Array[SiegeSegment] = []
@@ -25,12 +28,19 @@ var west_march: bool
 var _front_passages := WallPassageIndex.new()
 
 
-func _init(catalog: SiegeCatalog, field: Rect2) -> void:
+func _init(catalog: SiegeCatalog, p_field: Rect2) -> void:
+	field = p_field
 	var march := catalog.march_field()
 	west_march = field == catalog.march_field(true, true)
 	west_field = west_march or field == catalog.march_field(true)
 	var enclosed := field == march or west_field
-	bounds = march if enclosed else field
+	var wings := catalog.number("march_wings") if enclosed else 0.0
+	var band := Rect2(
+		field.position + Vector2(0.0, wings), field.size - Vector2(0.0, wings * 2.0)
+	)
+	bounds = Rect2(march.position.x, band.position.y, march.size.x, band.size.y)
+	if not enclosed:
+		bounds = field
 	x = catalog.number("wall_x")
 	half_width = catalog.number("wall_half_width")
 	height = catalog.number("wall_height")
@@ -42,10 +52,10 @@ func _init(catalog: SiegeCatalog, field: Rect2) -> void:
 	gate_index = authored / 2
 	if enclosed:
 		gate_index = front_gate_for_wide_count(authored)
-	var span := field.size.y / float(count)
+	var span := band.size.y / float(count)
 	for index in count:
 		var gate := index == gate_index or (enclosed and index == count - 1 - gate_index)
-		var start := field.position.y + float(index) * span
+		var start := band.position.y + float(index) * span
 		var hp := roundi(catalog.number("gate_hp" if gate else "wall_hp"))
 		var section := SiegeSegment.new(index, Vector2(start, start + span), hp, gate)
 		section.track_passage(_front_passages)
@@ -58,7 +68,7 @@ func _init(catalog: SiegeCatalog, field: Rect2) -> void:
 			for piece in ring.rear_sections():
 				if piece.gate:
 					gates.append(piece)
-	bounds = field
+	bounds = band
 
 
 ## Wears act [param act]'s castle (data/siege.json "castles"): its rear gates and bastions.
@@ -81,10 +91,10 @@ func reshape(catalog: SiegeCatalog, act: int) -> void:
 ## The west approach is open for movement, not for building on the reinforcement zone.
 func work_bounds() -> Rect2:
 	if not west_march:
-		return bounds
+		return field
 	return Rect2(
-		bounds.position + Vector2(SiegeCatalog.WEST_MARCH_EXTRA, 0.0),
-		bounds.size - Vector2(SiegeCatalog.WEST_MARCH_EXTRA, 0.0)
+		field.position + Vector2(SiegeCatalog.WEST_MARCH_EXTRA, 0.0),
+		field.size - Vector2(SiegeCatalog.WEST_MARCH_EXTRA, 0.0)
 	)
 
 
@@ -113,6 +123,16 @@ func courtyard_bounds() -> Rect2:
 	if ring != null:
 		return ring.courtyard
 	return Rect2(bounds.position, Vector2(x - half_width - bounds.position.x, bounds.size.y))
+
+
+## The box round all the ground inside the walls (SiegeRing.yard).
+func yard_bounds() -> Rect2:
+	return ring.yard if ring != null else courtyard_bounds()
+
+
+## Whether [param area] is ground inside the walls.
+func holds(area: Rect2) -> bool:
+	return ring.holds(area) if ring != null else courtyard_bounds().encloses(area)
 
 
 func section_at(y: float) -> SiegeSegment:
@@ -190,7 +210,8 @@ func face(section: SiegeSegment, team: int, padding: float) -> Vector2:
 		if run == SiegeRing.REAR and direction < 0.0:
 			return Vector2(ring.rear_x + half_width + padding, section.center())
 		var offsets: Array[Vector2] = [Vector2.UP, Vector2.LEFT, Vector2.DOWN]
-		return center(section) + offsets[run] * direction * (half_width + padding)
+		var body := ring.depth_of(section) if direction < 0.0 else 0.0
+		return center(section) + offsets[run] * direction * (half_width + body + padding)
 	return center(section) + Vector2(direction * (half_width + padding), 0.0)
 
 

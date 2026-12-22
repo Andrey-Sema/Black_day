@@ -213,17 +213,18 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section,
 	q.courtyard.size.x = real_t(map.x - map.half - map.bounds.position.x);
 	q.preferred = section.center + siege_shadow::vec((sq.team == 0 || inside ? -1 : 1) * (map.half + padding), 0);
 	if (!map.back.empty()) {
-		q.courtyard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
-				map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
+		q.courtyard = map.yard();
+		q.inside = true;
 		q.preferred = curtain::inner_foot(map, section, padding);
 		if (section.field) {
 			// Down from a field wall is the open ground that wall stands on, not the castle.
 			const auto low = map.bounds.position, high = map.bounds.get_end();
 			const auto foot = q.preferred;
+			q.inside = !map.outside(foot) && foot.x < map.x;
 			if (foot.x > map.x) q.courtyard = siege_shadow::rect(map.x + map.half, low.y, high.x - map.x - map.half, high.y - low.y);
 			else if (foot.x < map.rear) q.courtyard = siege_shadow::rect(low.x, low.y, map.rear - map.half - low.x, high.y - low.y);
-			else if (foot.y < map.north) q.courtyard = siege_shadow::rect(low.x, low.y, high.x - low.x, map.north - map.half - low.y);
-			else if (foot.y > map.south) q.courtyard = siege_shadow::rect(low.x, map.south + map.half, high.x - low.x, high.y - map.south - map.half);
+			else if (foot.y < map.north && !q.inside) q.courtyard = siege_shadow::rect(low.x, low.y, high.x - low.x, map.north - map.half - low.y);
+			else if (foot.y > map.south && !q.inside) q.courtyard = siege_shadow::rect(low.x, map.south + map.half, high.x - low.x, high.y - map.south - map.half);
 		}
 	}
 	auto clear = [&](godot::Vector2 point) {

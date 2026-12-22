@@ -1541,7 +1541,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			if (o.detour_lane != int64_t(lane)) {
 				// A short masonry seam is not a manoeuvre target: keep the
 				// frontage unless an observed threat selected another lane.
-				const auto band = map.west ? godot::Vector2(map.bounds.position.y,map.bounds.get_end().y) : section.band;
+				const auto band = map.west ? godot::Vector2(map.band.position.y,map.band.get_end().y) : section.band;
 				goal.y = real_t(siege_shadow::clip(s.anchor.y,band.x+a.radius,band.y-a.radius));
 			}
 		}

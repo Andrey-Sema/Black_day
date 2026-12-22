@@ -100,6 +100,9 @@ func test_a_click_on_a_bastion_posts_the_squad_on_its_parapet() -> void:
 	var ring := _wall.ring
 	assert_false(ring.bastion_blocks.is_empty(), "act 1 has a bastion")
 	var block := ring.bastion_blocks[0]
+	for other in ring.bastion_blocks:
+		if other.size.x > block.size.x:
+			block = other
 	var piece := ring.rear_section_at(block.get_center().y)
 	assert_true(ring.line_of(piece) < ring.rear_x - 100.0, "the module stands out of the curtain")
 	var squad := _world.spawn_squad(
@@ -188,8 +191,9 @@ func test_new_west_field_moves_outskirts_but_does_not_stretch_the_existing_groun
 		surface.get_shader_parameter("field_rect"),
 		Vector4(projected.position.x, projected.position.y, projected.size.x, projected.size.y)
 	)
-	var reach := DataConvert.to_float(surface.get_shader_parameter("west_road_reach"))
-	assert_true(_wall.ring.rear_x - reach <= projected.position.x)
+	for way in CastleWays.of(world.siege.fortress, world.siege.court):
+		if way.from.x == world.siege.fortress.ring.rear_x and not way.paved:
+			assert_true(way.to.x <= projected.position.x, "the west road leaves the field")
 	for house in ground._country.plan.village.houses:
 		assert_false(projected.has_point(house.foot), "the village is not a hidden field obstacle")
 	ground.free()

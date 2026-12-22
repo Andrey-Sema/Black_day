@@ -120,7 +120,7 @@ static func _affordable(
 
 
 static func entry(world: SimWorld, lane: SiegeSegment, row: int, file: float) -> Vector2:
-	var field := world.bounds
+	var field := world.siege.fortress.bounds
 	var x := field.position.x + SPAWN_MARGIN + float(row) * ENTRY_SPACING
 	var first := field.position.y + SPAWN_MARGIN
 	var last := field.end.y - SPAWN_MARGIN

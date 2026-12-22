@@ -97,12 +97,11 @@ static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector
 static func clear_site(siege: SiegeBattle, site: Vector2) -> Vector2:
 	if blocker(siege, site).is_empty():
 		return site
-	var court := siege.fortress.courtyard_bounds()
 	for ring in range(1, 41):
 		for k in 16:
 			var turn := TAU * k / 16.0
 			var spot := site + Vector2(cos(turn), sin(turn)) * 16.0 * ring
-			var inside := court.encloses(SiegeBuilding.footprint(spot))
+			var inside := siege.fortress.holds(SiegeBuilding.footprint(spot))
 			if inside and blocker(siege, spot).is_empty():
 				return spot
 	return site

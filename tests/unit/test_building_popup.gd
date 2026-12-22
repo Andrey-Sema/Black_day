@@ -179,7 +179,7 @@ func test_a_neighbour_never_resizes_a_building_and_placement_keeps_room() -> voi
 	var center := market.point
 	var ranks := {"market": 2}
 	var siege := _world.siege
-	siege.works.buildings.erase(barracks)
+	siege.works.buildings.assign([market])
 	var alone := _plot_for(CitadelBuildings.fit_plots(siege, ranks), market)
 	var room := Vector2(
 		siege.catalog.number("building_room_x"), siege.catalog.number("building_room_y")

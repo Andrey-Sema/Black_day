@@ -11,13 +11,14 @@ struct Input {
 		return (end - p >= width * n) ? n : -1;
 	}
 	bool segments(std::vector<Segment> &out) {
-		int n = count(6);
+		int n = count(7);
 		if (n < 0) return false;
-		for (int i = 0; i < n; ++i, p += 6) {
+		for (int i = 0; i < n; ++i, p += 7) {
 			if (p[1] <= p[0]) return false;
 			for (int j = 2; j < 5; ++j)
 				if (p[j] != 0 && p[j] != 1) return false;
-			out.push_back({p[0], p[1], p[2] != 0, p[3] != 0, p[4] != 0, p[5]});
+			if (p[6] < 0) return false;
+			out.push_back({p[0], p[1], p[2] != 0, p[3] != 0, p[4] != 0, p[5], p[6]});
 		}
 		return true;
 	}
@@ -65,12 +66,14 @@ inline bool Map::load(const Array &data) {
 	    !in.segments(bottom) || !in.rects(bastions) || !in.rects(walls) || !in.rects(solids) ||
 	    !in.rects(blocks) || !in.places(seats) || in.p != in.end)
 		return false;
+	band = rect(bounds.position.x, front.front().lo, bounds.size.x, front.back().hi - front.front().lo);
 	if (!seats.empty() && seats.size() != 4 * (top.size() + back.size() + bottom.size())) return false;
 	if (back.empty()) return !west && top.empty() && bottom.empty();
 	if (span <= 0 || top.empty() || top.size() != bottom.size()) return false;
 	for (const auto *row : {&top, &bottom})
 		for (const auto &s : *row)
 			if (s.gate) return false;
+			else swollen = swollen || s.deep != 0 || s.line != (row == &top ? north : south);
 	rebuild_ring();
 	return true;
 }
@@ -80,13 +83,13 @@ inline void Map::rebuild_ring() {
 	ring.clear();
 	for (const auto *row : {&top, &bottom}) {
 		for (const auto &s : *row) {
-			if (s.standing) ring.push_back(rect(s.lo, s.line - half, s.hi - s.lo, 2 * half));
+			if (s.standing) ring.push_back(rect(s.lo, s.line - half - (row == &top ? 0 : s.deep), s.hi - s.lo, 2 * half + s.deep));
 		}
 	}
 	for (const auto &s : back) {
 		if (!s.standing) continue;
 		auto add = [&](double lo, double hi) {
-			ring.push_back(rect(s.line - half, lo, 2 * half + rear - s.line, hi - lo));
+			ring.push_back(rect(s.line - half, lo, 2 * half + s.deep, hi - lo));
 		};
 		if (s.open && s.gate) {
 			V band = s.band(opening);

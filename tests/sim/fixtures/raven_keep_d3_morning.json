@@ -1,13 +1,9 @@
 {
-  "signature": "b8db4cb74f2d9d50a5710a55dc27f98a3518aab74e165d66859feff662d9b7c0",
+  "signature": "38377b2c3190fbe3ec53602036e5c3d36ff6981c37b30441b202d358ed1f4f07",
   "state": {
     "assault_intel": {
       "cavalry": 0.0,
       "lanes": [
-        0.0,
-        0.0,
-        0.0,
-        0.0,
         120.0,
         120.0,
         120.0,
@@ -33,11 +29,7 @@
         120.0,
         120.0,
         120.0,
-        120.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0
+        120.0
       ],
       "ranged": 8.0
     },
@@ -86,34 +78,30 @@
           "hp": 160.0,
           "kind": "market",
           "x": 212.0,
-          "y": 613.0
+          "y": 357.0
         },
         {
           "hp": 160.0,
           "kind": "house",
           "x": 42.0,
-          "y": 613.0
+          "y": 357.0
         },
         {
           "hp": 160.0,
           "kind": "barracks",
-          "x": 212.0,
-          "y": 1528.0
+          "x": 226.782073974609,
+          "y": 1278.12292480469
         },
         {
           "hp": 52.0,
           "kind": "barracks",
           "x": 622.0,
-          "y": 1713.0
+          "y": 1457.0
         }
       ],
       "castle": 1.0,
       "keep_hp": 109.0,
       "perimeter": [
-        850.0,
-        850.0,
-        850.0,
-        850.0,
         850.0,
         850.0,
         850.0,
@@ -189,15 +177,11 @@
         850.0,
         850.0,
         850.0,
-        850.0,
-        850.0,
-        850.0,
-        850.0,
         850.0
       ],
       "powder_site": {
         "x": 800.0,
-        "y": 1258.0
+        "y": 1002.0
       },
       "ring_turret_hp": {
         "0": 420.0,
@@ -214,30 +198,26 @@
         "9": 0.0
       },
       "towers": {
-        "10800": {
+        "10544": {
           "branch": 1.0,
           "hp": 542.0,
           "kind": "arquebus",
           "level": 2.0,
-          "site": 10800.0
+          "site": 10544.0
         },
-        "10928": {
+        "10672": {
           "branch": 1.0,
           "hp": 257.0,
           "kind": "arquebus",
           "level": 2.0,
-          "site": 10928.0
+          "site": 10672.0
         }
       },
       "traps": {
-        "17": "tar_pit"
+        "13": "tar_pit"
       },
       "wall_levels": {},
       "walls": [
-        850.0,
-        850.0,
-        850.0,
-        850.0,
         0.0,
         0.0,
         0.0,
@@ -263,11 +243,7 @@
         0.0,
         0.0,
         0.0,
-        0.0,
-        850.0,
-        850.0,
-        850.0,
-        850.0
+        0.0
       ],
       "warehouse": 0.0,
       "west_field": true,
@@ -276,7 +252,148 @@
         "towers": [],
         "traps": [],
         "unified_field_walls_v1": true,
-        "walls": []
+        "walls": [
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -26.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 94.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 214.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 450.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 570.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 690.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -26.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 94.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 214.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 450.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 570.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 690.0,
+            "y": 1184.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -92.0,
+            "y": 594.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -92.0,
+            "y": 714.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -92.0,
+            "y": 950.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -92.0,
+            "y": 1070.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 756.0,
+            "y": 594.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 756.0,
+            "y": 714.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 756.0,
+            "y": 950.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 756.0,
+            "y": 1070.0
+          }
+        ]
       }
     },
     "gate_broken": true,
@@ -552,47 +669,47 @@
     "phase": 0.0,
     "plan": {
       "towers": {
-        "10800": {
+        "10544": {
           "branch": 1.0,
           "hp": 542.0,
           "kind": "arquebus",
           "level": 2.0,
-          "site": 10800.0
+          "site": 10544.0
         },
-        "10928": {
+        "10672": {
           "branch": 1.0,
           "hp": 257.0,
           "kind": "arquebus",
           "level": 2.0,
-          "site": 10928.0
+          "site": 10672.0
         },
         "1120": {
+          "branch": 0.0,
+          "hp": 330.0,
+          "kind": "watch",
+          "level": 1.0,
+          "site": 1120.0
+        },
+        "608": {
+          "branch": 0.0,
+          "hp": 374.0,
+          "kind": "arrow",
+          "level": 1.0,
+          "site": 608.0
+        },
+        "736": {
+          "branch": 1.0,
+          "hp": 456.0,
+          "kind": "crossbow",
+          "level": 2.0,
+          "site": 736.0
+        },
+        "864": {
           "aim": -53.0,
           "branch": 1.0,
           "hp": 641.0,
           "kind": "cannon",
           "level": 3.0,
-          "site": 1120.0
-        },
-        "1248": {
-          "branch": 1.0,
-          "hp": 456.0,
-          "kind": "crossbow",
-          "level": 2.0,
-          "site": 1248.0
-        },
-        "1376": {
-          "branch": 0.0,
-          "hp": 330.0,
-          "kind": "watch",
-          "level": 1.0,
-          "site": 1376.0
-        },
-        "864": {
-          "branch": 0.0,
-          "hp": 374.0,
-          "kind": "arrow",
-          "level": 1.0,
           "site": 864.0
         },
         "992": {
@@ -604,8 +721,8 @@
         }
       },
       "traps": {
-        "15": "moat",
-        "17": "tar_pit"
+        "11": "moat",
+        "13": "tar_pit"
       },
       "works": {
         "towers": [],
@@ -666,10 +783,10 @@
         "gear": 0.0,
         "id": 6.0,
         "kind": "archer",
-        "wall": 74.0,
+        "wall": 62.0,
         "wall_modules": [
-          74.0,
-          75.0
+          62.0,
+          63.0
         ],
         "wounded": [
           4.0
@@ -700,10 +817,10 @@
         "gear": 0.0,
         "id": 17.0,
         "kind": "arquebusier",
-        "wall": 78.0,
+        "wall": 66.0,
         "wall_modules": [
-          78.0,
-          79.0
+          66.0,
+          67.0
         ],
         "wounded": [
           4.0,
@@ -718,10 +835,10 @@
         "gear": 0.0,
         "id": 18.0,
         "kind": "arquebusier",
-        "wall": 8.0,
+        "wall": 4.0,
         "wall_modules": [
-          8.0,
-          7.0
+          4.0,
+          3.0
         ],
         "wounded": [],
         "xp": 36.0
@@ -731,10 +848,10 @@
         "gear": 0.0,
         "id": 19.0,
         "kind": "arquebusier",
-        "wall": 23.0,
+        "wall": 19.0,
         "wall_modules": [
-          23.0,
-          24.0
+          19.0,
+          20.0
         ],
         "wounded": [
           4.0
@@ -746,10 +863,10 @@
         "gear": 0.0,
         "id": 21.0,
         "kind": "arquebusier",
-        "wall": 6.0,
+        "wall": 2.0,
         "wall_modules": [
-          6.0,
-          5.0
+          2.0,
+          1.0
         ],
         "wounded": [],
         "xp": 36.0
@@ -759,10 +876,10 @@
         "gear": 0.0,
         "id": 22.0,
         "kind": "arquebusier",
-        "wall": 25.0,
+        "wall": 21.0,
         "wall_modules": [
-          25.0,
-          26.0
+          21.0,
+          22.0
         ],
         "wounded": [],
         "xp": 36.0
@@ -772,10 +889,10 @@
         "gear": 0.0,
         "id": 24.0,
         "kind": "arquebusier",
-        "wall": 27.0,
+        "wall": 23.0,
         "wall_modules": [
-          27.0,
-          28.0
+          23.0,
+          24.0
         ],
         "wounded": [
           4.0

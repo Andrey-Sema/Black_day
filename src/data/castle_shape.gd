@@ -16,7 +16,9 @@ const DEPTHS := Vector2(16.0, 240.0)
 
 ## A module whose walk one of the castle's own towers takes: nobody can be posted there.
 const CLOSED: float = -999.0
-const PLACES := Vector2(-40.0, 280.0)
+const PLACES := Vector2(-40.0, 760.0)
+## How far a side wall may step out of the castle's front band.
+const SWELL := Vector2(0.0, 600.0)
 const PLAIN: Array[float] = [16.0, 16.0, -16.0, -16.0]
 const RUNS: Array[String] = ["north", "rear", "south"]
 
@@ -25,6 +27,13 @@ var rear_gates := PackedInt32Array()
 var places: Dictionary[String, Dictionary] = {}
 ## x = first module, y = last module, z = the greatest depth (px).
 var bastions: Array[Vector3] = []
+## The side walls' outlines by run ("north", "south"): x = how far each module's wall line
+## stands out of the straight curtain, y = how much deeper than the curtain its masonry reaches
+## back into the castle (a step of the wall, or the slope of a slanting one). Absent: straight.
+var swells: Dictionary[String, PackedVector2Array] = {}
+## The walls of the court, field walls a campaign starts with: from the middle of the court,
+## z = 1 for one that lies west to east.
+var inner: Array[Vector3] = []
 ## How far each module stands out, by module (absent: the plain curtain).
 var _reach: Dictionary[int, float] = {}
 
@@ -79,7 +88,43 @@ static func parse(
 				return null
 		shape.bastions.append(Vector3(first, end, deepest))
 		last = end
+	for raw: Variant in data.get("inner", []) as Array:
+		var cells := _numbers(raw)
+		if cells.size() != 3:
+			errors.append("%s.inner: a wall takes x, y and its way" % path)
+			return null
+		shape.inner.append(Vector3(cells[0], cells[1], cells[2]))
+	if not shape._take_swells(data, path, errors):
+		return null
 	return shape if shape._take_places(data.get("places", {}), path, errors) else null
+
+
+## A side wall's row: {"out": [...], "deep": [...]}, one number a module.
+func _take_swells(data: Dictionary, path: String, errors: PackedStringArray) -> bool:
+	for run: String in ["north", "south"]:
+		if not data.has(run):
+			continue
+		var row: Dictionary = data[run] if data[run] is Dictionary else {}
+		var out := _numbers(row.get("out"))
+		var deep := _numbers(row.get("deep"))
+		var rows := PackedVector2Array()
+		var bad := out.is_empty() or out.size() != deep.size()
+		for i in mini(out.size(), deep.size()):
+			# The masonry never reaches into the straight castle behind the wall.
+			bad = bad or not (out[i] >= SWELL.x and out[i] <= SWELL.y)
+			bad = bad or not (deep[i] >= 0.0 and deep[i] <= out[i])
+			rows.append(Vector2(out[i], deep[i]))
+		if bad:
+			errors.append("%s.%s: bad outline of the side wall" % [path, run])
+			return false
+		swells[run] = rows
+	return true
+
+
+## Module [param module] of [param run]: x = out, y = deep (zero on a straight wall).
+func swell(run: String, module: int) -> Vector2:
+	var rows: PackedVector2Array = swells.get(run, PackedVector2Array())
+	return rows[module] if module < rows.size() else Vector2.ZERO
 
 
 ## [param raw]: by run, by module, four px outside the wall's line (the outer rank first), or
@@ -109,9 +154,13 @@ func seats(side: int, rear: int) -> PackedFloat32Array:
 	for run in RUNS:
 		var rows: Dictionary = places.get(run, {})
 		for module in rear if run == "rear" else side:
+			var plain := 0.0 if run == "rear" else swell(run, module).x
 			var four: PackedFloat32Array = rows.get(module, PackedFloat32Array(PLAIN))
 			for i in 4:
-				out.append(CLOSED if four.is_empty() else four[i])
+				if four.is_empty():
+					out.append(CLOSED)
+				else:
+					out.append(four[i] if rows.has(module) else plain + four[i])
 	return out
 
 
