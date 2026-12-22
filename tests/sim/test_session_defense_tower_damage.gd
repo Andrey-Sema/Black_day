@@ -39,7 +39,7 @@ func test_earned_castle_doctrine_boosts_an_actual_native_tower_shot() -> void:
 	assert_eq(ReplayProof.verify(state, source, world, 21602), "")
 
 
-func test_tower_bonus_does_not_admit_an_invalid_raw_multiplier() -> void:
+func test_tower_bonus_does_not_admit_invalid_or_unknown_effects() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var state := _load_dawn(db)
 	if state == null:
@@ -48,6 +48,9 @@ func test_tower_bonus_does_not_admit_an_invalid_raw_multiplier() -> void:
 	for invalid: int in [-1, 201]:
 		world.siege.tower_damage = invalid
 		assert_true(Defense.configuration(world, true).is_empty())
+	world.siege.tower_damage = 15
+	world.supplies.doctrine["hero_aura"] = 10
+	assert_true(Defense.configuration(world, true).is_empty())
 
 
 func _first_crossbow_salvo(runner: SimRunner) -> bool:

@@ -261,5 +261,7 @@ func test_white_durability_rejects_unapplied_health_and_other_unported_rules() -
 	w.siege.keep.max_hp -= 1
 	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
 	w.siege.keep.max_hp += 1
-	w.siege.tower_damage = 1  # The later damage doctrine is a separate rule.
+	w.siege.tower_damage = 1  # The emplacements header carries paid tower damage.
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.engine_rate = 1  # This campaign modifier still has no admitted contract.
 	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
