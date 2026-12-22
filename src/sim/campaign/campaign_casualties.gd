@@ -56,6 +56,7 @@ static func update_after_battle(state: CampaignState, world: SimWorld) -> int:
 	var infirmary_rank := state.building_count("infirmary") if state.working("infirmary") else 0
 	var rescue_percent := 0
 	var rescue_left := 0
+	var credit := 0  ## percent of a man, carried on: small losses add up across squads
 	var recovered := 0
 	if infirmary_rank > 0:
 		rescue_percent = progress.infirmary_saved_percent[infirmary_rank - 1]
@@ -98,7 +99,9 @@ static func update_after_battle(state: CampaignState, world: SimWorld) -> int:
 			wounded.clear()
 		else:
 			var fallen := maxi(0, DataConvert.to_int(entry["fit"]) - fit - unfit)
-			var rescued := mini(rescue_left, fallen * rescue_percent / 100)
+			credit += fallen * rescue_percent
+			var rescued := mini(mini(rescue_left, fallen), credit / 100)
+			credit -= rescued * 100
 			# Stable roster order decides who gets the last places in the clinic.
 			rescue_left -= rescued
 			recovered += rescued

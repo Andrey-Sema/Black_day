@@ -14,7 +14,7 @@ constexpr int64_t ROW = 9;
 bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 	if (at >= initial.size()) return false;
 	const auto *p = initial.ptr()+at;
-	if (!p[0]) return at + 1 == initial.size() && map.solids.empty() && map.blocks.empty();
+	if (!p[0]) return at + 1 == initial.size() && turret_obstacles(true);
 	const int64_t expected = map.west ? int64_t(defense.fixed_towers) : 6;
 	if (p[0] != double(expected) || at + HEADER + expected * ROW != initial.size()) return false;
 	if (p[1] < 0 || p[1] >= double(roster.size()) || p[1] != std::floor(p[1]) ||
@@ -50,11 +50,13 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 	return turret_obstacles(true);
 }
 
-// Only authored, widely spaced castle turrets are accepted here. Field walls
-// or joined player works would need a separate ownership and merge policy.
+// Standing field walls in the order they were built, then the castle's turrets. The import
+// must hold exactly these; later losses rebuild them.
 bool NativeSiegeSession::Core::turret_obstacles(bool verify) {
 	const size_t first_fixed = w.towers.size() - size_t(turrets.count);
-	size_t pos = 0;
+	std::vector<godot::Rect2> walls, solids;
+	for (const auto &wall : field.walls) if (w.sections[wall.section].hp > 0) walls.push_back(wall.box);
+	solids = walls;
 	for (size_t i = first_fixed; i < w.towers.size(); ++i) {
 		auto &t = w.towers[i];
 		const double size = i - first_fixed < 4 ? 56 : 28;
@@ -67,21 +69,14 @@ bool NativeSiegeSession::Core::turret_obstacles(bool verify) {
 		if (verify && hidden != t.masked) return false;
 		t.masked = hidden;
 		if (hidden || !t.hp) continue;
-		if (verify) {
-			if (pos >= map.solids.size() || pos >= map.blocks.size() ||
-					map.solids[pos] != box || map.blocks[pos] != box) return false;
-			for (size_t j = 0; j < pos; ++j) if (map.solids[j].grow(16).intersects(box)) return false;
-		} else {
-			if (pos == map.solids.size()) map.solids.push_back(box);
-			else map.solids[pos] = box;
-			if (pos == map.blocks.size()) map.blocks.push_back(box);
-			else map.blocks[pos] = box;
-		}
-		++pos;
+		solids.push_back(box);
 	}
-	if (verify && (pos != map.solids.size() || pos != map.blocks.size())) return false;
-	map.solids.resize(pos);
-	map.blocks.resize(pos);
+	auto blocks = solids;
+	merge_works(blocks);
+	if (verify && (map.walls != walls || map.solids != solids || map.blocks != blocks)) return false;
+	map.walls = std::move(walls);
+	map.solids = std::move(solids);
+	map.blocks = std::move(blocks);
 	map.turrets.rebuild(map.solids,(map.x+map.rear)*0.5);
 	return true;
 }

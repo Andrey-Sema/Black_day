@@ -11,8 +11,11 @@ using siege_shadow::vec;
 using siege_shadow::rect;
 
 // SiegeFortress.segment: front, north, west, south, each in authored order.
-enum Run { EAST, NORTH, WEST, SOUTH };
+// Every wall the defenders built is a run of its own, from FIELD on.
+enum Run : int { EAST, NORTH, WEST, SOUTH, FIELD };
 inline Run run(const Map &map, size_t i) {
+	const auto ring = map.pieces();
+	if (i >= ring) return Run(FIELD + int((i - ring) / 2));
 	if (i < map.front.size()) return EAST;
 	i -= map.front.size();
 	if (i < map.top.size()) return NORTH;
@@ -27,12 +30,14 @@ inline Segment &segment(Map &map, size_t i) {
 	return map.bottom[i];
 }
 
-inline V outward(Run side) {
+inline V outward(const Map &map, Run side) {
+	if (side >= FIELD) return map.field[size_t(side - FIELD) * 2].outward;
 	switch (side) {
 		case EAST: return V(1, 0);
 		case NORTH: return V(0, -1);
 		case WEST: return V(-1, 0);
 		case SOUTH: return V(0, 1);
+		default: break;
 	}
 	return V();
 }
@@ -85,6 +90,25 @@ inline bool gate_crossing(const Map &map, V from, V to, double radius) {
 	return east_crossing(map,from,to,radius) || west_crossing(map,from,to,radius);
 }
 
+// A garrison's deck and half the thickness of its walk; the ground a body of the given
+// clearance climbs from and lands on, always on the castle's side of the wall.
+inline double deck(const Map &map, int64_t section) {
+	return size_t(section) < map.pieces() ? map.height : map.field_height;
+}
+inline double half(const Map &map, int64_t section) {
+	return size_t(section) < map.pieces() ? map.half : map.field_half;
+}
+inline V inner_foot(const Map &map, const BattleSection &s, double clearance) {
+	const auto side = run(map, size_t(s.key.id));
+	auto point = s.center - outward(map, side) * real_t(half(map, s.key.id) + clearance);
+	if (side == WEST) point.x = real_t(map.rear + map.half + clearance);
+	return point;
+}
+// Posted before the castle a squad is seen and counted like one on open ground.
+inline bool on_ring(const Map &map, int64_t section) {
+	return section >= 0 && size_t(section) < map.pieces();
+}
+
 inline Rect area(const Map &map, const BattleSection &s) {
 	const double lo = s.band.x, length = double(s.band.y) - lo;
 	if (s.horizontal) return rect(lo, s.center.y - map.half, length, 2 * map.half);
@@ -95,10 +119,10 @@ inline Rect area(const Map &map, const BattleSection &s) {
 inline V slot(const Map &map, const BattleSection &s, int index) {
 	const auto side = run(map, size_t(s.key.id));
 	const double along = s.band.x + (double(s.band.y) - s.band.x) * (0.25 + 0.5 * (index % 2));
-	const double offset = map.half * (0.5 - index / 2);
+	const double offset = half(map, s.key.id) * (0.5 - index / 2);
 	if (side == EAST) return vec(map.x + offset, along);
-	const auto tangent = side == WEST ? V(0, 1) : V(1, 0);
-	return s.center + tangent * real_t(along - (double(s.band.x) + s.band.y) * 0.5) + outward(side) * real_t(offset);
+	const auto tangent = s.horizontal ? V(1, 0) : V(0, 1);
+	return s.center + tangent * real_t(along - (double(s.band.x) + s.band.y) * 0.5) + outward(map, side) * real_t(offset);
 }
 
 inline bool corner_overlap(const Map &map, const BattleSection &a, const BattleSection &b) {

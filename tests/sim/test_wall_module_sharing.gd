@@ -38,15 +38,15 @@ func _parts(squad: SimSquad, modules: Array[int]) -> Vector2i:
 	return ranks
 
 
-func test_five_musketeers_fill_front_then_archers_finish_the_section() -> void:
+func test_archers_take_the_places_five_musketeers_leave_on_a_section() -> void:
 	var lane := wall.segments[4]
 	var musketeers := _mount(&"musketeer", lane)
 	var home: Array[int] = [4, 5]
 	assert_eq(musketeers.members.size(), 5)
-	assert_eq(_parts(musketeers, home), Vector2i(4, 1))
+	assert_eq(_parts(musketeers, home), Vector2i(3, 2), "alone they stand as any squad")
 	var first_pose := musketeers.members[0].pos
 	var archers := _mount(&"archer", lane)
-	assert_eq(_parts(archers, home), Vector2i(0, 3))
+	assert_eq(_parts(archers, home), Vector2i(1, 2), "parapet first, then the rear")
 	assert_eq(archers.members.size(), 8)
 	assert_eq(musketeers.members[0].pos, first_pose)
 	assert_eq(world.siege.works.defenders_on(world, 4), 4)
@@ -143,7 +143,7 @@ func test_campaign_checkpoint_reinstates_exact_seats() -> void:
 	scene = BattleSetup.from_replay(db, CampaignBattle.scenario(loaded, db))
 	var archer_id: int = scene.supplies.deployment[DataConvert.to_int(archer["id"])]
 	var squad := scene.get_squad(archer_id)
-	assert_eq(squad.wall_modules, RangedWallSlots.modules_of(second))
+	assert_eq(squad.wall_modules, RangedWallSlots.modules_from(second, front.index))
 	for i in squad.members.size():
 		assert_eq(
 			squad.members[i].rampart_slot, RangedWallSlots.position(scene.siege.fortress, second[i])

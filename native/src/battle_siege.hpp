@@ -418,7 +418,7 @@ public:
 			}
 		} else if (t.mode == Tower::REPAIR) {
 			for (auto &s : w.sections) {
-				if ((!s.front && !west_support) || s.hp <= 0 || s.hp >= s.max_hp ||
+				if (s.field || (!s.front && !west_support) || s.hp <= 0 || s.hp >= s.max_hp ||
 						s.captured || s.heat_until > w.tick || blocked(s)) continue;
 				if (e.length(s.center - t.position) > reach) continue;
 				s.hp = std::min(s.max_hp, s.hp + strength);

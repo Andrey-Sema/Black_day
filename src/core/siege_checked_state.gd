@@ -39,6 +39,8 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		for part in f.ring.pieces:
 			out.append(part.hp)
 			out.append(part.heat_until)
+	for wall in w.siege.works.walls:
+		out.append_array(PackedInt64Array([wall.id, wall.hp, wall.max_hp, wall.level]))
 	out.append(w.units.size())
 	for b in w.units:
 		var s := w.get_squad(b.squad_id)

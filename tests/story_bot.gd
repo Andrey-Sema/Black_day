@@ -67,16 +67,37 @@ static func post_unassigned_shooters(db: GameDB, state: CampaignState) -> void:
 		var offset := offsets[assigned % offsets.size()] * wall.lane_stride
 		var segment := wall.segments[clampi(center + offset, 0, wall.segments.size() - 1)]
 		var point := Vector2(wall.x, segment.center())
-		var ids := PackedInt32Array([DataConvert.to_int(row["id"])])
 		if wall.ring != null and wall.west_field and assigned % 3 == 1:
 			var west := wall.ring.rear_section_at(segment.center())
 			if west != null:
 				var rear := wall.ring.rect(west).get_center()
-				if CampaignDeployment.post(state, db, ids, rear).is_empty():
+				if _post_whole(db, state, row, rear):
 					assigned += 1
 					continue
-		if CampaignDeployment.post(state, db, ids, point).is_empty():
+		if _post_whole(db, state, row, point):
 			assigned += 1
+
+
+## Posts the squad on a whole free frontage near [param point]. Squeezing every shooter into the
+## gaps leaves the courtyard without a reserve: Raven Keep then falls on its third day.
+static func _post_whole(db: GameDB, state: CampaignState, row: Dictionary, point: Vector2) -> bool:
+	var ids := PackedInt32Array([DataConvert.to_int(row["id"])])
+	var wall := _fortress(db, state)
+	if wall.ring == null:
+		return CampaignDeployment.post(state, db, ids, point).is_empty()
+	var siege := SiegeBattle.new(db.siege, wall.bounds)
+	CampaignFort.restore(siege, CampaignBuildings.ready_fort(state, db))
+	wall = siege.fortress  # with today's breaches, gates and towers
+	var taken: Dictionary[int, bool] = {}
+	for modules: PackedInt32Array in CampaignDeployment.assigned_modules(state, db, wall).values():
+		for id in modules:
+			taken[id] = true
+	var fit := DataConvert.to_int(row["fit"])
+	var section := CampaignDeployment._post_section(wall, point)
+	var free := WallPlaces.plan_modules(wall, section, fit, taken)
+	return (
+		not free.is_empty() and CampaignDeployment.post(state, db, ids, point, free[0]).is_empty()
+	)
 
 
 ## Spends the gold left after the basic preparation: towers first, then troops, keeping

@@ -220,6 +220,8 @@ static func _fort(s: SiegeBattle, p: Dictionary) -> bool:
 		segment.hp = int(walls[at + 1])
 		segment.heat_until = int(walls[at + 2])
 		segment.captured = walls[at + 3] != 0
+	if not SiegeSession.Field.project(s.works, p):
+		return false
 	var towers: PackedFloat64Array = p.towers
 	for at in range(0, towers.size(), 10):
 		var site := int(towers[at])

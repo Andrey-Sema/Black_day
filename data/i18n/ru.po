@@ -2097,8 +2097,8 @@ msgstr "Склад: больше пороха каждый день; шальн�
 msgid "Mages' guild: mages hire without the fee; seers halve ill omens before battle."
 msgstr "Гильдия магов: маги нанимаются без надбавки; провидцы вдвое снижают риск дурных знамений перед боем."
 
-msgid "Infirmary: rescues a share of each surviving squad’s fallen. Wiped squads are not restored."
-msgstr "Лазарет спасает часть павших в каждом уцелевшем отряде. Полностью уничтоженный отряд не восстанавливается."
+msgid "Infirmary: saves a share of the fallen, but not wiped squads. Click it to see the wounded and return them for gold."
+msgstr "Лазарет спасает часть павших, кроме полностью погибших отрядов. Нажмите на здание, чтобы увидеть раненых и вернуть их за золото."
 
 msgid "Barracks: needed to hire tier 3 squads; room for more squads, each one dearer. Drill yard: routed squads rally once more."
 msgstr "Казармы: без них не нанять отряды 3 ранга; больше мест под отряды, каждые следующие дороже. Плац: бежавшие отряды собираются ещё раз."
@@ -5083,6 +5083,9 @@ msgstr "Башня у участка %d разрушена"
 msgid "Enemy rams roll against your field walls (%d)"
 msgstr "Вражеские тараны идут на ваши стены в поле (%d)"
 
+msgid "Pry the Shield! Enemy siege engines and sappers advance on section %d"
+msgstr "Лом в щите! Вражеские осадные машины и сапёры идут к участку %d"
+
 msgid "Enemy sappers come for your traps (%d)"
 msgstr "Вражеские сапёры идут снимать ваши ловушки (%d)"
 
@@ -7756,6 +7759,48 @@ msgstr "Доля спасённых павших"
 
 msgid "Rescue cap per battle"
 msgstr "Предел спасения за бой"
+
+msgid "Level %d · wounded: %d"
+msgstr "Уровень %d · раненых: %d"
+
+msgid "After a battle %d%% of the fallen are saved (up to %d), but not wiped squads."
+msgstr "После боя спасают %d%% павших (не больше %d), кроме полностью погибших отрядов."
+
+msgid "Those badly hurt come here too. All return at the next dawn."
+msgstr "Сюда же попадают тяжелораненые. Все возвращаются на следующем рассвете."
+
+msgid "No wounded: every surviving soldier is in the ranks."
+msgstr "Раненых нет: все выжившие в строю."
+
+msgid "%s #%d · %d of %d fit, %d wounded"
+msgstr "%s №%d · в строю %d из %d, раненых %d"
+
+msgid "Back at the next dawn, free: %d"
+msgstr "Вернутся на рассвете бесплатно: %d"
+
+msgid "Back at dawn of day %d, free: %d"
+msgstr "Вернутся на рассвете дня %d бесплатно: %d"
+
+msgid "Return 1 · %d g"
+msgstr "Вернуть 1 · %d зол."
+
+msgid "Return all · %d g"
+msgstr "Вернуть всех · %d зол."
+
+msgid "Back in the ranks at once."
+msgstr "Сразу в строй."
+
+msgid "Soldiers leave the infirmary in the morning or at night."
+msgstr "Возвращать бойцов из лазарета можно утром или ночью."
+
+msgid "A working infirmary is required."
+msgstr "Нужен работающий лазарет."
+
+msgid "This squad has no wounded."
+msgstr "В этом отряде нет раненых."
+
+msgid "You need %d gold for the treatment."
+msgstr "На лечение нужно золота: %d."
 
 msgid "Infirmary: %d soldiers due back at dawn"
 msgstr "Лазарет: к рассвету вернутся бойцы (%d)"

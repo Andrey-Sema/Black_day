@@ -181,7 +181,10 @@ const BUILDINGS: Dictionary[String, String] = {
 	"Warehouse: more gunpowder every day; stray sparks reach the powder store half as often.",
 	"guild": "Mages' guild: mages hire without the fee; seers halve ill omens before battle.",
 	"infirmary":
-	"Infirmary: rescues a share of each surviving squad’s fallen. Wiped squads are not restored.",
+	(
+		"Infirmary: saves a share of the fallen, but not wiped squads. Click it to see the wounded"
+		+ " and return them for gold."
+	),
 	"barracks":
 	(
 		"Barracks: unlock tier 3 troops and add four squad slots. Click the building to open recruitment."

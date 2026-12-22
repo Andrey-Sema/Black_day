@@ -14,7 +14,15 @@ signal place_requested(operation: SiegeCommand.Action, profile: StringName)
 
 ## Buildings that open the popup.
 const KINDS: Array[String] = [
-	"quarry", "market", "barracks", "house", "tenement", "tiltyard", "school", "smithy"
+	"quarry",
+	"market",
+	"barracks",
+	"house",
+	"tenement",
+	"tiltyard",
+	"school",
+	"smithy",
+	"infirmary",
 ]
 ## Field px around a building's footprint that still count as a click on it (its picture
 ## rises above the footprint).
@@ -31,6 +39,7 @@ const TITLES: Dictionary[String, String] = {
 	"tiltyard": "Tiltyard",
 	"school": "School of bow and powder",
 	"smithy": "Smithy",
+	"infirmary": "Infirmary",
 }
 
 const RESERVATION_NAMES: Dictionary[String, String] = {
@@ -58,6 +67,7 @@ var _reserve_choice := OptionButton.new()
 var _reserve_submit := Button.new()
 var _reserve_note := Label.new()
 var _tilt := TiltyardMenu.new()
+var _clinic := ClinicMenu.new()
 var _school_panel := BowSchoolPanel.new()
 var _at := Vector2.ZERO
 var _viewport_size := Vector2.ZERO
@@ -92,6 +102,8 @@ func _init() -> void:
 	_build_market()
 	body.add_child(_tilt)
 	_tilt.promoted.connect(func(choice: String) -> void: requested.emit("promote", choice))
+	body.add_child(_clinic)
+	_clinic.treated.connect(func(choice: String) -> void: requested.emit("treat", choice))
 	body.add_child(_school_panel)
 	_school_panel.research.connect(
 		func(stage: int) -> void: requested.emit("school_research", str(stage))
@@ -209,6 +221,7 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 	_market_level = -1
 	_market_body.visible = false
 	_tilt.visible = which == "tiltyard"
+	_clinic.visible = which == "infirmary"
 	_school_panel.visible = which == "school"
 	_reserve_choice.select(0)
 	# Changing buildings switches the action set. Never hide active buttons during
@@ -222,7 +235,7 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 ## Wrapped captions compute their height after the card widths have been assigned. Fit
 ## again after layout so opening near the bottom never keeps the old, taller bounds.
 func _fit_market_after_layout() -> void:
-	if visible and kind in ["market", "house", "tenement", "tiltyard", "school", "smithy"]:
+	if visible and kind not in ["quarry", "barracks"]:
 		_reposition.call_deferred()
 
 
@@ -266,6 +279,10 @@ func refresh(state: CampaignState, world: SimWorld = null) -> void:
 				"Melee infantry and cavalry train automatically. Promotions keep the squad in its branch."
 			)
 			_tilt.refresh(state, world.db if world != null else null)
+		"infirmary":
+			_state.text = _clinic.status(state)
+			_note.text = _clinic.explain(state)
+			_clinic.refresh(state, world.db if world != null else null)
 		"school":
 			_state.text = ""
 			_note.text = ""

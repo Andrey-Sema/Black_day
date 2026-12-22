@@ -1,6 +1,8 @@
 #include "battle_tactics.hpp"
 #include "battle_defense.hpp"
 #include "battle_events.hpp"
+#include "battle_ring.hpp"
+#include <algorithm>
 #include <cstring>
 #include <tuple>
 
@@ -58,7 +60,7 @@ int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const M
 		for (const auto &s : w.squads) {
 			if (s.team || s.routed || s.members.empty() || std::abs(double(s.anchor.y)-y) >= 75) continue;
 			if (w.actors[size_t(s.members.front().id-1)].def_id == d.evacuation.type) continue;
-			if (s.wall_section < 0 ? (s.anchor.x >= map.x && s.anchor.x <= map.x+260) :
+			if (!curtain::on_ring(map,s.wall_section) ? (s.anchor.x >= map.x && s.anchor.x <= map.x+260) :
 					size_t(s.wall_section) < map.front.size()) {
 				const auto &body = w.actors[size_t(s.members.front().id-1)];
 				weight += tactics::line_cost(d.tactics_level, s, w.definitions[size_t(body.def_id)].tags);
@@ -460,7 +462,7 @@ std::pair<int64_t,int64_t> DefensePlan::raid_threat(const NativeDefense &d, cons
 		if (s.team || s.routed || s.members.empty() || std::abs(double(s.anchor.y)-middle) > 140) continue;
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
 		if (a.def_id == d.evacuation.type) continue;
-		if (s.wall_section < 0 ? (s.anchor.x < map.x || s.anchor.x > map.x+260) : size_t(s.wall_section) >= map.front.size()) continue;
+		if (!curtain::on_ring(map,s.wall_section) ? (s.anchor.x < map.x || s.anchor.x > map.x+260) : size_t(s.wall_section) >= map.front.size()) continue;
 		const auto tags = w.definitions[size_t(a.def_id)].tags;
 		if (tags & BattleEvents::RANGED) opposing_ranged += int64_t(s.members.size());
 		if (tags & BattleEvents::CAVALRY) opposing_riders += int64_t(s.members.size());
@@ -562,7 +564,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	else for (const auto &s : w.squads) {
 		if (s.team || s.routed || s.members.empty()) continue;
 		if (w.actors[size_t(s.members.front().id-1)].def_id == d.evacuation.type) continue;
-		if (s.wall_section < 0 ? (s.anchor.x < map.x || s.anchor.x > map.x+260) : size_t(s.wall_section) >= map.front.size()) continue;
+		if (!curtain::on_ring(map,s.wall_section) ? (s.anchor.x < map.x || s.anchor.x > map.x+260) : size_t(s.wall_section) >= map.front.size()) continue;
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
 		const auto tags = w.definitions[size_t(a.def_id)].tags;
 		if (tags & BattleEvents::RANGED) opposing_ranged += int64_t(s.members.size());
@@ -697,6 +699,29 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		const auto lane = battery[i];
 		const auto at = vec(first+420+35.0*double(i),map.front[size_t(lane)].middle());
 		entries.push_back({true,kind,lane,entry(at),at.x,(r.hp[kind]*d.hp_percent+50)/100,-1});
+	}
+	// EnemyAdaptation.breakers: rams for the defenders' own walls, on the busiest lanes.
+	if (!d.raid && d.breaker_engines) {
+		std::vector<int64_t> counts(map.front.size());
+		int64_t standing = 0;
+		for (size_t i = map.pieces(); i < w.sections.size(); i += 2) {
+			if (w.sections[i].hp <= 0) continue;
+			const auto y = (double(w.sections[i].center.y)+w.sections[i+1].center.y)*0.5;
+			++standing;
+			++counts[size_t(&map.at(y) - map.front.data())];
+		}
+		std::vector<int64_t> lanes;
+		for (size_t i = 0; i < counts.size(); ++i) if (counts[i] && w.sections[i].hp > 0) lanes.push_back(int64_t(i));
+		if (lanes.empty()) lanes.push_back(r.gate);
+		std::stable_sort(lanes.begin(),lanes.end(),[&](int64_t a,int64_t b) { return counts[size_t(a)] > counts[size_t(b)]; });
+		const auto wanted = std::min(d.breaker_engines,standing/d.walls_per_breaker);
+		for (int64_t i = 0; i < wanted && spent+r.cost[RAM] <= limit; ++i) {
+			const auto lane = lanes[size_t(i)%lanes.size()];
+			const auto at = vec(first+300+40.0*double(i),map.front[size_t(lane)].middle());
+			spent += r.cost[RAM];
+			entries.push_back({true,RAM,lane,entry(at),at.x,(r.hp[RAM]*d.hp_percent+50)/100,-1});
+			++breakers;
+		}
 	}
 	// EnemyAdaptation answers visible traps before the separate local
 	// lane escort. Unlike the escort, this purchase consumes a formation slot.

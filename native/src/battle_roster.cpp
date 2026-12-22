@@ -19,7 +19,7 @@ enum DeploymentField {
 enum SoldierField { ACTOR_ID, POS_X, POS_Y, ELEVATION, HP, MAX_HP, SOLDIER };
 
 bool finite_packet(const godot::PackedFloat64Array &data) {
-	for (int64_t i = 0; i < data.size(); ++i) if (!(std::abs(data[i]) <= 100000)) return false;
+	for (int64_t i = 0; i < data.size(); ++i) if (!(std::abs(data[i]) <= 1000000)) return false; // field wall modules count from 100000
 	return true;
 }
 
@@ -33,7 +33,7 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 			(shared ? count * 4 < members : count != std::max<size_t>(2, (members + 3) / 4)) ||
 			ids[0] != double(s.wall_section) || size_t(s.wall_section) >= state.sections.size()) return false;
 	const auto side = curtain::run(map, size_t(s.wall_section));
-	if (s.facing != curtain::outward(side)) return false;
+	if (s.facing != curtain::outward(map, side)) return false;
 	for (size_t i = 0; i < count; ++i) {
 		if (ids[i] < 0 || ids[i] >= double(state.sections.size()) || ids[i] != std::floor(ids[i])) return false;
 		const auto id = size_t(ids[i]);
@@ -60,7 +60,7 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 		const auto &piece = state.sections[size_t(index)];
 		if (curtain::run(map,size_t(index)) != side || piece.flammable_gate || piece.hp <= 0 ||
 				piece.captured || piece.tower_bonus ||
-				std::abs((home - piece.center).dot(curtain::outward(side))) >= 0.00001) return false;
+				std::abs((home - piece.center).dot(curtain::outward(map, side))) >= 0.00001) return false;
 	}
 	return true;
 }
@@ -158,7 +158,10 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 				int64_t(row[SHOT]),int64_t(row[KILL]),int64_t(row[EXTRA]),int64_t(row[WARD]),
 				int64_t(row[STEADY])};
 		o.files = size_t((count + d.ranks - 1) / d.ranks);
-		s.wall_section = int64_t(row[WALL]);
+		s.wall_section = row[WALL] < 0 ? -1 : dense_section(int64_t(row[WALL]));
+		if (row[WALL] >= 0 && s.wall_section < 0) return false;
+		std::vector<double> pieces;
+		for (int64_t k = 0; k < int64_t(row[PIECES]); ++k) pieces.push_back(double(dense_section(int64_t(initial[at+k]))));
 		const bool high = s.wall_section >= 0;
 		if (high) {
 			s.shared_wall_slots = row[CAP] == 5;
@@ -167,7 +170,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 					(s.shared_wall_slots && (!shared_posts || !(tags & BattleEvents::RANGED) ||
 						(tags & (BattleEvents::CAVALRY | BattleEvents::FLYER)))) ||
 					d.radius > 15 || !(tags & BattleEvents::INFANTRY) ||
-					!load_modules(initial.ptr()+at, size_t(row[PIECES]), size_t(count), s, w, map, reserved, claimed_seats))
+					!load_modules(pieces.data(), pieces.size(), size_t(count), s, w, map, reserved, claimed_seats))
 				return false;
 			o.wall_files = 4;
 			o.wall_spacing = row[SPACING];
@@ -185,7 +188,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 			const auto pos = vec(body[POS_X],body[POS_Y]);
 			const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
 			if (body[ACTOR_ID] != double(key.id) || pos != pos.clamp(w.combat.field_min, w.combat.field_max) ||
-					body[ELEVATION] != (high ? map.height : 0) || body[MAX_HP] != double(d.hp) ||
+					body[ELEVATION] != (high ? curtain::deck(map,s.wall_section) : 0) || body[MAX_HP] != double(d.hp) ||
 					body[HP] < 1 || body[HP] > body[MAX_HP] || body[HP] != std::floor(body[HP])) return false;
 			if (high) {
 				auto seat = std::find_if(seats.begin(), seats.end(), [&](int64_t id) {

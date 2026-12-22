@@ -281,6 +281,8 @@ static func _fort(world: SimWorld, r: Dictionary) -> bool:
 		if walls[i] < 0 or walls[i] > part.max_hp:
 			return false
 		part.hp = walls[i]
+	if not SiegeSession.Field.settle(siege.works, r):
+		return false
 	var towers: PackedInt64Array = r.towers
 	var fixed := siege.ring_turrets
 	var count := fixed.towers.size() if fixed != null else 0

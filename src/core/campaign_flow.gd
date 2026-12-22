@@ -135,6 +135,7 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 				"refill",
 				"crew",
 				"promote",
+				"treat",
 				"school_research",
 				"smithy_crew",
 				"repair_gate",
@@ -176,6 +177,12 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 				notice = "Choose a fit squad."
 			else:
 				notice = Tiltyard.promote(state, db, choice[0].to_int(), StringName(choice[1]))
+		"treat":
+			var order := argument.split(" ", false)
+			if order.size() != 2:
+				notice = "This squad has no wounded."
+			else:
+				notice = Clinic.treat(state, db, order[0].to_int(), order[1].to_int())
 		"school_research":
 			notice = (
 				BowSchool.upgrade(state, argument.to_int())

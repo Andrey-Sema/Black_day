@@ -114,7 +114,7 @@ struct BattleSection {
 	uint32_t flags = 0;
 	godot::Vector2 center, band;
 	uint8_t occupation = 0;
-	bool captured = false, horizontal = false;
+	bool captured = false, horizontal = false, field = false;
 	int64_t tower_bonus = 0, heat_until = 0;
 	bool flammable_gate = false, front = true, open_gate = false;
 };
@@ -217,7 +217,8 @@ struct BattleNotice {
 	enum Kind { BREACH, CAPTURE, RETAKE, TOWER_FELL, DISARMED, FILLED, EXPLODED, IGNITED,
 		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST, COUNTERMINE,
 		TUNNEL, RAISED, GATE_OCCUPIED, DEFENDER_RALLIED,
-		CASTLE_VASSAL, CASTLE_GOLD, CASTLE_CAVALRY, CASTLE_GUARD, NO_WALL_ROOM };
+		CASTLE_VASSAL, CASTLE_GOLD, CASTLE_CAVALRY, CASTLE_GUARD, NO_WALL_ROOM,
+		FIELD_WALL_FELL, FIELD_RAMS, SHIELD_BREAK };
 	Kind kind;
 	int64_t section;
 };

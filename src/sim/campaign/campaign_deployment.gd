@@ -285,7 +285,11 @@ static func _valid_seats_in_row(row: Dictionary) -> bool:
 		):
 			return false
 		used[seats[i]] = true
-	return RangedWallSlots.modules_of(seats) == modules_of(row)
+	var held := RangedWallSlots.modules_of(seats)
+	var modules := modules_of(row)
+	held.sort()
+	modules.sort()
+	return held == modules
 
 
 static func _post_on_wall(

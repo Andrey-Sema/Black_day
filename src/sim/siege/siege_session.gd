@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 54
+const VERSION: int = 55
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -54,6 +54,7 @@ const Water = preload("res://src/sim/siege/siege_session_water.gd")
 const Garrison = preload("res://src/sim/siege/siege_session_garrison.gd")
 const Ring = preload("res://src/sim/siege/siege_session_ring.gd")
 const Towers = preload("res://src/sim/siege/siege_session_towers.gd")
+const Field = preload("res://src/sim/siege/siege_session_field.gd")
 const ADMITTED: Array[StringName] = [
 	&"pavise",
 	&"sapper",
@@ -580,6 +581,7 @@ static func _launch(
 		or care.is_empty()
 		or spellbook.is_empty()
 		or artillery.is_empty()
+		or not Field.offer(kernel, source)
 		or not kernel.call(
 			&"bootstrap",
 			header,

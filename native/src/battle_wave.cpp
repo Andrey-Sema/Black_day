@@ -1,4 +1,5 @@
 #include "native_siege_session.h"
+#include "battle_structures.hpp"
 #include "battle_tactics.hpp"
 #include "battle_ring.hpp"
 #include "battle_queue.hpp"
@@ -1047,6 +1048,10 @@ bool NativeSiegeSession::Core::deploy_opening() {
 	d.next = plan.next_wave;
 	if (plan.reserve_at) d.veteran.last_release_at = plan.reserve_at;
 	w.siege_rules.engine_rate += plan.rate;
+	if (plan.breakers) {
+		BattleEvents events(w);
+		BattleStructures(events).field_rams(plan.breakers);
+	}
 	return deploy_groups(plan.entries,true);
 }
 
@@ -1447,7 +1452,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		const auto &lane = w.sections[size_t(m.target_section)];
 		// LadderCrew.walk negates the wall's outward vector, including its
 		// signed zero. A stopped crew can retain that exact facing in a save.
-		s.facing = -curtain::outward(curtain::run(map,size_t(m.target_section)));
+		s.facing = -curtain::outward(map, curtain::run(map,size_t(m.target_section)));
 		move_anchor(i,lane.center-s.facing*real_t(map.half+m.reach),4);
 	} else if (rear) {
 		auto point = w.sections[size_t(march.lane)].center-vec(map.half+a.radius+3,0);
@@ -1619,7 +1624,7 @@ bool NativeSiegeSession::Core::carried(BattleMachine &m) {
 	}
 	const auto before = m.position;
 	m.position = crew.anchor;
-	const auto outward = curtain::outward(curtain::run(map,size_t(m.target_section)));
+	const auto outward = curtain::outward(map, curtain::run(map,size_t(m.target_section)));
 	const auto landing = section.center + outward*real_t(map.half + m.reach);
 	if (dist(crew.anchor,landing) <= 26) {
 		m.position = landing;

@@ -345,9 +345,14 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	const bool ranged = d.tags & BattleEvents::RANGED;
 	// A stalled melee attacker first hits a visible original turret. Use
 	// the square footprint and authored order, not a nearest-centre circle.
-	if (turrets.count && !ranged && !map.turrets.clear(a.position.x,a.position.x,a.radius+d.reach)) {
+	if ((turrets.count || !field.walls.empty()) && !ranged && !map.turrets.clear(a.position.x,a.position.x,a.radius+d.reach)) {
 		const auto &s = w.squads[size_t(a.squad_id-1)];
 		if (attacking || a.still_ticks >= 10 || s.anchor.distance_squared_to(s.previous) < 0.25) {
+			if (const auto hit = strike_field_wall(a.position,a.radius+d.reach,a.cooldown_ticks ? 0 : field_blow(d)); hit >= 0) {
+				motion[i].attacking = true;
+				if (hit) a.cooldown_ticks = d.attack_interval;
+				return !w.aborted;
+			}
 			const auto base = w.towers.size() - size_t(turrets.count);
 			for (size_t j = base; j < w.towers.size(); ++j) {
 				auto &t = w.towers[j];
@@ -427,13 +432,14 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	motion[i].attacking = true;
 	if (a.cooldown_ticks) return true;
 	a.cooldown_ticks = d.attack_interval;
-	const int64_t damage = std::max<int64_t>(1, int64_t(std::round(double(d.damage) * wall_rate)));
-	if (!wall_damage(wall->key, damage)) return false;
+	const bool whole = full_sapper(d);
+	const int64_t damage = std::max<int64_t>(1, whole ? d.damage : int64_t(std::round(double(d.damage) * wall_rate)));
+	if (!wall_damage(wall->key, damage, !whole)) return false;
 	blow(a, face);
 	return true;
 }
 
-bool NativeSiegeSession::Core::wall_damage(BattleKey key, int64_t damage) {
+bool NativeSiegeSession::Core::wall_damage(BattleKey key, int64_t damage, bool guarded) {
 	auto breach = [&](BattleState &, BattleSection &s) {
 		if (talk.active()) {
 			size_t nearest_id = w.squads.size();
@@ -457,7 +463,7 @@ bool NativeSiegeSession::Core::wall_damage(BattleKey key, int64_t damage) {
 				dismount(squad, w.sections[size_t(squad.wall_section)]);
 	};
 	BattleEvents events(w);
-	return BattleStructures(events).damage_wall(key, damage, breach, land) != BattleEvents::INVALID;
+	return BattleStructures(events).damage_wall(key, damage, breach, land, guarded) != BattleEvents::INVALID;
 }
 
 void NativeSiegeSession::Core::blow(const BattleActor &a, Vec point) {
@@ -735,7 +741,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			break;
 		}
 		if (commands[i] == MOUNT) {
-			order_mount(size_t(commands[i+1]-1),commands[i+2]);
+			order_mount(size_t(commands[i+1]-1),dense_section(commands[i+2]));
 			break;
 		}
 		if (commands[i] == BUILD_CAMP) {
@@ -891,6 +897,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			w.aborted = true;
 			return false;
 		}
+		if (defense.waves && !shield_break()) { w.aborted = true; return false; }
 	}
 	// Front.update runs after all director purchases, before morale.
 	// Refugees are ordinary moving cohorts, not rewards or scripted arrivals.
@@ -1109,7 +1116,7 @@ bool NativeSiegeSession::Core::night_step(const I &commands) {
 			t.hp = std::min(t.max_hp, t.hp + repairs);
 		}
 		for (auto &section : w.sections) {
-			if (section.heat_until > w.tick) continue;
+			if (section.field || section.heat_until > w.tick) continue;
 			const bool rebuild = section.hp == 0;
 			if (section.captured || (rebuild && occupied(section))) continue;
 			section.hp = std::min(section.max_hp, section.hp + repairs);

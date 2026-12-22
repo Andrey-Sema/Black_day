@@ -55,6 +55,26 @@ static func modules_of(seats: PackedInt32Array) -> PackedInt32Array:
 	return modules
 
 
+## The modules of [param seats], the one nearest to [param wanted] first: the squad's section.
+static func modules_from(seats: PackedInt32Array, wanted: int) -> PackedInt32Array:
+	var modules := modules_of(seats)
+	if modules.is_empty():
+		return modules
+	var best := 0
+	for i in modules.size():
+		if absi(modules[i] - wanted) < absi(modules[best] - wanted):
+			best = i
+	var primary := modules[best]
+	modules.remove_at(best)
+	modules.insert(0, primary)
+	return modules
+
+
+## The section of a squad on [param seats], or -1 without any.
+static func section_of(seats: PackedInt32Array, wanted: int) -> int:
+	return -1 if seats.is_empty() else modules_from(seats, wanted)[0]
+
+
 static func position(wall: SiegeFortress, seat: int) -> Vector2:
 	return WallPlaces.module_slot(
 		wall, wall.segment(module_of(seat)), seat % WallPlaces.MODULE_POSITIONS
@@ -83,13 +103,53 @@ static func world_reservations(world: SimWorld, squad: SimSquad) -> Dictionary[i
 	return mask
 
 
+## The module mounted shooters walk to along the wall; -1 when they have to share places
+## beside other shooters, which means coming down first.
+static func walk_target(world: SimWorld, squad: SimSquad, wanted: int) -> int:
+	if squad.wall_section < 0:
+		return -1
+	var target := WallPlaces.pick(world, squad, wanted).x
+	if target < 0 or not squad.occupies_wall(target) or target == wanted:
+		return target
+	return target if world_reservations(world, squad).get(wanted, 0) == FULL else -1
+
+
 static func live_plan(world: SimWorld, squad: SimSquad, wanted: int) -> PackedInt32Array:
 	return plan(
 		world.siege.fortress, wanted, squad.members.size(), world_reservations(world, squad)
 	)
 
 
+## A squad shares only the section it was sent to: a free frontage there comes first, then
+## places beside the shooters already on it, then the nearest free frontage of the same side
+## (as for any squad, also from a gate or a tower), and only on a full side other gaps.
 static func plan(
+	wall: SiegeFortress, wanted: int, count: int, mask: Dictionary[int, int], nearby := true
+) -> PackedInt32Array:
+	var requested := wall.segment(wanted)
+	if wall.ring == null or requested == null or count <= 0:
+		return []
+	var held: int = mask.get(wanted, 0)
+	var modules := WallPlaces.plan_modules(wall, wanted, count, blocked(mask), false)
+	if modules.is_empty() and (not nearby or (held > 0 and held < FULL)):
+		var seats := fill(wall, wanted, count, mask, nearby)
+		if not seats.is_empty() or not nearby:
+			return seats
+	if modules.is_empty():
+		modules = WallPlaces.plan_modules(wall, wanted, count, blocked(mask))
+	if not modules.is_empty():
+		return frontage(modules, count)
+	for turn in 2 * (wall.segments.size() + wall.ring.pieces.size()):
+		var id := wanted + (turn + 1) / 2 * (1 if turn % 2 == 1 else -1)
+		if wall.same_run(requested, wall.segment(id)):
+			var seats := fill(wall, id, count, mask)
+			if not seats.is_empty():
+				return seats
+	return []
+
+
+## Free places from [param wanted] outwards along one unbroken straight stretch.
+static func fill(
 	wall: SiegeFortress, wanted: int, count: int, mask: Dictionary[int, int], nearby := true
 ) -> PackedInt32Array:
 	var requested := wall.segment(wanted)
@@ -124,6 +184,28 @@ static func plan(
 						if seats.size() == count:
 							return seats
 	return []
+
+
+## An empty frontage: the places any squad would take (WallPlaces.positions), so a battle
+## where nobody shares stays as it was. Crowding a small squad at the parapet loses more men.
+static func frontage(modules: PackedInt32Array, count: int) -> PackedInt32Array:
+	var seats := PackedInt32Array()
+	var ordered := modules.duplicate()
+	ordered.sort()
+	for index in ordered.size():
+		var used := count / ordered.size() + int(index < count % ordered.size())
+		for i in used:
+			var place := 3 if used == 2 and i == 1 else i
+			seats.append(ordered[index] * WallPlaces.MODULE_POSITIONS + place)
+	return seats
+
+
+## Modules with at least one held place.
+static func blocked(mask: Dictionary[int, int]) -> Dictionary[int, bool]:
+	var result: Dictionary[int, bool] = {}
+	for id in mask:
+		result[id] = true
+	return result
 
 
 static func valid(wall: SiegeFortress, seats: PackedInt32Array, mask: Dictionary[int, int]) -> bool:

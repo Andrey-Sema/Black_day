@@ -44,7 +44,15 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 	out["camp_sites"] = camp_sites;
 	out["camp_stock"] = c.camp_works.stock;
 	I walls, towers, traps, squads, troops;
-	for (const auto &s : w.sections) walls.append(s.hp);
+	for (const auto &s : w.sections) if (!s.field) walls.append(s.hp);
+	if (!c.field.walls.empty()) {
+		I field;
+		for (const auto &wall : c.field.walls) {
+			field.append(wall.id);
+			field.append(w.sections[wall.section].hp);
+		}
+		out["field_walls"] = field;
+	}
 	for (const auto &t : w.towers) {
 		towers.append(t.key.id);
 		towers.append(t.hp);
@@ -89,7 +97,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		godot::PackedVector2Array anchors, graves;
 		for (const auto &s : w.squads) {
 			anchors.append(s.anchor);
-			stations.append(s.wall_section);
+			stations.append(c.public_section(s.wall_section));
 		}
 		for (const auto &corpse : w.corpses) {
 			graves.append(corpse.position);
@@ -139,7 +147,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 				for (auto id : s.wall_modules) {
 					for (int local = 0; local < 4; ++local) {
 						if (actor.position == curtain::slot(c.map,w.sections[size_t(id)],local))
-							seat = id * 4 + local;
+							seat = c.public_section(id) * 4 + local;
 					}
 				}
 				if (seat < 0) return {};

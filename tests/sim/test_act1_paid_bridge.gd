@@ -7,7 +7,8 @@ const Plan = preload("res://tools/act1_pale_plan.gd")
 const Ladders = preload("res://tools/act1_pale_ladders.gd")
 const DAWN := "res://tests/sim/fixtures/pale_bridge_d4_funded_morning.json"
 const DAWN_SHA := "5cab13371d90c9241fc673c3c7b961d59f2800e2266666edfaeac471675760e2"
-const PAID_SHA := "fb9fcc2960ef8debcbfec76ef2f5a0ecedaf67209d76fb9584c4013a41aa2877"
+## Rows on shared sections also hold their exact seats; gold, roster and posts are unchanged.
+const PAID_SHA := "2a275c325cb42f0260f21163496d5c6e8c84b92c8848396b842695348116a0d5"
 
 
 func test_bridge_plan_requires_both_benchmark_options_and_normal_assist() -> void:

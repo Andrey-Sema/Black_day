@@ -98,7 +98,7 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 		auto &unit = w.actors[body];
 		if (!unit.alive) return false;
 		bodies.move(unit.position, seats[n], body);
-		unit.z = map.height;
+		unit.z = curtain::deck(map, s.key.id);
 		unit.target_id = -1;
 		unit.position = motion[body].previous = seats[n];
 		middle += seats[n];
@@ -136,6 +136,18 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 	auto &actor = w.actors[size_t(sq.members.front().id-1)];
 	constexpr double work_reach = 45;
 	if (!map.back.empty()) {
+		if (shared_shooter(sq,actor)) {
+			const auto seats = shared_seats(index,m.post,false);
+			if (!seats.empty()) {
+				const auto point = curtain::inner_foot(map, w.sections[size_t(primary_module(seats,m.post))], actor.radius + 4.0);
+				if (sq.anchor.distance_to(point) > work_reach) {
+					move_anchor(index,point,work_reach*0.6);
+					return true;
+				}
+			}
+			m.returning = false;
+			return seats.empty() || deploy_shared_wall(index,seats,m.post);
+		}
 		// WallPlaces.plan: the nearest free run along the post's own side,
 		// rechecked on every step; the rear's inner face is the curtain line.
 		const auto run = curtain::run(map,id);
@@ -143,8 +155,7 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 			const auto candidate = int64_t(id)+(turn+1)/2*(turn%2 ? 1 : -1);
 			if (candidate < 0 || size_t(candidate) >= w.sections.size() ||
 					curtain::run(map,size_t(candidate)) != run || !reserve_modules(sq,actor,size_t(candidate),false,true)) continue;
-			auto point = w.sections[size_t(candidate)].center - curtain::outward(run) * real_t(map.half + actor.radius + 4.0);
-			if (run == curtain::WEST) point.x = real_t(map.rear + map.half + actor.radius + 4.0);
+			const auto point = curtain::inner_foot(map, w.sections[size_t(candidate)], actor.radius + 4.0);
 			if (sq.anchor.distance_to(point) > work_reach) {
 				move_anchor(index,point,work_reach*0.6);
 				return true;
@@ -158,7 +169,7 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 		return true;
 	}
 	if (section.captured || section.tower_bonus) return false;
-	const auto point = section.center - curtain::outward(curtain::run(map,id)) * real_t(map.half + actor.radius + 4.0);
+	const auto point = section.center - curtain::outward(map,curtain::run(map,id)) * real_t(map.half + actor.radius + 4.0);
 	if (sq.anchor.distance_to(point) > work_reach) {
 		move_anchor(index,point,work_reach*0.6);
 		return true;
@@ -204,9 +215,16 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section,
 	if (!map.back.empty()) {
 		q.courtyard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 				map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
-		const auto side = curtain::run(map, size_t(section.key.id));
-		q.preferred = section.center - curtain::outward(side) * real_t(map.half + padding);
-		if (side == curtain::WEST) q.preferred.x = real_t(map.rear + map.half + padding);
+		q.preferred = curtain::inner_foot(map, section, padding);
+		if (section.field) {
+			// Down from a field wall is the open ground that wall stands on, not the castle.
+			const auto low = map.bounds.position, high = map.bounds.get_end();
+			const auto foot = q.preferred;
+			if (foot.x > map.x) q.courtyard = siege_shadow::rect(map.x + map.half, low.y, high.x - map.x - map.half, high.y - low.y);
+			else if (foot.x < map.rear) q.courtyard = siege_shadow::rect(low.x, low.y, map.rear - map.half - low.x, high.y - low.y);
+			else if (foot.y < map.north) q.courtyard = siege_shadow::rect(low.x, low.y, high.x - low.x, map.north - map.half - low.y);
+			else if (foot.y > map.south) q.courtyard = siege_shadow::rect(low.x, map.south + map.half, high.x - low.x, high.y - map.south - map.half);
+		}
 	}
 	auto clear = [&](godot::Vector2 point) {
 		if (!defense.clear(point,actor.radius)) return false;

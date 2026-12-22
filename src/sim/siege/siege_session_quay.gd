@@ -88,7 +88,6 @@ static func fits(w: SimWorld) -> bool:
 		and not d.raid
 		and d.intel == null
 		and s.works.towers.is_empty()
-		and s.works.walls.is_empty()
 		and s.incidents != null
 		and s.incidents.barn_gold > 0
 		and not s.incidents.barn_bandits

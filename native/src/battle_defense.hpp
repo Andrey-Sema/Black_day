@@ -57,6 +57,8 @@ struct NativeDefense {
 		godot::Vector2 point;
 		int64_t hp = 0, name = -1;
 	};
+	// EnemyAdaptation.breakers: rams a wave may hire against field walls, walls per ram.
+	int64_t breaker_engines = 0, walls_per_breaker = 1;
 	std::vector<Outbuilding> yard;
 	static constexpr double YARD_MODE = 64;
 	static constexpr double HUNGRY_RAID_MODE = 128;

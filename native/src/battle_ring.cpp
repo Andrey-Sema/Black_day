@@ -147,7 +147,7 @@ BattleSection *NativeSiegeSession::Core::near_wall(godot::Vector2 point, double 
 	double best = reach * reach;
 	for (size_t i = map.front.size(); i < w.sections.size(); ++i) {
 		auto &s = w.sections[i];
-		if (s.hp <= 0 || s.captured || s.open_gate) continue;
+		if (s.field || s.hp <= 0 || s.captured || s.open_gate) continue;
 		const auto box = curtain::area(map, s);
 		const auto candidate = point.clamp(box.position, box.get_end());
 		const double d = candidate.distance_squared_to(point);
@@ -172,7 +172,7 @@ bool NativeSiegeSession::Core::wall_reservation_free(size_t slot, const BattleSq
 		if (std::any_of(other.wall_modules.begin(),other.wall_modules.end(),overlaps)) return false;
 		// Only Raven owns live transfers. Existing static reservations
 		// and non-Raven admission retain their old behavior.
-		if (defense.town && (overlaps(other.wall_section) ||
+		if ((defense.town || shared_posts) && !map.back.empty() && (overlaps(other.wall_section) ||
 				std::any_of(other.wall_walk_path.begin(),other.wall_walk_path.end(),overlaps))) return false;
 	}
 	return true;
@@ -205,7 +205,7 @@ bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &act
 		sq.wall_modules.push_back(int64_t(primary));
 		for (n = begin; n < begin + needed; ++n)
 			if (n != primary) sq.wall_modules.push_back(int64_t(n));
-		sq.facing = curtain::outward(curtain::run(map, primary)) * (sq.team == 0 ? 1.0f : -1.0f);
+		sq.facing = curtain::outward(map, curtain::run(map, primary)) * (sq.team == 0 ? 1.0f : -1.0f);
 		return true;
 	}
 	return false;

@@ -282,16 +282,18 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 					o.facing.x,o.facing.y,o.keep_priority && o.seeking);
 		}
 		row(squads,s.key.id,s.anchor.x,s.anchor.y,s.previous.x,s.previous.y,s.facing.x,s.facing.y,
-				s.wall_section,o.mode,o.target,o.hold_fire ? 2 : (o.volley ? 1 : 0),s.routed,s.spirit.resolve,
+				c.public_section(s.wall_section),o.mode,o.target,o.hold_fire ? 2 : (o.volley ? 1 : 0),s.routed,s.spirit.resolve,
 				s.shock,s.guard_until,s.support_ready,s.surge_until,s.melee_ticks,s.recharge_until,s.climb_machine,
 				s.climb_at,s.wall_since,s.engine_ready,s.spirit.rallies,s.spirit.rally_until,o.wall_place);
-		for (const auto id : s.wall_modules)
+		for (const auto part : s.wall_modules) {
+			const auto id = c.public_section(part);
 			row(modules,s.key.id,s.shared_wall_slots ? -id-1 : id);
-		for (const auto id : s.wall_walk_path) row(path,s.key.id,id);
+		}
+		for (const auto id : s.wall_walk_path) row(path,s.key.id,c.public_section(id));
 		if (!s.wall_walk_path.empty())
-			row(wall_walks,s.key.id,s.wall_walk_target,s.wall_walk_end.x,s.wall_walk_end.y);
+			row(wall_walks,s.key.id,c.public_section(s.wall_walk_target),s.wall_walk_end.x,s.wall_walk_end.y);
 	}
-	for (const auto &s : w.sections)
+	for (const auto &s : w.sections) if (!s.field)
 		row(sections,s.key.id,s.hp,s.heat_until,s.captured,s.open_gate);
 	for (const auto &m : w.machines)
 		row(machines,m.key.id,m.look,m.target_section,m.position.x,m.position.y,m.phase,m.hp,m.ready_at,
@@ -319,6 +321,11 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["path"] = path;
 	if (!wall_walks.is_empty()) out["wall_walks"] = wall_walks;
 	out["sections"] = sections;
+	if (!c.field.walls.empty()) {
+		PackedFloat64Array field;
+		for (const auto &wall : c.field.walls) row(field,wall.id,w.sections[wall.section].hp);
+		out["field_walls"] = field;
+	}
 	out["towers"] = towers;
 	out["machines"] = machines;
 	out["traps"] = traps;

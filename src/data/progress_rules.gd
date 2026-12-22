@@ -33,6 +33,11 @@ var warehouse_rebuild_percent: int
 ## Per-rank share of fallen recovered from each surviving squad, then global caps per battle.
 var infirmary_saved_percent: Array[int] = []
 var infirmary_rescue_cap: Array[int] = []
+## Paid return of one wounded soldier, a share of his squad's hire price (Clinic): squads of
+## at most clinic_small_squad soldiers pay the larger one.
+var clinic_soldier_percent: int
+var clinic_small_squad_percent: int
+var clinic_small_squad: int
 ## Lasting boons of research, relics and specialties (see StoryBoons).
 var boon_hire_percent: int
 var boon_reward_percent: int

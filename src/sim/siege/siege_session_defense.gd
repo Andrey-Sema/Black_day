@@ -160,7 +160,6 @@ static func _empire_marshal(w: SimWorld) -> bool:
 		or d.wave_count != 3
 		or not s.machines.is_empty()
 		or not s.works.towers.is_empty()
-		or not s.works.walls.is_empty()
 		or s.incidents == null
 		or not s.incidents.barn_gold
 		or not s.incidents.barn_bandits
@@ -284,7 +283,6 @@ static func _veteran(w: SimWorld) -> bool:
 				else s.incidents.barn_gold == 0
 			)
 		)
-		and s.works.walls.is_empty()
 		and s.works.towers.is_empty()
 		and w.morale.wounded_routes
 	)
@@ -521,7 +519,6 @@ static func _evacuation(w: SimWorld) -> bool:
 		and d.intel == null
 		and s.machines.is_empty()
 		and s.works.towers.is_empty()
-		and s.works.walls.is_empty()
 		and s.incidents != null
 		and s.incidents.barn_gold > 0
 		and not s.incidents.barn_bandits

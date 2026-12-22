@@ -25,7 +25,7 @@ static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) ->
 		if index < 0 or index >= anchors.size() or not anchors[index].is_finite():
 			return false
 		var site := stations[index]
-		if site < -1 or site >= wall.segments.size() + wall.ring.pieces.size():
+		if not SiegeSession.Field.station(wall, site):
 			return false
 		squad.anchor = anchors[index]
 		squad.wall_section = site

@@ -50,6 +50,15 @@ static func _mount_ring(
 	return true
 
 
+## Takes the planned shared [param seats], or an ordinary place when there are none.
+static func mount_planned(
+	world: SimWorld, squad: SimSquad, section: SiegeSegment, seats: PackedInt32Array, place: int
+) -> bool:
+	if seats.is_empty():
+		return world.siege.mount(world, squad, section, place)
+	return mount_shared(world, squad, section, seats)
+
+
 static func mount_shared(
 	world: SimWorld,
 	squad: SimSquad,
@@ -69,7 +78,7 @@ static func mount_shared(
 		)
 	if seats.is_empty():
 		return false
-	var modules := RangedWallSlots.modules_of(seats)
+	var modules := RangedWallSlots.modules_from(seats, section.index)
 	var positions := PackedVector2Array()
 	for seat in seats:
 		positions.append(RangedWallSlots.position(wall, seat))

@@ -42,11 +42,19 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("receipt", "generation", "tick"), &NativeSiegeSession::receipt);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
+	ClassDB::bind_method(D_METHOD("field_walls", "data"), &NativeSiegeSession::field_walls);
 	ClassDB::bind_method(D_METHOD("raid_hires", "generation", "definitions", "offers"), &NativeSiegeSession::raid_hires);
 	ClassDB::bind_method(D_METHOD("raid_matchups", "generation", "factors"), &NativeSiegeSession::raid_matchups);
 	ClassDB::bind_method(D_METHOD("keep_defense", "generation", "data"), &NativeSiegeSession::keep_defense);
 	ClassDB::bind_method(D_METHOD("castle_events", "generation", "definitions", "data"), &NativeSiegeSession::castle_events);
 	ClassDB::bind_method(D_METHOD("escort_opening", "generation", "data"), &NativeSiegeSession::escort_opening);
+}
+
+// Before bootstrap only: the walls the defenders built before the castle.
+bool NativeSiegeSession::field_walls(const F &data) {
+	if (core_.w.mode != BattleState::Mode::PROPOSAL || !field_offer_.is_empty() || data.is_empty()) return false;
+	field_offer_ = data;
+	return true;
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
@@ -62,6 +70,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 	parameters.remove_at(keep_capacity_slot);
 	Core fresh;
 	fresh.keep_max_hp = int64_t(capacity);
+	fresh.field_offer = field_offer_;
 	if (!fresh.initialize(header, parameters, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data)) return false;
 	core_ = std::move(fresh);
 	return true;
@@ -73,7 +82,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] < 0 || (h[7] & ~int64_t(5)) != 0) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
-			!water.initialize(rules, (map.west ? 55 : 52) + BattleRiders::WIDTH, map) || !map.walls.empty() || (initial.is_empty() && (!map.solids.empty() || !map.blocks.empty())) ||
+			!water.initialize(rules, (map.west ? 55 : 52) + BattleRiders::WIDTH, map) || (initial.is_empty() && (!map.solids.empty() || !map.blocks.empty())) ||
 			(!map.west && (!map.bastions.empty() || (!map.back.empty() && campaign.size() <= 1)))) return false;
 	w.generation = uint64_t(h[1]);
 	w.rng_state = uint64_t(h[2]);
@@ -145,7 +154,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
 			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
-	if (!walls(sections, !initial.is_empty()) || !definitions(defs)) return false;
+	if (!walls(sections, !initial.is_empty()) || !load_field_walls(field_offer) || !definitions(defs)) return false;
 	if (defense.active && (!map.west || initial.is_empty() || (defense.reserve_task && !map.bounds.has_point(defense.point)))) return false;
 	if (initial.is_empty()) {
 		if (!spawn(actors)) return false;
@@ -410,8 +419,12 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	put({owner_version(), int64_t(w.generation), w.tick, int64_t(w.rng_state), c.winner,
 			c.winner < 0 ? 0 : (c.winner == 0 && w.supplies < 0 && w.tick < c.night_end ? 1 : 2), c.night_end, c.latches[size_t(c.gate)].leaves, c.latches[size_t(c.gate)].raised,
 			c.keep_hp, c.held, c.night_repair, w.powder_hp, w.powder_heat,
-			int64_t(w.sections.size())});
-	for (const auto &s : w.sections) put({s.hp, s.heat_until});
+			int64_t(c.map.pieces())});
+	for (const auto &s : w.sections) if (!s.field) put({s.hp, s.heat_until});
+	for (const auto &wall : c.field.walls) {
+		const auto &half = w.sections[wall.section];
+		if (half.hp > 0) put({wall.id, half.hp, half.max_hp, wall.level});
+	}
 	const auto count = values.size();
 	values.push_back(0);
 	int64_t live = 0;
@@ -466,7 +479,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 				bits(p.pierce), p.shock, p.look, bits(p.weapon_side), int64_t(p.bonus_vs.size())});
 		for (const auto &bonus : p.bonus_vs) put({int64_t(bonus.mask), bits(bonus.factor)});
 	}
-	for (const auto &a : w.actors) if (a.alive) put({w.squads[size_t(a.squad_id - 1)].wall_section});
+	for (const auto &a : w.actors) if (a.alive) put({c.public_section(w.squads[size_t(a.squad_id - 1)].wall_section)});
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		if (!w.actors[i].alive) continue;
 		const auto &m = c.motion[i];
@@ -486,7 +499,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		for (const auto &a : w.actors) if (a.alive) {
 			const auto &modules = w.squads[size_t(a.squad_id - 1)].wall_modules;
 			values.push_back(int64_t(modules.size()));
-			values.insert(values.end(), modules.begin(), modules.end());
+			for (auto id : modules) values.push_back(c.public_section(id));
 		}
 	}
 	if (w.combat.morale) {

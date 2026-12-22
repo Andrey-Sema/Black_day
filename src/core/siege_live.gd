@@ -158,6 +158,14 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 		w.siege.message("Ferdinand's Guard: reinforcements are rushing to the breach!")
 	elif kind == SiegeDisplayEvent.NO_WALL_ROOM:
 		w.siege.message("No free wall positions for this squad.")
+	elif kind == SiegeDisplayEvent.FIELD_WALL_FELL:
+		w.siege.message("A field wall was torn down")
+	elif kind == SiegeDisplayEvent.FIELD_RAMS:
+		w.siege.message("Enemy rams roll against your field walls (%d)", [object_id])
+	elif kind == SiegeDisplayEvent.SHIELD_BREAK:
+		w.siege.message(
+			"Pry the Shield! Enemy siege engines and sappers advance on section %d", [object_id + 1]
+		)
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:

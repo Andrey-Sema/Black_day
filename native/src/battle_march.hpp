@@ -3,6 +3,8 @@
 #include "battle_siege.hpp"
 #include "battle_danger.hpp"
 
+#include <functional>
+
 namespace blackday {
 
 // The owner diverts carried ladders and validates topology before admission.
@@ -13,11 +15,12 @@ class BattleMarch {
 	BattleState &w;
 	const siege_shadow::Map &map;
 	const ExpeditionDanger *danger;
+	// Batters the defenders' own wall in the engine's way; false when none is within reach.
+	std::function<bool(Vec, int64_t)> batter_wall;
 	bool removed = false;
 
 	// EngineRoute.roll. A retargeted wagon can run along a western
 	// gatehouse even when the original lane was completely clear.
-	// Supported defenses have fixed ring solids but no paid field works.
 	bool roll(M &m, float travel) {
 		if (!danger || map.solids.empty()) {
 			m.position = m.position.move_toward(m.goal,travel);
@@ -39,7 +42,8 @@ class BattleMarch {
 		if (w.tick >= m.ready_at) {
 			m.ready_at = w.tick + std::max<int64_t>(1,m.period);
 			m.moved_at = w.tick;
-			size_t slot = 0;
+			if (batter_wall && batter_wall(m.position,std::max<int64_t>(40,m.damage))) return false;
+			size_t slot = map.walls.size(); // field walls come before the turrets
 			for (auto &t : w.towers) {
 				if (!t.on_field || t.masked || t.hp <= 0) continue;
 				if (slot >= map.solids.size()) {
@@ -227,8 +231,8 @@ class BattleMarch {
 
 public:
 	explicit BattleMarch(BattleSiege &owner, const siege_shadow::Map &geometry,
-			const ExpeditionDanger *observed = nullptr)
-			: siege(owner), w(owner.w), map(geometry), danger(observed) {}
+			const ExpeditionDanger *observed = nullptr, std::function<bool(Vec, int64_t)> walls = {})
+			: siege(owner), w(owner.w), map(geometry), danger(observed), batter_wall(std::move(walls)) {}
 
 	bool removed_turret() const { return removed; }
 

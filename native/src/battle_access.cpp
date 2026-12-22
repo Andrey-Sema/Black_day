@@ -164,7 +164,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 	}
 	const auto &section = w.sections[size_t(engine_at_wall->target_section)];
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
-	const auto outward = curtain::outward(curtain::run(map,size_t(section.key.id)));
+	const auto outward = curtain::outward(map, curtain::run(map,size_t(section.key.id)));
 	const auto entry = section.center + outward * real_t(map.half + a.radius + 4);
 	const bool nearby = std::abs(double(s.anchor.x) - section.center.x) < 320;
 	if (nearby && !map.back.empty()) {

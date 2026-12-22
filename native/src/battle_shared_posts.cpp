@@ -16,25 +16,8 @@ bool NativeSiegeSession::Core::shared_shooter(const BattleSquad &s, const Battle
 			!(tags & (BattleEvents::FLYER | BattleEvents::CAVALRY));
 }
 
-std::vector<int64_t> NativeSiegeSession::Core::shared_seats(size_t index, int64_t target, bool compact) const {
-	std::vector<int64_t> seats;
-	if (target < 0 || size_t(target) >= w.sections.size()) return seats;
-	const auto &s = w.squads[index];
-	const auto run = curtain::run(map, size_t(target));
-	const auto valid = [&](int64_t id) {
-		if (id < 0 || size_t(id) >= w.sections.size() || curtain::run(map, size_t(id)) != run) return false;
-		const auto &part = w.sections[size_t(id)];
-		const auto &home = w.sections[size_t(target)];
-		return part.hp > 0 && !part.flammable_gate && !part.captured && !part.tower_bonus &&
-				std::abs((home.center - part.center).dot(curtain::outward(run))) < 0.00001;
-	};
-	if (!valid(target)) return seats;
-	const int64_t north = int64_t(map.front.size()), west = north + int64_t(map.top.size());
-	const int64_t origin = run == curtain::EAST ? 0 : run == curtain::NORTH ? north :
-			run == curtain::WEST ? west : west + int64_t(map.back.size());
-	int64_t left = target, right = target;
-	while (valid(left - 1)) --left;
-	while (valid(right + 1)) ++right;
+// Places on the wall held by everybody but this squad: four bits a module.
+std::vector<uint8_t> NativeSiegeSession::Core::shared_mask(size_t index) const {
 	std::vector<uint8_t> mask(w.sections.size());
 	for (size_t i = 0; i < w.squads.size(); ++i) {
 		const auto &other = w.squads[i];
@@ -55,6 +38,58 @@ std::vector<int64_t> NativeSiegeSession::Core::shared_seats(size_t index, int64_
 			}
 		}
 	}
+	return mask;
+}
+
+// WallPlaces.plan_modules on the requested module: it first, then the rest of the free run.
+bool NativeSiegeSession::Core::free_frontage(size_t index, size_t primary, const std::vector<uint8_t> &mask,
+		std::vector<int64_t> &modules) const {
+	const auto run = curtain::run(map, primary);
+	const auto open = [&](size_t id) {
+		const auto &part = w.sections[id];
+		if (curtain::run(map, id) != run || part.hp <= 0 || part.flammable_gate || part.captured ||
+				part.tower_bonus) return false;
+		for (size_t held = 0; held < mask.size(); ++held)
+			if (mask[held] && (held == id || curtain::corner_overlap(map, part, w.sections[held]))) return false;
+		return true;
+	};
+	const size_t needed = std::max<size_t>(2, (w.squads[index].members.size() + 3) / 4);
+	for (size_t shift = 0; shift < needed && shift <= primary; ++shift) {
+		const auto begin = primary - shift;
+		if (begin + needed > w.sections.size()) continue;
+		size_t n = begin;
+		while (n < begin + needed && open(n)) ++n;
+		if (n != begin + needed) continue;
+		modules.push_back(int64_t(primary));
+		for (n = begin; n < begin + needed; ++n)
+			if (n != primary) modules.push_back(int64_t(n));
+		return true;
+	}
+	return false;
+}
+
+// Free places from the target outwards along one unbroken straight stretch.
+std::vector<int64_t> NativeSiegeSession::Core::fill_seats(size_t index, int64_t target, bool compact,
+		const std::vector<uint8_t> &mask) const {
+	std::vector<int64_t> seats;
+	if (target < 0 || size_t(target) >= w.sections.size()) return seats;
+	const auto &s = w.squads[index];
+	const auto run = curtain::run(map, size_t(target));
+	const auto valid = [&](int64_t id) {
+		if (id < 0 || size_t(id) >= w.sections.size() || curtain::run(map, size_t(id)) != run) return false;
+		const auto &part = w.sections[size_t(id)];
+		const auto &home = w.sections[size_t(target)];
+		return part.hp > 0 && !part.flammable_gate && !part.captured && !part.tower_bonus &&
+				std::abs((home.center - part.center).dot(curtain::outward(map, run))) < 0.00001;
+	};
+	if (!valid(target)) return seats;
+	const int64_t north = int64_t(map.front.size()), west = north + int64_t(map.top.size());
+	const int64_t origin = run == curtain::EAST ? 0 : run == curtain::NORTH ? north :
+			run == curtain::WEST ? west : run == curtain::SOUTH ? west + int64_t(map.back.size()) :
+			int64_t(map.pieces()) + 2 * int64_t(run - curtain::FIELD);
+	int64_t left = target, right = target;
+	while (valid(left - 1)) --left;
+	while (valid(right + 1)) ++right;
 	const auto free = [&](int64_t module, int slot) {
 		if (mask[size_t(module)] & (1 << slot)) return false;
 		const auto spot = curtain::slot(map, w.sections[size_t(module)], slot);
@@ -88,7 +123,58 @@ std::vector<int64_t> NativeSiegeSession::Core::shared_seats(size_t index, int64_
 	return {};
 }
 
-bool NativeSiegeSession::Core::deploy_shared_wall(size_t index, const std::vector<int64_t> &seats) {
+// An empty frontage: the places any squad would take (occupy), so a battle where nobody
+// shares stays as it was. Crowding a small squad at the parapet loses more men.
+std::vector<int64_t> NativeSiegeSession::Core::frontage_seats(std::vector<int64_t> frontage, size_t count) {
+	std::vector<int64_t> seats;
+	std::sort(frontage.begin(), frontage.end());
+	for (size_t n = 0; n < frontage.size(); ++n) {
+		const auto used = count / frontage.size() + (n < count % frontage.size() ? 1 : 0);
+		for (size_t i = 0; i < used; ++i)
+			seats.push_back(frontage[n] * 4 + (used == 2 && i == 1 ? 3 : int64_t(i)));
+	}
+	return seats;
+}
+
+// The module of the seats nearest to the requested one: the squad's section.
+int64_t NativeSiegeSession::Core::primary_module(const std::vector<int64_t> &seats, int64_t wanted) {
+	auto best = seats.front() / 4;
+	for (auto seat : seats)
+		if (std::abs(seat / 4 - wanted) < std::abs(best - wanted)) best = seat / 4;
+	return best;
+}
+
+// A squad shares only the section it was sent to: a free frontage there comes first, then
+// places beside the shooters already on it, then the nearest free frontage of the same side
+// (as for any squad, also from a gate or a tower), and only on a full side other gaps.
+std::vector<int64_t> NativeSiegeSession::Core::shared_seats(size_t index, int64_t target, bool compact) const {
+	if (target < 0 || size_t(target) >= w.sections.size()) return {};
+	const auto count = w.squads[index].members.size();
+	const auto mask = shared_mask(index);
+	const auto run = curtain::run(map, size_t(target));
+	std::vector<int64_t> frontage;
+	if (free_frontage(index, size_t(target), mask, frontage)) return frontage_seats(std::move(frontage), count);
+	const auto held = mask[size_t(target)];
+	if (compact || (held && held != 15)) {
+		auto seats = fill_seats(index, target, compact, mask);
+		if (compact || !seats.empty()) return seats;
+	}
+	for (const bool gaps : {false, true}) {
+		for (int64_t turn = 0; turn < int64_t(w.sections.size()) * 2; ++turn) {
+			const auto id = target + (turn + 1) / 2 * (turn % 2 ? 1 : -1);
+			if (id < 0 || size_t(id) >= w.sections.size() || curtain::run(map, size_t(id)) != run) continue;
+			if (gaps) {
+				auto seats = fill_seats(index, id, false, mask);
+				if (!seats.empty()) return seats;
+			} else if (free_frontage(index, size_t(id), mask, frontage)) {
+				return frontage_seats(std::move(frontage), count);
+			}
+		}
+	}
+	return {};
+}
+
+bool NativeSiegeSession::Core::deploy_shared_wall(size_t index, const std::vector<int64_t> &seats, int64_t wanted) {
 	auto &s = w.squads[index];
 	auto &o = orders[index];
 	if (s.members.empty() || s.members.size() != seats.size()) return false;
@@ -104,9 +190,10 @@ bool NativeSiegeSession::Core::deploy_shared_wall(size_t index, const std::vecto
 	o.progress = {};
 	s.wall_modules.clear();
 	s.wall_walk_path.clear();
-	s.wall_section = seats.front() / 4;
+	s.wall_section = primary_module(seats, wanted);
+	s.wall_modules.push_back(s.wall_section);
 	s.shared_wall_slots = true;
-	s.facing = curtain::outward(curtain::run(map, size_t(s.wall_section)));
+	s.facing = curtain::outward(map, curtain::run(map, size_t(s.wall_section)));
 	godot::Vector2 middle;
 	for (size_t i = 0; i < seats.size(); ++i) {
 		const auto id = seats[i] / 4;
@@ -118,7 +205,7 @@ bool NativeSiegeSession::Core::deploy_shared_wall(size_t index, const std::vecto
 		if (!unit.alive) return false;
 		bodies.move(unit.position, spot, body);
 		unit.position = motion[body].previous = spot;
-		unit.z = map.height;
+		unit.z = curtain::deck(map, s.wall_section);
 		unit.target_id = -1;
 		middle += spot;
 	}
@@ -131,15 +218,38 @@ bool NativeSiegeSession::Core::deploy_shared_wall(size_t index, const std::vecto
 	return true;
 }
 
+// Where a mounted shooter squad can walk without coming down; -1 when it has to share.
+// Its own section with an empty corridor means that it already stands nearest.
+int64_t NativeSiegeSession::Core::shared_walk(size_t index, int64_t wanted, std::vector<int64_t> *corridor,
+		const std::vector<int64_t> *preview) {
+	const auto target = wall_walk_plan(index, wanted, corridor, preview);
+	if (target != w.squads[index].wall_section) return target;
+	return shared_mask(index)[size_t(wanted)] == 15 ? target : -1;
+}
+
 bool NativeSiegeSession::Core::shared_to_wall(size_t index, int64_t wanted) {
 	auto &s = w.squads[index];
 	auto &o = orders[index];
 	if (s.wall_section == wanted || std::find(s.wall_modules.begin(), s.wall_modules.end(), wanted)
-			!= s.wall_modules.end()) return true;
+			!= s.wall_modules.end()) {
+		o.mount = -2; // done, as with a completed classic order: wake once, then the usual cadence
+		return true;
+	}
+	if (s.wall_section >= 0) {
+		// Along a free walk the squad stays on the wall. It comes down only to fill
+		// places next to other shooters or to reach another side of the castle.
+		std::vector<int64_t> corridor;
+		const auto target = shared_walk(index, wanted, &corridor);
+		if (target >= 0) {
+			if (corridor.empty()) o.mount = -2;
+			else start_wall_walk(index, target, std::move(corridor));
+			return true;
+		}
+	}
 	const auto seats = shared_seats(index, wanted, false);
 	if (seats.empty()) {
 		BattleEvents events(w);
-		BattleStructures(events).wall_full(wanted);
+		BattleStructures(events).wall_full(public_section(wanted));
 		return true;
 	}
 	if (s.wall_section >= 0) {
@@ -149,18 +259,16 @@ bool NativeSiegeSession::Core::shared_to_wall(size_t index, int64_t wanted) {
 			return true;
 		}
 	}
-	const auto primary = size_t(seats.front() / 4);
-	const auto run = curtain::run(map, primary);
+	const auto primary = size_t(primary_module(seats, wanted));
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
-	auto point = w.sections[primary].center - curtain::outward(run) * real_t(map.half + a.radius + 4.0);
-	if (run == curtain::WEST) point.x = real_t(map.rear + map.half + a.radius + 4.0);
+	const auto point = curtain::inner_foot(map, w.sections[primary], a.radius + 4.0);
 	constexpr double work_reach = 45.0;
 	if (s.anchor.distance_to(point) > work_reach) {
 		o.mount = wanted;
 		move_anchor(index, point, work_reach * 0.6);
 		return true;
 	}
-	return deploy_shared_wall(index, seats);
+	return deploy_shared_wall(index, seats, wanted);
 }
 
 bool NativeSiegeSession::Core::compact_shared_wall(size_t index) {
@@ -168,10 +276,10 @@ bool NativeSiegeSession::Core::compact_shared_wall(size_t index) {
 	const auto seats = shared_seats(index, wanted, true);
 	if (seats.empty()) {
 		BattleEvents events(w);
-		BattleStructures(events).wall_full(wanted);
+		BattleStructures(events).wall_full(public_section(wanted));
 		return true;
 	}
-	return deploy_shared_wall(index, seats);
+	return deploy_shared_wall(index, seats, wanted);
 }
 
 } // namespace blackday

@@ -72,15 +72,25 @@ struct TurretColumns {
 	}
 };
 
+// A wall-walk module of a wall the defenders built before the castle. They follow the
+// castle's own sections, two to a wall, and only the battle owner registers them.
+struct FieldModule {
+	V outward;
+	bool across;
+};
+
 struct Map {
 	double x, half, height, opening, rear, north, south, span, clearance, detour_margin;
 	bool west;
+	double field_height = 0, field_half = 0;
+	std::vector<FieldModule> field;
 	Rect bounds;
 	std::vector<Segment> front, back, top, bottom;
 	std::vector<Rect> ring, bastions, walls, solids, blocks;
 	TurretColumns turrets;
 	bool load(const Array &data);
 	void rebuild_ring();
+	size_t pieces() const { return front.size() + top.size() + back.size() + bottom.size(); }
 	const Segment &at(double y) const {
 		double f = (y - bounds.position.y) / bounds.size.y;
 		return front[size_t(clip(std::floor(f * double(front.size())), 0, double(front.size() - 1)))];
@@ -275,6 +285,39 @@ struct Map {
 		}
 		return low;
 	}
+	static V nearest_face(Rect area, V p) {
+		const V lo = area.position, hi = area.get_end();
+		const double left = double(p.x) - lo.x, right = double(hi.x) - p.x;
+		const double top_gap = double(p.y) - lo.y, bottom_gap = double(hi.y) - p.y;
+		const double least = min(min(left, right), min(top_gap, bottom_gap));
+		if (least == left) return V(real_t(lo.x - 0.01), p.y);
+		if (least == right) return V(real_t(hi.x + 0.01), p.y);
+		if (least == top_gap) return V(p.x, real_t(lo.y - 0.01));
+		return V(p.x, real_t(hi.y + 0.01));
+	}
+	// FortificationJoints.push_out: beside the defenders' own walls the nearest face can lie
+	// inside the next piece or the castle's masonry. Take the nearest one that is open ground.
+	V push_out(Rect area, V p, double r) const {
+		const V fallback = nearest_face(area, p);
+		const auto open = [&](V at) { return available(at, r) && step(p, at, r).is_equal_approx(at); };
+		if (field.empty() || open(fallback)) return fallback;
+		V best = fallback;
+		double distance = inf;
+		for (Rect edge : solids) {
+			const Rect box = edge.grow(real_t(r));
+			if (!box.has_point(p) && !box.intersects(area)) continue;
+			const V lo = box.position, hi = box.get_end();
+			for (V exit : {V(real_t(lo.x - 0.01), p.y), V(real_t(hi.x + 0.01), p.y),
+					V(p.x, real_t(lo.y - 0.01)), V(p.x, real_t(hi.y + 0.01))}) {
+				const double cost = exit.distance_squared_to(p);
+				if (cost < distance && open(exit)) {
+					best = exit;
+					distance = cost;
+				}
+			}
+		}
+		return best;
+	}
 	V slide(V a, V b, double r) const {
 		if (turrets.clear(b.x,b.x,r)) return b;
 		for (Rect solid : solids) {
@@ -290,17 +333,7 @@ struct Map {
 			else if (a.y >= hi.y)
 				b.y = real_t(hi.y + 0.01);
 			else {
-				double left = double(b.x) - lo.x, right = double(hi.x) - b.x;
-				double top_gap = double(b.y) - lo.y, bottom_gap = double(hi.y) - b.y;
-				double least = min(min(left, right), min(top_gap, bottom_gap));
-				if (least == left)
-					b.x = real_t(lo.x - 0.01);
-				else if (least == right)
-					b.x = real_t(hi.x + 0.01);
-				else if (least == top_gap)
-					b.y = real_t(lo.y - 0.01);
-				else
-					b.y = real_t(hi.y + 0.01);
+				b = push_out(area, b, r);
 			}
 		}
 		return b;
@@ -317,11 +350,18 @@ struct Map {
 	template <class Leg>
 	V route(V a, V b, double r, const Leg &leg, bool breakthrough) const {
 		if (turrets.clear(min(a.x,b.x),max(a.x,b.x),r+1)) return b;
+		const bool walking = !field.empty() && !breakthrough;
 		double nearest = inf;
 		Rect blocking;
 		for (Rect block : blocks) {
 			Rect box = block.grow(real_t(r + 1));
-			if (box.has_point(a)) continue;
+			if (box.has_point(a)) {
+				// A body sliding on a field wall's face stands inside the extra pixel of
+				// the margin, not in the masonry: it keeps its way round.
+				if (!walking) continue;
+				box = block.grow(real_t(r));
+				if (box.has_point(a)) continue;
+			}
 			double t = entry(box, a, b);
 			if (t >= 0 && t < nearest) {
 				nearest = t;
@@ -329,6 +369,11 @@ struct Map {
 			}
 		}
 		if (nearest == inf) return b;
+		if (walking && blocking.has_point(b)) {
+			// A rank turning beside masonry can put its slot inside it.
+			b = push_out(blocking, b, r);
+			if (entry(blocking, a, b) < 0) return b;
+		}
 		V best = a;
 		double cost = inf;
 		Rect around_box = blocking.grow(real_t(detour_margin));

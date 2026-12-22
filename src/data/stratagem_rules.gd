@@ -19,6 +19,9 @@ var adapt_riders: int
 ## every breaker_walls pieces of wall.
 var breaker_engines: Array[int] = []
 var breaker_walls: int
+## Shield Break (C++ owner only): 1 when, once a defense, a free ram, two ballistae and sappers
+## answer two of the player's field walls standing joined, and sappers hit masonry in full.
+var shield_break: int
 ## Sappers ahead of the wave against the defenders' traps: at most sapper_squads per
 ## difficulty, one for every sapper_traps armed traps (on the wall's foot and the field).
 var sapper_squads: Array[int] = []

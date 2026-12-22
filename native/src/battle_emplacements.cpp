@@ -230,7 +230,10 @@ bool NativeSiegeSession::Core::warfare() {
 	BattleFire fire(structures);
 	BattleSiege siege(fire);
 	auto damage = [&](BattleKey key, int64_t amount) { return wall_damage(key, amount); };
-	BattleMarch column(siege, map, defense.active ? &danger : nullptr);
+	std::function<bool(godot::Vector2, int64_t)> batter;
+	if (!field.walls.empty())
+		batter = [&](godot::Vector2 at, int64_t blow) { return strike_field_wall(at,18+12,blow) > 0; };
+	BattleMarch column(siege, map, defense.active ? &danger : nullptr, std::move(batter));
 	for (auto &m : w.machines) {
 		if (defense.active && m.bearers >= 0 && carried(m)) continue;
 		if (!column.advance(m, damage) || w.aborted) return false;

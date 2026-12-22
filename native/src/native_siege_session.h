@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 54;
+	static constexpr int64_t OWNER_VERSION = 55;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -40,6 +40,8 @@ public:
 	bool display_ack(int64_t generation, int64_t through);
 	godot::Dictionary frame() const;
 	godot::Dictionary receipt(int64_t generation, int64_t tick) const;
+	// Before bootstrap only: the walls the defenders built before the castle.
+	bool field_walls(const F &data);
 	bool raid_hires(int64_t generation, const F &definitions, const F &offers);
 	bool raid_matchups(int64_t generation, const F &factors);
 	bool keep_defense(int64_t generation, const F &data);
@@ -243,6 +245,25 @@ private:
 				godot::Rect2 keep_clear, godot::Vector2 facing, bool &landed);
 		bool load_turrets(const F &initial, int64_t at);
 		bool turret_obstacles(bool verify);
+		// The defenders' own walls before the castle (battle_field_walls.cpp). Sections after
+		// the ring's hold their wall walks; public ids are the game's module numbers.
+		struct FieldWall { int64_t id = 0, level = 1; size_t section = 0; godot::Rect2 box; };
+		struct FieldWalls {
+			std::vector<FieldWall> walls;
+			double strike = 0;
+			bool shield_break = false, answered = false;
+		} field;
+		F field_offer;
+		int64_t public_section(int64_t id) const;
+		int64_t dense_section(int64_t id) const;
+		bool load_field_walls(const F &data);
+		static void merge_works(std::vector<godot::Rect2> &rects);
+		int strike_field_wall(godot::Vector2 point, double reach, int64_t amount);
+		int64_t field_blow(const BattleDefinition &d) const;
+		bool full_sapper(const BattleDefinition &d) const;
+		bool changes_field(const BattleSquad &s, int64_t target) const;
+		bool shield_break();
+		int64_t shield_lane() const;
 		bool turret_fire();
 		int64_t windows = 0, corner_ready[4] = {}, corner_shot[4] = {-1,-1,-1,-1};
 		double corner_z = 0, window_reach = 0;
@@ -375,8 +396,17 @@ private:
 		void wall_walk_step(size_t index);
 		bool shared_shooter(const BattleSquad &s, const BattleActor &a) const;
 		std::vector<int64_t> shared_seats(size_t index, int64_t target, bool compact) const;
-		bool deploy_shared_wall(size_t index, const std::vector<int64_t> &seats);
+		bool deploy_shared_wall(size_t index, const std::vector<int64_t> &seats, int64_t wanted);
+		static int64_t primary_module(const std::vector<int64_t> &seats, int64_t wanted);
 		bool shared_to_wall(size_t index, int64_t wanted);
+		std::vector<uint8_t> shared_mask(size_t index) const;
+		std::vector<int64_t> fill_seats(size_t index, int64_t target, bool compact, const std::vector<uint8_t> &mask) const;
+		static std::vector<int64_t> frontage_seats(std::vector<int64_t> frontage, size_t count);
+		bool free_frontage(size_t index, size_t primary, const std::vector<uint8_t> &mask,
+				std::vector<int64_t> &modules) const;
+		int64_t shared_walk(size_t index, int64_t wanted, std::vector<int64_t> *corridor,
+				const std::vector<int64_t> *preview = nullptr);
+		void start_wall_walk(size_t index, int64_t target, std::vector<int64_t> &&corridor);
 		bool compact_shared_wall(size_t index);
 		godot::Vector2 around(size_t index, godot::Vector2 goal, godot::Vector2 geometric);
 		bool advance(const I &commands);
@@ -438,8 +468,9 @@ private:
 		double max_body_radius = 0;
 		bool separate();
 		void squeeze(size_t i);
-		bool wall_damage(BattleKey key, int64_t amount);
+		bool wall_damage(BattleKey key, int64_t amount, bool guarded = true);
 	};
+	F field_offer_;
 	Core core_;
 	static constexpr size_t DISPLAY_HIGH_WATER = 65536;
 	static constexpr int64_t DISPLAY_VERSION = 1;

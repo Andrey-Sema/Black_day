@@ -314,7 +314,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 Vec NativeSiegeSession::Core::front_of(const BattleSquad &s) const {
 	if (s.team == 1) return Vec(-1,0); // no assigned assault lane in this protocol
 	const auto id = s.spirit.post >= 0 ? s.spirit.post : s.wall_section;
-	if (map.west && (id < 0 ? s.anchor.x < keep.x : curtain::run(map,size_t(id)) == curtain::WEST)) return Vec(-1,0);
+	if (map.west && (!curtain::on_ring(map,id) ? s.anchor.x < keep.x : curtain::run(map,size_t(id)) == curtain::WEST)) return Vec(-1,0);
 	return Vec(1,0);
 }
 

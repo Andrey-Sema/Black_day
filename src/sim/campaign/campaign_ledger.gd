@@ -27,7 +27,17 @@ const DAILY: Array[String] = [
 	"test_daily_gold"
 ]
 const SPENDING: Array[String] = [
-	"hire", "build", "stock", "fort", "gear", "upkeep", "food", "market", "engines", "promotion"
+	"hire",
+	"build",
+	"stock",
+	"fort",
+	"gear",
+	"upkeep",
+	"food",
+	"market",
+	"engines",
+	"promotion",
+	"clinic",
 ]
 ## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
 const MAX_GRANTS: int = 8

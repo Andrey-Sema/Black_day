@@ -45,6 +45,9 @@ class BattleStructures {
 public:
 	explicit BattleStructures(BattleEvents &owner) : events(owner), w(owner.w) {}
 	void wall_full(int64_t section) { notice(BattleNotice::NO_WALL_ROOM,section); }
+	void field_wall_fell(int64_t section) { notice(BattleNotice::FIELD_WALL_FELL,section); }
+	void field_rams(int64_t count) { notice(BattleNotice::FIELD_RAMS,count); }
+	void shield_break(int64_t lane) { notice(BattleNotice::SHIELD_BREAK,lane); }
 	void tunnel_detected(int64_t section) { notice(BattleNotice::TUNNEL,section); }
 	void defender_rallied(int64_t id) { notice(BattleNotice::DEFENDER_RALLIED,id); }
 	void gate_occupied(int64_t section) { notice(BattleNotice::GATE_OCCUPIED,section); }
@@ -91,14 +94,41 @@ public:
 		return true;
 	}
 
+	// WallGarrison.drop_at_breach: whoever stands on a fallen section lands and is hurt.
+	template <class Dismount>
+	bool drop_garrison(BattleSection &s, Dismount dismount) {
+		const auto id = s.key.id;
+		for (auto &squad : w.squads) {
+			bool hit = squad.wall_section == id || has(squad.wall_modules, id);
+			if (!hit && !has(squad.wall_walk_path, id)) continue;
+			if (!squad.wall_walk_path.empty()) {
+				hit = false;
+				for (auto member : squad.members) {
+					auto *b = events.find_actor(member);
+					if (!b) return false;
+					const auto along = s.horizontal ? b->position.x : b->position.y;
+					if (along >= s.band.x && along < s.band.y) hit = true;
+				}
+			}
+			if (!dismount(w, squad, s)) return false;
+			if (!hit) continue;
+			for (auto member : squad.members) {
+				auto *b = events.find_actor(member);
+				if (!b) return false;
+				events.hurt(*b, squad, events.positive(b->max_hp / 6), s.center, 0);
+			}
+		}
+		return true;
+	}
+
 	// A callback failure after the passage changed poisons the tick. The caller
 	// must discard the entire run or restore a checkpoint, never fall back in place.
 	template <class Passage, class Dismount>
-	Result damage_wall(BattleKey key, int64_t damage, Passage open, Dismount dismount) {
+	Result damage_wall(BattleKey key, int64_t damage, Passage open, Dismount dismount, bool guarded = true) {
 		auto *s = events.lookup(w.sections, key.id);
 		if (!events.writable() || !s || s->key != key) return BattleEvents::INVALID;
 		if (s->hp <= 0 || damage <= 0) return BattleEvents::IGNORED;
-		if (w.combat.wall_guard > 0) {
+		if (guarded && w.combat.wall_guard > 0) {
 			damage = events.positive(damage * (100 - w.combat.wall_guard) / 100);
 		}
 		s->hp = std::max<int64_t>(0, s->hp - damage);
@@ -107,26 +137,7 @@ public:
 		s->captured = false;
 		notice(BattleNotice::BREACH, key.id);
 		if (!open(w, *s)) return stop();
-		for (auto &squad : w.squads) {
-			bool hit = squad.wall_section == key.id || has(squad.wall_modules, key.id);
-			if (!hit && !has(squad.wall_walk_path, key.id)) continue;
-			if (!squad.wall_walk_path.empty()) {
-				hit = false;
-				for (auto member : squad.members) {
-					auto *b = events.find_actor(member);
-					if (!b) return stop();
-					const auto along = s->horizontal ? b->position.x : b->position.y;
-					if (along >= s->band.x && along < s->band.y) hit = true;
-				}
-			}
-			if (!dismount(w, squad, *s)) return stop();
-			if (!hit) continue;
-			for (auto member : squad.members) {
-				auto *b = events.find_actor(member);
-				if (!b) return stop();
-				events.hurt(*b, squad, events.positive(b->max_hp / 6), s->center, 0);
-			}
-		}
+		if (!drop_garrison(*s, dismount)) return stop();
 		for (auto &tower : w.towers) {
 			if (!tower.on_field && tower.section == key.id) tower.hp = 0;
 		}

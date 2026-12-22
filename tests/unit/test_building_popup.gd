@@ -15,7 +15,7 @@ func before_each() -> void:
 	_db = GameDB.load_default(SimWorld.TICK_RATE)
 	_state = CampaignState.start(_db, 77, 1, 0)
 	_state.earn("assault", 6000)
-	for kind: String in ["house", "quarry", "market", "barracks", "tiltyard"]:
+	for kind: String in ["house", "quarry", "market", "barracks", "tiltyard", "infirmary"]:
 		assert_eq(_state.build(_db, kind), "", kind)
 	_world = BattleSetup.from_replay(_db, CampaignBattle.scenario(_state, _db))
 	_popup = BuildingPopup.new()
@@ -40,6 +40,35 @@ func test_a_click_on_each_building_opens_its_popup() -> void:
 		assert_eq(_popup.kind, kind)
 	var far := BattleSpace.PROJECTION * Vector2(_world.bounds.end.x - 40.0, 300.0)
 	assert_true(BuildingPopup.building_at(_world, far) == null, "the open field is no building")
+	_popup.free()
+
+
+func test_the_infirmary_lists_the_wounded_and_returns_them_for_gold() -> void:
+	var flow := CampaignFlow.new()
+	flow.db = _db
+	flow.state = _state
+	_popup.requested.connect(flow.receive)
+	var row: Dictionary = _state.roster[0]
+	var fit := DataConvert.to_int(row["fit"])
+	row["fit"] = fit - 2
+	row["wounded"] = [_state.day + 1, _state.day + 2]
+	_popup.open("infirmary", Vector2.ZERO, Vector2(1600, 900))
+	_popup.refresh(_state, _world)
+	var menu := _popup._clinic
+	assert_eq(menu._rows.size(), 1)
+	assert_eq(menu._rows[0].due.text.split("\n").size(), 2, "both return days are shown")
+	var gold := _state.gold
+	menu._rows[0].one.pressed.emit()
+	flow.process(_world, null)
+	assert_eq(row["fit"], fit - 1)
+	assert_true(_state.gold < gold)
+	_popup.refresh(_state, _world)
+	assert_false(menu._rows[0].all.visible, "one man left")
+	menu._rows[0].one.pressed.emit()
+	flow.process(_world, null)
+	_popup.refresh(_state, _world)
+	assert_eq(row["fit"], fit)
+	assert_true(menu._empty.visible)
 	_popup.free()
 
 

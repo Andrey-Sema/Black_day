@@ -259,7 +259,7 @@ static func _valid_reservation(
 			)
 		):
 			return false
-	if squad.shares_wall_slots:
+	if squad.shares_wall_slots and squad.wall_walk_path.is_empty():
 		return _valid_shared_seats(wall, squad, shared)
 	if squad.wall_walk_path.is_empty():
 		for id in modules:
@@ -285,7 +285,7 @@ static func _valid_reservation(
 static func _valid_shared_seats(
 	wall: SiegeFortress, squad: SimSquad, shared: Dictionary[int, bool]
 ) -> bool:
-	if not squad.wall_walk_path.is_empty() or not RangedWallSlots.eligible(squad.def):
+	if not RangedWallSlots.eligible(squad.def):
 		return false
 	var seats: Dictionary[Vector2, bool] = {}
 	for id in squad.wall_modules:
