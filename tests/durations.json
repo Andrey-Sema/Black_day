@@ -1062,6 +1062,7 @@
 	"test_session_access.gd :: test_reject_redirect_after_placement_without_consuming_tick": 0.03,
 	"test_session_advance.gd :: test_active_order_reaches_and_contests_keep": 3.03,
 	"test_session_advance.gd :: test_post_volley_applies_one_shock": 0.06,
+	"test_session_breach_landing.gd :: test_climbers_land_outside_when_their_section_falls": 32.67,
 	"test_session_campaign.gd :: test_real_ridge_assault_seed_1785": 15.23,
 	"test_session_campaign.gd :: test_real_ridge_assault_seed_71": 12.86,
 	"test_session_campaign.gd :: test_real_roster_and_guard_idling": 0.25,

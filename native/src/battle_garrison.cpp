@@ -215,7 +215,11 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section,
 	if (!map.back.empty()) {
 		q.courtyard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 				map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
-		q.preferred = curtain::inner_foot(map, section, padding);
+		// SiegeFortress.face: defenders and an inward drop land in the yard, climbers whose
+		// section falls under them land on their own side, outside the curtain.
+		const auto side = curtain::run(map, size_t(section.key.id));
+		q.preferred = sq.team == 0 || inside ? curtain::inner_foot(map, section, padding) :
+				section.center + curtain::outward(map, side) * real_t(curtain::half(map, section.key.id) + padding);
 		if (section.field) {
 			// Down from a field wall is the open ground that wall stands on, not the castle.
 			const auto low = map.bounds.position, high = map.bounds.get_end();
