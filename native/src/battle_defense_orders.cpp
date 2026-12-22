@@ -126,11 +126,13 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	const V destination{real_t(commands[2]),real_t(commands[3])};
 	if (!geometry.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
 	const auto &intent = orders[size_t(id-1)];
-	const bool crossing = defense.town && !descent && intent.task<=0 && intent.defender_engine<0 &&
+	const bool recall = (op == MOVE || op == RETREAT) &&
+			cancel_engine_sortie(size_t(id-1),intent,geometry,s.anchor,destination,a->radius);
+	const bool crossing = recall || (defense.town && !descent && intent.task<=0 && intent.defender_engine<0 &&
 			intent.tar_job<0 && intent.repair_job<0 && intent.mount<0 &&
 			((op == MOVE && curtain::gate_crossing(geometry,s.anchor,destination,a->radius)) ||
 			(op == ATTACK_MOVE && s.spirit.role == BattleSpirit::CAPTAIN && s.members.size()==1 &&
-				curtain::east_advance(map,s.anchor,destination,a->radius)));
+				curtain::east_advance(map,s.anchor,destination,a->radius))));
 	if (!descent && !crossing && (curtain::outside(map,s.anchor) || s.anchor.x >= map.x)) return false;
 	// A lone captain may ride from the yard to an unclaimed purse via
 	// the open ford gate. No general outside orders, group or queue ABI.
@@ -183,13 +185,55 @@ bool NativeSiegeSession::Core::hero_rally(int64_t id) {
 	return true;
 }
 
+// An inward command can cancel a direct artillery attack, but only via a
+// real passable gateway. Never allow a new sortie, wall breach traversal,
+// route fabrication or cancellation of a different engineering activity.
+bool NativeSiegeSession::Core::cancel_engine_sortie(size_t i, const Orders &o,
+		const siege_shadow::Map &geometry, V from, V to, double body_radius) const {
+	if (!defense.town || o.defender_engine <= 0 || o.engine_mode != 0 ||
+			o.task > 0 || o.tar_job >= 0 || o.repair_job >= 0 || o.mount >= 0 ||
+			size_t(o.defender_engine) > w.machines.size()) return false;
+	const auto &s = w.squads[i];
+	if (s.wall_section >= 0 || s.members.empty()) return false;
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	if (s.key.id != defense.hero.hero && !(w.definitions[size_t(a.def_id)].tags & BattleEvents::CAVALRY))
+		return false;
+	const auto &engine = w.machines[size_t(o.defender_engine-1)];
+	if (engine.action != BattleMachine::LOB && engine.action != BattleMachine::BOLT &&
+			engine.action != BattleMachine::BALL) return false;
+	if (from.x >= geometry.x) {
+		const auto &doorway = geometry.at(from.y);
+		return to.x < geometry.x && doorway.gate && doorway.standing &&
+				curtain::east_crossing(geometry,from,to,body_radius);
+	}
+	return geometry.west && from.x < geometry.rear && to.x > geometry.rear &&
+			curtain::west_crossing(geometry,from,to,body_radius);
+}
+
 bool NativeSiegeSession::Core::defense_engine_allowed(size_t i, int64_t target) {
 	if (!defense.town || target <= 0 || size_t(target) > w.machines.size()) return false;
 	const auto &s = w.squads[i];
 	const auto &m = w.machines[size_t(target-1)];
 	if (m.key.id != target || m.hp <= 0 || m.phase >= BattleMachine::SPENT) return false;
 	const bool climbing = m.action == BattleMachine::ACCESS_WORK;
-	const bool field_piece = m.action == BattleMachine::RAM || m.action == BattleMachine::LOB;
+	const bool artillery = m.action == BattleMachine::BOLT || m.action == BattleMachine::BALL;
+	const bool field_piece = artillery || m.action == BattleMachine::RAM || m.action == BattleMachine::LOB;
+	auto same_exterior = [&]() {
+		// Do not turn a machine click into general wall or dock access.
+		if (s.wall_section >= 0 || m.target_section < 0 ||
+				size_t(m.target_section) >= w.sections.size()) return false;
+		const auto &a = w.actors[size_t(s.members.front().id-1)];
+		const bool rear = curtain::run(map,size_t(m.target_section)) == curtain::WEST;
+		const double x = rear ? map.rear : map.x;
+		const double side = rear ? -1.0 : 1.0;
+		return (s.anchor.x-x)*side >= map.half+a.radius && (m.position.x-x)*side >= map.half &&
+				s.anchor.y >= map.north && s.anchor.y <= map.south;
+	};
+	if (artillery) {
+		const auto &a = w.actors[size_t(s.members.front().id-1)];
+		if (!same_exterior() || (s.key.id != defense.hero.hero &&
+				!(w.definitions[size_t(a.def_id)].tags & BattleEvents::CAVALRY))) return false;
+	}
 	if (!climbing && !field_piece) return false;
 	if (m.phase == BattleMachine::APPROACH && m.bearers > 0) {
 		const auto *crew = first(m.bearers);
@@ -203,18 +247,7 @@ bool NativeSiegeSession::Core::defense_engine_allowed(size_t i, int64_t target) 
 				std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) == s.wall_modules.end())) return false;
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
 		if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::RANGED)) return false;
-	} else {
-		// Real RAM/LOB targets on the same exterior front. Do not turn a
-		// machine click into a general wall access, dock or camp raid order.
-		if (s.wall_section >= 0 || m.target_section < 0 ||
-				size_t(m.target_section) >= w.sections.size()) return false;
-		const auto &a = w.actors[size_t(s.members.front().id-1)];
-		const bool rear = curtain::run(map,size_t(m.target_section)) == curtain::WEST;
-		const double x = rear ? map.rear : map.x;
-		const double side = rear ? -1.0 : 1.0;
-		if ((s.anchor.x-x)*side < map.half+a.radius || (m.position.x-x)*side < map.half ||
-				s.anchor.y < map.north || s.anchor.y > map.south) return false;
-	}
+	} else if (!artillery && !same_exterior()) return false;
 	return std::any_of(s.members.begin(),s.members.end(),[&](const auto &key) {
 		const auto &a = w.actors[size_t(key.id-1)];
 		return a.alive && !a.withdrawing;
