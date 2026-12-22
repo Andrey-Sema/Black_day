@@ -7,8 +7,9 @@ const Plan = preload("res://tools/act1_pale_plan.gd")
 const Ladders = preload("res://tools/act1_pale_ladders.gd")
 const DAWN := "res://tests/sim/fixtures/pale_bridge_d4_funded_morning.json"
 const DAWN_SHA := "5cab13371d90c9241fc673c3c7b961d59f2800e2266666edfaeac471675760e2"
-## Rows on shared sections also hold their exact seats; gold, roster and posts are unchanged.
-const PAID_SHA := "2a275c325cb42f0260f21163496d5c6e8c84b92c8848396b842695348116a0d5"
+## Renaming only the old sanctuary ID to chapel in the proved payload gives this digest.
+## Its price, point, HP, roster and shared wall seats are unchanged.
+const PAID_SHA := "9a84c00372186d0631608d9fb3111b5f3ea7fba4b9d511d4c08a647f471d62f5"
 
 
 func test_bridge_plan_requires_both_benchmark_options_and_normal_assist() -> void:
@@ -50,6 +51,8 @@ func test_bridge_day_four_rebuilds_the_legal_paid_native_layout() -> void:
 	assert_eq(state.roster.size(), 46)
 	assert_eq(state.powder, 0)
 	assert_eq(state.building_count("warehouse"), 0)
+	assert_eq(state.building_count("chapel"), 1)
+	assert_eq(state.building_count("cathedral"), 0)
 	assert_eq(Doctrine.rank(state.doctrine, "war"), 4)
 	assert_empty(state.audit())
 	var signed := CampaignCodec.encode(state)

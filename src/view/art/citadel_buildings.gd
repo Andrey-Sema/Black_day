@@ -32,6 +32,7 @@ const UPGRADED: Dictionary[String, Texture2D] = {
 	"school": preload(ROOT + "school_2.png"),
 	"war_school": preload(ROOT + "war_school_2.png"),
 	"cathedral": preload(ROOT + "cathedral_2.png"),
+	"chapel": preload(ROOT + "chapel_2.png"),
 	"armory": preload(ROOT + "armory_2.png"),
 	"mercenary_camp": preload(ROOT + "mercenary_camp_2.png"),
 }
