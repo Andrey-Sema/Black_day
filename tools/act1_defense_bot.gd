@@ -4,6 +4,7 @@ const PULSE_TICKS: int = SimWorld.TICK_RATE
 const RESERVE_LIMIT: int = 2
 const CounterBattery = preload("res://tools/act1_counter_battery.gd")
 const HeroScreen = preload("res://tools/act1_hero_screen.gd")
+const BreachRepair = preload("res://tools/act1_breach_repair.gd")
 
 var hero_screen: HeroScreen
 var accepted: int = 0
@@ -313,25 +314,7 @@ class CampaignDay:
 		return out
 
 	static func _repair(db: GameDB, state: CampaignState, damage: Array[SiegeSegment]) -> void:
-		for i in mini(db.rules.act1_bot.repair_limit, damage.size()):
-			for attempt in db.rules.act1_bot.repair_limit:
-				var siege := _morning(db, state)
-				var section := siege.fortress.segment(damage[i].index)
-				if section == null or not siege.needs_repair(section):
-					break
-				if (
-					state.gold
-					< (
-						db.rules.act1_bot.reserve_gold
-						+ CampaignTowerRepair.section_price(state, siege, section)
-					)
-				):
-					break
-				var result := CampaignFort.change(
-					state, db, SiegeCommand.Action.REPAIR, section.index, &""
-				)
-				if not result.is_empty():
-					break
+		BreachRepair.run(db, state, damage)
 
 	static func _reserves(db: GameDB, state: CampaignState) -> int:
 		var n := 0
