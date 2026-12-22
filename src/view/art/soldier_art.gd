@@ -48,6 +48,8 @@ var crossing := WallCrossing.new()
 var drawn: Dictionary[int, Vector2] = {}
 var flashes: Dictionary[int, int] = {}
 var strikes: Dictionary[int, int] = {}
+var _attack_art := SoldierAttackArt.new()
+var _alt_strikes: Dictionary[int, int] = {}
 ## Last frame's positions: swapped with the current ones, never copied.
 var _drawn_before: Dictionary[int, Vector2] = {}
 ## Where each soldier was meant to be drawn (before smoothing) and his steady speed there
@@ -90,6 +92,8 @@ class Batch:
 	var center: Vector2
 	var count: int = 0
 	var body_count: int = 0
+	var attack2_row := -1
+	var officer := false
 	## Instance data for MultiMesh: 8 floats of 2D transform, 4 of custom data, per sprite.
 	## Filled per frame and handed to the renderer in one call.
 	var buffer := PackedFloat32Array()
@@ -135,6 +139,8 @@ func palettes(blue: int, red: int, color_safe: bool = false) -> void:
 func reset() -> void:
 	flashes.clear()
 	strikes.clear()
+	_alt_strikes.clear()
+	_attack_art = SoldierAttackArt.new()
 	crossing.reset()
 	drawn.clear()
 	_drawn_before.clear()
@@ -158,17 +164,21 @@ func reset() -> void:
 	_moving.clear()
 
 
-func events(messages: Array[SimEvent], tick: int) -> void:
+func events(messages: Array[SimEvent], tick: int, world: SimWorld = null) -> void:
 	_expire(flashes, tick)
 	_expire(strikes, tick)
+	_expire(_alt_strikes, tick)
 	for event in messages:
-		if event.type in [SimEvent.Type.SWING, SimEvent.Type.FIRE]:
+		if SoldierAttackArt.is_attack(event):
 			# A strike owns the pose until it finishes. A hit must not jump to the first
 			# recoil tile halfway through a swing or muzzle animation.
 			var id := event.source_id
+			var alternate := id >= 0 and _attack_art.next(world, id)
 			if id >= 0 and not strikes.has(id):
 				flashes.erase(id)
 				strikes[id] = tick + ATTACK_TICKS
+				if alternate:
+					_alt_strikes[id] = strikes[id]
 		elif event.type == SimEvent.Type.HIT:
 			# Do not keep restarting recoil when several projectiles hit in succession.
 			var id := event.target_id
@@ -194,6 +204,7 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 	var cull := cull_of(shown)
 	if world != _grouped_world or world.tick != _grouped_tick or cull != _grouped_cull:
 		_regroup(world, cull)
+		_attack_art.style(_batch_list, _alt_strikes, world.db.rules.morale.wound_percent)
 		_moving.clear()
 		for batch in _batch_list:
 			# The death frame and the visible bodies only change on a tick or camera regroup.
@@ -293,9 +304,8 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 	_queue_corpses(world, cull)
 	for unit in world.units:
 		var batch := _batch_for(unit.def)
-		if batch != null and unit.def.has_tag(&"captain"):
-			var look := world.get_squad(unit.squad_id).look
-			batch = _batch(ArmySpriteCatalog.captain_model(unit.def, look))
+		if batch != null and SoldierAttackArt.individual_look(unit.def):
+			batch = _batch(_attack_art.actor_model(unit, world.get_squad(unit.squad_id)))
 		if batch != null and cull.has_point(BattleSpace.project(unit.pos, unit.z)):
 			batch.units.append(unit)
 	for batch: Batch in _batches.values():
@@ -473,6 +483,8 @@ func _batch(kind: StringName) -> Batch:
 	if cached != null:
 		return cached
 	var batch := Batch.new()
+	batch.attack2_row = ArmySpriteCatalog.attack2_row(kind)
+	batch.officer = String(kind).begins_with(ArmySpriteCatalog.OFFICER_PREFIX)
 	var node := MultiMeshInstance2D.new()
 	batch.node = node
 	node.texture = _previous_atlases.get(kind)
@@ -495,7 +507,7 @@ func _batch(kind: StringName) -> Batch:
 		foot = Vector2(150.0, 237.0 if gun else 365.0)
 		scale = LEGACY_SCALE
 	material.set_shader_parameter(
-		"atlas_grid", Vector2(SliceRig.FRAMES, ArmySpriteCatalog.row_count(kind))
+		"atlas_grid", Vector2(SliceRig.FRAMES, ArmySpriteCatalog.render_row_count(kind))
 	)
 	material.set_shader_parameter("foot_uv", foot / cell)
 	material.set_shader_parameter("quad_size", cell * scale)

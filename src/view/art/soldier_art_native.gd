@@ -549,7 +549,7 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 			else:
 				return false
 			batch_index = batch.index if batch != null else -1
-			captain = batch != null and def.has_tag(&"captain")
+			captain = batch != null and SoldierAttackArt.individual_look(def)
 			size = art._def_size[def]
 			speed = def.speed
 			interval = def.attack_interval_ticks
@@ -582,7 +582,7 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 		out_alongs[k] = along
 		out_squad_x[k] = squad_x
 		if captain:
-			var model := ArmySpriteCatalog.captain_model(def, squad.look)
+			var model := art._attack_art.actor_model(unit, squad)
 			var own: SoldierArt.Batch = art._batches.get(model) if worker else art._batch(model)
 			if own == null:
 				return false

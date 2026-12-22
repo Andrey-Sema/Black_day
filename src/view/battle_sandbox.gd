@@ -269,6 +269,12 @@ func _open_scenario() -> void:
 	_feedback.reset()
 	_voice.reset()
 	_soldiers.reset()
+	_soldiers._attack_art = (
+		_restored_attack_art
+		if _restored_attack_art != null
+		else SoldierAttackArt.bind(world, replay)
+	)
+	_restored_attack_art = null
 	_apply_preferences()
 	if _review.frame_history != null:
 		var setup: Dictionary = replay.setup.get("campaign", {})
@@ -314,7 +320,7 @@ func _process(delta: float) -> void:
 	if _review.frame_history != null:
 		_review.frame_history.observe_runner(runner)
 	_hud.journal.collect(world.siege)
-	_soldiers.events(messages, world.tick)
+	_soldiers.events(messages, world.tick, world)
 	_feedback.events(messages, _camera)
 	_hud.stats_panel.stats.feed(world, messages, 1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.stats_panel.refresh()
