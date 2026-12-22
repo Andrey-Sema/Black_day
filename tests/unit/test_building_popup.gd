@@ -30,10 +30,13 @@ func test_a_click_on_each_building_opens_its_popup() -> void:
 	assert_eq(_state.build(_db, "tenement"), "")
 	assert_eq(_state.build(_db, "school"), "")
 	assert_eq(_state.build(_db, "smithy"), "")
+	assert_eq(_state.build(_db, "war_school"), "")
 	_world = BattleSetup.from_replay(_db, CampaignBattle.scenario(_state, _db))
 	for kind: String in BuildingPopup.KINDS:
 		var building := _building(kind)
 		assert_true(building != null, "%s stands in the keep" % kind)
+		if building == null:
+			continue
 		var canvas := BattleSpace.PROJECTION * building.point
 		assert_eq(BuildingPopup.building_at(_world, canvas), building, kind)
 		assert_true(_popup.try_open(_world, canvas, Vector2(400, 300), Vector2(1600, 900)))

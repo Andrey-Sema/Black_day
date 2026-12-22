@@ -167,6 +167,10 @@ private:
 			// shock and run counter reset (Combat.melee_attack).
 			if (bs.spirit.role != BattleSpirit::CAPTAIN)
 				damage = rounded(double(damage) * (1.0 + ad.charge_bonus * rush));
+			if ((ad.tags & CAVALRY) && as.officer_charge && !as.officer_charge_used) {
+				damage = rounded(double(damage) * (1.0 + double(as.officer_charge) / 100.0));
+				as.officer_charge_used = true;
+			}
 			between(CHARGE, *a, *b, damage);
 			shock(bs, w.combat.charge_shock_cap, w.combat.charge_shock);
 		}
@@ -205,7 +209,8 @@ private:
 		if (count <= 0 || count > 1024 ||
 				w.next_projectile_id > std::numeric_limits<int64_t>::max() - count) return INVALID;
 		const auto &d = def(*a);
-		const auto &drill = squad(*a)->drill;
+		auto &formation = *squad(*a);
+		const auto &drill = formation.drill;
 		if (d.speed <= 0 || d.reach + double(drill.extra_reach) <= 0 || d.projectile == 0) return INVALID;
 		if (!a->alive || !b->alive || !clear) return IGNORED;
 		// Rain consumes one combat draw only for a clear bullet shot,
@@ -213,7 +218,14 @@ private:
 		if (d.projectile == 3 && w.combat.rain_misfire > 0 &&
 				fraction() < w.combat.rain_misfire) return MISFIRE;
 		if (!pay_shot(*a)) return IGNORED;
-		for (int64_t i = 0; i < count; ++i) launch(*a, *b, d, drill);
+		for (int64_t i = 0; i < count; ++i) {
+			if (formation.officer_aim && !formation.officer_aim_used) {
+				auto aim = drill;
+				aim.aim_percent = std::min<int64_t>(100, aim.aim_percent + formation.officer_aim);
+				launch(*a, *b, d, aim);
+				formation.officer_aim_used = true;
+			} else launch(*a, *b, d, drill);
+		}
 		return APPLIED;
 	}
 
@@ -513,6 +525,9 @@ private:
 		b.hp = std::max<int64_t>(0, b.hp - amount);
 		if (b.hp) return;
 		b.alive = false;
+		// A persistent player officer leaves the field wounded. No death event,
+		// corpse, kill payment or unit loss is created for that officer.
+		if (b.campaign_officer) return;
 		if (rules.rewards && b.team == 1 - rules.player_team) {
 			++w.kills;
 			w.bounty += def(b).bounty;

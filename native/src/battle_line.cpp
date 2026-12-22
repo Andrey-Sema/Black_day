@@ -202,7 +202,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const auto *a = first(id);
 		const auto files = orders[i].files;
 		const bool descent = defense.town && p[0] == LINE_MOVE && p[1] == 1 && p[5] == LINE && s.wall_section >= 0;
-		if (picked[i] || !a || !files || s.team != (defense.town ? 0 : 1) || s.routed || keep_guard(id) ||
+		if (picked[i] || !a || a->campaign_officer || !files || s.team != (defense.town ? 0 : 1) || s.routed || keep_guard(id) ||
 				(s.wall_section >= 0 && !descent) || s.climb_machine >= 0) return false;
 		if (p[5] == WEDGE && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::CAVALRY)) return false;
 		picked[i] = true;
@@ -288,7 +288,7 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 	for (int64_t at=8;at<p.size();at+=2) {
 		const auto id = p[at];
 		const auto *u = first(id);
-		if (!u || u->team!=0 || p[at+1] || airborne(*u) || keep_guard(id)) return false;
+		if (!u || u->campaign_officer || u->team!=0 || p[at+1] || airborne(*u) || keep_guard(id)) return false;
 		const auto i = size_t(id-1);
 		const auto &s = w.squads[i];
 		const auto &o = intent[i];

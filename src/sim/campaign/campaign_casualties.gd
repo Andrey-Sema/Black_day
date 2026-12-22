@@ -116,6 +116,7 @@ static func update_after_battle(state: CampaignState, world: SimWorld) -> int:
 		if fit + unfit > 0:
 			HeroProgress.experience(entry, xp)
 	state.roster = state.roster.filter(_has_members)
+	state.captains.prune(state)
 	return recovered
 
 

@@ -64,6 +64,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	if db != null and not state.story_assault and DataConvert.to_bool(state.fort.get("west_field")):
 		replay.setup[SiegeBattle.WEST_SUPPORT_V2] = true
 	var works: Dictionary = replay.setup["campaign"]
+	PlayerCaptainDeployment.capture(state, works)
 	BowSchool.prepare(state, db, works)
 	if raid and db != null:
 		works["raid_offers"] = _raid_offers(state, db)
@@ -119,7 +120,6 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	return replay
 
 
-## The director ramps the mission's daily share from first to last day.
 static func scene_share(director: RulesCatalog.Director, state: CampaignState) -> int:
 	if state.duration <= 1:
 		return 100
@@ -176,7 +176,6 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var wall := world.siege.fortress
 	var pending: Array[int] = []
 	pending.resize(wall.segments.size())
-	# Automatic deployment spans authored lanes, not individual 64-unit modules.
 	var stride := wall.lane_stride
 	var span := mini(5, wall.segments.size() / stride)
 	var center := wall.segments.size() / 2 if wall.ring != null else wall.gate_index
@@ -265,8 +264,8 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 				CampaignArchers.place(world, squad, section.index, legacy_posts)
 			elif post < 0:
 				auto_posts[squad.id] = section.index
-	# Explicit assignments have first choice, including their neighbouring modules.
 	CampaignArchers.deploy(world, auto_posts)
+	PlayerCaptainDeployment.install(world, configuration)
 	if world.siege.keep.level == 2 and configuration.has(CastleEventRecord.KEY):
 		var record := CastleEventRecord.read(
 			configuration[CastleEventRecord.KEY], DataConvert.to_int(configuration.get("day"), 1)
@@ -340,7 +339,6 @@ static func _legacy_enemy_budget(world: SimWorld, configuration: Dictionary, day
 		world.commander.budget = world.commander.budget * director.opening_percent / 100
 
 
-## Wall section -> roster ids that fit on its standing rampart (foot soldiers only).
 static func _legacy_wall_posts(world: SimWorld, roster: Array) -> Dictionary[int, PackedInt32Array]:
 	var posts: Dictionary[int, PackedInt32Array] = {}
 	var taken: Dictionary[int, int] = {}
@@ -388,7 +386,6 @@ static func defense_raid_due(state: CampaignState) -> bool:
 	return (state.oaths & AssaultDirector.Oath.NIGHT_RAIDS) != 0 or state.day % 2 == 0
 
 
-## Seeded barn purse: retries preserve the roll, the next day rolls again.
 static func barn_today(state: CampaignState) -> Dictionary:
 	var rules := state.event_rules
 	if rules == null or state.barn_found:
@@ -450,10 +447,13 @@ static func _enlist_raid_hires(state: CampaignState, world: SimWorld) -> void:
 	state.kits = maxi(0, state.kits - supplies.raid_kits_used)
 
 
-static func settle(state: CampaignState, world: SimWorld) -> bool:
+static func settle(state: CampaignState, world: SimWorld, owner_receipt := false) -> bool:
 	if state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]:
 		return false
-	if world.get_winner() == SimWorld.NO_WINNER:
+	if (
+		world.get_winner() == SimWorld.NO_WINNER
+		or not PlayerCaptainDeployment.settle(state, world, owner_receipt)
+	):
 		return false
 	if state.story_assault:
 		return StoryAssault.settle(state, world)

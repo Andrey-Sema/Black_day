@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 56;
+	static constexpr int64_t OWNER_VERSION = 57;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -42,6 +42,7 @@ public:
 	godot::Dictionary receipt(int64_t generation, int64_t tick) const;
 	// Before bootstrap only: the walls the defenders built before the castle.
 	bool field_walls(const F &data);
+	bool player_officers(int64_t generation, const I &links);
 	bool raid_hires(int64_t generation, const F &definitions, const F &offers);
 	bool raid_matchups(int64_t generation, const F &factors);
 	bool keep_defense(int64_t generation, const F &data);
@@ -164,6 +165,19 @@ private:
 		bool strike_wall(size_t index);
 		bool configure_magic(const F &spellbook);
 		void cast(size_t index);
+		struct PlayerOfficer {
+			size_t figure = 0, company = 0;
+			int64_t identity = 0;
+			int64_t resolve = 0, steady = 0, damage = 0, guard = 0, ability = 0;
+			int64_t range = 0, spacing = 0, brace = 0, aim = 0, engine = 0, charge = 0;
+			int64_t fallback = 0, trigger = 0;
+			int64_t live_resolve = 0, live_steady = 0, live_damage = 0, live_guard = 0;
+			bool rally_used = false;
+		};
+		std::vector<PlayerOfficer> player_officer_links;
+		bool configure_player_officers(const I &links);
+		void player_officer_phase();
+		bool follow_player_company(size_t index);
 		bool assess_morale();
 		bool recover(size_t index, bool forced = false);
 		godot::Vector2 front_of(const BattleSquad &s) const;

@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name BuildingPopup
 extends PanelContainer
 ## Opens where the player clicks a keep building (0.20.0, a playtest: "make the market, the
@@ -23,6 +24,7 @@ const KINDS: Array[String] = [
 	"school",
 	"smithy",
 	"infirmary",
+	"war_school",
 ]
 ## Field px around a building's footprint that still count as a click on it (its picture
 ## rises above the footprint).
@@ -40,6 +42,7 @@ const TITLES: Dictionary[String, String] = {
 	"school": "School of bow and powder",
 	"smithy": "Smithy",
 	"infirmary": "Infirmary",
+	"war_school": "School of War",
 }
 
 const RESERVATION_NAMES: Dictionary[String, String] = {
@@ -69,6 +72,7 @@ var _reserve_note := Label.new()
 var _tilt := TiltyardMenu.new()
 var _clinic := ClinicMenu.new()
 var _school_panel := BowSchoolPanel.new()
+var _captain_panel := CaptainRosterPanel.new()
 var _at := Vector2.ZERO
 var _viewport_size := Vector2.ZERO
 
@@ -108,6 +112,9 @@ func _init() -> void:
 	_school_panel.research.connect(
 		func(stage: int) -> void: requested.emit("school_research", str(stage))
 	)
+	body.add_child(_captain_panel)
+	_captain_panel.hide()
+	_captain_panel.requested.connect(requested.emit)
 	body.add_child(_actions)
 	_add("crew_less", "− Worker", "crew", "-1", "Bring a quarry worker back to the houses.")
 	_add("crew_more", "+ Worker", "crew", "1", "Send a townsman to work the quarry.")
@@ -223,6 +230,7 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 	_tilt.visible = which == "tiltyard"
 	_clinic.visible = which == "infirmary"
 	_school_panel.visible = which == "school"
+	_captain_panel.visible = which == "war_school"
 	_reserve_choice.select(0)
 	# Changing buildings switches the action set. Never hide active buttons during
 	# refresh(), since a refresh can fall between mouse down and mouse up.
@@ -287,6 +295,10 @@ func refresh(state: CampaignState, world: SimWorld = null) -> void:
 			_state.text = ""
 			_note.text = ""
 			_school_panel.refresh(state, world.db if world != null else null)
+		"war_school":
+			_state.text = ""
+			_note.text = ""
+			_captain_panel.refresh(state, world.db if world != null else null)
 	if not managing:
 		_note.text += "\n" + tr("Orders here are given in the morning or at night.")
 

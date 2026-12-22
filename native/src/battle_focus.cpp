@@ -10,7 +10,7 @@ using Vec = godot::Vector2;
 // detached field opponents here: no wall task, carrier or siege-director logic.
 bool NativeSiegeSession::Core::attack_order(int64_t source, int64_t target) {
 	const auto *a = first(source), *b = first(target);
-	if (!a || !b || airborne(*a) || airborne(*b) || a->team == b->team || map.west || !w.machines.empty()) return false;
+	if (!a || a->campaign_officer || !b || airborne(*a) || airborne(*b) || a->team == b->team || map.west || !w.machines.empty()) return false;
 	const auto exterior = [&](int64_t id) {
 		const auto &s = w.squads[size_t(id - 1)];
 		return s.wall_section < 0 && s.anchor.x > map.x + map.half + 180;

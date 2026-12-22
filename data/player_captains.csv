@@ -1,0 +1,16 @@
+id,title,tier,cost,role,morale,cohesion,damage,guard,off_role_damage,ability
+garrison,Garrison sergeant,1,175,any,2,2,0,0,0,
+trade_house,Merchant house sergeant,1,185,any,2,3,0,0,0,
+militia_tutor,Militia instructor,1,195,foot,3,3,2,1,0,
+wall_watch,Wall watch captain,1,205,ranged,3,3,3,0,-1,
+rider_sergeant,Mounted sergeant,1,215,mounted,3,3,3,0,-1,
+pike_captain,Pike captain,2,230,foot,4,4,3,3,-1,
+crossbow_master,Crossbow master,2,240,ranged,4,5,4,1,-1,
+outpost_captain,Outpost captain,2,250,any,4,4,2,1,0,
+convoy_captain,Convoy captain,2,260,mounted,5,5,2,3,-1,
+battery_engineer,Battery engineer,2,275,engine,4,6,4,2,-2,
+house_shield,Shield of the House,3,295,foot,6,6,4,4,-2,shield_hold
+falcon_marksman,Falcon marksman,3,305,ranged,5,6,5,1,-2,opening_volley
+siege_keeper,Keeper of the Battery,3,320,engine,5,7,4,3,-2,machine_strike
+master_rider,Master of the Patrol,3,335,mounted,6,7,4,3,-2,first_charge
+last_line,Captain of the Last Line,3,350,any,5,5,2,2,0,steady_fallback

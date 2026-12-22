@@ -9726,3 +9726,228 @@ msgstr "Группа 10"
 
 msgid "Scroll squads"
 msgstr "Прокрутить отряды"
+
+msgid "School of War · Officers"
+msgstr "Школа войны · Офицеры"
+
+msgid "Training squad"
+msgstr "Учебный отряд"
+
+msgid "Officer roster"
+msgstr "Список офицеров"
+
+msgid "Train squad"
+msgstr "Обучить отряд"
+
+msgid "Hire offered officer"
+msgstr "Нанять офицера"
+
+msgid "Assign to squad"
+msgstr "Назначить в отряд"
+
+msgid "Remove assignment"
+msgstr "Снять назначение"
+
+msgid "Personal doctrine"
+msgstr "Личная доктрина"
+
+msgid "Train doctrine"
+msgstr "Изучить доктрину"
+
+msgid "Use learned doctrine"
+msgstr "Активировать доктрину"
+
+msgid "Unequip doctrine"
+msgstr "Снять доктрину"
+
+msgid "Formation discipline"
+msgstr "Дисциплина строя"
+
+msgid "Combat drill"
+msgstr "Боевые упражнения"
+
+msgid "Offer"
+msgstr "Предложение"
+
+msgid "Bishop · %s"
+msgstr "Епископ · %s"
+
+msgid "Wounded"
+msgstr "Ранен"
+
+msgid "Build a School of War to train squads and officers."
+msgstr "Постройте школу войны для обучения отрядов и офицеров."
+
+msgid "Train squad · %d g"
+msgstr "Обучить отряд · %d золота"
+
+msgid "Chance of an officer: %d%%"
+msgstr "Шанс найти офицера: %d%%"
+
+msgid "Officer offer: %s · tier %d"
+msgstr "Кандидат: %s · тир %d"
+
+msgid "Hire offered officer · %d g"
+msgstr "Нанять офицера · %d золота"
+
+msgid "No officer offer"
+msgstr "Нет кандидата"
+
+msgid "No officers hired. A paid drill can reveal a candidate."
+msgstr "Офицеров нет. Платная тренировка может открыть кандидата."
+
+msgid "Infirmary · off duty"
+msgstr "В лазарете · не в строю"
+
+msgid "Tier %d · %d HP · %d attack · %s"
+msgstr "Тир %d · %d ОЗ · %d атаки · %s"
+
+msgid "Equipment: no items available yet."
+msgstr "Снаряжение: предметы пока недоступны."
+
+msgid "Train doctrine · %d g"
+msgstr "Изучить доктрину · %d золота"
+
+msgid "Officers"
+msgstr "Офицеры"
+
+msgid "A working School of War is required to train a squad."
+msgstr "Для тренировки нужна работающая школа войны."
+
+msgid "Choose a fit squad for officer training."
+msgstr "Выберите боеспособный отряд для тренировки."
+
+msgid "This squad has already trained or has an officer offer."
+msgstr "Отряд уже тренировался сегодня или имеет кандидата."
+
+msgid "Not enough gold for squad training."
+msgstr "Недостаточно золота для тренировки отряда."
+
+msgid "Choose an officer offer in a working School of War."
+msgstr "Выберите кандидата в работающей школе войны."
+
+msgid "The officer roster is full."
+msgstr "Список офицеров заполнен."
+
+msgid "Not enough gold to hire this officer."
+msgstr "Недостаточно золота для найма офицера."
+
+msgid "Choose an officer between battles."
+msgstr "Выберите офицера между боями."
+
+msgid "Choose a fit squad for the officer."
+msgstr "Выберите боеспособный отряд."
+
+msgid "This squad already has an officer."
+msgstr "У этого отряда уже есть офицер."
+
+msgid "A working School of War is required to train an officer."
+msgstr "Для обучения офицера нужна работающая школа войны."
+
+msgid "Choose an officer doctrine."
+msgstr "Выберите доктрину офицера."
+
+msgid "This officer doctrine is fully trained."
+msgstr "Эта доктрина полностью изучена."
+
+msgid "Not enough gold for officer training."
+msgstr "Недостаточно золота для обучения офицера."
+
+msgid "Train this officer doctrine first."
+msgstr "Сначала изучите эту доктрину."
+
+msgid "Choose a squad or an officer."
+msgstr "Выберите отряд или офицера."
+
+msgid "Garrison sergeant"
+msgstr "Гарнизонный десятник"
+
+msgid "Merchant house sergeant"
+msgstr "Старшина торгового дома"
+
+msgid "Militia instructor"
+msgstr "Наставник ополчения"
+
+msgid "Wall watch captain"
+msgstr "Смотритель стены"
+
+msgid "Mounted sergeant"
+msgstr "Разъездный десятник"
+
+msgid "Pike captain"
+msgstr "Старший копейщик"
+
+msgid "Crossbow master"
+msgstr "Мастер арбалетчиков"
+
+msgid "Outpost captain"
+msgstr "Капитан заставы"
+
+msgid "Convoy captain"
+msgstr "Начальник обоза"
+
+msgid "Battery engineer"
+msgstr "Инженер батареи"
+
+msgid "Shield of the House"
+msgstr "Щит дома"
+
+msgid "Falcon marksman"
+msgstr "Соколиный стрелок"
+
+msgid "Keeper of the Battery"
+msgstr "Хранитель батареи"
+
+msgid "Master of the Patrol"
+msgstr "Мастер разъезда"
+
+msgid "Captain of the Last Line"
+msgstr "Капитан последнего рубежа"
+
+msgid "unit.field_officer"
+msgstr "Полевой капитан"
+
+msgid "Commands squad #%d"
+msgstr "Командует отрядом №%d"
+
+msgid "Generalist"
+msgstr "Универсал"
+
+msgid "Infantry specialist"
+msgstr "Специалист по пехоте"
+
+msgid "Ranged specialist"
+msgstr "Специалист по стрелкам"
+
+msgid "Cavalry specialist"
+msgstr "Специалист по коннице"
+
+msgid "Engineer specialist"
+msgstr "Специалист по инженерам"
+
+msgid "%s: Resolve +%d · Steadiness +%d%% · Damage +%d%% · Protection +%d%%"
+msgstr "%s: решимость +%d · стойкость +%d%% · урон +%d%% · защита +%d%%"
+
+msgid "Outside specialty: %d%% damage"
+msgstr "Вне специализации: %d%% урона"
+
+msgid "Shield Hold: added protection while holding in melee."
+msgstr "Щит Дома: дополнительная защита при удержании позиции в рукопашной."
+
+msgid "Opening Volley: the first shot has less spread."
+msgstr "Первый залп: уменьшает разброс первого выстрела."
+
+msgid "Machine Strike: more damage against siege engines."
+msgstr "Удар по машинам: повышенный урон по осадным машинам."
+
+msgid "First Charge: stronger first mounted charge."
+msgstr "Первый наскок: усиленная первая конная атака."
+
+msgid "Steady Fallback: steadies the squad once under heavy shock."
+msgstr "Последний рубеж: один раз ослабляет сильное потрясение отряда."
+
+msgid "School of War"
+msgstr "Школа войны"
+
+msgid "Command"
+msgstr "Командование"

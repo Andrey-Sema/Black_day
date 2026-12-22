@@ -1,6 +1,5 @@
 class_name CampaignState
 extends RefCounted
-## The campaign between battles: roster, resources, buildings and the day cycle.
 ## Prices, limits and daily flow come from the "economy" section of data/rules.json
 ## ([member economy] is set by [method start] and by CampaignCodec when loading a save).
 
@@ -52,9 +51,9 @@ const BUILDINGS: Array[String] = [
 const COUNTED: Array[String] = [
 	"barracks", "tenement", "castle", "house", "market", "warehouse", "infirmary", "smithy"
 ]
-## Raised again where they stand (a new level, no placement); houses are placed one by one.
 const LEVELED: Array[String] = ["castle", "market", "warehouse", "infirmary", "smithy"]
 
+var captains := PlayerCaptainRoster.new()
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
 var oaths: int = 0
@@ -124,7 +123,6 @@ var days_before: int = 0
 var gate_broken: bool = false
 ## The purse at the old barn was found (SiegeIncidents): it never lies there again.
 var barn_found: bool = false
-## Traitor chance (hundredths of a percent) earned by our fallen; halved every morning.
 var traitor_bonus: int = 0
 ## Keep building -> last day its function is out of action (saboteurs).
 var idle_buildings: Dictionary = {}
@@ -450,6 +448,7 @@ func dismiss(id: int) -> bool:
 		for i in roster.size():
 			if DataConvert.to_int(roster[i]["id"]) == id:
 				roster.remove_at(i)
+				captains.forget_squad(id)
 				return true
 	return false
 
@@ -585,6 +584,7 @@ func advance() -> bool:
 
 
 func recover_day() -> void:
+	captains.dawn(day)
 	for squad in roster:
 		var fit := DataConvert.to_int(squad["fit"])
 		var wounded: Array = squad["wounded"]

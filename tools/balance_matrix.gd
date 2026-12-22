@@ -34,7 +34,8 @@ func _initialize() -> void:
 			max_seconds = clampi(arg.trim_prefix("--seconds=").to_int(), 20, 240)
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var ids: Array = db.units.keys().filter(
-		func(id: StringName) -> bool: return not db.get_unit(id).has_tag(&"civilian")
+		func(id: StringName) -> bool:
+			return id != PlayerCaptainDeployment.UNIT and not db.get_unit(id).has_tag(&"civilian")
 	)
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	var lines := PackedStringArray()

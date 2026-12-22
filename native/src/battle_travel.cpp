@@ -40,7 +40,7 @@ bool NativeSiegeSession::Core::clear_lane(int64_t id) {
 // allied walkaround, re-routing across a curtain or melee retaliation.
 bool NativeSiegeSession::Core::direct_route(int64_t id, godot::Vector2 point, int64_t op) {
 	const auto *a = first(id);
-	if (!a || map.west || !map.bounds.has_point(point)) return false;
+	if (!a || a->campaign_officer || map.west || !map.bounds.has_point(point)) return false;
 	const auto &s = w.squads[size_t(id - 1)];
 	const auto &d = roster[size_t(a->def_id)];
 	const size_t files = orders[size_t(id - 1)].files;

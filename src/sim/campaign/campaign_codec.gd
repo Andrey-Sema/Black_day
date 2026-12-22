@@ -1,8 +1,9 @@
+# gdlint: disable=max-file-lines
 class_name CampaignCodec
 extends RefCounted
 ## v6+ requires signature and gold ledger. Older campaigns load without achievements or records.
 
-const VERSION: int = 12
+const VERSION: int = 13
 const FIRST_SIGNED: int = 6
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
@@ -53,6 +54,7 @@ static func encode(state: CampaignState) -> String:
 	}
 	if not state.expedition_front.is_empty():
 		data["expedition_front"] = state.expedition_front
+	state.captains.store(data)
 	CastleEventRecord.store(state, data)
 	BarracksUpgrade.write(state, data)
 	if state.opening_support != 0:
@@ -64,7 +66,7 @@ static func encode(state: CampaignState) -> String:
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
 	return JSON.stringify(
 		{
-			"version": VERSION,
+			"version": VERSION if data.has(PlayerCaptainRoster.KEY) else 12,
 			"signature": Seal.signature_of(JSON.stringify(canonical)),
 			"state": canonical
 		},
@@ -223,6 +225,8 @@ static func _decode_state(
 	if state.powder < 0 or state.mana < 0:
 		return null
 	if not _read_roster(data.get("roster"), state, db):
+		return null
+	if not state.captains.restore_optional(data, db, state):
 		return null
 	var fort: Variant = data.get("fort")
 	if (
@@ -597,4 +601,7 @@ static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
 	state.keep = {"garrison": KeepWorks.MAX_RANK}  # the largest roster a keep can field
 	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	state.next_id = 10000
-	return _read_roster(configuration.get("roster"), state, db)
+	return (
+		_read_roster(configuration.get("roster"), state, db)
+		and PlayerCaptainDeployment.valid(configuration, db, state)
+	)

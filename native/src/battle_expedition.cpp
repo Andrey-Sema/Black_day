@@ -111,7 +111,7 @@ bool NativeSiegeSession::Core::opening_orders(const I &commands) {
 			engines[at] = true;
 		} else if (op == ATTACK_MOVE) {
 			if (at >= squads.size() || squads[at] || w.squads[at].team != 1 ||
-					w.squads[at].wall_section >= 0 || w.squads[at].routed || !first(id) ||
+					w.squads[at].wall_section >= 0 || w.squads[at].routed || !first(id) || first(id)->campaign_officer ||
 					double(x) != keep.x || double(y) != keep.y) return false;
 			squads[at] = true;
 		} else return false;
@@ -146,11 +146,11 @@ bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 				commands[2] >= 0 && size_t(commands[2]) < w.sections.size() && w.sections[size_t(commands[2])].hp > 0;
 	}
 	if (op == MARCH_KEEP || op < FREE_FIRE || op == TOGGLE_REPAIR || op > VOLLEY) return false;
-	if (op >= MOVE && op <= RETREAT) return commands.size() == 4 && first(id) && first(id)->team == 1;
+	if (op >= MOVE && op <= RETREAT) return commands.size() == 4 && first(id) && !first(id)->campaign_officer && first(id)->team == 1;
 	for (int64_t i = 0; i < commands.size(); i += 2) {
 		if (commands[i] != FREE_FIRE && commands[i] != HOLD_FIRE && commands[i] != VOLLEY) return false;
 		const auto *a = first(commands[i + 1]);
-		if (!a || a->team != 1) return false;
+		if (!a || a->campaign_officer || a->team != 1) return false;
 	}
 	return true;
 }
@@ -443,7 +443,7 @@ void NativeSiegeSession::Core::intercept_engine(size_t i) {
 				map.blocked(u.position, m->position, u.z)) continue;
 		u.cooldown_ticks = d.attack_interval;
 		if (m->phase >= Machine::SPENT) continue;
-		const auto damage = std::max<int64_t>(1, int64_t(std::round(double(d.damage) * expedition.melee_factor)));
+		const auto damage = std::max<int64_t>(1, int64_t(std::round(double(d.damage) * expedition.melee_factor * (1.0 + double(s.officer_engine) / 100.0))));
 		if (structures.hit_machine(m->key, damage, false) != BattleEvents::APPLIED) { w.aborted = true; return; }
 		blow(u, m->position);
 	}
