@@ -2,8 +2,6 @@ class_name SiegeRing
 extends RefCounted
 ## Return and rear runs with the same module length as the front.
 
-const LEGACY_SIDE_PIECES: int = 4
-const WIDE_SIDE_PIECES: int = 8
 const TOP: int = 0
 const REAR: int = 1
 const BOTTOM: int = 2
@@ -34,20 +32,18 @@ var _front_x: float
 var _first: int
 var _rear_count: int
 var _first_gate: int
-var _authored_rear_count: int
 
 
-func _init(wall: SiegeFortress, catalog: SiegeCatalog, short_modules: bool = true) -> void:
+func _init(wall: SiegeFortress, catalog: SiegeCatalog) -> void:
 	_west_field = wall.west_field
 	_first = wall.segments.size()
 	_rear_count = _first
-	_authored_rear_count = roundi(catalog.number("march_sections"))
 	_first_gate = wall.gate_index
 	_front_x = wall.x
 	half_width = wall.half_width
 	opening = wall.gate_half_opening
 	module_span = wall.bounds.size.y / float(_first)
-	var cap := roundi(catalog.number("march_side_modules")) if short_modules else WIDE_SIDE_PIECES
+	var cap := roundi(catalog.number("march_side_modules"))
 	side_pieces = clampi(floori((_front_x - wall.bounds.position.x) / module_span), 4, cap)
 	rear_x = _front_x + 2.0 * half_width - float(side_pieces) * module_span
 	north_y = wall.bounds.position.y + half_width
@@ -163,24 +159,6 @@ func center(section: SiegeSegment) -> Vector2:
 	if run == REAR:
 		return Vector2(line_of(section), section.center())
 	return Vector2(section.center(), north_y if run == TOP else south_y)
-
-
-## Geometry and migration share the ordering: top, rear, bottom.
-func legacy_size() -> int:
-	return LEGACY_SIDE_PIECES * 2 + _authored_rear_count
-
-
-func wide_size() -> int:
-	return WIDE_SIDE_PIECES * 2 + _authored_rear_count
-
-
-func old_index(local: int, old_side_count: int = LEGACY_SIDE_PIECES) -> int:
-	if local < side_pieces:
-		return local * old_side_count / side_pieces
-	if local < side_pieces + _rear_count:
-		return old_side_count + (local - side_pieces) * _authored_rear_count / _rear_count
-	var offset := local - side_pieces - _rear_count
-	return old_side_count + _authored_rear_count + offset * old_side_count / side_pieces
 
 
 func outward(section: SiegeSegment) -> Vector2:

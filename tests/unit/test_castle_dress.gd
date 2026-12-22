@@ -71,11 +71,12 @@ func test_the_far_curtains_come_out_of_their_corner_towers() -> void:
 	assert_true(is_inf(CastleDress.front_line(_siege, 1)), "a fallen corner has no tower")
 
 
-func test_story_scenes_pick_their_act_and_others_the_first() -> void:
-	assert_eq(CastleDress.act_of(_db.story, "raven_keep"), 1)
-	assert_eq(CastleDress.act_of(_db.story, "oak_barrier"), 1)
-	assert_eq(CastleDress.act_of(_db.story, ""), 0)
-	assert_eq(CastleDress.act_of(_db.story, "no_such_scene"), 0)
+func test_story_scenes_name_their_castle() -> void:
+	assert_eq(_db.story.castle("raven_keep"), 1)
+	assert_eq(_db.story.castle("salt_road"), 2)
+	assert_eq(_db.story.castle("white_mill"), 3)
+	assert_eq(_db.story.castle(""), 0)
+	assert_eq(_db.story.castle("no_such_scene"), 0)
 
 
 func test_every_act_has_a_painted_map() -> void:

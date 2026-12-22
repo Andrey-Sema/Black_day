@@ -91,9 +91,9 @@ var _machines_by_id: Dictionary[int, SiegeMachine] = {}
 var _night_repair: bool = true
 
 
-func _init(p_catalog: SiegeCatalog, bounds: Rect2, legacy_march: bool = false) -> void:
+func _init(p_catalog: SiegeCatalog, bounds: Rect2) -> void:
 	catalog = p_catalog
-	fortress = SiegeFortress.new(catalog, bounds, legacy_march)
+	fortress = SiegeFortress.new(catalog, bounds)
 	west_support_v2 = fortress.west_field
 	works = FieldWorks.new(catalog, fortress)
 	assault_end = roundi(catalog.number("assault_seconds") * SimWorld.TICK_RATE)

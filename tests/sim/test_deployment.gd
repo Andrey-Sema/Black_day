@@ -53,10 +53,6 @@ func test_posts_are_checked() -> void:
 	var state := CampaignState.start(db, 43, 1, 0)
 	var wall := _wall(state)
 	var pikes := PackedInt32Array([_id(state, "pikeman")])
-	var outside := Vector2(wall.x + 300.0, wall.segments[1].center())
-	assert_eq(
-		CampaignDeployment.post(state, db, pikes, outside), "Post your squads behind the wall."
-	)
 	state.reinforce(db.get_unit(&"gendarme"))
 	var riders := PackedInt32Array([state.next_id - 1])
 	var top := Vector2(wall.x, wall.segments[1].center())
@@ -72,6 +68,37 @@ func test_posts_are_checked() -> void:
 	assert_true(
 		not CampaignDeployment.post(state, db, pikes, top).is_empty(), "no posting during a battle"
 	)
+
+
+func test_squads_can_be_posted_before_the_walls() -> void:
+	var state := CampaignState.start(db, 43, 1, 0)
+	state.fort["west_field"] = true
+	state.fort[CampaignFort.WEST_MARCH] = true
+	state.fort[CampaignFort.CASTLE] = 2
+	CampaignFort.refit(state, db)
+	var wall := _wall(state)
+	wall.reshape(db.siege, 2)
+	var id := _id(state, "pikeman")
+	var reach := db.siege.number("outside_post_reach")
+	var gate := wall.segments[wall.gate_index].center()
+	var bastion := wall.ring.bastion_blocks[0]
+	for at: Vector2 in [
+		Vector2(wall.x + 300.0, gate),
+		Vector2(wall.x + 3000.0, gate),
+		Vector2(wall.ring.rear_x - 400.0, gate),
+		bastion.get_center() - Vector2(40.0, 0.0),
+	]:
+		assert_eq(CampaignDeployment.post(state, db, [id], at), "")
+		var world := _world(state)
+		var squad := world.get_squad(world.supplies.deployment[id])
+		var front := at.x > wall.x
+		assert_eq(squad.facing, Vector2.RIGHT if front else Vector2.LEFT)
+		for unit in squad.members:
+			assert_eq(unit.pos.x > wall.x, front, "the squad stands on the chosen side")
+			assert_true(front or unit.pos.x < wall.ring.rear_x)
+			assert_true(unit.pos.x < wall.x + reach + 200.0, "never in the enemy's camp")
+			assert_false(bastion.has_point(unit.pos), "clear of the bastion's masonry")
+		assert_empty(world.validate())
 
 
 func test_the_mounted_general_is_not_given_a_live_wall_post() -> void:

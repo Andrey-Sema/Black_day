@@ -11,12 +11,14 @@
     "wall_spacing": 2.05,
     "segments": 5,
     "march_width": 4096,
-    "_march_rear": "The castle (march field) runs on this far west of x = 0: room behind its rear wall once the side walls grew to 18 sections (0.21.0); x coordinates east of it are unchanged.",
-    "march_rear": 128,
+    "_march_rear": "The castle (march field) runs on this far west of x = 0: room behind its rear wall; x coordinates east of it are unchanged.",
+    "march_rear": 512,
     "west_front_depth": 300,
-    "march_sections": 13,
-    "_march_side_modules": "Short modules along each side wall of the castle: how far the rear curtain stands west of the front one (0.21.0: 18). A deeper castle also needs march_rear, the room behind it.",
-    "march_side_modules": 18,
+    "_outside_post_reach": "Before a battle squads may also be posted outside, on a strip this deep before the front and the rear curtain.",
+    "outside_post_reach": 560,
+    "march_sections": 17,
+    "_march_side_modules": "Short modules along each side wall of the castle: how far the rear curtain stands west of the front one. A deeper castle also needs march_rear, the room behind it.",
+    "march_side_modules": 24,
     "section_depth": 128,
     "wall_hp": 850,
     "gate_hp": 1190,
@@ -499,15 +501,13 @@
     }
   },
   "castles": {
-    "_doc": "The keep's rear curtain in each story act (CastleShape): rear_gates are the modules (0 north .. 25 south) that are gates, bastions are solid salients that thicken modules from..to by depth px towards the west field, with at least two modules of plain curtain between a bastion and a gate. A battle without an act keeps gates 9 and 16 and a straight curtain.",
-    "1": {"rear_gates": [8, 17], "bastions": [{"from": 11, "to": 14, "depth": 128}]},
-    "2": {"rear_gates": [12], "bastions": [{"from": 4, "to": 7, "depth": 128}, {"from": 17, "to": 20, "depth": 128}]},
-    "3": {"rear_gates": [5, 13, 21], "bastions": [{"from": 8, "to": 10, "depth": 96}, {"from": 16, "to": 18, "depth": 96}]},
-    "4": {"rear_gates": [9, 16], "bastions": [{"from": 2, "to": 5, "depth": 160}, {"from": 20, "to": 23, "depth": 160}]},
-    "5": {"rear_gates": [12], "bastions": [{"from": 4, "to": 8, "depth": 192}, {"from": 16, "to": 20, "depth": 192}]},
-    "6": {"rear_gates": [7, 18], "bastions": [{"from": 10, "to": 15, "depth": 128}]},
-    "7": {"rear_gates": [3, 12, 21], "bastions": [{"from": 6, "to": 9, "depth": 128}, {"from": 15, "to": 18, "depth": 128}]},
-    "8": {"rear_gates": [9, 16], "bastions": [{"from": 2, "to": 5, "depth": 128}, {"from": 12, "to": 13, "depth": 160}, {"from": 20, "to": 23, "depth": 128}]},
-    "9": {"rear_gates": [8, 17], "bastions": [{"from": 2, "to": 5, "depth": 128}, {"from": 11, "to": 14, "depth": 192}, {"from": 20, "to": 23, "depth": 128}]}
+    "_doc": "The castles of the campaign by number (CastleShape; the scene's number is castle in data/story.json). rear_gates: the rear curtain's modules (0 north .. 33 south) that are gates; bastions: how far each module from 'from' on stands out towards the west field, px. Written by tools/art/castles/plan.py rules, so the battle's masonry is the drawn one.",
+    "1": {"name": "crown", "rear_gates": [10, 23], "bastions": [{"from": 0, "depths": [72, 28]}, {"from": 4, "depths": [52, 84, 52]}, {"from": 15, "depths": [76, 116, 116, 76]}, {"from": 27, "depths": [52, 84, 52]}, {"from": 32, "depths": [28, 72]}]},
+    "2": {"name": "star", "rear_gates": [10, 23], "bastions": [{"from": 0, "depths": [148, 136, 128, 120, 108, 100]}, {"from": 14, "depths": [104, 136, 168, 168, 136, 104]}, {"from": 28, "depths": [100, 108, 120, 128, 136, 148]}]},
+    "3": {"name": "wards", "rear_gates": [8, 25], "bastions": [{"from": 0, "depths": [96, 96, 96]}, {"from": 13, "depths": [128, 128, 128, 128, 128, 128, 128, 128]}, {"from": 31, "depths": [96, 96, 96]}]},
+    "4": {"name": "river", "rear_gates": [10, 23], "bastions": [{"from": 0, "depths": [52]}, {"from": 4, "depths": [28, 60, 28]}, {"from": 16, "depths": [52, 52]}, {"from": 27, "depths": [28, 60, 28]}, {"from": 33, "depths": [52]}]},
+    "5": {"name": "forge", "rear_gates": [9, 24], "bastions": [{"from": 0, "depths": [100, 52]}, {"from": 15, "depths": [92, 132, 132, 92]}, {"from": 32, "depths": [52, 100]}]},
+    "6": {"name": "bridge", "rear_gates": [11, 22], "bastions": [{"from": 0, "depths": [60, 60, 60]}, {"from": 15, "depths": [72, 72, 72, 72]}, {"from": 31, "depths": [60, 60, 60]}]},
+    "7": {"name": "bells", "rear_gates": [10, 23], "bastions": [{"from": 0, "depths": [84, 40]}, {"from": 4, "depths": [56, 84, 56]}, {"from": 15, "depths": [72, 116, 116, 72]}, {"from": 27, "depths": [56, 84, 56]}, {"from": 32, "depths": [40, 84]}]}
   }
 }

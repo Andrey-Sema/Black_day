@@ -129,6 +129,13 @@ func _entries(raw: Variant, db: GameDB) -> void:
 			errors.append("story: invalid content for " + id)
 
 
+## The castle the scene is fought at (data/siege.json "castles"): its own, or its act's;
+## 0 outside the story.
+func castle(id: String) -> int:
+	var row: Dictionary = nodes.get(id, {})
+	return DataConvert.to_int(row.get("castle"), DataConvert.to_int(row.get("act")))
+
+
 func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 	var act := DataConvert.to_int(row.get("act"))
 	var seed_id := DataConvert.to_int(row.get("seed"), -1)
@@ -147,6 +154,8 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 		or seconds not in range(MIN_SECONDS, MAX_SECONDS + 1)
 		or days not in range(1, MAX_DAYS + 1)
 	):
+		return false
+	if row.has("castle") and db.siege.castle(DataConvert.to_int(row["castle"])) == null:
 		return false
 	if str(row.get("reward", "")) not in REWARDS:
 		return false

@@ -10,7 +10,7 @@ const MAX_CASTLE: int = 99
 
 static func field_for(db: GameDB, fort: Dictionary) -> Rect2:
 	var walls: Variant = fort.get("walls")
-	if walls is Array and CampaignWideWalls.is_march(db.siege, (walls as Array).size()):
+	if walls is Array and db.siege.is_march((walls as Array).size()):
 		return march_field_for(db.siege, fort)
 	return BattleSetup.FIELD
 
@@ -29,9 +29,7 @@ static func wear_castle(siege: SiegeBattle, fort: Dictionary) -> void:
 
 ## A siege on the saved [param fort]'s field and castle, its state not yet restored.
 static func saved_battle(db: GameDB, fort: Dictionary) -> SiegeBattle:
-	var siege := SiegeBattle.new(
-		db.siege, field_for(db, fort), CampaignWideWalls.wide_march(db.siege, fort)
-	)
+	var siege := SiegeBattle.new(db.siege, field_for(db, fort))
 	wear_castle(siege, fort)
 	return siege
 
@@ -265,7 +263,6 @@ static func _restore_field_tower(siege: SiegeBattle, row: Dictionary) -> bool:
 
 static func restore(siege: SiegeBattle, data: Dictionary, ring_turrets: bool = true) -> void:
 	wear_castle(siege, data)
-	data = CampaignWideWalls.for_geometry(siege, data)
 	siege.ring_turrets = null
 	siege.towers.clear()
 	siege.traps.clear()

@@ -84,7 +84,7 @@ static func steps(
 	for section in wall.segments:
 		var curtain := func(canvas: Node2D, tick: int) -> void:
 			SiegeView._wall(canvas, siege, section, tick, palette, light, masonry, look)
-		var row := hash([section_row(section, world.tick), _towers_on(siege, section, world.tick)])
+		var row := hash([_wall_row(wall, section, world.tick), _towers_on(siege, section, world.tick)])
 		out.append(Step.new("wall %d" % section.index, row, curtain))
 	if wall.ring != null:
 		_castle_steps(out, world, palette, light, masonry, look, doors, opened, postern)
@@ -142,6 +142,13 @@ static func section_row(section: SiegeSegment, tick: int) -> int:
 	)
 
 
+## A section's row and, where the castle is drawn whole, its neighbours' ruins (CastleArt).
+static func _wall_row(wall: SiegeFortress, section: SiegeSegment, tick: int) -> int:
+	if CastleArt.of(wall) == null:
+		return section_row(section, tick)
+	return hash([section_row(section, tick), CastleArt.neighbours(wall, section)])
+
+
 ## A tower's art changes when it falls, below half and below a fifth of its hit points
 ## (TowerArt, GatehouseTurretArt, SiegeView._gate_tower_has_flag).
 static func tower_row(tower: SiegeTower, tick: int, catalog: SiegeCatalog) -> int:
@@ -182,7 +189,7 @@ static func _ring_steps(
 				canvas, siege, section, tick, palette, light, masonry, look, doors, opened
 			)
 		var door := siege.fortress.center(section) in doors
-		var data: Array = [section_row(section, world.tick), door and opened]
+		var data: Array = [_wall_row(siege.fortress, section, world.tick), door and opened]
 		if ring.run_of(section) == SiegeRing.REAR:
 			data.append(_towers_on(siege, section, world.tick))
 		data.append(_gatehouse_row(siege, section, world.tick))
@@ -209,7 +216,14 @@ static func _castle_steps(
 		var part := CastleDress.Part.FLANKS
 		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern, part)
 	out.append(Step.new("far flanks", standing, flanks))
+	var whole := CastleArt.of(wall)
+	if whole != null:
+		out.pop_back()  # the flanking towers are in the castle's own picture
 	_ring_steps(out, world, true, palette, light, masonry, look, doors, opened)
+	if whole != null:
+		var stumps := func(canvas: Node2D, _tick: int) -> void: whole.fallen(canvas, siege, light)
+		out.append(Step.new("corners", standing, stumps))
+		return
 	var corners := func(canvas: Node2D, tick: int) -> void:
 		# Corner closures cover both adjoining runs; no later wall sprite may cover them.
 		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0), masonry, look)

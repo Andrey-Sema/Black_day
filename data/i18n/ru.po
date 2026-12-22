@@ -2713,9 +2713,6 @@ msgstr "Расставлять отряды можно утром и ночью.
 msgid "Select your squads, then right-click where they should stand."
 msgstr "Выберите отряды и щёлкните правой кнопкой там, где им стоять."
 
-msgid "Post your squads behind the wall."
-msgstr "Ставьте отряды за стеной."
-
 msgid "Only foot soldiers can man the wall."
 msgstr "На стену поднимается только пехота."
 

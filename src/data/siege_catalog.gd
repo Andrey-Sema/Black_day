@@ -19,6 +19,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"march_width": Vector2(3200, 6400),
 	"march_rear": Vector2(0, 1024),
 	"west_front_depth": Vector2(160, 600),
+	"outside_post_reach": Vector2(160, 900),
 	"march_sections": Vector2(7, 21),
 	"march_side_modules": Vector2(8, 40),
 	"section_depth": Vector2(112, 192),
@@ -245,6 +246,11 @@ func _read_castles(raw: Variant) -> void:
 
 func number(name: String) -> float:
 	return rules.get(name, 0.0)
+
+
+## Whether [param count] front modules are the castle's (a siege field without one has fewer).
+func is_march(count: int) -> bool:
+	return count == roundi(number("march_sections")) * MODULES_PER_LANE
 
 
 func march_field(west_field: bool = false, west_march: bool = false) -> Rect2:

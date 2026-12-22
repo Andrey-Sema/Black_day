@@ -15,6 +15,8 @@ var gate_index: int
 ## Modules no longer define the width of an authored deployment or construction lane.
 var lane_stride: int = 1
 var gate_half_opening: float
+## How far before the walls squads may be posted before a battle (CampaignDeployment).
+var outside_reach: float
 var ring: SiegeRing
 ## Wall walks on the defenders' field walls (set by FieldWorks in a castle ring), else null.
 var field_walks: FieldRamparts
@@ -23,7 +25,7 @@ var west_march: bool
 var _front_passages := WallPassageIndex.new()
 
 
-func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> void:
+func _init(catalog: SiegeCatalog, field: Rect2) -> void:
 	var march := catalog.march_field()
 	west_march = field == catalog.march_field(true, true)
 	west_field = west_march or field == catalog.march_field(true)
@@ -33,13 +35,13 @@ func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> v
 	half_width = catalog.number("wall_half_width")
 	height = catalog.number("wall_height")
 	gate_half_opening = catalog.number("gate_half_opening")
+	outside_reach = catalog.number("outside_post_reach")
 	var authored := roundi(catalog.number("march_sections" if enclosed else "segments"))
-	var short_modules := enclosed and not legacy_march
-	lane_stride = FRONT_MODULES_PER_LANE if short_modules else 1
+	lane_stride = FRONT_MODULES_PER_LANE if enclosed else 1
 	var count := authored * lane_stride
 	gate_index = authored / 2
 	if enclosed:
-		gate_index = front_gate_for_wide_count(authored) if short_modules else authored / 2 - 2
+		gate_index = front_gate_for_wide_count(authored)
 	var span := field.size.y / float(count)
 	for index in count:
 		var gate := index == gate_index or (enclosed and index == count - 1 - gate_index)
@@ -51,7 +53,7 @@ func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> v
 		if gate:
 			gates.append(section)
 	if enclosed:
-		ring = SiegeRing.new(self, catalog, short_modules)
+		ring = SiegeRing.new(self, catalog)
 		if west_field:
 			for piece in ring.rear_sections():
 				if piece.gate:

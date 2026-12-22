@@ -2,7 +2,7 @@ class_name CampaignCodec
 extends RefCounted
 ## v6+ requires signature and gold ledger. Older campaigns load without achievements or records.
 
-const VERSION: int = 12
+const VERSION: int = 13
 const FIRST_SIGNED: int = 6
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
@@ -82,7 +82,7 @@ static func decode(
 	var root: Dictionary = parsed
 	var version := DataConvert.to_int(root.get("version"))
 	var raw: Variant = root.get("state")
-	if version < 1 or version > VERSION or not raw is Dictionary:
+	if version != VERSION or not raw is Dictionary:
 		return null
 	var data: Dictionary = raw
 	if version >= FIRST_SIGNED:
@@ -237,8 +237,6 @@ static func _decode_state(
 		if not intel.lanes.is_empty():
 			state.assault_intel = intel.write()
 	state.fort_plan = _read_plan(data.get("plan"), db, state.fort)
-	if CampaignWideWalls.wide_march(db.siege, state.fort):
-		_migrate_wide(state, db)
 	if not _read_settlement(data, state):
 		return null
 	if data.has("town") and not TownLife.read(state, data["town"]):
@@ -249,25 +247,6 @@ static func _decode_state(
 		if state.phase == CampaignState.Phase.MORNING:
 			StoryAssault.fund(state, db)
 	return state
-
-
-static func _migrate_wide(state: CampaignState, db: GameDB) -> void:
-	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
-	var old_perimeter: Array = state.fort.get("perimeter", [])
-	var old_count := (state.fort["walls"] as Array).size()
-	var old_side := (old_perimeter.size() - old_count) / 2 if not old_perimeter.is_empty() else 0
-	state.fort = CampaignWideWalls.upgrade(siege, state.fort)
-	CampaignFort.restore(siege, state.fort)
-	CampaignWideWalls.roster(state, siege, old_side)
-	if not state.fort_plan.is_empty():
-		state.fort_plan = CampaignWideWalls.plan(siege, state.fort_plan)
-	var lanes: Array = state.assault_intel.get("lanes", [])
-	if not lanes.is_empty():
-		var expanded: Array = []
-		for weight: Variant in lanes:
-			expanded.append(weight)
-			expanded.append(weight)
-		state.assault_intel["lanes"] = expanded
 
 
 ## Reservists, the quarry's crew and the attackers' camp (0.16.0; absent in older saves).
@@ -428,7 +407,6 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 	if not raw_levels is Dictionary:
 		return false
 	var levels: Dictionary = raw_levels
-	var legacy_gate := CampaignPerimeter.legacy_gate_index(siege, data)
 	for key: Variant in levels:
 		if not key is String or not str(key).is_valid_int():
 			return false
@@ -441,16 +419,13 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 				index >= segments.size()
 				and not CampaignPerimeter.can_save_level(siege, data, index)
 			)
-			or (index == legacy_gate if legacy_gate >= 0 else section.gate)
+			or section.gate
 			or _range(levels[key], 2, 2) < 0
 		):
 			return false
 	for section in segments:
 		var full := section.max_hp
-		if legacy_gate >= 0:
-			full = roundi(db.siege.number("gate_hp" if section.index == legacy_gate else "wall_hp"))
-		else:
-			full += _wall_tower_bonus(siege, section, towers as Dictionary)
+		full += _wall_tower_bonus(siege, section, towers as Dictionary)
 		if levels.has(str(section.index)):
 			full += roundi(db.siege.number("wall_upgrade_hp"))
 		if _range(values[section.index], 0, full) < 0:
@@ -486,18 +461,14 @@ static func _valid_perimeter(siege: SiegeBattle, fort: Dictionary) -> bool:
 		return false
 	var hp: Array = raw
 	var ring := siege.fortress.ring
-	var legacy := (
-		CampaignWideWalls.wide_march(siege.catalog, fort) and hp.size() == ring.legacy_size()
-	)
-	if hp.size() != ring.pieces.size() and not legacy:
+	if hp.size() != ring.pieces.size():
 		return false
 	var towers: Dictionary = fort["towers"]
 	for i in ring.pieces.size():
-		var index := ring.old_index(i) if legacy else i
 		var section := ring.pieces[i]
-		var bonus := 0 if legacy else _wall_tower_bonus(siege, section, towers)
-		bonus += 0 if legacy else CampaignPerimeter.level_bonus(siege, fort, section.index)
-		if _range(hp[index], 0, section.max_hp + bonus) < 0:
+		var bonus := _wall_tower_bonus(siege, section, towers)
+		bonus += CampaignPerimeter.level_bonus(siege, fort, section.index)
+		if _range(hp[i], 0, section.max_hp + bonus) < 0:
 			return false
 	return true
 

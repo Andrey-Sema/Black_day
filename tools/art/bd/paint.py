@@ -33,17 +33,19 @@ def _scan_mean(image):
 
 def material(name, color, vary=.16, mottle=(.86, 1.1), mottle_scale=.12, grain=None,
              cavity=.55, cavity_reach=1.6, wear=.22, bump=.25, rough=.86, scan=None,
-             scan_size=24.0, scan_contrast=1.0, scan_relief=.5, metal=0.0, soft=False):
+             scan_size=24.0, scan_contrast=1.0, scan_relief=.5, metal=0.0, soft=False,
+             tones=()):
     """A matte Principled material.
 
     vary: per-piece tone spread (0 for a continuous surface); mottle: broad noise tone range;
     grain: noise stretch (x, y, z) for fibres; cavity: how dark the joints get, cavity_reach
     their width in world px; wear: how much the convex arrises lighten; scan: a texture set in
     bd/textures (<scan>/albedo.jpg, height.jpg), scan_size its tile in world px; soft: a
-    fibrous mass (straw, hay) shaded smooth and left without ink (bd.build).
+    fibrous mass (straw, hay) shaded smooth and left without ink (bd.build); tones: further
+    colours the pieces take in turn (masonry of mixed stone, brick from several kilns).
     """
     key = (name, color, vary, mottle, mottle_scale, grain, cavity, cavity_reach, wear, bump,
-           rough, scan, scan_size, scan_contrast, scan_relief, metal, soft)
+           rough, scan, scan_size, scan_contrast, scan_relief, metal, soft, tuple(tones))
     if key in _cache:
         return _cache[key]
     mat = bpy.data.materials.new(name)
@@ -143,6 +145,27 @@ def material(name, color, vary=.16, mottle=(.86, 1.1), mottle_scale=.12, grain=N
     base.blend_type = 'MULTIPLY'
     base.inputs["Factor"].default_value = 1.0
     base.inputs[6].default_value = (*rgb, 1)
+    if tones:
+        # The variation attribute runs 0..1 per piece; its fraction of a finer grid picks the
+        # colour, so the tone (light or dark) and the hue of a piece are independent.
+        step = n.new("ShaderNodeMath")
+        step.operation = 'MULTIPLY'
+        step.inputs[1].default_value = 37.0
+        link(attr.outputs["Fac"], step.inputs[0])
+        part = n.new("ShaderNodeMath")
+        part.operation = 'FRACT'
+        link(step.outputs[0], part.inputs[0])
+        ramp = n.new("ShaderNodeValToRGB")
+        ramp.color_ramp.interpolation = 'CONSTANT'
+        hues = (color, *tones)
+        while len(ramp.color_ramp.elements) < len(hues):
+            ramp.color_ramp.elements.new(.5)
+        for i, hue in enumerate(hues):
+            ramp.color_ramp.elements[i].position = i / len(hues)
+        for i, hue in enumerate(hues):
+            ramp.color_ramp.elements[i].color = (*linear(hue), 1)
+        link(part.outputs[0], ramp.inputs["Fac"])
+        link(ramp.outputs["Color"], base.inputs[6])
     link(value, base.inputs[7])  # float -> grey
     color = base.outputs[2]
 

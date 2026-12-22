@@ -20,21 +20,22 @@ static func muster(
 	return find(world, shape, desired, keep_clear)
 
 
+## [param area]: the ground to look on (absent: the courtyard).
 static func find(
-	world: SimWorld, squad: SimSquad, desired: Vector2, keep_clear := Rect2()
+	world: SimWorld, squad: SimSquad, desired: Vector2, keep_clear := Rect2(), area := Rect2()
 ) -> Vector2:
-	if world.siege_squads != null:
+	if world.siege_squads != null and not area.has_area():
 		var answer := world.siege_squads.landing(world, squad, desired, keep_clear)
 		if not answer.is_empty():
 			return Vector2(answer[2], answer[3]) if answer[1] != 0 else Vector2.INF
 	var wall := world.siege.fortress
 	var near: Array[SimUnit] = []
-	var courtyard := wall.courtyard_bounds()
+	var courtyard := area if area.has_area() else wall.courtyard_bounds()
 	var origin := desired.clamp(
 		courtyard.position + Vector2.ONE * squad.def.radius,
 		Vector2(courtyard.end.x - STEP, courtyard.end.y - squad.def.radius)
 	)
-	if _fits(world, squad, origin, near, keep_clear):
+	if _fits(world, squad, origin, near, keep_clear, area):
 		return origin
 	for ring in range(1, LOCAL_RINGS + 1):
 		for dy in range(-ring, ring + 1):
@@ -42,7 +43,7 @@ static func find(
 				if maxi(absi(dx), absi(dy)) != ring:
 					continue
 				var at := origin + Vector2(dx, dy) * STEP
-				if _fits(world, squad, at, near, keep_clear):
+				if _fits(world, squad, at, near, keep_clear, area):
 					return at
 	# A crowded rampart still needs a safe landing. Try the whole courtyard in fixed order.
 	var inner := courtyard.end.x - STEP
@@ -51,24 +52,32 @@ static func find(
 	for x in columns:
 		for y in rows:
 			var at := Vector2(inner - x * STEP, courtyard.position.y + (y + 0.5) * STEP)
-			if _fits(world, squad, at, near, keep_clear):
+			if _fits(world, squad, at, near, keep_clear, area):
 				return at
 	return Vector2.INF
 
 
 static func _fits(
-	world: SimWorld, squad: SimSquad, at: Vector2, near: Array[SimUnit], keep_clear: Rect2
+	world: SimWorld,
+	squad: SimSquad,
+	at: Vector2,
+	near: Array[SimUnit],
+	keep_clear: Rect2,
+	area: Rect2
 ) -> bool:
 	var siege := world.siege
 	var wall := siege.fortress
 	var radius := squad.def.radius
-	var safe := wall.courtyard_bounds().grow(-radius)
+	var outside := area.has_area()
+	# The formation may trail behind the strip, never into the masonry or off the field.
+	var safe := (wall.bounds if outside else wall.courtyard_bounds()).grow(-radius)
 	for member in squad.members:
 		var point := at + squad.slot_position(member.slot_index) - squad.anchor
 		if (
 			not safe.has_point(point)
 			or (keep_clear.has_area() and keep_clear.grow(radius).has_point(point))
 			or not _clear(siege, point, radius)
+			or (outside and _in_masonry(wall, point, radius))
 		):
 			return false
 		near.clear()
@@ -80,6 +89,20 @@ static func _fits(
 			if other.pos.distance_squared_to(point) < gap * gap:
 				return false
 	return true
+
+
+static func _in_masonry(wall: SiegeFortress, point: Vector2, radius: float) -> bool:
+	if point.x < wall.x + wall.half_width + radius and not wall.west_field:
+		return true
+	if wall.ring == null:
+		return false
+	for block in wall.ring.bastion_blocks:
+		if block.grow(radius).has_point(point):
+			return true
+	return (
+		point.x > wall.ring.rear_x - wall.half_width - radius
+		and point.x < wall.x + wall.half_width + radius
+	)
 
 
 static func _clear(siege: SiegeBattle, point: Vector2, radius: float) -> bool:
@@ -96,9 +119,9 @@ static func _clear(siege: SiegeBattle, point: Vector2, radius: float) -> bool:
 
 
 static func place(
-	world: SimWorld, squad: SimSquad, preferred: Vector2, keep_clear := Rect2()
+	world: SimWorld, squad: SimSquad, preferred: Vector2, keep_clear := Rect2(), area := Rect2()
 ) -> bool:
-	var anchor := find(world, squad, preferred, keep_clear)
+	var anchor := find(world, squad, preferred, keep_clear, area)
 	if not anchor.is_finite():
 		return false
 	land(world, squad, anchor)

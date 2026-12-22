@@ -23,40 +23,19 @@ static func snapshot(siege: SiegeBattle, data: Dictionary) -> void:
 		data["dismantled"] = dismantled
 
 
-## A pre-ring march save stored a single gate in the middle of the same 13 front sections.
-static func legacy_gate_index(siege: SiegeBattle, fort: Dictionary) -> int:
-	if (
-		siege.fortress.ring == null
-		or fort.has("perimeter")
-		or siege.fortress.segments.size() != roundi(siege.catalog.number("march_sections"))
-	):
-		return -1
-	return siege.fortress.segments.size() / 2
-
-
 static func restore(siege: SiegeBattle, data: Dictionary) -> void:
-	_restore_frontage(
-		siege,
-		data["walls"] as Array,
-		data.get("wall_levels", {}) as Dictionary,
-		legacy_gate_index(siege, data)
-	)
+	_restore_frontage(siege, data["walls"] as Array, data.get("wall_levels", {}) as Dictionary)
 	var perimeter: Variant = data.get("perimeter")
 	if siege.fortress.ring != null and perimeter is Array:
 		var health: Array = perimeter
 		var ring := siege.fortress.ring
-		var legacy := (
-			CampaignWideWalls.wide_march(siege.catalog, data)
-			and health.size() == ring.legacy_size()
-		)
-		if legacy or health.size() == ring.pieces.size():
+		if health.size() == ring.pieces.size():
 			var levels: Dictionary = data.get("wall_levels", {})
 			for i in ring.pieces.size():
 				var piece := ring.pieces[i]
-				var index := ring.old_index(i) if legacy else i
-				if not legacy and not piece.gate and levels.has(str(piece.index)):
+				if not piece.gate and levels.has(str(piece.index)):
 					piece.reinforce(roundi(siege.catalog.number("wall_upgrade_hp")))
-				piece.hp = clampi(DataConvert.to_int(health[index]), 0, piece.max_hp)
+				piece.hp = clampi(DataConvert.to_int(health[i]), 0, piece.max_hp)
 
 
 static func validate_dismantled(siege: SiegeBattle, data: Dictionary) -> bool:
@@ -92,29 +71,21 @@ static func count_sections(wall: SiegeFortress) -> int:
 	return wall.segments.size() + (wall.ring.pieces.size() if wall.ring != null else 0)
 
 
-## Preserve the percentage of remaining masonry when a legacy front section changes role.
-static func _restore_frontage(
-	siege: SiegeBattle, walls: Array, levels: Dictionary, legacy_gate: int
-) -> void:
+static func _restore_frontage(siege: SiegeBattle, walls: Array, levels: Dictionary) -> void:
 	var bonus := roundi(siege.catalog.number("wall_upgrade_hp"))
 	for section in siege.fortress.segments:
 		var reinforced := levels.has(str(section.index))
 		if reinforced and not section.gate:
 			section.reinforce(bonus)
 		var hp := DataConvert.to_int(walls[section.index])
-		if legacy_gate >= 0 and section.gate != (section.index == legacy_gate):
-			var old_type := "gate_hp" if section.index == legacy_gate else "wall_hp"
-			var old_max := roundi(siege.catalog.number(old_type)) + (bonus if reinforced else 0)
-			hp = roundi(float(hp) * section.max_hp / maxf(1.0, old_max))
 		section.hp = clampi(hp, 0, section.max_hp)
 
 
-## New west curtain modules share the existing level map. Legacy ring shapes never did.
+## The west curtain's modules share the front's level map.
 static func can_save_level(siege: SiegeBattle, data: Dictionary, index: int) -> bool:
 	return (
 		siege.fortress.west_field
 		and data.has("perimeter")
-		and not CampaignWideWalls.wide_march(siege.catalog, data)
 		and siege.fortress.west_section(index)
 	)
 

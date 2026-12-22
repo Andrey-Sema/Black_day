@@ -3,7 +3,7 @@ extends RefCounted
 ## Where the player posts squads before a campaign battle. A roster row may carry a wall post
 ## ("wall": section index, infantry only, within the standing rampart capacity) or a field
 ## post ("spot":
-## [x, y] behind the wall). CampaignBattle.install() honours both; rows without a post are
+## [x, y] in the courtyard or before the walls). CampaignBattle.install() honours both; rows without a post are
 ## placed as before (a few ranks behind the gate, shooters on free sections). Battles only
 ## start in the morning, so a post is all the player needs to arrange the keep: the world
 ## shown during preparations is rebuilt from the roster after every change.
@@ -112,8 +112,6 @@ static func post(
 	var section := section_hint if section_hint >= 0 else _post_section(wall, point)
 	if section >= 0:
 		return _post_on_wall(state, db, wall, rows, section, compact)
-	if point.x > wall.x:
-		return "Post your squads behind the wall."
 	for index in rows.size():
 		var spot := field_post(wall, point, index, rows.size())
 		rows[index].erase(WALL)
@@ -123,9 +121,9 @@ static func post(
 	return ""
 
 
-## Position for one of several squads posted together behind the wall.
+## Position for one of several squads posted together in the courtyard or before the walls.
 static func field_post(wall: SiegeFortress, point: Vector2, index: int, count: int) -> Vector2:
-	var field := _deployment_space(wall)
+	var field := deployment_space(wall, point)
 	var height := field.size.y
 	var rows := maxi(1, floori(height / SPACING) + 1)
 	var columns := ceili(float(count) / rows)
@@ -139,13 +137,28 @@ static func field_post(wall: SiegeFortress, point: Vector2, index: int, count: i
 	return Vector2(column_start - lane * SPACING, y - half_span + (index % rows) * SPACING)
 
 
-## [param point] moved onto the defenders' ground: inside the field, clear of the wall.
+## [param point] moved onto the defenders' ground on its side of the walls, clear of them.
 static func clamp_spot(wall: SiegeFortress, point: Vector2) -> Vector2:
-	var field := _deployment_space(wall)
+	var field := deployment_space(wall, point)
 	return point.clamp(field.position, field.end)
 
 
-static func _deployment_space(wall: SiegeFortress) -> Rect2:
+## Whether [param point] lies beyond the front curtain or, with a west field, the rear one.
+static func outside(wall: SiegeFortress, point: Vector2) -> bool:
+	return point.x > wall.x or (wall.west_field and point.x < wall.ring.rear_x)
+
+
+## The ground squads may be posted on around [param point]: the courtyard, or the strip
+## before the curtain it lies beyond (outside_post_reach deep).
+static func deployment_space(wall: SiegeFortress, point: Vector2) -> Rect2:
+	if outside(wall, point):
+		var near := wall.half_width + WALL_CLEARANCE
+		var top := wall.bounds.position.y + EDGE_MARGIN
+		var size := Vector2(wall.outside_reach, wall.bounds.size.y - EDGE_MARGIN * 2.0)
+		var left := wall.x + near
+		if point.x <= wall.x:
+			left = wall.ring.rear_x - near - size.x
+		return Rect2(Vector2(left, top), size)
 	var inside := wall.courtyard_bounds()
 	var minimum := inside.position + Vector2(EDGE_MARGIN, EDGE_MARGIN)
 	var maximum := inside.end - Vector2(WALL_CLEARANCE, EDGE_MARGIN)

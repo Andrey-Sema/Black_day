@@ -15,6 +15,7 @@
       },
       "name": "Raven Keep",
       "act": 1,
+      "castle": 1,
       "at": [
         0,
         1
@@ -57,6 +58,7 @@
       },
       "name": "The Salt Road",
       "act": 1,
+      "castle": 2,
       "at": [
         1,
         0
@@ -125,6 +127,7 @@
       "id": "white_mill",
       "name": "White Mill",
       "act": 1,
+      "castle": 3,
       "at": [
         2,
         0
@@ -189,6 +192,7 @@
       "id": "linden_gate",
       "name": "Linden Gate",
       "act": 1,
+      "castle": 1,
       "at": [
         3,
         0
@@ -251,6 +255,7 @@
       "id": "cinder_yard",
       "name": "Cinder Yard",
       "act": 1,
+      "castle": 3,
       "at": [
         4,
         0
@@ -313,6 +318,7 @@
       "id": "pale_bridge",
       "name": "Pale Bridge",
       "act": 1,
+      "castle": 2,
       "at": [
         5,
         1
@@ -345,6 +351,7 @@
       "id": "bellfoundry",
       "name": "The Bellfoundry",
       "act": 1,
+      "castle": 1,
       "at": [
         6,
         0

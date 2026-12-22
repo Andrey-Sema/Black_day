@@ -142,7 +142,7 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 	if not state.story_assault:
 		state.fort["west_field"] = true
 		state.fort[CampaignFort.WEST_MARCH] = true
-		state.fort[CampaignFort.CASTLE] = DataConvert.to_int(node["act"], 1)
+		state.fort[CampaignFort.CASTLE] = db.story.castle(id)
 		CampaignFort.refit(state, db)
 	state.duration = DataConvert.to_int(node["days"])
 	state.days_before = route_progress()  # one day a scene: the hard mode's reinforcements

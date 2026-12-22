@@ -36,7 +36,7 @@ func _mend(state: CampaignState, gates: bool = true) -> void:
 	var walls: Array = state.fort["walls"]
 	var bounds := (
 		CampaignFort.march_field_for(catalog, state.fort)
-		if CampaignWideWalls.is_march(catalog, walls.size())
+		if catalog.is_march(walls.size())
 		else BattleSetup.FIELD
 	)
 	var siege := SiegeBattle.new(catalog, bounds)

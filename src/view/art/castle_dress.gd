@@ -45,13 +45,6 @@ class Design:
 	var flank_reach: float = 0.0
 
 
-## The act of a story scene (0 outside the story).
-static func act_of(story: StoryCatalog, scene_id: String) -> int:
-	if story == null or scene_id.is_empty() or not story.nodes.has(scene_id):
-		return 0
-	return DataConvert.to_int(story.nodes[scene_id].get("act"), 0)
-
-
 ## The design of [param for_act] (an act outside 1..ACTS gets the first act's).
 static func design(for_act: int) -> Design:
 	var key := RingTurretLayout.act_key(for_act)
@@ -122,6 +115,11 @@ static func pick_turret(siege: SiegeBattle, point: Vector2) -> SiegeTower:
 		if tower.ring_masked:
 			continue
 		var foot := BattleSpace.project(row.ground)
+		var whole := CastleArt.of(siege.fortress)
+		if whole != null:
+			if whole.tower_area(siege.fortress, row).has_point(point):
+				return tower
+			continue
 		if tower.hp == 0:
 			if foot.distance_squared_to(point) <= 22.0 * 22.0:
 				return tower

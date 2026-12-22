@@ -123,11 +123,19 @@ static func _ring_piece(
 	doors_open: bool
 ) -> void:
 	var wall := siege.fortress
-	for block in wall.ring.bastion_blocks:
+	var whole := CastleArt.of(wall)
+	var blocks: Array[Rect2] = []
+	if whole == null:
+		blocks = wall.ring.bastion_blocks
+	for block in blocks:
 		if is_equal_approx(block.position.y, section.band.x):
 			MarchFortress.bastion(canvas, wall, block, section, false, light, masonry, look)
 	var ground := wall.center(section)
-	if ground in doors and section.hp > 0 and not section.dismantled:
+	if whole != null:
+		whole.module(canvas, wall, section, light)
+		if doors_open and ground in doors and not CastleArt.ruined(section):
+			CastleArt.open_door(canvas, wall, ground, light)
+	elif ground in doors and section.hp > 0 and not section.dismantled:
 		CastlePosternArt.gate(canvas, BattleSpace.project(ground), doors_open, light)
 	elif not _paint_gatehouse(canvas, siege, section, light, look):
 		MarchFortress.return_section(
@@ -136,7 +144,7 @@ static func _ring_piece(
 	if wall.ring.run_of(section) == SiegeRing.REAR:
 		FieldWorksArt.curtain(canvas, siege.works, section, light)
 	var center := BattleSpace.project(ground, wall.height)
-	if section.gate:
+	if section.gate and whole == null:
 		var heraldry := palette.y if section.captured else palette.x
 		if _gate_tower_has_flag(siege, section):
 			MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
@@ -145,7 +153,7 @@ static func _ring_piece(
 		_section_towers(canvas, siege, section, tick, palette, light)
 	if section.heat_until > tick:
 		_flame(canvas, center + Vector2(0, 23), tick)
-	for block in wall.ring.bastion_blocks:
+	for block in blocks:
 		if is_equal_approx(block.end.y, section.band.y):
 			MarchFortress.bastion(canvas, wall, block, section, true, light, masonry, look)
 
@@ -281,17 +289,22 @@ static func _wall(
 	look: int = 0
 ) -> void:
 	var wall := siege.fortress
+	var whole := CastleArt.of(wall)
+	if whole != null:
+		whole.module(canvas, wall, section, light)
 	if section.dismantled:
 		return
 	var center := BattleSpace.project(wall.center(section), wall.height)
-	if not _paint_gatehouse(canvas, siege, section, light, look):
+	if whole != null:
+		FieldWorksArt.curtain(canvas, siege.works, section, light)
+	elif not _paint_gatehouse(canvas, siege, section, light, look):
 		MarchFortress.section(canvas, wall, section, light, maxi(masonry, section.level - 1), look)
 		FieldWorksArt.curtain(canvas, siege.works, section, light)
-	if section.gate:
+	if section.gate and whole == null:
 		var heraldry := palette.y if section.captured else palette.x
 		if _gate_tower_has_flag(siege, section):
 			MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
-	else:
+	elif not section.gate:
 		_section_status(canvas, section, center)
 	_section_towers(canvas, siege, section, tick, palette, light)
 	if section.heat_until > tick:
