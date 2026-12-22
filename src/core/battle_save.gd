@@ -111,7 +111,7 @@ static func read(path: String = PATH) -> BattleSave:
 ## True when the world matches the one saved.
 ## Each order goes in at the tick the battle took it (BattleWitness.feed): truce hires of the
 ## endless siege pass their checks only during a truce.
-func fast_forward(world: SimWorld) -> bool:
+func fast_forward(world: SimWorld, observe: Callable = Callable()) -> bool:
 	var orders := BattleWitness.taken_orders(replay)
 	var next := 0
 	while true:
@@ -119,4 +119,6 @@ func fast_forward(world: SimWorld) -> bool:
 		if world.tick >= tick or world.get_winner() != SimWorld.NO_WINNER:
 			break
 		world.step()
+		if observe.is_valid():
+			observe.call(world, world.events)
 	return world.tick == tick and Proof.matches(world, checksum)

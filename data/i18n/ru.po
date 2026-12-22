@@ -10158,3 +10158,19 @@ msgstr "Эта вещь не подходит к выбранному месту
 
 msgid "Unequip this item from its current slot first."
 msgstr "Сначала снимите вещь с офицера, который её носит."
+
+
+msgid "The formation does not fit in your expedition camp."
+msgstr "Строй не помещается в осадном лагере."
+
+msgid "Formation staged: %d squads and %d siege engines."
+msgstr "Строй готов: отрядов %d, осадных машин %d."
+
+msgid "Stage %s: right-click or tap the front in your expedition camp."
+msgstr "Строй «%s»: укажите передний край лагеря правым кликом или касанием."
+
+msgid "Stages your four starting siege engines"
+msgstr "Расставляет четыре стартовые осадные машины"
+
+msgid "Preparations changed. Choose the formation again."
+msgstr "Подготовка изменилась. Выберите строй заново."

@@ -232,7 +232,7 @@ func _open_scenario() -> void:
 	runner = _make_runner()
 	runner.measure_phases = _review.frame_history != null
 	# The soldiers' per-tick gather runs on the worker, after the ticks (SoldierArt.prepare).
-	runner.after_job = _soldiers.prepare
+	runner.after_job = _soldiers.prepare.bind(runner.live)
 	_orders.reset(world.bounds)
 	if keep_view:
 		_camera.zoom = Vector2.ONE * view.z
@@ -269,6 +269,12 @@ func _open_scenario() -> void:
 	_feedback.reset()
 	_voice.reset()
 	_soldiers.reset()
+	_soldiers._attack_art = (
+		_restored_attack_art
+		if _restored_attack_art != null
+		else SoldierAttackArt.bind(world, replay)
+	)
+	_restored_attack_art = null
 	_apply_preferences()
 	if _review.frame_history != null:
 		var setup: Dictionary = replay.setup.get("campaign", {})
@@ -314,7 +320,7 @@ func _process(delta: float) -> void:
 	if _review.frame_history != null:
 		_review.frame_history.observe_runner(runner)
 	_hud.journal.collect(world.siege)
-	_soldiers.events(messages, world.tick)
+	_soldiers.events(messages, world.tick, world)
 	_feedback.events(messages, _camera)
 	_hud.stats_panel.stats.feed(world, messages, 1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.stats_panel.refresh()
@@ -762,4 +768,6 @@ func _update_hud() -> void:
 		and not _siege_requests.placing.active
 		and not _hud.touch_blocked()
 	)
-	_hud.squad_tray.sync(world, selection, roster_visible, _hud.mobile_controls)
+	_hud.squad_tray.sync(
+		world, selection, roster_visible, _hud.mobile_controls, _preparing_expedition()
+	)

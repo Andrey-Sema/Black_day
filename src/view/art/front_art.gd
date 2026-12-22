@@ -30,10 +30,7 @@ static func layout_for(terrain: String, bounds: Rect2) -> Vector4:
 			)
 		"port":
 			return Vector4(
-				2,
-				Battlefront.PORT_X,
-				Battlefront.shore_of(bounds) * BattleSpace.DEPTH,
-				0
+				2, Battlefront.PORT_X, Battlefront.shore_of(bounds) * BattleSpace.DEPTH, 0
 			)
 		"pass":
 			return Vector4(

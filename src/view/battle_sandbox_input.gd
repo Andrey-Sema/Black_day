@@ -259,7 +259,10 @@ func _group_tray(id: int, dest: int, layout: SquadGroupLayout) -> void:
 
 
 func _arm_preset(index: int) -> void:
-	if index < 0 or index >= SquadPreset.LABELS.size() or _battle.selection.is_empty():
+	var staging := _battle._preparing_expedition()
+	if index < 0 or index >= SquadPreset.LABELS.size():
+		return
+	if _battle.selection.is_empty() and not staging:
 		return
 	var hud := _battle._hud
 	_preset = index
@@ -270,14 +273,26 @@ func _arm_preset(index: int) -> void:
 	hud.engines.cancel_camp()
 	if hud.mobile_controls:
 		hud.touch.arm_order()
-	hud.squad_tray.say(
-		tr("Place %s: choose the front on the field.") % tr(SquadPreset.LABELS[index])
+	var tip := (
+		"Stage %s: right-click or tap the front in your expedition camp."
+		if staging
+		else "Place %s: choose the front on the field."
 	)
+	hud.squad_tray.say(tr(tip) % tr(SquadPreset.LABELS[index]))
 
 
 func _place_preset(point: Vector2, queued: bool) -> void:
 	var world := _battle.world
 	var hud := _battle._hud
+	if _battle._preparing_expedition():
+		var stage := SquadPreset.assault_stage(world, _battle.selection.ids(), _preset, point)
+		if stage.is_empty():
+			hud.squad_tray.say(tr(ExpeditionEngineStage.REFUSED))
+			return
+		_battle._campaign.receive("stage_expedition", JSON.stringify(stage))
+		_preset = -1
+		hud.squad_tray.say("")
+		return
 	var orders := SquadPreset.commands(world, _battle.selection.ids(), _preset, point, queued)
 	if orders.is_empty():
 		hud.squad_tray.say(
@@ -351,7 +366,19 @@ func _handle_touch(event: InputEvent, mode_at_event: TouchBar.Mode) -> void:
 		camera.center_on(camera.position - _touch.pan / camera.zoom)
 	elif hud.mobile_controls:
 		if _touch_mode == hud.touch.mode:
-			_handle_mobile_gesture(kind, _touch_mode)
+			if (
+				_preset >= 0
+				and kind == TouchGesture.Kind.TAP
+				and _touch_mode == TouchBar.Mode.ORDER
+			):
+				var local := (
+					_battle.get_global_transform_with_canvas().affine_inverse() * _touch.end
+				)
+				_place_preset(BATTLE_PROJECTION.affine_inverse() * local, false)
+				if _preset < 0:
+					hud.touch.reset_mode()
+			else:
+				_handle_mobile_gesture(kind, _touch_mode)
 	elif kind in [TouchGesture.Kind.TAP, TouchGesture.Kind.DRAG]:
 		var point := _battle.get_global_transform_with_canvas().affine_inverse() * _touch.end
 		if kind == TouchGesture.Kind.TAP and _handle_engine_click(point):

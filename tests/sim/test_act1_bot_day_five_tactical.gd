@@ -59,7 +59,11 @@ func _start(name: String, grant_limit: int, funded: bool, expect_range: bool) ->
 	var grant := CampaignLedger.TEST_DAILY_GOLD if funded else 0
 	assert_eq(state.gold, dawn_gold + grant, "only the opted-in morning adds gold")
 	assert_eq(state.ledger.test_daily_amount(state.day), grant if funded else -1)
-	Play.DefenseBot.CampaignDay.prepare(db, state)
+	# The stock morning these plans were written for: the campaign day now mends breaches
+	# first on Linden Gate and Bellfoundry (tools/act1_breach_repair.gd).
+	if state.gate_broken:
+		CampaignEvents.repair_gate(state)
+	StoryBot.prepare(db, state)
 	var opening_gold := state.gold
 	var opening_metal := state.metal
 	var opening_id := state.next_id

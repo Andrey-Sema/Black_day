@@ -113,7 +113,13 @@ public:
 
 	// 6: regroup_select. SoldierArtNative still drives a version 5 library with regroup and
 	// select (NativeSprites.MIN_VERSION there).
-	int64_t version() const { return 6; }
+	int64_t version() const { return 7; }
+	// Read the already published siege rows, never the live combat arena.
+	godot::Array gather_rows(const godot::PackedFloat64Array &actors,
+			const godot::PackedFloat64Array &groups, const godot::PackedFloat32Array &deck) const;
+	void stream_frame(bool gpu) { begin_frame(); gpu_ = gpu; }
+	// A negative result means the active records match the previous buffer.
+	int64_t stream_count() const { return changed_ ? placed_ : -1 - placed_; }
 
 protected:
 	static void _bind_methods();
@@ -173,19 +179,19 @@ private:
 
 	std::unordered_map<int64_t, godot::Vector2> last_;
 	std::unordered_map<int64_t, Climb> climbs_;
-	// Feet drawn in the previous and the current frame (swapped, never copied).
-	std::unordered_map<int64_t, godot::Vector2> drawn_before_;
-	std::unordered_map<int64_t, godot::Vector2> drawn_now_;
-	// Where each soldier was meant to be drawn and his steady speed (SoldierArt._aims and
-	// _speeds), previous and current frame.
-	std::unordered_map<int64_t, godot::Vector2> aims_before_;
-	std::unordered_map<int64_t, godot::Vector2> aims_now_;
-	std::unordered_map<int64_t, godot::Vector2> speeds_before_;
-	std::unordered_map<int64_t, godot::Vector2> speeds_now_;
+	// Aim and foot are always recorded together. Missing speed means zero.
+	struct Motion {
+		godot::Vector2 foot;
+		godot::Vector2 aim;
+		godot::Vector2 speed;
+	};
+	std::unordered_map<int64_t, Motion> motion_before_;
+	std::unordered_map<int64_t, Motion> motion_now_;
 	double smooth_rate_ = 12.0;
 	double speed_gain_ = 1.5;
 	double speed_floor_ = 10.0;
 	int64_t placed_ = 0;
+	bool gpu_ = false, changed_ = false;
 
 	double walk_speed_sq_ = 28.0;
 	int64_t hold_ticks_ = 5;
@@ -195,10 +201,19 @@ private:
 	double squad_deadzone_ = 0.3;
 	double target_deadzone_ = 2.0;
 	// Walk-cycle hold and facing state per soldier id, this tick and the one before.
-	std::unordered_map<int64_t, int32_t> gait_;
-	std::unordered_map<int64_t, int32_t> gait_before_;
-	std::unordered_map<int64_t, int32_t> facing_;
-	std::unordered_map<int64_t, int32_t> facing_before_;
+	struct PoseState {
+		int32_t hold, facing;
+	};
+	std::unordered_map<int64_t, PoseState> pose_, pose_before_;
+	// Retain the COW columns so pointer identity denotes an unchanged snapshot.
+	bool snapshot_valid_ = false;
+	godot::PackedInt32Array snapshot_ids_, snapshot_batches_;
+	godot::PackedVector2Array snapshot_positions_;
+	godot::PackedFloat64Array snapshot_heights_;
+	std::vector<godot::Vector2> projected_;
+	std::vector<uint8_t> seen_;
+	std::vector<std::vector<int32_t>> sorted_;
+	std::vector<size_t> prefix_;
 	int64_t pose_idle_ = 0;
 	int64_t pose_walk_ = 1;
 	int64_t pose_ready_ = 2;

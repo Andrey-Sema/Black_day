@@ -498,3 +498,73 @@ func test_corpse_prefix_survives_glides_and_updates_on_camera_or_tick() -> void:
 		art.render(world, 0.0, view)
 		assert_eq(mesh.visible_instance_count, squad.members.size())
 		art.free()
+
+
+func test_stream_uploads_and_shader_motion() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var art := SoldierArt.new()
+	tree.root.add_child(art)
+	var db := GameDB.load_default(20)
+	var view := Rect2(-1000, -500, 2000, 1000)
+	var world := SimWorld.new(db, 9, view)
+	var squad := world.spawn_squad(&"swordsman", 1, Vector2.ZERO, Vector2.LEFT)
+	art.render(world, 0.0, view)
+	var uploads := art._native.uploads
+	assert_true(uploads > 0)
+	art.glide(0.5)
+	assert_eq(art._native.uploads, uploads)
+	art._native.gpu_motion = true
+	for unit in squad.members:
+		unit.prev_pos = unit.pos
+		unit.pos += Vector2(6, 3)
+	world.tick += 1
+	art.render(world, 0.0, view)
+	var batch := art._moving[0]
+	var packed := batch.buffer
+	uploads = art._native.uploads
+	art.glide(0.75, 0.008)
+	assert_eq(art._native.uploads, uploads)
+	assert_eq(batch.buffer, packed)
+	for i in batch.ids.size():
+		var at := i * SoldierArt.STRIDE
+		var position := Vector2(packed[at + 3], packed[at + 7])
+		var shift := Vector2(packed[at + 10], packed[at + 11])
+		var scale := Vector2(packed[at], packed[at + 5])
+		var foot := position + (shift * 0.75 - batch.center) * scale
+		assert_true(foot.is_equal_approx(art.drawn[batch.ids[i]]))
+		assert_eq(roundi(packed[at + 9] * 10.0) - 1, 1)
+	art.free()
+
+
+func test_live_sprite_rows_match_worker_gather() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var play := preload("res://tools/act1_play.gd").new(db)
+	var story := play._story_from_predecessor("bellfoundry")
+	var state := story.prepare(db, "bellfoundry")
+	StoryBot.prepare(db, state)
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var runner := SimRunner.new(world, false)
+	assert_true(runner.begin_defense(state, 62432))
+	var art := SoldierArt.new()
+	var reference := SoldierArt.new()
+	tree.root.add_child(art)
+	tree.root.add_child(reference)
+	var view := Rect2(-100000, -100000, 200000, 200000)
+	art.render(world, 0, view)
+	reference.render(world, 0, view)
+	runner.after_job = art.prepare.bind(runner.live)
+	for ticks: int in [1, 25, 1, 500, 1, 1500, 1, 600, 1]:
+		runner.start(ticks)
+		runner.collect()
+		reference.prepare(world)
+		art.render(world, 0.5, view, 0.008)
+		reference.render(world, 0.5, view, 0.008)
+		if not _same_frame(art, reference, world.tick):
+			break
+	assert_true(art._native.row_frames >= 4)
+	art.free()
+	reference.free()

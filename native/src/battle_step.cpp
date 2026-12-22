@@ -82,7 +82,12 @@ void NativeSiegeSession::Core::compact() {
 		auto &members = s.members;
 		const auto old = members.size();
 		members.erase(std::remove_if(members.begin(), members.end(),
-				[&](const auto &key) { return !w.actors[size_t(key.id - 1)].alive; }), members.end());
+				[&](const auto &key) {
+					const auto slot = size_t(key.id - 1);
+					if (w.actors[slot].alive) return false;
+					bodies.retire_team(slot);
+					return true;
+				}), members.end());
 		if (members.empty()) { s.hunter = false; orders[j].task = orders[j].defender_engine = orders[j].tar_job = orders[j].repair_job = -1; continue; }
 		if (old == members.size()) continue;
 		const auto &unit = w.actors[size_t(members.front().id - 1)];
@@ -323,16 +328,25 @@ int64_t NativeSiegeSession::Core::choose(const BattleActor &a, int64_t target) {
 
 int64_t NativeSiegeSession::Core::nearest(const BattleActor &a, double reach, int64_t result) {
 	double best = siege_shadow::inf;
+	// Conservative centre-distance bound. Allow the largest target and the
+	// full priority bonus, then keep the original exact score and tie break.
+	const double padding = a.radius + std::max(max_body_radius, max_radius) + 1;
+	const double bonus = w.combat.morale ? 45.0 : 0.0;
+	double cutoff_sq = (reach + padding) * (reach + padding);
 	bodies.visit_buckets(a.position, reach + a.radius + max_radius + 1, [&](const auto &bucket) {
 		for (auto j : bucket) {
 			const auto &b = w.actors[j];
 			if (!b.alive || a.z != b.z) continue;
-			double distance = std::sqrt(double(a.position.distance_squared_to(b.position))) - a.radius - b.radius;
+			const double squared = a.position.distance_squared_to(b.position);
+			if (squared > cutoff_sq) continue;
+			double distance = std::sqrt(squared) - a.radius - b.radius;
 			if (distance > reach) continue;
 			if (w.combat.morale && (w.definitions[size_t(b.def_id)].tags & BattleEvents::SABOTEUR)) distance -= 45.0;
 			if (distance > best || (distance == best && b.key.id >= result) ||
 					map.blocked(a.position, b.position, a.z)) continue;
 			best = distance;
+			const double cutoff = std::min(reach, best + bonus) + padding;
+			cutoff_sq = cutoff * cutoff;
 			result = b.key.id;
 		}
 	}, 1 - int(a.team));

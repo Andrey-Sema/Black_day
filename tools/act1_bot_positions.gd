@@ -65,47 +65,119 @@ static func _protected_point(world: SimWorld, general: SimSquad) -> Vector2:
 	return choice
 
 
-## Keep deliberate ground orders and good wall posts. Offer remaining fit infantry shooters
-## all actually usable ramparts; the shared posting command owns exact capacity checks.
+## Keep deliberate ground orders and standing posts. Independent sides of the
+## castle need firing coverage even when one breach dominates the damage list.
 static func fill_wall_posts(db: GameDB, state: CampaignState) -> int:
 	var siege := DAY._morning(db, state)
 	var wall := siege.fortress
-	var points: Array[SiegeSegment] = []
-	for segment: SiegeSegment in DAY._sections(wall):
-		if not segment.passable() and not segment.captured and not segment.dismantled:
-			points.append(segment)
-	var target := wall.center(wall.segments[wall.gate_index])
-	var threats := DAY.exposed_sections(siege)
-	if not threats.is_empty():
-		target = wall.center(threats[0])
-	points.sort_custom(
-		func(a: SiegeSegment, b: SiegeSegment) -> bool:
-			var x := wall.center(a).distance_squared_to(target)
-			var y := wall.center(b).distance_squared_to(target)
-			return a.index < b.index if is_equal_approx(x, y) else x < y
-	)
+	var wings := _approaches(siege)
 	var added := 0
 	for row: Dictionary in state.roster:
 		var def := db.get_unit(StringName(str(row["kind"])))
+		var fit := DataConvert.to_int(row.get("fit"))
 		if (
 			def == null
 			or not def.is_ranged()
 			or not def.has_tag(&"infantry")
-			or DataConvert.to_int(row.get("fit")) <= 0
+			or fit <= 0
+			or row.has(CampaignDeployment.SPOT)
+		):
+			continue
+		if _good_post(wall, row, def):
+			var section := wall.segment(CampaignDeployment.wall_of(row, wall, def))
+			wings[_approach(wall, section)].shooters += fit
+			continue
+	for row: Dictionary in state.roster:
+		var def := db.get_unit(StringName(str(row["kind"])))
+		var fit := DataConvert.to_int(row.get("fit"))
+		if (
+			def == null
+			or not def.is_ranged()
+			or not def.has_tag(&"infantry")
+			or fit <= 0
 			or row.has(CampaignDeployment.SPOT)
 			or _good_post(wall, row, def)
 		):
 			continue
-		var ids := PackedInt32Array([DataConvert.to_int(row["id"])])
-		for segment: SiegeSegment in points:
-			if (
+		if _spread_post(db, state, wall, wings, row, def, fit):
+			added += 1
+	return added
+
+
+class Approach:
+	var id := 0
+	var shooters := 0
+	var points: Array[SiegeSegment] = []
+
+
+static func _spread_post(
+	db: GameDB,
+	state: CampaignState,
+	wall: SiegeFortress,
+	wings: Array[Approach],
+	row: Dictionary,
+	def: UnitDef,
+	fit: int
+) -> bool:
+	var order: Array[Approach] = []
+	for lane: Approach in wings:
+		if not lane.points.is_empty():
+			order.append(lane)
+	order.sort_custom(
+		func(a: Approach, b: Approach) -> bool:
+			var left := a.shooters * b.points.size()
+			var right := b.shooters * a.points.size()
+			return a.id < b.id if left == right else left < right
+	)
+	var ids := PackedInt32Array([DataConvert.to_int(row["id"])])
+	for lane: Approach in order:
+		for segment: SiegeSegment in lane.points:
+			if not (
 				CampaignDeployment
 				. post(state, db, ids, wall.center(segment), segment.index)
 				. is_empty()
 			):
-				added += 1
-				break
-	return added
+				continue
+			var held := wall.segment(CampaignDeployment.wall_of(row, wall, def))
+			wings[_approach(wall, held)].shooters += fit
+			return true
+	return false
+
+
+static func _approaches(siege: SiegeBattle) -> Array[Approach]:
+	var wall := siege.fortress
+	var wings: Array[Approach] = []
+	var aims: Dictionary[int, Vector2] = {}
+	var sections := DAY._sections(wall)
+	for id in 4 if wall.ring != null and wall.west_field else 1:
+		var wing := Approach.new()
+		wing.id = id
+		wings.append(wing)
+	for section: SiegeSegment in DAY.exposed_sections(siege):
+		var id := _approach(wall, section)
+		if not aims.has(id):
+			aims[id] = wall.center(section)
+	for section: SiegeSegment in sections:
+		if not section.passable() and not section.captured and not section.dismantled:
+			wings[_approach(wall, section)].points.append(section)
+	for wing: Approach in wings:
+		var fallback := (
+			wall.center(wall.segments[wall.gate_index]) if wing.id == 0 else siege.keep.point
+		)
+		var focus: Vector2 = aims.get(wing.id, fallback)
+		wing.points.sort_custom(
+			func(a: SiegeSegment, b: SiegeSegment) -> bool:
+				var x := wall.center(a).distance_squared_to(focus)
+				var y := wall.center(b).distance_squared_to(focus)
+				return a.index < b.index if is_equal_approx(x, y) else x < y
+		)
+	return wings
+
+
+static func _approach(wall: SiegeFortress, section: SiegeSegment) -> int:
+	if wall.ring == null or not wall.west_field or section.index < wall.segments.size():
+		return 0
+	return 1 + wall.ring.run_of(section)
 
 
 static func _good_post(wall: SiegeFortress, row: Dictionary, def: UnitDef) -> bool:

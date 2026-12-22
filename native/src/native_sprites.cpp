@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 using namespace godot;
 
@@ -69,6 +70,9 @@ void NativeSprites::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("setup_smoothing", "rate", "speed_gain", "speed_floor"),
 			&NativeSprites::setup_smoothing);
 	ClassDB::bind_method(D_METHOD("reset"), &NativeSprites::reset);
+	ClassDB::bind_method(D_METHOD("gather_rows", "actors", "groups", "deck"), &NativeSprites::gather_rows);
+	ClassDB::bind_method(D_METHOD("stream_frame", "gpu"), &NativeSprites::stream_frame);
+	ClassDB::bind_method(D_METHOD("stream_count"), &NativeSprites::stream_count);
 	ClassDB::bind_method(D_METHOD("begin_frame"), &NativeSprites::begin_frame);
 	ClassDB::bind_method(D_METHOD("glide_batch", "buffer", "count", "center", "ids", "frames",
 								 "facings", "starts", "ends", "heights", "slots", "teams",
@@ -85,6 +89,7 @@ void NativeSprites::setup(const Transform2D &projection, double height, double j
 		double climb_ticks, double stagger_ticks, int64_t max_stagger_slots, double lift,
 		double smooth_lag, int64_t walk_pose, int64_t frames) {
 	ERR_FAIL_COND(climb_ticks <= 0.0 || max_stagger_slots <= 0 || frames <= 0);
+	snapshot_valid_ = false;
 	projection_ = projection;
 	height_ = height;
 	jump_ = jump;
@@ -133,28 +138,24 @@ void NativeSprites::setup_frames(int64_t idle, int64_t walk, int64_t ready, int6
 }
 
 void NativeSprites::reset() {
-	gait_.clear();
-	gait_before_.clear();
-	facing_.clear();
-	facing_before_.clear();
+	pose_.clear();
+	pose_before_.clear();
+	snapshot_valid_ = false;
+	snapshot_ids_.clear();
+	snapshot_batches_.clear();
+	snapshot_positions_.clear();
+	snapshot_heights_.clear();
 	last_.clear();
 	climbs_.clear();
-	drawn_before_.clear();
-	drawn_now_.clear();
-	aims_before_.clear();
-	aims_now_.clear();
-	speeds_before_.clear();
-	speeds_now_.clear();
+	motion_before_.clear();
+	motion_now_.clear();
 	placed_ = 0;
 }
 
 void NativeSprites::begin_frame() {
-	std::swap(drawn_before_, drawn_now_);
-	drawn_now_.clear();
-	std::swap(aims_before_, aims_now_);
-	aims_now_.clear();
-	std::swap(speeds_before_, speeds_now_);
-	speeds_now_.clear();
+	gpu_ = false;
+	std::swap(motion_before_, motion_now_);
+	motion_now_.clear();
 }
 
 // SoldierArt._smooth.
@@ -240,9 +241,13 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 	const int64_t capacity = buffer.size() / kStride;
 	ERR_FAIL_COND_V_MSG(buffer.size() % kStride != 0 || count < 0 || count > capacity,
 			PackedFloat32Array(), "glide_batch: invalid stride or instance count");
-	PackedFloat32Array out = buffer; // shared until written: one copy of the buffer per frame
+	// Allocate only on the first changed record. Never detach and copy
+	// the capacity-sized input just to overwrite its live suffix.
+	PackedFloat32Array out;
+	changed_ = false;
 	placed_ = count;
-	float *data = out.ptrw();
+	float *data = nullptr;
+	const float *previous = buffer.ptr();
 	const int32_t *id = ids.ptr();
 	const Color *frame_of = frames.ptr();
 	const float *facing_of = facings.ptr();
@@ -267,23 +272,20 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 		target.y -= static_cast<float>(static_cast<double>(height[i]) * height_);
 		const Vector2 aim = place(uid, slot[i], target, now);
 		Vector2 foot = aim;
-		if (!climbing_now && delta > 0.0) {
-			const auto before = drawn_before_.find(uid);
-			if (before != drawn_before_.end()) {
-				Vector2 speed;
-				const auto aimed = aims_before_.find(uid);
-				if (aimed != aims_before_.end()) {
-					const Vector2 moving = (aim - aimed->second) / static_cast<float>(delta);
-					const auto steady = speeds_before_.find(uid);
-					const Vector2 last = steady != speeds_before_.end() ? steady->second : Vector2();
-					speed = last.lerp(moving, static_cast<float>(settle));
-				}
-				speeds_now_[uid] = speed;
-				foot = follow_step(before->second, aim, speed, delta, follow);
+		Motion &current = motion_now_[uid];
+		const bool linear = gpu_ && !climbing_now && !climbs_.count(uid) && size_of[i] > 0 &&
+				facing_of[i] != 0 && start[i].distance_squared_to(end[i]) < jump_ * jump_;
+		if (!linear && !climbing_now && delta > 0.0) {
+			const auto before = motion_before_.find(uid);
+			if (before != motion_before_.end()) {
+				const Motion &prev = before->second;
+				const Vector2 moving = (aim - prev.aim) / static_cast<float>(delta);
+				current.speed = prev.speed.lerp(moving, static_cast<float>(settle));
+				foot = follow_step(prev.foot, aim, current.speed, delta, follow);
 			}
 		}
-		aims_now_[uid] = aim;
-		drawn_now_[uid] = foot;
+		current.aim = aim;
+		current.foot = foot;
 		drawn[uid] = foot;
 		// SoldierArt._place.
 		if (placed_ >= capacity) {
@@ -291,7 +293,19 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 		}
 		const double facing = facing_of[i];
 		const double size = size_of[i];
-		float *at = data + placed_ * kStride;
+		if (linear) {
+			// Preserve the CPU foot for hit testing. The shader moves the
+			// quad in local coordinates, including mirrored sprites.
+			foot = projection_.xform(start[i]);
+			foot.y -= static_cast<float>(static_cast<double>(height[i]) * height_);
+			const auto shift = projection_.basis_xform(end[i] - start[i]);
+			frame.g = (1.0f + frame.g + 2.0f * frame.b + 4.0f * frame.a) * 0.1f;
+			frame.b = float(shift.x / (size * facing));
+			frame.a = float(shift.y / size);
+		}
+		const int64_t offset = placed_ * kStride;
+		float record[kStride];
+		float *at = data ? data + offset : record;
 		at[0] = static_cast<float>(facing * size);
 		at[1] = 0.0f;
 		at[2] = 0.0f;
@@ -304,14 +318,21 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 		at[9] = frame.g;
 		at[10] = frame.b;
 		at[11] = frame.a;
+		if (!data && std::memcmp(record, previous + offset, sizeof(record)) != 0) {
+			out.resize(buffer.size());
+			data = out.ptrw();
+			if (offset) std::memcpy(data, previous, size_t(offset) * sizeof(float));
+			std::memcpy(data + offset, record, sizeof(record));
+			changed_ = true;
+		}
 		placed_ += 1;
 	}
-	return out;
+	return changed_ ? out : buffer;
 }
 
 void NativeSprites::end_frame() {
 	for (auto it = last_.begin(); it != last_.end();) {
-		if (drawn_now_.count(it->first) == 0) {
+		if (motion_now_.count(it->first) == 0) {
 			climbs_.erase(it->first);
 			it = last_.erase(it);
 		} else {
@@ -340,95 +361,113 @@ bool NativeSprites::pick(const PackedInt32Array &ids, const PackedVector2Array &
 	const double *along = alongs.ptr();
 	const double *squad_x = squad_facings.ptr();
 	const int32_t *batch = batches.ptr();
-	holds_.resize(n);
-	sides_.resize(n);
-	int32_t *hold_out = holds_.ptrw();
-	int32_t *side_out = sides_.ptrw();
-	if (advance) {
-		std::swap(gait_before_, gait_);
-		std::swap(facing_before_, facing_);
-		gait_.clear();
-		facing_.clear();
-	}
-	for (int64_t k = 0; k < n; ++k) {
-		const int64_t uid = id[k];
+	const bool reuse = !advance && !fresh && snapshot_valid_ &&
+			static_cast<int64_t>(sorted_.size()) == batch_count &&
+			id == snapshot_ids_.ptr() && batch == snapshot_batches_.ptr() &&
+			pos == snapshot_positions_.ptr() && height == snapshot_heights_.ptr();
+	if (!reuse) {
+		snapshot_ids_ = ids;
+		snapshot_batches_ = batches;
+		snapshot_positions_ = positions;
+		snapshot_heights_ = heights;
+		snapshot_valid_ = true;
+		holds_.resize(n);
+		sides_.resize(n);
+		int32_t *hold_out = holds_.ptrw();
+		int32_t *side_out = sides_.ptrw();
 		if (advance) {
-			// SoldierGait.next_hold.
-			int32_t held = 0;
-			if (!fresh) {
-				const auto found = gait_before_.find(uid);
-				held = found != gait_before_.end() ? found->second : 0;
-			}
-			const double moved_sq = static_cast<double>(velocity[k].length_squared());
-			gait_[uid] = moved_sq > walk_speed_sq_ ? static_cast<int32_t>(hold_ticks_ + 1)
-												   : std::max(0, held - 1);
-			// SoldierFacing.wanted.
-			int32_t wanted = 0;
-			bool decided = false;
-			if (!std::isnan(along[k]) && std::fabs(along[k]) > target_deadzone_) {
-				wanted = sign_of(along[k]);
-				decided = true;
-			}
-			if (!decided) {
-				const double vx = static_cast<double>(velocity[k].x);
-				const double pace = static_cast<double>(velocity[k].length());
-				if (pace > speed[k] * walk_share_) {
-					wanted = std::fabs(vx) >= pace * sideways_ ? sign_of(vx) : 0;
+			std::swap(pose_before_, pose_);
+			pose_.clear();
+			pose_.reserve(n);
+		}
+		projected_.resize(n);
+		seen_.assign(n, 0);
+		sorted_.resize(batch_count);
+		for (auto &list : sorted_) list.clear();
+		for (int64_t k = 0; k < n; ++k) {
+			projected_[k] = projection_.xform(pos[k]);
+			projected_[k].y -= static_cast<float>(height[k] * height_);
+			const int64_t uid = id[k];
+			if (advance) {
+				const auto before = fresh ? pose_before_.end() : pose_before_.find(uid);
+				int32_t held = before == pose_before_.end() ? 0 : before->second.hold;
+				const double moved_sq = static_cast<double>(velocity[k].length_squared());
+				held = moved_sq > walk_speed_sq_ ? static_cast<int32_t>(hold_ticks_ + 1)
+													   : std::max(0, held - 1);
+				// SoldierFacing.wanted.
+				int32_t wanted = 0;
+				bool decided = false;
+				if (!std::isnan(along[k]) && std::fabs(along[k]) > target_deadzone_) {
+					wanted = sign_of(along[k]);
 					decided = true;
 				}
-			}
-			if (!decided && !std::isnan(squad_x[k]) && std::fabs(squad_x[k]) > squad_deadzone_) {
-				wanted = sign_of(squad_x[k]);
-			}
-			// SoldierFacing.start / next.
-			const auto before = facing_before_.find(uid);
-			int32_t state = 0;
-			if (fresh || before == facing_before_.end()) {
-				state = wanted < 0 ? -1 : 1;
-			} else {
-				state = before->second;
-				const int32_t drawn = state < 0 ? -1 : 1;
-				if (wanted != 0) {
-					if (wanted == drawn) {
-						state = drawn;
-					} else {
-						const int32_t streak = std::abs(state);
-						state = streak >= turn_ticks_ ? wanted : drawn * (streak + 1);
+				if (!decided) {
+					const double vx = static_cast<double>(velocity[k].x);
+					const double pace = static_cast<double>(velocity[k].length());
+					if (pace > speed[k] * walk_share_) {
+						wanted = std::fabs(vx) >= pace * sideways_ ? sign_of(vx) : 0;
+						decided = true;
 					}
 				}
+				if (!decided && !std::isnan(squad_x[k]) && std::fabs(squad_x[k]) > squad_deadzone_) {
+					wanted = sign_of(squad_x[k]);
+				}
+				// SoldierFacing.start / next.
+				int32_t state = 0;
+				if (before == pose_before_.end()) {
+					state = wanted < 0 ? -1 : 1;
+				} else {
+					state = before->second.facing;
+					const int32_t drawn = state < 0 ? -1 : 1;
+					if (wanted != 0) {
+						if (wanted == drawn) {
+							state = drawn;
+						} else {
+							const int32_t streak = std::abs(state);
+							state = streak >= turn_ticks_ ? wanted : drawn * (streak + 1);
+						}
+					}
+				}
+				pose_[uid] = { held, state };
+				hold_out[k] = held;
+				side_out[k] = state < 0 ? -1 : 1;
+			} else {
+				const auto found = pose_.find(uid);
+				hold_out[k] = found == pose_.end() ? 0 : found->second.hold;
+				side_out[k] = found != pose_.end() && found->second.facing < 0 ? -1 : 1;
 			}
-			facing_[uid] = state;
 		}
-		const auto held = gait_.find(uid);
-		hold_out[k] = held != gait_.end() ? held->second : 0;
-		const auto facing = facing_.find(uid);
-		side_out[k] = facing != facing_.end() && facing->second < 0 ? -1 : 1;
 	}
-	// Visible soldiers per atlas (BattleSpace.project of the position, inside the cull).
-	picked_.resize(static_cast<size_t>(batch_count));
-	for (auto &list : picked_) {
-		list.clear();
-	}
+	// Keep every previously visible row once, even those beyond the draw cap.
+	// A pan only needs to sort first-time entrants into the old depth order.
+	prefix_.resize(batch_count);
+	for (size_t b = 0; b < sorted_.size(); ++b) prefix_[b] = sorted_[b].size();
 	for (int64_t k = 0; k < n; ++k) {
-		const int64_t b = batch[k];
-		if (b < 0 || b >= batch_count) {
-			continue;
-		}
-		Vector2 shown = projection_.xform(pos[k]);
-		shown.y -= static_cast<float>(height[k] * height_);
-		if (cull.has_point(shown)) {
-			picked_[static_cast<size_t>(b)].push_back(static_cast<int32_t>(k));
-		}
+		if (seen_[k] || batch[k] < 0 || batch[k] >= batch_count || !cull.has_point(projected_[k])) continue;
+		seen_[k] = 1;
+		sorted_[batch[k]].push_back(static_cast<int32_t>(k));
 	}
-	for (auto &list : picked_) {
-		std::sort(list.begin(), list.end(), [pos, id](int32_t a, int32_t b) {
-			if (pos[a].y != pos[b].y) {
-				return pos[a].y < pos[b].y;
+	const auto less = [pos, id](int32_t a, int32_t b) {
+		if (pos[a].y != pos[b].y) return pos[a].y < pos[b].y;
+		return id[a] < id[b];
+	};
+	picked_.resize(batch_count);
+	for (size_t b = 0; b < sorted_.size(); ++b) {
+		auto &order = sorted_[b];
+		if (prefix_[b] < order.size()) {
+			auto first = order.begin() + prefix_[b];
+			std::sort(first, order.end(), less);
+			if (prefix_[b]) std::inplace_merge(order.begin(), first, order.end(), less);
+		}
+		auto &list = picked_[b];
+		if (!reuse) {
+			list.assign(order.begin(), order.begin() + std::min<int64_t>(limit, order.size()));
+		} else {
+			list.clear();
+			for (auto k : order) {
+				if (static_cast<int64_t>(list.size()) == limit) break;
+				if (cull.has_point(projected_[k])) list.push_back(k);
 			}
-			return id[a] < id[b];
-		});
-		if (static_cast<int64_t>(list.size()) > limit) {
-			list.resize(static_cast<size_t>(limit));
 		}
 	}
 	return true;
