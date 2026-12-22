@@ -23,7 +23,6 @@ class Guard:
 	var ready_at: int = 0
 
 
-
 var act_id: int
 var plan: Array[RingTurretLayout.Placed]
 var corner_art: Array[RingTurretLayout.Placed]
@@ -285,9 +284,7 @@ func _fire(world: SimWorld, siege: SiegeBattle, tower: SiegeTower, emitter: SimU
 
 
 ## Two arrows from the windows of the tower at [param at]; none may land in [param clear].
-func _volley(
-	world: SimWorld, at: Vector2, emitter: SimUnit, target: SimUnit, clear: Rect2
-) -> void:
+func _volley(world: SimWorld, at: Vector2, emitter: SimUnit, target: SimUnit, clear: Rect2) -> void:
 	var face := at.direction_to(target.pos)
 	for shot in SHOTS:
 		var side := float(shot * 2 - 1) * CornerWatch.WINDOW_SPREAD
