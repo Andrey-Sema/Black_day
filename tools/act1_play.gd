@@ -15,6 +15,7 @@ const BATCH_TICKS: int = 200
 const LOST: String = "lost (C++ ran up to here)"
 const AssaultBot = preload("res://tools/act1_assault_bot.gd")
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
+const BatteryPurchase = preload("res://tools/act1_battery_purchase.gd")
 const Assist = preload("res://tools/act1_bot_assist.gd")
 const RaidMasonry = preload("res://tools/act1_raid_masonry.gd")
 const RaidRations = preload("res://tools/act1_raid_rations.gd")
@@ -27,12 +28,14 @@ const Refusal = preload("res://tools/defense_refusal.gd")
 var db: GameDB
 var max_days: int = 0  ## play at most this many days of a scene (0: all)
 var prep: bool = true  ## the scripted morning purchases of a defense day
+var player_tactics: bool = false
 ## A lost defense day is replayed once from its morning with the bot's reinforcement
 ## (tools/act1_bot_assist.gd): balance comes later, the act must be playable.
 var assist: bool = true
 var test_daily_gold: bool = false
 ## One optional alternative after an ordinary reinforced daylight defeat.
 var tactical_assist: bool = false
+var _observed: Array[Vector2] = []
 var _generation: int = GENERATION
 var _pale_plan: PalePlan
 
@@ -54,7 +57,6 @@ class Scene:
 	var signed_raid_night: String = ""
 
 
-## Separate first-day evidence. Tick -1 means the campaign did not produce a battle.
 class DayReport:
 	var prepared: bool = false
 	var admitted: bool = false
@@ -79,6 +81,9 @@ func prepared_defense_day(id: String) -> DayReport:
 	if state == null:
 		report.result = "the campaign could not prepare the scene"
 		return report
+	if prep and player_tactics:
+		_observed.clear()
+		BatteryPurchase.prepare(db, state, _observed)
 	StoryBot.prepare(db, state)
 	fund_test_dawn(state)
 	report.prepared = true
@@ -87,8 +92,8 @@ func prepared_defense_day(id: String) -> DayReport:
 	return report
 
 
-## Plays [param id] from its campaign start, after a route of won scenes that leads to it.
 func play(id: String) -> Scene:
+	_observed.clear()
 	var scene := Scene.new()
 	scene.kind = "assault" if db.story.is_assault(id) else "defense"
 	_play(id, scene)
@@ -237,6 +242,8 @@ func _tactical_day(state: CampaignState, scene: Scene, grant_limit: int) -> Stri
 ## is at the next morning (or its victory); otherwise the reason, after the day's label.
 func _day(state: CampaignState, scene: Scene, reinforced: bool = false) -> String:
 	if prep and not state.story_assault:
+		if player_tactics:
+			BatteryPurchase.prepare(db, state, _observed)
 		DefenseBot.CampaignDay.prepare(db, state)
 		_rebuild_funded_magazine(state)
 	if reinforced:
@@ -452,6 +459,10 @@ func _battle(
 	):
 		campaign_bot = DefenseBot.CampaignDay.new(source)
 		defender = DefenseBot.new(source)
+	if player_tactics and prep and not raid and not state.story_assault:
+		if defender == null:
+			defender = DefenseBot.new(source)
+		defender.hero_screen = DefenseBot.HeroScreen.new()
 	var ladders: PaleLadders
 	if _pale_plan != null and not raid:
 		ladders = PaleLadders.new(source, _pale_plan)
@@ -466,8 +477,12 @@ func _battle(
 		day_report.native_ticks = world.cpp_ticks
 	if failed.is_empty():
 		failed = _verify(state, source, world)
-	# The game's own settlement: the owner's receipt, not the projected view
-	# (CampaignFlow uses SiegeLive.settle; the view has no enemy camp).
+	if failed.is_empty() and player_tactics and not raid and not state.story_assault:
+		_observed.clear()
+		for machine in world.siege.machines:
+			if machine.shots > 0 and machine.profile.mode in DefenseBot.CounterBattery.ARTILLERY:
+				_observed.append(machine.pos)
+	# Settle the owner's receipt, not the projected view.
 	if failed.is_empty() and not runner.live.settle(state, world):
 		failed = "the campaign could not settle the C++ outcome"
 	if failed.is_empty():
@@ -493,7 +508,10 @@ func _run(
 		if defender != null:
 			busy = defender.act(runner)
 		if campaign_bot != null:
-			busy = campaign_bot.act(runner)
+			if player_tactics and defender != null and defender.hero_screen != null:
+				busy = busy or campaign_bot.act(runner, defender.hero_screen.protected_gate())
+			else:
+				busy = campaign_bot.act(runner)
 		var batch := (
 			BATCH_TICKS if defender == null and campaign_bot == null else DefenseBot.PULSE_TICKS
 		)

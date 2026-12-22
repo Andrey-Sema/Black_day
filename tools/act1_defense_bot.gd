@@ -6,6 +6,9 @@ const PULSE_TICKS: int = SimWorld.TICK_RATE
 const RESERVE_LIMIT: int = 2
 const CounterBattery = preload("res://tools/act1_counter_battery.gd")
 
+const HeroScreen = preload("res://tools/act1_hero_screen.gd")
+
+var hero_screen: HeroScreen
 var accepted: int = 0
 var counter_battery: bool = true
 var _replay: Replay
@@ -23,6 +26,11 @@ func act(runner: SimRunner) -> bool:
 	var world := runner.world
 	if runner.live == null or world.siege == null or world.assault_player != null:
 		return false
+	if hero_screen != null:
+		var cmd := hero_screen.order(world)
+		if cmd != null and _submit(runner, cmd):
+			hero_screen.accepted(cmd, world.tick)
+			return true
 	if _close_gate(runner) or _post_shooter(runner) or _cover_passage(runner):
 		return true
 	var turn := CounterBattery.order(world) if counter_battery else null
@@ -40,6 +48,9 @@ func _submit(runner: SimRunner, command: SimCommand) -> bool:
 func _close_gate(runner: SimRunner) -> bool:
 	var world := runner.world
 	for gate in world.siege.fortress.gates:
+		if hero_screen != null and gate.index == hero_screen.protected_gate():
+			_closed.erase(gate.index)
+			continue
 		if gate.hp <= 0 or gate.captured or not gate.leaves_open or _closed.has(gate.index):
 			continue
 		_closed[gate.index] = true
@@ -350,7 +361,7 @@ class CampaignDay:
 			):
 				return
 
-	func act(runner: SimRunner) -> bool:
+	func act(runner: SimRunner, protected_gate: int = -1) -> bool:
 		var w := runner.world
 		_tuning = w.db.rules.act1_bot
 		if runner.live == null or w.siege == null or w.assault_player != null:
@@ -361,7 +372,7 @@ class CampaignDay:
 		if threat == null:
 			return false
 		return (
-			_close(runner, threat)
+			(threat.index != protected_gate and _close(runner, threat))
 			or _withdraw(runner, threat)
 			or _sortie(runner, threat)
 			or _post(runner, threat)
