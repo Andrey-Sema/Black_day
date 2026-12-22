@@ -125,7 +125,8 @@ static func _woods_edge(
 		var along := field.position.x - 1200.0 + rng.randf_range(0.0, EDGE_STEP.x)
 		while along < field.end.x + 1200.0:
 			var depth := (
-				CountrysideLayout.forest_edge(plan, along, side) * CountrysideLayout.wildness(along)
+				CountrysideLayout.forest_edge(plan, along, side)
+				* CountrysideLayout.wildness(plan, along)
 			)
 			var y := field.position.y - depth + 24.0 if side == 0 else field.end.y + depth - 18.0
 			var spot := Vector2(along, y + rng.randf_range(-6.0, 6.0))

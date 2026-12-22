@@ -91,6 +91,12 @@ class Plan:
 	var details: Array[Item] = []
 	## Ground kept for the village (CountrysideVillage.reserve): nothing else stands there.
 	var reserved: Array[Rect2] = []
+	## A castle's locality (Locality): its farm roads, how much farther out the village rows
+	## stand (projected px, north and south) and where each kind of set piece stands first.
+	var roads: Array[CastleWays.Way] = []
+	var outskirts := Vector2.ZERO
+	var wild_depth: float = WILD_DEPTH
+	var anchors: Dictionary[String, Vector2] = {}
 	## The village laid out on it (null before CountrysideVillage.build).
 	var village: CountrysideVillage.Places
 	## A two-front field (SiegeFortress.west_field): the castle ring's west and east wall x
@@ -183,16 +189,22 @@ static func landscape(
 		plan.cover = Vector2(CROPS.find(scene.cover), scene.cover_share)
 	if scene.brook and front.x != 1:
 		plan.brook = Vector4(1.0, gate.x + 960.0, 150.0, 15.0)
+	var place := Locality.of(scene, wall)
+	if place != null:
+		place.reserve(plan)
 	var taken: Array[Vector2] = []
 	for piece in scene.sets:
 		taken.append(Vector2(piece.x, 1.0 if piece.north else -1.0))
 	CountrysideVillage.reserve(plan, gate, taken)
-	for north: bool in [true, false]:
-		_farm_band(plan, rng, field, gate, front, scene, north, taken)
+	if place != null:
+		place.lay(plan, rng, front, scene)
+	else:
+		for north: bool in [true, false]:
+			_farm_band(plan, rng, field, gate, front, scene, north, taken)
 	if not plan.keep_span.is_finite():  # a two-front field's woods reach its west edge
 		_west_farms(plan, rng, field, scene)
 	_tree_lines(plan, rng, field, gate, front, scene)
-	for piece in scene.sets:
+	for piece in scene.sets if place == null else []:
 		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
 	CountrysideProps.dress(plan, rng, gate, front, scene)
 	CountrysideDetails.scatter(plan, rng, gate, wall.x, front, scene)
@@ -231,6 +243,10 @@ static func populate(
 	plan.moat = base.moat
 	plan.field = base.field
 	plan.keep_span = base.keep_span
+	plan.roads = base.roads
+	plan.outskirts = base.outskirts
+	plan.wild_depth = base.wild_depth
+	plan.anchors = base.anchors
 	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 	var front := FrontArt.layout_for(terrain, wall.bounds)
 	plan.village = CountrysideVillage.build(plan, gate, front, scene, village, plundered)
@@ -279,7 +295,7 @@ static func _farm_band(
 		elif scene.landform_plots > 0.0:
 			verge += scene.landform_plots * (19.0 + 21.0 * sin(center_x * 0.0032 + sign))
 		var reach := (
-			forest_edge(plan, center_x, 0 if north else 1) * wildness(center_x) - verge - 50.0
+			forest_edge(plan, center_x, 0 if north else 1) * wildness(plan, center_x) - verge - 50.0
 		)
 		var depth := minf(rng.randf_range(150.0, 210.0) * BattleSpace.DEPTH, reach * 0.55)
 		if depth < 60.0:
@@ -408,7 +424,7 @@ static func _tree_lines(
 			along += rng.randf_range(34.0, 62.0)
 			var depth := forest_edge(plan, along, side)
 			if horizontal:
-				depth *= wildness(along)
+				depth *= wildness(plan, along)
 			elif absf(along - gate.y) < ROAD_CLEARING:
 				continue  # the road leaves the field through the woods
 			for row in 2:
@@ -475,8 +491,8 @@ static func _clear_west_woods(plan: Plan, field: Rect2) -> void:
 
 
 ## 1 near the keep, less where the woods close in on the eastern approach.
-static func wildness(x: float) -> float:
-	return 1.0 - (1.0 - WILD_DEPTH) * smoothstep(WILD_FROM, WILD_TO, x)
+static func wildness(plan: Plan, x: float) -> float:
+	return 1.0 - (1.0 - plan.wild_depth) * smoothstep(WILD_FROM, WILD_TO, x)
 
 
 static func _near_set(x: float, north: bool, taken: Array[Vector2]) -> bool:

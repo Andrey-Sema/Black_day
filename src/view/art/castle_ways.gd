@@ -16,7 +16,7 @@ const OUTSIDE: float = 20.0
 const VERGE: float = 76.0
 const SOUTH_VERGE: float = 150.0
 ## How far the roads of the long walls' passages run out to the villages.
-const VILLAGE_ROAD: float = 900.0
+const VILLAGE_ROAD: float = 700.0
 const WEST_ROAD: float = 1300.0
 
 

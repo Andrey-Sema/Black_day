@@ -338,12 +338,10 @@ static func _turrets(
 	if turrets == null:
 		out.append(0)
 		return works.ring_towers.is_empty() and works.standing_ring == 0
+	# Four corner towers and two to every gatehouse.
 	if (
 		turrets.towers != works.ring_towers
-		or (
-			turrets.towers.size()
-			!= (4 + w.siege.fortress.gates.size() if w.siege.fortress.west_field else 6)
-		)
+		or turrets.towers.size() != 4 + 2 * w.siege.fortress.gates.size()
 	):
 		return false
 	var shape := templates.spawn_squad(

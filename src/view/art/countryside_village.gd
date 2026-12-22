@@ -499,7 +499,9 @@ static func quarter_lots(plan: CountrysideLayout.Plan) -> PackedFloat32Array:
 ## The lane in front of a quarter's houses and the houses' feet (projected y).
 static func quarter_row(plan: CountrysideLayout.Plan, north: bool) -> float:
 	var field := plan.field
-	return field.position.y - QUARTER_DEPTH.x if north else field.end.y + QUARTER_DEPTH.y
+	if north:
+		return field.position.y - QUARTER_DEPTH.x - plan.outskirts.x
+	return field.end.y + QUARTER_DEPTH.y + plan.outskirts.y
 
 
 static func _reserve_quarters(

@@ -58,8 +58,29 @@ static func place(
 	var afloat := piece.kind in ["harbor", "boats"]
 	if not afloat and CountrysideLayout.in_water(plan, at, front):
 		return
-	var away := -1.0 if piece.north else 1.0
-	match piece.kind:
+	if piece.kind == "bridge":
+		_bridge(plan, rng, field)
+	elif piece.kind == "harbor":
+		_harbor(plan, rng, field, front)
+	elif piece.kind == "boats":
+		_boats(plan, rng, field, front)
+	else:
+		lay(plan, rng, piece.kind, at, front, scene)
+
+
+## The set piece [param kind] round [param at] (projected px), its yard away from the field.
+static func lay(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	kind: String,
+	at: Vector2,
+	front: Vector4,
+	scene: CountryScene
+) -> void:
+	if CountrysideLayout.in_water(plan, at, front):
+		return
+	var away := -1.0 if at.y < plan.field.get_center().y else 1.0
+	match kind:
 		"farmstead":
 			_farmstead(plan, rng, at, away, scene)
 		"mill_yard":
@@ -82,8 +103,6 @@ static func place(
 			_chapel(plan, rng, at, away)
 		"apiary":
 			_apiary(plan, rng, at)
-		"bridge":
-			_bridge(plan, rng, field)
 		"ruins":
 			_ruins(plan, rng, at)
 		"charred":
@@ -108,10 +127,6 @@ static func place(
 			_beacons(plan, at, away)
 		"camp":
 			_camp(plan, rng, at)
-		"harbor":
-			_harbor(plan, rng, field, front)
-		"boats":
-			_boats(plan, rng, field, front)
 
 
 static func _farmstead(

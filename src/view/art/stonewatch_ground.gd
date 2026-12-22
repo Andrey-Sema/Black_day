@@ -132,7 +132,6 @@ func render(
 		_surface.set_shader_parameter("extent", extent)
 		var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 		_surface.set_shader_parameter("landmarks", Vector3(wall.x, gate.y, siege.objective_x))
-		_take_streets(siege)
 	var layout := FrontArt.layout_for(terrain, siege.fortress.bounds)
 	if rebuild or not _layout.is_equal_approx(layout) or scene_id != _dressed_for:
 		var seed := absi(hash(scene_id)) if not scene_id.is_empty() else 0
@@ -144,6 +143,7 @@ func render(
 	if _country.set_scene(wall, terrain, scene_id, _moat, court, _village, field) or rebuild:
 		_scene = scene_id
 		_take_countryside(layout)
+		_take_streets(siege)
 	var seconds := time / SimWorld.TICK_RATE
 	_surface.set_shader_parameter("battle_seconds", seconds)
 	_country.life.set_clock(seconds)
@@ -163,7 +163,10 @@ func _take_streets(siege: SiegeBattle) -> void:
 	_surface.set_shader_parameter("court_paving", CitadelCourt.paving_masks(ring != null))
 	var ends := PackedVector4Array()
 	var widths := PackedFloat32Array()
-	for way in CastleWays.of(siege.fortress, siege.court):
+	var ways := CastleWays.of(siege.fortress, siege.court)
+	if _country.plan != null:
+		ways.append_array(_country.plan.roads)
+	for way in ways:
 		var from := BattleSpace.project(way.from)
 		var to := BattleSpace.project(way.to)
 		ends.append(Vector4(from.x, from.y, to.x, to.y))
@@ -196,6 +199,7 @@ func _take_countryside(layout: Vector4) -> void:
 	)
 	_surface.set_shader_parameter("forest_depth", plan.forest_depth)
 	_surface.set_shader_parameter("forest_wave", plan.forest_wave)
+	_surface.set_shader_parameter("wild_depth", plan.wild_depth)
 	_surface.set_shader_parameter("forest", WOODS.get(plan.forest, WOODS["forest"]))
 	var tint := plan.tint
 	_surface.set_shader_parameter("outskirts_tint", Vector3(tint.r, tint.g, tint.b))
@@ -227,7 +231,12 @@ func _take_field_finish(scene: CountryScene, field: Rect2) -> void:
 	var burn_sites := Vector4.ZERO
 	if scene.field_finish == CountryScene.FieldFinish.BURNT_GROUND:
 		var landmarks: Vector3 = _surface.get_shader_parameter("landmarks")
-		for site: CountryScene.SetPiece in scene.sets:
+		var plan := _country.plan
+		if not plan.roads.is_empty():
+			var north: Vector2 = plan.anchors.get("ruins", Vector2.ZERO)
+			var south: Vector2 = plan.anchors.get("ruins south", Vector2.ZERO)
+			burn_sites = Vector4(north.x, north.y, south.x, south.y)
+		for site: CountryScene.SetPiece in scene.sets if plan.roads.is_empty() else []:
 			if site.kind == "ruins":
 				if site.north:
 					burn_sites.x = landmarks.x + site.x
@@ -243,7 +252,8 @@ func _take_landform(scene: CountryScene, plan: CountrysideLayout.Plan) -> void:
 	var origin := Vector2.ZERO
 	if scene.landform != CountryScene.Landform.ORIGINAL:
 		var landmarks: Vector3 = _surface.get_shader_parameter("landmarks")
-		for site: CountryScene.SetPiece in scene.sets:
+		origin = plan.anchors.get(scene.landform_anchor, Vector2.ZERO)
+		for site: CountryScene.SetPiece in scene.sets if plan.roads.is_empty() else []:
 			if site.kind == scene.landform_anchor:
 				var y := plan.field.position.y - CountrysideSets.NORTH_DEPTH
 				if not site.north:

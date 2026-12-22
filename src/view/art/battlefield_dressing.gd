@@ -76,6 +76,9 @@ const SCATTER: Array[Array] = [
 	[Kind.RUBBLE, Vector2(1331, 0.53), 118.0],
 ]
 
+## Field px round a castle's court without patches: its walls and bastions.
+const CASTLE_REACH: float = 260.0
+
 
 class Patch:
 	var kind: Kind
@@ -168,7 +171,11 @@ static func compose(wall: SiegeFortress, terrain: String, seed: int = 0) -> Arra
 			width *= lerpf(0.8, 1.2, _h(seed, 160 + index))
 		_place(result, kind, gate + Vector2(at.x, at.y * half_depth), width, field, front)
 	_add_front(result, field, front, gate.y)
-	return result
+	if wall.ring == null or wall.ring.shape_id == 0:
+		return result
+	# A castle has streets, plots and lawns of its own.
+	var yard := BattleSpace.PROJECTION * wall.ring.courtyard.grow(CASTLE_REACH)
+	return result.filter(func(patch: Patch) -> bool: return not patch.rect.intersects(yard))
 
 
 static func _h(seed: int, salt: int) -> float:

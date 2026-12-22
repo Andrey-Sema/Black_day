@@ -8,6 +8,8 @@ extends RefCounted
 
 ## Grid of the scatter (projected px): one chance of a detail per cell.
 const FIELD_CELL := Vector2(70.0, 46.0)
+## How far north and south of the field the detail runs (projected px).
+const OUTSIDE_REACH: float = 900.0
 const OUTSIDE_CELL := Vector2(60.0, 40.0)
 ## Most details a cell's clump holds, in the field and past it.
 const FIELD_CLUMP: float = 2.6
@@ -140,7 +142,8 @@ static func _outside(
 ) -> void:
 	var field := plan.field
 	var reach := Rect2(
-		field.position - Vector2(1300.0, 700.0), field.size + Vector2(2600.0, 1400.0)
+		field.position - Vector2(1300.0, OUTSIDE_REACH),
+		field.size + Vector2(2600.0, OUTSIDE_REACH * 2.0)
 	)
 	var y := reach.position.y
 	while y < reach.end.y:
@@ -178,7 +181,8 @@ static func _undergrowth(
 		while along < field.end.x + 1300.0:
 			along += rng.randf_range(30.0, 70.0)
 			var depth := (
-				CountrysideLayout.forest_edge(plan, along, side) * CountrysideLayout.wildness(along)
+				CountrysideLayout.forest_edge(plan, along, side)
+				* CountrysideLayout.wildness(plan, along)
 			)
 			var y := field.position.y - depth + 8.0 if side == 0 else field.end.y + depth - 8.0
 			var spot := Vector2(along, y + rng.randf_range(-6.0, 10.0))
@@ -315,17 +319,19 @@ static func _in_open_country(plan: CountrysideLayout.Plan, spot: Vector2, front:
 	var field := plan.field
 	if CountrysideLayout.in_water(plan, spot, front):
 		return false
+	if CastleWays.distance(plan.roads, spot / Vector2(1.0, BattleSpace.DEPTH)) < 6.0:
+		return false
 	if front.x == 3 and spot.x > front.y:
 		return false
 	var depth := 0.0
 	if spot.y < field.position.y:
 		depth = field.position.y - spot.y
 		var edge := CountrysideLayout.forest_edge(plan, spot.x, 0)
-		return depth < edge * CountrysideLayout.wildness(spot.x) - 12.0
+		return depth < edge * CountrysideLayout.wildness(plan, spot.x) - 12.0
 	if spot.y > field.end.y:
 		depth = spot.y - field.end.y
 		var edge := CountrysideLayout.forest_edge(plan, spot.x, 1)
-		return depth < edge * CountrysideLayout.wildness(spot.x) - 12.0
+		return depth < edge * CountrysideLayout.wildness(plan, spot.x) - 12.0
 	if spot.x < field.position.x:
 		var edge := CountrysideLayout.forest_edge(plan, spot.y, 2)
 		return field.position.x - spot.x < edge - 12.0

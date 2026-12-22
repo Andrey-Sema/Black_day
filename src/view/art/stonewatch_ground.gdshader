@@ -20,6 +20,8 @@ uniform bool hay_meadow = false;
 uniform vec4 court_paving[8];
 // The castle's streets (CastleWays): ends (projected px) and half widths, negative for a cart
 // track outside the walls; the court inside the walls (left, top, right, bottom).
+// How far the woods close in on the eastern approach (CountrysideLayout.wildness).
+uniform float wild_depth = 0.45;
 uniform vec4 ways[24];
 uniform float way_widths[24];
 uniform int way_count = 0;
@@ -777,6 +779,47 @@ float road_line(float x, float off_field) {
 	return landmarks.y + lean + wander * smoothstep(0.0, 260.0, off_field);
 }
 
+// How deep [param p] lies on the streets: x on laid stone, y on the cart tracks outside, both
+// as px inside the edge (negative beyond it).
+vec2 on_ways(vec2 p) {
+	vec2 deep = vec2(-1.0e4);
+	for (int i = 0; i < 24; i++) {
+		if (i >= way_count) {
+			break;
+		}
+		vec2 a = ways[i].xy;
+		vec2 along = ways[i].zw - a;
+		vec2 from = p - a;
+		float t = clamp(dot(from, along) / max(dot(along, along), 1.0), 0.0, 1.0);
+		vec2 off = from - along * t;
+		// A street keeps its width on the ground, so it is narrower where it crosses the screen.
+		float reach = length(off * vec2(1.0, 1.0 / DEPTH));
+		float width = way_widths[i];
+		if (width > 0.0) {
+			deep.x = max(deep.x, width - reach);
+		} else {
+			deep.y = max(deep.y, -width - reach);
+		}
+	}
+	return deep;
+}
+
+// The country's cart tracks past the field: packed earth, two ruts, grass between them.
+vec3 paint_tracks(vec3 ground, vec2 p, float outside) {
+	if (way_count == 0 || outside < -40.0) {
+		return ground;
+	}
+	float deep = on_ways(p).y + (noise(p * 0.053) - 0.5) * 9.0;
+	if (deep < -8.0) {
+		return ground;
+	}
+	vec3 earth = texture(track, p / vec2(181.0, 116.0)).rgb * vec3(1.08, 1.0, .87);
+	earth *= 1.0 - 0.16 * smoothstep(3.0, 0.0, abs(deep - 9.0));
+	float grown = smoothstep(14.0, 20.0, deep) * noise(p * 0.07) * 0.55;
+	float cover = smoothstep(-7.0, 3.0, deep) * (0.86 - grown);
+	return mix(ground, earth, cover * smoothstep(-40.0, 0.0, outside));
+}
+
 vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 	vec2 field_end = field_rect.xy + field_rect.zw;
 	float north = field_rect.y - p.y;
@@ -796,6 +839,7 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 	ground = paint_parcels(ground, p);
 	ground = paint_landform(ground, p);
 	ground = paint_brook(ground, p);
+	ground = paint_tracks(ground, p, outside);
 	// The road runs on past the field, west and east, a rutted track that wanders a little.
 	float off_field = max(west, east);
 	float road_y = road_line(p.x, off_field);
@@ -810,7 +854,7 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 	}
 	float wood = -1.0e5;
 	// East of the keep's farmland the woods close in on the approach (CountrysideLayout).
-	float wild = 1.0 - 0.55 * smoothstep(2500.0, 3700.0, p.x);
+	float wild = 1.0 - (1.0 - wild_depth) * smoothstep(2500.0, 3700.0, p.x);
 	wood = max(wood, north - forest_edge(p.x, forest_depth.x, 0.0) * wild);
 	wood = max(wood, south - forest_edge(p.x, forest_depth.y, 1.0) * wild);
 	// The road leaves the field west and east through a clearing in the woods that narrows
@@ -846,31 +890,6 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 	return ground;
 }
 
-
-// How deep [param p] lies on the streets: x on laid stone, y on the cart tracks outside, both
-// as px inside the edge (negative beyond it).
-vec2 on_ways(vec2 p) {
-	vec2 deep = vec2(-1.0e4);
-	for (int i = 0; i < 24; i++) {
-		if (i >= way_count) {
-			break;
-		}
-		vec2 a = ways[i].xy;
-		vec2 along = ways[i].zw - a;
-		vec2 from = p - a;
-		float t = clamp(dot(from, along) / max(dot(along, along), 1.0), 0.0, 1.0);
-		vec2 off = from - along * t;
-		// A street keeps its width on the ground, so it is narrower where it crosses the screen.
-		float reach = length(off * vec2(1.0, 1.0 / DEPTH));
-		float width = way_widths[i];
-		if (width > 0.0) {
-			deep.x = max(deep.x, width - reach);
-		} else {
-			deep.y = max(deep.y, -width - reach);
-		}
-	}
-	return deep;
-}
 
 // The ground of a castle's court: mown turf in soft shades, worn to earth beside the streets
 // and where the garrison forms up, and the streets' laid stone.
