@@ -4,9 +4,6 @@ extends RefCounted
 
 const LEGACY_SIDE_PIECES: int = 4
 const WIDE_SIDE_PIECES: int = 8
-## Short modules along each side wall: 16 until 0.21.0, then two more (the keep's court was
-## too small for the town's buildings); the rear wall moved west by two modules.
-const MAX_SIDE_PIECES: int = WIDE_SIDE_PIECES * 2 + 2
 const TOP: int = 0
 const REAR: int = 1
 const BOTTOM: int = 2
@@ -50,7 +47,7 @@ func _init(wall: SiegeFortress, catalog: SiegeCatalog, short_modules: bool = tru
 	half_width = wall.half_width
 	opening = wall.gate_half_opening
 	module_span = wall.bounds.size.y / float(_first)
-	var cap := MAX_SIDE_PIECES if short_modules else WIDE_SIDE_PIECES
+	var cap := roundi(catalog.number("march_side_modules")) if short_modules else WIDE_SIDE_PIECES
 	side_pieces = clampi(floori((_front_x - wall.bounds.position.x) / module_span), 4, cap)
 	rear_x = _front_x + 2.0 * half_width - float(side_pieces) * module_span
 	north_y = wall.bounds.position.y + half_width

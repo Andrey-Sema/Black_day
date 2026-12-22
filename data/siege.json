@@ -15,6 +15,8 @@
     "march_rear": 128,
     "west_front_depth": 300,
     "march_sections": 13,
+    "_march_side_modules": "Short modules along each side wall of the castle: how far the rear curtain stands west of the front one (0.21.0: 18). A deeper castle also needs march_rear, the room behind it.",
+    "march_side_modules": 18,
     "section_depth": 128,
     "wall_hp": 850,
     "gate_hp": 1190,

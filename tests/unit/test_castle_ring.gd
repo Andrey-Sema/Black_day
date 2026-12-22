@@ -35,7 +35,7 @@ func test_keep_inside_four_uniform_corners_and_four_distinct_gates() -> void:
 				count += 1
 				assert_near(ring.rect(piece).size.y, _wall.half_width * 2.0, 0.01)
 				assert_near(ring.rect(piece).size.x, ring.module_span, 0.01)
-		assert_eq(count, SiegeRing.MAX_SIDE_PIECES)
+		assert_eq(count, roundi(_db.siege.number("march_side_modules")))
 	for front in _wall.segments:
 		assert_near(front.band.y - front.band.x, ring.module_span, 0.01)
 	for piece in ring.pieces:
@@ -52,6 +52,29 @@ func test_big_ring_modules_are_half_of_an_authored_wall_span() -> void:
 	assert_eq(original.bounds, _wall.bounds)
 	assert_eq(original.segments.size(), authored)
 	assert_near(original.ring.module_span, width * 2.0, 0.01)
+
+
+## The castle's size is data: a deeper and taller one keeps the front wall, whole modules, a
+## court half as large again and gates that let a soldier through on both sides.
+func test_a_larger_castle_is_only_numbers() -> void:
+	var small := _wall.ring.courtyard.get_area()
+	_db.siege.rules["march_sections"] = 17.0
+	_db.siege.rules["march_side_modules"] = 24.0
+	_db.siege.rules["march_rear"] = 512.0
+	for field: Rect2 in [_db.siege.march_field(), _db.siege.march_field(true, true)]:
+		var wall := SiegeFortress.new(_db.siege, field)
+		assert_near(wall.x, _wall.x, 0.01)
+		assert_eq(wall.segments.size(), 34)
+		assert_eq(wall.ring.pieces.size(), 24 * 2 + 34)
+		assert_near(wall.ring.module_span, 64.0, 0.01)
+		assert_true(wall.ring.courtyard.get_area() > small * 1.5)
+		assert_true(wall.ring.rear_x - wall.half_width > field.position.x)
+		for gate in wall.gates:
+			assert_true(field.has_point(wall.center(gate)))
+			gate.hp = 0
+			var step := Vector2(120.0, 0.0)
+			var at := wall.center(gate)
+			assert_eq(wall.ground_step(at - step, at + step, RADIUS), at + step)
 
 
 func test_both_side_walls_and_rear_block_until_breached() -> void:
