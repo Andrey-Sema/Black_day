@@ -213,7 +213,9 @@ func test_the_rooms_of_the_side_walls_are_walked_like_the_court() -> void:
 				assert_true(ring.holds(Rect2(order, Vector2.ZERO).grow(8.0)), "%d %s" % [id, order])
 				var post := CampaignDeployment.clamp_spot(wall, at)
 				assert_true(ring.holds(Rect2(post, Vector2.ZERO).grow(8.0)), "%d %s" % [id, post])
-				assert_true(post.distance_to(at) < 90.0, "castle %d posts at %s: %s" % [id, at, post])
+				assert_true(
+					post.distance_to(at) < 90.0, "castle %d posts at %s: %s" % [id, at, post]
+				)
 		for from in rooms:
 			for to: Vector2 in [rooms[0], rooms[-1]]:
 				var end := _walk(wall, from, to, 8.0)
@@ -260,3 +262,20 @@ func test_the_campaign_fort_keeps_its_castle() -> void:
 	assert_true(CampaignFort.valid_field_flags(saved))
 	saved[CampaignFort.CASTLE] = "three"
 	assert_false(CampaignFort.valid_field_flags(saved))
+
+
+func test_the_powder_store_stands_clear_of_the_walls_in_the_court() -> void:
+	for scene: String in ["raven_keep", "white_mill"]:
+		var profile := StoryProfile.new()
+		if scene != _db.story.start:
+			profile.completed.append("salt_road")
+		var state := profile.prepare(_db, scene)
+		assert_true(CampaignBattle.begin(state, false), scene)
+		var world := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+		var store := SiegeBuilding.footprint(world.siege.powder_position)
+		assert_false(world.siege.works.walls.is_empty(), scene)
+		for wall in world.siege.works.walls:
+			assert_false(
+				world.siege.works.wall_rect(wall).intersects(store),
+				"%s: a wall through the store" % scene
+			)

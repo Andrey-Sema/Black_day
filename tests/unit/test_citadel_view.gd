@@ -10,7 +10,9 @@ func test_campaign_building_art_has_a_transparent_sprite_for_each_building() -> 
 			var sprite := texture.get_image()
 			assert_true(sprite.get_used_rect().has_area(), key)
 			assert_eq(sprite.get_pixel(0, 0).a, 0.0, key)
-			var own_place := key in ["castle", "warehouse"] or CampaignBuildings.DEFAULT_PLOTS.has(key)
+			var own_place := (
+				key in ["castle", "warehouse"] or CampaignBuildings.DEFAULT_PLOTS.has(key)
+			)
 			assert_true(own_place, key)
 
 

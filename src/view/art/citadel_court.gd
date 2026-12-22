@@ -16,10 +16,10 @@ const WELL_FRAMES: int = 29
 const SMOKE_PERIOD: float = 1.0 / 0.011
 const SMOKE_FRAMES: int = 45
 
-const STABLE_FOOT := Vector2(-238, 66)
+const STABLE_FOOT := Vector2(-204, 66)
 const CART_FOOT := Vector2(-108, 96)
 const WELL_FOOT := Vector2(0, 116)
-const BAKEHOUSE_FOOT := Vector2(238, 66)
+const BAKEHOUSE_FOOT := Vector2(204, 66)
 const STABLE_WIDTH: float = 151.0
 const CART_WIDTH: float = 91.0
 const BAKEHOUSE_WIDTH: float = 110.0

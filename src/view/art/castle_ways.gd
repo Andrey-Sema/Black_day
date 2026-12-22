@@ -65,7 +65,9 @@ static func of(wall: SiegeFortress, court: Vector2) -> Array[Way]:
 	var to_east := east if ring.ringed else court.x
 	var to_west := west if ring.ringed else court.x
 	if ring.ringed:
-		ways.append(Way.new(Vector2(west, yard.get_center().y), Vector2(east, yard.get_center().y), STREET))
+		ways.append(
+			Way.new(Vector2(west, yard.get_center().y), Vector2(east, yard.get_center().y), STREET)
+		)
 	ways.append(Way.new(Vector2(street, top), Vector2(street, bottom), STREET))
 	for x: float in [top - VILLAGE_ROAD, bottom + VILLAGE_ROAD]:
 		var gate := top if x < top else bottom

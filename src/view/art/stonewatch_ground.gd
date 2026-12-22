@@ -9,6 +9,8 @@ const SURFACE := preload("res://src/view/art/stonewatch_ground.gdshader")
 const SCREE := preload("res://assets/art/terrain/landscape/scree.png")
 const TRACK := preload("res://assets/art/terrain/stonewatch/track.png")
 const GRASS := preload("res://assets/art/terrain/stonewatch/grass.png")
+## Strips the shader cuts the court into (court_lines in stonewatch_ground.gdshader).
+const COURT_STRIPS: int = 64
 const WATER := preload("res://assets/art/terrain/stonewatch/water.png")
 const CROPS := preload("res://assets/art/environment/ground/crops.png")
 const WOODS: Dictionary[String, Texture2D] = {
@@ -181,6 +183,25 @@ func _take_streets(siege: SiegeBattle) -> void:
 		_surface.set_shader_parameter(
 			"court_rect", Vector4(court.position.x, court.position.y, court.end.x, court.end.y)
 		)
+		var lines := court_lines(ring)
+		_surface.set_shader_parameter("court_strips", lines.size())
+		lines.resize(COURT_STRIPS)
+		_surface.set_shader_parameter("court_lines", lines)
+
+
+## Where the court ends under the side walls, projected: the north line and the south one of
+## each strip of the courtyard's width.
+static func court_lines(ring: SiegeRing) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var width := ring.courtyard.size.x / COURT_STRIPS
+	for i in COURT_STRIPS:
+		var x := ring.courtyard.position.x + (i + 0.5) * width
+		var north := ring.side_section_at(x, true)
+		var south := ring.side_section_at(x, false)
+		if north == null or south == null:
+			return PackedVector2Array()
+		out.append(Vector2(ring.wall_line(north), ring.wall_line(south)) * BattleSpace.DEPTH)
+	return out
 
 
 ## Hands the countryside plan to the ground shader: parcels, woods, season and cover.

@@ -593,9 +593,7 @@ static func _quarters(
 	# The tax goes round the castle's north-west corner and in at the west gate.
 	var corner := plan.keep_span.x - 90.0
 	var keep_x := lerpf(plan.keep_span.x, plan.keep_span.y, 0.3)
-	for point: Vector2 in [
-		Vector2(corner, places.street),
-		Vector2(corner, plan.keep_span.z + 4.0),
-		Vector2(keep_x, plan.keep_span.z + 4.0),
-	]:
-		places.to_keep.append(point)
+	var yard_y := plan.keep_span.z + 4.0
+	places.to_keep.append(Vector2(corner, places.street))
+	places.to_keep.append(Vector2(corner, yard_y))
+	places.to_keep.append(Vector2(keep_x, yard_y))

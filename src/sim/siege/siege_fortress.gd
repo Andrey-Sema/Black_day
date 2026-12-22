@@ -5,6 +5,10 @@ extends RefCounted
 const FRONT_MODULES_PER_LANE: int = SiegeCatalog.MODULES_PER_LANE
 
 ## The band of the field the front wall closes, from its first module to its last.
+## The box round all the ground inside the walls (SiegeRing.yard).
+var yard: Rect2:
+	get:
+		return ring.yard if ring != null else courtyard_bounds()
 var bounds: Rect2
 ## The whole field: a castle's side walls may swell out of the band (CastleShape.runs).
 var field: Rect2
@@ -35,9 +39,7 @@ func _init(catalog: SiegeCatalog, p_field: Rect2) -> void:
 	west_field = west_march or field == catalog.march_field(true)
 	var enclosed := field == march or west_field
 	var wings := catalog.number("march_wings") if enclosed else 0.0
-	var band := Rect2(
-		field.position + Vector2(0.0, wings), field.size - Vector2(0.0, wings * 2.0)
-	)
+	var band := Rect2(field.position + Vector2(0.0, wings), field.size - Vector2(0.0, wings * 2.0))
 	bounds = Rect2(march.position.x, band.position.y, march.size.x, band.size.y)
 	if not enclosed:
 		bounds = field
@@ -51,7 +53,7 @@ func _init(catalog: SiegeCatalog, p_field: Rect2) -> void:
 	var count := authored * lane_stride
 	gate_index = authored / 2
 	if enclosed:
-		gate_index = front_gate_for_wide_count(authored)
+		gate_index = _front_gate(authored)
 	var span := band.size.y / float(count)
 	for index in count:
 		var gate := index == gate_index or (enclosed and index == count - 1 - gate_index)
@@ -98,7 +100,7 @@ func work_bounds() -> Rect2:
 	)
 
 
-static func front_gate_for_wide_count(authored: int) -> int:
+static func _front_gate(authored: int) -> int:
 	return (authored / 2 - 2) * FRONT_MODULES_PER_LANE + 1
 
 
@@ -123,11 +125,6 @@ func courtyard_bounds() -> Rect2:
 	if ring != null:
 		return ring.courtyard
 	return Rect2(bounds.position, Vector2(x - half_width - bounds.position.x, bounds.size.y))
-
-
-## The box round all the ground inside the walls (SiegeRing.yard).
-func yard_bounds() -> Rect2:
-	return ring.yard if ring != null else courtyard_bounds()
 
 
 ## Whether [param area] is ground inside the walls.

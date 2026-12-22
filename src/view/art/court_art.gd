@@ -56,9 +56,7 @@ static func _load(id: int) -> CourtArt:
 
 
 ## Draws the wall on [param area]; [param others] are the grounds of all the walls.
-func wall(
-	canvas: Node2D, area: Rect2, across: bool, tint: Color, others: Array[Rect2]
-) -> void:
+func paint(canvas: Node2D, area: Rect2, across: bool, tint: Color, others: Array[Rect2]) -> void:
 	var before := false
 	var after := false
 	for other in others:

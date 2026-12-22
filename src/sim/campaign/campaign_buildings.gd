@@ -107,6 +107,16 @@ static func clear_site(siege: SiegeBattle, site: Vector2) -> Vector2:
 	return site
 
 
+## Moves the powder store out of the walls that divide the castle's court.
+static func clear_store(siege: SiegeBattle) -> void:
+	if siege.works.walls.is_empty():
+		return
+	var stock := siege.powder_hp
+	siege.powder_hp = 0  # its own footprint is no obstacle to it
+	siege.powder_position = clear_site(siege, siege.powder_position)
+	siege.powder_hp = stock
+
+
 static func blocker(siege: SiegeBattle, at: Vector2) -> String:
 	var works := siege.works
 	var reason := works.blocker(FieldWorks.BUILDING, at)

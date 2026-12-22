@@ -47,7 +47,7 @@ static func configure(
 	var keep_clear := Rect2()
 	if p.well_mustering and wall.ring != null:
 		keep_clear = CampaignDeployment.well_footprint(source)
-	var court := wall.yard_bounds()
+	var court := wall.yard
 	var data := PackedFloat64Array(
 		[
 			p.raid_room,

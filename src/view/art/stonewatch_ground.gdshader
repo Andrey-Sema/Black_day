@@ -26,6 +26,10 @@ uniform vec4 ways[24];
 uniform float way_widths[24];
 uniform int way_count = 0;
 uniform vec4 court_rect = vec4(0.0);
+// Where the court ends under the walls to the north (x) and the south (y), by equal strips of
+// court_rect: the side walls of a castle swell out and step back.
+uniform vec2 court_lines[64];
+uniform int court_strips = 0;
 // The countryside around the field (Countryside): seamless crop tiles in a 3 x 3 atlas
 // (CountrysideLayout.CROPS order), mapped by ground coordinates so rows recede with the camera.
 uniform sampler2D crops : source_color, filter_linear_mipmap, repeat_enable;
@@ -891,11 +895,21 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 }
 
 
+// How far a point is ground within the castle's walls.
+float within_court(vec2 p) {
+	vec2 inside = min(p - court_rect.xy, court_rect.zw - p);
+	if (court_strips > 0) {
+		float strip = (p.x - court_rect.x) / (court_rect.z - court_rect.x) * float(court_strips);
+		vec2 lines = court_lines[clamp(int(strip), 0, court_strips - 1)];
+		inside.y = min(p.y - lines.x, lines.y - p.y);
+	}
+	return smoothstep(-6.0, 4.0, min(inside.x, inside.y));
+}
+
 // The ground of a castle's court: mown turf in soft shades, worn to earth beside the streets
 // and where the garrison forms up, and the streets' laid stone.
 vec3 paint_castle(vec3 ground, vec2 p, vec3 turf, float roughness) {
-	vec2 inside = min(p - court_rect.xy, court_rect.zw - p);
-	float court = smoothstep(-6.0, 4.0, min(inside.x, inside.y));
+	float court = within_court(p);
 	vec2 deep = on_ways(p) + (noise(p * 0.053) - 0.5) * 9.0;
 	float drift = noise(p * vec2(.0052, .0078)) * .65 + noise(p * vec2(.017, .024)) * .35;
 	vec3 blades = texture(grass, p / vec2(237.0, 184.0)).rgb;
@@ -981,7 +995,14 @@ void fragment() {
 	}
 	ground = paint_court(ground, field_position, rough);
 	float woods = 0.0;
+	vec3 castle = ground;
 	ground = paint_outskirts(ground, field_position, valley_tone, woods);
+	if (way_count > 0) {
+		// The rooms of the side walls lie past the field's painted band.
+		float within = within_court(field_position);
+		ground = mix(ground, castle, within);
+		woods *= 1.0 - within;
+	}
 	if (ground_cover.x >= 0.0) {
 		// Past the field the cover lies thicker (no troops trample it) but only dusts the trees;
 		// on the road it is trodden into slush.

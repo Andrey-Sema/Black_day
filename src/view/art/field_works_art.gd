@@ -139,7 +139,7 @@ static func _court_wall(
 	var tint := MarchFortress.stone_tint(light)
 	if wall.level == 2:
 		tint *= Color("efe4c8")
-	court.wall(canvas, area, wall.across, tint, grounds)
+	court.paint(canvas, area, wall.across, tint, grounds)
 	if wall.hp * 3 <= wall.max_hp * 2:
 		var count := 2 if wall.hp * 3 > wall.max_hp else 5
 		CastleArt.crack(canvas, area, CastleArt.WALK_LIFT / BattleSpace.HEIGHT, wall.id, count)
