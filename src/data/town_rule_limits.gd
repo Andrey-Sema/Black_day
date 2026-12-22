@@ -1,6 +1,6 @@
 class_name TownRuleLimits
 extends RefCounted
-## Ranges of the town's numbers and of the infirmary's fees in rules.json; RulesCatalog checks
+## Ranges of the town's numbers and of the infirmary's numbers in rules.json; RulesCatalog checks
 ## them with RulesLimits.LIMITS (kept apart so neither file outgrows the lint limit).
 const LIMITS: Dictionary[String, Vector2] = {
 	"town.tax_low": Vector2(0, 50),
@@ -45,6 +45,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"town.armory_kit_percent": Vector2(0, 90),
 	"town.mercenary_daily_hires": Vector2(0, 10),
 	"town.mercenary_flee_percent": Vector2(1, 100),
+	"progress.infirmary_rescue_cap": Vector2(0, 1000),
 	"progress.clinic_soldier_percent": Vector2(1, 100),
 	"progress.clinic_small_squad_percent": Vector2(1, 100),
 	"progress.clinic_small_squad": Vector2(0, 100),

@@ -593,7 +593,6 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"progress.story_warehouse_gold": Vector2(0, 1000),
 	"progress.warehouse_rebuild_percent": Vector2(0, 100),
 	"progress.infirmary_saved_percent": Vector2(0, 100),
-	"progress.infirmary_rescue_cap": Vector2(0, 1000),
 	"progress.boon_hire_percent": Vector2(25, 100),
 	"progress.boon_reward_percent": Vector2(100, 200),
 	"progress.boon_xp_percent": Vector2(100, 300),
