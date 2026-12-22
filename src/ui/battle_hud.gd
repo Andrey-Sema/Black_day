@@ -39,6 +39,7 @@ var touch := TouchBar.new()
 var mobile_controls: bool = false
 var result := BattleResult.new()
 var bar := CommandBar.new()
+var squad_tray := SquadTray.new()
 var wall_popup := WallPopup.new()
 var building_popup := BuildingPopup.new()
 var tower_popup := TowerPopup.new()
@@ -261,6 +262,7 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(menu)
 	menu.visible = false
 	menu.chosen.connect(_on_menu)
+	squad_tray.attach(overlay, bar, touch, menu)
 	add_child(sounds)
 	sounds.watch(self)
 

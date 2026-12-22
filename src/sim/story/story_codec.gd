@@ -10,6 +10,7 @@ const FIRST_SIGNED: int = 2
 static func encode(profile: StoryProfile) -> String:
 	var data := {
 		"name": profile.name,
+		"group_layout": profile.group_layout.to_dict(),
 		"completed": Array(profile.completed),
 		"opening_pending": profile.opening_pending,
 		"choices": Array(profile.choices),
@@ -51,6 +52,7 @@ static func decode(text: String, db: GameDB) -> StoryProfile:
 	profile.name = str(data.get("name", ""))
 	if not StoryCatalog.valid_id(profile.name):
 		return null
+	profile.group_layout = SquadGroupLayout.read(data.get("group_layout"))
 	if not _route(profile, data, db.story) or not _unlocks(profile, data, db.story):
 		return null
 	profile.opening_pending = DataConvert.to_int(data.get("opening_pending"), 0)

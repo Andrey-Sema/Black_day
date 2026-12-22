@@ -9633,3 +9633,96 @@ msgstr "Выберите исправное орудие на стене."
 
 msgid "Select a hostile siege gun."
 msgstr "Выберите осадное орудие противника."
+
+msgid "Shielded line"
+msgstr "Линия щитов"
+
+msgid "Siege column"
+msgstr "Осадная колонна"
+
+msgid "Missile screen"
+msgstr "Заслон стрелков"
+
+msgid "Cavalry front"
+msgstr "Конный авангард"
+
+msgid "Two wings"
+msgstr "Два крыла"
+
+msgid "Infantry column"
+msgstr "Пехотная колонна"
+
+msgid "Covered battery"
+msgstr "Прикрытая батарея"
+
+msgid "Reserve line"
+msgstr "Линия с резервом"
+
+msgid "Engines"
+msgstr "Орудия"
+
+msgid "%s on wings"
+msgstr "%s на флангах"
+
+msgid "Choose a layout, then click or tap its front on the field."
+msgstr "Выберите строй и укажите его передний край на поле."
+
+msgid "Engines keep their own orders"
+msgstr "Орудия сохраняют свои приказы"
+
+msgid "Show or hide the squad roster"
+msgstr "Показать или скрыть список отрядов"
+
+msgid "Add squads to selection"
+msgstr "Добавлять отряды к выделению"
+
+msgid "Drop a squad here to remove it from its group."
+msgstr "Перетащите сюда отряд, чтобы вывести его из группы."
+
+msgid "Select group %d. Drag squads here to add them."
+msgstr "Выбрать группу %d. Перетащите сюда отряды."
+
+msgid "%s · %s\n%d fighters · %d%% health · %d morale\n%s"
+msgstr "%s · %s\n%d бойцов · %d%% здоровья · %d морали\n%s"
+
+msgid "Routed"
+msgstr "Бегут"
+
+msgid "On wall"
+msgstr "На стене"
+
+msgid "Moving"
+msgstr "Идут"
+
+msgid "Attacking"
+msgstr "Атакуют"
+
+msgid "Retreating"
+msgstr "Отходят"
+
+msgid "Fighting"
+msgstr "В бою"
+
+msgid "Holding"
+msgstr "Стоят"
+
+msgid "All ten groups are in use. Drop on an existing group."
+msgstr "Все десять групп заняты. Перетащите в одну из них."
+
+msgid "Place %s: choose the front on the field."
+msgstr "Строй «%s»: укажите передний край на поле."
+
+msgid "The formation does not fit here. Choose clear ground and ground squads."
+msgstr "Строй не помещается. Выберите свободное место и наземные отряды."
+
+msgid "Deployment requested for %d squads."
+msgstr "Запрошена расстановка %d отрядов."
+
+msgid "Formation queued: %d of %d squads."
+msgstr "Приказ в очереди у %d из %d отрядов."
+
+msgid "Group 10"
+msgstr "Группа 10"
+
+msgid "Scroll squads"
+msgstr "Прокрутить отряды"

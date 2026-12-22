@@ -32,6 +32,7 @@ var _screenshot_view := Vector3.ZERO
 var _pending_hero: bool = false
 var _siege_requests := SiegeRequests.new()
 var _battle_input := BattleSandboxInput.new(self, _orders, _siege_requests)
+var _seen_group_revision: int = 0
 var _orders_given: int = 0
 
 
@@ -75,6 +76,10 @@ func _ready() -> void:
 	_hud.map_centered.connect(_center_map)
 	_hud.menu_requested.connect(_menu_action)
 	_hud.build(input_config)
+	_hud.squad_tray.squad_selected.connect(_battle_input.select_tray_squad)
+	_hud.squad_tray.group_selected.connect(_battle_input.select_tray_group)
+	_hud.squad_tray.grouping_changed.connect(_battle_input.group_tray_squad)
+	_hud.squad_tray.preset_chosen.connect(_battle_input.arm_tray_preset)
 	_hud.siege_panel.order_requested.connect(_request_siege)
 	_hud.siege_panel.place_requested.connect(_battle_input.arm_placement)
 	_hud.campaign_panel.requested.connect(_trace_campaign_request)
@@ -187,10 +192,18 @@ func _open_scenario() -> void:
 	elif not _hud.options.awareness:
 		replay.setup["awareness"] = false  # a rule of the battle: its replay keeps it
 	world = _restored_world if _resume != null else BattleSetup.from_replay(db, replay)
+	var saved_groups: SquadGroupLayout = _resume.group_layout if _resume != null else null
 	_resume = null
 	_restored_world = null
 	_camera.field = BATTLE_PROJECTION * world.bounds
 	selection = Selection.new(1 if world.attacker_controlled else PLAYER_TEAM)
+	if saved_groups != null:
+		selection.restore_groups(saved_groups)
+	elif scenario == 0 and world.supplies != null:
+		var saved := _story.groups_for(_campaign.state)
+		if saved != null:
+			selection.restore_groups(saved.translated(world.supplies.deployment))
+	_seen_group_revision = selection.group_layout().revision
 	if scenario == 0:
 		selection.select_ids(_campaign.take_focus(world))
 	_hud.siege_panel.bind_scenario(null if world.attacker_controlled else world.siege)
@@ -318,6 +331,7 @@ func _process(delta: float) -> void:
 	_hud.siege_panel.endless_record = _records.endless_waves
 	selection.prune(world)
 	_battle_input.flush()
+	_store_group_changes()
 	_flush_support_orders()
 	if _pending_endless:
 		_pending_endless = false
@@ -694,6 +708,27 @@ func _center_map(point: Vector2) -> void:
 	_camera.center_on(BattleSpace.project(point))
 
 
+func _store_group_changes() -> void:
+	var layout := selection.group_layout()
+	if layout.revision == _seen_group_revision:
+		return
+	_seen_group_revision = layout.revision
+	var saved := _story.groups_for(_campaign.state) if scenario == 0 else null
+	if world.supplies != null and saved != null:
+		var alive: Dictionary[int, int] = {}
+		for id: int in world.supplies.deployment:
+			var deployed := world.supplies.deployment[id]
+			var squad := world.get_squad(deployed)
+			if squad != null and squad.is_alive():
+				alive[id] = deployed
+		saved.absorb_live(layout, alive)
+		var roster := PackedInt32Array()
+		for entry: Dictionary in _campaign.state.roster:
+			roster.append(DataConvert.to_int(entry.get("id")))
+		saved.keep(roster)
+		_story.remember_groups(_campaign.state, saved)
+
+
 func _update_hud() -> void:
 	_hud.show_speed(ticker.time_scale, ticker.paused and _in_battle())
 	var queued := _scheduled_count if _scheduled_tick > world.tick else 0
@@ -722,3 +757,9 @@ func _update_hud() -> void:
 		_orders.armed_action == &"set_rally_point",
 		_siege_requests.placing.active
 	)
+	var roster_visible := (
+		(world.siege != null or world.assault_player != null)
+		and not _siege_requests.placing.active
+		and not _hud.touch_blocked()
+	)
+	_hud.squad_tray.sync(world, selection, roster_visible, _hud.mobile_controls)
