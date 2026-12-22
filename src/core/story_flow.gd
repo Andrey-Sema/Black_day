@@ -94,6 +94,20 @@ func unfinished() -> String:
 	return "" if demo and not Demo.includes(_db.story, id) else id
 
 
+func groups_for(state: CampaignState) -> SquadGroupLayout:
+	return _active_profile.group_layout if not battle_owner(state).is_empty() else null
+
+
+## Save UI-only regrouping with the correct active story profile, not the open map's
+## potentially unrelated one. The normal end-of-day checkpoint persists combat changes.
+func remember_groups(state: CampaignState, layout: SquadGroupLayout) -> void:
+	if battle_owner(state).is_empty():
+		return
+	_active_profile.group_layout = layout
+	if state.can_manage() and _active_profile == profile:
+		_save("Profile checkpoint saved.")
+
+
 func can_return(state: CampaignState) -> bool:
 	return _active_profile == profile and profile.battle == state and not unfinished().is_empty()
 

@@ -6,7 +6,7 @@ const GROUP_DOUBLE_PRESS_MS: int = 350
 
 var _team: int
 var _selected: Dictionary[int, bool] = {}
-var _groups: Dictionary[int, PackedInt32Array] = {}
+var _layout := SquadGroupLayout.new()
 var _last_group: int = 0
 var _last_group_at: int = 0
 
@@ -29,7 +29,7 @@ func ids() -> PackedInt32Array:
 
 func clear() -> void:
 	_selected.clear()
-	_groups.clear()
+	_layout = SquadGroupLayout.new()
 	_last_group = 0
 
 
@@ -72,13 +72,13 @@ func select_ids(squad_ids: PackedInt32Array) -> void:
 
 
 func assign_group(group: int) -> void:
-	_groups[group] = ids()
+	_layout.set_group(group, ids())
 	_last_group = 0
 
 
 ## Returns true when a second consecutive press should focus the recalled group.
 func recall_group(group: int, pressed_at: int) -> bool:
-	var group_ids: PackedInt32Array = _groups.get(group, PackedInt32Array())
+	var group_ids := _layout.members(group)
 	if group_ids.is_empty():
 		_last_group = 0
 		return false
@@ -95,16 +95,34 @@ func prune(world: SimWorld) -> void:
 		var squad := world.get_squad(id)
 		if squad == null or squad.autonomous_guard:
 			_selected.erase(id)
-	for group: int in _groups.keys():
-		var group_ids := _groups[group]
-		for index in range(group_ids.size() - 1, -1, -1):
-			var squad := world.get_squad(group_ids[index])
-			if squad == null or squad.autonomous_guard:
-				group_ids.remove_at(index)
-		if group_ids.is_empty():
-			_groups.erase(group)
-		else:
-			_groups[group] = group_ids
+	var alive := PackedInt32Array()
+	for squad: SimSquad in world.squads:
+		if squad.team == _team and Selection.can_pick(squad):
+			alive.append(squad.id)
+	_layout.remember(alive)
+
+
+func group_layout() -> SquadGroupLayout:
+	return _layout
+
+
+func restore_groups(layout: SquadGroupLayout) -> void:
+	_layout = layout
+
+
+func toggle_id(id: int, add: bool) -> void:
+	_replace_or_toggle(PackedInt32Array([id]), add)
+
+
+func select_slot(slot: int) -> void:
+	if slot == 0:
+		var ungrouped := PackedInt32Array()
+		for id: int in _layout.order:
+			if _layout.group_of(id) == 0:
+				ungrouped.append(id)
+		select_ids(ungrouped)
+	else:
+		select_ids(_layout.members(slot))
 
 
 func _replace_or_toggle(hits: PackedInt32Array, toggle: bool) -> void:
@@ -120,6 +138,15 @@ func _set_selected(id: int, add: bool) -> void:
 		_selected[id] = true
 	else:
 		_selected.erase(id)
+
+
+static func can_pick(squad: SimSquad) -> bool:
+	if squad.autonomous_guard or not squad.is_alive():
+		return false
+	for soldier: SimUnit in squad.members:
+		if soldier.player_selectable:
+			return true
+	return false
 
 
 static func unit_at(

@@ -3,6 +3,7 @@ class_name BattleSandboxInput
 extends RefCounted
 ## Queues battlefield input while the runner owns the world and handles it after collection.
 
+enum TrayAction { SELECT, GROUP, DROP, PRESET }
 const BATTLE_PROJECTION := BattleSpace.PROJECTION
 const PLAYER_TEAM: int = 0
 const FEEDBACK_MSEC: int = 950
@@ -25,6 +26,8 @@ var _watched_releases: Dictionary[int, BattleInput] = {}
 var _touch_mode: TouchBar.Mode = TouchBar.Mode.CAMERA
 var _confirmed_at := Vector2.ZERO
 var _confirmed_until: int = 0
+var _tray: Array[Vector3i] = []
+var _preset: int = -1
 
 
 ## Captures modifiers and time when the event arrives, before it waits in the queue.
@@ -54,6 +57,7 @@ func reset_gestures() -> void:
 	_gesture.cancel()
 	_touch.reset()
 	_confirmed_until = 0
+	_preset = -1
 
 
 func cancel_mobile_contacts() -> void:
@@ -188,8 +192,117 @@ func request_action(action: StringName) -> void:
 	_pending_input.append(BattleInput.new(event))
 
 
+## HUD requests contain IDs only; any squad/world reads happen in flush().
+func select_tray_squad(id: int, add: bool) -> void:
+	_tray.append(Vector3i(TrayAction.SELECT, id, int(add)))
+
+
+func select_tray_group(slot: int) -> void:
+	_tray.append(Vector3i(TrayAction.GROUP, slot, 0))
+
+
+func group_tray_squad(from_id: int, onto_id: int, slot: int) -> void:
+	_tray.append(Vector3i(TrayAction.DROP, from_id, onto_id if slot < 0 else -slot))
+
+
+func arm_tray_preset(index: int) -> void:
+	_tray.append(Vector3i(TrayAction.PRESET, index, 0))
+
+
+func _flush_tray() -> void:
+	var requests := _tray
+	_tray = []
+	var hud := _battle._hud
+	if hud.touch_blocked():
+		_preset = -1
+		return
+	var layout := _battle.selection.group_layout()
+	for item: Vector3i in requests:
+		match item.x:
+			TrayAction.SELECT:
+				if _tray_live(item.y):
+					_battle.selection.toggle_id(item.y, item.z != 0)
+					_preset = -1
+					hud.squad_tray.say("")
+			TrayAction.GROUP:
+				_battle.selection.select_slot(item.y)
+				_preset = -1
+				hud.squad_tray.say("")
+			TrayAction.DROP:
+				_group_tray(item.y, item.z, layout)
+			TrayAction.PRESET:
+				_arm_preset(item.y)
+
+
+func _tray_live(id: int) -> bool:
+	var squad := _battle.world.get_squad(id)
+	var team := 1 if _battle.world.attacker_controlled else PLAYER_TEAM
+	return squad != null and squad.team == team and Selection.can_pick(squad)
+
+
+func _group_tray(id: int, dest: int, layout: SquadGroupLayout) -> void:
+	if not _tray_live(id):
+		return
+	var hud := _battle._hud
+	if dest > 0:
+		if not _tray_live(dest) or not layout.combine(id, dest):
+			hud.squad_tray.say(tr("All ten groups are in use. Drop on an existing group."))
+			return
+	else:
+		layout.move(id, -dest)
+	var slot := layout.group_of(id)
+	if slot > 0:
+		_battle.selection.select_slot(slot)
+	else:
+		_battle.selection.select_ids(PackedInt32Array([id]))
+	hud.squad_tray.say("")
+
+
+func _arm_preset(index: int) -> void:
+	if index < 0 or index >= SquadPreset.LABELS.size() or _battle.selection.is_empty():
+		return
+	var hud := _battle._hud
+	_preset = index
+	_orders.armed_action = &""
+	_gesture.cancel()
+	_siege_requests.placing.cancel()
+	hud.engines.clear_field_selection()
+	hud.engines.cancel_camp()
+	if hud.mobile_controls:
+		hud.touch.arm_order()
+	hud.squad_tray.say(
+		tr("Place %s: choose the front on the field.") % tr(SquadPreset.LABELS[index])
+	)
+
+
+func _place_preset(point: Vector2, queued: bool) -> void:
+	var world := _battle.world
+	var hud := _battle._hud
+	var orders := SquadPreset.commands(world, _battle.selection.ids(), _preset, point, queued)
+	if orders.is_empty():
+		hud.squad_tray.say(
+			tr("The formation does not fit here. Choose clear ground and ground squads.")
+		)
+		return
+	var accepted := 0
+	var preparing := _battle.scenario == 0 and _battle._campaign.state.can_manage()
+	if preparing:
+		for command: MoveCommand in orders:
+			_battle._campaign.post(world, command.squad_ids, command.point)
+		hud.squad_tray.say(tr("Deployment requested for %d squads.") % orders.size())
+	else:
+		for command: MoveCommand in orders:
+			var before := _battle.replay.commands.size()
+			_battle._submit(command)
+			accepted += int(_battle.replay.commands.size() > before)
+		hud.squad_tray.say(tr("Formation queued: %d of %d squads.") % [accepted, orders.size()])
+	_preset = -1
+	hud.formations += int(preparing or accepted > 0)
+
+
 ## Run after the battle collects its background ticks.
 func flush() -> void:
+	_flush_tray()
 	for input in _pending_input:
 		if input.event is InputEventScreenTouch or input.event is InputEventScreenDrag:
 			_handle_touch(input.event, input.touch_mode)
@@ -587,16 +700,20 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 		_siege_requests.placing.cancel()  # a right click stops building
 		return
 	var projected := _battle.get_global_transform_with_canvas().affine_inverse() * viewport_point
+	if _preset >= 0:
+		if pressed:
+			_place_preset(BATTLE_PROJECTION.affine_inverse() * projected, queued)
+		return
 	var engines := _battle._hud.engines
 	if engines.visible and engines.camp_armed():
 		if pressed:
 			engines.cancel_camp()
 		return
 	if engines.visible and _battle.world.assault_player != null:
-		if pressed and engines.target_at(_battle.world.siege, projected, true):
+		var targeted := pressed and engines.target_at(_battle.world.siege, projected, true)
+		if targeted:
 			_gesture.cancel()
-			return
-		if engines.aiming:
+		if targeted or engines.aiming:
 			return
 	if _battle.scenario == 0 and _battle._campaign.state.can_manage():
 		if pressed:  # preparations: the right click posts the selected squads

@@ -534,7 +534,16 @@ func _save_battle() -> void:
 		return  # never place an ownerless story battle in the standalone slot
 	var state := CampaignCodec.encode(_campaign.state) if scenario == 0 else ""
 	var path := _story_battle_path(owner) if not owner.is_empty() else _standalone_battle_path()
-	var error := BattleSave.write(world, replay, scenario, state, _campaign.retry, path, owner)
+	var error := BattleSave.write(
+		world,
+		replay,
+		scenario,
+		state,
+		_campaign.retry,
+		path,
+		owner,
+		selection.group_layout().to_dict()
+	)
 	_hud.menu.say("Battle saved." if error == OK else "Could not save the battle.")
 
 

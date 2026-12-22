@@ -18,6 +18,7 @@ const ACTIONS: Dictionary[StringName, String] = {
 	&"group_7": "Group 7",
 	&"group_8": "Group 8",
 	&"group_9": "Group 9",
+	&"group_10": "Group 10",
 	&"pause": "Pause",
 	&"speed_1": "Normal speed",
 	&"speed_2": "Double speed",

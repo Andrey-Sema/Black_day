@@ -24,6 +24,8 @@ const VETERAN_NAMES: Array[String] = [
 const RELIEF_SOLDIERS: int = 54
 
 var name: String = "default"
+## Player-only persistent formations shared by the story's carried roster.
+var group_layout := SquadGroupLayout.new()
 var completed: PackedStringArray = []
 var opening_pending: int
 var choices: PackedStringArray = []

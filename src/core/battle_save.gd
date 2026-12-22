@@ -21,6 +21,7 @@ var profile_name: String = ""
 var campaign: String = ""
 ## The morning preparations a campaign battle can be restarted from (CampaignFlow.retry).
 var retry: String = ""
+var group_layout := SquadGroupLayout.new()
 ## False for a save the journal does not know as the last one written (SaveJournal): a copy
 ## put back after it was used. Its campaign loads unverified.
 var latest: bool = true
@@ -50,7 +51,8 @@ static func write(
 	state_text: String,
 	retry_text: String,
 	path: String = PATH,
-	profile: String = ""
+	profile: String = "",
+	layout: Dictionary = {}
 ) -> Error:
 	var claim := Proof.claim(world)
 	if claim.is_empty():
@@ -64,6 +66,7 @@ static func write(
 		"profile": profile,
 		"campaign": state_text,
 		"retry": retry_text,
+		"group_layout": layout,
 	}
 	var payload := JSON.stringify(data)
 	var text := JSON.stringify({"payload": payload, "seal": Seal.signature_of(payload)})
@@ -99,6 +102,7 @@ static func read(path: String = PATH) -> BattleSave:
 	save.profile_name = str(fields.get("profile", ""))
 	save.campaign = str(fields.get("campaign", ""))
 	save.retry = str(fields.get("retry", ""))
+	save.group_layout = SquadGroupLayout.read(fields.get("group_layout"))
 	save.latest = SaveJournal.is_latest(path, text)
 	return save if save.replay != null else null
 

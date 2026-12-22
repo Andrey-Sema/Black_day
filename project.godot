@@ -122,6 +122,11 @@ group_9={
 "events": [Object(InputEventKey,"physical_keycode":57)
 ]
 }
+group_10={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":48)
+]
+}
 pause={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":32)
