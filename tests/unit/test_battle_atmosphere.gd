@@ -30,8 +30,7 @@ func test_terrain_shader_edges_match_movement_boundaries() -> void:
 	var wet_edge := ford.w / BattleSpace.DEPTH
 	assert_eq(front.speed(Vector2(ford.y, center + wet_edge - 1), bounds), 1.0)
 	assert_eq(
-		front.speed(Vector2(ford.y, center + wet_edge + 1), bounds),
-		front.weather_rules.ford_speed
+		front.speed(Vector2(ford.y, center + wet_edge + 1), bounds), front.weather_rules.ford_speed
 	)
 	assert_eq(front.speed(Vector2(ford.y + ford.z + 1, center + 120), bounds), 1.0)
 	front.terrain = "port"
@@ -40,9 +39,7 @@ func test_terrain_shader_edges_match_movement_boundaries() -> void:
 		front.speed(Vector2(coast.y + 20, coast.z / BattleSpace.DEPTH + 1), bounds),
 		front.weather_rules.port_speed
 	)
-	assert_eq(
-		front.speed(Vector2(coast.y + 20, coast.z / BattleSpace.DEPTH - 1), bounds), 1.0
-	)
+	assert_eq(front.speed(Vector2(coast.y + 20, coast.z / BattleSpace.DEPTH - 1), bounds), 1.0)
 
 
 func test_artillery_warning_is_hostile_and_only_exists_during_flight() -> void:

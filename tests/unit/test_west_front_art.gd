@@ -124,7 +124,8 @@ func test_a_click_on_a_bastion_posts_the_squad_on_its_parapet() -> void:
 	for member in squad.members:
 		assert_true(
 			ring.pieces.any(
-				func(own: SiegeSegment) -> bool: return ring.rect(own).grow(1.0).has_point(member.pos)
+				func(own: SiegeSegment) -> bool:
+					return ring.rect(own).grow(1.0).has_point(member.pos)
 			),
 			"%s stands on the masonry" % member.pos
 		)
