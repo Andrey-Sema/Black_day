@@ -23,8 +23,12 @@ static func fits(w: SimWorld) -> bool:
 	)
 
 
-## Sends the battlements and the guard to the owner before its first tick.
-static func configure(kernel: Object, generation: int, w: SimWorld) -> bool:
+## Sends the reserve's rule, the battlements and the guard to the owner before its first tick.
+static func configure(
+	kernel: Object, generation: int, w: SimWorld, types: Array[StringName]
+) -> bool:
+	if not _relieve(kernel, generation, w, types):
+		return false
 	var defense := w.siege.keep.defense
 	if defense == null:
 		return true
@@ -45,6 +49,27 @@ static func configure(kernel: Object, generation: int, w: SimWorld) -> bool:
 		]
 	)
 	return DataConvert.to_bool(kernel.call(&"keep_defense", generation, data))
+
+
+## The idle reserve that goes to the keep's aid (KeepRelief): how far it comes from, the reach
+## round the keep it clears, how often it looks, then the kinds of [param types] that answer.
+static func _relieve(
+	kernel: Object, generation: int, w: SimWorld, types: Array[StringName]
+) -> bool:
+	if w.siege.keep.relief == null:
+		return true
+	var catalog := w.db.siege
+	var data := PackedFloat64Array(
+		[
+			catalog.number("keep_relief_range"),
+			catalog.number("keep_guard_range"),
+			SquadAI.RETARGET_PERIOD
+		]
+	)
+	for index in types.size():
+		if w.db.has_unit(types[index]) and KeepRelief.answers(w.db.get_unit(types[index])):
+			data.append(index)
+	return DataConvert.to_bool(kernel.call(&"keep_relief", generation, data))
 
 
 static func _guard(w: SimWorld) -> SimSquad:

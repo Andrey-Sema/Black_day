@@ -5,7 +5,9 @@ extends RefCounted
 ## The later Act I defenses lost with half the wall down at dawn (tools/act1_loss_probe.gd) and
 ## mend LATER_FACTOR times as many (docs/ACT1_CPP.md: win share over 20 starts).
 
-const LATER: Array[String] = ["white_mill", "linden_gate", "pale_bridge", "bellfoundry"]
+const LATER: Array[String] = [
+	"white_mill", "linden_gate", "cinder_yard", "pale_bridge", "bellfoundry"
+]
 const LATER_FACTOR: int = 4
 
 

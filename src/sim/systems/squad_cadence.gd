@@ -35,6 +35,8 @@ static func update(world: SimWorld, squad: SimSquad) -> void:
 		return
 	if squad.autonomous_guard and world.siege != null and world.siege.keep.defense != null:
 		SquadAI.think(world, squad)
+	elif _relieves_keep(world, squad):
+		pass
 	elif squad.king_destination.is_finite():
 		skip_thinking(world, squad)
 		squad.mode = SimSquad.Mode.ADVANCE
@@ -85,6 +87,12 @@ static func _thinks(world: SimWorld, squad: SimSquad) -> bool:
 
 ## A tick that bypasses the decisions (rout, a walk along the wall, the king's march): the next
 ## one is made afresh, and tick counters do not count this one twice.
+static func _relieves_keep(world: SimWorld, squad: SimSquad) -> bool:
+	if world.siege == null or world.siege.keep.relief == null:
+		return false
+	return world.siege.keep.relief.lead(world, squad)
+
+
 static func skip_thinking(world: SimWorld, squad: SimSquad) -> void:
 	squad.think_now = true
 	squad.thought_pass = world.squad_passes

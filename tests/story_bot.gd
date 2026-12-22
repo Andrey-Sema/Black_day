@@ -68,10 +68,11 @@ static func post_unassigned_shooters(db: GameDB, state: CampaignState) -> void:
 		var segment := wall.segments[clampi(center + offset, 0, wall.segments.size() - 1)]
 		var point := Vector2(wall.x, segment.center())
 		if wall.ring != null and wall.west_field and assigned % 3 == 1:
-			var west := wall.ring.rear_section_at(segment.center())
-			if west != null:
-				var rear := wall.ring.rect(west).get_center()
-				if _post_whole(db, state, row, rear):
+			# One squad in three watches the rear, beside its gates in turn.
+			var flanks := west_gate_flanks(wall)
+			if not flanks.is_empty():
+				var west := wall.ring.segment(flanks[assigned / 3 % flanks.size()])
+				if _post_whole(db, state, row, wall.ring.rect(west).get_center()):
 					assigned += 1
 					continue
 		if _post_whole(db, state, row, point):

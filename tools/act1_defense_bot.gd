@@ -188,6 +188,9 @@ class CampaignDay:
 	const PULSE_TICKS: int = SimWorld.TICK_RATE
 	const MELEE: Array[StringName] = [&"pikeman", &"swordsman", &"militia"]
 	const SHOOTERS: Array[StringName] = [&"arquebusier", &"archer"]
+	const SCENES: Array[String] = [
+		"salt_road", "white_mill", "linden_gate", "cinder_yard", "pale_bridge", "bellfoundry"
+	]
 
 	var _replay: Replay
 	var _tuning: ActOneBotRules
@@ -197,7 +200,7 @@ class CampaignDay:
 		_replay = replay
 
 	static func handles(id: String) -> bool:
-		return id in ["salt_road", "white_mill", "linden_gate", "pale_bridge", "bellfoundry"]
+		return id in SCENES
 
 	## Keep the first morning; repair prior damage before later discretionary purchases.
 	static func prepare(db: GameDB, state: CampaignState) -> void:
@@ -486,10 +489,14 @@ class CampaignDay:
 				return true
 		return false
 
+	## The enemy on foot in the courtyard closest to the breach or, in a castle this deep, to
+	## the keep: a company hacking at the keep far from every wall must not be left alone.
 	static func _intruder(w: SimWorld, threat: SiegeSegment, court: Rect2) -> SimSquad:
 		var at := w.siege.fortress.center(threat)
-		var distance := pow(w.db.rules.act1_bot.intruder_radius * _width(threat), 2.0)
+		var near := w.db.rules.act1_bot.intruder_radius * _width(threat)
+		var keep := w.siege.keep
 		var closest: SimSquad
+		var distance := INF
 		for enemy in w.allied_squads(1):
 			if (
 				not enemy.is_alive()
@@ -498,7 +505,11 @@ class CampaignDay:
 				or not court.has_point(enemy.anchor)
 			):
 				continue
-			var gap := enemy.anchor.distance_squared_to(at)
+			var gap := enemy.anchor.distance_to(at)
+			if gap >= near:
+				gap = INF
+			if keep != null:
+				gap = minf(gap, enemy.anchor.distance_to(keep.point))
 			if gap < distance:
 				closest = enemy
 				distance = gap

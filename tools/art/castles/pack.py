@@ -11,6 +11,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 import plan
@@ -25,6 +26,32 @@ WEST_IN = plan.WEST + 224  # how far a work of the rear and the front reaches in
 EAST_IN = -192
 NORTH = 72  # below the inner foot of the north wall and its gatehouse
 SOUTH = round((plan.SPAN - 64) * .66) - 190  # above the towers of the south wall
+
+
+def load(path):
+    """A bake without its black cracks: where two blocks share a face the ray tracer finds no
+    light between them. Stone next to the crack takes its place."""
+    pixels = np.asarray(Image.open(path).convert("RGBA")).copy()
+    crack = (pixels[..., 3] > 200) & (pixels[..., :3].max(2) < 12)
+    soft = crack.copy()  # and the darkened edge round it
+    for axis in (0, 1):
+        for step in (1, -1):
+            soft |= np.roll(crack, step, axis)
+    soft &= (pixels[..., 3] > 200) & (pixels[..., :3].max(2) < 70)
+    for _ in range(40):
+        if not soft.any():
+            break
+        total, count = np.zeros(pixels.shape[:2] + (3,)), np.zeros(pixels.shape[:2])
+        stone = (pixels[..., 3] > 200) & ~soft
+        for axis in (0, 1):
+            for step in (1, -1):
+                near = np.roll(stone, step, axis) & soft
+                total[near] += np.roll(pixels[..., :3], step, axis)[near]
+                count[near] += 1
+        ready = count > 0
+        pixels[ready, :3] = total[ready] / count[ready][:, None]
+        soft &= ~ready
+    return Image.fromarray(pixels)
 
 
 def content(sheets):
@@ -97,7 +124,7 @@ def court(name, number, source, density):
     """Cuts the kit of the court's walls (plan.kit): half pieces of the two runs and the
     towers. A row: x, y, w, h on the sheet (its own px), then where it lies from the foot of
     the piece it belongs to (screen px)."""
-    bake = Image.open(source / f"{name}_court.png").convert("RGBA")
+    bake = load(source / f"{name}_court.png")
     scale = bake.width / SIZE[0]
     lift, half, lip, end = plan.HEIGHT * .75, plan.PIECE / 2, 14, 5
     flat = 32 * .66  # half the thickness of a wall lying along the screen
@@ -149,7 +176,7 @@ def main():
     for pair in (a for a in sys.argv[1:] if not a.startswith("--")):
         name, number = pair.split("=")
         size = tuple(round(v * density) for v in SIZE)  # the ruins may be baked smaller
-        bakes = [Image.open(source / f"{name}_{sheet}.png").convert("RGBA") for sheet in SHEETS]
+        bakes = [load(source / f"{name}_{sheet}.png") for sheet in SHEETS]
         bakes = [b if b.size == size else b.resize(size, Image.LANCZOS) for b in bakes]
         boxes = cells(bakes, content(bakes))
         width = 2560

@@ -136,6 +136,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		s.thought_pass = w.tick;
 		return;
 	}
+	if (relieve_keep(i)) return;
 	if (o.wave.royal) {
 		// This forced march overrides ordinary decisions without manufacturing
 		// a player MOVE. Its soldiers can strike back but do not seek enemies.

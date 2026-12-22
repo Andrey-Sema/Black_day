@@ -77,7 +77,7 @@ func _target(world: SimWorld, emitter: SimUnit) -> SimUnit:
 func guard_target(world: SimWorld, guard: SimSquad) -> SimSquad:
 	var keep := world.siege.keep
 	var best := world.get_squad(guard.target_squad_id)
-	if not _intruder(world, keep.point, best):
+	if not intruder(world, keep.point, _guard_range, best):
 		best = null
 	if (world.tick + guard.retarget_phase) % SquadAI.RETARGET_PERIOD != 0:
 		return best
@@ -85,7 +85,7 @@ func guard_target(world: SimWorld, guard: SimSquad) -> SimSquad:
 	_squads.clear()
 	world.squad_grid.query(keep.point, _guard_range, _squads)
 	for squad in _squads:
-		if not _intruder(world, keep.point, squad):
+		if not intruder(world, keep.point, _guard_range, squad):
 			continue
 		var next := guard.anchor.distance_squared_to(squad.anchor)
 		if next < distance or (next == distance and best != null and squad.id < best.id):
@@ -94,12 +94,14 @@ func guard_target(world: SimWorld, guard: SimSquad) -> SimSquad:
 	return best
 
 
-func _intruder(world: SimWorld, point: Vector2, squad: SimSquad) -> bool:
+## Whether [param squad] is a standing enemy on foot within [param reach] of the keep, inside
+## the castle's walls.
+static func intruder(world: SimWorld, point: Vector2, reach: float, squad: SimSquad) -> bool:
 	if squad == null or squad.team == 0 or squad.routed or squad.def.flyer or not squad.is_alive():
 		return false
 	var ring := world.siege.fortress.ring
 	return (
-		squad.anchor.distance_squared_to(point) <= _guard_range * _guard_range
+		squad.anchor.distance_squared_to(point) <= reach * reach
 		and (ring == null or not ring.outside(squad.anchor))
 	)
 

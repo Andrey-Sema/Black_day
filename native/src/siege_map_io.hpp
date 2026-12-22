@@ -92,9 +92,9 @@ inline void Map::rebuild_ring() {
 			ring.push_back(rect(s.line - half, lo, 2 * half + s.deep, hi - lo));
 		};
 		if (s.open && s.gate) {
-			V band = s.band(opening);
-			add(s.lo, band.x);
-			add(band.y, s.hi);
+			V doorway = s.band(opening);
+			add(s.lo, doorway.x);
+			add(doorway.y, s.hi);
 		} else
 			add(s.lo, s.hi);
 	}

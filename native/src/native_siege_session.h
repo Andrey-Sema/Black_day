@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 60;
+	static constexpr int64_t OWNER_VERSION = 61;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -46,6 +46,7 @@ public:
 	bool raid_hires(int64_t generation, const F &definitions, const F &offers);
 	bool raid_matchups(int64_t generation, const F &factors);
 	bool keep_defense(int64_t generation, const F &data);
+	bool keep_relief(int64_t generation, const F &data);
 	bool castle_events(int64_t generation, const F &definitions, const F &data);
 	bool escort_opening(int64_t generation, const F &data);
 
@@ -85,6 +86,10 @@ private:
 		// SiegeOrders engine tasks behind DEFENDER_ENGINE: 0 attack, 1 push, 2 ignite, 3 countermine.
 		int64_t engine_mode = 0, engine_due = 0;
 		int layout = 0;
+		// KeepRelief: away at the keep, the post to return to and its stance.
+		bool relieving = false;
+		int relief_stance = 2;
+		godot::Vector2 relief_post;
 		bool patrol = false;
 		bool tunnel_open = false, risen = false;
 		int64_t tunnel_ready = 0;
@@ -216,7 +221,17 @@ private:
 		bool configure_keep(const F &data);
 		bool keep_fire();
 		void keep_duty(size_t index);
-		bool keep_intruder(const BattleSquad &squad) const;
+		// KeepRelief: the idle foot reserve by the keep goes for whoever reaches it.
+		struct KeepAid {
+			bool enabled = false;
+			double range = 0, reach = 0;
+			int64_t retry = 1;
+			std::vector<bool> answers;
+		} keep_aid;
+		bool configure_relief(const F &data);
+		bool relieve_keep(size_t index);
+		bool intruder(const BattleSquad &squad, double reach) const;
+		int64_t nearest_intruder(const BattleSquad &squad, int64_t best, double reach, bool look);
 		bool keep_guard(int64_t id) const { return battlements.guard > 0 && id == battlements.guard; }
 		// CastleSiegeEvents (a castle of rank 2): the vassal's cavalry rides a fixed route to
 		// the well, a corrupt official's gold is recovered, and Ferdinand's Guard answers the

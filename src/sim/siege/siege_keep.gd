@@ -27,6 +27,8 @@ var held_ticks: int = 0
 var hold_ticks: int = 0
 var destroyed: bool = false
 var defense: KeepDefense
+## The idle reserve beside the castle comes to its aid (null: nobody does, old replays).
+var relief: KeepRelief
 var _warned: bool = false
 
 

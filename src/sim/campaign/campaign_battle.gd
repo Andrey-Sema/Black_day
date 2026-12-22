@@ -73,6 +73,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		works["wall_guard"] = KeepWorks.wall_guard(state.keep_rules, state.keep)
 		works["tower_damage"] = KeepWorks.tower_damage(state.keep_rules, state.keep)
 		works["tower_reach"] = KeepWorks.tower_reach(state.keep_rules, state.keep)
+	works[KeepRelief.ACTIVE] = not state.story_assault
 	if not state.story_assault and state.building_count("castle") >= 1:
 		works["keep_defense"] = true
 	if state.progress_rules != null and "armor" in state.boons:
@@ -158,6 +159,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	DoctrineDrill.fortify(world)  # after the keep's health carried from the last battle
 	world.siege.incidents = SiegeIncidents.new(world.db.rules.events, configuration)
 	world.siege.incidents.traitor_frequency_percent = 70 if world.castle_balance else 100
+	KeepRelief.install(world, configuration)
 	CampaignCamp.install(world, configuration)
 	world.siege.incidents.install(world)
 	var has_front := (

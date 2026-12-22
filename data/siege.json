@@ -34,6 +34,8 @@
     "keep_hold_seconds": 45,
     "keep_arrows_per_tower": 2,
     "keep_guard_range": 230,
+    "_keep_relief": "keep_relief_range: foot soldiers who hold ground without an order this near the keep (px) go for enemies who reach it (within keep_guard_range) and return to their post after. 0: they stand and watch.",
+    "keep_relief_range": 480,
     "_corner_archers": "corner_archers (0.26.0): archers in each corner tower of the castle ring (CornerWatch). They fire actual archer shots at an archer's own reach (no wall or tower bonus) out of the tower's windows, corner_window_reach px from its middle toward the target and about corner_archer_height px up, while a curtain beside the corner stands and is not captured. 0 turns the corner towers silent.",
     "corner_archers": 3,
     "ring_corner_hp": 420,

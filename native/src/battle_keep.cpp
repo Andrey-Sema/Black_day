@@ -96,34 +96,38 @@ bool NativeSiegeSession::Core::keep_fire() {
 	return true;
 }
 
-// KeepDefense._intruder: a standing, grounded attacker squad within the guard's range, inside
+// KeepDefense.intruder: a standing, grounded attacker squad within reach of the keep, inside
 // the curtain ring (SiegeRing.outside) when the fortress has one.
-bool NativeSiegeSession::Core::keep_intruder(const BattleSquad &squad) const {
+bool NativeSiegeSession::Core::intruder(const BattleSquad &squad, double reach) const {
 	if (squad.team == 0 || squad.routed || squad.members.empty()) return false;
 	const auto &a = w.actors[size_t(squad.members.front().id - 1)];
 	if (!a.alive || airborne(a)) return false;
-	return squad.anchor.distance_squared_to(keep) <= battlements.range * battlements.range &&
+	return squad.anchor.distance_squared_to(keep) <= reach * reach &&
 			!(map.west && curtain::outside(map, squad.anchor));
+}
+
+// The squad's present target while it is an intruder; when it looks round, the nearest one.
+int64_t NativeSiegeSession::Core::nearest_intruder(const BattleSquad &squad, int64_t best, double reach, bool look) {
+	if (best <= 0 || size_t(best) > w.squads.size() || !intruder(w.squads[size_t(best - 1)], reach)) best = -1;
+	if (!look) return best;
+	double nearest = siege_shadow::inf;
+	for (auto j : anchors.query(keep, reach)) {
+		const auto &other = w.squads[j];
+		if (!intruder(other, reach)) continue;
+		const double d = squad.anchor.distance_squared_to(other.anchor);
+		if (d < nearest || (d == nearest && best > 0 && other.key.id < best)) {
+			best = other.key.id;
+			nearest = d;
+		}
+	}
+	return best;
 }
 
 // SquadAI._keep_duty: fight the nearest intruder defensively, else return to the post.
 void NativeSiegeSession::Core::keep_duty(size_t i) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
-	int64_t best = o.target;
-	if (best <= 0 || size_t(best) > w.squads.size() || !keep_intruder(w.squads[size_t(best - 1)])) best = -1;
-	if ((w.tick + s.key.id) % battlements.retry == 0) {
-		double nearest = siege_shadow::inf;
-		for (auto j : anchors.query(keep, battlements.range)) {
-			const auto &other = w.squads[j];
-			if (!keep_intruder(other)) continue;
-			const double d = s.anchor.distance_squared_to(other.anchor);
-			if (d < nearest || (d == nearest && best > 0 && other.key.id < best)) {
-				best = other.key.id;
-				nearest = d;
-			}
-		}
-	}
+	const auto best = nearest_intruder(s, o.target, battlements.range, (w.tick + s.key.id) % battlements.retry == 0);
 	o.target = best;
 	o.focus = -1;
 	o.stance = 1;
@@ -136,6 +140,74 @@ void NativeSiegeSession::Core::keep_duty(size_t i) {
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const bool arrived = move_anchor(i, battlements.post, a.radius, 1, true);
 	o.mode = arrived ? 2 : 0;
+}
+
+bool NativeSiegeSession::keep_relief(int64_t generation, const F &data) {
+	auto &c = core_;
+	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
+			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.tick != 0 ||
+			!c.defense.active || c.keep_aid.enabled) return false;
+	return c.configure_relief(data);
+}
+
+// [how far the reserve comes from, reach round the keep, retry ticks, answering kinds...].
+bool NativeSiegeSession::Core::configure_relief(const F &data) {
+	if (data.size() < 3 || !(data[0] >= 0 && data[0] <= 2000) || !(data[1] > 0 && data[1] <= 2000) ||
+			!integral(data[2], 1, 1000)) return false;
+	keep_aid.range = data[0];
+	keep_aid.reach = data[1];
+	keep_aid.retry = int64_t(data[2]);
+	keep_aid.answers.assign(roster.size(), false);
+	for (int64_t i = 3; i < data.size(); ++i) {
+		if (!integral(data[i], 0, double(roster.size()) - 1)) return false;
+		keep_aid.answers[size_t(data[i])] = true;
+	}
+	keep_aid.enabled = keep_aid.range > 0;
+	return true;
+}
+
+// KeepRelief.lead: an idle squad of the reserve fights the intruders at the keep, then walks
+// back to its post. True when it led the squad this tick.
+bool NativeSiegeSession::Core::relieve_keep(size_t i) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	if (!keep_aid.enabled || s.team != 0) return false;
+	const bool free = !o.active() && o.next.empty() && s.wall_section < 0 && o.task <= 0 && o.mount < 0 &&
+			o.defender_engine < 0 && o.tar_job < 0 && o.repair_job < 0;
+	const auto dismiss = [&] {
+		o.stance = o.relief_stance;
+		o.relieving = false;
+		s.think_now = true;
+	};
+	if (o.relieving && !free) {
+		dismiss();
+		return false;
+	}
+	const bool look = (w.tick + s.key.id) % keep_aid.retry == 0;
+	const auto kind = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
+	if (!o.relieving && (!look || !free || !o.stance || o.patrol ||
+			kind >= keep_aid.answers.size() || !keep_aid.answers[kind] ||
+			s.anchor.distance_squared_to(keep) > keep_aid.range * keep_aid.range)) return false;
+	const auto best = nearest_intruder(s, o.target, keep_aid.reach, look);
+	if (best <= 0 && !o.relieving) return false;
+	if (!o.relieving) {
+		o.relieving = true;
+		o.relief_post = s.anchor;
+		o.relief_stance = o.stance;
+		o.stance = 1;
+	}
+	o.target = best;
+	s.think_now = false;
+	s.thought_pass = s.thought_tick = w.tick;
+	if (best > 0) {
+		fight(i, true);
+		return true;
+	}
+	const auto &a = w.actors[size_t(s.members.front().id - 1)];
+	const bool arrived = move_anchor(i, o.relief_post, a.radius, 1, true);
+	o.mode = arrived ? 2 : 0;
+	if (arrived) dismiss();
+	return true;
 }
 
 } // namespace blackday

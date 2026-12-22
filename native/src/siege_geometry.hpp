@@ -124,8 +124,8 @@ struct Map {
 			if (!inside && !outside) return vec(x + side(a.x, x) * (half + r), a.y);
 			return vec(edge, b.y);
 		}
-		V band = s.band(opening);
-		return vec(b.x, clip(b.y, band.x + r, band.y - r));
+		V doorway = s.band(opening);
+		return vec(b.x, clip(b.y, doorway.x + r, doorway.y - r));
 	}
 	V front_goal(V a, V b, double r) const {
 		double edge = half + r + 4, dir = side(a.x, x);
@@ -148,8 +148,8 @@ struct Map {
 		double best = inf;
 		const Segment *nearest = nullptr;
 		for (const auto &s : use_back ? back : front) {
-			V band = s.band(opening);
-			if (!s.open || (use_back ? s.gap(opening) <= r : double(band.y) - band.x <= 2 * r)) continue;
+			V doorway = s.band(opening);
+			if (!s.open || (use_back ? s.gap(opening) <= r : double(doorway.y) - doorway.x <= 2 * r)) continue;
 			V point = vec(s.line, s.middle());
 			double cost = dist(a, point) + dist(point, b);
 			if (cost < best) {
