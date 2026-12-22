@@ -117,6 +117,8 @@ struct BattleSection {
 	bool captured = false, horizontal = false, field = false;
 	int64_t tower_bonus = 0, heat_until = 0;
 	bool flammable_gate = false, front = true, open_gate = false;
+	bool closed = false; // the castle's own tower stands on the whole walk
+	bool built_over() const { return tower_bonus || closed; }
 };
 
 struct BattleSquad {

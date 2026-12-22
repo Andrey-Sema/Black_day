@@ -18,10 +18,12 @@ uniform sampler2D rocks : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool valley_yards = false;
 uniform bool hay_meadow = false;
 uniform vec4 court_paving[8];
-// Actual rear/front gate centerlines in projected ground px. Equal x values disable them.
-uniform vec2 ring_road_x = vec2(0.0);
-uniform vec4 ring_road_y = vec4(0.0);
-uniform float west_road_reach = 140.0;
+// The castle's streets (CastleWays): ends (projected px) and half widths, negative for a cart
+// track outside the walls; the court inside the walls (left, top, right, bottom).
+uniform vec4 ways[24];
+uniform float way_widths[24];
+uniform int way_count = 0;
+uniform vec4 court_rect = vec4(0.0);
 // The countryside around the field (Countryside): seamless crop tiles in a 3 x 3 atlas
 // (CountrysideLayout.CROPS order), mapped by ground coordinates so rows recede with the camera.
 uniform sampler2D crops : source_color, filter_linear_mipmap, repeat_enable;
@@ -845,31 +847,55 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 }
 
 
-vec3 paint_ring_roads(vec3 ground, vec2 p) {
-	if (ring_road_x.x >= ring_road_x.y || p.x < ring_road_x.x - west_road_reach
-		|| p.x > ring_road_x.y + 190.0) {
-		return ground;
+// How deep [param p] lies on the streets: x on laid stone, y on the cart tracks outside, both
+// as px inside the edge (negative beyond it).
+vec2 on_ways(vec2 p) {
+	vec2 deep = vec2(-1.0e4);
+	for (int i = 0; i < 24; i++) {
+		if (i >= way_count) {
+			break;
+		}
+		vec2 a = ways[i].xy;
+		vec2 along = ways[i].zw - a;
+		vec2 from = p - a;
+		float t = clamp(dot(from, along) / max(dot(along, along), 1.0), 0.0, 1.0);
+		vec2 off = from - along * t;
+		// A street keeps its width on the ground, so it is narrower where it crosses the screen.
+		float reach = length(off * vec2(1.0, 1.0 / DEPTH));
+		float width = way_widths[i];
+		if (width > 0.0) {
+			deep.x = max(deep.x, width - reach);
+		} else {
+			deep.y = max(deep.y, -width - reach);
+		}
 	}
-	float along = clamp((p.x - ring_road_x.x) / (ring_road_x.y - ring_road_x.x), 0.0, 1.0);
-	vec2 lanes = mix(ring_road_y.xy, ring_road_y.zw, along);
-	float to_lane = min(abs(p.y - lanes.x), abs(p.y - lanes.y));
-	float to_end = max(ring_road_x.x - p.x, p.x - ring_road_x.y);
-	float reach = p.x < ring_road_x.x ? west_road_reach : 140.0;
-	float taper = 1.0 - smoothstep(reach - 75.0, reach, to_end);
-	float across = abs(p.x - mix(ring_road_x.x, ring_road_x.y, 0.72));
-	float ends = max(lanes.x - p.y, p.y - lanes.y);
-	float link = (1.0 - smoothstep(12.0, 20.0, across))
-		* (1.0 - smoothstep(-7.0, 10.0, ends));
-	float edge = noise(p * 0.053) * 4.0;
-	float main = (1.0 - smoothstep(12.0, 23.0, to_lane + edge)) * taper;
-	float cover = max(main, link * 0.86);
-	if (cover <= 0.0) {
-		return ground;
-	}
+	return deep;
+}
+
+// The ground of a castle's court: mown turf in soft shades, worn to earth beside the streets
+// and where the garrison forms up, and the streets' laid stone.
+vec3 paint_castle(vec3 ground, vec2 p, vec3 turf, float roughness) {
+	vec2 inside = min(p - court_rect.xy, court_rect.zw - p);
+	float court = smoothstep(-6.0, 4.0, min(inside.x, inside.y));
+	vec2 deep = on_ways(p) + (noise(p * 0.053) - 0.5) * 9.0;
+	float drift = noise(p * vec2(.0052, .0078)) * .65 + noise(p * vec2(.017, .024)) * .35;
+	vec3 blades = texture(grass, p / vec2(237.0, 184.0)).rgb;
+	vec3 lawn = mix(turf, blades * vec3(.95, 1.0, .86), .34);
+	lawn *= mix(vec3(.84, .93, .84), vec3(1.07, 1.03, .92), smoothstep(.25, .75, drift));
+	vec3 earth = texture(track, p / vec2(181.0, 116.0)).rgb * vec3(1.06, 1.0, .88);
+	// The muster ground between the keep and the front gates.
+	vec2 field = (p - vec2(mix(landmarks.z, court_rect.z, .62), (court_rect.y + court_rect.w) * .5))
+		/ vec2(250.0, 250.0);
+	float trodden = (1.0 - smoothstep(.35, 1.0, length(field))) * smoothstep(.34, .62, drift) * .6;
+	float shoulder = smoothstep(-34.0, 0.0, deep.x) * (.35 + .4 * smoothstep(.35, .7, drift));
+	lawn = mix(lawn, earth, max(trodden, shoulder));
+	ground = mix(ground, lawn, court);
+	float cart = smoothstep(-7.0, 3.0, deep.y) * (1.0 - court);
+	ground = mix(ground, earth, cart * .82);
 	float worn = noise(p * 0.031);
-	return lay_stones(
-		ground, p, vec2(246.0, 106.0), vec3(1.06, 1.04, 0.96), cover * (1.0 - worn * 0.25)
-	);
+	float cover = smoothstep(-5.0, 5.0, deep.x) * (1.0 - worn * .22);
+	cover = max(cover, smoothstep(2.0, 12.0, deep.y) * (.3 + .3 * worn) * (1.0 - court));
+	return lay_stones(ground, p, vec2(246.0, 106.0), vec3(1.06, 1.04, 0.96), cover);
 }
 
 void fragment() {
@@ -920,13 +946,21 @@ void fragment() {
 	float wall_limit = 1.0 - smoothstep(extent.y * .5 - 26.0, extent.y * .5 + 5.0, abs(local.y));
 	float keep_court = (1.0 - smoothstep(85.0, 157.0, abs(field_position.x - landmarks.z + 27.0)))
 		* (1.0 - smoothstep(25.0, 62.0, abs(local.y) + rough));
+	if (way_count > 0) {
+		lane = 0.0;
+	}
 	ground = mix(ground, ground * vec3(.83, .82, .75),
 		max(shoulder * .44, lane * wall_limit * .45));
 	float stone_cover = max(max(max(causeway * 1.0, lip * 1.15), keep_court * .78),
 		lane * wall_limit * (.58 + .14 * wear));
+	if (way_count > 0) {
+		stone_cover = causeway * step(0.0, local.x);
+	}
 	ground = lay_stones(ground, local, vec2(246.0, 106.0), vec3(1.1, 1.06, .95), stone_cover);
+	if (way_count > 0) {
+		ground = paint_castle(ground, field_position, pasture * field_grade.rgb, rough);
+	}
 	ground = paint_court(ground, field_position, rough);
-	ground = paint_ring_roads(ground, field_position);
 	float woods = 0.0;
 	ground = paint_outskirts(ground, field_position, valley_tone, woods);
 	if (ground_cover.x >= 0.0) {

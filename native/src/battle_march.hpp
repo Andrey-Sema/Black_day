@@ -167,7 +167,7 @@ class BattleMarch {
 	template <class DamageWall>
 	bool cycle(M &m, DamageWall wall) {
 		auto *s = section(m.target_section);
-		if (!s || m.bearers >= 0 || (s->tower_bonus && m.action == M::ACCESS_WORK)) return false;
+		if (!s || m.bearers >= 0 || (s->built_over() && m.action == M::ACCESS_WORK)) return false;
 		const bool player = w.combat.player_team == 1;
 		if (!s->hp && player) {
 			m.ordered = false;

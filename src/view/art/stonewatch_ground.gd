@@ -132,7 +132,7 @@ func render(
 		_surface.set_shader_parameter("extent", extent)
 		var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 		_surface.set_shader_parameter("landmarks", Vector3(wall.x, gate.y, siege.objective_x))
-		_take_gate_roads(wall)
+		_take_streets(siege)
 	var layout := FrontArt.layout_for(terrain, siege.fortress.bounds)
 	if rebuild or not _layout.is_equal_approx(layout) or scene_id != _dressed_for:
 		var seed := absi(hash(scene_id)) if not scene_id.is_empty() else 0
@@ -156,37 +156,28 @@ func render(
 		_follow_view()
 
 
-## Four entrance centerlines are driven by the real gates, not the shadow or marker sprites.
-func _take_gate_roads(wall: SiegeFortress) -> void:
-	_surface.set_shader_parameter("court_paving", CitadelCourt.paving_masks(wall.ring != null))
-	if wall.ring == null:
-		_surface.set_shader_parameter("ring_road_x", Vector2.ZERO)
-		return
-	var front := PackedFloat32Array()
-	var rear := PackedFloat32Array()
-	for section: SiegeSegment in wall.segments:
-		if section.gate:
-			front.append(BattleSpace.project(wall.center(section)).y)
-	for section: SiegeSegment in wall.ring.rear_sections():
-		if section.gate:
-			rear.append(BattleSpace.project(wall.center(section)).y)
-	if front.size() != 2 or rear.is_empty():
-		_surface.set_shader_parameter("ring_road_x", Vector2.ZERO)
-		return
-	# A castle's rear curtain may have one gate or three (SiegeFortress.reshape): each front
-	# road leads to the rear gate nearest across the court.
-	var lanes := PackedFloat32Array()
-	for y in front:
-		var nearest := rear[0]
-		for other in rear:
-			if absf(other - y) < absf(nearest - y):
-				nearest = other
-		lanes.append(nearest)
-	rear = lanes
-	_surface.set_shader_parameter("ring_road_x", Vector2(wall.ring.rear_x, wall.x))
-	var west_road := wall.ring.rear_x - _field.position.x + 20.0
-	_surface.set_shader_parameter("west_road_reach", west_road if wall.west_field else 140.0)
-	_surface.set_shader_parameter("ring_road_y", Vector4(rear[0], rear[1], front[0], front[1]))
+## The castle's streets (CastleWays) and its court, projected. The turf and the paving inside
+## the walls are the shader's own: the painted valley only lies outside them.
+func _take_streets(siege: SiegeBattle) -> void:
+	var ring := siege.fortress.ring
+	_surface.set_shader_parameter("court_paving", CitadelCourt.paving_masks(ring != null))
+	var ends := PackedVector4Array()
+	var widths := PackedFloat32Array()
+	for way in CastleWays.of(siege.fortress, siege.court):
+		var from := BattleSpace.project(way.from)
+		var to := BattleSpace.project(way.to)
+		ends.append(Vector4(from.x, from.y, to.x, to.y))
+		widths.append(way.half if way.paved else -way.half)
+	_surface.set_shader_parameter("way_count", mini(ends.size(), CastleWays.MOST))
+	ends.resize(CastleWays.MOST)
+	widths.resize(CastleWays.MOST)
+	_surface.set_shader_parameter("ways", ends)
+	_surface.set_shader_parameter("way_widths", widths)
+	if ring != null:
+		var court: Rect2 = BattleSpace.PROJECTION * ring.courtyard
+		_surface.set_shader_parameter(
+			"court_rect", Vector4(court.position.x, court.position.y, court.end.x, court.end.y)
+		)
 
 
 ## Hands the countryside plan to the ground shader: parcels, woods, season and cover.

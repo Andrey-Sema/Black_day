@@ -39,7 +39,7 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 		const auto id = size_t(ids[i]);
 		const auto &piece = state.sections[id];
 		if (curtain::run(map, id) != side || piece.flammable_gate || piece.hp <= 0 ||
-				piece.captured || piece.tower_bonus) return false;
+				piece.captured || piece.built_over()) return false;
 		if (std::find(s.wall_modules.begin(),s.wall_modules.end(),int64_t(id)) != s.wall_modules.end()) return false;
 		for (auto taken : reserved) {
 			if (taken == id || (!shared && curtain::corner_overlap(map, piece, state.sections[taken]))) return false;
@@ -55,12 +55,10 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 	}
 	const auto endpoints = std::minmax_element(s.wall_modules.begin(), s.wall_modules.end());
 	if (!shared) return *endpoints.second - *endpoints.first + 1 == int64_t(count);
-	const auto home = state.sections[size_t(s.wall_section)].center;
 	for (auto index = *endpoints.first; index <= *endpoints.second; ++index) {
 		const auto &piece = state.sections[size_t(index)];
 		if (curtain::run(map,size_t(index)) != side || piece.flammable_gate || piece.hp <= 0 ||
-				piece.captured || piece.tower_bonus ||
-				std::abs((home - piece.center).dot(curtain::outward(map, side))) >= 0.00001) return false;
+				piece.captured || piece.built_over()) return false;
 	}
 	return true;
 }

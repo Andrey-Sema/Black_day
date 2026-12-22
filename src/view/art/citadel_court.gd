@@ -16,10 +16,10 @@ const WELL_FRAMES: int = 29
 const SMOKE_PERIOD: float = 1.0 / 0.011
 const SMOKE_FRAMES: int = 45
 
-const STABLE_FOOT := Vector2(227, -139)
-const CART_FOOT := Vector2(146, -65)
-const WELL_FOOT := Vector2(132, 137)
-const BAKEHOUSE_FOOT := Vector2(222, 210)
+const STABLE_FOOT := Vector2(-238, 66)
+const CART_FOOT := Vector2(-142, 92)
+const WELL_FOOT := Vector2(0, 116)
+const BAKEHOUSE_FOOT := Vector2(238, 66)
 const STABLE_WIDTH: float = 151.0
 const CART_WIDTH: float = 91.0
 const BAKEHOUSE_WIDTH: float = 110.0
@@ -27,8 +27,8 @@ const BAKEHOUSE_WIDTH: float = 110.0
 ## Courtyard material masks, relative to the keep. The two aprons join a service lane and
 ## the main road. Keep their front edges behind the formation space.
 const SURFACES: Array[Rect2] = [
-	Rect2(91, -166, 232, 122),
-	Rect2(85, 91, 224, 139),
+	Rect2(-330, -30, 196, 126),
+	Rect2(134, -30, 196, 126),
 	Rect2(193, -86, 43, 227),
 	Rect2(61, -19, 625, 38),
 	Rect2(-234, -214, 429, 16),
@@ -44,9 +44,8 @@ static func paving_masks(ring := false) -> PackedVector4Array:
 	var result := PackedVector4Array()
 	for i in SURFACES.size():
 		var rect := SURFACES[i]
-		if ring and i == 3:
-			# The apron ends at the court. The gate passages have their own aligned roads.
-			rect.size.x -= 100.0
+		if ring and i > 1:
+			rect = Rect2(1.0e5, 1.0e5, 0.0, 0.0)  # the castle's streets are CastleWays
 		var center := rect.get_center()
 		result.append(Vector4(center.x, center.y, rect.size.x * 0.5, rect.size.y * 0.5))
 	return result
@@ -65,11 +64,11 @@ static func paint(canvas: Node2D, world: SimWorld, heraldry: int, light: Color) 
 	var bakehouse := court + BAKEHOUSE_FOOT
 	var objective := world.front != null and world.front.objective == "well"
 	canvas.draw_texture_rect(
-		GARDEN, Rect2(court + Vector2(-117, 77), Vector2(152, 65)), false, Color(light, 0.93)
+		GARDEN, Rect2(court + Vector2(136, 60), Vector2(76, 40)), false, Color(light, 0.93)
 	)
 	_stand(canvas, STABLE, stable, STABLE_WIDTH, light)
 	_stand(canvas, SUPPLY_CART, cart, CART_WIDTH, light)
-	MarchFortress.pennon(canvas, court + Vector2(269, -69), world.tick, heraldry, 2, light)
+	MarchFortress.pennon(canvas, court + Vector2(312, 66), world.tick, heraldry, 2, light)
 	if not objective:
 		well(canvas, BattleSpace.project(CampaignDeployment.well_point(world)), world.tick, light)
 	var body := _stand(canvas, BAKEHOUSE, bakehouse, BAKEHOUSE_WIDTH, light)

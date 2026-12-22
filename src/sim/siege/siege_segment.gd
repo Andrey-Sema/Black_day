@@ -13,6 +13,8 @@ var level: int = 1
 var dismantled: bool = false
 ## Emplacement replacing an empty section of masonry; empty after the tower falls.
 var tower_profile: StringName = &""
+## One of the castle's own towers takes the whole walk here: nobody can be posted on it.
+var closed: bool = false
 var hp: int:
 	set(value):
 		var changed := (hp == 0) != (value == 0)

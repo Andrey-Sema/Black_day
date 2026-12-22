@@ -109,6 +109,13 @@ inline bool on_ring(const Map &map, int64_t section) {
 	return section >= 0 && size_t(section) < map.pieces();
 }
 
+// A tower of the castle takes the whole walk of this module: nobody can be posted there.
+constexpr double CLOSED = -999;
+inline bool closed(const Map &map, size_t id) {
+	return id >= map.front.size() && id < map.pieces() && !map.seats.empty() &&
+			map.seats[(id - map.front.size()) * 4] == CLOSED;
+}
+
 inline Rect area(const Map &map, const BattleSection &s) {
 	const double lo = s.band.x, length = double(s.band.y) - lo;
 	if (s.horizontal) return rect(lo, s.center.y - map.half, length, 2 * map.half);
@@ -121,6 +128,11 @@ inline V slot(const Map &map, const BattleSection &s, int index) {
 	const double along = s.band.x + (double(s.band.y) - s.band.x) * (0.25 + 0.5 * (index % 2));
 	const double offset = half(map, s.key.id) * (0.5 - index / 2);
 	if (side == EAST) return vec(map.x + offset, along);
+	if (side < FIELD && !map.seats.empty()) {
+		const double out = map.seats[(size_t(s.key.id) - map.front.size()) * 4 + size_t(index)];
+		if (side == WEST) return vec(map.rear - out, along);
+		return vec(along, side == NORTH ? map.north - out : map.south + out);
+	}
 	const auto tangent = s.horizontal ? V(1, 0) : V(0, 1);
 	return s.center + tangent * real_t(along - (double(s.band.x) + s.band.y) * 0.5) + outward(map, side) * real_t(offset);
 }

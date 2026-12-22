@@ -15,7 +15,7 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 	if (at >= initial.size()) return false;
 	const auto *p = initial.ptr()+at;
 	if (!p[0]) return at + 1 == initial.size() && turret_obstacles(true);
-	const int64_t expected = map.west ? int64_t(defense.fixed_towers) : 6;
+	const int64_t expected = map.west ? int64_t(defense.fixed_towers) : 8;
 	if (p[0] != double(expected) || at + HEADER + expected * ROW != initial.size()) return false;
 	if (p[1] < 0 || p[1] >= double(roster.size()) || p[1] != std::floor(p[1]) ||
 			p[2] < 1 || p[2] > 1000 || p[2] != std::floor(p[2]) ||

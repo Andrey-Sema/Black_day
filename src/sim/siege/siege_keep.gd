@@ -10,7 +10,7 @@ extends RefCounted
 
 ## The castle's foot relative to the keep's court (objective_x on the gate's road), in world
 ## px: the painted keep (CitadelBuildings.KEEP_FOOT, projected) stands there.
-const OFFSET := Vector2(-30.0, -20.0)
+const OFFSET := Vector2(0.0, 16.0)
 ## Its towers stand this far left and right of the middle (world px).
 const TOWER_SPREAD: float = 80.0
 ## Defenders and attackers count as at the castle within this distance of its middle, or

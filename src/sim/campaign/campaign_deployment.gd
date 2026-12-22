@@ -19,7 +19,7 @@ const WELL_MUSTER := "well_muster_v1"
 const MANUAL_GROUND_FACING := "manual_ground_facing_v1"
 ## Decoration is placed in world coordinates too, so the spawn's well and the rendered
 ## one stay together. The Y offset projects to the existing artwork's 137 screen pixels.
-const COURT_WELL_OFFSET := Vector2(132.0, 207.57576)
+const COURT_WELL_OFFSET := Vector2(0.0, 176.0)
 const WELL_CLEARANCE: float = 30.0
 const MUSTER_OFFSET: float = 76.0
 ## A click this close to the wall's outer edge (px) still picks the wall walk.
@@ -49,7 +49,7 @@ static func _postern_piece(wall: SiegeFortress) -> SiegeSegment:
 	if wall.ring == null or wall.ring.side_pieces < 4:
 		return null
 	var ring := wall.ring
-	var preferred := ring.side_pieces / 3
+	var preferred := ring.side_pieces / 2
 	for distance in ring.side_pieces:
 		for local: int in [preferred - distance, preferred + distance]:
 			if local <= 0 or local >= ring.side_pieces - 1:
@@ -63,9 +63,7 @@ static func _postern_piece(wall: SiegeFortress) -> SiegeSegment:
 static func well_point(world: SimWorld) -> Vector2:
 	if world.front != null and world.front.objective == "well":
 		return world.front.well_point(world)
-	var siege := world.siege
-	var wall := siege.fortress
-	return Vector2(siege.objective_x, wall.segments[wall.gate_index].center()) + COURT_WELL_OFFSET
+	return world.siege.court + COURT_WELL_OFFSET
 
 
 ## First preference is the rim of the well's apron, never the point occupied by its basin.

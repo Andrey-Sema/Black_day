@@ -10,11 +10,19 @@ extends RefCounted
 ## curtain between a gate and a bastion (a gate crowded against a bastion's flank is both a
 ## poor gate and a cluttered picture).
 const CORNER_GAP: int = 2
-const BASTION_GAP: int = 2
-const GATE_GAP: int = 2
-const DEPTHS := Vector2(16.0, 192.0)
+const BASTION_GAP: int = 1
+const GATE_GAP: int = 1
+const DEPTHS := Vector2(16.0, 240.0)
+
+## A module whose walk one of the castle's own towers takes: nobody can be posted there.
+const CLOSED: float = -999.0
+const PLACES := Vector2(-40.0, 280.0)
+const PLAIN: Array[float] = [16.0, 16.0, -16.0, -16.0]
+const RUNS: Array[String] = ["north", "rear", "south"]
 
 var rear_gates := PackedInt32Array()
+## The garrison's places by run and module where they differ from the plain curtain's.
+var places: Dictionary[String, Dictionary] = {}
 ## x = first module, y = last module, z = the greatest depth (px).
 var bastions: Array[Vector3] = []
 ## How far each module stands out, by module (absent: the plain curtain).
@@ -71,7 +79,40 @@ static func parse(
 				return null
 		shape.bastions.append(Vector3(first, end, deepest))
 		last = end
-	return shape
+	return shape if shape._take_places(data.get("places", {}), path, errors) else null
+
+
+## [param raw]: by run, by module, four px outside the wall's line (the outer rank first), or
+## none where a tower takes the walk.
+func _take_places(raw: Variant, path: String, errors: PackedStringArray) -> bool:
+	var runs: Dictionary = raw if raw is Dictionary else {}
+	for run in RUNS:
+		var kept: Dictionary[int, PackedFloat32Array] = {}
+		var rows: Variant = runs.get(run, {})
+		if rows is Dictionary:
+			for key: Variant in rows as Dictionary:
+				var four := _numbers((rows as Dictionary)[key])
+				var bad := four.size() != 4 and not four.is_empty()
+				for value in four:
+					bad = bad or value < PLACES.x or value > PLACES.y
+				if bad:
+					errors.append("%s.places.%s: bad places of module %s" % [path, run, str(key)])
+					return false
+				kept[int(str(key))] = four
+		places[run] = kept
+	return true
+
+
+## Every ring module's places in the order of SiegeRing.pieces.
+func seats(side: int, rear: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for run in RUNS:
+		var rows: Dictionary = places.get(run, {})
+		for module in rear if run == "rear" else side:
+			var four: PackedFloat32Array = rows.get(module, PackedFloat32Array(PLAIN))
+			for i in 4:
+				out.append(CLOSED if four.is_empty() else four[i])
+	return out
 
 
 static func _numbers(raw: Variant) -> PackedFloat32Array:

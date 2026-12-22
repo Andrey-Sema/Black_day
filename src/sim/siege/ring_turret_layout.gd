@@ -8,7 +8,9 @@ const ACTS: int = 9
 const CORNER_CELLS: Array[String] = ["ne", "nw", "sw", "se"]
 const CORNER_OUT: Array[Vector2] = [Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]
 const GATE_CLEARANCE: float = 92.0
-## Ground footprints of the gatehouse's single, near turret in the baked layout.
+## A castle drawn whole (tools/art/castles/plan.py) has its corner towers here, off the corner.
+const CASTLE_CORNER_REACH: float = 18.0
+## The two equal towers of a gatehouse stand this far out and to either side of its axis.
 const GATE_TOWER_REACH: float = 74.0
 const GATE_TOWER_SPREAD: float = 47.0
 
@@ -50,6 +52,8 @@ static func corners(wall: SiegeFortress, act: int) -> Array[Placed]:
 	if ring == null:
 		return placed
 	var corner_reach := DataConvert.to_float(entry(act).get("corner_reach"))
+	if ring.shape_id > 0:
+		corner_reach = CASTLE_CORNER_REACH
 	for index in ring.corners.size():
 		var corner := ring.corners[index]
 		var outward := CORNER_OUT[index]
@@ -72,8 +76,10 @@ static func live_positions(wall: SiegeFortress, act: int) -> Array[Placed]:
 		var outward := wall.outward(gate)
 		var ground := wall.center(gate)
 		ground += outward * (GATE_TOWER_REACH + wall.half_width - 2.0) * 0.5
-		ground.y += maxf(GATE_TOWER_SPREAD, wall.gate_half_opening + 20.0)
-		placed.append(Placed.new("gate", ground, outward, placed.size(), gate.index))
+		var spread := maxf(GATE_TOWER_SPREAD, wall.gate_half_opening + 20.0)
+		for side: float in [1.0, -1.0]:
+			var foot := ground + Vector2(0.0, spread * side)
+			placed.append(Placed.new("gate", foot, outward, placed.size(), gate.index))
 	return placed
 
 

@@ -602,7 +602,7 @@ bool NativeSiegeSession::Core::mount_company(const I &p, bool apply) {
 			p[1]<0 || size_t(p[1])>=map.front.size()) return false;
 	const auto wanted = p[1];
 	const auto &section = w.sections[size_t(wanted)];
-	if (section.hp<=0 || section.captured || section.flammable_gate || section.tower_bonus) return false;
+	if (section.hp<=0 || section.captured || section.flammable_gate || section.built_over()) return false;
 	const int64_t ids[] = {p[2],p[4]};
 	int64_t target[2];
 	std::vector<int64_t> reserved;
@@ -696,7 +696,7 @@ int64_t NativeSiegeSession::Core::wall_walk_plan(size_t index, int64_t wanted, s
 		for (auto p=lo; p<=hi; ++p) {
 			const auto &piece = w.sections[size_t(p)];
 			if (curtain::run(map,size_t(p))!=run || piece.hp<=0 || piece.flammable_gate ||
-					piece.tower_bonus || piece.captured || !wall_reservation_free(size_t(p),&s,preview)) return -1;
+					piece.built_over() || piece.captured || !wall_reservation_free(size_t(p),&s,preview)) return -1;
 		}
 		if (path) for (auto p=lo; p<=hi; ++p) path->push_back(p);
 		return target;
@@ -722,6 +722,8 @@ void NativeSiegeSession::Core::wall_walk_step(size_t index) {
 	const auto at = s.anchor.move_toward(s.wall_walk_end,real_t(d.speed*pace/20));
 	const auto shift = at-s.anchor;
 	const bool arrived = at == s.wall_walk_end;
+	const auto delta = s.wall_walk_target-s.wall_section;
+	const auto way = w.sections[size_t(s.wall_walk_target)].center-w.sections[size_t(s.wall_section)].center;
 	s.previous = s.anchor;
 	anchors.move(s.anchor,at,index);
 	s.anchor = at;
@@ -730,21 +732,23 @@ void NativeSiegeSession::Core::wall_walk_step(size_t index) {
 		auto &u = w.actors[i];
 		auto point = u.position+shift;
 		if (arrived) {
-			auto closest = point;
+			// The same place of the new modules as he held in the old ones: on a round work
+			// the nearest one could be another man's.
 			double best = siege_shadow::inf;
-			for (const auto p : s.wall_walk_path) for (int slot=0; slot<4; ++slot) {
-				const auto site = curtain::slot(map,w.sections[size_t(p)],slot);
-				const auto distance = point.distance_squared_to(site);
-				if (distance < best) { closest=site; best=distance; }
+			const auto old = point-way;
+			for (const auto p : s.wall_modules) for (int slot=0; slot<4; ++slot) {
+				const auto distance = old.distance_squared_to(curtain::slot(map,w.sections[size_t(p)],slot));
+				if (distance < best) {
+					point = curtain::slot(map,w.sections[size_t(p+delta)],slot);
+					best = distance;
+				}
 			}
-			point = closest;
 		}
 		motion[i].previous = u.position;
 		bodies.move(u.position,point,i);
 		u.position = point;
 	}
 	if (!arrived) return;
-	const auto delta = s.wall_walk_target-s.wall_section;
 	for (auto &p : s.wall_modules) p += delta;
 	s.wall_section = s.wall_walk_target;
 	s.wall_walk_target = -1;

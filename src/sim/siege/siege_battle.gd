@@ -68,6 +68,8 @@ var night_end: int = 0
 var objective_x: float
 ## The castle: its health, its hold timer and its upgrades (SiegeKeep).
 var keep: SiegeKeep
+## The middle of the keep's court: the square the gates' roads meet on.
+var court: Vector2
 ## The ring's corner towers' archers (a castle defended by the player; null until it shoots).
 var corners: CornerWatch
 var ring_turrets: RingTurrets
@@ -107,7 +109,11 @@ func _init(p_catalog: SiegeCatalog, bounds: Rect2) -> void:
 	)
 	powder_position = Vector2(fortress.x - POWDER_SETBACK, gate_road + POWDER_SIDE)
 	powder_hp = roundi(catalog.number("powder_hp"))
-	keep = SiegeKeep.new(catalog, Vector2(objective_x, gate_road))
+	court = Vector2(objective_x, gate_road)
+	if fortress.ring != null:
+		court = fortress.ring.courtyard.get_center()
+		objective_x = court.x
+	keep = SiegeKeep.new(catalog, court)
 
 
 ## Hostile hardware has separate durability from the player’s equipment.

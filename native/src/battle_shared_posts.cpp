@@ -48,7 +48,7 @@ bool NativeSiegeSession::Core::free_frontage(size_t index, size_t primary, const
 	const auto open = [&](size_t id) {
 		const auto &part = w.sections[id];
 		if (curtain::run(map, id) != run || part.hp <= 0 || part.flammable_gate || part.captured ||
-				part.tower_bonus) return false;
+				part.built_over()) return false;
 		for (size_t other = 0; other < mask.size(); ++other)
 			if (mask[other] && (other == id || curtain::corner_overlap(map, part, w.sections[other]))) return false;
 		return true;
@@ -68,7 +68,7 @@ bool NativeSiegeSession::Core::free_frontage(size_t index, size_t primary, const
 	return false;
 }
 
-// Free places from the target outwards along one unbroken straight stretch.
+// Free places from the target outwards along one unbroken stretch of the walk, straight or round.
 std::vector<int64_t> NativeSiegeSession::Core::fill_seats(size_t index, int64_t target, bool compact,
 		const std::vector<uint8_t> &mask) const {
 	std::vector<int64_t> seats;
@@ -78,9 +78,7 @@ std::vector<int64_t> NativeSiegeSession::Core::fill_seats(size_t index, int64_t 
 	const auto valid = [&](int64_t id) {
 		if (id < 0 || size_t(id) >= w.sections.size() || curtain::run(map, size_t(id)) != run) return false;
 		const auto &part = w.sections[size_t(id)];
-		const auto &home = w.sections[size_t(target)];
-		return part.hp > 0 && !part.flammable_gate && !part.captured && !part.tower_bonus &&
-				std::abs((home.center - part.center).dot(curtain::outward(map, run))) < 0.00001;
+		return part.hp > 0 && !part.flammable_gate && !part.captured && !part.built_over();
 	};
 	if (!valid(target)) return seats;
 	const int64_t north = int64_t(map.front.size()), west = north + int64_t(map.top.size());

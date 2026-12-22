@@ -102,7 +102,7 @@ static func advance_walk(world: SimWorld, squad: SimSquad) -> bool:
 	for member in squad.members:
 		var position := member.pos + step
 		if arrived:
-			position = _nearest_site(wall, squad.wall_walk_path, position)
+			position = _same_site(wall, squad, position)
 		member.rampart_slot = position
 		member.prev_pos = member.pos
 		member.pos = position
@@ -117,18 +117,20 @@ static func advance_walk(world: SimWorld, squad: SimSquad) -> bool:
 	return true
 
 
-static func _nearest_site(
-	wall: SiegeFortress, path: PackedInt32Array, position: Vector2
-) -> Vector2:
+## The place of the new modules that a soldier who walked to [param position] held in the old
+## ones: on a round work the nearest one could be another man's.
+static func _same_site(wall: SiegeFortress, squad: SimSquad, position: Vector2) -> Vector2:
+	var target := wall.segment(squad.wall_walk_target)
+	var source := wall.segment(squad.wall_section)
+	var old := position - (wall.center(target) - wall.center(source))
 	var nearest := position
 	var best := INF
-	for id in path:
+	for id in squad.wall_modules:
 		for i in MODULE_POSITIONS:
-			var site := module_slot(wall, wall.segment(id), i)
-			var distance := site.distance_squared_to(position)
+			var distance := module_slot(wall, wall.segment(id), i).distance_squared_to(old)
 			if distance < best:
 				best = distance
-				nearest = site
+				nearest = module_slot(wall, wall.segment(id + target.index - source.index), i)
 	return nearest
 
 
@@ -293,6 +295,7 @@ static func eligible(section: SiegeSegment, allow_retake: bool = false) -> bool:
 		and section.hp > 0
 		and not section.gate
 		and section.tower_profile == &""
+		and not section.closed
 		and (not section.captured or allow_retake)
 	)
 
@@ -329,6 +332,9 @@ static func within_module(wall: SiegeFortress, module: SiegeSegment, position: V
 
 
 static func module_slot(wall: SiegeFortress, module: SiegeSegment, index: int) -> Vector2:
+	var ring := wall.ring
+	if ring != null and not ring.seats.is_empty() and ring.segment(module.index) != null:
+		return ring.seat(module, index)
 	var file := index % MODULE_FILES
 	var row := index / MODULE_FILES
 	var along := lerpf(module.band.x, module.band.y, (float(file) + 0.5) / MODULE_FILES)

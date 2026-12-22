@@ -36,7 +36,7 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	auto &sq = w.squads[index];
 	if (sq.members.empty() || (sq.team != 0 && !defense.active && !expedition.imported) || sq.wall_section >= 0) return false;
 	const auto &s = w.sections[size_t(section)];
-	if (s.hp <= 0 || (s.captured && sq.team == 0) || s.tower_bonus) return false;
+	if (s.hp <= 0 || (s.captured && sq.team == 0) || s.built_over()) return false;
 	auto &actor = w.actors[size_t(sq.members.front().id - 1)];
 	if (w.definitions[size_t(actor.def_id)].tags & BattleEvents::CAVALRY) return false;
 	auto &o = orders[index];
@@ -168,7 +168,7 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 		m.returning = false;
 		return true;
 	}
-	if (section.captured || section.tower_bonus) return false;
+	if (section.captured || section.built_over()) return false;
 	const auto point = section.center - curtain::outward(map,curtain::run(map,id)) * real_t(map.half + actor.radius + 4.0);
 	if (sq.anchor.distance_to(point) > work_reach) {
 		move_anchor(index,point,work_reach*0.6);

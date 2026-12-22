@@ -21,6 +21,13 @@ struct Input {
 		}
 		return true;
 	}
+	bool places(std::vector<double> &out) {
+		int n = count(1);
+		if (n < 0) return false;
+		out.assign(p, p + n);
+		p += n;
+		return true;
+	}
 	bool rects(std::vector<Rect> &out) {
 		int n = count(4);
 		if (n < 0) return false;
@@ -56,8 +63,9 @@ inline bool Map::load(const Array &data) {
 	Input in{p + 16, p + data.size()};
 	if (!in.segments(front) || front.empty() || !in.segments(top) || !in.segments(back) ||
 	    !in.segments(bottom) || !in.rects(bastions) || !in.rects(walls) || !in.rects(solids) ||
-	    !in.rects(blocks) || in.p != in.end)
+	    !in.rects(blocks) || !in.places(seats) || in.p != in.end)
 		return false;
+	if (!seats.empty() && seats.size() != 4 * (top.size() + back.size() + bottom.size())) return false;
 	if (back.empty()) return !west && top.empty() && bottom.empty();
 	if (span <= 0 || top.empty() || top.size() != bottom.size()) return false;
 	for (const auto *row : {&top, &bottom})

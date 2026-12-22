@@ -90,7 +90,7 @@ func set_scene(
 	)
 	if retained == null:
 		if court.is_finite():
-			CountrysideDetails.courtyard(plan, scene, court, wall.x)
+			CountrysideDetails.courtyard(plan, scene, court, wall)
 		_details.queue_redraw()
 	life.take(plan)
 	villagers.take(plan.village)

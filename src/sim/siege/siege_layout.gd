@@ -79,4 +79,7 @@ static func capture(siege: SiegeBattle) -> PackedFloat64Array:
 	_rectangles(data, walls)
 	_rectangles(data, solids)
 	_rectangles(data, FortificationJoints.merge_obstructions(solids))
+	var seats := ring.seats if ring else PackedFloat32Array()
+	data.append(seats.size())
+	data.append_array(PackedFloat64Array(Array(seats)))
 	return data

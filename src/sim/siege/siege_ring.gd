@@ -3,6 +3,8 @@ extends RefCounted
 ## Return and rear runs with the same module length as the front.
 
 const TOP: int = 0
+## A walker this near a salient's outer line has rounded the corner behind it.
+const SALIENT_REACHED: float = 4.0
 const REAR: int = 1
 const BOTTOM: int = 2
 const CLEARANCE: float = 0.02
@@ -20,6 +22,9 @@ var module_span: float
 ## Per rear module: how far the masonry stands out of the curtain towards the west (a bastion,
 ## CastleShape). The wall line of such a module is rear_x - reach; its inner face stays put.
 var salient := PackedFloat32Array()
+## Where the garrison of each ring module stands (four places a module, px outside the plain
+## line of its run; CastleShape.seats). Empty: the plain curtain's two ranks.
+var seats := PackedFloat32Array()
 ## Solid bastion bodies (field rects), for drawing and dressing.
 var bastion_blocks: Array[Rect2] = []
 ## The act whose castle shape the ring wears (0: the default curtain).
@@ -77,6 +82,9 @@ func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
 	shape_id = id if shape != null else 0
 	_deepest = 0.0
 	bastion_blocks.clear()
+	seats = shape.seats(side_pieces, _rear_count) if shape != null else PackedFloat32Array()
+	for local in pieces.size():
+		pieces[local].closed = shape != null and seats[local * 4] == CastleShape.CLOSED
 	for local in _rear_count:
 		var piece := pieces[side_pieces + local]
 		var gate := local in gates
@@ -89,17 +97,33 @@ func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
 		_deepest = maxf(_deepest, salient[local])
 	if shape == null:
 		return
-	for bastion in shape.bastions:
-		var first := pieces[side_pieces + int(bastion.x)]
-		var last := pieces[side_pieces + int(bastion.y)]
+	for local in _rear_count:
+		if salient[local] <= 0.0:
+			continue
+		var band := pieces[side_pieces + local].band
+		if local > 0 and is_equal_approx(salient[local], salient[local - 1]):
+			bastion_blocks[-1].end = Vector2(bastion_blocks[-1].end.x, band.y)
+			continue
+		var width := salient[local] + half_width * 2.0
 		bastion_blocks.append(
-			Rect2(
-				rear_x - bastion.z - half_width,
-				first.band.x,
-				bastion.z + half_width * 2.0,
-				last.band.y - first.band.x
-			)
+			Rect2(rear_x - salient[local] - half_width, band.x, width, band.y - band.x)
 		)
+
+
+## Place [param index] of [param section]'s garrison: on a round or a pointed work the places
+## follow its parapet.
+func seat(section: SiegeSegment, index: int) -> Vector2:
+	var file := index % WallPlaces.MODULE_FILES
+	var along := lerpf(
+		section.band.x, section.band.y, (float(file) + 0.5) / float(WallPlaces.MODULE_FILES)
+	)
+	var out := seats[(section.index - _first) * 4 + index]
+	match run_of(section):
+		TOP:
+			return Vector2(along, north_y - out)
+		REAR:
+			return Vector2(rear_x - out, along)
+	return Vector2(along, south_y + out)
 
 
 ## The x of the wall walk of rear section [param section] (outer for a bastion).
@@ -293,30 +317,29 @@ func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
 	return waypoint
 
 
-## A way along the outside of the rear curtain that a bastion blocks goes round the
-## bastion's outer corners: to the corner from which the way's end is in sight past it, else
-## to the corner on the near side. INF when no bastion is in the way or no corner of it can
-## be reached straight away.
+## The next corner of the taut line that leads from [param a] to [param b] round the outside
+## of the salients: of the corners on the way, the one that turns the walker outwards most, so
+## the line to it is always clear. INF when none stands in the way.
 func _around_salient(a: Vector2, b: Vector2, radius: float) -> Vector2:
 	var margin := radius + 8.0
-	var best := INF
+	var way := 1.0 if b.y >= a.y else -1.0
+	var best := (a.x - b.x) / maxf(absf(b.y - a.y), 0.01)
 	var chosen := Vector2.INF
 	for block in bastion_blocks:
-		var body := block.grow(radius)
-		if _contact(a, b, body) >= 1.0:
-			continue
 		var x := block.position.x - margin
 		for y: float in [block.position.y - margin, block.end.y + margin]:
-			var corner := Vector2(x, y)
-			if a.distance_to(corner) <= 1.0 or _first_contact(a, corner, radius) < 1.0:
+			var ahead := (y - a.y) * way
+			var out := a.x - x
+			if ahead <= 0.0 and (ahead < -margin or out <= SALIENT_REACHED):
+				continue  # behind, and not the face this body stands against
+			if Vector2(x, y).distance_squared_to(a) <= 1.0:
 				continue
-			var cost := a.distance_to(corner) + corner.distance_to(b)
-			# A corner the end cannot be seen from past this bastion only leads round it.
-			if _contact(corner, b, body) < 1.0:
-				cost += block.size.y * 4.0
-			if cost < best:
-				best = cost
-				chosen = corner
+			if (y - b.y) * way > (margin if x < b.x else 0.0):
+				continue
+			var turn := out / maxf(ahead, 0.01)
+			if turn > best:
+				best = turn
+				chosen = Vector2(x, y)
 	return chosen
 
 

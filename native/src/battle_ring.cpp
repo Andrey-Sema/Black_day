@@ -36,6 +36,7 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		s.key = {int64_t(i), w.generation};
 		s.band = vec(m.lo, m.hi);
 		s.flammable_gate = m.gate;
+		s.closed = curtain::closed(map, i);
 		if (sortie_gate || left_open) s.open_gate = latches[i].leaves = true;
 		s.front = side == curtain::EAST;
 		s.horizontal = side == curtain::NORTH || side == curtain::SOUTH;
@@ -44,23 +45,16 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		s.max_hp = capacity;
 	}
 	if (defense.sortie.enabled) {
-		// Neither the river crossing nor the ford opens an extra gate.
+		// How many gates the rear has is the castle's own affair (CastleShape).
 		const bool ford = defense.evacuation.beasts;
 		const bool paired = water.coastal_river() || defense.crossroads;
-		const int west = ford ? 1 : paired ? 2 : 3;
-		if (front_gates != 2 || rear_gates != west || gate != defense.rules.gate ||
+		if (front_gates != 2 || rear_gates < 1 || gate != defense.rules.gate ||
 				((ford || paired) && gate != water.primary_gate())) return false;
-		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
+		defense.fixed_towers = 4 + 2 * size_t(front_gates+rear_gates);
 	}
 	if (defense.veteran.enabled || (!defense.sortie.enabled && defense.field_front())) {
-		// A plain veteran fort can have one or two western gates. Match
-		// the authored ring, never a constant or a claimed packet count.
-		const int west = defense.barons() ? 3 : (defense.evacuation.beasts && defense.company.enabled ? 1 : 2);
-		const bool rear = (defense.bank || defense.baron_boss) ? rear_gates == 3 : defense.hollow ? rear_gates == (defense.crown ? 1 : 3) :
-				(defense.gates || defense.sworn_marshal()) ? rear_gates == 2 :
-				defense.evacuation.enabled ? rear_gates == west : (rear_gates >= 1 && rear_gates <= 2);
-		if (front_gates != 2 || !rear || gate != defense.rules.gate) return false;
-		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
+		if (front_gates != 2 || rear_gates < 1 || gate != defense.rules.gate) return false;
+		defense.fixed_towers = 4 + 2 * size_t(front_gates+rear_gates);
 	}
 	if (!map.west && water.river()) {
 		gate = water.primary_gate();
@@ -183,7 +177,7 @@ bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &act
 	if (actor.radius * 2 > 30 || !(w.definitions[size_t(actor.def_id)].tags & BattleEvents::INFANTRY)) return false;
 	auto available = [&](size_t slot) {
 		const auto &piece = w.sections[slot];
-		if (piece.flammable_gate || piece.hp <= 0 || (piece.captured && (sq.team == 0 || !w.sections[primary].captured)) || piece.tower_bonus) return false;
+		if (piece.flammable_gate || piece.hp <= 0 || (piece.captured && (sq.team == 0 || !w.sections[primary].captured)) || piece.built_over()) return false;
 		return wall_reservation_free(slot,exempt_self ? &sq : nullptr,preview);
 	};
 	if (!available(primary)) return false;

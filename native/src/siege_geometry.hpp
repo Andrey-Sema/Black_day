@@ -87,6 +87,9 @@ struct Map {
 	Rect bounds;
 	std::vector<Segment> front, back, top, bottom;
 	std::vector<Rect> ring, bastions, walls, solids, blocks;
+	// Where the garrison of the ring's modules stands: four places a module, px outside the
+	// module's plain line (CastleShape.places). Empty: the plain curtain's two ranks.
+	std::vector<double> seats;
 	TurretColumns turrets;
 	bool load(const Array &data);
 	void rebuild_ring();
@@ -195,24 +198,29 @@ struct Map {
 		return a.lerp(b, real_t(max(0.0, t - clearance / max(clearance, dist(a, b)))));
 	}
 	V around(V a, V b, double r) const {
-		double margin = r + 8, best = inf;
+		// The taut line round the outside of the salients: the corner that turns the walker
+		// outwards most is always in clear view (SiegeRing._around_salient).
+		constexpr double reached = 4;
+		const double margin = r + 8, way = b.y >= a.y ? 1 : -1;
+		double best = (double(a.x) - b.x) / std::max(std::abs(double(b.y) - a.y), .01);
 		V chosen = vec(inf, inf);
 		for (Rect box : bastions) {
-			Rect body = box.grow(real_t(r));
-			if (contact(a, b, body) >= 1) continue;
+			const double x = box.position.x - margin, out = a.x - x;
 			for (double y : {box.position.y - margin, box.get_end().y + margin}) {
-				V corner = vec(box.position.x - margin, y);
-				if (dist(a, corner) <= 1 || first_contact(a, corner, r) < 1) continue;
-				double cost = dist(a, corner) + dist(corner, b);
-				if (contact(corner, b, body) < 1) cost += box.size.y * 4.0;
-				if (cost < best) {
-					best = cost;
-					chosen = corner;
+				const double ahead = (y - a.y) * way;
+				if (ahead <= 0 && (ahead < -margin || out <= reached)) continue;
+				if (dist(a, vec(x, y)) <= 1) continue;
+				if ((y - b.y) * way > (x < b.x ? margin : 0)) continue;
+				const double turn = out / std::max(ahead, .01);
+				if (turn > best) {
+					best = turn;
+					chosen = vec(x, y);
 				}
 			}
 		}
 		return chosen;
 	}
+
 	V goal(V a, V b, double r) const {
 		b = front_goal(a, b, r);
 		if (back.empty()) return b;

@@ -70,7 +70,11 @@ const COURT_MIX: Dictionary[String, Array] = {
 ## The yard keeps clear of the wall's foot, and of the lane behind it (its distance from the
 ## wall and its half width, as stonewatch_ground.gdshader paints it).
 const COURT_WALL_CLEAR: float = 36.0
-const COURT_LANE := Vector2(76.0, 46.0)
+## Trees in the court: how far off the streets and houses, how deep the orchards under the walls
+## run (field px), and the open ground east of the keep (from its court point, projected px).
+const COURT_TREE_CLEAR: float = 24.0
+const COURT_ORCHARD: float = 60.0
+const COURT_MUSTER := Vector2(130.0, 215.0)
 ## A slope holds this many times the detail of the open field.
 const SLOPE_CLUMP: float = 1.4
 ## The painted valley's own tracks wander (they are not the shader's road): a pixel this sandy
@@ -339,12 +343,12 @@ static func _on_parcel(plan: CountrysideLayout.Plan, spot: Vector2, inset: float
 	return false
 
 
-## The fortress's own yard, west of the wall: grass and a few flowers where the garrison
-## does not tread. The gate road, the lane behind the wall, the paved yards and the ground
-## under the keep and its building rows stay clear ([param court]: the keep's court point,
+## The fortress's own yard: grass and a few flowers where the garrison does not tread, trees and
+## bushes along the walls and in the gaps between the houses. The streets (CastleWays), the
+## plots of the town and the muster ground stay clear ([param court]: the keep's court point,
 ## CitadelBuildings.court_point). Its own generator, so the countryside does not move.
 static func courtyard(
-	plan: CountrysideLayout.Plan, scene: CountryScene, court: Vector2, wall_x: float
+	plan: CountrysideLayout.Plan, scene: CountryScene, court: Vector2, wall: SiegeFortress
 ) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(scene.id + "|court")
@@ -356,16 +360,21 @@ static func courtyard(
 	drifts.frequency = 0.004
 	var mix: Array = COURT_MIX.get(scene.season, COURT_MIX["summer"])
 	var tint: Color = SEASON_TINT.get(scene.season, Color.WHITE)
-	var field := plan.field
-	var y := field.position.y + 14.0
-	while y < field.end.y - 6.0:
-		var x := field.position.x + 10.0
-		while x < wall_x - COURT_WALL_CLEAR:
+	var yard := Countryside.castle_area(wall, plan.field).intersection(plan.field)
+	var ways := CastleWays.of(wall, court / Vector2(1.0, BattleSpace.DEPTH))
+	var plots := _court_plots(court)
+	var walled := wall.ring != null
+	var y := yard.position.y + 14.0
+	while y < yard.end.y - 6.0:
+		var x := yard.position.x + 10.0
+		while x < yard.end.x - COURT_WALL_CLEAR:
 			var spot := Vector2(x, y) + _jitter(rng, FIELD_CELL)
 			for i in _clump(rng, clumps, spot, COURT_CLUMP):
 				var at := spot + Vector2(rng.randf_range(-18, 18), rng.randf_range(-9, 9))
-				if _court_open(at, court, wall_x, field):
+				if _court_open(at, yard, ways, plots, court, 4.0):
 					_detail(plan, rng, at, _pick(rng, mix, drifts.get_noise_2dv(at)), tint)
+			if walled and _court_open(spot, yard, ways, plots, court, COURT_TREE_CLEAR):
+				_court_green(plan, rng, spot, scene, court, yard)
 			x += FIELD_CELL.x
 		y += FIELD_CELL.y
 	plan.details.sort_custom(
@@ -374,31 +383,65 @@ static func courtyard(
 	)
 
 
-## Whether a yard [param spot] is open grass (see [method courtyard]).
-static func _court_open(spot: Vector2, court: Vector2, wall_x: float, field: Rect2) -> bool:
-	if spot.x > wall_x - COURT_WALL_CLEAR or absf(spot.y - court.y) < ROAD_CLEAR:
-		return false
-	if absf(spot.x - (wall_x - COURT_LANE.x)) < COURT_LANE.y:
-		return false
+## A tree or a bush in the castle's court: thick along the walls, thin between the houses, none
+## where the garrison forms up.
+static func _court_green(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	spot: Vector2,
+	scene: CountryScene,
+	court: Vector2,
+	yard: Rect2
+) -> void:
 	var local := spot - court
-	for rect in CitadelCourt.SURFACES:
-		if rect.grow(14.0).has_point(local):
-			return false
-	if Rect2(CitadelBuildings.KEEP_FOOT + Vector2(-130.0, -160.0), Vector2(260.0, 176.0)).has_point(
-		local
-	):
+	if local.x > COURT_MUSTER.x and absf(local.y) < COURT_MUSTER.y:
+		return
+	var inside := minf(spot.x - yard.position.x, yard.end.x - spot.x)
+	inside = minf(inside, minf(spot.y - yard.position.y, yard.end.y - spot.y) / BattleSpace.DEPTH)
+	var share := 0.5 if inside < COURT_ORCHARD else 0.17
+	if rng.randf() > share:
+		return
+	var before := plan.items.size()
+	if rng.randf() < 0.62:
+		CountrysideLayout.tree(plan, rng, spot, scene, rng.randf_range(0.62, 0.9))
+	else:
+		var cells := EnvironmentKit.cells("small", "bush")
+		if not cells.is_empty():
+			var cell := cells[rng.randi() % cells.size()]
+			plan.add(CountrysideLayout.Item.new("small", cell, spot, rng.randf_range(0.8, 1.2)))
+	# With the details, not the countryside's props: a new village does not lay the court anew.
+	while plan.items.size() > before:
+		plan.details.append(plan.items.pop_back())
+
+
+## What stands or may be built in the court: the pictures of the plots, the keep and the
+## service yards (projected).
+static func _court_plots(court: Vector2) -> Array[Rect2]:
+	var taken: Array[Rect2] = []
+	for i in 2:
+		taken.append(Rect2(court + CitadelCourt.SURFACES[i].position, CitadelCourt.SURFACES[i].size))
+	taken.append(CitadelBuildings.footprint("keep", court + CitadelBuildings.KEEP_FOOT))
+	for kind: String in CampaignBuildings.DEFAULT_PLOTS:
+		for at in CampaignBuildings.plots(kind):
+			var body := CitadelBuildings.footprint(kind, court + BattleSpace.project(at))
+			taken.append(body.grow_individual(4.0, -20.0, 4.0, 10.0))
+	return taken
+
+
+## Whether a yard [param spot] is open grass, [param clear] px off the streets and the houses.
+static func _court_open(
+	spot: Vector2,
+	yard: Rect2,
+	ways: Array[CastleWays.Way],
+	plots: Array[Rect2],
+	court: Vector2,
+	clear: float
+) -> bool:
+	if spot.x > yard.end.x - COURT_WALL_CLEAR or not yard.has_point(spot):
 		return false
-	for plots: Dictionary in [CitadelBuildings.PLOTS, CitadelBuildings.SETTLEMENT_PLOTS]:
-		for key: String in plots:
-			var foot: Vector2 = plots[key]
-			var half := CitadelBuildings.plot_width(key) * 0.5 + 8.0
-			if (
-				absf(local.x - foot.x) < half
-				and local.y > foot.y - 70.0
-				and local.y < foot.y + 10.0
-			):
-				return false
-	for foot in CitadelBuildings.TENEMENT_PLOTS:
-		if absf(local.x - foot.x) < 80.0 and local.y > foot.y - 70.0 and local.y < foot.y + 10.0:
+	if ways.is_empty() and absf(spot.y - court.y) < ROAD_CLEAR:
+		return false
+	for plot in plots:
+		if plot.grow(clear * 0.5).has_point(spot):
 			return false
-	return not _on_track(spot, court, wall_x, field)
+	return CastleWays.distance(ways, spot / Vector2(1.0, BattleSpace.DEPTH)) > clear

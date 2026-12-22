@@ -137,7 +137,8 @@ func _resupply_powder(state: CampaignState) -> void:
 
 
 func _repair_frontage(state: CampaignState) -> void:
-	for section in CampaignWideWalls.count_sections(state.fort):
+	var layout := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
+	for section in CampaignPerimeter.count_sections(layout.fortress):
 		for i in 3:
 			if not (
 				CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, section, &"").is_empty()

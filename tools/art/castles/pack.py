@@ -50,7 +50,7 @@ def tower_boxes(castle):
     for t in castle.towers:
         key = t["key"]
         if key == "corner":
-            key = ("n" if t["y"] < plan.SPAN / 2 else "s") + ("w" if t["x"] < -700 else "e")
+            key = ("n" if t["y"] < plan.SPAN / 2 else "s") + ("w" if t["x"] < plan.AXIS else "e")
         elif not key[-1:].isdigit() or key[:4] not in ("fron", "rear"):
             continue
         r, foot = t["r"] + 12, 0 if key[-1:].isdigit() else plan.HEIGHT

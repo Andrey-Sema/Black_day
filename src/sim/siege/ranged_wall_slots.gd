@@ -148,7 +148,7 @@ static func plan(
 	return []
 
 
-## Free places from [param wanted] outwards along one unbroken straight stretch.
+## Free places from [param wanted] outwards along one unbroken stretch, straight or round.
 static func fill(
 	wall: SiegeFortress, wanted: int, count: int, mask: Dictionary[int, int], nearby := true
 ) -> PackedInt32Array:
@@ -266,9 +266,7 @@ static func _free(wall: SiegeFortress, seat: int, mask: Dictionary[int, int]) ->
 
 static func _contiguous(wall: SiegeFortress, from: SiegeSegment, id: int) -> bool:
 	var to := wall.segment(id)
-	if not WallPlaces.eligible(to) or not wall.same_run(from, to):
-		return false
-	return is_zero_approx((wall.center(from) - wall.center(to)).dot(wall.outward(from)))
+	return WallPlaces.eligible(to) and wall.same_run(from, to)
 
 
 static func _run_start(wall: SiegeFortress, section: SiegeSegment) -> int:

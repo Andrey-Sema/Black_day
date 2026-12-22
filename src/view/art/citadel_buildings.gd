@@ -1,10 +1,7 @@
 class_name CitadelBuildings
 extends RefCounted
 ## Courtyard modules share a straight front elevation and use ground-level anchors.
-## The keep's outbuildings stand in two straight rows, one behind and one in front of the
-## keep, on shared foundation lines and with even gaps (PLOTS, projected px from the keep's
-## court). They used to be scattered through the yard between the keep and the wall, where
-## the garrison forms up: soldiers stood inside the market.
+## Where they stand first is the simulation's to say (CampaignBuildings.DEFAULT_PLOTS).
 
 const ROOT := "res://assets/art/fortress/citadel/"
 ## The painted keep is shared with the field (lit, with its own cast shadow).
@@ -47,8 +44,6 @@ const UPGRADED_HEARTH := Vector2(-0.0502, -0.1397)
 const TENEMENTS: Array[Texture2D] = [
 	preload(ROOT + "income_house.png"), preload(ROOT + "income_house_slate.png")
 ]
-## Residential plots west of the keep, away from the service yard and the gate road.
-const TENEMENT_PLOTS: Array[Vector2] = [Vector2(-222, -90), Vector2(-223, 154)]
 const BUILDINGS: Dictionary[String, Texture2D] = {
 	"market": preload(ROOT + "market.png"),
 	"smithy": preload(ROOT + "smithy.png"),
@@ -67,32 +62,7 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"armory": preload(ROOT + "armory.png"),
 	"mercenary_camp": preload(ROOT + "mercenary_camp.png"),
 }
-const BACK_ROW: float = -215.0
-const FRONT_ROW: float = 245.0
-const PLOTS: Dictionary[String, Vector2] = {
-	"guild": Vector2(-195.0, BACK_ROW),
-	"barracks": Vector2(-52.0, BACK_ROW),
-	"market": Vector2(90.0, BACK_ROW),
-	"infirmary": Vector2(-120.0, FRONT_ROW),
-	"smithy": Vector2(45.0, FRONT_ROW),
-}
-## The townsfolk's buildings (0.16.0): a row behind the back row and one before the front row,
-## in the same columns (projected; CampaignBuildings.DEFAULT_PLOTS holds them in field px).
-const SETTLEMENT_ROW_BACK: float = BACK_ROW - 130.0
-const SETTLEMENT_ROW_FRONT: float = FRONT_ROW + 130.0
-## The town's buildings (0.17.0): a third row behind the townsfolk's.
-const TOWN_ROW: float = SETTLEMENT_ROW_BACK - 130.0
-const SETTLEMENT_PLOTS: Dictionary[String, Vector2] = {
-	"house": Vector2(-195.0, SETTLEMENT_ROW_BACK),
-	"quarry": Vector2(-52.0, SETTLEMENT_ROW_BACK),
-	"tiltyard": Vector2(90.0, SETTLEMENT_ROW_BACK),
-	"school": Vector2(-120.0, SETTLEMENT_ROW_FRONT),
-	"war_school": Vector2(45.0, SETTLEMENT_ROW_FRONT),
-	"cathedral": Vector2(-195.0, TOWN_ROW),
-	"armory": Vector2(-52.0, TOWN_ROW),
-	"mercenary_camp": Vector2(90.0, TOWN_ROW),
-}
-const KEEP_FOOT := Vector2(-30.0, 26.0)
+const KEEP_FOOT := Vector2(0.0, 50.0)
 
 ## While set, the ground shadows under painted sprites go into this batch (drawn on a canvas
 ## below, in one draw call: LandscapeLayer's moving works) instead of two circles each.
@@ -185,10 +155,7 @@ static func _keep_health(canvas: Node2D, keep: SiegeKeep, foot: Vector2) -> void
 
 ## The keep's court: where the road from the gate meets the keep (projected).
 static func court_point(siege: SiegeBattle) -> Vector2:
-	var wall := siege.fortress
-	return BattleSpace.project(
-		Vector2(siege.objective_x, wall.center(wall.segments[wall.gate_index]).y)
-	)
+	return BattleSpace.project(siege.court)
 
 
 static func upgraded_width(key: String) -> float:

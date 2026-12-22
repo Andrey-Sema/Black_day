@@ -45,7 +45,7 @@ func _init(siege: SiegeBattle, p_act: int) -> void:
 		tower.ring_court = wall.courtyard_bounds()
 		tower.ring_width = CORNER_WIDTH if row.pennon else GATEHOUSE_WIDTH
 		towers.append(tower)
-		if row.cell == "gate":
+		if row.cell == "gate" and not gatehouses.has(row.section):
 			gatehouses[row.section] = tower
 	_works.ring_towers = towers
 	_works.revision += 1

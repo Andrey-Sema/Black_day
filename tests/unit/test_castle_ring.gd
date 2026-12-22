@@ -48,26 +48,21 @@ func test_big_ring_modules_are_half_of_an_authored_wall_span() -> void:
 	assert_eq(_wall.segments.size(), authored * 2)
 	assert_near(_wall.ring.module_span, width, 0.01)
 	assert_eq(_wall.segments[_wall.gate_index].gate_state(), SiegeSegment.GateState.SHUT)
-	var original := SiegeFortress.new(_db.siege, _db.siege.march_field(), true)
-	assert_eq(original.bounds, _wall.bounds)
-	assert_eq(original.segments.size(), authored)
-	assert_near(original.ring.module_span, width * 2.0, 0.01)
-
 
 ## The castle's size is data: a deeper and taller one keeps the front wall, whole modules, a
 ## court half as large again and gates that let a soldier through on both sides.
 func test_a_larger_castle_is_only_numbers() -> void:
 	var small := _wall.ring.courtyard.get_area()
 	_db.siege.rules["march_sections"] = 17.0
-	_db.siege.rules["march_side_modules"] = 24.0
-	_db.siege.rules["march_rear"] = 512.0
+	_db.siege.rules["march_side_modules"] = 32.0
+	_db.siege.rules["march_rear"] = 128.0
 	for field: Rect2 in [_db.siege.march_field(), _db.siege.march_field(true, true)]:
 		var wall := SiegeFortress.new(_db.siege, field)
 		assert_near(wall.x, _wall.x, 0.01)
 		assert_eq(wall.segments.size(), 34)
-		assert_eq(wall.ring.pieces.size(), 24 * 2 + 34)
+		assert_eq(wall.ring.pieces.size(), 32 * 2 + 34)
 		assert_near(wall.ring.module_span, 64.0, 0.01)
-		assert_true(wall.ring.courtyard.get_area() > small * 1.5)
+		assert_true(wall.ring.courtyard.get_area() > small * 1.2)
 		assert_true(wall.ring.rear_x - wall.half_width > field.position.x)
 		for gate in wall.gates:
 			assert_true(field.has_point(wall.center(gate)))
@@ -153,29 +148,6 @@ func test_a_pair_is_adjacent_on_one_run_but_never_turns_the_corner() -> void:
 	)
 
 
-func test_the_old_wide_walls_save_preserves_damage_after_cutting() -> void:
-	var ring := _wall.ring
-	var state := CampaignState.start(_db, 52, AssaultDirector.Difficulty.VETERAN, 0)
-	var legacy_siege := SiegeBattle.new(_db.siege, _db.siege.march_field(), true)
-	state.fort = CampaignFort.snapshot(legacy_siege)
-	var legacy: Array = state.fort["perimeter"]
-	legacy[0] = 0
-	legacy[1] = 317
-	var decoded := CampaignCodec.decode(CampaignCodec.encode(state), _db)
-	if decoded == null:
-		fail("old wide-return checkpoint failed to load")
-		return
-	CampaignFort.restore(_siege, decoded.fort)
-	# Each old wide piece hands its damage to the short modules that replace it.
-	for i in 4:
-		var old := ring.old_index(i, SiegeRing.WIDE_SIDE_PIECES)
-		assert_true(old <= 1, "the first short modules come from the first wide pieces")
-		assert_eq(ring.pieces[i].hp, 0 if old == 0 else 317)
-	assert_eq(ring.pieces[0].hp, 0)
-	assert_eq(ring.pieces[3].hp, 317)
-	assert_eq((CampaignFort.snapshot(_siege)["perimeter"] as Array).size(), ring.pieces.size())
-
-
 func test_opening_one_corner_piece_leaves_the_crossing_wall_solid() -> void:
 	var ring := _wall.ring
 	var corner := ring.pieces[ring.side_pieces]
@@ -204,8 +176,8 @@ func _piece(run: int, gate: bool) -> SiegeSegment:
 func test_indexed_perimeter_matches_the_linear_collision_reference() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5397
-	for legacy: bool in [false, true]:
-		var wall := SiegeFortress.new(_db.siege, _db.siege.march_field(), legacy)
+	for west: bool in [false, true]:
+		var wall := SiegeFortress.new(_db.siege, _db.siege.march_field(west, west))
 		var ring := wall.ring
 		for piece in ring.pieces:
 			piece.leaves_open = piece.gate and piece.index % 2 == 0

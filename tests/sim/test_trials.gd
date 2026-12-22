@@ -135,7 +135,7 @@ func test_bulk_repair_matches_the_round_robin_orders_with_tight_spending() -> vo
 	if reference == null:
 		return
 	var progress := true
-	var num_sections := CampaignWideWalls.count_sections(reference.fort)
+	var num_sections := CampaignPerimeter.count_sections(layout.fortress)
 	while progress:
 		progress = false
 		for index in num_sections:

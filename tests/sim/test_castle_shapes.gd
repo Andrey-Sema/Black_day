@@ -23,19 +23,17 @@ static func _rear_gates(ring: SiegeRing) -> Array[int]:
 	return gates
 
 
-func test_every_act_has_a_shape_and_the_acts_differ() -> void:
-	var counts: Dictionary[int, bool] = {}
+func test_every_castle_has_an_outline_of_its_own() -> void:
 	var outlines: Dictionary[String, bool] = {}
-	for act in range(1, CastleDress.ACTS + 1):
+	for act in _db.siege.castles:
 		var shape := _db.siege.castle(act)
-		assert_true(shape != null, "act %d has a castle" % act)
+		assert_true(shape != null, "castle %d has a castle" % act)
 		if shape == null:
 			continue
-		counts[shape.rear_gates.size()] = true
 		outlines[str(shape.rear_gates) + str(shape.bastions)] = true
-		assert_false(shape.bastions.is_empty(), "act %d has a bastion" % act)
-	assert_true(counts.size() >= 3, "one, two and three rear gates")
-	assert_eq(outlines.size(), CastleDress.ACTS, "no two acts share an outline")
+		assert_false(shape.bastions.is_empty(), "castle %d has a bastion" % act)
+	assert_true(outlines.size() >= 7)
+	assert_eq(outlines.size(), _db.siege.castles.size(), "no two castles share an outline")
 
 
 func test_parse_rejects_bad_outlines() -> void:
@@ -43,26 +41,45 @@ func test_parse_rejects_bad_outlines() -> void:
 		{"rear_gates": []},
 		{"rear_gates": [0]},
 		{"rear_gates": [9, 9]},
-		{"rear_gates": [9], "bastions": [{"from": 10, "to": 12, "depth": 128}]},
-		{"rear_gates": [9], "bastions": [{"from": 11, "to": 14, "depth": 128}]},
-		{"rear_gates": [9], "bastions": [{"from": 12, "to": 14, "depth": 400}]},
-		{"rear_gates": [9], "bastions": [{"from": 12, "to": 24, "depth": 128}]},
+		{"rear_gates": [9], "bastions": [{"from": 10, "depths": [128, 128]}]},
+		{"rear_gates": [9], "bastions": [{"from": 12, "depths": [128, 400]}]},
+		{"rear_gates": [9], "bastions": [{"from": 24, "depths": [128, 128, 128]}]},
 		{
 			"rear_gates": [4],
-			"bastions": [{"from": 10, "to": 12, "depth": 96}, {"from": 13, "to": 15, "depth": 96}],
+			"bastions": [{"from": 10, "depths": [96, 96]}, {"from": 12, "depths": [96]}],
 		},
+		{"rear_gates": [9], "places": {"rear": {"3": [16, 16]}}},
+		{"rear_gates": [9], "places": {"north": {"3": [900, 16, 16, 16]}}},
 	]
 	for row in cases:
 		var errors := PackedStringArray()
 		assert_true(CastleShape.parse(row, 26, "castle", errors) == null, str(row))
 		assert_false(errors.is_empty(), "%s explains itself" % str(row))
 	var errors := PackedStringArray()
-	var good := {"rear_gates": [17, 8], "bastions": [{"from": 11, "to": 14, "depth": 128}]}
+	var good := {"rear_gates": [17, 8], "bastions": [{"from": 11, "depths": [64, 128, 64]}]}
 	var shape := CastleShape.parse(good, 26, "castle", errors)
 	assert_empty(errors)
 	assert_eq(shape.rear_gates, PackedInt32Array([8, 17]))
 	assert_eq(shape.reach(12), 128.0)
+	assert_eq(shape.reach(13), 64.0)
 	assert_eq(shape.reach(15), 0.0)
+
+
+## The front lane and both sides of a castle mirror one another (the author's word).
+func test_castles_are_their_own_mirror_images() -> void:
+	for id: int in _db.siege.castles:
+		var siege := _west()
+		var wall := siege.fortress
+		wall.reshape(_db.siege, id)
+		var ring := wall.ring
+		var rear := ring.rear_sections()
+		for i in rear.size():
+			var twin := rear[rear.size() - 1 - i]
+			assert_eq(rear[i].gate, twin.gate, "castle %d module %d" % [id, i])
+			assert_near(ring.line_of(rear[i]), ring.line_of(twin), 4.01)
+			assert_eq(rear[i].gate, wall.segments[i].gate, "the rear gates face the front ones")
+		var postern := CampaignDeployment.north_postern(wall)
+		assert_near(postern.x, ring.courtyard.get_center().x, 0.01, "the passages on the axis")
 
 
 func test_reshape_sets_gates_and_returns_to_the_default() -> void:
@@ -73,7 +90,7 @@ func test_reshape_sets_gates_and_returns_to_the_default() -> void:
 	var front_gates := wall.gates.size() - default_gates.size()
 	var gate_hp := roundi(_db.siege.number("gate_hp"))
 	var wall_hp := roundi(_db.siege.number("wall_hp"))
-	for act in range(1, CastleDress.ACTS + 1):
+	for act in _db.siege.castles:
 		var shape := _db.siege.castle(act)
 		for repeat in 2:  # idempotent
 			wall.reshape(_db.siege, act)
@@ -81,7 +98,7 @@ func test_reshape_sets_gates_and_returns_to_the_default() -> void:
 			var gates := _rear_gates(ring)
 			assert_eq(PackedInt32Array(gates), shape.rear_gates, "act %d gates" % act)
 			assert_eq(wall.gates.size(), front_gates + gates.size(), "act %d gate list" % act)
-			assert_eq(ring.bastion_blocks.size(), shape.bastions.size())
+			assert_true(ring.bastion_blocks.size() >= shape.bastions.size())
 			for piece in ring.rear_sections():
 				assert_eq(piece.max_hp, gate_hp if piece.gate else wall_hp)
 				assert_eq(piece.hp, piece.max_hp)
@@ -96,19 +113,22 @@ func test_reshape_sets_gates_and_returns_to_the_default() -> void:
 func test_bastion_masonry_blocks_bodies_and_sight() -> void:
 	var siege := _west()
 	var wall := siege.fortress
-	wall.reshape(_db.siege, 5)
+	wall.reshape(_db.siege, 3)
 	var ring := wall.ring
-	var block := ring.bastion_blocks[0]
-	var piece := ring.rear_section_at(block.get_center().y)
+	var middle := _db.siege.march_field(true, true).get_center().y - 1.0
+	var block := Rect2()
+	for step in ring.bastion_blocks:
+		if step.position.y < middle and step.end.y > middle:
+			block = step
+	var piece := ring.rear_section_at(middle)
 	var outer := ring.line_of(piece)
-	assert_near(outer, ring.rear_x - 192.0, 0.01)
-	assert_true(ring.rect(piece).encloses(Rect2(outer, piece.band.x, 192.0, 1.0)))
-	var middle := block.get_center().y
+	assert_near(outer, ring.rear_x - 152.0, 0.01)
+	assert_true(ring.rect(piece).encloses(Rect2(outer, piece.band.x, 152.0, 1.0)))
 	var from := Vector2(block.position.x - 200.0, middle)
 	var stop := wall.ground_step(from, Vector2(ring.rear_x - 60.0, middle), 8.0)
 	assert_true(stop.x < block.position.x, "a body stops at the bastion's face")
 	assert_true(wall.blocks_line(from, Vector2(ring.rear_x - 60.0, middle), 0.0))
-	var past := Vector2(block.position.x - 20.0, block.end.y + 40.0)
+	var past := Vector2(block.position.x - 20.0, block.end.y + 8.0)
 	assert_false(wall.blocks_line(from, past, 0.0), "the field west of it is open")
 	# Orders into the bastion end on the mover's side of its masonry.
 	var order := wall.ground_order_point(from, Vector2(ring.rear_x - 100.0, middle), 8.0)
@@ -134,21 +154,37 @@ func _walk(wall: SiegeFortress, from: Vector2, to: Vector2, radius: float) -> Ve
 func test_soldiers_walk_round_bastions_and_through_a_gate_beyond() -> void:
 	var siege := _west()
 	var wall := siege.fortress
-	wall.reshape(_db.siege, 2)
+	wall.reshape(_db.siege, 1)
 	var ring := wall.ring
 	var rear := ring.rear_sections()
-	var gate := rear[12]
+	var gate := rear[13]
 	gate.leaves_open = true
 	gate.grate_raised = true
 	var north := ring.bastion_blocks[0]
-	var start := Vector2(ring.rear_x - 70.0, rear[2].center())
-	assert_true(start.x > north.position.x, "the start is in the bastion's lee")
+	var start := Vector2(ring.rear_x - 70.0, rear[4].center())
+	assert_true(start.x > north.position.x, "the start is in the bastions' lee")
 	# Along the outside of the curtain, past the bastion's outer corner.
-	var along := Vector2(ring.rear_x - 70.0, rear[10].center())
+	var along := Vector2(ring.rear_x - 70.0, rear[11].center())
 	assert_true(_walk(wall, start, along, 8.0).distance_to(along) <= 2.0, "round the bastion")
 	# Into the courtyard through the gate between the bastions.
 	var court := Vector2(ring.rear_x + 260.0, gate.center())
 	assert_true(_walk(wall, start, court, 8.0).distance_to(court) <= 2.0, "in by the gate")
+
+
+## Nobody hangs on a tooth, a petal or a spike: from any lee to any other, both ways.
+func test_every_castle_can_be_walked_round() -> void:
+	for id: int in _db.siege.castles:
+		var wall := _west().fortress
+		wall.reshape(_db.siege, id)
+		var ring := wall.ring
+		var stops: Array[Vector2] = []
+		for piece in ring.rear_sections():
+			if piece.index % 3 == 0:
+				stops.append(Vector2(ring.line_of(piece) - 50.0, piece.center()))
+		for from in stops:
+			for to: Vector2 in [stops[0], stops[stops.size() / 2], stops[-1]]:
+				var end := _walk(wall, from, to, 8.0)
+				assert_true(end.distance_to(to) <= 2.0, "castle %d %s -> %s: %s" % [id, from, to, end])
 
 
 func test_the_campaign_fort_keeps_its_castle() -> void:

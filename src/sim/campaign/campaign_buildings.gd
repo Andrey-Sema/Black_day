@@ -2,24 +2,53 @@ class_name CampaignBuildings
 extends RefCounted
 ## Placement and campaign persistence for ordinary buildings and the powder store.
 
+## Where each building stands first, field px from the middle of the court. The castle's town is
+## its own mirror image about both streets: the north quarters hold the crafts and the homes, the
+## south ones the army, the lawns beside the keep the training grounds. The front lawn, east of
+## the keep, stays open for the garrison to form up on. The streets (CastleWays) cross no plot.
 const DEFAULT_PLOTS: Dictionary[String, Vector2] = {
-	"guild": Vector2(-195.0, -326.0),
-	"barracks": Vector2(-52.0, -326.0),
-	"market": Vector2(90.0, -326.0),
-	"infirmary": Vector2(-120.0, 371.0),
-	"smithy": Vector2(45.0, 371.0),
-	"tenement": Vector2(-222.0, -136.0),
-	# The townsfolk (0.16.0): a row behind the back row and one before the front row
-	# (CitadelBuildings.SETTLEMENT_PLOTS, projected).
-	"house": Vector2(-195.0, -523.0),
-	"quarry": Vector2(-52.0, -523.0),
-	"tiltyard": Vector2(90.0, -523.0),
-	"school": Vector2(-120.0, 568.0),
-	"war_school": Vector2(45.0, 568.0),
-	# The town (0.17.0): a third row behind (CitadelBuildings.TOWN_ROW, projected).
-	"cathedral": Vector2(-195.0, -720.0),
-	"armory": Vector2(-52.0, -720.0),
-	"mercenary_camp": Vector2(90.0, -720.0),
+	"cathedral": Vector2(-120.0, -290.0),
+	"guild": Vector2(120.0, -290.0),
+	"school": Vector2(-290.0, -290.0),
+	"war_school": Vector2(290.0, -290.0),
+	"market": Vector2(-120.0, -475.0),
+	"smithy": Vector2(120.0, -475.0),
+	"barracks": Vector2(-120.0, 440.0),
+	"armory": Vector2(120.0, 440.0),
+	"infirmary": Vector2(-290.0, 440.0),
+	"mercenary_camp": Vector2(290.0, 440.0),
+	"tiltyard": Vector2(-400.0, 60.0),
+	"quarry": Vector2(-574.0, 60.0),
+	"house": Vector2(-290.0, -475.0),
+	"tenement": Vector2(-120.0, -660.0),
+}
+## Where more buildings of a kind go, in turn; past the list clear_site looks for a place.
+const MORE_PLOTS: Dictionary[String, Array] = {
+	"house":
+	[
+		Vector2(290.0, -475.0),
+		Vector2(-460.0, -290.0),
+		Vector2(460.0, -290.0),
+		Vector2(-460.0, -475.0),
+		Vector2(460.0, -475.0),
+		Vector2(-290.0, -660.0),
+		Vector2(290.0, -660.0),
+	],
+	"tenement":
+	[
+		Vector2(120.0, -660.0),
+		Vector2(-460.0, -660.0),
+		Vector2(460.0, -660.0),
+		Vector2(-120.0, 625.0),
+		Vector2(120.0, 625.0),
+	],
+	"barracks":
+	[
+		Vector2(290.0, 625.0),
+		Vector2(-290.0, 625.0),
+		Vector2(-120.0, 810.0),
+		Vector2(120.0, 810.0),
+	],
 }
 
 
@@ -46,33 +75,20 @@ static func capacity(catalog: SiegeCatalog, kind: String) -> int:
 	return roundi(catalog.number("building_hp"))
 
 
+## Every plot laid out for [param kind], the first one first.
+static func plots(kind: String) -> Array[Vector2]:
+	var all: Array[Vector2] = [DEFAULT_PLOTS.get(kind, Vector2.ZERO)]
+	all.append_array(MORE_PLOTS.get(kind, []) as Array)
+	return all
+
+
 static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector2:
 	if kind == "warehouse":
 		return clear_site(siege, siege.powder_position)
-	var wall := siege.fortress
-	var plot_y := wall.segments[wall.gate_index].center()
-	var authored := roundi(siege.catalog.number("march_sections"))
-	if (
-		wall.ring != null
-		and wall.segments.size() == authored * SiegeFortress.FRONT_MODULES_PER_LANE
-	):
-		# The short gate moved within its old long section; existing courtyard plots stay put.
-		var wide_gate := wall.gate_index / SiegeFortress.FRONT_MODULES_PER_LANE
-		plot_y = wall.bounds.position.y + (float(wide_gate) + 0.5) * wall.bounds.size.y / authored
-	var court := Vector2(siege.keep.line_x, plot_y)
-	var offset: Vector2 = DEFAULT_PLOTS.get(kind, Vector2.ZERO)
-	if kind == "tenement" and index > 0:
-		var side := 1.0 if index % 2 == 1 else -1.0
-		offset.y += side * (369.0 * int(index % 2 == 1) + 123.0 * (index / 2))
-	elif kind == "house" and index > 0:
-		# More houses go on along the settlement row, west first, then the town row
-		# (clear_site moves one off a neighbour).
-		offset += Vector2(-140.0 * float((index + 1) / 2) * (1.0 if index % 2 else -1.0), 0.0)
-	elif kind == "barracks" and index > 0:
-		offset.x += 124.0 * ((index + 1) / 2)
-		offset.y += 136.0 if index % 2 else -136.0
+	var laid := plots(kind)
+	var offset := laid[mini(index, laid.size() - 1)]
 	var bounds := siege.fortress.work_bounds().grow(-52.0)
-	return clear_site(siege, (court + offset).clamp(bounds.position, bounds.end))
+	return clear_site(siege, (siege.court + offset).clamp(bounds.position, bounds.end))
 
 
 ## The nearest spot to [param site] in the courtyard where a building may stand: in a small

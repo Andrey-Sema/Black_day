@@ -53,7 +53,7 @@ const M *NativeSiegeSession::Core::entrance(size_t index, Vec point) const {
 	for (const auto &m : w.machines) {
 		if (m.phase != M::ACCESS) continue;
 		const auto &section = w.sections[size_t(m.target_section)];
-		if (section.hp <= 0 || section.tower_bonus) continue;
+		if (section.hp <= 0 || section.built_over()) continue;
 		if ((curtain::run(map,size_t(m.target_section)) == curtain::WEST) != rear) continue;
 		const double cost = double(s.anchor.distance_to(section.center)) + section.center.distance_to(point) +
 				(m.target_section == orders[index].wave.lane ? 0.5 : 1.0) * ladder.spacing;
