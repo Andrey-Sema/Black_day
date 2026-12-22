@@ -35,7 +35,7 @@ func _move_down(
 	var ids := PackedInt32Array([5])
 	scene.selection.select_ids(ids)
 	scene.call("_submit", SiegeCommand.create(1, A.MOUNT, 10, ids))
-	await _advance_to(365)
+	await _advance_to(510)
 	var archers := w.get_squad(5)
 	assert_eq(archers.wall_section, 10)
 	assert_true(archers.members[0].z > 0)
@@ -47,14 +47,14 @@ func _move_down(
 		scene.queue_free()
 		await frames(2)
 		return []
-	assert_eq(command.tick, 366)
+	assert_eq(command.tick, 511)
 	var target := command.point
 	assert_true(at.is_equal_approx(target))
 	if at != at.round():
 		assert_true(target != target.round())
 	var rec := Recorder.new()
 	var rows: Array[PackedInt64Array] = []
-	for t: int in [366, 367, 370, 396, 430, 450]:
+	for t: int in [511, 512, 515, 541, 575, 595]:
 		await _advance_to(t)
 		var row := sim.live.owner.snapshot() if native else rec.capture(w, 1)
 		row[1] = 1
@@ -71,7 +71,7 @@ func _move_down(
 		assert_eq(archers.wall_section, -1)
 		for member in archers.members:
 			assert_eq(member.z, 0.0)
-		if t == 370 and native:
+		if t == 515 and native:
 			scene._save_battle()
 	assert_eq(rows.size(), 6)
 	if native and rows.size() == 6:
@@ -84,7 +84,7 @@ func _move_down(
 			assert_true(next.begin_defense(scene._campaign.state, sim.live.owner._generation))
 			assert_true(
 				next.live.restore(
-					rebuilt, 370, BattleWitness.taken_orders(save.replay), save.checksum
+					rebuilt, 515, BattleWitness.taken_orders(save.replay), save.checksum
 				)
 			)
 			assert_eq(rebuilt.get_squad(5).wall_section, -1)

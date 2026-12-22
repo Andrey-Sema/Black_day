@@ -2,7 +2,7 @@ extends TestCase
 ## The second morning of Act 1 runs on the C++ owner (docs/ACT1_CPP.md: C++ is the reference
 ## for day two). The first day and its raid are played on C++ and settled by the owner's
 ## receipt, as the game does; day two then still matches the frozen reference tick by tick
-## until the castle's own guard marches out (the owner alone plays on from there), which
+## through its first two waves (the owner alone plays on from there), which
 ## pins the rules it adds: the wave's front answers yesterday's intelligence (pavises
 ## against shooters), shields screen the ram, the courtyard stands on the second day, the
 ## barn and the walls' doctrine guard are imported, and the western column weighs its own
@@ -11,6 +11,10 @@ const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 62431
+
+## Ticks the frozen reference is compared for: two waves with their engines and walls. From
+## there the owner alone is the standard of a second day (docs/ACT1_CPP.md).
+const COMPARED := 2400
 
 ## How the last day two ended on the owner.
 var _winner: int = SimWorld.NO_WINNER
@@ -95,15 +99,14 @@ func _day_two(db: GameDB, id: String) -> SimWorld:
 	assert_true(rec.capture(w, GEN) == trial.session.snapshot())
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
-		var stepped := trial.session.step()
-		if stepped and w.siege.castle_events != null and w.siege.castle_events.record.guard_used:
-			_finish(trial, story.battle)
-			return w
-		if not stepped or rec.capture(w, GEN) != trial.session.snapshot():
+		if not trial.session.step() or rec.capture(w, GEN) != trial.session.snapshot():
 			fail("day two mismatch at tick %d" % tick)
 			return null
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
+		if tick == COMPARED:
+			_finish(trial, story.battle)
+			return w
 	_winner = w.get_winner()
 	_ticks = w.tick
 	assert_true(CampaignBattle.settle(other.battle, w))

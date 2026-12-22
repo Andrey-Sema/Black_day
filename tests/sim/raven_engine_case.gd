@@ -105,6 +105,10 @@ func _restore_exact(w: SimWorld) -> void:
 	assert_true(runner.live.take_display(recreated).is_empty())
 
 
+static func _set_down(ladder: SiegeMachine) -> bool:
+	return ladder != null and ladder.active() and not ladder.carried()
+
+
 func _landed(
 	native: bool, expected: Array[PackedInt64Array], sidearm := false
 ) -> Array[PackedInt64Array]:
@@ -120,11 +124,13 @@ func _landed(
 	var checks: Array[PackedInt64Array] = []
 	var first_hp := 0
 	var weapon_from_post := 0
-	var last_tick := 1210 if sidearm else 1240
+	var click := 0
+	var last_tick := 1240 if sidearm else 1270
 	for t in range(1, last_tick + 1):
 		if t == 2:
 			scene.call("_submit", SiegeCommand.create(t, A.MOUNT, 8, PackedInt32Array([5])))
-		if t == 1175:
+		if click == 0 and _set_down(w.siege.get_machine(7)):
+			click = t
 			var ladder := w.siege.get_machine(7)
 			assert_true(ladder != null and ladder.active() and not ladder.carried())
 			assert_true(w.get_squad(5).occupies_wall(ladder.target_section))
@@ -137,7 +143,7 @@ func _landed(
 			assert_eq(scene.replay.commands.size(), n + 1, "landed ladder through pointer")
 			if scene.replay.commands.size() != n + 1:
 				break
-		if t == 1176 and sidearm:
+		if click > 0 and t == click + 1 and sidearm:
 			var planner: BattleOrders = scene.get("_orders")
 			scene.call(
 				"_submit", planner.action(w, PackedInt32Array([5]), &"fire_hold_fire", false)
@@ -147,7 +153,7 @@ func _landed(
 		if native:
 			events.append_array(runner.live.take_display(w))
 		await _frames(1)
-		if t >= 1175:
+		if click > 0:
 			var ladder := w.siege.get_machine(7)
 			for event: SimEvent in events:
 				var source := w.get_unit(event.source_id)

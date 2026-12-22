@@ -23,6 +23,7 @@ func _prepared(native: bool, west: bool, sid: int) -> void:
 	scene.experimental_defense = native
 	scene._hud.menu.allow_quit = false
 	tree.root.add_child(scene)
+	LeanEnemy.thin(scene.db)
 	await _frames(3)
 	var hud := scene._hud
 	hud.options.native_battles = false  # The fixture selects the path via launch flags.
@@ -140,7 +141,7 @@ func _hardware(
 				)
 		if not artillery and t == 567:
 			assert_eq(
-				machine.hp, 176, "arrows already damaged the ram before switching to sidearms"
+				machine.hp, 277, "arrows already damaged the ram before switching to sidearms"
 			)
 			var planner: BattleOrders = scene.get("_orders")
 			scene.call("_submit", planner.action(w, ids, &"fire_hold_fire", false))
@@ -192,8 +193,8 @@ func _hardware(
 		rows.append(row)
 	if rows.size() == limit:
 		assert_true(nshots > 0 and squad.anchor.distance_to(at_click) > 45)
-		assert_eq(live_hp, 450 if artillery else 405)
-		assert_eq(machine.hp, 416 if artillery else 170)
+		assert_eq(live_hp, 450 if artillery else 506)
+		assert_eq(machine.hp, 416 if artillery else 271)
 		assert_true(artillery or nswings > 0)
 		if native:
 			_restore_exact()

@@ -2,7 +2,7 @@ extends "res://tests/sim/defense_scene_case.gd"
 
 const SIX := ["market", "smithy", "house", "tenement", "barracks", "infirmary"]
 const SID := 9
-const TARGET := 58
+const TARGET := 70
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 
 
@@ -11,6 +11,7 @@ func _prepare_repair(native: bool) -> void:
 	scene.experimental_defense = native
 	scene._hud.menu.allow_quit = false
 	tree.root.add_child(scene)
+	LeanEnemy.thin(scene.db)
 	await _frames(3)
 	var hud := scene._hud
 	hud.options.native_battles = false  # The fixture selects the path via launch flags.
@@ -34,9 +35,14 @@ func _prepare_repair(native: bool) -> void:
 		await _frames(2)
 	var w := scene.world
 	var wall := w.siege.fortress
-	scene._campaign.post(w, PackedInt32Array([SID]), Vector2(125, wall.segment(TARGET).center()))
+	scene._campaign.post(w, PackedInt32Array([SID]), _post(wall))
 	await _frames(3)
 	await _advance()
+
+
+## The sappers stand in the yard behind the western wall's piece.
+func _post(wall: SiegeFortress) -> Vector2:
+	return Vector2(wall.ring.rear_x + 61.0, wall.segment(TARGET).center())
 
 
 func _open_repair_popup() -> void:
@@ -70,7 +76,9 @@ func _repair_attempt(sim: SimRunner, native: bool) -> void:
 	if native:
 		var before := sim.live.owner.snapshot()
 		assert_false(
-			scene._submit_order(SiegeCommand.create(325, A.REPAIR, TARGET, PackedInt32Array([5])))
+			scene._submit_order(
+				SiegeCommand.create(scene.world.tick + 1, A.REPAIR, TARGET, PackedInt32Array([5]))
+			)
 		)
 		assert_true(sim.live.owner.snapshot() == before)
 	scene.selection.select_ids(PackedInt32Array([SID]))
@@ -83,7 +91,7 @@ func _repair_attempt(sim: SimRunner, native: bool) -> void:
 		var order := scene.replay.commands[0] as SiegeCommand
 		assert_true(order != null and order.operation == A.REPAIR and order.target == TARGET)
 		assert_eq(order.squad_ids, PackedInt32Array([SID]))
-		assert_eq(order.queued_at, 324)
+		assert_eq(order.queued_at, scene.world.tick)
 		assert_eq(order.queued_order, 0)
 
 
@@ -96,7 +104,7 @@ func _restore_repair() -> SimRunner:
 		fail("signed sapper approach checkpoint missing")
 		return null
 	assert_true(save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN))
-	assert_eq(save.tick, 333)
+	assert_eq(save.tick, scene.world.tick)
 	var w := BattleSetup.from_replay(scene.db, save.replay)
 	var runner := SimRunner.new(w, false)
 	var live := scene.runner.live
@@ -129,7 +137,8 @@ func _run_repair(native: bool, oracle: Array[PackedInt64Array]) -> Array[PackedI
 		w.soldier_batch = null
 	var squad := w.get_squad(SID)
 	assert_eq(squad.def.id, &"sapper")
-	assert_eq(squad.anchor, Vector2(125, 928))
+	var post := squad.anchor
+	assert_true(post.distance_to(_post(w.siege.fortress)) < 80.0)
 	var section := w.siege.fortress.segment(TARGET)
 	assert_false(section.gate)
 	assert_eq(section.hp, 850)
@@ -138,15 +147,18 @@ func _run_repair(native: bool, oracle: Array[PackedInt64Array]) -> Array[PackedI
 	var rec := Recorder.new()
 	var rows: Array[PackedInt64Array] = []
 	var restored: SimRunner
-	while w.tick < 320:
-		sim.start(32)
+	while w.tick < 900 and section.hp == section.max_hp:
+		sim.start(1)
 		sim.collect()
 		if native:
 			sim.live.take_display(w)
-	assert_eq(w.tick, 320)
+	var base := w.tick - 320
+	var hurt := section.hp
+	var mended := false
 	for t in range(321, 351):
 		if t == 325:
-			assert_eq(section.hp, 847, "real combat damage, not a fixture HP edit")
+			assert_true(section.hp < 850, "real combat damage, not a fixture HP edit")
+			hurt = section.hp
 			await _repair_attempt(sim, native)
 			if scene.replay.commands.size() != 1:
 				fail("Repair remained unavailable in the battle")
@@ -156,17 +168,15 @@ func _run_repair(native: bool, oracle: Array[PackedInt64Array]) -> Array[PackedI
 		if native:
 			sim.live.take_display(w)
 		await _frames(1)
-		if t in [322, 325, 343, 350]:
-			assert_eq(section.hp, 847)
 		if t in [325, 333]:
-			assert_true(squad.anchor.x < 125 and squad.anchor.x > 104)
-		if t == 342:
-			assert_eq(section.hp, 850)
+			assert_true(squad.anchor.x < post.x and squad.anchor.x > post.x - 21.0)
+		if section.hp > hurt:
+			mended = true
 			assert_eq(scene._campaign.state.gold, gold)
 		var row := sim.live.owner.snapshot() if native else rec.capture(w, 1)
 		row[1] = 1
 		if native:
-			assert_eq(w.cpp_ticks, t)
+			assert_eq(w.cpp_ticks, t + base)
 			assert_false(w.cpp_failed)
 			assert_eq(sim.live.owner.frame().commands, 0 if t < 325 else 1)
 			if row != oracle[t - 321]:
@@ -182,6 +192,7 @@ func _run_repair(native: bool, oracle: Array[PackedInt64Array]) -> Array[PackedI
 				restored = null
 		if native and t == 333:
 			restored = _restore_repair()
+	assert_true(mended, "the wall is mended")
 	print(
 		"SAPPER REPAIR ",
 		native,

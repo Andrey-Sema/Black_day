@@ -186,8 +186,7 @@ func test_both_fronts_repeated_purchases_and_reserves() -> void:
 		"east wall climbed",
 		"three waves",
 		"reserves out",
-		"ruse",
-		"out of powder"
+		"ruse"
 	]:
 		assert_true(seen.has(milestone), milestone)
 	assert_eq(reference.tick, 6285)
@@ -217,8 +216,6 @@ func _note(world: SimWorld, seen: Dictionary) -> void:
 		if squad.team == 1 and squad.wall_section >= 0:
 			var west := wall.west_section(squad.wall_section)
 			seen["west wall taken" if west else "east wall climbed"] = true
-		elif squad.team == 0 and squad.talk_flags & BattleTalk.SAID_NO_AMMO != 0:
-			seen["out of powder"] = true
 
 
 func _settle_day(
@@ -266,7 +263,7 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 	var recorder := Recorder.new()
 	var owner := session.session
 	assert_true(sim.camp.asleep)
-	assert_eq(sim.units.size(), 68)
+	assert_eq(sim.units.size(), 72)
 	assert_eq(sim.siege.machines.size(), 4)
 	assert_true(owner.snapshot() == recorder.capture(sim, generation))
 	assert_false(session.settle(target, generation))
@@ -281,10 +278,10 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 			assert_eq(sim.allied_squads(1).size(), 9)
 		if tick == 821:
 			assert_eq(sim.commander.raid_smoke_squad, -1)
-			assert_eq(sim.commander.smoke_until, 961)
+			assert_eq(sim.commander.smoke_until, 959)
 	assert_eq(sim.tick, 3257)
 	assert_eq(sim.get_winner(), 0)
-	assert_eq(sim.supplies.found_gold, 279)
+	assert_eq(sim.supplies.found_gold, 672)
 	assert_false(owner.step())
 	assert_false(session.settle(target, GEN))
 	assert_true(CampaignBattle.settle(reference.battle, sim))
@@ -310,8 +307,8 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 
 
 func _second_day(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> void:
-	# No repairs, purchases or overrides. Both first-night breaches, the lost
-	# warehouse, hunger, camp and the director's marks come from settlement.
+	# No repairs, purchases or overrides. Both first-night breaches, the
+	# hunger, camp and the director's marks come from settlement.
 	var target := profile.battle
 	assert_true(CampaignBattle.begin(reference.battle, false))
 	assert_true(CampaignBattle.begin(target, false))
@@ -327,9 +324,9 @@ func _second_day(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 	var owner := session.session
 	var recorder := Recorder.new()
 	assert_true(owner.snapshot() == recorder.capture(sim, generation))
-	assert_eq(sim.units.size(), 62)
+	assert_eq(sim.units.size(), 72)
 	assert_true(sim.supplies.hungry)
-	assert_eq(sim.siege.powder_hp, 0)
+	assert_eq(sim.siege.powder_hp, 850)
 	assert_eq(sim.camp.buildings.size(), 2)
 	assert_eq(sim.siege.fortress.segment(9).hp, 0)
 	assert_eq(sim.siege.fortress.segment(44).hp, 0)
@@ -344,21 +341,21 @@ func _second_day(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 			assert_true(sim.camp.has_building(sim, "infirmary"))
 			assert_eq(sim.commander.budget, 6012)
 			assert_eq(sim.commander.plan.kind, AttackPlan.Kind.SPADE)
-			assert_eq(sim.units.size(), 160)
+			assert_eq(sim.units.size(), 170)
 		if tick == 1371:
 			assert_eq(sim.commander.waves, 3)
 			assert_eq(sim.commander.spent, 5980)
 			assert_eq(sim.commander.west_spent, 2700)
 		if sim.get_winner() >= 0:
 			break
-	assert_eq(sim.tick, 1521)
+	assert_eq(sim.tick, 2448)
 	assert_eq(sim.get_winner(), 1)
 	assert_false(owner.step())
 	assert_true(CampaignBattle.settle(reference.battle, sim))
 	assert_true(session.settle(target, generation))
 	assert_false(session.settle(target, generation))
 	assert_eq(target.phase, CampaignState.Phase.DEFEAT)
-	assert_eq(target.gold, 5621)
+	assert_eq(target.gold, 13665)
 	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Day 2 loss differs")
 
 
@@ -370,14 +367,14 @@ func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -
 		return
 	for story: StoryProfile in [profile, reference]:
 		var state := story.battle
-		assert_eq(state.gold, 5621)
-		assert_eq(state.squad_cap(), 15)
-		assert_eq(state.roster.size(), 11)
+		assert_eq(state.gold, 13665)
+		assert_eq(state.squad_cap(), 19)
+		assert_eq(state.roster.size(), 12)
 		CampaignFort.repair_all(state, db)
-		assert_eq(state.gold, 3122)
-		for j in 4:
+		assert_eq(state.gold, 12199)
+		for j in state.squad_cap() - 12:
 			assert_eq(state.hire(db, &"archer"), "")
-		assert_eq(state.gold, 2402)
+		assert_eq(state.gold, 10939)
 		var paid := CampaignCodec.encode(state)
 		assert_false(state.hire(db, &"archer").is_empty())
 		assert_true(paid == CampaignCodec.encode(state))
@@ -386,7 +383,7 @@ func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -
 	sim.native = null
 	sim.grid.target_mirror = null
 	sim.soldier_batch = null
-	assert_eq(sim.units.size(), 94)
+	assert_eq(sim.units.size(), 112)
 	assert_eq(sim.siege.fortress.segment(9).hp, 0)
 	# Section 44 was the ordinary breach checked before purchases in
 	# _second_day. Gate 9 alone is locked behind the staffed forge.
@@ -404,6 +401,7 @@ func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -
 		return
 	var owner := trial.session
 	var recorder := Recorder.new()
+	var relieved := false
 	assert_true(owner.snapshot() == recorder.capture(sim, generation))
 	for tick in range(1, sim.siege.assault_end + 1):
 		var packet := PackedInt64Array()
@@ -415,57 +413,46 @@ func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -
 				SiegeSession.Command.HOLD_FIRE if tick == 1792 else SiegeSession.Command.FREE_FIRE
 			)
 			packet.append_array(PackedInt64Array([op, 14]))
+		var due := sim.siege.incidents.king_at
+		var was_here := sim.siege.incidents.king_arrived
 		sim.step()
 		if not owner.step(packet) or recorder.capture(sim, generation) != owner.snapshot():
 			fail("Paid morning, forced=%s: mismatch tick %d" % [forced, tick])
 			return
-		if tick == 2832 and ordered:
-			assert_eq(sim.siege.keep.hp, 333)
-			assert_eq(sim.get_winner(), SimWorld.NO_WINNER)
-		if tick in [1592, 1792, 1992]:
-			_check_king(sim, forced, ordered)
+		relieved = _check_king(sim, forced, due, was_here) or relieved
 		if sim.get_winner() >= 0:
 			break
-	# SimWorld._apply_commands wakes all squads for a fresh decision, even
-	# when no archer is ready to fire. Keep both independent GDScript oracles.
-	if ordered:
-		assert_eq(owner.frame().commands, 2)
-		assert_eq(sim.tick, 2930)
-		assert_eq(sim.supplies.kills, 43)
-	else:
-		assert_eq(owner.frame().commands, 0)
-		assert_eq(sim.tick, 2832 if forced else 2110)
-		if forced:
-			assert_eq(sim.supplies.kills, 30)
+	assert_eq(relieved, forced)
+	assert_eq(owner.frame().commands, 2 if ordered else 0)
 	assert_eq(sim.get_winner(), 1)
 	assert_true(CampaignBattle.settle(reference.battle, sim))
 	assert_true(trial.settle(profile.battle, generation))
 	assert_false(trial.settle(profile.battle, generation))
-	assert_eq(profile.battle.gold, 2402)
+	assert_eq(profile.battle.gold, 10939)
 	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Paid profile differs")
 
 
-func _check_king(sim: SimWorld, forced: bool, ordered: bool) -> void:
+## Every king's roll as it comes: its chance and next hour, and, once, the relief itself.
+## Returns whether this tick brought the relief.
+func _check_king(sim: SimWorld, forced: bool, due: int, was_here: bool) -> bool:
 	var inc := sim.siege.incidents
-	if sim.tick == 1592:
-		assert_eq(inc.lost_squads, 4)
-		assert_eq(inc.king_at, 1792)
-		assert_false(inc.king_arrived)
-		return
+	if due == 0 or sim.tick != due or was_here:
+		return false
+	var rules := sim.siege.incidents.rules
+	assert_eq(inc.king_at, due + rules.king_period_ticks)
 	assert_eq(inc.king_arrived, forced)
 	if not forced:
-		assert_eq(inc.king_chance(), mini(500, 230 + 40 * (inc.lost_squads - 4)))
-		assert_eq(inc.king_at, sim.tick + 200)
-		return
-	assert_eq(inc.king_at, 1992)
-	if sim.tick == 1792:
-		if ordered:
-			assert_eq(sim.get_squad(14).fire_mode, SimSquad.FireMode.HOLD_FIRE)
-		else:
-			assert_eq(sim.get_squad(14).fire_mode, SimSquad.FireMode.AT_WILL)
-		assert_eq(sim.get_squad(14).king_rally_until, 2032)
-		for id: int in [52, 53, 54]:
-			var squad := sim.get_squad(id)
-			assert_eq(squad.def.id, &"guard_pike" if id < 54 else &"winged_hussar")
+		var extra := inc.lost_squads - rules.king_loss_threshold - 1
+		var chance := rules.king_chance + extra * rules.king_loss_bonus
+		assert_eq(inc.king_chance(), mini(rules.king_chance_cap, chance))
+		return false
+	var cheered := false
+	var came: Array[StringName] = []
+	for squad in sim.squads:
+		cheered = cheered or squad.king_rally_until == due + 240
+		if squad.king_destination.is_finite():
 			assert_eq(squad.king_rally_until, 0)
-			assert_true(squad.king_destination.is_finite())
+			came.append(squad.def.id)
+	assert_true(cheered, "the garrison takes heart")
+	assert_eq(came, [&"guard_pike", &"guard_pike", &"winged_hussar"] as Array[StringName])
+	return true

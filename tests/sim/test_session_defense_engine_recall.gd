@@ -60,9 +60,9 @@ func test_captain_cancels_live_catapult_attack_through_open_west_gate() -> void:
 	var hero := w.get_squad(10)
 	if not _stage(runner, replay, gate, ids, home, outside):
 		return
-	runner.start(159)
-	runner.collect()
-	assert_eq(w.tick, 181)
+	while w.tick < 600 and hero.anchor.x > outside.x + 5.0:
+		runner.start(1)
+		runner.collect()
 	assert_true(hero.anchor.x < x, "the hero really walked outside")
 	var catapult: SiegeMachine
 	for machine in w.siege.machines:
@@ -88,13 +88,14 @@ func _recall(
 	var w := runner.world
 	var x := w.siege.fortress.ring.line_of(gate)
 	var ids := PackedInt32Array([hero.id])
+	var now := w.tick + 1
 	assert_eq(catapult.state, SiegeMachine.State.WORK)
-	assert_true(_accepts(runner, MoveCommand.create(182, ids, home)), "the return route is legal")
-	if not _step(runner, replay, SiegeCommand.create(182, A.ATTACK_ENGINE, catapult.id, ids)):
+	assert_true(_accepts(runner, MoveCommand.create(now, ids, home)), "the return route is legal")
+	if not _step(runner, replay, SiegeCommand.create(now, A.ATTACK_ENGINE, catapult.id, ids)):
 		return
 	if not _reopen(runner, replay, gate, ids, home, outside):
 		return
-	var recall := MoveCommand.create(185, ids, home)
+	var recall := MoveCommand.create(w.tick + 1, ids, home)
 	if not _step(runner, replay, recall):
 		return
 	runner.start(115)
@@ -130,18 +131,19 @@ func _reopen(
 	home: Vector2,
 	outside: Vector2
 ) -> bool:
+	var now := runner.world.tick + 1
 	assert_false(
-		_accepts(runner, MoveCommand.create(183, ids, outside + Vector2(-200, 0))),
+		_accepts(runner, MoveCommand.create(now, ids, outside + Vector2(-200, 0))),
 		"do not allow an exterior destination"
 	)
-	if not _step(runner, replay, SiegeCommand.create(183, A.CLOSE_GATE, gate.index)):
+	if not _step(runner, replay, SiegeCommand.create(now, A.CLOSE_GATE, gate.index)):
 		return false
 	assert_false(gate.passable())
 	assert_false(
-		_accepts(runner, MoveCommand.create(184, ids, home)),
+		_accepts(runner, MoveCommand.create(now + 1, ids, home)),
 		"an attack does not let the hero cross shut gates"
 	)
-	if not _step(runner, replay, SiegeCommand.create(184, A.OPEN_GATE, gate.index)):
+	if not _step(runner, replay, SiegeCommand.create(now + 1, A.OPEN_GATE, gate.index)):
 		return false
 	return true
 

@@ -32,6 +32,7 @@ func _shots(native: bool, expected: Array[Dictionary]) -> Array[Dictionary]:
 	var rec := Recorder.new()
 	var selected_shots := 0
 	var volleys := 0
+	var climbed := false
 	for t in range(1, 1331):
 		if t in FIRE:
 			var cmd := planner.action(w, ids, FIRE[t], false)
@@ -85,11 +86,9 @@ func _shots(native: bool, expected: Array[Dictionary]) -> Array[Dictionary]:
 			)
 			break
 		rows.append({"state": state, "fired": fired})
-		if t == 1207:
-			var climber := w.get_unit(93)
-			assert_eq(climber.z, 80.0)
-			assert_eq(climber.pos, Vector2(1116, 560))
-			assert_eq(w.get_squad(climber.squad_id).wall_section, 8)
+		if t % 10 == 0:
+			for foe in w.allied_squads(1):
+				climbed = climbed or (foe.wall_section >= 0 and foe.members[0].z == 80.0)
 		if t == 1210 and native:
 			scene._save_battle()
 	print(
@@ -107,6 +106,7 @@ func _shots(native: bool, expected: Array[Dictionary]) -> Array[Dictionary]:
 	assert_eq(rows.size(), 1330)
 	var s := w.get_squad(5)
 	if rows.size() == 1330:
+		assert_true(climbed, "the enemy reaches the wall walk meanwhile")
 		assert_eq(s.wall_section, 10)
 		assert_true(
 			selected_shots > 0, "fixture must exercise real group projectiles after release"

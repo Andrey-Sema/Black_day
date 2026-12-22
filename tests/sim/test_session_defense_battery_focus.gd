@@ -43,6 +43,7 @@ func _paid_start() -> int:
 	scene.experimental_defense = true
 	scene._hud.menu.allow_quit = false
 	tree.root.add_child(scene)
+	LeanEnemy.thin(scene.db)
 	await _frames(3)
 	var hud := scene._hud
 	hud.options.native_battles = false

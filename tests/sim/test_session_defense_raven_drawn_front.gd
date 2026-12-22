@@ -54,7 +54,7 @@ func _draw_case(native: bool, expected: Array[PackedInt64Array]) -> Array[Packed
 	var rec := Recorder.new()
 	var rows: Array[PackedInt64Array] = []
 	var applied_queued := false
-	for t in range(1, 421):
+	for t in range(1, 701):
 		sim.start(1)
 		sim.collect()
 		await _frames(1)
@@ -90,7 +90,7 @@ func _draw_case(native: bool, expected: Array[PackedInt64Array]) -> Array[Packed
 			print("DRAW ", native, " t", t, " active=", active, " queued=", future)
 		if native and t == 6:
 			scene._save_battle()
-	assert_eq(rows.size(), 420)
+	assert_eq(rows.size(), 700)
 	assert_true(applied_queued, "second draw must promote")
 	print(
 		"DRAW END ",
@@ -104,7 +104,7 @@ func _draw_case(native: bool, expected: Array[PackedInt64Array]) -> Array[Packed
 		" queued ",
 		first.order_queue.size()
 	)
-	if native and rows.size() == 420:
+	if native and rows.size() == 700:
 		var save := BattleSave.read(BattleSave.story_path(PROFILE))
 		if save == null:
 			fail("no drawn frontline checkpoint")

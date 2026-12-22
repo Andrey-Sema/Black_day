@@ -29,8 +29,8 @@ func _raven_wait(native: bool, expected: Array[PackedInt64Array]) -> Array[Packe
 	var face := wall.x - wall.half_width - hero.def.radius
 	var rec := Recorder.new()
 	var rows: Array[PackedInt64Array] = []
-	for t in range(1, 361):
-		if t == 193:
+	for t in range(1, 701):
+		if t == 431:
 			assert_false(wall.segment(gate).passable())
 			scene.call("_submit", SiegeCommand.create(t, A.OPEN_GATE, gate))
 			assert_eq(scene.replay.commands.size(), 2)
@@ -41,9 +41,9 @@ func _raven_wait(native: bool, expected: Array[PackedInt64Array]) -> Array[Packe
 			fail("stopped at waiting gate t%d" % t)
 			break
 		var hold := hero.order == SimSquad.Order.ATTACK_MOVE and hero.mode == SimSquad.Mode.HOLD
-		if t < 193 and hold and hero.anchor.x >= face - 2 and hero.anchor.x < wall.x:
+		if t < 431 and hold and hero.anchor.x >= face - 2 and hero.anchor.x < wall.x:
 			waited += 1
-		if native and t == 190:
+		if native and t == 428:
 			scene._save_battle()
 		var row := sim.live.owner.snapshot() if native else rec.capture(w, 1)
 		row[1] = 1
@@ -72,7 +72,7 @@ func _raven_wait(native: bool, expected: Array[PackedInt64Array]) -> Array[Packe
 			assert_true(next.begin_defense(scene._campaign.state, sim.live.owner._generation))
 			assert_true(
 				next.live.restore(
-					rebuilt, 190, BattleWitness.taken_orders(save.replay), save.checksum
+					rebuilt, 428, BattleWitness.taken_orders(save.replay), save.checksum
 				)
 			)
 			assert_eq(rebuilt.get_squad(10).order, SimSquad.Order.ATTACK_MOVE)

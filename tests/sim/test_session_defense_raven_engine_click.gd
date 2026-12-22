@@ -14,6 +14,6 @@ func test_landed_ladder_takes_real_wall_archer_fire() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var checked := await _landed(false, [])
-	assert_eq(checked.size(), 1240)
+	assert_eq(checked.size(), 1270)
 	var actual := await _landed(true, checked)
-	assert_eq(actual.size(), 1240)
+	assert_eq(actual.size(), 1270)

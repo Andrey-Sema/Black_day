@@ -18,8 +18,8 @@ func _ignite(native: bool, oracle: Array[PackedInt64Array]) -> Array[PackedInt64
 	var recorder := Recorder.new()
 	scene.call("_submit", SiegeCommand.create(1, A.MOUNT, 14, PackedInt32Array([5])))
 	var entries := scene.replay.commands.size()
-	for t in range(1, 371):
-		if t in [323, 325]:
+	for t in range(1, 531):
+		if t in [485, 487]:
 			var archer := w.get_squad(5)
 			assert_eq(archer.wall_section, 14)
 			assert_true(SiegeOrders.in_reach(w, archer, tar.position, 195))
@@ -39,8 +39,8 @@ func _ignite(native: bool, oracle: Array[PackedInt64Array]) -> Array[PackedInt64
 		if native:
 			sim.live.take_display(w)
 		await _frames(1)
-		if t in [323, 325]:
-			assert_eq(tar.heat_until, 523)
+		if t in [485, 487]:
+			assert_eq(tar.heat_until, 685)
 			var count := 0
 			for n: Array in w.siege.notices:
 				if n[0] == "Tar burning: %s" and n[2] == 13:
@@ -62,7 +62,7 @@ func _ignite(native: bool, oracle: Array[PackedInt64Array]) -> Array[PackedInt64
 				break
 		rows.append(row)
 	print("FORT TAR ", native, " matched ", rows.size(), " HP ", tar.hp, " heat ", tar.heat_until)
-	if rows.size() == 370:
+	if rows.size() == 530:
 		assert_true(tar.hp < 65)
 		if native:
 			_reopen_works()
@@ -75,8 +75,8 @@ func test_live_tar_button_and_duplicate_ignition() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var baseline := await _ignite(false, [])
-	assert_eq(baseline.size(), 370)
-	if baseline.size() != 370:
+	assert_eq(baseline.size(), 530)
+	if baseline.size() != 530:
 		return
 	var candidate := await _ignite(true, baseline)
-	assert_eq(candidate.size(), 370)
+	assert_eq(candidate.size(), 530)

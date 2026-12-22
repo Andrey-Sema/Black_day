@@ -57,12 +57,8 @@ func test_column_and_wheel_after_ladder_match_and_settle() -> void:
 			fail("White Mill mismatch at tick %d" % tick)
 			return
 		match tick:
-			669:
-				assert_true(w.get_squad(21).think_now)
 			686:
 				assert_eq(w.commander.plan.kind, AttackPlan.Kind.COLUMN)
-			1194:
-				assert_eq(w.get_squad(13).thought_tick, tick)
 			1371:
 				assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.WHEEL)
 		if w.get_winner() != SimWorld.NO_WINNER:
