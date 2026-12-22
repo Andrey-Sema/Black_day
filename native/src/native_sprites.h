@@ -113,7 +113,13 @@ public:
 
 	// 6: regroup_select. SoldierArtNative still drives a version 5 library with regroup and
 	// select (NativeSprites.MIN_VERSION there).
-	int64_t version() const { return 6; }
+	int64_t version() const { return 7; }
+	// Read the already published siege rows, never the live combat arena.
+	godot::Array gather_rows(const godot::PackedFloat64Array &actors,
+			const godot::PackedFloat64Array &groups, const godot::PackedFloat32Array &deck) const;
+	void stream_frame(bool gpu) { begin_frame(); gpu_ = gpu; }
+	// A negative result means the active records match the previous buffer.
+	int64_t stream_count() const { return changed_ ? placed_ : -1 - placed_; }
 
 protected:
 	static void _bind_methods();
@@ -173,19 +179,19 @@ private:
 
 	std::unordered_map<int64_t, godot::Vector2> last_;
 	std::unordered_map<int64_t, Climb> climbs_;
-	// Feet drawn in the previous and the current frame (swapped, never copied).
-	std::unordered_map<int64_t, godot::Vector2> drawn_before_;
-	std::unordered_map<int64_t, godot::Vector2> drawn_now_;
-	// Where each soldier was meant to be drawn and his steady speed (SoldierArt._aims and
-	// _speeds), previous and current frame.
-	std::unordered_map<int64_t, godot::Vector2> aims_before_;
-	std::unordered_map<int64_t, godot::Vector2> aims_now_;
-	std::unordered_map<int64_t, godot::Vector2> speeds_before_;
-	std::unordered_map<int64_t, godot::Vector2> speeds_now_;
+	// Aim and foot are always recorded together. Missing speed means zero.
+	struct Motion {
+		godot::Vector2 foot;
+		godot::Vector2 aim;
+		godot::Vector2 speed;
+	};
+	std::unordered_map<int64_t, Motion> motion_before_;
+	std::unordered_map<int64_t, Motion> motion_now_;
 	double smooth_rate_ = 12.0;
 	double speed_gain_ = 1.5;
 	double speed_floor_ = 10.0;
 	int64_t placed_ = 0;
+	bool gpu_ = false, changed_ = false;
 
 	double walk_speed_sq_ = 28.0;
 	int64_t hold_ticks_ = 5;

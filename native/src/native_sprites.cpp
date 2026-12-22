@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 using namespace godot;
 
@@ -69,6 +70,9 @@ void NativeSprites::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("setup_smoothing", "rate", "speed_gain", "speed_floor"),
 			&NativeSprites::setup_smoothing);
 	ClassDB::bind_method(D_METHOD("reset"), &NativeSprites::reset);
+	ClassDB::bind_method(D_METHOD("gather_rows", "actors", "groups", "deck"), &NativeSprites::gather_rows);
+	ClassDB::bind_method(D_METHOD("stream_frame", "gpu"), &NativeSprites::stream_frame);
+	ClassDB::bind_method(D_METHOD("stream_count"), &NativeSprites::stream_count);
 	ClassDB::bind_method(D_METHOD("begin_frame"), &NativeSprites::begin_frame);
 	ClassDB::bind_method(D_METHOD("glide_batch", "buffer", "count", "center", "ids", "frames",
 								 "facings", "starts", "ends", "heights", "slots", "teams",
@@ -139,22 +143,15 @@ void NativeSprites::reset() {
 	facing_before_.clear();
 	last_.clear();
 	climbs_.clear();
-	drawn_before_.clear();
-	drawn_now_.clear();
-	aims_before_.clear();
-	aims_now_.clear();
-	speeds_before_.clear();
-	speeds_now_.clear();
+	motion_before_.clear();
+	motion_now_.clear();
 	placed_ = 0;
 }
 
 void NativeSprites::begin_frame() {
-	std::swap(drawn_before_, drawn_now_);
-	drawn_now_.clear();
-	std::swap(aims_before_, aims_now_);
-	aims_now_.clear();
-	std::swap(speeds_before_, speeds_now_);
-	speeds_now_.clear();
+	gpu_ = false;
+	std::swap(motion_before_, motion_now_);
+	motion_now_.clear();
 }
 
 // SoldierArt._smooth.
@@ -240,9 +237,13 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 	const int64_t capacity = buffer.size() / kStride;
 	ERR_FAIL_COND_V_MSG(buffer.size() % kStride != 0 || count < 0 || count > capacity,
 			PackedFloat32Array(), "glide_batch: invalid stride or instance count");
-	PackedFloat32Array out = buffer; // shared until written: one copy of the buffer per frame
+	// Allocate only on the first changed record. Never detach and copy
+	// the capacity-sized input just to overwrite its live suffix.
+	PackedFloat32Array out;
+	changed_ = false;
 	placed_ = count;
-	float *data = out.ptrw();
+	float *data = nullptr;
+	const float *previous = buffer.ptr();
 	const int32_t *id = ids.ptr();
 	const Color *frame_of = frames.ptr();
 	const float *facing_of = facings.ptr();
@@ -267,23 +268,20 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 		target.y -= static_cast<float>(static_cast<double>(height[i]) * height_);
 		const Vector2 aim = place(uid, slot[i], target, now);
 		Vector2 foot = aim;
-		if (!climbing_now && delta > 0.0) {
-			const auto before = drawn_before_.find(uid);
-			if (before != drawn_before_.end()) {
-				Vector2 speed;
-				const auto aimed = aims_before_.find(uid);
-				if (aimed != aims_before_.end()) {
-					const Vector2 moving = (aim - aimed->second) / static_cast<float>(delta);
-					const auto steady = speeds_before_.find(uid);
-					const Vector2 last = steady != speeds_before_.end() ? steady->second : Vector2();
-					speed = last.lerp(moving, static_cast<float>(settle));
-				}
-				speeds_now_[uid] = speed;
-				foot = follow_step(before->second, aim, speed, delta, follow);
+		Motion &current = motion_now_[uid];
+		const bool linear = gpu_ && !climbing_now && !climbs_.count(uid) && size_of[i] > 0 &&
+				facing_of[i] != 0 && start[i].distance_squared_to(end[i]) < jump_ * jump_;
+		if (!linear && !climbing_now && delta > 0.0) {
+			const auto before = motion_before_.find(uid);
+			if (before != motion_before_.end()) {
+				const Motion &prev = before->second;
+				const Vector2 moving = (aim - prev.aim) / static_cast<float>(delta);
+				current.speed = prev.speed.lerp(moving, static_cast<float>(settle));
+				foot = follow_step(prev.foot, aim, current.speed, delta, follow);
 			}
 		}
-		aims_now_[uid] = aim;
-		drawn_now_[uid] = foot;
+		current.aim = aim;
+		current.foot = foot;
 		drawn[uid] = foot;
 		// SoldierArt._place.
 		if (placed_ >= capacity) {
@@ -291,7 +289,19 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 		}
 		const double facing = facing_of[i];
 		const double size = size_of[i];
-		float *at = data + placed_ * kStride;
+		if (linear) {
+			// Preserve the CPU foot for hit testing. The shader moves the
+			// quad in local coordinates, including mirrored sprites.
+			foot = projection_.xform(start[i]);
+			foot.y -= static_cast<float>(static_cast<double>(height[i]) * height_);
+			const auto shift = projection_.basis_xform(end[i] - start[i]);
+			frame.g = (1.0f + frame.g + 2.0f * frame.b + 4.0f * frame.a) * 0.1f;
+			frame.b = float(shift.x / (size * facing));
+			frame.a = float(shift.y / size);
+		}
+		const int64_t offset = placed_ * kStride;
+		float record[kStride];
+		float *at = data ? data + offset : record;
 		at[0] = static_cast<float>(facing * size);
 		at[1] = 0.0f;
 		at[2] = 0.0f;
@@ -304,14 +314,21 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 		at[9] = frame.g;
 		at[10] = frame.b;
 		at[11] = frame.a;
+		if (!data && std::memcmp(record, previous + offset, sizeof(record)) != 0) {
+			out.resize(buffer.size());
+			data = out.ptrw();
+			if (offset) std::memcpy(data, previous, size_t(offset) * sizeof(float));
+			std::memcpy(data + offset, record, sizeof(record));
+			changed_ = true;
+		}
 		placed_ += 1;
 	}
-	return out;
+	return changed_ ? out : buffer;
 }
 
 void NativeSprites::end_frame() {
 	for (auto it = last_.begin(); it != last_.end();) {
-		if (drawn_now_.count(it->first) == 0) {
+		if (motion_now_.count(it->first) == 0) {
 			climbs_.erase(it->first);
 			it = last_.erase(it);
 		} else {

@@ -232,7 +232,7 @@ func _open_scenario() -> void:
 	runner = _make_runner()
 	runner.measure_phases = _review.frame_history != null
 	# The soldiers' per-tick gather runs on the worker, after the ticks (SoldierArt.prepare).
-	runner.after_job = _soldiers.prepare
+	runner.after_job = _soldiers.prepare.bind(runner.live)
 	_orders.reset(world.bounds)
 	if keep_view:
 		_camera.zoom = Vector2.ONE * view.z
