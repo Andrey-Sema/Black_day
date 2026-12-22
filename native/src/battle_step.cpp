@@ -706,6 +706,12 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			if (!line_move(commands,true)) { w.aborted = true; return false; }
 			break;
 		}
+		if (commands[i] == FOCUS_BATTERY) {
+			auto *tower = focus_battery(commands[i+1]);
+			if (!tower) { w.aborted = true; return false; }
+			tower->focus_engine = commands[i+2];
+			break;
+		}
 		if (commands[i] == TURN_BATTERY) {
 			auto *t = manual_battery(commands[i+1],commands[i+2]);
 			if (!t) { w.aborted = true; return false; }

@@ -8,6 +8,7 @@ const DEFENSE_PAIR := C.LIGHT_TAR + 1
 const MOUNT_COMPANY := DEFENSE_PAIR + 1
 const SAPPER_REPAIR := MOUNT_COMPANY + 1
 const RAID_HIRE := SAPPER_REPAIR + 1
+const FOCUS_BATTERY := RAID_HIRE + 1
 const PAIR_CONTROLS := [C.OPEN, C.CLOSE, C.HOLD_FIRE]
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
@@ -43,6 +44,9 @@ static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedIn
 ## Encode one user command without flattening the group, dropping a
 ## fractional destination or reinterpreting Shift.
 static func _defense(w: SimWorld, cmd: SimCommand) -> PackedInt64Array:
+	if cmd is BatteryFocusCommand:
+		var focus := cmd as BatteryFocusCommand
+		return PackedInt64Array([FOCUS_BATTERY, focus.site, focus.engine_id, 0])
 	if cmd is HeroCommand:
 		return PackedInt64Array([C.HERO_RALLY, (cmd as HeroCommand).squad_id])
 	if cmd is SortieCommand:

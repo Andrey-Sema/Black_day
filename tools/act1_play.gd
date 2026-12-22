@@ -528,9 +528,9 @@ func _run(
 				if defender != null
 				else campaign_bot.act(runner)
 			)
-		var batch := (
-			BATCH_TICKS if defender == null and campaign_bot == null else DefenseBot.PULSE_TICKS
-		)
+		busy = busy or (defender != null and defender.focus(runner))
+		var solo := defender == null and campaign_bot == null
+		var batch := BATCH_TICKS if solo else DefenseBot.PULSE_TICKS
 		if ladders != null:
 			var refusal := ladders.queue(runner)
 			if not refusal.is_empty():

@@ -277,8 +277,11 @@ func _handle_mobile_gesture(kind: TouchGesture.Kind, mode: TouchBar.Mode) -> voi
 	if kind == TouchGesture.Kind.TAP:
 		var engines := hud.engines
 		if (
-			(mode != TouchBar.Mode.ORDER or engines.aiming or engines.camp_armed())
-			and _handle_engine_click(point)
+			_attempt_tower_focus(point)
+			or (
+				(mode != TouchBar.Mode.ORDER or engines.aiming or engines.camp_armed())
+				and _handle_engine_click(point)
+			)
 		):
 			return
 		if mode == TouchBar.Mode.ORDER:
@@ -548,7 +551,19 @@ func _handle_engine_click(point: Vector2) -> bool:
 	return true
 
 
+func _attempt_tower_focus(point: Vector2) -> bool:
+	var popup := _battle._hud.tower_popup
+	if not popup.focus_armed():
+		return false
+	var command := popup.focus_order(_battle.world, point)
+	if command != null:
+		_battle._submit(command)
+	return true
+
+
 func _open_tower(point: Vector2) -> bool:
+	if _attempt_tower_focus(point):
+		return true
 	var hud := _battle._hud
 	if not hud.tower_popup.try_open(_battle.world, point, _battle.ticker.drawn_alpha):
 		return false

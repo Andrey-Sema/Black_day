@@ -9573,3 +9573,18 @@ msgstr "Запись прохождения сохранена на этом к�
 
 msgid "Could not save gameplay recording"
 msgstr "Не удалось сохранить запись прохождения"
+
+msgid "Focus enemy gun"
+msgstr "Цель: вражеское орудие"
+
+msgid "Click an enemy gun"
+msgstr "Выберите вражеское орудие"
+
+msgid "Prioritize one shot at an enemy gun in the current field of fire."
+msgstr "Один выстрел по выбранному вражескому орудию в текущем секторе."
+
+msgid "Select an operating wall gun."
+msgstr "Выберите исправное орудие на стене."
+
+msgid "Select a hostile siege gun."
+msgstr "Выберите осадное орудие противника."

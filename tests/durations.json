@@ -1065,6 +1065,7 @@
 	"test_session_defense.gd :: test_camp_and_first_two_front_purchases_against_real_director": 0.14,
 	"test_session_defense.gd :: test_fresh_raven_keep_defense_import": 0.1,
 	"test_session_defense.gd :: test_reject_running_director_and_out_of_phase_opening": 0.08,
+	"test_session_defense_battery_focus.gd :: test_click_overrides_one_shot_and_survives_signed_continue": 4.26,
 	"test_session_defense_camp_doctrine.gd :: test_camp_cap_only_limits_new_tents_and_keeps_inherited_layout": 2.1,
 	"test_session_defense_castle.gd :: test_castle_rank_one_runs_with_battlement_shots_and_a_gate_guard": 0.76,
 	"test_session_defense_cinder.gd :: test_battle_without_opening_matches_both_purses_and_every_tick": 41.4,

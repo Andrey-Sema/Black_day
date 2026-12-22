@@ -448,6 +448,10 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	for (const auto &t : w.towers) {
 		put({t.key.id, t.section, t.look, t.hp, t.struck_until, t.heat_until, t.ready_at, t.aim});
 	}
+	if (std::any_of(w.towers.begin(), w.towers.end(), [](const auto &t) { return t.focus_engine > 0; })) {
+		put({0x42415454}); // A pending, explicit battery order is part of the replay proof.
+		for (const auto &t : w.towers) put({t.focus_engine});
+	}
 	put({int64_t(w.machines.size())});
 	for (const auto &m : w.machines) {
 		put({m.key.id, m.look, m.target_section, bits(m.position.x), bits(m.position.y), m.phase,

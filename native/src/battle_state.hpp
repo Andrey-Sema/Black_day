@@ -182,6 +182,7 @@ struct BattleTower {
 	Mode mode = SUPPORT;
 	bool rotating = false, gun = false, on_field = false, masked = false, sector = false;
 	int64_t base_damage = 0, damage = 0, period = 0, powder = 0, ready_at = 0, shock = 0, look = 0, aim = 0;
+	int64_t focus_engine = -1; // An explicit priority for the next actual firing attempt.
 	double reach = 0, splash = 0, pierce = 1, arc_cos = -1;
 	double engine_bonus = 1, engine_factor = 1, spotting_power = 0, spotting_reach = 0;
 	godot::Vector2 facing, outward;

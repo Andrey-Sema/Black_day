@@ -6,10 +6,21 @@ extends RefCounted
 ## The attack HUD selects the painted chassis or its caption, not a tiny circle
 ## at the ground anchor. Keep this separate from selecting a hostile target.
 static func pick_player_engine(world: SimWorld, point: Vector2) -> int:
+	return _pick_engine(world, point, false)
+
+
+## In defense, these painted gun bodies belong to the opposing army.
+static func pick_battery_target(world: SimWorld, point: Vector2) -> int:
+	return _pick_engine(world, point, true)
+
+
+static func _pick_engine(world: SimWorld, point: Vector2, artillery_only: bool) -> int:
 	var result := -1
 	var closest := INF
 	for machine in world.siege.machines:
 		if not machine.active() or machine.profile.mode == &"camp":
+			continue
+		if artillery_only and not BatteryFocusCommand.artillery(machine):
 			continue
 		var at := SiegeView.machine_position(machine)
 		var size := _engine_pick_size(machine)
