@@ -30,3 +30,16 @@ func test_missing_invalid_and_unbounded_values_are_rejected() -> void:
 	assert_true(summary.contains("traps.moat.speed"))
 	assert_true(summary.contains("invalid name or mode"))
 	assert_true(summary.contains("missing towers"))
+
+
+func test_field_siege_reload_and_covered_ram_durability() -> void:
+	var catalog := SiegeCatalog.load_default(SimWorld.TICK_RATE)
+	assert_empty(catalog.errors)
+	assert_eq(catalog.machines[&"ram"].hp, 405)
+	assert_eq(catalog.machines[&"ram"].period, roundi(2.25 * SimWorld.TICK_RATE))
+	assert_eq(catalog.machines[&"catapult"].period, roundi(4.1 * SimWorld.TICK_RATE))
+	assert_eq(catalog.machines[&"trebuchet"].period, roundi(5.8 * SimWorld.TICK_RATE))
+	assert_eq(catalog.machines[&"ballista"].period, roundi(2.85 * SimWorld.TICK_RATE))
+	assert_eq(catalog.machines[&"bombard"].period, roundi(5.3 * SimWorld.TICK_RATE))
+	assert_eq(catalog.towers[&"ballista"].period, roundi(4.45 * SimWorld.TICK_RATE))
+	assert_eq(catalog.machines[&"ogre_ram"].hp, 920)

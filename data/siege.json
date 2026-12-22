@@ -141,7 +141,7 @@
     "ram": {
       "name": "Covered ram",
       "mode": "ram",
-      "hp": 324,
+      "hp": 405,
       "speed": 37,
       "reach": 50,
       "damage": 108,
@@ -158,7 +158,7 @@
       "reach": 470,
       "damage": 73,
       "tower_damage": 95,
-      "period": 3.6,
+      "period": 4.1,
       "cover": 1,
       "wood": true,
       "flight": 1.0
@@ -171,7 +171,7 @@
       "reach": 650,
       "damage": 110,
       "tower_damage": 120,
-      "period": 5.3,
+      "period": 5.8,
       "cover": 1,
       "wood": true,
       "flight": 1.8
@@ -184,7 +184,7 @@
       "reach": 440,
       "damage": 60,
       "tower_damage": 70,
-      "period": 2.65,
+      "period": 2.85,
       "cover": 1,
       "wood": true,
       "flight": 0.6
@@ -197,7 +197,7 @@
       "reach": 565,
       "damage": 132,
       "tower_damage": 140,
-      "period": 4.8,
+      "period": 5.3,
       "cover": 1,
       "wood": false,
       "flight": 0.75
