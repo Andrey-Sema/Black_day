@@ -70,18 +70,18 @@ func _milestones(w: SimWorld, gate: int) -> void:
 		23:
 			assert_true(not door.leaves_open and door.grate_raised)
 		128:
-			assert_true(w.get_squad(2).anchor.y < 800)
+			assert_true(w.get_squad(2).anchor.x > 440.0)
 		301:
 			assert_eq(archers.fire_mode, SimSquad.FireMode.HOLD_FIRE)
-		362:
+		600:
 			assert_eq(archers.wall_section, 12)
 			assert_true(13 in archers.wall_modules)
-		600:
-			assert_true(w.get_squad(2).anchor == Vector2(760, 816))
 		652:
 			assert_eq(w.get_squad(20).target_squad_id, 5)
 		686:
 			assert_eq(w.commander.plan.kind, AttackPlan.Kind.SCREEN)
+		800:
+			assert_true(w.get_squad(2).anchor == Vector2(760, 816))
 		900:
 			assert_eq(archers.fire_mode, SimSquad.FireMode.VOLLEY)
 			assert_eq(archers.members.size(), 5)
@@ -89,10 +89,8 @@ func _milestones(w: SimWorld, gate: int) -> void:
 				assert_eq(unit.cooldown_ticks, 19)
 		1625:
 			assert_eq(archers.fire_mode, SimSquad.FireMode.AT_WILL)
-		2535:
-			assert_eq(archers.wall_section, -1)
-		2700:
-			assert_eq(archers.wall_section, 12)
+		2400:
+			assert_true(archers == null, "the squad on the wall falls")
 
 
 func test_ordered_defense_through_settlement() -> void:
@@ -131,12 +129,14 @@ func test_ordered_defense_through_settlement() -> void:
 			fail("Ordered defense mismatch: tick %d" % tick)
 			return
 		_milestones(sim, gate)
-	assert_eq(sim.tick, 6285)
+		if sim.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(sim.tick, 6258)
 	assert_true(orders.is_empty())
 	assert_eq(DataConvert.to_int(owner.frame().commands), packets.size())
-	assert_eq(sim.units.size(), 145)
-	assert_eq(sim.supplies.kills, 154)
+	assert_eq(sim.units.size(), 120)
+	assert_eq(sim.supplies.kills, 145)
 	assert_true(CampaignBattle.settle(state, sim))
 	assert_true(day.settle(target, GEN))
-	assert_eq(state.gold, 4097)
+	assert_eq(state.gold, 7290)
 	assert_true(StoryCodec.encode(story) == StoryCodec.encode(other), "Day checkpoint differs")

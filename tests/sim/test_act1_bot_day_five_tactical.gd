@@ -9,11 +9,11 @@ const FIXTURES := "res://tests/sim/fixtures/"
 
 
 func test_late_tactical_linden_plan_is_real_and_native() -> void:
-	_start("linden_gate_d5_ledger_earned", 4337, false, true)
+	_start("linden_gate_d5_ledger_earned", 10800, false, true)
 
 
 func test_late_tactical_bell_plan_is_real_and_native() -> void:
-	_start("bellfoundry_d5_ledger_earned", 8633, false, false)
+	_start("bellfoundry_d5_ledger_earned", 21500, false, true)
 
 
 func test_funded_bell_retry_pays_for_breaches_and_native_range() -> void:
@@ -68,7 +68,7 @@ func _start(name: String, grant_limit: int, funded: bool, expect_range: bool) ->
 	var opening_metal := state.metal
 	var opening_id := state.next_id
 	if funded:
-		assert_eq(state.roster.size(), 46, "stock prep fills the authentic Bell d6 garrison")
+		assert_eq(state.roster.size(), 50, "stock prep fills the authentic Bell d6 garrison")
 		# The bot fills the keep to the old limits (StoryBot.room); the big garrison has more.
 		assert_eq(state.roster.size(), StoryBot.room(state), "no hire slot left for the bot")
 	var opening_cap := state.squad_cap()

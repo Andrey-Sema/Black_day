@@ -19,6 +19,10 @@ func test_cinder_d5_upgraded_infirmary_is_one_physical_site() -> void:
 	assert_eq(state.building_count("infirmary"), 1)
 	var earned := CampaignCodec.decode(FileAccess.get_file_as_string(DAWN), db)
 	Bot.CampaignDay.prepare(db, state)
+	if state.building_count("infirmary") == 1:
+		# A full keep leaves the morning's last gold to the player: the same paid upgrade.
+		state.earn("bounty", state.building_price("infirmary"))
+		assert_eq(state.build(db, "infirmary"), "")
 	assert_eq(state.building_count("infirmary"), 2)
 	if not CampaignBattle.begin(state, false):
 		fail("Cinder Yard must begin day five")

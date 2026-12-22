@@ -30,7 +30,7 @@ func test_the_enemy_can_buy_tougher_engines_on_both_fronts() -> void:
 	var west := siege.fortress.ring.rear_sections()[2]
 	world.commander.field_engine(world, &"ram", east, 10000, 130.0)
 	WestAssault.deploy_engine(world, world.commander, &"catapult", west)
-	assert_eq(siege.machines[siege.machines.size() - 2].hp, 405)
+	assert_eq(siege.machines[siege.machines.size() - 2].hp, 506)
 	assert_eq(siege.machines.back().hp, 450)
 	assert_empty(world.validate())
 

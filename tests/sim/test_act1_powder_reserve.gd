@@ -97,9 +97,10 @@ func _assert_classic_normalization(signed: String, canonical: String) -> Diction
 	assert_false(expected.has("enemy_tactics"), "historical input did not name a tactics mode")
 	assert_eq(encoded["version"], original["version"])
 	expected["enemy_tactics"] = 0.0
+	(expected["plan"] as Dictionary)["castle"] = 0.0
 	assert_eq(
 		JSON.stringify(encoded["state"]),
 		JSON.stringify(expected),
-		"loading the historic signing adds only Classic tactics to the payload"
+		"loading the historic signing adds only Classic tactics and the plan's castle"
 	)
 	return expected

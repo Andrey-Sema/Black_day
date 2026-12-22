@@ -91,7 +91,9 @@ func _continue(w: SimWorld) -> SimCommand:
 	var safe := _target(w, gate, squad, engine, phase == Phase.ENGAGING)
 	if phase == Phase.LEAVING:
 		return _leaving(w, gate, squad, engine, safe)
-	if not safe or engine.hp < _hp or w.tick >= _deadline(squad):
+	# Others shoot at the gun too: only the hero's own blow ends the outing.
+	var struck := engine.hp < _hp and squad.members[0].cooldown_ticks > 0
+	if not safe or struck or w.tick >= _deadline(squad):
 		_next = Phase.RETURNING
 		return _move(w, squad.id, _choice.home)
 	return null

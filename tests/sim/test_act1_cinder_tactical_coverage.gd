@@ -13,7 +13,7 @@ func test_paid_wall_garrison_covers_independent_arcs_and_holds_on_cpp() -> void:
 		return
 	var db := Lean.load_db()
 	var signed := FileAccess.get_file_as_string(
-		"res://tests/sim/fixtures/cinder_yard_d5_tactical_earned.json"
+		"res://tests/sim/fixtures/cinder_yard_d5_morning.json"
 	)
 	var state := CampaignCodec.decode(signed, db)
 	if state == null or state.day != 5 or state.story_id != "cinder_yard":

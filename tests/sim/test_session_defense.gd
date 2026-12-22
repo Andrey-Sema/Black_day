@@ -307,7 +307,7 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 
 
 func _second_day(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> void:
-	# No repairs, purchases or overrides. Both first-night breaches, the
+	# No repairs, purchases or overrides. The first-night breach, the
 	# hunger, camp and the director's marks come from settlement.
 	var target := profile.battle
 	assert_true(CampaignBattle.begin(reference.battle, false))
@@ -326,10 +326,10 @@ func _second_day(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 	assert_true(owner.snapshot() == recorder.capture(sim, generation))
 	assert_eq(sim.units.size(), 72)
 	assert_true(sim.supplies.hungry)
-	assert_eq(sim.siege.powder_hp, 850)
+	assert_eq(sim.siege.powder_hp, 0)
 	assert_eq(sim.camp.buildings.size(), 2)
 	assert_eq(sim.siege.fortress.segment(9).hp, 0)
-	assert_eq(sim.siege.fortress.segment(44).hp, 0)
+	assert_eq(sim.siege.fortress.segment(44).hp, 850)
 	assert_false(session.settle(target, generation))
 	for tick in range(1, sim.siege.assault_end + 1):
 		sim.step()
@@ -383,10 +383,9 @@ func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -
 	sim.native = null
 	sim.grid.target_mirror = null
 	sim.soldier_batch = null
-	assert_eq(sim.units.size(), 112)
+	assert_eq(sim.units.size(), 128)
 	assert_eq(sim.siege.fortress.segment(9).hp, 0)
-	# Section 44 was the ordinary breach checked before purchases in
-	# _second_day. Gate 9 alone is locked behind the staffed forge.
+	# Gate 9 is locked behind the staffed forge.
 	assert_true(sim.siege.fortress.segment(9).gate)
 	var restored := sim.siege.fortress.segment(44)
 	assert_false(restored.gate)

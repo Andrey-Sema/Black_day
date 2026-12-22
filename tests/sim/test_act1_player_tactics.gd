@@ -146,7 +146,7 @@ func test_untested_approaches_do_not_spend_a_fresh_garrison_budget() -> void:
 	assert_eq(CampaignCodec.encode(state), before)
 
 
-func test_fieldcraft_preserves_salt_road_day_two_without_extra_gold() -> void:
+func test_fieldcraft_preserves_white_mill_day_two_without_extra_gold() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := Lean.load_db()
@@ -154,7 +154,7 @@ func test_fieldcraft_preserves_salt_road_day_two_without_extra_gold() -> void:
 	player.player_tactics = true
 	player.assist = false
 	player.max_days = 2
-	var result := player.play("salt_road")
+	var result := player.play("white_mill")
 	assert_eq(result.result, "C++ through d2 (--max-days)")
 	assert_eq(result.battles, 3)
 

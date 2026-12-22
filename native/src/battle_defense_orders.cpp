@@ -273,7 +273,7 @@ void NativeSiegeSession::Core::defense_engine(size_t i) {
 	o.mode = 2;
 	o.every_tick = true;
 	auto &m = w.machines[size_t(o.defender_engine-1)];
-	const auto completed = m.action == BattleMachine::ACCESS_WORK ? -1 : -2;
+	constexpr int64_t completed = -2;
 	if (m.phase >= BattleMachine::SPENT || std::none_of(s.members.begin(),s.members.end(),[&](const auto &key) {
 		const auto &u = w.actors[size_t(key.id-1)];
 		return u.alive && !u.withdrawing;

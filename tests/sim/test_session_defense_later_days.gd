@@ -54,6 +54,9 @@ func _admitted(path: String, stock: bool = false) -> SimWorld:
 		return null
 	if stock:
 		StoryBot.prepare(db, state)
+		if not state.buildings.has("chapel"):  # the full keep took the gold: add its price
+			state.earn("bounty", state.building_price("chapel"))
+			assert_eq(state.build(db, "chapel"), "")
 	else:
 		DefenseBot.CampaignDay.prepare(db, state)
 	if not CampaignBattle.begin(state, false):

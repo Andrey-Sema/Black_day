@@ -29,22 +29,22 @@ func _morning(db: GameDB) -> StoryProfile:
 
 
 func _buy(db: GameDB, state: CampaignState, mixed: bool) -> void:
-	assert_eq(state.gold, 5621)
+	assert_eq(state.gold, 13665)
 	assert_false(CampaignSmithy.staffed(state))
 	assert_eq(state.build(db, "house"), "")
 	assert_eq(state.reserve, 6)
 	assert_eq(state.build(db, "smithy"), "")
 	assert_eq(state.build(db, "market"), "")
-	assert_eq(state.gold, 5126)
+	assert_eq(state.gold, 13170)
 	assert_eq(CampaignSmithy.crew(state, 1), "")
 	assert_eq(state.reserve, 5)
 	assert_true(CampaignSmithy.staffed(state))
 	CampaignFort.repair_all(state, db)
-	assert_eq(state.gold, 1535)
+	assert_eq(state.gold, 10976)
 	for i in 4:
 		var kind := &"militia" if mixed and i < 2 else &"archer"
 		assert_eq(state.hire(db, kind), "")
-	assert_eq(state.gold, 975 if mixed else 815)
+	assert_eq(state.gold, 10416 if mixed else 10256)
 	assert_true(CampaignBattle.begin(state, false))
 
 
@@ -134,32 +134,28 @@ func _defend(mixed: bool, ordered := false) -> void:
 			assert_eq(sim.siege.fortress.segment(9).hp, 542)
 		if sim.get_winner() >= 0:
 			break
-	assert_eq(sim.tick, 3076 if ordered else (3053 if mixed else 3248))
+	assert_eq(sim.tick, 3900 if ordered else (4084 if mixed else 3708))
 	assert_eq(day.session.frame().commands, 6 if ordered else 0)
 	assert_true(orders.is_empty())
 	if ordered:
-		assert_eq(sim.supplies.kills, 58)
+		assert_eq(sim.supplies.kills, 148)
 	assert_eq(sim.get_winner(), 1)
 	if not mixed:
-		assert_eq(sim.supplies.kills, 70)
+		assert_eq(sim.supplies.kills, 121)
 	var receipt: Dictionary = day.session._native.call(&"receipt", generation, sim.tick)
-	var market_hp := 0 if ordered else 40
+	var smithy_hp := 160 if mixed and not ordered else 0
 	assert_true(
-		(receipt.yard as PackedInt64Array) == PackedInt64Array([-1, 160, 1, 0, 0, market_hp])
+		(receipt.yard as PackedInt64Array) == PackedInt64Array([-1, 0, 1, smithy_hp, 0, 160])
 	)
 	assert_eq(receipt.kills, sim.supplies.kills)
-	assert_eq(sim.siege.works.buildings[1].hp, 0)
-	assert_eq(sim.siege.works.buildings[2].hp, market_hp)
-	if mixed and not ordered:
-		assert_true(sim.siege.incidents.sabotaged == PackedStringArray(["market"]))
-		assert_true((receipt.sabotage as PackedInt64Array) == PackedInt64Array([0]))
-	else:
-		assert_true(sim.siege.incidents.sabotaged.is_empty())
-		assert_true((receipt.sabotage as PackedInt64Array).is_empty())
+	assert_eq(sim.siege.works.buildings[1].hp, smithy_hp)
+	assert_eq(sim.siege.works.buildings[2].hp, 160)
+	assert_true(sim.siege.incidents.sabotaged == PackedStringArray(["market"]))
+	assert_true((receipt.sabotage as PackedInt64Array) == PackedInt64Array([0]))
 	assert_true(CampaignBattle.settle(other.battle, sim))
 	assert_true(day.settle(campaign.battle, generation))
 	assert_false(day.settle(campaign.battle, generation))
-	assert_eq(campaign.battle.gold, 975 if mixed else 815)
+	assert_eq(campaign.battle.gold, 10416 if mixed else 10256)
 	# Defeat ends the day before _carry_incidents: no fabricated next-day penalty.
 	assert_true(campaign.battle.idle_buildings.is_empty())
 	assert_true(

@@ -86,6 +86,8 @@ func test_damaged_keep_replays_and_settles_on_cpp() -> void:
 		fail("Salt Road did not earn its second morning")
 		return
 	StoryBot.prepare(db, story.battle)
+	# The lean enemy never reached the keep: take the masonry a harder day would.
+	story.battle.fort["keep_hp"] = DataConvert.to_int(story.battle.fort["keep_hp"]) / 2
 	var reload := StoryCodec.decode(StoryCodec.encode(story), db)
 	if reload == null:
 		fail("Salt Road damaged keep snapshot could not reload")

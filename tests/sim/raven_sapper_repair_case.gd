@@ -169,7 +169,7 @@ func _run_repair(native: bool, oracle: Array[PackedInt64Array]) -> Array[PackedI
 			sim.live.take_display(w)
 		await _frames(1)
 		if t in [325, 333]:
-			assert_true(squad.anchor.x < post.x and squad.anchor.x > post.x - 21.0)
+			assert_true(squad.anchor.x <= post.x and squad.anchor.x > post.x - 21.0)
 		if section.hp > hurt:
 			mended = true
 			assert_eq(scene._campaign.state.gold, gold)

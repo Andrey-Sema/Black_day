@@ -1,6 +1,7 @@
 extends TestCase
 ## The tool's reinforcement after a lost day (tools/act1_bot_assist.gd): it buys the configured
 ## shooters, infantry and towers, records its gold openly and leaves the day admitted on C++.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Play = preload("res://tools/act1_play.gd")
 const Assist = preload("res://tools/act1_bot_assist.gd")
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
@@ -82,7 +83,7 @@ func test_elite_reinforcement_buys_castle_rank_two_and_rank_five_squads() -> voi
 func test_reinforced_raven_third_day_survives_a_hidden_reserve_on_cpp() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()  # an earned morning of 0.30.0 meets the enemy of 0.30.0
 	var path := "res://tests/sim/fixtures/raven_keep_d3_morning.json"
 	var state := CampaignCodec.decode(FileAccess.get_file_as_string(path), db)
 	if state == null:

@@ -24,13 +24,23 @@ class Battle:
 	var rejected := false
 
 
-func test_salt_watchful_captain_hits_artillery_and_gets_home() -> void:
+func test_pale_watchful_captain_hits_artillery_and_gets_home() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var probe := _start("salt_road")
+	# A sparse enemy leaves its gun without an escort now and then: the way out is clear.
+	var probe := _start("pale_bridge", 2)
 	if probe == null or not _stage(probe):
 		return
-	_play(probe)
+	# The archers on the wall would break the gun before the captain gets there.
+	var bows := PackedInt32Array()
+	for squad in probe.world.allied_squads(0):
+		if squad.def.is_ranged():
+			bows.append(squad.id)
+	var hold := SetFireModeCommand.create(2, bows, SimSquad.FireMode.HOLD_FIRE)
+	assert_true(probe.runner.queue_command(hold))
+	probe.replay.record(hold)
+	_tick(probe, 1)
+	_play(probe, 2600)
 	assert_false(probe.rejected)
 	var commands: Array = probe.replay.commands.map(
 		func(order: SimCommand) -> Dictionary: return order.to_dict()
@@ -72,10 +82,16 @@ func test_unstaged_salt_captain_does_not_chase_the_same_gun_from_the_keep() -> v
 	assert_empty(probe.world.validate())
 
 
-func _start(mission: String) -> Battle:
+func _start(mission: String, thinned: int = 0) -> Battle:
 	var db := Lean.load_db()
+	for _i in thinned:
+		Lean.thin(db)
 	var profile := StoryProfile.new()
-	var prior := ["raven_keep"] if mission == "salt_road" else BeforePale.predecessors(mission)
+	var prior: Array = []
+	if mission == "salt_road":
+		prior = ["raven_keep"]
+	elif mission != "raven_keep":
+		prior = BeforePale.predecessors(mission)
 	profile.completed = PackedStringArray(prior)
 	var state := profile.prepare(db, mission)
 	StoryBot.prepare(db, state, true)

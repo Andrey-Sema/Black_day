@@ -1,5 +1,6 @@
 extends "res://tests/sim/defense_scene_case.gd"
 const SIX := ["market", "smithy", "house", "tenement", "barracks", "infirmary"]
+const Trials = preload("res://tools/siege_baseline/defense_trials.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 
 
@@ -167,23 +168,7 @@ func _landed(
 			assert_eq(w.cpp_ticks, t)
 			assert_false(w.cpp_failed)
 			if row != expected[t - 1]:
-				var before := expected[t - 1]
-				for i in mini(before.size(), row.size()):
-					if before[i] != row[i]:
-						fail(
-							(
-								"landed ladder mismatch t%d index%d A/B %d / %d"
-								% [t, i, before[i], row[i]]
-							)
-						)
-						break
-				if row.size() != before.size():
-					fail(
-						(
-							"landed ladder size difference at t%d: A %d B %d"
-							% [t, before.size(), row.size()]
-						)
-					)
+				fail("landed ladder t%d %s" % [t, str(Trials.diff(expected[t - 1], row))])
 				break
 		checks.append(row)
 	if checks.size() == last_tick:

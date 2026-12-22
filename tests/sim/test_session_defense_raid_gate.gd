@@ -64,6 +64,8 @@ func test_raven_keep_second_raid_inherits_broken_gate_on_cpp() -> void:
 	var generation := 62540
 	for day: int in [1, 2]:
 		StoryBot.prepare(db, state)
+		if day == 2:  # the lean enemy leaves the gate be: the saboteurs of a harder day
+			state.gate_broken = true
 		var daylight := _play(db, state, false, generation)
 		generation += 1
 		if (

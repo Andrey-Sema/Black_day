@@ -104,7 +104,8 @@ static func _foreign_court(state: CampaignState, db: GameDB) -> Dictionary[Vecto
 	var drawn := DataConvert.to_int(state.fort_plan.get(CampaignFort.CASTLE, 0))
 	if drawn == DataConvert.to_int(state.fort.get(CampaignFort.CASTLE, 0)):
 		return points
-	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
+	# Shaped castles stand only on the long field with its western march.
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field(true, true))
 	CampaignFort.wear_castle(siege, {CampaignFort.CASTLE: drawn})
 	siege.works.raise_inner()
 	for wall in siege.works.walls:

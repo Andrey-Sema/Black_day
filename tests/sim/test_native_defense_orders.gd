@@ -276,7 +276,10 @@ func _sortie_order(owner: SiegeSession) -> void:
 		assert_true(hero.order_queue[0].point.is_equal_approx(destination))
 	await _turn(owner, 1, 5)
 	assert_true(hero.anchor.distance_to(rally) < initial.distance_to(rally))
-	await _turn(owner, 1, 134)
+	for _i in 40:
+		if hero.order == SimSquad.Order.ATTACK_MOVE:
+			break
+		await _turn(owner, 1, 10)
 	assert_eq(hero.order, SimSquad.Order.ATTACK_MOVE)
 	assert_true(hero.order_point.is_equal_approx(destination))
 	assert_true(hero.order_queue.is_empty())

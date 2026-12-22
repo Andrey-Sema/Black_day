@@ -21,6 +21,8 @@ const WILD_TO: float = 3700.0
 const WILD_DEPTH: float = 0.45
 ## A gap left between the field's edge and the first fields (projected px).
 const VERGE: float = 34.0
+## Clear ground kept behind the field's northern edge (projected px).
+const RIM := 12.0
 ## Half the width of the clearing the road cuts through the western and eastern woods.
 const ROAD_CLEARING: float = 90.0
 ## Half the width a set piece keeps clear of fields (field px).
@@ -111,7 +113,16 @@ class Plan:
 				return true
 		return false
 
+	## Whatever a scene puts on the field's northern edge steps back from it: men come this far.
 	func add(item: Item) -> Item:
+		var edge := field.position.y
+		if (
+			item.foot.x >= field.position.x
+			and item.foot.x < field.end.x
+			and item.foot.y >= edge - RIM
+			and item.foot.y < edge
+		):
+			item.foot.y = edge - RIM - 1.0
 		items.append(item)
 		return item
 
@@ -429,7 +440,7 @@ static func _tree_lines(
 				continue  # the road leaves the field through the woods
 			for row in 2:
 				var inset := rng.randf_range(4.0, 26.0) + row * 22.0
-				var spot := _edge_point(field, side, along, depth - inset)
+				var spot := _edge_point(field, side, along, maxf(depth - inset, RIM + 1.0))
 				if in_water(plan, spot, front) or (row == 1 and rng.randf() < 0.4):
 					continue
 				tree(plan, rng, spot + Vector2(rng.randf_range(-10, 10), 0), scene, 1.0)

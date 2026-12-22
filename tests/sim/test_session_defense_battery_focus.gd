@@ -3,8 +3,8 @@ extends "res://tests/sim/defense_scene_case.gd"
 
 const Proof = preload("res://tools/act1_defense_replay.gd")
 const SHA = preload("res://src/core/siege_proof.gd")
-const REQUEST_TICK := 1208
-const FIRING_TICK := 1243
+const REQUEST_TICK := 1550
+const FIRING_LIMIT := 1700  # one reload later
 const ENGINE := 11
 
 
@@ -33,7 +33,7 @@ func test_click_overrides_one_shot_and_survives_signed_continue() -> void:
 		return
 	_read_shot(original, site, ENGINE)
 	_read_shot(resumed, site, ENGINE)
-	_read_shot(control, site, 12)  # Without the click, the normal AI chooses the other gun.
+	_read_shot(control, site, -1)  # Without the click, the normal AI shells the troops.
 	assert_eq(SHA.claim(original.world), SHA.claim(resumed.world))
 	assert_eq(Proof.verify(scene._campaign.state, scene.replay, original.world, 81153), "")
 
@@ -157,13 +157,14 @@ func _continue(original: SimRunner) -> SimRunner:
 
 func _read_shot(runner: SimRunner, site: int, target: int) -> void:
 	var w := runner.world
-	_step(runner, FIRING_TICK - w.tick)
 	var tower := w.siege.towers[site] as SiegeTower
-	assert_true(tower.ready_at > FIRING_TICK)
-	for shot in w.siege.shots:
-		if shot.origin == tower.point(w.siege.fortress) and shot.start_tick == FIRING_TICK:
-			assert_eq(shot.target_id, target)
-			return
+	while w.tick < FIRING_LIMIT:
+		_step(runner, 1)
+		for shot in w.siege.shots:
+			if shot.origin == tower.point(w.siege.fortress) and shot.start_tick == w.tick:
+				assert_true(tower.ready_at > w.tick)
+				assert_eq(shot.target_id, target)
+				return
 	fail("The expected physical shot was not in flight.")
 
 

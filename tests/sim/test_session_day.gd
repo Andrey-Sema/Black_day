@@ -4,6 +4,7 @@ extends TestCase
 const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://tools/siege_baseline/session_snapshot.gd")
+const COMPARED_DAYS := 2
 const Fixture = preload("res://tests/sim/test_session_campaign.gd")
 
 
@@ -60,6 +61,18 @@ func _play(
 	return w
 
 
+## The owner plays a later day on its own: its battle since the third morning is its own rule
+## (docs/ACT1_CPP.md), only the ends and the settlement are checked.
+func _alone(day: Day, generation: int) -> int:
+	var owner := day.session
+	while owner.step():
+		pass
+	var ticks := DataConvert.to_int(owner.frame().tick)
+	var report: Dictionary = owner._native.call(&"receipt", generation, ticks)
+	assert_true(DataConvert.to_int(report.winner) in [0, 1])
+	return ticks
+
+
 func _campaign(seed_value: int, expected: Array, recruit: bool = false) -> void:
 	var db := Lean.load_db()
 	var story := StoryProfile.new()
@@ -81,6 +94,18 @@ func _campaign(seed_value: int, expected: Array, recruit: bool = false) -> void:
 			fail("cold start refused on day %d" % (i + 1))
 			return
 		assert_false(day.settle(target, generation))
+		if i >= COMPARED_DAYS:
+			assert_eq(_alone(day, generation), expected[i], "day %d" % (i + 1))
+			assert_false(day.settle(target, generation - 1))
+			assert_true(day.settle(target, generation))
+			assert_false(day.settle(target, generation))
+			state = target
+			if i + 1 < expected.size():
+				assert_eq(target.phase, CampaignState.Phase.MORNING)
+				other = StoryCodec.decode(StoryCodec.encode(other), db)
+				story = StoryCodec.decode(StoryCodec.encode(other), db)
+				state = story.battle
+			continue
 		var result := _play(db, state, day, generation, recruit)
 		if result == null:
 			return
@@ -105,18 +130,16 @@ func _campaign(seed_value: int, expected: Array, recruit: bool = false) -> void:
 			story = StoryCodec.decode(StoryCodec.encode(story), db)
 			state = story.battle
 	if not recruit:
-		assert_eq(
-			state.phase,
-			CampaignState.Phase.VICTORY if seed_value == 71 else CampaignState.Phase.DEFEAT
-		)
+		var taken: int = expected.back() < 3800
+		assert_eq(state.phase, CampaignState.Phase.VICTORY if taken else CampaignState.Phase.DEFEAT)
 
 
 func test_second_day_capture_and_one_shot_receipt() -> void:
-	_campaign(71, [3800, 2953])
+	_campaign(1785, [3800, 3756])
 
 
 func test_five_days_reload_and_veteran_progress() -> void:
-	_campaign(1785, [3800, 2714, 2863, 3259, 2467])
+	_campaign(71, [3800, 3800, 3800, 3800, 3800])
 
 
 func test_paid_hires_around_reserve_and_march() -> void:

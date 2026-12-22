@@ -41,7 +41,7 @@ func _first_morning(id: String, expected_winner: int, tactics: int = 0) -> void:
 
 
 func test_pale_bridge_prepared_first_morning() -> void:
-	_first_morning("pale_bridge", 1)
+	_first_morning("pale_bridge", 0)
 
 
 func test_bellfoundry_prepared_first_morning() -> void:
@@ -49,4 +49,4 @@ func test_bellfoundry_prepared_first_morning() -> void:
 
 
 func test_bellfoundry_relentless_first_morning() -> void:
-	_first_morning("bellfoundry", 1, 2)
+	_first_morning("bellfoundry", 0, 2)

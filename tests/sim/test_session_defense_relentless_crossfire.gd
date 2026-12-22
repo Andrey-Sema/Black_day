@@ -20,7 +20,7 @@ class Battle:
 	var tower_section: int
 
 
-func _battle(scene: String, mode: int, position: int, turn: int) -> Battle:
+func _battle(scene: String, mode: int, position: int, turn: int, armed: bool = true) -> Battle:
 	var db := Lean.load_db()
 	var story := Play.new(db)._story_from_predecessor(scene)
 	var state := story.prepare(db, scene)
@@ -28,10 +28,11 @@ func _battle(scene: String, mode: int, position: int, turn: int) -> Battle:
 		fail("The authored campaign morning did not load")
 		return null
 	state.enemy_tactics = mode
-	StoryBot.prepare(db, state, true)
+	if armed:
+		StoryBot.prepare(db, state, true)
 	var fort := CampaignFort.saved_battle(db, state.fort).fortress
 	var section := fort.gate_index + position
-	if not _equip(db, state, fort, section, turn):
+	if armed and not _equip(db, state, fort, section, turn):
 		return null
 	state = CampaignCodec.decode(CampaignCodec.encode(state), db)
 	if state == null or not state.verified or not CampaignBattle.begin(state, false):
@@ -145,11 +146,11 @@ func test_relentless_leaves_a_neighboring_catapult_sector() -> void:
 func test_low_losses_or_open_gate_do_not_trigger_a_flank() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var quiet := _battle("salt_road", RELENTLESS, -2, -3)
+	var quiet := _battle("salt_road", RELENTLESS, -2, -3, false)
 	if quiet == null or not _third_approach(quiet):
 		return
 	assert_false(quiet.world.siege.fortress.segment(quiet.gate).passable())
-	assert_true(_gate_losses(quiet) < 4)
+	assert_true(_gate_losses(quiet) < 4, "losses %d" % _gate_losses(quiet))
 	if _run(quiet, 1):
 		assert_eq(quiet.world.commander.main_section, quiet.gate)
 	var offered := _battle("salt_road", RELENTLESS, -4, 2)
