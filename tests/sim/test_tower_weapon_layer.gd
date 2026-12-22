@@ -13,15 +13,15 @@ func before_each() -> void:
 func test_only_standing_catapults_and_ballistas_have_a_weapon() -> void:
 	var field := db.siege.march_field()
 	var siege := SiegeBattle.new(db.siege, field)
-	assert_false(BattleFeedback.has_tower_weapons(siege), "an empty keep")
+	assert_false(TowerArt.any_weapon(siege), "an empty keep")
 	for kind: StringName in [&"arrow", &"cannon", &"mortar"]:
 		assert_false(TowerArt.has_weapon(SiegeTower.new(1, db.siege.towers[kind], 17)), kind)
 	var catapult := SiegeTower.new(1, db.siege.towers[&"catapult"], 17)
 	catapult.set_ground(Vector2(700.0, 440.0), siege.fortress)
 	siege.works.towers.append(catapult)
-	assert_true(BattleFeedback.has_tower_weapons(siege), "a catapult on the field")
+	assert_true(TowerArt.any_weapon(siege), "a catapult on the field")
 	catapult.hp = 0
-	assert_false(BattleFeedback.has_tower_weapons(siege), "a ruined catapult has no weapon")
+	assert_false(TowerArt.any_weapon(siege), "a ruined catapult has no weapon")
 	assert_true(TowerArt.has_weapon(SiegeTower.new(1, db.siege.towers[&"ballista"], 17)))
 
 

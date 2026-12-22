@@ -30,7 +30,8 @@ int ruse(const DefenseRules &rules,int64_t wave) {
 
 // AssaultDirector.alternate_front: only the defender line visible from the
 // front and the last 90 s of approach casualties inform a recruit's split.
-int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const Map &map,bool wheel_allowed,int64_t exclude) const {
+int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const Map &map,
+		bool wheel_allowed,int64_t exclude,bool watch_crossfire) const {
 	const auto excluded_y = exclude >= 0 ? map.front[size_t(exclude)].middle() : 0.0;
 	const auto gate = map.front[size_t(d.rules.gate)].middle();
 	int64_t winner = -1;
@@ -46,7 +47,7 @@ int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const M
 			const auto &tower = w.towers[j];
 			if (!tactics::tower_threat(d.tactics_level, tower)) continue;
 			if (tower.section == int64_t(i)) weight += 150;
-			else if ((d.difficulty || !d.intel.empty()) && tower.base_damage > 0 && tower.reach > 0) {
+			else if ((watch_crossfire || d.difficulty || !d.intel.empty()) && tower.base_damage > 0 && tower.reach > 0) {
 				const auto delta = vec(map.x+map.half+180,y)-tower.position;
 				if (tower.sector && delta.length_squared() >= 1 && delta.normalized().dot(tower.facing) < tower.arc_cos) continue;
 				pressure += std::clamp(1.0-delta.length()/(tower.reach*0.8),0.0,1.0)*100.0;
@@ -533,7 +534,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	// switch to the least defended alternative while the gate stays closed.
 	if (!d.raid && !d.veteran.enabled && !d.faction_wave() &&
 			tactics::change_front(d.tactics_level,d.waves,map.front[size_t(r.gate)].open,observed[size_t(r.gate)])) {
-		const auto flank = weakest(d,w,map,true,r.gate);
+		// This reaction scouts the approach even before any intelligence has been carried over.
+		const auto flank = weakest(d,w,map,true,r.gate,true);
 		if (flank >= 0) main = flank;
 	}
 	const auto chief_lane = main; // boss is deployed before any feint changes the formation lane

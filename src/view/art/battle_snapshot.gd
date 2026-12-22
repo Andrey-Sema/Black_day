@@ -49,8 +49,14 @@ var arrows: Array[SimProjectile] = []
 var arrow_count: int = 0
 var shots: Array[SiegeShot] = []
 var muzzles := PackedVector2Array()
+## Screen-space copies. Holding a render frame never reads a tower owned by the sim worker.
+var caster_decks: Array[TowerCasterArt.Deck] = []
 ## The side the player commands (0 defenders, 1 attackers).
 var team: int = 0
+
+var _caster_world: SimWorld
+var _recent_casts: Dictionary[Vector2, SiegeShot] = {}
+var _caster_muzzles: Dictionary[SiegeShot, Vector2] = {}
 
 
 func reset() -> void:
@@ -58,6 +64,10 @@ func reset() -> void:
 	area = Rect2()
 	unselected_marks.clear()
 	shield_marks.clear()
+	caster_decks.clear()
+	_recent_casts.clear()
+	_caster_muzzles.clear()
+	_caster_world = null
 
 
 ## Whether the world at [param world_tick] seen through [param cull] needs a new capture.
@@ -66,6 +76,10 @@ func stale(world_tick: int, cull: Rect2) -> bool:
 
 
 func capture(world: SimWorld, cull: Rect2, index_marks: bool = false) -> void:
+	if _caster_world != world or tick > world.tick:
+		_recent_casts.clear()
+		_caster_muzzles.clear()
+		_caster_world = world
 	tick = world.tick
 	area = cull
 	team = int(world.attacker_controlled)
@@ -77,8 +91,72 @@ func capture(world: SimWorld, cull: Rect2, index_marks: bool = false) -> void:
 	if world.siege != null:
 		shots.assign(world.siege.shots)
 		muzzles.resize(shots.size())
+		_capture_casters(world)
 		for i in shots.size():
-			muzzles[i] = SiegeFlightArt.muzzle_offset(world.siege, shots[i])
+			var shot := shots[i]
+			muzzles[i] = _caster_muzzles.get(shot, Vector2.ZERO)
+			if TowerCasterArt.index(shot.look) < 0:
+				muzzles[i] = SiegeFlightArt.muzzle_offset(world.siege, shot)
+	else:
+		caster_decks.clear()
+		_recent_casts.clear()
+		_caster_muzzles.clear()
+
+
+func _capture_casters(world: SimWorld) -> void:
+	var siege := world.siege
+	caster_decks.clear()
+	for origin: Vector2 in _recent_casts.keys():
+		if tick - _recent_casts[origin].start_tick >= TowerCasterArt.CAST_TICKS:
+			_recent_casts.erase(origin)
+	for shot: SiegeShot in _caster_muzzles.keys():
+		if tick >= shot.hit_tick:
+			_caster_muzzles.erase(shot)
+	for shot in shots:
+		if shot.team != 0 or shot.kind == SiegeShot.Target.RICOCHET:
+			continue
+		if TowerCasterArt.index(shot.look) < 0 or shot.start_tick > tick:
+			continue
+		if tick - shot.start_tick >= TowerCasterArt.CAST_TICKS:
+			continue
+		var previous: SiegeShot = _recent_casts.get(shot.origin)
+		if previous == null or shot.start_tick > previous.start_tick:
+			_recent_casts[shot.origin] = shot
+	var light := BattleLight.at(world.front)
+	for tower: SiegeTower in siege.towers.values():
+		if tower.hp > 0 and TowerCasterArt.index(tower.profile.id) >= 0:
+			_caster_deck(siege, tower, MarchFortress.tower_foot(siege, tower.site), light)
+	for tower: SiegeTower in siege.works.towers:
+		if tower.hp > 0 and TowerCasterArt.index(tower.profile.id) >= 0:
+			_caster_deck(siege, tower, FieldWorksArt.tower_foot(siege, tower), light)
+
+
+func _caster_deck(siege: SiegeBattle, tower: SiegeTower, foot: Vector2, light: Color) -> void:
+	# Capture a launch anchor even when it started outside the viewport: during flight
+	# the projectile must never snap when the camera pans or the tower is destroyed.
+	var body := TowerArt.tower_body(foot, tower, TowerArt.module_width(siege, tower))
+	var tone := Color("baa190") if tower.hp * 2 < tower.max_hp(siege.catalog) else Color.WHITE
+	var kind := TowerCasterArt.index(tower.profile.id)
+	var phase := posmod(tower.site, 47)
+	var deck := TowerCasterArt.Deck.new(kind, body, tone * Color(light, 1.0), phase)
+	var shot: SiegeShot = _recent_casts.get(tower.point(siege.fortress))
+	if shot != null and shot.look == tower.profile.id:
+		deck.fired_at = shot.start_tick
+		deck.side = TowerCasterArt.side_of(shot)
+		if not _caster_muzzles.has(shot):
+			var original := SiegeFlightArt.flight(shot, shot.start_tick)
+			_caster_muzzles[shot] = TowerCasterArt.hand(deck, shot) - original
+	else:
+		# An accelerated worker can finish a point-blank shot before the next frame.
+		# Elemental towers start this reload only on a real cast, never on a misfire.
+		var elapsed := tick + SiegeWarfare.reload_ticks(siege.tower_rate, tower.profile.period)
+		elapsed -= tower.ready_at
+		if elapsed >= 0 and elapsed < TowerCasterArt.CAST_TICKS:
+			if tower.ready_at > tower.sabotaged_until:
+				deck.fired_at = tick - elapsed
+				deck.side = -1.0 if tower.facing().x < 0.0 else 1.0
+	if body.intersects(area):
+		caster_decks.append(deck)
 
 
 ## Where soldier [param index] of the marks stands at [param alpha] (on screen, no smoothing).

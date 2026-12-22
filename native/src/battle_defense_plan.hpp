@@ -31,7 +31,8 @@ struct DefensePlan {
 	bool wheel = false;
 	int64_t reserve_gold = 0, reserve_at = 0, reserve_front = SWORD;
 	std::vector<int> observed;
-	int64_t weakest(const NativeDefense &,const BattleState &,const siege_shadow::Map &,bool,int64_t = -1) const;
+	int64_t weakest(const NativeDefense &,const BattleState &,const siege_shadow::Map &,bool,
+			int64_t = -1,bool watch_crossfire = false) const;
 	size_t east = 0;
 	std::pair<int64_t,int64_t> raid_threat(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t lane) const;
 	int64_t raid_lane(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t excluded = -1) const;
