@@ -3,6 +3,8 @@ extends TestCase
 ## gates and bastions standing out of the rear curtain, solid to bodies and sight, with ways
 ## round them, kept by the campaign's fort.
 
+const ActOnePlayer = preload("res://tools/act1_play.gd")
+
 var _db: GameDB
 
 
@@ -319,9 +321,9 @@ func test_no_ladder_is_sent_against_a_tower_of_the_castle() -> void:
 
 ## Every measurement of the act rests on this garrison: once it silently stayed off the walls.
 func test_the_scripted_garrison_puts_its_shooters_on_the_walls() -> void:
-	for id: String in ["raven_keep", "salt_road", "white_mill"]:
-		var story := StoryProfile.new()
-		var state := story.prepare(_db, id)
+	var player := ActOnePlayer.new(_db)
+	for id: String in ["salt_road", "white_mill", "bellfoundry"]:
+		var state := player._story_from_predecessor(id).prepare(_db, id)
 		assert_true(state != null, id)
 		if state == null:
 			continue
