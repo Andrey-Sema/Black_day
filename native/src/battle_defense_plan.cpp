@@ -348,7 +348,6 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 	};
 	if (price_of(lead) <= 0) return false;
 	for (const auto kind : counters) if (price_of(kind) <= 0) return false;
-	int screen_rows[3] = {0,0,0}; // squads per AttackPlan._screen row
 	auto hire = [&](int64_t kind, bool flank_order = false) {
 		const auto price = price_of(kind);
 		if (spent+price > limit) return false;
@@ -371,7 +370,7 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 			const auto tags = w.definitions[size_t(d.troops[size_t(kind)].type)].tags;
 			const int row = (tags & BattleEvents::SHIELD) || ((tags & BattleEvents::ARMORED) && !(tags & BattleEvents::CAVALRY)) ? 0 :
 					(tags & BattleEvents::RANGED) ? 2 : 1;
-			const int count = screen_rows[row]++;
+			const int count = screened[row]++;
 			offset = row*110.0+(count/5)*110.0*0.6;
 			across = abreast(count%5)*150.0;
 		} else if (d.company.enabled && two_front_shape(shape,index,offset,across)) {
@@ -752,7 +751,9 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				// AttackPlan.place applies the specialist's role offset in
 				// every drill. COLUMN keeps the hire's 114 px lead; the
 				// first echelon file is two files left of centre.
+				// A screen takes no role offset: sappers are neither shields nor shooters.
 				double distance = (shape ? 140 : 114)+45+(shape==4 ? 121 : 0);
+				if (shape == 6) distance = 140+110+(screened[1]++/5)*66;
 				double lateral = shape==3 ? -2*150*0.7 : 0;
 				if (two) jaws(formed,distance,lateral);
 				const auto y = clip(gate.middle(),map.band.position.y+410.0,map.band.get_end().y-410.0) + lateral;
@@ -835,7 +836,6 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			return kind == d.wight ? d.wight_cost : kind == d.veteran.medic ? d.veteran.care :
 					kind == d.pavise ? d.pavise_cost : kind == d.pike ? d.pike_cost : r.troops[size_t(kind)];
 		};
-		int screen[3] = {0,0,0}; // squads per AttackPlan._screen row
 		// AttackPlan.place for one paid squad. COLUMN takes the requested
 		// hire distance; other drills place by index and skip it.
 		auto hire = [&](int64_t kind, double distance) {
@@ -848,7 +848,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				// AttackPlan._screen: shields and armour up front, shooters and
 				// healers behind, everyone else between; no role offset.
 				const int row = (tags & BattleEvents::SHIELD) || ((tags & BattleEvents::ARMORED) && !(tags & BattleEvents::CAVALRY)) ? 0 : back ? 2 : 1;
-				const int placed = screen[row]++;
+				const int placed = screened[row]++;
 				depth = 140.0+row*110.0+(placed/5)*110.0*0.6;
 				lateral = abreast(placed%5)*150.0;
 			} else {
