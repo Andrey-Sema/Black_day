@@ -86,8 +86,9 @@ static func prepare_rows(
 		if not art._def_batch.has(def) or squad.members.is_empty():
 			return false
 		var batch: SoldierArt.Batch = art._def_batch[def]
-		if batch != null and def.has_tag(&"captain"):
-			batch = art._batches.get(ArmySpriteCatalog.captain_model(def, squad.look))
+		if batch != null and SoldierAttackArt.individual_look(def):
+			var model := art._attack_art.actor_model(squad.members[0], squad)
+			batch = art._batches.get(model)
 			if batch == null:
 				return false
 		var kind := 0

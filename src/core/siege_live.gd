@@ -200,7 +200,9 @@ func advance(w: SimWorld) -> bool:
 	return true
 
 
-func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool:
+func present(
+	w: SimWorld, events: Array[SimEvent], silent: bool = false, observe: Callable = Callable()
+) -> bool:
 	if not stopped.is_empty():
 		return false
 	var p := _feed.state()
@@ -217,6 +219,8 @@ func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool
 	if not _view.project(w, owner._types, p):
 		return _halt(w, "presentation refused")
 	w.events.clear()
+	if silent and observe.is_valid():
+		observe.call(w, batch.events)
 	if not silent:
 		var messages: Array[SimEvent] = batch.events
 		for item: Array in batch.order:
@@ -244,7 +248,13 @@ func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool
 ## On a private tick-zero candidate only. Rebuild from the original inputs,
 ## not a projected frame. Publish at command boundaries (for validation)
 ## and regularly to drain the bounded event queue. Do not replay old effects.
-func restore(w: SimWorld, target_tick: int, orders: Array[SimCommand], checksum: String) -> bool:
+func restore(
+	w: SimWorld,
+	target_tick: int,
+	orders: Array[SimCommand],
+	checksum: String,
+	observe: Callable = Callable()
+) -> bool:
 	if (
 		owner == null
 		or w.tick != 0
@@ -269,7 +279,7 @@ func restore(w: SimWorld, target_tick: int, orders: Array[SimCommand], checksum:
 			if not advance(w):
 				return false
 		var discarded: Array[SimEvent] = []
-		if not present(w, discarded, true) or w.tick != end:
+		if not present(w, discarded, true, observe) or w.tick != end:
 			return false
 	w.events.clear()
 	return next == orders.size() and preload("res://src/core/siege_proof.gd").claim(w) == checksum

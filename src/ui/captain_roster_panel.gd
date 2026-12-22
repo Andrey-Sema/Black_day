@@ -23,6 +23,7 @@ var _study := Button.new()
 var _activate := Button.new()
 var _remove := Button.new()
 var _details := Label.new()
+var _portrait := TextureRect.new()
 var _training := Label.new()
 var _cache := ""
 var _equipment := Button.new()
@@ -38,8 +39,16 @@ func _init() -> void:
 	add_child(opening)
 	_add_picker("Training squad", _squads)
 	_add_picker("Officer roster", _officers)
+	var officer_details := HBoxContainer.new()
+	_portrait.custom_minimum_size = Vector2(76.0, 57.0)
+	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait.visible = false
+	officer_details.add_child(_portrait)
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_details)
+	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	officer_details.add_child(_details)
+	add_child(officer_details)
 	_training.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_training)
 	var options := HFlowContainer.new()
@@ -158,6 +167,7 @@ static func _restore(picker: OptionButton, id: int) -> void:
 
 
 func _render() -> void:
+	_portrait.hide()
 	for button: Button in [
 		_train, _hire, _assign, _unassign, _study, _activate, _remove, _equipment, _honor
 	]:
@@ -215,6 +225,10 @@ func _render() -> void:
 	if officer == null:
 		_details.text = tr("No officers hired. A paid drill can reveal a candidate.")
 		return
+	_portrait.texture = ArmySpriteCatalog.officer_portrait(
+		officer.kind, officer.episcopal, officer.resting(_state.day)
+	)
+	_portrait.show()
 	var stats := officer.stats(_db)
 	var def: PlayerCaptainCatalog.Entry = _db.player_captains.by_id[officer.kind]
 	var readiness := tr("Infirmary · off duty") if officer.resting(_state.day) else tr("Available")

@@ -33,7 +33,8 @@ func test_render_texture_pairs_every_pose_with_its_exact_team_mask() -> void:
 		mask.convert(Image.FORMAT_RGBA8)
 		var atlas := ArmySpriteCatalog.render_texture(kind).get_image()
 		var size := body.get_size()
-		assert_eq(atlas.get_size(), Vector2i(size.x * 2, size.y), str(kind))
+		var height := int(ArmySpriteCatalog.CELL.y) * ArmySpriteCatalog.render_row_count(kind)
+		assert_eq(atlas.get_size(), Vector2i(size.x * 2, height), str(kind))
 		var actual_body := atlas.get_region(Rect2i(Vector2i.ZERO, size))
 		var actual_mask := atlas.get_region(Rect2i(Vector2i(size.x, 0), size))
 		assert_true(actual_body.get_data() == body.get_data(), "%s body remains unchanged" % kind)
@@ -69,6 +70,10 @@ func test_each_unit_definition_has_its_own_rendered_sprite() -> void:
 	for def: UnitDef in db.units.values():
 		if def.has_tag(&"flyer"):
 			assert_true(flyers.has_sprite(def.id), str(def.id))
+		elif def.id == PlayerCaptainDeployment.UNIT:
+			# The synthetic body has no independent look. Its signed deployment record
+			# supplies the officer atlas, or the standard captain is the placeholder.
+			assert_eq(ArmySpriteCatalog.model(def), &"captain")
 		elif ArmySpriteCatalog.STAND_INS.has(def.id):
 			# A mercenary waiting for its own atlas wears a painted one, never the fallback.
 			assert_false(ArmySpriteCatalog.KINDS.has(def.id), str(def.id))

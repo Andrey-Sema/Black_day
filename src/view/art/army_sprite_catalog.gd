@@ -3,6 +3,27 @@ extends RefCounted
 ## References the original ground-unit atlases and their team color masks.
 
 const ROOT: String = "res://assets/art/units/army/unit_"
+const OFFICER_ROOT := "res://assets/art/units/army/captains/unit_"
+const TROOP_ATTACK_ROOT := "res://assets/art/units/army/attack2/unit_"
+const OFFICER_PREFIX := "player_"
+const OFFICER_KINDS: Array[StringName] = [
+	&"garrison",
+	&"trade_house",
+	&"militia_tutor",
+	&"wall_watch",
+	&"rider_sergeant",
+	&"pike_captain",
+	&"crossbow_master",
+	&"outpost_captain",
+	&"convoy_captain",
+	&"battery_engineer",
+	&"house_shield",
+	&"falcon_marksman",
+	&"siege_keeper",
+	&"master_rider",
+	&"last_line",
+	&"bishop"
+]
 const CELL := Vector2(192.0, 144.0)
 const FOOT := Vector2(64.0, 121.0)
 const SCALE: float = 0.49
@@ -101,8 +122,82 @@ const LOOKS: Dictionary[StringName, bool] = {
 ## the barons' look is the captain's own atlas.
 const LOOK_SUFFIX: Array[String] = ["", "_empire", "_horde", "_undead", "_beasts"]
 
+static var _pairs: Dictionary[String, bool] = {}
+static var _portraits: Dictionary[String, Texture2D] = {}
+static var _troop_variants := -1
+
+
+static func officer_model(kind: StringName, episcopal: bool) -> StringName:
+	var looks := &"bishop" if episcopal else kind
+	var candidate := StringName(OFFICER_PREFIX + looks)
+	return candidate if looks in OFFICER_KINDS and _officer_painted(candidate) else &"captain"
+
+
+static func officer_portrait(kind: StringName, episcopal: bool, wounded: bool) -> Texture2D:
+	var model_id := officer_model(kind, episcopal)
+	var key := "%s/%d" % [model_id, int(wounded)]
+	if not _portraits.has(key):
+		var portrait := AtlasTexture.new()
+		portrait.atlas = texture(model_id, false)
+		var injury := SliceRig.Pose.HIT if model_id == &"captain" else SliceRig.Pose.DEATH
+		var y := CELL.y * injury if wounded else 0.0
+		portrait.region = Rect2(Vector2(0.0, y), CELL)
+		_portraits[key] = portrait
+	return _portraits[key]
+
+
+static func _officer_painted(kind: StringName) -> bool:
+	if not String(kind).begins_with(OFFICER_PREFIX):
+		return false
+	return _pair(OFFICER_ROOT + kind, "", Vector2i(CELL) * Vector2i(SliceRig.FRAMES, 7))
+
+
+static func _pair(root: String, suffix: String, size: Vector2i) -> bool:
+	var key := root + suffix
+	if not _pairs.has(key):
+		var atlas := key + "_atlas.png"
+		var textile := key + "_mask.png"
+		var ok := ResourceLoader.exists(atlas) and ResourceLoader.exists(textile)
+		if ok:
+			ok = _image_size(atlas) == Vector2(size) and _image_size(textile) == Vector2(size)
+		_pairs[key] = ok
+	return _pairs[key]
+
+
+static func _image_size(path: String) -> Vector2:
+	var image := load(path) as Texture2D
+	return image.get_size() if image != null else Vector2.ZERO
+
+
+static func attack2_row(kind: StringName) -> int:
+	if not painted(kind):
+		return -1
+	var prefix := OFFICER_ROOT if _officer_painted(kind) else TROOP_ATTACK_ROOT
+	var width := int(CELL.x) * SliceRig.FRAMES
+	var count := row_count(kind)
+	if not _pair(prefix + kind, "_attack2", Vector2i(width, int(CELL.y))):
+		return -1
+	if (
+		prefix == TROOP_ATTACK_ROOT
+		and not _pair(ROOT + kind, "", Vector2i(width, int(CELL.y) * count))
+	):
+		return -1
+	return count
+
+
+static func troops_have_attack2() -> bool:
+	if _troop_variants < 0:
+		_troop_variants = 0
+		for kind: StringName in KINDS.keys() + LOOKS.keys():
+			if attack2_row(kind) >= 0:
+				_troop_variants = 1
+				break
+	return _troop_variants == 1
+
 
 static func model(def: UnitDef) -> StringName:
+	if def.id == PlayerCaptainDeployment.UNIT:
+		return &"captain"
 	# Only the player General with the new combat rules rides. Legacy replays retain his foot art.
 	if def.id == &"captain" and def.has_tag(&"cavalry"):
 		return &"captain_mounted"
@@ -123,16 +218,23 @@ static func captain_model(def: UnitDef, look: int) -> StringName:
 
 ## Whether [param kind] is one of the painted atlases of this catalog (units and looks).
 static func painted(kind: StringName) -> bool:
-	return KINDS.has(kind) or LOOKS.has(kind)
+	return KINDS.has(kind) or LOOKS.has(kind) or _officer_painted(kind)
 
 
+## The base art remains unchanged, including the first strike and the mounted gallop.
 static func row_count(kind: StringName) -> int:
 	return GALLOP_ROW + 1 if kind in CAVALRY else SliceRig.Pose.size()
 
 
+static func render_row_count(kind: StringName) -> int:
+	var extra := attack2_row(kind)
+	return extra + 1 if extra >= 0 else row_count(kind)
+
+
 static func texture(kind: StringName, mask: bool) -> Texture2D:
+	var base := OFFICER_ROOT if _officer_painted(kind) else ROOT
 	var path := (
-		ROOT + kind + ("_mask.png" if mask else "_atlas.png")
+		base + kind + ("_mask.png" if mask else "_atlas.png")
 		if painted(kind)
 		else SliceRig.ROOT + kind + ("_atlas_mask.png" if mask else "_atlas.png")
 	)
@@ -148,8 +250,21 @@ static func render_texture(kind: StringName) -> ImageTexture:
 	body.convert(Image.FORMAT_RGBA8)
 	mask.convert(Image.FORMAT_RGBA8)
 	var size := body.get_size()
-	var joined := Image.create_empty(size.x * 2, size.y, false, Image.FORMAT_RGBA8)
+	var extra := attack2_row(kind)
+	var height := size.y + int(CELL.y) if extra >= 0 else size.y
+	var joined := Image.create_empty(size.x * 2, height, false, Image.FORMAT_RGBA8)
 	var full := Rect2i(Vector2i.ZERO, size)
 	joined.blit_rect(body, full, Vector2i.ZERO)
 	joined.blit_rect(mask, full, Vector2i(size.x, 0))
+	if extra >= 0:
+		var root := OFFICER_ROOT if _officer_painted(kind) else TROOP_ATTACK_ROOT
+		_append_attack_row(joined, root + kind + "_attack2_atlas.png", Vector2i(0, size.y))
+		_append_attack_row(joined, root + kind + "_attack2_mask.png", Vector2i(size.x, size.y))
 	return ImageTexture.create_from_image(joined)
+
+
+static func _append_attack_row(atlas: Image, path: String, at: Vector2i) -> void:
+	var texture_row := load(path) as Texture2D
+	var pixels := texture_row.get_image()
+	pixels.convert(Image.FORMAT_RGBA8)
+	atlas.blit_rect(pixels, Rect2i(Vector2i.ZERO, pixels.get_size()), at)

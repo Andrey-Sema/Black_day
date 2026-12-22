@@ -46,6 +46,7 @@ var _story := StoryFlow.new()
 var _resume: BattleSave
 var _restored_world: SimWorld
 var _restored_owner: SimRunner
+var _restored_attack_art: SoldierAttackArt
 ## A benchmark run (--bench=, BenchRun) drives the campaign and the camera; null in play.
 var _bench: BenchRun
 ## Orders the simulation has not taken yet (given during the tactical pause), drawn as arrows.
@@ -560,6 +561,7 @@ func _load_battle(path: String, story: bool) -> bool:
 	if not _valid_save(save, state, story):
 		return false
 	var restored := BattleSetup.from_replay(db, save.replay)
+	var attacks := SoldierAttackArt.bind(restored, save.replay)
 	if state != null:
 		state.verified = state.verified and save.latest
 	var candidate := SimRunner.new(restored)
@@ -580,7 +582,11 @@ func _load_battle(path: String, story: bool) -> bool:
 		# A failed native replay never mutates the live scene or consumes the save.
 		# After admission, there is no mid-flight switch to another solver.
 		if not candidate.live.restore(
-			restored, save.tick, BattleWitness.taken_orders(save.replay), save.checksum
+			restored,
+			save.tick,
+			BattleWitness.taken_orders(save.replay),
+			save.checksum,
+			attacks.recover
 		):
 			if required:
 				_set_native_error("C++ owner could not restore the saved battle")
@@ -591,7 +597,7 @@ func _load_battle(path: String, story: bool) -> bool:
 			return false
 		_generation += 1
 		_restored_owner = candidate
-	elif required or not save.fast_forward(restored):
+	elif required or not save.fast_forward(restored, attacks.recover):
 		if required:
 			_set_native_error(SimRoute.refusal(restored, true))
 		return false
@@ -599,6 +605,7 @@ func _load_battle(path: String, story: bool) -> bool:
 		_story.adopt(_campaign, state, save.retry)
 	_resume = save
 	_restored_world = restored
+	_restored_attack_art = attacks
 	scenario = save.scenario
 	_story.open = false
 	_rebuild(FrameHistory.Event.RESTORE)
