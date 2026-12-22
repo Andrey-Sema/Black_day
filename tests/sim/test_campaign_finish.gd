@@ -132,7 +132,7 @@ func test_housing_limit_income_and_building_markups() -> void:
 	var next_barracks := state.building_price("barracks")
 	assert_eq(state.build(db, "barracks"), "")
 	assert_eq(state.building_price("barracks") - next_barracks, 63)
-	assert_eq(state.squad_cap(), db.rules.economy.squad_cap + 4)
+	assert_eq(state.squad_cap(), db.rules.economy.squad_cap + db.rules.economy.barracks_squads)
 	assert_eq(state.building_limit("house"), 6)
 	assert_eq(state.building_limit("tenement"), 0)
 	assert_eq(db.rules.town.tax_low, 4)

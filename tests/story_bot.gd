@@ -18,6 +18,10 @@ const SURPLUS_RESERVE: int = 400
 const SURPLUS_BUILDINGS: Array[String] = ["castle", "infirmary", "cathedral", "castle", "armory"]
 const SURPLUS_SECTIONS: Array[int] = [-3, 3, -4, 4]
 const SURPLUS_TOWERS: Array[StringName] = [&"crossbow", &"crossbow", &"arrow", &"arrow"]
+## Barracks the bot raises before the buildings that help in battle; the rest of
+## economy.max_barracks come after them (a big garrison, 0.30: seven barracks of six squads
+## took the gold the cathedral and the infirmary had before).
+const SURPLUS_BARRACKS: int = 5
 ## The veteran's battle orders: how often it looks (ticks), how many enemies within a hero's
 ## reach are worth his ability, and how often the shooters retarget the worst engine.
 const VETERAN_PERIOD: int = SimWorld.TICK_RATE
@@ -122,7 +126,7 @@ static func spend_rest(db: GameDB, state: CampaignState, reserve: int = SURPLUS_
 		CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, section, &"")
 	if state.building_count("war_school") == 0:
 		state.build(db, "war_school")  # arquebusiers are tier 4 (0.16.0)
-	_hire_spares(db, state)
+	_hire_spares(db, state, _surplus_buildings_price(state) + reserve)
 	spend_surplus(db, state, reserve)
 
 
@@ -131,13 +135,11 @@ static func spend_rest(db: GameDB, state: CampaignState, reserve: int = SURPLUS_
 ## castle up and the buildings that help in battle, then towers further from the gate and
 ## their upgrades, keeping [param reserve] for the next morning's food and repairs.
 static func spend_surplus(db: GameDB, state: CampaignState, reserve: int = SURPLUS_RESERVE) -> void:
-	while state.roster.size() >= state.squad_cap() and _affords(state, "barracks", reserve):
-		if not state.build(db, "barracks").is_empty():
-			break
-		_hire_spares(db, state)
+	_raise_barracks(db, state, reserve, SURPLUS_BARRACKS)
 	for kind: String in SURPLUS_BUILDINGS:
 		if _affords(state, kind, reserve):
 			state.build(db, kind)
+	_raise_barracks(db, state, reserve, state.economy.max_barracks)
 	var wall := _fortress(db, state)
 	var gate := wall.segments.size() / 2
 	var stride := wall.lane_stride
@@ -151,6 +153,18 @@ static func spend_surplus(db: GameDB, state: CampaignState, reserve: int = SURPL
 	while state.gold >= reserve * 2 and state.stock("mana").is_empty():
 		pass  # the market's crystal packs, a few a day
 	study(db, state)
+
+
+## Barracks while the keep is full, up to [param limit], each filled with spare squads.
+static func _raise_barracks(db: GameDB, state: CampaignState, reserve: int, limit: int) -> void:
+	while (
+		state.roster.size() >= state.squad_cap()
+		and state.building_count("barracks") < limit
+		and _affords(state, "barracks", reserve)
+	):
+		if not state.build(db, "barracks").is_empty():
+			break
+		_hire_spares(db, state)
 
 
 ## Rear (western) sections beside the western gates, nearest the keep's road first.
@@ -178,10 +192,27 @@ static func _fortress(db: GameDB, state: CampaignState) -> SiegeFortress:
 	return SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
 
 
-static func _hire_spares(db: GameDB, state: CampaignState) -> void:
+## Spare squads while there is room and [param keep] gold stays after each hire.
+static func _hire_spares(db: GameDB, state: CampaignState, keep: int = 0) -> void:
 	for kind in SPARE_SQUADS:
-		while state.hire(db, kind).is_empty():
+		var price := state.hire_price(db.get_unit(kind))
+		while state.gold - price >= keep and state.hire(db, kind).is_empty():
 			pass
+
+
+## Gold the surplus buildings still to raise would cost. A big keep (0.30: room for 80
+## squads) has room for spares worth all the morning's gold, and the bot hired them instead
+## of the cathedral and the infirmary a player raises first.
+static func _surplus_buildings_price(state: CampaignState) -> int:
+	var total := 0
+	var planned: Dictionary[String, int] = {}
+	for kind: String in SURPLUS_BUILDINGS:
+		planned[kind] = planned.get(kind, 0) + 1
+	for kind: String in planned:
+		var missing := mini(planned[kind], state.building_limit(kind) - state.building_count(kind))
+		if missing > 0 and state.can_build(kind):
+			total += state.building_price(kind) * missing
+	return total
 
 
 static func _affords(state: CampaignState, kind: String, reserve: int) -> bool:
