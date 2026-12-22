@@ -31,6 +31,8 @@ func test_a_click_on_each_building_opens_its_popup() -> void:
 	assert_eq(_state.build(_db, "school"), "")
 	assert_eq(_state.build(_db, "smithy"), "")
 	assert_eq(_state.build(_db, "war_school"), "")
+	assert_eq(_state.build(_db, "chapel"), "")
+	assert_eq(_state.build(_db, "cathedral"), "")
 	_world = BattleSetup.from_replay(_db, CampaignBattle.scenario(_state, _db))
 	for kind: String in BuildingPopup.KINDS:
 		var building := _building(kind)

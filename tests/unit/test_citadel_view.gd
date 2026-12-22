@@ -190,6 +190,8 @@ func test_leveled_buildings_take_their_second_picture_at_rank_two() -> void:
 		assert_eq(CitadelBuildings.plot_texture(key, 2), CitadelBuildings.UPGRADED[key], key)
 	# Buildings without a second rank keep their first picture; theirs wait in reserve.
 	assert_eq(CitadelBuildings.plot_texture("barracks", 3), CitadelBuildings.BUILDINGS["barracks"])
+	assert_false("chapel" in CampaignState.LEVELED)
+	assert_eq(CitadelBuildings.plot_texture("chapel", 2), CitadelBuildings.BUILDINGS["chapel"])
 	var hearth := CitadelBuildings.UPGRADED_HEARTH
 	assert_true(absf(hearth.x) < 0.5 and hearth.y < 0.0 and hearth.y > -0.96)
 

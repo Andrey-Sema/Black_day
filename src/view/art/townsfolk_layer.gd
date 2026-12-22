@@ -333,9 +333,9 @@ func _next_errand(walker: Walker) -> void:
 		goal = _doors.get("barracks", _doors["keep"])
 		walker.path.append_array(_route(from, goal))
 		return
-	elif roll < 0.62 and _doors.has("cathedral"):
+	elif roll < 0.62 and (_doors.has("cathedral") or _doors.has("chapel")):
 		walker.errand = Errand.PRAY
-		goal = _doors["cathedral"]
+		goal = _doors.get("cathedral", _doors.get("chapel"))
 	elif roll < 0.74:
 		walker.errand = Errand.HURRY
 		walker.speed = RUN * _dice.randf_range(0.8, 1.1)

@@ -6,10 +6,11 @@ extends RefCounted
 ## keep.armor (at most 10 by RulesLimits). It used to be 2, which silently swallowed the
 ## garrison's third rank whenever the smithy stood.
 const MAX_ARMOR: int = 12
+const SANCTUARY_LEVEL := "sanctuary_level"
 ## Buildings with an effect in battle (rules.json "buildings"; the guild's and warehouse's
 ## shave misfortunes, see Misfortune).
 const BATTLE_BUILDINGS: Array[String] = [
-	"barracks", "infirmary", "warehouse", "guild", "war_school", "cathedral"
+	"barracks", "infirmary", "warehouse", "guild", "war_school", "cathedral", "chapel"
 ]
 
 var costs: RulesCatalog.Economy
@@ -22,6 +23,7 @@ var armor: int
 var warehouse_lost: bool = false
 ## Keep buildings standing for this battle (their small battle effects, rules "buildings").
 var buildings: PackedStringArray = []
+var sanctuary: TownLife.Sanctuary = TownLife.Sanctuary.NONE
 var kills: int = 0
 var bow_school_stage: int = 0
 var shooter_gold: int = 0
@@ -88,6 +90,13 @@ func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy, p_siege_tuning: bo
 		for name: Variant in built as Array:
 			if str(name) in BATTLE_BUILDINGS and str(name) not in buildings:
 				buildings.append(str(name))
+	# Earlier replay setups called the single, weaker building a cathedral.
+	var legacy := TownLife.Sanctuary.CHAPEL if "cathedral" in buildings else TownLife.Sanctuary.NONE
+	var rank := DataConvert.to_int(stocks.get(SANCTUARY_LEVEL), legacy)
+	if rank == TownLife.Sanctuary.CATHEDRAL and "cathedral" in buildings:
+		sanctuary = TownLife.Sanctuary.CATHEDRAL
+	elif rank == TownLife.Sanctuary.CHAPEL and ("chapel" in buildings or "cathedral" in buildings):
+		sanctuary = TownLife.Sanctuary.CHAPEL
 
 
 func spend_powder(amount: int) -> bool:

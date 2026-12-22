@@ -31,6 +31,7 @@ const BUILDING_ART: Dictionary[String, String] = {
 	"guild": "guild.png",
 	"infirmary": "infirmary.png",
 	"barracks": "barracks.png",
+	"chapel": "chapel.png",
 	"cathedral": "cathedral.png",
 	"armory": "armory.png",
 	"mercenary_camp": "mercenary_camp.png",

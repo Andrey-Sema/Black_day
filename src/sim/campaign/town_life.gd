@@ -5,6 +5,8 @@ extends RefCounted
 ## Rolls come from the campaign's seed and the day (not a shared generator), so a retried day
 ## has the same luck. Numbers: the "town" section of rules.json (TownRules).
 
+enum Sanctuary { NONE, CHAPEL, CATHEDRAL }
+
 ## Bounds a save may hold.
 const MAX_KITS: int = 30
 const MAX_STALL: int = 6
@@ -62,16 +64,55 @@ static func feed(state: CampaignState) -> int:
 	return paid
 
 
-## The morning tax of every townsman: tax_low or tax_high gold, with a cathedral tax_top with
-## cathedral_top_tax_percent chance.
+## The strongest working sanctuary has the blessing; an idle cathedral yields to a chapel.
+static func sanctuary(state: CampaignState) -> Sanctuary:
+	if state.working("cathedral"):
+		return Sanctuary.CATHEDRAL
+	if state.working("chapel"):
+		return Sanctuary.CHAPEL
+	return Sanctuary.NONE
+
+
+## Project the start of a battle, preserving the absent-field legacy replay contract.
+static func project_sanctuary(state: CampaignState, stocks: Dictionary) -> void:
+	if not state.buildings.has("chapel") and not state.buildings.has("cathedral"):
+		return
+	var level := state.battle_sanctuary
+	if state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]:
+		level = sanctuary(state)
+	if level >= 0:
+		stocks[BattleSupplies.SANCTUARY_LEVEL] = level
+
+
+static func betrayal_ward(state: CampaignState, legacy: bool = false) -> int:
+	var rules := rules_of(state)
+	if rules == null:
+		return 0
+	if legacy:
+		return rules.chapel_traitor_percent if state.working("cathedral") else 0
+	match sanctuary(state):
+		Sanctuary.CHAPEL:
+			return rules.chapel_traitor_percent
+		Sanctuary.CATHEDRAL:
+			return rules.cathedral_traitor_percent
+	return 0
+
+
+## The morning tax of every townsman: tax_low or tax_high gold, with a sanctuary's chance
+## to yield tax_top instead.
 static func tax(state: CampaignState) -> int:
 	var rules := rules_of(state)
 	if rules == null:
 		return 0
-	var cathedral := state.working("cathedral")
+	var chance := 0
+	match sanctuary(state):
+		Sanctuary.CHAPEL:
+			chance = rules.chapel_top_tax_percent
+		Sanctuary.CATHEDRAL:
+			chance = rules.cathedral_top_tax_percent
 	var total := 0
 	for i in population(state):
-		if cathedral and roll(state, "tithe", i, 100) < rules.cathedral_top_tax_percent:
+		if chance > 0 and roll(state, "tithe", i, 100) < chance:
 			total += rules.tax_top
 		else:
 			total += rules.tax_high if roll(state, "tax", i, 2) == 1 else rules.tax_low
@@ -288,7 +329,16 @@ static func _offer(
 		"voucher":
 			var sites: Array[String] = []
 			for kind in CampaignState.BUILDINGS:
-				if state.can_build(kind) and not state.vouchers.has(kind) and kind != "warehouse":
+				if kind in ["warehouse", "cathedral"]:
+					continue
+				# The chapel takes the old sanctuary lottery slot. This keeps the other
+				# seeded offers in place; cathedral vouchers already held remain usable.
+				if (
+					kind == "chapel"
+					and (state.buildings.has("cathedral") or state.vouchers.has("cathedral"))
+				):
+					continue
+				if state.can_build(kind) and not state.vouchers.has(kind):
 					sites.append(kind)
 			if sites.is_empty():
 				return {}

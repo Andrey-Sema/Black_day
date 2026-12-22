@@ -231,3 +231,36 @@ func test_focus_and_roster_selection_survive_rebinding() -> void:
 	assert_true(panel._class_pages[&"ranged"].visible)
 	panel.army_page.free()
 	panel.free()
+
+
+func test_sanctuary_tiles_buy_and_select_their_distinct_sprites() -> void:
+	var flow := _flow()
+	var placement := BuildPlacement.new()
+	panel.place_requested.connect(placement.arm)
+	for kind: String in ["chapel", "cathedral"]:
+		panel.bind(db, state)
+		var choice := _find(panel._building_tiles, "building", kind)
+		if choice == null:
+			break
+		var price := 150 if kind == "chapel" else 375
+		assert_eq(choice.get_meta("price"), price)
+		assert_true(choice.icon != null)
+		var w := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+		var point := CampaignBuildings.default_site(w.siege, kind, 0)
+		var before := state.gold
+		choice.pressed.emit()
+		assert_eq(placement.profile, StringName(kind))
+		assert_true(flow.fortify(w, placement.command(w, BattleSpace.project(point))))
+		assert_eq(before - state.gold, price)
+		var built := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+		var hit := BuildingPopup.building_at(built, BattleSpace.project(point))
+		assert_true(hit != null and hit.kind == kind)
+		var plots := CitadelBuildings.fit_plots(built.siege)
+		for plot: CitadelBuildings.Plot in plots:
+			if plot.building != hit:
+				continue
+			assert_eq(plot.width, 90.0 if kind == "chapel" else 165.0)
+			assert_eq(plot.texture.get_width(), 496 if kind == "chapel" else 864)
+			assert_eq(plot.foot, BattleSpace.project(hit.point))
+			assert_eq(BuildingPopup.building_at(built, plot.body().get_center(), plots), hit)
+	panel.free()

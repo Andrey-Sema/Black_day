@@ -64,6 +64,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	if db != null and not state.story_assault and DataConvert.to_bool(state.fort.get("west_field")):
 		replay.setup[SiegeBattle.WEST_SUPPORT_V2] = true
 	var works: Dictionary = replay.setup["campaign"]
+	TownLife.project_sanctuary(state, works)
 	PlayerCaptainDeployment.capture(state, works)
 	BowSchool.prepare(state, db, works)
 	if raid and db != null:
@@ -374,6 +375,7 @@ static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 		state.phase = CampaignState.Phase.ASSAULT
 		if not state.story_assault:
 			state.fort_plan = CampaignFort.plan_of(state.fort)
+	state.battle_sanctuary = TownLife.sanctuary(state)
 	return true
 
 
@@ -560,8 +562,8 @@ static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) ->
 	state.gate_broken = incidents.gate_broken
 	state.barn_found = state.barn_found or incidents.barn_taken
 	var fallen_weight := incidents.fallen * rules.traitor_death_bonus
-	if state.town_rules != null and state.working("cathedral"):
-		fallen_weight -= fallen_weight * state.town_rules.cathedral_traitor_percent / 100
+	var ward := TownLife.betrayal_ward(state, state.battle_sanctuary < 0)
+	fallen_weight -= fallen_weight * ward / 100
 	var weight := state.traitor_bonus + fallen_weight
 	state.traitor_bonus = mini(rules.traitor_chance_cap, weight)
 	for kind in incidents.sabotaged:

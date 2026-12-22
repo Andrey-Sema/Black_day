@@ -44,6 +44,7 @@ const BUILDINGS: Array[String] = [
 	"tiltyard",
 	"school",
 	"war_school",
+	"chapel",
 	"cathedral",
 	"armory",
 	"mercenary_camp"
@@ -74,6 +75,8 @@ var expedition_works: Dictionary[StringName, Vector2] = {}
 var expedition_stage := PackedVector2Array()
 var duration: int = 3
 var phase: Phase = Phase.MORNING
+## The blessing frozen at a battle's start. Older live saves did not record it.
+var battle_sanctuary: int = -1
 var gold: int:
 	get:
 		return _gold.value()
@@ -464,7 +467,8 @@ func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
 	if gold < cost:
 		return "This building costs %d gold." % cost
 	if kind not in LEVELED or (kind != "castle" and building_count(kind) == 0):
-		var basis := cost if vouchers.has(kind) else -1
+		# Saving the actual purchase protects the cathedral refund across price changes.
+		var basis := cost if kind == "cathedral" or vouchers.has(kind) else -1
 		var reason := CampaignBuildings.place(self, db, kind, at, basis)
 		if not reason.is_empty():
 			return reason

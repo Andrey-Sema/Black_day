@@ -214,10 +214,15 @@ const BUILDINGS: Dictionary[String, String] = {
 		"School of War: needed to hire tier 4 squads; every squad of the garrison deals 5%"
 		+ " more damage and takes 5% less."
 	),
+	"chapel":
+	(
+		"Chapel: +8% resolve, 15% less undead damage and fear, 40% chance of an 8-gold tithe,"
+		+ " and 40% less betrayal pressure from the fallen. Does not stack with a cathedral."
+	),
 	"cathedral":
 	(
-		"Cathedral: the garrison's resolve +8%, blows and dread of the undead 15% weaker;"
-		+ " a townsman pays 4 gold with 40% chance; the fallen weigh 40% less on traitors."
+		"Cathedral: +16% resolve, 30% less undead damage and fear, 80% chance of an 8-gold tithe,"
+		+ " and 80% less betrayal pressure from the fallen. Replaces the chapel's blessing."
 	),
 	"armory":
 	(

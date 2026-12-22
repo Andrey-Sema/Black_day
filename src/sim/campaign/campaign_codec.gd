@@ -51,6 +51,12 @@ static func encode(state: CampaignState) -> String:
 		"enemy_camp": state.enemy_camp,
 		"town": TownLife.write(state),
 	}
+	if (
+		state.phase in BATTLES
+		and state.battle_sanctuary >= 0
+		and (state.buildings.has("chapel") or state.buildings.has("cathedral"))
+	):
+		data[BattleSupplies.SANCTUARY_LEVEL] = state.battle_sanctuary
 	if not state.expedition_front.is_empty():
 		data["expedition_front"] = state.expedition_front
 	state.captains.store(data)
@@ -196,6 +202,11 @@ static func _decode_state(
 		return null
 	if not _read_buildings(data.get("buildings"), state) or not BarracksUpgrade.read(state, data):
 		return null
+	if data.has(BattleSupplies.SANCTUARY_LEVEL):
+		var level := _read_range(data, BattleSupplies.SANCTUARY_LEVEL, 0, 2)
+		if phase not in BATTLES or level != TownLife.sanctuary(state):
+			return null
+		state.battle_sanctuary = level
 	state.powder = _read_range(data, "powder", 0, state.powder_cap())
 	state.mana = _read_range(data, "mana", 0, state.mana_cap())
 	state.crystal_buys = clampi(DataConvert.to_int(data.get("crystal_buys")), 0, 10)

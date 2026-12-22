@@ -29,6 +29,7 @@ const UPGRADED: Dictionary[String, Texture2D] = {
 	"school": preload(ROOT + "school_2.png"),
 	"war_school": preload(ROOT + "war_school_2.png"),
 	"cathedral": preload(ROOT + "cathedral_2.png"),
+	"chapel": preload(ROOT + "chapel_2.png"),
 	"armory": preload(ROOT + "armory_2.png"),
 	"mercenary_camp": preload(ROOT + "mercenary_camp_2.png"),
 }
@@ -58,6 +59,7 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"tiltyard": preload(ROOT + "tiltyard.png"),
 	"school": preload(ROOT + "school.png"),
 	"war_school": preload(ROOT + "war_school.png"),
+	"chapel": preload(ROOT + "chapel.png"),
 	"cathedral": preload(ROOT + "cathedral.png"),
 	"armory": preload(ROOT + "armory.png"),
 	"mercenary_camp": preload(ROOT + "mercenary_camp.png"),
@@ -168,6 +170,10 @@ static func plot_width(key: String) -> float:
 			return 136.0
 		"house":
 			return 76.0
+		"chapel":
+			return 90.0
+		"cathedral":
+			return 165.0
 	return 108.0
 
 

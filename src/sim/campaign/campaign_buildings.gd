@@ -9,6 +9,7 @@ extends RefCounted
 const DEFAULT_PLOTS: Dictionary[String, Vector2] = {
 	"cathedral": Vector2(-120.0, -290.0),
 	"guild": Vector2(120.0, -290.0),
+	"chapel": Vector2(460.0, 440.0),
 	"school": Vector2(-290.0, -290.0),
 	"war_school": Vector2(290.0, -290.0),
 	"market": Vector2(-120.0, -475.0),
