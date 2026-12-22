@@ -128,6 +128,10 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 	var list := kinds(world.commander.raid, world.db)
 	if world.commander.raid and world.commander.difficulty and world.front == null:
 		list.append(&"scout_rider")  # a veteran raid's second front (NightRaid._second_front)
+	if world.commander.raid and world.front == null:
+		for kind: StringName in [&"pavise", &"pikeman"]:  # NightRaid._escort's answers
+			if not list.has(kind):
+				list.append(kind)
 	if _veteran(world):
 		if Town.first(world):
 			list.append(&"pavise")
@@ -516,6 +520,10 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					world.db.rules.combat.smoke_spread,
 					world.db.rules.stratagems.adapt_ranged,
 					world.db.rules.stratagems.adapt_riders,
+					_troops(world).find(&"pavise"),
+					world.db.get_unit(&"pavise").cost_gold,
+					_troops(world).find(&"pikeman"),
+					world.db.get_unit(&"pikeman").cost_gold,
 					world.siege.catalog.machines[&"petardier"].damage,
 					world.siege.catalog.machines[&"miner"].damage
 				]

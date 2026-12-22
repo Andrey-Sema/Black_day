@@ -21,7 +21,7 @@ extends RefCounted
 enum Result { ACCEPTED, REPEATED, STALE, REFUSED, CLOSED }
 
 const VERSION: int = 1
-const MAX_PENDING: int = 8192
+const MAX_PENDING: int = 32768
 const RESULTS: Array[StringName] = [&"accepted", &"repeated", &"stale", &"refused", &"closed"]
 const COUNTERS: Array[StringName] = [&"repeated_events", &"backpressure", &"delivered", &"states"]
 

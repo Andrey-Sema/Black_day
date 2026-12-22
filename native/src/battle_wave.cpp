@@ -255,6 +255,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		w.combat.smoke_spread = read(1000);
 		d.adapt_ranged = count(1000,1);
 		d.adapt_riders = count(1000,1);
+		d.pavise = count(n-1,7);
+		d.pavise_cost = count(100000,1);
+		d.pike = count(n-1,7);
+		d.pike_cost = count(100000,1);
+		if (!ok || d.troops[size_t(d.pavise)].type < 0 || d.troops[size_t(d.pike)].type < 0) return false;
 		d.petard_damage = count(100000,1);
 		d.miner_damage = count(100000,1);
 		// NightRaid._equipment: the charges, each with its price, health and template.
@@ -1167,9 +1172,9 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		// AttackPlan.formation_for: a courtyard front's counter shooters loosen in a line.
 		const bool answer_loose = d.answer.enabled && e.formed && (plan.shape == 1 || plan.shape == 5) &&
 				(kind_tags & BattleEvents::RANGED);
-		const bool recruit_loose = d.recruit_two_front_day() && e.formed && (plan.shape == 1 || plan.shape == 4 || plan.shape == 5) &&
+		const bool loose_files = e.formed && !d.faction_wave() && (plan.shape == 1 || plan.shape == 4 || plan.shape == 5) &&
 				(kind_tags & BattleEvents::RANGED);
-		const bool loose = recruit_loose || answer_loose || (!d.horde && !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special);
+		const bool loose = loose_files || answer_loose || (!d.horde && !d.evacuation.beasts && d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special);
 		int layout = loose ? 1 : 0;
 		if (e.formed && plan.shape == 6 && (!d.faction_wave() || d.answer.enabled)) {
 			// AttackPlan.formation_for: shields close into a turtle, shooters loosen.

@@ -922,13 +922,15 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		double behind = 450.0;
 		auto extra = d.extra;
 		if (d.raid) {
-			// NightRaid: the escort answers the lane's observed role. Pikes
-			// against riders and pavises against shooters are not imported.
-			if ((opposing_riders >= d.adapt_riders && opposing_riders > opposing_ranged) || opposing_ranged >= d.adapt_ranged) return false;
-			for (const auto &[kind,distance] : {std::pair<int64_t,double>{RONDASH,110.0},{CROSSBOW,155.0}}) {
-				if (spent+r.troops[size_t(kind)] > limit) continue;
-				if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
-				spent += r.troops[size_t(kind)];
+			// NightRaid._escort: pikes against riders, pavises against shooters.
+			const auto answer = [&](int64_t ranged, int64_t riders) -> int64_t {
+				if (riders >= d.adapt_riders && riders > ranged) return d.pike;
+				return ranged >= d.adapt_ranged ? d.pavise : int64_t(RONDASH);
+			};
+			const auto escorting = answer(opposing_ranged,opposing_riders);
+			for (const auto &[kind,distance] : {std::pair<int64_t,double>{escorting,110.0},{CROSSBOW,155.0}}) {
+				if (spent+price(kind) > limit) continue;
+				spent += price(kind);
 				if (!hire(kind,shape ? 0.0 : distance)) return false;
 			}
 			// The saboteur keeps out of the formation and carries the smoke.
@@ -947,7 +949,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				const auto &part = w.sections[size_t(other)];
 				const bool passable = row.open || part.hp <= 0;
 				const auto seen = raid_threat(d,w,map,other);
-				const bool support_line = !((seen.second >= d.adapt_riders && seen.second > seen.first) || seen.first >= d.adapt_ranged);
+				const auto guard = answer(seen.first,seen.second);
 				const int64_t support = passable || row.gate ? d.raid_flank : int64_t(CROSSBOW);
 				const auto support_cost = support == d.raid_flank ? d.raid_flank_cost : r.troops[CROSSBOW];
 				int engine = -1;
@@ -956,18 +958,18 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 					engine = use_charge ? (row.gate ? PETARDIER : MINER) : (row.gate ? RAM : LADDER);
 				}
 				const auto engine_cost = engine >= 0 ? std::max<int64_t>(0,r.cost[size_t(engine)]) : 0;
-				if (support_line && spent+r.troops[RONDASH]+support_cost+engine_cost <= limit) {
+				if (spent+price(guard)+support_cost+engine_cost <= limit) {
 					if (engine >= 0) buy(Machine(engine),other,88);
-					for (const auto &[kind,distance] : {std::pair<int64_t,double>{RONDASH,120.0},{support,175.0}}) {
+					for (const auto &[kind,distance] : {std::pair<int64_t,double>{guard,120.0},{support,175.0}}) {
 						const auto at = vec(first+distance,row.middle());
 						entries.push_back({false,kind,other,entry(at),at.x,0,-1});
-						spent += kind == d.raid_flank ? d.raid_flank_cost : r.troops[size_t(kind)];
+						spent += kind == d.raid_flank ? d.raid_flank_cost : price(kind);
 						++squads;
 					}
 				}
 			}
 			mix[0] = RONDASH;
-			mix[1] = RONDASH;
+			mix[1] = escorting;
 			mix[2] = CROSSBOW;
 			behind = 195.0;
 			extra = d.raid_extra;
@@ -1006,7 +1008,6 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			if (kind == CROSSBOW && d.oathbound()) kind = d.wight;
 			const auto cost = price(kind);
 			if (spent+cost > limit) continue;
-			if (!recruit_two && kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
 			spent += cost;
 			if (!hire(kind,shape ? 0.0 : slots[slot]))
 				return false;
@@ -1024,7 +1025,6 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				if (spent+price(candidate) <= limit) kind = candidate;
 			}
 			if (kind < 0) break;
-			if (!recruit_two && kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5)) return false; // loose files
 			spent += price(kind);
 			if (shape) {
 				if (!hire(kind,0)) return false;
