@@ -34,6 +34,7 @@ var _officer: int = 0
 var _slot: StringName = &"chest"
 var _cache := ""
 var _awaiting_purchase: int = -1
+var _painted_revision: int = 0
 var _body := VBoxContainer.new()
 var _status := Label.new()
 
@@ -61,6 +62,7 @@ func _init() -> void:
 func observe(state: CampaignState, db: GameDB) -> void:
 	if state != _state:
 		_awaiting_purchase = -1
+		hide()
 	_state = state
 	_db = db
 	if visible:
@@ -113,6 +115,7 @@ func _refresh() -> void:
 	if key == _cache:
 		return
 	_cache = key
+	_painted_revision += 1
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
@@ -136,7 +139,9 @@ func _market(gear: PlayerCaptainEquipment) -> void:
 		_button(
 			_body,
 			text,
-			_action.bind("captain_equipment_buy", "%d %s" % [offer["slot"], entry.id]),
+			_action.bind(
+				"captain_equipment_buy", "%d %s" % [offer["slot"], entry.id], _painted_revision
+			),
 			waiting or not _state.can_manage() or _state.gold < entry.price
 		)
 
@@ -164,7 +169,7 @@ func _forge(gear: PlayerCaptainEquipment) -> void:
 	_button(
 		_body,
 		tr("Craft equipment · %d g + %d metal") % [rules.forge_gold, rules.forge_metal],
-		_action.bind("captain_equipment_craft", ""),
+		_action.bind("captain_equipment_craft", "", _painted_revision),
 		not _state.can_manage() or not working or (fee_missing and not exhausted)
 	)
 	if not working:
@@ -187,7 +192,9 @@ func _loadout(gear: PlayerCaptainEquipment) -> void:
 			tr("Empty") if worn == null else tr(_db.captain_equipment.by_id[worn.kind].title)
 		)
 		var button := _button(
-			grid, "%s: %s" % [tr(SLOT_LABELS[position]), caption], _select_slot.bind(position)
+			grid,
+			"%s: %s" % [tr(SLOT_LABELS[position]), caption],
+			_select_slot.bind(position, _painted_revision)
 		)
 		button.toggle_mode = true
 		button.button_pressed = position == _slot
@@ -218,13 +225,13 @@ func _choose_item(gear: PlayerCaptainEquipment) -> void:
 	_button(
 		controls,
 		tr("Equip item"),
-		_equip_selected.bind(picker),
+		_equip_selected.bind(picker, _painted_revision),
 		not _state.can_manage() or picker.item_count == 0
 	)
 	_button(
 		controls,
 		tr("Unequip item"),
-		_equip_selected.bind(null),
+		_equip_selected.bind(null, _painted_revision),
 		not _state.can_manage() or gear.equipped(_officer, _slot) == null
 	)
 
@@ -235,17 +242,32 @@ func _assigned_role(officer: PlayerCaptain) -> StringName:
 	return PlayerCaptainCatalog.role_for(_db.get_unit(id)) if _db.has_unit(id) else &""
 
 
-func _select_slot(slot: StringName) -> void:
-	_slot = slot
-	_refresh()
+func _select_slot(slot: StringName, revision: int) -> void:
+	if _accept_click(revision):
+		_slot = slot
+		_refresh()
 
 
-func _equip_selected(picker: OptionButton) -> void:
+func _accept_click(revision: int) -> bool:
+	return (
+		visible
+		and revision == _painted_revision
+		and _state != null
+		and _db != null
+		and _state.can_manage()
+	)
+
+
+func _equip_selected(picker: OptionButton, revision: int) -> void:
+	if not _accept_click(revision):
+		return
 	var id := 0 if picker == null else picker.get_selected_id()
-	_action("captain_equipment_equip", "%d %s %d" % [_officer, _slot, id])
+	_action("captain_equipment_equip", "%d %s %d" % [_officer, _slot, id], revision)
 
 
-func _action(action: String, argument: String) -> void:
+func _action(action: String, argument: String, revision: int) -> void:
+	if not _accept_click(revision):
+		return
 	var gear := _state.captains.equipment
 	var exhausted := (
 		action == "captain_equipment_craft"
@@ -255,8 +277,9 @@ func _action(action: String, argument: String) -> void:
 	if not exhausted and action in ["captain_equipment_buy", "captain_equipment_craft"]:
 		_awaiting_purchase = gear.items.size()
 	requested.emit(action, argument)
-	_purchase_result()
-	_refresh()
+	if _accept_click(revision):
+		_purchase_result()
+		_refresh()
 
 
 func _purchase_result() -> void:

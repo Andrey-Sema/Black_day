@@ -109,6 +109,31 @@ func test_equipment_market_opens_a_separate_window_and_pays_through_campaign_flo
 	viewport.free()
 
 
+func test_a_stale_equipment_button_does_not_dispatch_after_the_window_closes() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(900, 650)
+	tree.root.add_child(viewport)
+	viewport.add_child(_popup)
+	_popup.open("market", Vector2(100, 80), Vector2(900, 650))
+	_popup.refresh(_state, _world)
+	_popup._equipment_button.pressed.emit()
+	var menu := _popup._equipment_window
+	var former: Button
+	for child in menu._body.get_children():
+		if child is Button:
+			former = child as Button
+			break
+	assert_true(former != null)
+	if former != null:
+		menu.observe(null, null)
+		former.pressed.emit()
+		menu.observe(_state, _db)
+		menu.open_section(CaptainEquipmentWindow.Section.MARKET)
+		former.pressed.emit()
+	assert_empty(_asked, "closed and superseded window controls cannot queue an order")
+	viewport.free()
+
+
 func test_delayed_forge_click_does_not_spend_a_new_mornings_resources() -> void:
 	var flow := CampaignFlow.new()
 	flow.db = _db

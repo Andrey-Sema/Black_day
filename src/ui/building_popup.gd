@@ -92,6 +92,11 @@ func _init() -> void:
 	_title.add_theme_font_size_override("font_size", 19)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
+	# Keep the equipment link in the header; a new action row overflows short markets.
+	header.add_child(_equipment_button)
+	_equipment_button.focus_mode = Control.FOCUS_NONE
+	_equipment_button.hide()
+	_equipment_button.pressed.connect(_open_equipment)
 	var close := Button.new()
 	close.text = "✕"
 	close.tooltip_text = "Close (Esc)"
@@ -118,9 +123,6 @@ func _init() -> void:
 	_captain_panel.hide()
 	_captain_panel.requested.connect(requested.emit)
 	body.add_child(_actions)
-	_actions.add_child(_equipment_button)
-	_equipment_button.hide()
-	_equipment_button.pressed.connect(_open_equipment)
 	add_child(_equipment_window)
 	_equipment_window.requested.connect(requested.emit)
 	_add("crew_less", "− Worker", "crew", "-1", "Bring a quarry worker back to the houses.")

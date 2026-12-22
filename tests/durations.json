@@ -159,6 +159,7 @@
 	"test_build_identity.gd :: test_the_source_tree_has_no_stamp": 0.0,
 	"test_building_popup.gd :: test_a_click_on_each_building_opens_its_popup": 0.06,
 	"test_building_popup.gd :: test_a_neighbour_never_resizes_a_building_and_placement_keeps_room": 0.05,
+	"test_building_popup.gd :: test_a_stale_equipment_button_does_not_dispatch_after_the_window_closes": 0.1,
 	"test_building_popup.gd :: test_default_plots_never_stand_on_a_neighbour": 0.08,
 	"test_building_popup.gd :: test_delayed_forge_click_does_not_spend_a_new_mornings_resources": 0.06,
 	"test_building_popup.gd :: test_equipment_market_opens_a_separate_window_and_pays_through_campaign_flow": 0.07,
