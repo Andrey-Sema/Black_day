@@ -175,7 +175,10 @@ static func configuration(w: SimWorld) -> String:
 			["s.tasks", not s.tasks.is_empty()],
 			["s.shots", not s.shots.is_empty()],
 			["s.gate_sealed", s.gate_sealed],
-			["s.tower_damage", s.tower_damage != 0],
+			[
+				"s.tower_damage outside the campaign range",
+				not Defense.Doctrines.tower_damage_fits(s)
+			],
 			[
 				"doctrine durability is not applied to the fort",
 				not Defense.Doctrines.fortification_fits(w)

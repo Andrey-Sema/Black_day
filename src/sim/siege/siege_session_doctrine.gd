@@ -30,6 +30,8 @@ const LIST: Array[String] = [
 	"ranged_damage_percent",
 	# Every tower row carries its reach with this bonus (TowerLines.reach).
 	"tower_reach",
+	# The combined damage bonus already travels in the emplacements header.
+	"tower_damage",
 	# Their actual current and maximum HP already travel in the tower and keep packets.
 	"tower_health",
 	"keep_health",
@@ -41,6 +43,12 @@ static func fits(effects: Dictionary[String, int]) -> bool:
 		if key not in LIST or effects[key] < 0 or effects[key] > 100:
 			return false
 	return true
+
+
+## CampaignBattle.install clamps the grand total (keep works plus doctrine) to this range.
+## The existing artillery and support code both apply it through emplacements[7].
+static func tower_damage_fits(siege: SiegeBattle) -> bool:
+	return siege.tower_damage >= 0 and siege.tower_damage <= 200
 
 
 ## Allow only durability already applied to the starting fort by DoctrineDrill.fortify.

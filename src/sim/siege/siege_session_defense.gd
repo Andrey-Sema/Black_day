@@ -99,7 +99,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or not s.tasks.is_empty()
 		or not s.shots.is_empty()
 		or s.gate_sealed
-		or s.tower_damage
+		or not Doctrines.tower_damage_fits(s)
 		or not Doctrines.fortification_fits(w)
 		or s.engine_rate
 		or s.powder_heat
