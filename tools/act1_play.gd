@@ -39,6 +39,13 @@ var test_retry_gold: bool = false
 var report_bot_prep: bool = false
 ## One optional alternative after an ordinary reinforced daylight defeat.
 var tactical_assist: bool = false
+## Gold added to (or, below zero, taken from) the scene's opening balance after it is prepared:
+## a small change of the start for tools/act1_spread.gd, as a player who carried a little more
+## or less gold from the previous scenes (0: the route as the bot plays it). The authored seed
+## stays: the owner admits only the authored seed of a story day.
+var gold_offset: int = 0
+## Optional tools/act1_loss_probe.gd: samples each defense battle and explains a lost day.
+var probe: RefCounted = null
 var _observed: Array[Vector2] = []
 var _generation: int = GENERATION
 var _pale_plan: PalePlan
@@ -109,6 +116,8 @@ func _play(id: String, scene: Scene) -> void:
 	if state == null:
 		scene.result = "the campaign could not prepare the scene"
 		return
+	if gold_offset != 0:
+		state.open_balance("carry", maxi(0, state.gold + gold_offset))
 	scene.days = state.duration
 	var last := state.duration if max_days == 0 else mini(state.duration, max_days)
 	var played := 0
@@ -484,6 +493,8 @@ func _battle(
 		var preflight := ladders.preflight(world, state)
 		if not preflight.is_empty():
 			return preflight
+	if probe != null:
+		probe.call(&"begin", state, world, raid)
 	var failed := _run(
 		runner, world.siege.assault_end + SLACK_TICKS, bot, defender, campaign_bot, ladders
 	)
@@ -504,6 +515,8 @@ func _battle(
 		scene.battles += 1
 		if state.phase == CampaignState.Phase.DEFEAT:
 			failed = LOST
+	if probe != null:
+		probe.call(&"finish", state, world, failed)
 	return failed
 
 
@@ -537,6 +550,8 @@ func _run(
 				return refusal
 		runner.start(1 if busy or ladders != null else batch)
 		runner.collect()
+		if probe != null:
+			probe.call(&"sample", runner.world)
 		if ladders != null and not ladders.confirmed(runner):
 			return "the native bridge ladder push did not apply as journaled"
 		if runner.last_tick_count == 0 and live.winner == SimWorld.NO_WINNER:
