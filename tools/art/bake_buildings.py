@@ -354,14 +354,33 @@ PAD = 8
 ATLAS_W = 2048
 
 
-def pack(raw):
-    """Crops the grid's cells to their pictures and shelf-packs them (Pillow, outside Blender)."""
+def _kept(sheet, density, replaced):
+    """The cells already packed on `sheet` (picture, foot, anchors), but those in `replaced`."""
+    from PIL import Image
+    entry = json.loads((OUT_DIR / "kit.json").read_text())[sheet]
+    if entry["scale"] != density:
+        raise SystemExit(f"{sheet}: scale {entry['scale']} is not the bake's {density}")
+    atlas = Image.open(OUT_DIR / f"{sheet}.png").convert("RGBA")
+    shots = []
+    for name, rect, foot, anchors in zip(entry["props"], entry["rects"], entry["feet"],
+                                         entry["anchors"]):
+        if name not in replaced:
+            x, y, w, h = rect
+            shots.append((name, atlas.crop((x, y, x + w, y + h)), tuple(foot), anchors))
+    return shots
+
+
+def pack(raw, sheet="buildings", keep=False):
+    """Crops the grid's cells to their pictures and shelf-packs them (Pillow, outside Blender)
+    into `sheet`.png and its kit.json entry. `keep` packs the cells already on the sheet too
+    (bake_hamlet.py adds its farms to buildings.png: one atlas, no extra draw call); a new
+    cell replaces the old one of its name."""
     from PIL import Image
     meta = json.loads(raw.with_suffix(".json").read_text())
     density = meta["density"]
     grid = Image.open(raw).convert("RGBA")
     cw, ch = CELL_W * density, CELL_H * density
-    shots = []
+    shots = _kept(sheet, density, meta["props"]) if keep else []
     for i, name in enumerate(meta["props"]):
         cell = grid.crop(((i % COLUMNS) * cw, (i // COLUMNS) * ch,
                           (i % COLUMNS + 1) * cw, (i // COLUMNS + 1) * ch))
@@ -383,10 +402,10 @@ def pack(raw):
     atlas = Image.new("RGBA", (ATLAS_W, y + shelf + PAD), (0, 0, 0, 0))
     for (_, im, *_), (rx, ry, _, _) in zip(shots, rects):
         atlas.alpha_composite(im, (rx, ry))
-    atlas.save(OUT_DIR / "buildings.png", optimize=True)
+    atlas.save(OUT_DIR / f"{sheet}.png", optimize=True)
     kit_path = OUT_DIR / "kit.json"
     kit = json.loads(kit_path.read_text())
-    kit["buildings"] = {
+    kit[sheet] = {
         "scale": density,
         "props": [s[0] for s in shots],
         "rects": [list(r) for r in rects],
@@ -394,7 +413,7 @@ def pack(raw):
         "anchors": [s[3] for s in shots],
     }
     kit_path.write_text(json.dumps(kit, indent=1, sort_keys=True) + "\n")
-    print("buildings.png", atlas.size)
+    print(f"{sheet}.png", atlas.size)
     if PREVIEW:
         preview(shots, density)
 
@@ -428,7 +447,8 @@ def preview(shots, density):
     sheet.convert("RGB").save(PREVIEW, quality=88)
 
 
-if PACK is not None:
-    pack(PACK)
-else:
-    bake()
+if __name__ == "__main__":
+    if PACK is not None:
+        pack(PACK)
+    else:
+        bake()

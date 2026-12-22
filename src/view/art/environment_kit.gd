@@ -7,6 +7,8 @@ extends RefCounted
 ## texture rect and foot instead of a grid, at its own texture px per field px.
 
 const PATH: String = "res://assets/art/environment/"
+## The shared atlas of every sheet and its kit.json entry (blocks: each sheet's corner).
+const ATLAS: String = "atlas"
 const SHEETS: Array[String] = [
 	"trees", "small", "fences", "buildings", "landmarks", "details", "props", "village"
 ]
@@ -28,6 +30,8 @@ class Sheet:
 	var scale: float = 2.0
 	var rects: Array[Rect2] = []
 	var feet: Array[Vector2] = []
+	## Where the sheet lies in the shared atlas (texture px; zero on its own texture).
+	var origin := Vector2.ZERO
 
 
 static var _sheets: Dictionary[String, Sheet] = {}
@@ -69,9 +73,11 @@ static func cells(sheet_name: String, prop: String) -> PackedInt32Array:
 ## The texture region of one cell (texture px, twice the field size on a grid sheet).
 static func region(entry: Sheet, cell: int) -> Rect2:
 	if not entry.rects.is_empty():
-		return entry.rects[cell]
+		var rect := entry.rects[cell]
+		rect.position += entry.origin
+		return rect
 	var at := Vector2(cell % entry.columns, cell / entry.columns) * entry.cell * 2.0
-	return Rect2(at, entry.cell * 2.0)
+	return Rect2(at + entry.origin, entry.cell * 2.0)
 
 
 ## Draws one prop standing on [param foot] (projected px), [param size] times its baked size.
@@ -93,10 +99,23 @@ static func stamp(
 static func _load() -> void:
 	var raw: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(PATH + "kit.json"))
 	var index: Dictionary = raw if raw is Dictionary else {}
+	# Every sheet in one texture (tools/art/pack_environment_atlas.py): the countryside's
+	# props, trees and houses drawn in depth order then batch instead of a draw call at
+	# every change of sheet (1500-2100 calls a frame on a whole locality before).
+	var atlas: Dictionary = index.get(ATLAS, {})
+	var blocks: Dictionary = atlas.get("blocks", {})
+	var shared: Texture2D = null
+	if not blocks.is_empty() and ResourceLoader.exists(PATH + ATLAS + ".png"):
+		shared = load(PATH + ATLAS + ".png") as Texture2D
 	for name in SHEETS:
 		var data: Dictionary = index.get(name, {})
 		var entry := Sheet.new()
-		entry.texture = load(PATH + name + ".png") as Texture2D
+		var block: Array = blocks.get(name, [])
+		if shared != null and block.size() == 2:
+			entry.texture = shared
+			entry.origin = Vector2(DataConvert.to_float(block[0]), DataConvert.to_float(block[1]))
+		else:
+			entry.texture = load(PATH + name + ".png") as Texture2D
 		entry.columns = maxi(1, DataConvert.to_int(data.get("columns", 1)))
 		var cell: Array = data.get("cell", [1, 1])
 		entry.cell = Vector2(DataConvert.to_float(cell[0]), DataConvert.to_float(cell[1]))

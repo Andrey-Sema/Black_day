@@ -22,6 +22,16 @@ const LEAVES: Array[Color] = [
 const WINGS: Array[Color] = [Color("efe9d2"), Color("e6cf62"), Color("d88d3c")]
 ## A butterfly's body.
 const BODY := Color("3a2e24")
+## Round marks (thistledown, ash flakes, embers, butterflies' wings) are stamps of one small
+## disc: rects of one texture batch, where every circle was a draw call of its own.
+const DOT_SIZE: int = 16
+## Falling leaves are stamps too: a sheet of LEAF_TURNS turns over half a circle (a leaf is
+## the same turned by PI) by LEAF_SQUASH squash steps, each cell LEAF_CELL px for LEAF_SPAN
+## field px. The pale vein reads through the leaf's own tint.
+const LEAF_TURNS: int = 8
+const LEAF_SQUASH: int = 4
+const LEAF_CELL: int = 32
+const LEAF_SPAN: float = 8.0
 
 
 ## What one particle keeps from drawing to drawing: where it starts in its tile, its speed and
@@ -44,6 +54,8 @@ class DriftTile:
 	var extra: Array[DriftSeed] = []
 
 
+static var _dot: ImageTexture
+static var _leaf: ImageTexture
 var season: String = "summer"
 var seconds: float = 0.0
 var night: bool = false
@@ -159,10 +171,12 @@ func _leaves(canvas: Node2D, origin: Vector2, seeds: DriftTile) -> void:
 		var spin := seconds * seed.spin + k
 		var colour := seed.tint
 		colour.a = 0.9 * fade
-		canvas.draw_set_transform(at, spin, Vector2(1.3, 0.45 + 0.85 * absf(sin(spin * 0.7))))
-		canvas.draw_circle(Vector2.ZERO, 2.2, colour)
-		canvas.draw_line(Vector2(-2.6, 0.0), Vector2(2.6, 0.0), colour.darkened(0.35), 0.6)
-		canvas.draw_set_transform(Vector2.ZERO)
+		var squash := absf(sin(spin * 0.7))
+		var turn := posmod(roundi(spin / PI * LEAF_TURNS), LEAF_TURNS)
+		var step := mini(int(squash * LEAF_SQUASH), LEAF_SQUASH - 1)
+		var cell := Rect2(turn * LEAF_CELL, step * LEAF_CELL, LEAF_CELL, LEAF_CELL)
+		var box := Rect2(at - Vector2.ONE * LEAF_SPAN * 0.5, Vector2.ONE * LEAF_SPAN)
+		canvas.draw_texture_rect_region(leaf_sheet(), box, cell, colour)
 
 
 func _ash(canvas: Node2D, origin: Vector2, seeds: DriftTile) -> void:
@@ -175,7 +189,7 @@ func _ash(canvas: Node2D, origin: Vector2, seeds: DriftTile) -> void:
 			continue
 		var colour := seed.tint
 		colour.a = 0.55 * sin(PI * p.z)
-		canvas.draw_circle(at, seed.radius, colour)
+		_disc(canvas, at, seed.radius, colour)
 	for k in seeds.extra.size():
 		# Embers rise from the burnt ground, flicker and go out.
 		var p := _drifting(origin, seeds.extra[k])
@@ -183,8 +197,8 @@ func _ash(canvas: Node2D, origin: Vector2, seeds: DriftTile) -> void:
 			continue
 		var flicker := 0.55 + 0.45 * sin(seconds * 9.0 + k * 2.1)
 		var glow := Color(1.0, 0.55 + 0.25 * flicker, 0.18, 0.85 * sin(PI * p.z) * flicker)
-		canvas.draw_circle(Vector2(p.x + sin(seconds * 2.0 + k) * 4.0, p.y), 1.2, glow)
-		canvas.draw_circle(Vector2(p.x, p.y), 3.2, Color(glow, glow.a * 0.18))
+		_disc(canvas, Vector2(p.x + sin(seconds * 2.0 + k) * 4.0, p.y), 1.2, glow)
+		_disc(canvas, Vector2(p.x, p.y), 3.2, Color(glow, glow.a * 0.18))
 
 
 func _summer(canvas: Node2D, origin: Vector2, seeds: DriftTile) -> void:
@@ -197,7 +211,7 @@ func _summer(canvas: Node2D, origin: Vector2, seeds: DriftTile) -> void:
 		var at := Vector2(p.x, p.y + lift)
 		if not _view.has_point(at):
 			continue
-		canvas.draw_circle(at, 1.1, Color(0.98, 0.97, 0.9, 0.7 * sin(PI * p.z)))
+		_disc(canvas, at, 1.1, Color(0.98, 0.97, 0.9, 0.7 * sin(PI * p.z)))
 	for k in seeds.extra.size():
 		# Butterflies about a patch of flowers.
 		var seed := seeds.extra[k]
@@ -208,11 +222,64 @@ func _summer(canvas: Node2D, origin: Vector2, seeds: DriftTile) -> void:
 			continue
 		var beat := absf(sin(seconds * 14.0 + k * 1.9))
 		var colour := seed.tint
-		canvas.draw_set_transform(at, 0.0, Vector2(0.35 + 0.65 * beat, 1.0))
-		canvas.draw_circle(Vector2(-1.4, 0.0), 1.6, colour)
-		canvas.draw_circle(Vector2(1.4, 0.0), 1.6, colour)
-		canvas.draw_set_transform(Vector2.ZERO)
-		canvas.draw_line(at + Vector2(0.0, -1.2), at + Vector2(0.0, 1.2), BODY, 0.7)
+		var squeeze := 0.35 + 0.65 * beat
+		_oval(canvas, at + Vector2(-1.4 * squeeze, 0.0), Vector2(1.6 * squeeze, 1.6), colour)
+		_oval(canvas, at + Vector2(1.4 * squeeze, 0.0), Vector2(1.6 * squeeze, 1.6), colour)
+		_oval(canvas, at, Vector2(0.45, 1.3), BODY)
+
+
+## A soft-edged white disc, DOT_SIZE px across: tinted and sized for each round mark.
+static func dot() -> ImageTexture:
+	if _dot != null:
+		return _dot
+	var image := Image.create_empty(DOT_SIZE, DOT_SIZE, false, Image.FORMAT_RGBA8)
+	var middle := DOT_SIZE * 0.5
+	for y in DOT_SIZE:
+		for x in DOT_SIZE:
+			var reach := Vector2(x + 0.5 - middle, y + 0.5 - middle).length() / middle
+			image.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - reach) * 4.0, 0.0, 1.0)))
+	_dot = ImageTexture.create_from_image(image)
+	return _dot
+
+
+## The sheet of turned leaves (LEAF_TURNS columns, LEAF_SQUASH rows): an ellipse of 2.2 px
+## stretched 1.3 across and 0.45-1.3 along by its squash step, with a darker vein, white so
+## each leaf's tint colours it.
+static func leaf_sheet() -> ImageTexture:
+	if _leaf != null:
+		return _leaf
+	var image := Image.create_empty(
+		LEAF_CELL * LEAF_TURNS, LEAF_CELL * LEAF_SQUASH, false, Image.FORMAT_RGBA8
+	)
+	var per_px := LEAF_SPAN / LEAF_CELL
+	for step in LEAF_SQUASH:
+		var stretch := Vector2(1.3, 0.45 + 0.85 * (step + 0.5) / LEAF_SQUASH)
+		for turn in LEAF_TURNS:
+			var angle := float(turn) * PI / LEAF_TURNS
+			for y in LEAF_CELL:
+				for x in LEAF_CELL:
+					var field := Vector2(x, y) + Vector2(0.5, 0.5) - Vector2.ONE * LEAF_CELL * 0.5
+					var local := (field * per_px).rotated(-angle) / stretch
+					var shade := Color(1, 1, 1, 0)
+					if absf(local.y) < 0.3 and absf(local.x) <= 2.6:
+						shade = Color(0.65, 0.65, 0.65, 1)
+					elif local.length() <= 2.2:
+						shade = Color(1, 1, 1, clampf((2.2 - local.length()) * 3.0, 0.0, 1.0))
+					image.set_pixel(turn * LEAF_CELL + x, step * LEAF_CELL + y, shade)
+	_leaf = ImageTexture.create_from_image(image)
+	return _leaf
+
+
+## A round mark of [param radius] at [param at] (a circle, as a stamp of the disc).
+static func _disc(canvas: Node2D, at: Vector2, radius: float, colour: Color) -> void:
+	canvas.draw_texture_rect(
+		dot(), Rect2(at - Vector2(radius, radius), Vector2(2, 2) * radius), false, colour
+	)
+
+
+## An ellipse of half sizes [param half] at [param at] (a squashed wing).
+static func _oval(canvas: Node2D, at: Vector2, half: Vector2, colour: Color) -> void:
+	canvas.draw_texture_rect(dot(), Rect2(at - half, half * 2.0), false, colour)
 
 
 static func _h(seed: int, salt: int) -> float:

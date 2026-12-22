@@ -635,6 +635,9 @@
 | Курятник и свинарник (две клетки `assets/art/environment/props.png`) | Blender/Cycles, исходная сцена и рецепт в [PR #79](https://github.com/Andrey-Sema/Black_day/pull/79); сканы Poly Haven: [реестр](../tools/art/bd/textures/README.md) | сборка проекта; сканы CC0 | 2026-12-05 |
 | `assets/art/environment/village.png` | процедурная рисованная графика (PIL + numpy), `tools/art/paint_village.py` | собственность проекта | 2026-12-05 |
 | `assets/art/environment/kit.json` | разметка листов, `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
+| Хутор, рыбацкий дом, кузница, амбар и сенной сарай (пять ячеек `assets/art/environment/buildings.png`) | оригинальные модели Black Day на фреймворке `tools/art/bd` (Cycles, тушь Freestyle), `tools/art/bake_hamlet.py`; текстуры-сканы CC0 Poly Haven из `tools/art/bd/textures` ([реестр](../tools/art/bd/textures/README.md)) | собственность проекта | 2026-12-22 |
+| Собаки, олени, бегущие овца и корова (восемь ячеек `assets/art/environment/small.png`) | собственные модели Blender (Cycles), `tools/art/bake_environment.py --only=small` | собственность проекта | 2026-12-22 |
+| `assets/art/environment/atlas.png` | упаковка всех листов окрестностей в один атлас, `tools/art/pack_environment_atlas.py` (без новых изображений) | собственность проекта | 2026-12-22 |
 | `assets/art/environment/ground/crops.png` | процедурные бесшовные плитки (numpy), `tools/art/bake_ground_tiles.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/ground/forest.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |
 | `assets/art/environment/ground/forest_pine.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |

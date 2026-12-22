@@ -42,6 +42,10 @@ const BUILDING_SIZE: float = 1.3
 ## The beacon's fire from its foot at size 1 (projected px; bake_environment.py). The
 ## buildings baked by tools/art/bake_buildings.py carry their moving parts in kit.json.
 const BEACON_FIRE := Vector2(0.0, -62.0)
+## Herd kinds in Plan.herds (z) of the living countryside: a farm dog and red deer
+## (CountryLife.HERD_KINDS; sheep 0, cow 1, horse 2, goat 3 come first).
+const DOG: float = 4.0
+const DEER: float = 5.0
 
 
 static func place(
@@ -123,6 +127,7 @@ static func lay(
 		"willows":
 			_cluster(plan, rng, at, ["willow", "willow", "poplar"], 4, 110.0)
 			_scatter(plan, rng, at, "reeds", 4, 90.0)
+			_fisher(plan, rng, at, away, scene)
 		"beacons":
 			_beacons(plan, at, away)
 		"camp":
@@ -136,9 +141,20 @@ static func _farmstead(
 	away: float,
 	scene: CountryScene
 ) -> void:
-	var house := "cottage_slate" if scene.season == "winter" else "cottage"
-	_baked(_building(plan, house, at, BUILDING_SIZE), "smoke", "smoke")
-	_building(plan, "barn", at + Vector2(118, away * 34), BUILDING_SIZE)
+	# Two kinds of farm, by the set's own dice: a long house with its hay barn and granary, or
+	# a cottage and barn with the village forge (living countryside: no two farms alike).
+	if rng.randf() < 0.5:
+		_baked(_building(plan, "farmstead", at, BUILDING_SIZE), "smoke", "smoke")
+		_building(plan, "hay_barn", at + Vector2(140, away * 40), BUILDING_SIZE)
+		_building(plan, "granary", at + Vector2(-120, away * 46), BUILDING_SIZE)
+	else:
+		var house := "cottage_slate" if scene.season == "winter" else "cottage"
+		_baked(_building(plan, house, at, BUILDING_SIZE), "smoke", "smoke")
+		_building(plan, "barn", at + Vector2(118, away * 34), BUILDING_SIZE)
+		var forge_at := at + Vector2(-130, away * 30)
+		_baked(_building(plan, "forge", forge_at, BUILDING_SIZE), "smoke", "smoke")
+		# The hearth's light rides on an unseen twin (size 0), like the foundry's.
+		_baked(_building(plan, "forge", forge_at, 0.0), "glow", "glow", BUILDING_SIZE)
 	_small(plan, rng, "haystack", at + Vector2(-80, away * 30))
 	_small(plan, rng, "haystack", at + Vector2(-58, away * 46))
 	_small(plan, rng, "cart", at + Vector2(52, -away * 30))
@@ -146,6 +162,23 @@ static func _farmstead(
 	_fence(plan, "wattle_x", at.x - 110.0, at.x + 190.0, at.y - away * 62.0)
 	for i in 4:
 		plan.herds.append(Vector3(at.x + 220 + i * 18, at.y + away * rng.randf_range(-20, 40), 0))
+	plan.herds.append(Vector3(at.x + 30, at.y - away * 44, DOG))
+
+
+## A fisher's hut among the willows by the water, its boat turned up beside it.
+static func _fisher(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	at: Vector2,
+	away: float,
+	scene: CountryScene
+) -> void:
+	var spot := at + Vector2(rng.randf_range(-30, 30), away * 64)
+	if CountrysideLayout.in_water(plan, spot, Vector4.ZERO):
+		spot = at + Vector2(0, away * 110)
+	var hut := _building(plan, "fisher_hut", spot, BUILDING_SIZE * 0.95)
+	if scene.season != "ash":
+		_baked(hut, "smoke", "smoke")
 
 
 static func _mill_yard(
@@ -162,6 +195,7 @@ static func _mill_yard(
 	_small(plan, rng, "cart", at + Vector2(60, -away * 36))
 	_small(plan, rng, "stooks", at + Vector2(130, -away * 30))
 	_small(plan, rng, "barrels", at + Vector2(-60, -away * 40))
+	_building(plan, "granary", at + Vector2(110, away * 52), BUILDING_SIZE * 0.9)
 	CountrysideLayout.tree(plan, rng, at + Vector2(-210, away * 10), scene, 1.1)
 
 
@@ -185,6 +219,7 @@ static func _grazing(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, a
 	for i in 7:
 		var spot := at + Vector2(rng.randf_range(-130, 130), rng.randf_range(-50, 50))
 		plan.herds.append(Vector3(spot.x, spot.y, 0 if i < 5 else 1))
+	plan.herds.append(Vector3(at.x - 150.0, at.y + rng.randf_range(-30, 30), DOG))
 	_scatter(plan, rng, at, "bush", 3, 150.0)
 	_fence(plan, "wattle_x", at.x - 170.0, at.x + 170.0, at.y + 78.0)
 	_fence(plan, "wattle_x", at.x - 170.0, at.x + 170.0, at.y - 78.0)
@@ -406,7 +441,8 @@ static func _small(
 static func _building(
 	plan: CountrysideLayout.Plan, prop: String, at: Vector2, size: float
 ) -> CountrysideLayout.Item:
-	# Houses are on the framework's sheet (bake_buildings.py), the rest on the kit's landmarks.
+	# Houses and farms are on the framework's sheet (bake_buildings.py, bake_hamlet.py), the
+	# rest on the kit's landmarks.
 	var sheet := "buildings"
 	var cells := EnvironmentKit.cells(sheet, prop)
 	if cells.is_empty():
