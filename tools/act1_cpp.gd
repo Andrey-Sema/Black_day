@@ -11,6 +11,8 @@ extends SceneTree
 ##   [--no-prep] (no morning purchases: the authored start of every day as it is)
 ##   [--no-assist] (no replay of a lost day with the bot's reinforcement)
 ##   [--test-daily-gold] (explicit test funding once per eligible dawn; requires --jobs=1)
+##   [--test-retry-gold] (after a loss retry with +500 per loss, up to 10; --no-assist)
+##   [--report-bot-prep] (print the ordinary bot gold, crystals and doctrine changes)
 ##   [--tactical-assist] (one paid alternative after a reinforced loss; requires --jobs=1)
 ##   [--defense-day-one] (Act I prepared daylight defenses only; separate diagnostic table)
 ##   [--jobs=N] (scenes played side by side in N processes; default: one per core, at most 8;
@@ -42,6 +44,10 @@ func _initialize() -> void:
 			player.max_days = maxi(0, arg.trim_prefix("--max-days=").to_int())
 		elif arg == "--test-daily-gold":
 			player.test_daily_gold = true
+		elif arg == "--test-retry-gold":
+			player.test_retry_gold = true
+		elif arg == "--report-bot-prep":
+			player.report_bot_prep = true
 		elif arg == "--no-prep":
 			player.prep = false
 		elif arg == "--no-assist":
@@ -56,13 +62,13 @@ func _initialize() -> void:
 			jobs = maxi(1, arg.trim_prefix("--jobs=").to_int())
 		elif arg == ROWS_ONLY:
 			rows_only = true
-	if (
-		(player.test_daily_gold or player.tactical_assist)
-		and (rows_only or jobs != 1 or "--jobs=1" not in flags)
-	):
-		printerr("Funded and tactical Act I runs require explicit --jobs=1 and no --rows-only.")
+	var problem := _validate_experiments(player, flags, jobs, rows_only, defense_day_one)
+	if not problem.is_empty():
+		printerr(problem)
 		quit(2)
 		return
+	if player.test_retry_gold:
+		print("Mode: +500 per lost attempt, morning retry (unverified), max 10 per day")
 	if player.test_daily_gold:
 		print("Mode: funded test (+5000 per eligible dawn; treasury cap applies)")
 	if player.tactical_assist and (defense_day_one or not player.prep or not player.assist):
@@ -88,6 +94,33 @@ func _initialize() -> void:
 		return
 	_play_act(player, act, only, jobs)
 	quit(0)
+
+
+func _validate_experiments(
+	player: Play, flags: PackedStringArray, jobs: int, rows_only: bool, defense_day_one: bool
+) -> String:
+	if (
+		(
+			player.test_daily_gold
+			or player.tactical_assist
+			or player.test_retry_gold
+			or player.report_bot_prep
+		)
+		and (rows_only or jobs != 1 or "--jobs=1" not in flags)
+	):
+		return "Funded and diagnostic Act I runs require explicit --jobs=1 and no --rows-only."
+	if (
+		player.test_retry_gold
+		and (
+			player.assist
+			or player.test_daily_gold
+			or player.tactical_assist
+			or not player.prep
+			or defense_day_one
+		)
+	):
+		return "--test-retry-gold needs --no-assist, normal prep and no other test grants."
+	return ""
 
 
 func _play_act(player: Play, act: int, only: PackedStringArray, jobs: int) -> void:
@@ -209,6 +242,8 @@ func _prepared_defenses(player: Play, only: PackedStringArray) -> void:
 ## The Next column; days won only after the bot's reinforcement come first.
 static func _next(scene: Play.Scene) -> String:
 	var notes := PackedStringArray()
+	if not scene.retries.is_empty():
+		notes.append("test retry %s" % ", ".join(scene.retries))
 	if not scene.reinforced.is_empty():
 		notes.append("reinforced %s" % ", ".join(scene.reinforced))
 	if not scene.tactical.is_empty():
