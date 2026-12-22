@@ -1,6 +1,7 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
 #include "battle_ring.hpp"
+#include "battle_siege.hpp"
 #include "battle_structures.hpp"
 
 namespace blackday {
@@ -56,6 +57,14 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	const auto &geometry = preview ? *preview : map;
 	if (defense.town && (op == SQUAD_BATCH || op == SORTIE_PLAN)) return squad_batch(commands,false);
 	if (op == DRAW_FRONT) return draw_front(commands,false);
+	if (op == FOCUS_BATTERY) {
+		if (commands.size() != 4 || commands[3] || commands[2] <= 0 ||
+				size_t(commands[2]) > w.machines.size()) return false;
+		const auto *tower = focus_battery(commands[1]);
+		const auto &engine = w.machines[size_t(commands[2] - 1)];
+		return tower && engine.key.id == commands[2] &&
+				BattleSiege::focus_legal(*tower, engine, geometry, w.tick);
+	}
 	if (op == TURN_BATTERY)
 		return defense.town && commands.size()==4 && (commands[3]==1 || commands[3]==-1) &&
 				manual_battery(commands[1],commands[2]);
@@ -433,6 +442,19 @@ void NativeSiegeSession::Core::engine_work(size_t i) {
 	if (structures.hit_machine(m.key,m.hp,false) == BattleEvents::INVALID) { w.aborted = true; return; }
 	structures.countermined(section);
 	o.defender_engine = -2;
+}
+
+BattleTower *NativeSiegeSession::Core::focus_battery(int64_t site) {
+	if (!defense.active || !defense.town || defense.raid || site < 0) return nullptr;
+	for (auto &t : w.towers) {
+		if (t.key.id != site) continue;
+		const bool heavy = t.mode == BattleTower::BALL || t.mode == BattleTower::SPLASH ||
+				t.mode == BattleTower::SKEWER || t.mode == BattleTower::CATAPULT;
+		return heavy && !t.on_field && !t.masked && t.hp > 0 && t.section >= 0 &&
+				size_t(t.section) < w.sections.size() && !w.sections[size_t(t.section)].captured ?
+				&t : nullptr;
+	}
+	return nullptr;
 }
 
 BattleTower *NativeSiegeSession::Core::manual_battery(int64_t section, int64_t site) {

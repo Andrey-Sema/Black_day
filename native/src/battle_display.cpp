@@ -321,9 +321,9 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["path"] = path;
 	if (!wall_walks.is_empty()) out["wall_walks"] = wall_walks;
 	out["sections"] = sections;
-	if (!c.field.walls.empty()) {
+	if (!c.ramparts.walls.empty()) {
 		PackedFloat64Array field;
-		for (const auto &wall : c.field.walls) row(field,wall.id,w.sections[wall.section].hp);
+		for (const auto &wall : c.ramparts.walls) row(field,wall.id,w.sections[wall.section].hp);
 		out["field_walls"] = field;
 	}
 	out["towers"] = towers;

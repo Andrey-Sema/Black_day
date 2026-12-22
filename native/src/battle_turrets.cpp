@@ -55,7 +55,7 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 bool NativeSiegeSession::Core::turret_obstacles(bool verify) {
 	const size_t first_fixed = w.towers.size() - size_t(turrets.count);
 	std::vector<godot::Rect2> walls, solids;
-	for (const auto &wall : field.walls) if (w.sections[wall.section].hp > 0) walls.push_back(wall.box);
+	for (const auto &wall : ramparts.walls) if (w.sections[wall.section].hp > 0) walls.push_back(wall.box);
 	solids = walls;
 	for (size_t i = first_fixed; i < w.towers.size(); ++i) {
 		auto &t = w.towers[i];

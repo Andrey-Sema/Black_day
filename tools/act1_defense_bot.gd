@@ -1,6 +1,4 @@
 extends RefCounted
-## An opt-in first-day defender. The native owner is already running when this reads the
-## projection. It sends only ordinary UI commands and records only commands the owner accepts.
 
 const PULSE_TICKS: int = SimWorld.TICK_RATE
 const RESERVE_LIMIT: int = 2
@@ -40,14 +38,19 @@ func act(runner: SimRunner) -> bool:
 	return turn != null and _submit(runner, turn)
 
 
-## Preserve the established campaign cadence. Only an actual emergency
-## hero movement owns the entire pulse; a new aiming opportunity does not.
 func campaign_pulse(runner: SimRunner, campaign: CampaignDay) -> bool:
 	if hero_screen == null:
 		return campaign.act(runner)
 	if hero_screen.acted_at(runner.world.tick):
 		return true
 	return campaign.act(runner, hero_screen.protected_gate())
+
+
+func focus(runner: SimRunner) -> bool:
+	var command := (
+		CounterBattery.focus(runner.world) if hero_screen != null and counter_battery else null
+	)
+	return command != null and _submit(runner, command)
 
 
 func _submit(runner: SimRunner, command: SimCommand) -> bool:
@@ -142,7 +145,6 @@ func _cover_passage(runner: SimRunner) -> bool:
 	return false
 
 
-## Defend an open approach first; otherwise use the gate closest to the keep.
 func _passage(wall: SiegeFortress, keep: Vector2) -> SiegeSegment:
 	var best := wall.segments[wall.gate_index]
 	var distance := INF
@@ -178,7 +180,6 @@ func _available(squad: SimSquad) -> bool:
 
 class CampaignDay:
 	extends RefCounted
-	## Tool player for Act I's ordinary defenses. The simulation owns every battle decision.
 
 	const PULSE_TICKS: int = SimWorld.TICK_RATE
 	const MELEE: Array[StringName] = [&"pikeman", &"swordsman", &"militia"]
@@ -224,7 +225,6 @@ class CampaignDay:
 		StoryBot.post_unassigned_shooters(db, state)
 
 	## Forecast one wave on a cloned campaign and the real C++ owner. A failed forecast does
-	## not spend money or claim that the incoming battle is admitted.
 	static func _assess(db: GameDB, state: CampaignState) -> Dictionary:
 		var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
 		if copy == null or not CampaignBattle.begin(copy, false):

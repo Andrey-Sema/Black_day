@@ -49,8 +49,8 @@ bool NativeSiegeSession::Core::free_frontage(size_t index, size_t primary, const
 		const auto &part = w.sections[id];
 		if (curtain::run(map, id) != run || part.hp <= 0 || part.flammable_gate || part.captured ||
 				part.tower_bonus) return false;
-		for (size_t held = 0; held < mask.size(); ++held)
-			if (mask[held] && (held == id || curtain::corner_overlap(map, part, w.sections[held]))) return false;
+		for (size_t other = 0; other < mask.size(); ++other)
+			if (mask[other] && (other == id || curtain::corner_overlap(map, part, w.sections[other]))) return false;
 		return true;
 	};
 	const size_t needed = std::max<size_t>(2, (w.squads[index].members.size() + 3) / 4);
@@ -154,8 +154,8 @@ std::vector<int64_t> NativeSiegeSession::Core::shared_seats(size_t index, int64_
 	const auto run = curtain::run(map, size_t(target));
 	std::vector<int64_t> frontage;
 	if (free_frontage(index, size_t(target), mask, frontage)) return frontage_seats(std::move(frontage), count);
-	const auto held = mask[size_t(target)];
-	if (compact || (held && held != 15)) {
+	const auto taken = mask[size_t(target)];
+	if (compact || (taken && taken != 15)) {
 		auto seats = fill_seats(index, target, compact, mask);
 		if (compact || !seats.empty()) return seats;
 	}

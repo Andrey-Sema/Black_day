@@ -128,6 +128,8 @@ func test_a_squad_posted_on_a_field_wall_before_battle_starts_on_it() -> void:
 	var module := FieldRamparts.first_module(built)
 	var ids := PackedInt32Array([archers])
 	assert_eq(CampaignDeployment.post(state, _db, ids, built.center, module), "")
+	for row in state.roster:
+		assert_true(CampaignDeployment.valid(row), "the save accepts a post on a field wall")
 	world = BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
 	var squad := world.get_squad(world.supplies.deployment[archers])
 	assert_true(squad.occupies_wall(module), "the archers start the battle on the field wall")

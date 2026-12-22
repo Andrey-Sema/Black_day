@@ -45,9 +45,9 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 	out["camp_stock"] = c.camp_works.stock;
 	I walls, towers, traps, squads, troops;
 	for (const auto &s : w.sections) if (!s.field) walls.append(s.hp);
-	if (!c.field.walls.empty()) {
+	if (!c.ramparts.walls.empty()) {
 		I field;
-		for (const auto &wall : c.field.walls) {
+		for (const auto &wall : c.ramparts.walls) {
 			field.append(wall.id);
 			field.append(w.sections[wall.section].hp);
 		}

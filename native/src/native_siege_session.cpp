@@ -421,7 +421,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			c.keep_hp, c.held, c.night_repair, w.powder_hp, w.powder_heat,
 			int64_t(c.map.pieces())});
 	for (const auto &s : w.sections) if (!s.field) put({s.hp, s.heat_until});
-	for (const auto &wall : c.field.walls) {
+	for (const auto &wall : c.ramparts.walls) {
 		const auto &half = w.sections[wall.section];
 		if (half.hp > 0) put({wall.id, half.hp, half.max_hp, wall.level});
 	}
@@ -461,6 +461,10 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	put({int64_t(w.towers.size())});
 	for (const auto &t : w.towers) {
 		put({t.key.id, t.section, t.look, t.hp, t.struck_until, t.heat_until, t.ready_at, t.aim});
+	}
+	if (std::any_of(w.towers.begin(), w.towers.end(), [](const auto &t) { return t.focus_engine > 0; })) {
+		put({0x42415454}); // A pending, explicit battery order is part of the replay proof.
+		for (const auto &t : w.towers) put({t.focus_engine});
 	}
 	put({int64_t(w.machines.size())});
 	for (const auto &m : w.machines) {

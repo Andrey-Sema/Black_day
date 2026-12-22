@@ -177,9 +177,11 @@ class BattleSiege {
 		return p;
 	}
 
-	bool covers(const Tower &t, Vec diff) const {
-		if (t.rotating) return t.on_field || e.dot(diff, t.outward) >= 0;
-		return !t.sector || e.dot(diff, diff) < 1 || e.dot(diff / float(e.length(diff)), t.facing) >= t.arc_cos;
+	static bool covers(const Tower &t, Vec diff) {
+		using E = BattleEvents;
+		if (t.rotating) return t.on_field || E::dot(diff, t.outward) >= 0;
+		return !t.sector || E::dot(diff, diff) < 1 ||
+				E::dot(diff / float(E::length(diff)), t.facing) >= t.arc_cos;
 	}
 
 	void turn(Tower &t, Vec offset) {
@@ -303,30 +305,54 @@ public:
 	explicit BattleSiege(BattleFire &owner)
 			: fire(owner), structures(owner.structures), e(owner.events), w(owner.w) {}
 
+	static bool focus_legal(const Tower &t, const Machine &m, const siege_shadow::Map &map, int64_t tick) {
+		if (m.hp <= 0 || m.phase >= Machine::SPENT ||
+				(m.bearers >= 0 && m.phase == Machine::APPROACH) ||
+				(m.action != Machine::LOB && m.action != Machine::BOLT && m.action != Machine::BALL))
+			return false;
+		const auto delta = m.position - t.position;
+		const double reach = t.reach * (1 + t.spotting_reach) + (m.marked_until > tick ? 85 : 0);
+		return covers(t, delta) && BattleEvents::length(delta) <= reach &&
+				!map.blocked(t.position, m.position, map.height);
+	}
+
 	// Unsupported support/ring emplacements are disallowed at bootstrap. Inputs:
 	// live spotter values (zero when no longer covered), local weather misfire
 	// chance (zero outside rain), and each moving engine's current siege goal.
 	bool update_tower(Tower &t, const siege_shadow::Map &map, double misfire = 0) {
 		if (!e.writable() || t.mode >= Tower::SUPPORT || t.period <= 0 ||
 				t.reach <= 0 || w.siege_rules.tower_rate <= -100) return false;
-		if (t.hp <= 0 || t.masked) return true;
+		if (t.hp <= 0 || t.masked) {
+			t.focus_engine = -1;
+			return true;
+		}
 		if (!t.on_field) {
-			auto *s = e.lookup(w.sections, t.section);
+			const auto *s = e.lookup(w.sections, t.section);
 			if (!s) return false;
-			if (s->captured) return true;
+			if (s->captured) {
+				t.focus_engine = -1;
+				return true;
+			}
 		}
 		const auto &r = w.siege_rules;
 		const double reach = t.reach * (1 + t.spotting_reach);
 		auto &stock = w.combat.player_team == 1 ? w.defender_powder : w.supplies;
+		Machine *focused = nullptr;
+		if (t.focus_engine > 0) {
+			auto *m = e.lookup(w.machines, t.focus_engine);
+			if (m && focus_legal(t, *m, map, w.tick)) focused = m;
+			else t.focus_engine = -1;
+		}
 		if (w.tick < t.ready_at || (t.powder && stock >= 0 && stock < t.powder)) {
 			if (t.rotating && (w.tick + t.key.id) % 8 == 0) {
-				const auto idle = choose(t, map, reach, true);
+				const auto idle = focused ? Choice{focused, nullptr} : choose(t, map, reach, true);
 				if (idle.valid()) turn(t, idle.point() - t.position);
 			}
 			return true;
 		}
-		const auto target = choose(t, map, reach, false);
+		const auto target = focused ? Choice{focused, nullptr} : choose(t, map, reach, false);
 		if (!target.valid()) return true;
+		if (focused) t.focus_engine = -1;
 		const auto at = target.point();
 		if (t.rotating) turn(t, at - t.position);
 		t.ready_at = w.tick + e.positive(t.period * 100 / (100 + r.tower_rate));

@@ -345,7 +345,7 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	const bool ranged = d.tags & BattleEvents::RANGED;
 	// A stalled melee attacker first hits a visible original turret. Use
 	// the square footprint and authored order, not a nearest-centre circle.
-	if ((turrets.count || !field.walls.empty()) && !ranged && !map.turrets.clear(a.position.x,a.position.x,a.radius+d.reach)) {
+	if ((turrets.count || !ramparts.walls.empty()) && !ranged && !map.turrets.clear(a.position.x,a.position.x,a.radius+d.reach)) {
 		const auto &s = w.squads[size_t(a.squad_id-1)];
 		if (attacking || a.still_ticks >= 10 || s.anchor.distance_squared_to(s.previous) < 0.25) {
 			if (const auto hit = strike_field_wall(a.position,a.radius+d.reach,a.cooldown_ticks ? 0 : field_blow(d)); hit >= 0) {
@@ -710,6 +710,12 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 		if (commands[i] == LINE_MOVE || commands[i] == LINE_ATTACK ||
 				commands[i] == LINE_RETREAT || (commands[i] >= NEXT_LINE && commands[i] <= NEXT_RETREAT)) {
 			if (!line_move(commands,true)) { w.aborted = true; return false; }
+			break;
+		}
+		if (commands[i] == FOCUS_BATTERY) {
+			auto *tower = focus_battery(commands[i+1]);
+			if (!tower) { w.aborted = true; return false; }
+			tower->focus_engine = commands[i+2];
 			break;
 		}
 		if (commands[i] == COMPACT_POST) {

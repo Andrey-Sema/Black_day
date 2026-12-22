@@ -1,6 +1,6 @@
 extends RefCounted
 ## Observes the published native battle. A manual wall battery may make one useful
-## UI turn toward hostile artillery. The core still picks the shot and its target.
+## UI turn or one ordinary focused shot at observed hostile artillery.
 
 const ARTILLERY: Array[StringName] = [&"lob", &"bolt", &"ball"]
 
@@ -57,6 +57,45 @@ static func order(world: SimWorld) -> SiegeCommand:
 	)
 	cmd.spot = best.tower.site
 	return cmd
+
+
+## Only act when a lawful shot can be attempted now. The native owner is the
+## final authority on reach, field of fire and whether the gun can still fire.
+static func focus(world: SimWorld) -> BatteryFocusCommand:
+	var siege := world.siege
+	if world.supplies == null:
+		return null
+	var best: Aim
+	for tower: SiegeTower in siege.towers.values():
+		if (
+			not BatteryFocusCommand.can_order(world, tower)
+			or maxi(tower.ready_at, tower.sabotaged_until) > world.tick + 1
+			or world.supplies.powder < tower.powder_cost(world.db.rules.economy)
+		):
+			continue
+		var origin := tower.point(siege.fortress)
+		var reach := TowerLines.reach(siege, tower)
+		for engine in siege.machines:
+			if not artillery(engine):
+				continue
+			var delta := engine.pos - origin
+			var distance := delta.length()
+			var covers := (
+				tower.auto_can_face(delta)
+				if tower.automatic_gun(siege)
+				else tower.covers(origin, engine.pos)
+			)
+			if distance > reach or not covers:
+				continue
+			var aim := Aim.new()
+			aim.tower = tower
+			aim.engine = engine
+			aim.distance = distance
+			if aim.better_than(best):
+				best = aim
+	if best == null:
+		return null
+	return BatteryFocusCommand.create(world.tick + 1, best.tower.site, best.engine.id)
 
 
 static func _ready(world: SimWorld, tower: SiegeTower) -> bool:

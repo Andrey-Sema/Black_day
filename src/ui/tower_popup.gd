@@ -39,6 +39,7 @@ var _survey_text := Label.new()
 var _aim_row := HBoxContainer.new()
 var _aim_left := Button.new()
 var _aim_right := Button.new()
+var _focus := Button.new()
 
 
 func _init() -> void:
@@ -86,6 +87,13 @@ func _init() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(_request_aim.bind(entry[2] as StringName))
 		_aim_row.add_child(button)
+	_focus.text = tr("Focus enemy gun")
+	_focus.tooltip_text = tr("Prioritize one shot at an enemy gun in the current field of fire.")
+	_focus.focus_mode = Control.FOCUS_NONE
+	_focus.toggle_mode = true
+	_focus.toggled.connect(_focus_hint)
+	_focus.hide()
+	body.add_child(_focus)
 
 
 func _add_action(row: Container, button: Button, action: SiegeCommand.Action) -> void:
@@ -112,6 +120,9 @@ func try_open(world: SimWorld, point: Vector2, alpha: float) -> bool:
 	_section = tower.section
 	_site = tower.site
 	_point = tower.ground
+	_focus.set_pressed_no_signal(false)
+	_focus_hint(false)
+	_focus.visible = BatteryFocusCommand.can_order(world, tower)
 	if tower.sector():
 		aim_inspections += 1
 	_show_defense_report(world, tower)
@@ -180,6 +191,7 @@ func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transfor
 	if tower == null or world.attacker_controlled:
 		hide()
 		return
+	_focus.visible = BatteryFocusCommand.can_order(world, tower)
 	_title.text = tr(tower.profile.title)
 	var full := tower.max_hp(siege.catalog)
 	if tower.ring_turret:
@@ -341,6 +353,25 @@ func aim_center() -> Vector2:
 	if not visible or not _aim_row.visible:
 		return Vector2(-1, -1)
 	return _aim_right.get_global_rect().get_center()
+
+
+func focus_armed() -> bool:
+	return visible and _focus.visible and _focus.button_pressed
+
+
+func focus_order(world: SimWorld, projected: Vector2) -> BatteryFocusCommand:
+	var tower := selected_tower(world.siege)
+	if not BatteryFocusCommand.can_order(world, tower):
+		return null
+	var id := SiegePicking.pick_battery_target(world, projected)
+	if id <= 0:
+		return null
+	_focus.button_pressed = false
+	return BatteryFocusCommand.create(world.tick + 1, tower.site, id)
+
+
+func _focus_hint(armed: bool) -> void:
+	_focus.text = tr("Click an enemy gun") if armed else tr("Focus enemy gun")
 
 
 func _request_aim(side: StringName) -> void:

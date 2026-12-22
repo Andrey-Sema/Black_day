@@ -33,10 +33,10 @@ static func post(
 		if RangedWallSlots.eligible(def):
 			seats = RangedWallSlots.plan(wall, start, fit, mask, not compact)
 			modules = RangedWallSlots.modules_from(seats, start)
-			if seats.is_empty() or RangedWallSlots.valid(wall, seats, mask):
+			if seats.is_empty() or _shareable(wall, seats, mask):
 				RangedWallSlots.reserve(mask, seats)
 			else:
-				seats.clear()  # over a step in the wall: a whole post, nothing to share
+				seats.clear()  # a field wall or a step in the wall: a whole post
 				for id in modules:
 					mask[id] = RangedWallSlots.FULL
 		else:
@@ -167,7 +167,7 @@ static func _arrange(db: GameDB, wall: SiegeFortress, roster: Array) -> Array:
 			RangedWallSlots.release(occupied, seats)
 			row[OVERFLOW] = true
 			continue
-		if RangedWallSlots.valid(wall, seats, nobody):  # shape only: its own places are held
+		if _shareable(wall, seats, nobody):  # shape only: its own places are held
 			RangedWallSlots.reserve(occupied, seats)
 			_store(row, seats, home)
 			continue
@@ -190,7 +190,7 @@ static func keep_survivors(world: SimWorld, squad: SimSquad, row: Dictionary) ->
 		or squad.wall_section < 0
 	):
 		return
-	if not _has_neighbors(world, squad):
+	if FieldRamparts.is_field(squad.wall_section) or not _has_neighbors(world, squad):
 		# Alone on its section the squad closes its ranks at dawn, like any other.
 		_drop_seats(row)
 		return
@@ -224,6 +224,17 @@ static func _has_neighbors(world: SimWorld, squad: SimSquad) -> bool:
 static func _store(row: Dictionary, seats: PackedInt32Array, home: int) -> void:
 	_store_modules(row, RangedWallSlots.modules_from(seats, home))
 	row[CampaignDeployment.SEATS] = Array(seats)
+
+
+## Field walls take whole squads: they are renumbered when one falls, and their numbers are
+## past the seats a save may hold (CampaignDeployment.valid).
+static func _shareable(
+	wall: SiegeFortress, seats: PackedInt32Array, mask: Dictionary[int, int]
+) -> bool:
+	return (
+		not FieldRamparts.is_field(RangedWallSlots.module_of(seats[0]))
+		and RangedWallSlots.valid(wall, seats, mask)
+	)
 
 
 ## A row without exact seats names two modules or more, or only its section: the codec

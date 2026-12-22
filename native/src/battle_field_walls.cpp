@@ -23,14 +23,14 @@ constexpr double SEALED_GAP = 16;
 int64_t NativeSiegeSession::Core::public_section(int64_t id) const {
 	const auto ring = int64_t(map.pieces());
 	if (id < ring) return id;
-	return PUBLIC_BASE + field.walls[size_t((id - ring) / MODULES)].id * MODULES + (id - ring) % MODULES;
+	return PUBLIC_BASE + ramparts.walls[size_t((id - ring) / MODULES)].id * MODULES + (id - ring) % MODULES;
 }
 
 int64_t NativeSiegeSession::Core::dense_section(int64_t id) const {
 	const auto ring = int64_t(map.pieces());
 	if (id < PUBLIC_BASE) return id < ring ? id : -1;
-	for (size_t i = 0; i < field.walls.size(); ++i) {
-		const auto first = PUBLIC_BASE + field.walls[i].id * MODULES;
+	for (size_t i = 0; i < ramparts.walls.size(); ++i) {
+		const auto first = PUBLIC_BASE + ramparts.walls[i].id * MODULES;
 		if (id >= first && id < first + MODULES) return ring + int64_t(i) * MODULES + id - first;
 	}
 	return -1;
@@ -51,21 +51,21 @@ bool NativeSiegeSession::Core::load_field_walls(const F &data) {
 	for (int i : {4, 5}) if (p[i] != std::floor(p[i])) return false;
 	map.field_height = p[1];
 	map.field_half = p[2];
-	field.strike = p[3];
+	ramparts.strike = p[3];
 	defense.breaker_engines = int64_t(p[4]);
 	defense.walls_per_breaker = int64_t(p[5]);
-	field.shield_break = p[6] != 0;
+	ramparts.shield_break = p[6] != 0;
 	for (size_t i = 0; i < count; ++i) {
 		const auto *row = p + HEADER + ROW * int64_t(i);
 		const auto &box = map.walls[i];
 		const bool across = row[4] == 1;
 		const auto out = vec(row[7], row[8]);
 		for (int k : {0, 1, 2, 3, 4}) if (row[k] != std::floor(row[k])) return false;
-		if (row[0] < 1 || (i && row[0] <= double(field.walls.back().id)) || row[1] < 1 || row[1] > row[2] ||
+		if (row[0] < 1 || (i && row[0] <= double(ramparts.walls.back().id)) || row[1] < 1 || row[1] > row[2] ||
 				(row[4] != 0 && !across) || !box.get_center().is_equal_approx(vec(row[5], row[6])) ||
 				out.length_squared() != 1 || (across ? out.x : out.y) != 0 ||
 				!map.bounds.encloses(box)) return false;
-		field.walls.push_back({int64_t(row[0]), int64_t(row[3]), w.sections.size(), box});
+		ramparts.walls.push_back({int64_t(row[0]), int64_t(row[3]), w.sections.size(), box});
 		const double start = across ? box.position.x : box.position.y;
 		const double length = across ? box.size.x : box.size.y;
 		for (int64_t k = 0; k < MODULES; ++k) {
@@ -107,7 +107,7 @@ void NativeSiegeSession::Core::merge_works(std::vector<godot::Rect2> &rects) {
 // Damages the first standing wall within reach of a point. Returns -1 when there is none, 0
 // when the wall is only touched (no damage yet), 1 when it took the blow. A failure aborts.
 int NativeSiegeSession::Core::strike_field_wall(godot::Vector2 point, double reach, int64_t amount) {
-	for (auto &wall : field.walls) {
+	for (auto &wall : ramparts.walls) {
 		auto &half = w.sections[wall.section];
 		if (half.hp <= 0 || !wall.box.grow(real_t(reach)).has_point(point)) continue;
 		if (amount <= 0) return 0;
@@ -132,13 +132,13 @@ int NativeSiegeSession::Core::strike_field_wall(godot::Vector2 point, double rea
 
 int64_t NativeSiegeSession::Core::field_blow(const BattleDefinition &d) const {
 	if (full_sapper(d)) return std::max<int64_t>(1, d.damage);
-	return std::max<int64_t>(1, int64_t(std::round(double(d.damage) * field.strike)));
+	return std::max<int64_t>(1, int64_t(std::round(double(d.damage) * ramparts.strike)));
 }
 
 // Shield Break: once the player shields the castle with walls of their own, enemy sappers
 // break masonry with their whole blow.
 bool NativeSiegeSession::Core::full_sapper(const BattleDefinition &d) const {
-	return field.shield_break && !field.walls.empty() && (d.tags & BattleEvents::SAPPER);
+	return ramparts.shield_break && !ramparts.walls.empty() && (d.tags & BattleEvents::SAPPER);
 }
 
 // The first pair of the player's walls standing shoulder to shoulder on one open approach, in
@@ -149,12 +149,12 @@ int64_t NativeSiegeSession::Core::shield_lane() const {
 		const double x = wall.box.get_center().x;
 		return w.sections[wall.section].hp > 0 && (x >= map.x || (map.west && x <= map.rear));
 	};
-	for (size_t i = 0; i < field.walls.size(); ++i) {
-		const auto &a = field.walls[i];
+	for (size_t i = 0; i < ramparts.walls.size(); ++i) {
+		const auto &a = ramparts.walls[i];
 		if (!shows(a)) continue;
 		const bool west = a.box.get_center().x < map.x;
-		for (size_t j = i + 1; j < field.walls.size(); ++j) {
-			const auto &b = field.walls[j];
+		for (size_t j = i + 1; j < ramparts.walls.size(); ++j) {
+			const auto &b = ramparts.walls[j];
 			if (!shows(b) || (b.box.get_center().x < map.x) != west ||
 					!a.box.grow(real_t(SEALED_GAP)).intersects(b.box, true)) continue;
 			const double y = (double(a.box.get_center().y) + b.box.get_center().y) * 0.5;
@@ -171,8 +171,8 @@ int64_t NativeSiegeSession::Core::shield_lane() const {
 // ballistae and a sapper squad come for a joined line of the player's walls, free of charge.
 bool NativeSiegeSession::Core::shield_break() {
 	using P = DefensePlan;
-	if (!field.shield_break || field.answered || defense.raid) return true;
-	field.answered = true; // walls only fall during a battle: a pair missing now never comes
+	if (!ramparts.shield_break || ramparts.answered || defense.raid) return true;
+	ramparts.answered = true; // walls only fall during a battle: a pair missing now never comes
 	const auto lane = shield_lane();
 	const auto &r = defense.rules;
 	const auto sapper = defense.troops[P::SAPPER].type;
@@ -185,18 +185,18 @@ bool NativeSiegeSession::Core::shield_break() {
 	const double shift = std::max(double(r.approach), edge - map.x - 900.0);
 	const auto &back = map.back[west ? size_t(lane) - map.front.size() - map.top.size() : 0];
 	const double middle = west ? back.middle() : map.front[size_t(lane)].middle();
-	const auto gate = [&](double row) {
+	const auto camp = [&](double row) {
 		return vec(low.x + 85.0 + ROW * row, std::clamp(middle, low.y + 280.0, high.y - 280.0));
 	};
 	std::vector<P::Entry> party;
 	double row = 0;
 	for (auto kind : {P::RAM, P::BALLISTA, P::BALLISTA}) {
 		const double rally = west ? back.line - map.half - REACH - ROW * row : first + REACH + ROW * row;
-		const auto at = west ? gate(row + 1) : vec(std::max(first, std::min(edge, rally + shift) - ROW * row), middle);
+		const auto at = west ? camp(row + 1) : vec(std::max(first, std::min(edge, rally + shift) - ROW * row), middle);
 		party.push_back({true, kind, lane, at, rally, (r.hp[size_t(kind)] * defense.hp_percent + 50) / 100, -1});
 		++row;
 	}
-	party.push_back({false, P::SAPPER, lane, west ? gate(0) : vec(std::min(edge, first + LEAD + shift), middle),
+	party.push_back({false, P::SAPPER, lane, west ? camp(0) : vec(std::min(edge, first + LEAD + shift), middle),
 			west ? double(real_t(back.line - map.half - 160)) : first + LEAD, 0, -1});
 	BattleEvents events(w);
 	BattleStructures(events).shield_break(lane);
