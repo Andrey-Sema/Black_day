@@ -315,3 +315,18 @@ func test_no_ladder_is_sent_against_a_tower_of_the_castle() -> void:
 		var chosen := WestAssault._choose_lane(world, director)
 		assert_false(chosen.closed, "castle %d, module %d" % [id, chosen.index])
 	assert_true(closed > 0, "the castles do have such towers")
+
+
+## Every measurement of the act rests on this garrison: once it silently stayed off the walls.
+func test_the_scripted_garrison_puts_its_shooters_on_the_walls() -> void:
+	for id: String in ["raven_keep", "salt_road", "white_mill"]:
+		var story := StoryProfile.new()
+		var state := story.prepare(_db, id)
+		assert_true(state != null, id)
+		if state == null:
+			continue
+		StoryBot.post_unassigned_shooters(_db, state)
+		var posted := 0
+		for row in state.roster:
+			posted += int(row.has(CampaignDeployment.WALL))
+		assert_true(posted >= 4, "%s: %d squads on the walls" % [id, posted])

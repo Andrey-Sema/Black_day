@@ -85,7 +85,7 @@ static func _post_whole(db: GameDB, state: CampaignState, row: Dictionary, point
 	var wall := _fortress(db, state)
 	if wall.ring == null:
 		return CampaignDeployment.post(state, db, ids, point).is_empty()
-	var siege := SiegeBattle.new(db.siege, wall.bounds)
+	var siege := SiegeBattle.new(db.siege, wall.field)
 	CampaignFort.restore(siege, CampaignBuildings.ready_fort(state, db))
 	wall = siege.fortress  # with today's breaches, gates and towers
 	var taken: Dictionary[int, bool] = {}
