@@ -187,6 +187,12 @@ static func front_label(front: Battlefront) -> String:
 	return " · ".join(parts)
 
 
+## The part of the wall [param index] belongs to, as a title.
+static func place(wall: SiegeFortress, index: int) -> String:
+	var words := t(WallNames.of(wall, index))
+	return words.left(1).to_upper() + words.substr(1)
+
+
 ## The latest siege notice, translated: the template and every text argument.
 static func notice(siege: SiegeBattle) -> String:
 	if siege.notices.is_empty():

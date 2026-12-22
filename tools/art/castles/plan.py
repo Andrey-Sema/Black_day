@@ -88,6 +88,11 @@ def both(works):
     return list(works) + [flip(w, 1, -1, origin=(AXIS, MIDDLE)) for w in works]
 
 
+def lee(work):
+    """A work of the west wall without what would bulge into the courtyard."""
+    return work.intersection(box(-9e3, -9e3, WEST + 64, 9e3))
+
+
 def outer_yard(c, outline, wide=46, high=58):
     """A walled yard before each of the two passages; its wall leans against the curtain."""
     for yard, curtain in zip(both([outline]), (box(-9e3, 0, 9e3, 9e3), box(-9e3, -9e3, 9e3, SPAN))):
@@ -164,8 +169,8 @@ def star():
                   cloth="2f5f8f", moat=True)
     ear = Polygon([(WEST, 192), (WEST - 66, 160), (WEST - 52, -206), (WEST + 196, -84),
                    (WEST + 150, 0), (WEST + 150, 64), (WEST + 64, 150), (WEST + 64, 192)])
-    ray = Polygon([(AXIS - 540, 64), (AXIS - 540, 0), (AXIS - 376, -204), (AXIS - 212, 0),
-                   (AXIS - 212, 64)])
+    ray = Polygon([(AXIS - 552, 64), (AXIS - 552, 0), (AXIS - 410, -204), (AXIS - 268, 0),
+                   (AXIS - 268, 64)])
     side = [Polygon([(WEST + 64, y - 158), (WEST, y - 158), (WEST - 150, y), (WEST, y + 158),
                      (WEST + 64, y + 158)]) for y in (512, SPAN - 512)]
     spur = Polygon([(WEST + 64, 964), (WEST - 60, 964), (WEST - 200, MIDDLE), (WEST - 60, 1212),
@@ -174,12 +179,16 @@ def star():
     mass = unary_union([ring()] + bastions)
     lawns = [p.buffer(-34, join_style="mitre") for p in bastions]
     c.masses.append((mass, HEIGHT, lawns))
+    # A ravelin before each passage, open at its back, the road out through its point.
+    outer_yard(c, Polygon([(AXIS - 250, 64), (AXIS - 250, -120), (AXIS - 62, -400),
+                           (AXIS + 62, -400), (AXIS + 250, -120), (AXIS + 250, 64)]))
     side_gate(c)
+    outer_gate(c, -376)
     field_gates(c)
     for x, y in corners(WEST + 24, 12):
         c.tower(x, y, 44, 150, "cone", key="corner")
     # Sentry boxes on the salients.
-    for x, y in (corners(WEST - 36, -178) + corners(AXIS - 376, -178)
+    for x, y in (corners(WEST - 36, -178) + corners(AXIS - 410, -178)
                  + [(WEST - 176, MIDDLE), (WEST - 126, 512), (WEST - 126, SPAN - 512)]):
         c.tower(x, y, 13, 112, "cone", key="sentry", corbel=True)
     for p in bastions:
@@ -220,17 +229,17 @@ def wards():
     works = [w for w in works if not (w.centroid.x > AXIS and 200 < w.centroid.y < SPAN - 200)]
     works.append(box(WEST - 150, 960, WEST + 64, 1216))
     c.masses.append((unary_union([ring()] + works), HEIGHT, []))
-    yard = unary_union([box(AXIS - 420, -130, AXIS + 420, 20), box(AXIS - 250, -226, AXIS + 250, 0)])
+    yard = unary_union([box(AXIS - 470, -240, AXIS + 470, 64), box(AXIS - 270, -424, AXIS + 270, 0)])
     outer_yard(c, yard)
     square = dict(shape="square")
     side_gate(c, h=132, r=32, top="hoarding", **square)
-    outer_gate(c, -204, r=26, h=96, top="pyramid", **square)
+    outer_gate(c, -400, r=26, h=96, top="pyramid", **square)
     field_gates(c, h=126, r=26, top="pyramid", **square)
     for x, y in corners(WEST + 6, 6):
         c.tower(x, y, 52, 172, "pyramid", key="corner", **square)
-    for x, y in corners(AXIS - 396, -108):
+    for x, y in corners(AXIS - 446, -216):
         c.tower(x, y, 30, 94, "crenel", key="flank", **square)
-    for x, y in corners(AXIS - 226, -204):
+    for x, y in corners(AXIS - 246, -400):
         c.tower(x, y, 28, 104, "pyramid", key="flank", **square)
     c.tower(WEST - 84, MIDDLE, 48, 142, "hoarding", key="flank", **square)
     return c
@@ -248,10 +257,10 @@ def river():
                   tones=["bdb7a4", "d8d0b8", "c4baa0", "b3b0a2", "dcd3bd", "c9bda2"],
                   cloth="b8862f", ivy_cover=.52, moat=True)
     works = four([round_work(WEST + 18, 18, 84)])
-    works += [round_work(WEST + 6, y, 128) for y in (mid(6), SPAN - mid(6))]
-    works.append(round_work(WEST - 14, MIDDLE, 126))
+    works += [lee(round_work(WEST + 6, y, 128)) for y in (mid(6), SPAN - mid(6))]
+    works.append(lee(round_work(WEST - 14, MIDDLE, 126)))
     c.masses.append((unary_union([ring()] + works), HEIGHT, []))
-    rx, ry = 540, 236
+    rx, ry = 560, 420
     outer_yard(c, ellipse(AXIS, 0, rx, ry), wide=40)
     side_gate(c, h=150, r=30, w=100)
     outer_gate(c, -ry + 20, h=104, r=22, w=88)
@@ -286,10 +295,15 @@ def forge():
                  + [tooth(x, 0, 126, 104, False) for x in (AXIS - 540, AXIS - 374, AXIS - 208)])
     works += [tooth(WEST, y, 126, 104, True) for k in (3.5, 6.5, 9.5)
               for y in (mid(k), SPAN - mid(k))]
-    works.append(polygon_work(WEST - 4, MIDDLE, 134, 8, eight))
+    works.append(lee(polygon_work(WEST - 4, MIDDLE, 134, 8, eight)))
     c.masses.append((unary_union([ring()] + works), HEIGHT, []))
     eightfold = dict(shape="oct")
     side_gate(c, h=124, r=34, top="machicolate", w=112)
+    half = polygon_work(AXIS, 0, 420, 8, eight).buffer(0)
+    outer_yard(c, flip(half, .84, 1, origin=(AXIS, 0)), wide=50)
+    outer_gate(c, -366, r=28, h=94, top="machicolate", w=100)
+    for x, y in corners(AXIS - 316, -164) + corners(AXIS - 140, -366):
+        c.tower(x, y, 32, 98, "crenel", key="flank", **eightfold)
     field_gates(c, h=122, r=30, top="machicolate")
     for x, y in corners(WEST + 12, 12):
         c.tower(x, y, 58, 142, "beacon", key="corner", **eightfold)
@@ -332,12 +346,18 @@ def bells():
     petals += [round_work(x, -20, r) for x, r in ((AXIS - 545, 118), (AXIS - 350, 132),
                                                   (AXIS - 160, 104))]
     works = four(petals)
-    works += [round_work(WEST - 4, y, 124) for k in (4, 7.6) for y in (mid(k), SPAN - mid(k))]
-    works.append(round_work(WEST - 26, MIDDLE, 138))
+    works += [lee(round_work(WEST - 4, y, 124)) for k in (4, 7.6) for y in (mid(k), SPAN - mid(k))]
+    works.append(lee(round_work(WEST - 26, MIDDLE, 138)))
     lawns = [w.buffer(-42) for w in works]
     c.masses.append((unary_union([ring()] + works), HEIGHT, lawns))
     eightfold = dict(shape="oct")
     side_gate(c, h=136, r=34)
+    outer_yard(c, unary_union([ellipse(AXIS, -210, 200, 200),
+                                box(AXIS - 342, -60, AXIS + 342, 64)]
+                              + [ellipse(AXIS + k * 215, -120, 180, 170) for k in (-1, 1)]))
+    outer_gate(c, -392, h=100)
+    for x, y in corners(AXIS - 190, -272) + corners(AXIS - 372, -130):
+        c.tower(x, y, 24, 112, "spire", key="flank", **eightfold)
     field_gates(c, h=128)
     for x, y in corners(WEST + 6, 6):
         c.tower(x, y, 50, 168, "spire", key="corner", **eightfold)
@@ -495,8 +515,8 @@ def modules():
         out.append(("rear", k, (WEST - 260, k * MODULE, WEST + 70, (k + 1) * MODULE)))
     for k in range(SIDE):
         x = WEST + k * MODULE
-        out.append(("north", k, (x, -260, x + MODULE, 70)))
-        out.append(("south", k, (x, SPAN - 70, x + MODULE, SPAN + 260)))
+        out.append(("north", k, (x, -460, x + MODULE, 70)))
+        out.append(("south", k, (x, SPAN - 70, x + MODULE, SPAN + 460)))
     return out
 
 

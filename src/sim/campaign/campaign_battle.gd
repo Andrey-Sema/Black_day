@@ -255,11 +255,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			if not DefenderGround.place(world, squad, muster, well_space):
 				DefenderGround.place(world, squad, anchor, well_space)
 			continue
-		var sortie := Rect2()
-		if spot.is_finite() and CampaignDeployment.outside(wall, spot):
-			sortie = CampaignDeployment.deployment_space(wall, spot)
-		if not DefenderGround.place(world, squad, anchor, Rect2(), sortie) and sortie.has_area():
-			DefenderGround.place(world, squad, wall.face(section, 0, 104.0))
+		CampaignDeployment.muster(world, squad, anchor, spot, wall.face(section, 0, 104.0))
 		if spot.is_finite() or to_west:
 			continue
 		pending[next_section] += 1

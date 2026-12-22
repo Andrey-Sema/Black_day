@@ -165,9 +165,7 @@ func areas(wall: SiegeFortress, block: SiegeSegment) -> Array[Rect2]:
 	return out.filter(func(area: Rect2) -> bool: return area.has_area())
 
 
-func _draw(
-	canvas: Node2D, sheet: Texture2D, start: Vector2, area: Rect2, tint: Color
-) -> void:
+func _draw(canvas: Node2D, sheet: Texture2D, start: Vector2, area: Rect2, tint: Color) -> void:
 	for band: String in _bands:
 		var piece := area.intersection(_bands[band])
 		if not piece.has_area():
@@ -194,9 +192,7 @@ static func open_door(canvas: Node2D, wall: SiegeFortress, ground: Vector2, ligh
 
 ## What a module's picture depends on beside its own state: its neighbours in ruins.
 static func neighbours(wall: SiegeFortress, block: SiegeSegment) -> int:
-	return (
-		int(ruined(_beside(wall, block, -1))) | int(ruined(_beside(wall, block, 1))) << 1
-	)
+	return int(ruined(_beside(wall, block, -1))) | int(ruined(_beside(wall, block, 1))) << 1
 
 
 ## Draws the towers brought down (RingTurrets) as the stumps they left.
@@ -231,7 +227,10 @@ static func _cracks(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) ->
 	var area := wall.ring.rect(block) if block.index >= wall.segments.size() else Rect2()
 	if not area.has_area():
 		area = Rect2(
-			wall.x - wall.half_width, block.band.x, wall.half_width * 2.0, block.band.y - block.band.x
+			wall.x - wall.half_width,
+			block.band.x,
+			wall.half_width * 2.0,
+			block.band.y - block.band.x
 		)
 	for k in count:
 		var roll := hash([block.index, k])

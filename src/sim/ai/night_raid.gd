@@ -49,8 +49,8 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	d.next_wave = world.tick + SideStats.slow_clock(world, d.rules.wave_interval_ticks)
 	AssaultDirector.announce(
 		world,
-		"Night raid: weak section %d, %s; %d/%d gold",
-		[d.main_section + 1, role, d.spent, d.budget]
+		"Night raid: %s, %s; %d/%d gold",
+		[WallNames.at(world, d.main_section), role, d.spent, d.budget]
 	)
 	AssaultDirector.announce(world, "The enemy attacks in %s formation", [d.plan.title()])
 
@@ -83,12 +83,8 @@ static func _second_front(
 		_open(world, d, lane, d.budget)
 		d._squad(world, escort, lane, d.budget, 120.0, false)
 		d._squad(world, support, lane, d.budget, 175.0, false)
-	var message := (
-		"Western night raid · section %d"
-		if wall.west_section(lane)
-		else ("Second front at section %d")
-	)
-	AssaultDirector.announce(world, message, [lane + 1])
+	var message := "Western night raid · %s" if wall.west_section(lane) else ("Second front: %s")
+	AssaultDirector.announce(world, message, [WallNames.at(world, lane)])
 	return true
 
 
@@ -222,5 +218,5 @@ static func update_smoke(world: SimWorld, d: AssaultDirector) -> void:
 	d.smoke = squad.anchor + Vector2.LEFT * (d.rules.smoke_radius * 0.45)
 	d.smoke_until = world.tick + SMOKE_SECONDS * SimWorld.TICK_RATE
 	AssaultDirector.announce(
-		world, "Saboteurs advance under smoke at section %d", [squad.assault_lane + 1]
+		world, "Saboteurs advance under smoke: %s", [WallNames.at(world, squad.assault_lane)]
 	)

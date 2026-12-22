@@ -161,7 +161,7 @@ static func strike(world: SimWorld, siege: SiegeBattle, tower: SiegeTower, damag
 	if tower.hp == 0:
 		WallTowerWorks.clear_for(siege, tower)
 		RingTurrets.refresh_overlap(siege)
-		siege.message("A tower fell at section %d", [tower.section + 1])
+		siege.message("A tower fell: %s", [WallNames.of(siege.fortress, tower.section)])
 
 
 static func _distance(siege: SiegeBattle, engine: SiegeMachine, tower: SiegeTower) -> float:

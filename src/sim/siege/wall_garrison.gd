@@ -291,4 +291,6 @@ static func capture(world: SimWorld, siege: SiegeBattle) -> void:
 		var red := status == 2
 		if section.captured != red:
 			section.captured = red
-			siege.message("Section %d %s", [id + 1, "captured" if red else "retaken"])
+			siege.message(
+				"%s: %s", [WallNames.of(siege.fortress, id), "captured" if red else "retaken"]
+			)

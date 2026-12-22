@@ -48,7 +48,9 @@ func _muster(id: int) -> void:
 	while _world.units.size() - before < GROUND:
 		var squad := _world.spawn_squad(&"swordsman", 0, _siege.court, Vector2.RIGHT, SQUAD)
 		if not DefenderGround.place(_world, squad, _siege.court + Vector2(300.0, 0.0)):
-			assert_true(false, "castle %d holds %d on the ground" % [id, _world.units.size() - before])
+			assert_true(
+				false, "castle %d holds %d on the ground" % [id, _world.units.size() - before]
+			)
 			return
 
 

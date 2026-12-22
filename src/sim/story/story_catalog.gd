@@ -155,9 +155,8 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 		or days not in range(1, MAX_DAYS + 1)
 	):
 		return false
-	if row.has("castle") and db.siege.castle(DataConvert.to_int(row["castle"])) == null:
-		return false
-	if str(row.get("reward", "")) not in REWARDS:
+	var built := not row.has("castle") or db.siege.castle(DataConvert.to_int(row["castle"])) != null
+	if not built or str(row.get("reward", "")) not in REWARDS:
 		return false
 	var relic := str(row.get("relic", ""))
 	if not relic.is_empty() and not relics.has(relic):

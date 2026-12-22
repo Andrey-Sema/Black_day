@@ -135,45 +135,6 @@ static func _across(
 	return dressed
 
 
-## The bastion [param block] (SiegeRing.bastion_blocks) where it leaves the curtain: with
-## [param south] false its paved terreplein and north flank (before its outer modules are
-## drawn), else its south flank, the one facing the camera (after them). [param edge] is the
-## module at that end, whose damage the flank shows.
-static func bastion(
-	canvas: Node2D,
-	wall: SiegeFortress,
-	block: Rect2,
-	edge: SiegeSegment,
-	south: bool,
-	light: Color,
-	masonry: int,
-	look: int = 0
-) -> void:
-	var hw := wall.half_width
-	var tint := stone_tint(light, edge.captured)
-	var state := edge.state() if edge.hp > 0 else SiegeSegment.State.CRITICAL
-	var cell := wall_cell(state, masonry)
-	var y := block.end.y - hw if south else block.position.y + hw
-	var flank := Rect2(block.position.x, y - hw, block.size.x, hw * 2.0)
-	if not south:
-		_across(canvas, flank, cell, tint, true, look)
-		# The terreplein lies at the height of the walks: drawn over the north flank's
-		# inner face, it leaves that flank a parapet, as a solid bastion has.
-		var top := Rect2(block.position.x + hw, block.position.y + hw * 2.0, 0.0, 0.0)
-		top.end = Vector2(block.end.x, block.end.y - hw * 2.0)
-		_terreplein(canvas, top, wall.height, tint)
-		return
-	# The south call comes after the bastion's outer modules: its corners close over them
-	# as the ring's own corners do (SiegeRing.corners order: 1 north-west, 2 south-west).
-	var line := block.position.x + hw
-	var corner := Color(light, 1.0)
-	var north := BattleSpace.project(Vector2(line, block.position.y + hw))
-	stamp(canvas, corner_cell(1, masonry), north, corner, RING_CORNERS)
-	_across(canvas, flank, cell, tint, true, look)
-	var foot := BattleSpace.project(Vector2(line, y))
-	stamp(canvas, corner_cell(2, masonry), foot, corner, RING_CORNERS)
-
-
 ## The bastion's paved top at wall height: the wall walk's own slabs (cell 0 of the rampart
 ## atlas) laid in courses, under the season's cover, so it matches the walks around it.
 static func _terreplein(canvas: Node2D, area: Rect2, height: float, tint: Color) -> void:

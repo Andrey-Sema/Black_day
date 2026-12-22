@@ -119,7 +119,7 @@ static func _detonate(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> v
 		if unit.pos.distance_squared_to(trap.position) + unit.z * unit.z <= reach * reach:
 			Combat.apply_damage(world, unit, trap.profile.damage, trap.position)
 	ignite_near(world, siege, trap.position, reach)
-	siege.message("Mine detonated at section %d", [trap.section + 1])
+	siege.message("Mine detonated: %s", [WallNames.of(siege.fortress, trap.section)])
 
 
 static func ignite_near(world: SimWorld, siege: SiegeBattle, point: Vector2, radius: float) -> void:
@@ -170,7 +170,9 @@ static func ignite_trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) ->
 	if not trap.spent and trap.profile.wood and trap.heat_until <= world.tick:
 		trap.heat_until = _ends(world, siege)
 		if trap.profile.mode == &"tar":
-			siege.message("Tar burning at section %d", [trap.section + 1])
+			siege.message(
+				"Tar burning: %s", [WallNames.of(siege.fortress, trap.section)], trap.section
+			)
 
 
 static func _ends(world: SimWorld, siege: SiegeBattle) -> int:

@@ -143,10 +143,8 @@ func bind_scenario(siege: SiegeBattle) -> void:
 				child.queue_free()
 		for segment in siege.fortress.segments:
 			var button := Button.new()
-			button.text = (
-				tr("Gate %d") % (segment.index + 1) if segment.gate else str(segment.index + 1)
-			)
-			button.tooltip_text = PANEL_TEXT.section_name(segment)
+			button.text = "⌂" if segment.gate else ""
+			button.tooltip_text = UiText.place(siege.fortress, segment.index)
 			button.custom_minimum_size = Vector2(34, 28)
 			UiTiles.paint(button, &"gate" if segment.gate else &"neutral")
 			button.toggle_mode = true
@@ -522,7 +520,7 @@ func _can_upgrade(tower: SiegeTower, section: SiegeSegment, branch: SiegeTower.B
 func _describe(siege: SiegeBattle) -> void:
 	var section := siege.fortress.segments[_section_id]
 	var trap: SiegeTrap = siege.traps.get(section.index)
-	var text := PANEL_TEXT.format_section(section, chosen_tower(siege), trap)
+	var text := PANEL_TEXT.format_section(siege.fortress, section, chosen_tower(siege), trap)
 	for label in _section_info:
 		label.text = text
 

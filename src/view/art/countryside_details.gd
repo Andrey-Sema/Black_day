@@ -419,7 +419,9 @@ static func _court_green(
 static func _court_plots(court: Vector2) -> Array[Rect2]:
 	var taken: Array[Rect2] = []
 	for i in 2:
-		taken.append(Rect2(court + CitadelCourt.SURFACES[i].position, CitadelCourt.SURFACES[i].size))
+		taken.append(
+			Rect2(court + CitadelCourt.SURFACES[i].position, CitadelCourt.SURFACES[i].size)
+		)
 	taken.append(CitadelBuildings.footprint("keep", court + CitadelBuildings.KEEP_FOOT))
 	for kind: String in CampaignBuildings.DEFAULT_PLOTS:
 		for at in CampaignBuildings.plots(kind):

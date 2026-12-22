@@ -84,7 +84,9 @@ static func steps(
 	for section in wall.segments:
 		var curtain := func(canvas: Node2D, tick: int) -> void:
 			SiegeView._wall(canvas, siege, section, tick, palette, light, masonry, look)
-		var row := hash([_wall_row(wall, section, world.tick), _towers_on(siege, section, world.tick)])
+		var row := hash(
+			[_wall_row(wall, section, world.tick), _towers_on(siege, section, world.tick)]
+		)
 		out.append(Step.new("wall %d" % section.index, row, curtain))
 	if wall.ring != null:
 		_castle_steps(out, world, palette, light, masonry, look, doors, opened, postern)

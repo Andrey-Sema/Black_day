@@ -2,7 +2,7 @@ extends TestCase
 ## The quota belongs to one live defense, not a profile, a wave, a soldier or a front.
 const CAP := EnemyNecronomicon.LIMIT_V1
 const SAVE := "user://test-crown-reserve.json"
-const ARRIVAL := "Crown Reserve! %d squads reinforce the enemy at section %d"
+const ARRIVAL := "Crown Reserve! %d squads reinforce the enemy. Their target: %s"
 
 var db: GameDB
 

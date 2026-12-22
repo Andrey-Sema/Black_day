@@ -25,7 +25,7 @@ const EXPLANATIONS: Dictionary[String, String] = {
 	"The well is poisoned": "Attackers contaminated the well. The garrison has lost the objective.",
 	"The dead are rising":
 	"The enemy has raised fallen soldiers. Prepare for fresh attackers on the battlefield.",
-	"Breach at section %d":
+	"Breach: %s":
 	"Attackers can walk through this gap. Move troops to the breach to protect the castle.",
 	"Lucky find! +%d gold": "The gold has been added to the spoils of this battle.",
 	"A lucky find by the old barn: a purse of %d gold!":

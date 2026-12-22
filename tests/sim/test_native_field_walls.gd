@@ -5,7 +5,7 @@ extends TestCase
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const BUILD := SiegeCommand.Action.BUILD_WALL
 const FELL := "A field wall was torn down"
-const SHIELD := "Pry the Shield! Enemy siege engines and sappers advance on section %d"
+const SHIELD := "Pry the Shield! Enemy siege engines and sappers advance: %s"
 const GEN := 5550
 
 var db: GameDB
@@ -119,7 +119,7 @@ func test_joined_walls_draw_the_shield_break_and_fallen_ones_stay_down_at_dawn()
 	var world := runner.world
 	var gate := world.siege.fortress.gate_index
 	_run(runner, 20)
-	assert_eq(_said(world, SHIELD % [gate + 1]), 1)
+	assert_eq(_said(world, SHIELD % WallNames.of(world.siege.fortress, gate)), 1)
 	var party: Array[StringName] = []
 	for machine in world.siege.machines:
 		party.append(machine.profile.id)
@@ -152,5 +152,5 @@ func test_shield_break_needs_joined_walls() -> void:
 	_run(runner, 200)
 	assert_eq(runner.live.stopped, "")
 	var gate := runner.world.siege.fortress.gate_index
-	assert_eq(_said(runner.world, SHIELD % [gate + 1]), 0)
+	assert_eq(_said(runner.world, SHIELD % WallNames.of(runner.world.siege.fortress, gate)), 0)
 	assert_eq(runner.world.siege.works.walls.size(), 2)

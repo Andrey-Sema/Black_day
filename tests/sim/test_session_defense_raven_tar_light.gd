@@ -43,7 +43,7 @@ func _ignite(native: bool, oracle: Array[PackedInt64Array]) -> Array[PackedInt64
 			assert_eq(tar.heat_until, 523)
 			var count := 0
 			for n: Array in w.siege.notices:
-				if n[0] == "Tar burning at section %d" and n[1] == [14]:
+				if n[0] == "Tar burning: %s" and n[2] == 13:
 					count += 1
 			assert_eq(count, 1, "no second tar notice or restarted timer")
 		var row := sim.live.owner.snapshot() if native else recorder.capture(w, 1)

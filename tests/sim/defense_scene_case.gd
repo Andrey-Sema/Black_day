@@ -248,9 +248,10 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			if mission == "Burnt Gatehouse":
 				assert_eq(w.siege.fortress.gates[3].hp, 0)
 			if at == opens - 120:
-				assert_eq(w.siege.notices.count(["Tunnel detected at section %d", [12]]), 1)
+				var tunnel := ["Tunnel detected: %s", [WallNames.of(w.siege.fortress, 11)], 11]
+				assert_eq(w.siege.notices.count(tunnel), 1)
 				assert_empty(sim.live.take_display(w))
-				assert_eq(w.siege.notices.count(["Tunnel detected at section %d", [12]]), 1)
+				assert_eq(w.siege.notices.count(tunnel), 1)
 		assert_true(w.get_squad(26).anchor.x < (route[3] as float))
 	if mission == "Crown Gate":
 		for world: SimWorld in [w, replayed]:

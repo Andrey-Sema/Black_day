@@ -86,7 +86,9 @@ static func reserve(world: SimWorld, director: AssaultDirector) -> int:
 		if world.siege.crown_reserves_left > 0:
 			world.siege.crown_reserves_left -= 1
 		AssaultDirector.announce(
-			world, "Crown Reserve! %d squads reinforce the enemy at section %d", [count, lane + 1]
+			world,
+			"Crown Reserve! %d squads reinforce the enemy. Their target: %s",
+			[count, WallNames.at(world, lane)]
 		)
 		if world.talk != null:
 			world.talk.note(first, &"reinforce")
@@ -144,8 +146,8 @@ static func rise(world: SimWorld, director: AssaultDirector) -> int:
 	if index > 0:
 		AssaultDirector.announce(
 			world,
-			"Necronomicon! %d squads of the dead rise behind the enemy, bound for section %d",
-			[index, lane + 1]
+			"Necronomicon! %d squads of the dead rise behind the enemy. Their target: %s",
+			[index, WallNames.at(world, lane)]
 		)
 		if world.talk != null:
 			world.talk.note(first, &"reinforce")

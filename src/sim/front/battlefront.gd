@@ -235,7 +235,7 @@ func tunnel(world: SimWorld, squad: SimSquad) -> bool:
 		return true
 	if squad.tunnel_ready == 0:
 		squad.tunnel_ready = world.tick + front_rules.tunnel_ticks
-		world.siege.message("Tunnel detected at section %d", [lane.index + 1])
+		world.siege.message("Tunnel detected: %s", [WallNames.at(world, lane.index)], lane.index)
 	if world.tick >= squad.tunnel_ready:
 		squad.tunnel_open = true
 	return not squad.tunnel_open

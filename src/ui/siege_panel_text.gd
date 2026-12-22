@@ -30,11 +30,18 @@ static func format_heading(
 	return text
 
 
-static func format_section(section: SiegeSegment, tower: SiegeTower, trap: SiegeTrap) -> String:
+static func format_section(
+	wall: SiegeFortress, section: SiegeSegment, tower: SiegeTower, trap: SiegeTrap
+) -> String:
 	var wall_status: String = SiegeSegment.State.keys()[section.state()]
 	var text := (
 		"%s · %s · %d/%d HP"
-		% [section_name(section), UiText.t(wall_status.capitalize()), section.hp, section.max_hp]
+		% [
+			UiText.place(wall, section.index),
+			UiText.t(wall_status.capitalize()),
+			section.hp,
+			section.max_hp
+		]
 	)
 	if section.captured:
 		text += " · " + UiText.t("captured")
@@ -51,7 +58,3 @@ static func format_section(section: SiegeSegment, tower: SiegeTower, trap: Siege
 		+ (UiText.t(trap.profile.title) if trap != null and not trap.spent else UiText.t("no trap"))
 	)
 	return text
-
-
-static func section_name(segment: SiegeSegment) -> String:
-	return UiText.t("Gate %d" if segment.gate else "Section %d") % (segment.index + 1)

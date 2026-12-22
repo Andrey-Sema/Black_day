@@ -27,8 +27,8 @@ from bd import look, paint  # noqa: E402
 from bd.stage import Stage  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
 
-WIDTH, HEIGHT = 2320, 1960
-ORIGIN = (1860, 350)
+WIDTH, HEIGHT = 2320, 2240
+ORIGIN = (1860, 480)
 DENSITY = float(ARGS.get("density", 1))
 PLAN = json.loads(Path(ARGS["plan"]).read_text())
 LOOK = PLAN["look"]

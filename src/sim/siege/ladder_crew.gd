@@ -43,7 +43,7 @@ static func update(
 	var crew := world.get_squad(ladder.bearers)
 	if crew == null or not crew.is_alive():
 		ladder.destroy()
-		siege.message("Ladder crew cut down at section %d", [section.index + 1])
+		siege.message("Ladder crew cut down: %s", [WallNames.of(siege.fortress, section.index)])
 		return false
 	if ladder.state != SiegeMachine.State.APPROACH:
 		return true

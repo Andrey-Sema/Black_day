@@ -2,9 +2,9 @@ class_name CampaignDeployment
 extends RefCounted
 ## Where the player posts squads before a campaign battle. A roster row may carry a wall post
 ## ("wall": section index, infantry only, within the standing rampart capacity) or a field
-## post ("spot":
-## [x, y] in the courtyard or before the walls). CampaignBattle.install() honours both; rows without a post are
-## placed as before (a few ranks behind the gate, shooters on free sections). Battles only
+## post ("spot": [x, y] in the courtyard or before the walls). CampaignBattle.install() honours
+## both; rows without a post are placed as before (a few ranks behind the
+## gate, shooters on free sections). Battles only
 ## start in the morning, so a post is all the player needs to arrange the keep: the world
 ## shown during preparations is rebuilt from the roster after every change.
 
@@ -139,6 +139,19 @@ static func field_post(wall: SiegeFortress, point: Vector2, index: int, count: i
 static func clamp_spot(wall: SiegeFortress, point: Vector2) -> Vector2:
 	var field := deployment_space(wall, point)
 	return point.clamp(field.position, field.end)
+
+
+## Stands [param squad] on the ground at its post [param spot] (INF: none given), before the
+## walls too; a crowded strip there sends it to [param home] in the courtyard.
+static func muster(
+	world: SimWorld, squad: SimSquad, anchor: Vector2, spot: Vector2, home: Vector2
+) -> void:
+	var wall := world.siege.fortress
+	var sortie := Rect2()
+	if spot.is_finite() and outside(wall, spot):
+		sortie = deployment_space(wall, spot)
+	if not DefenderGround.place(world, squad, anchor, Rect2(), sortie) and sortie.has_area():
+		DefenderGround.place(world, squad, home)
 
 
 ## Whether [param point] lies beyond the front curtain or, with a west field, the rear one.

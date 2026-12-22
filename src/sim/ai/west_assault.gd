@@ -50,7 +50,9 @@ static func send(world: SimWorld, director: AssaultDirector) -> void:
 		director.west_spent += world.db.get_unit(kind).cost_gold
 	if director.west_spent > before:
 		AssaultDirector.announce(
-			world, "Western assault · wave %d · section %d", [director.waves, lane.index + 1]
+			world,
+			"Western assault · wave %d · %s",
+			[director.waves, WallNames.at(world, lane.index)]
 		)
 
 

@@ -184,7 +184,9 @@ func test_every_castle_can_be_walked_round() -> void:
 		for from in stops:
 			for to: Vector2 in [stops[0], stops[stops.size() / 2], stops[-1]]:
 				var end := _walk(wall, from, to, 8.0)
-				assert_true(end.distance_to(to) <= 2.0, "castle %d %s -> %s: %s" % [id, from, to, end])
+				assert_true(
+					end.distance_to(to) <= 2.0, "castle %d %s -> %s: %s" % [id, from, to, end]
+				)
 
 
 func test_the_campaign_fort_keeps_its_castle() -> void:

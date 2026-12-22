@@ -19,8 +19,8 @@ import plan  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 ART = ROOT / "assets/art"
-WIDTH, HEIGHT = 2320, 1960
-ORIGIN = (1860, 350)
+WIDTH, HEIGHT = 2320, 2240
+ORIGIN = (1860, 480)
 NOISE = np.random.default_rng(4)
 
 

@@ -152,10 +152,11 @@ func prune_spent_engines() -> void:
 
 ## Records a notice for the player. [param template] is an English msgid with "%" slots and
 ## [param args] its values; the UI translates both (see UiText.notice), logs keep English.
-func message(template: String, args: Array = []) -> void:
+## [param place]: the wall module it is about, for the checks (-1: none).
+func message(template: String, args: Array = [], place: int = -1) -> void:
 	notice_count += 1
 	warning_log.append(template % args if not args.is_empty() else template)
-	notices.append([template, args])
+	notices.append([template, args] if place < 0 else [template, args, place])
 	if warning_log.size() > RECENT_EVENTS:
 		warning_log.remove_at(0)
 		notices.remove_at(0)
@@ -168,7 +169,7 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 	section.damage(amount)
 	if not already_broken and section.hp == 0:
 		section.captured = false
-		message("Breach at section %d", [section.index + 1])
+		message("Breach: %s", [WallNames.of(fortress, section.index)])
 		if world.talk != null:
 			var nearest: SimSquad = null
 			for squad in world.squads:

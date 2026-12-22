@@ -1,7 +1,7 @@
 extends TestCase
 ## Current combat data, three real battle setups, and replay/ledger boundaries.
 
-const RESERVE_NOTICE := "Crown Reserve! %d squads reinforce the enemy at section %d"
+const RESERVE_NOTICE := "Crown Reserve! %d squads reinforce the enemy. Their target: %s"
 
 var db: GameDB
 

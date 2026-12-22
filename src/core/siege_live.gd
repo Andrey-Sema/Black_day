@@ -130,9 +130,11 @@ func take_display(w: SimWorld) -> Array[SimEvent]:
 
 static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 	if kind == SiegeDisplayEvent.BREACH:
-		w.siege.message("Breach at section %d", [object_id + 1])
+		w.siege.message("Breach: %s", [WallNames.of(w.siege.fortress, object_id)])
 	elif kind == SiegeDisplayEvent.TUNNEL and object_id >= 0:
-		w.siege.message("Tunnel detected at section %d", [object_id + 1])
+		w.siege.message(
+			"Tunnel detected: %s", [WallNames.of(w.siege.fortress, object_id)], object_id
+		)
 	elif kind == SiegeDisplayEvent.RAISED and object_id > 0:
 		w.siege.message("The dead are rising")
 	elif kind == SiegeDisplayEvent.GATE_OCCUPIED and object_id >= 0:
@@ -145,7 +147,7 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 		and w.front == null
 		and SiegeSession.Defense.Town.first(w)
 	):
-		w.siege.message("Tar burning at section %d", [object_id + 1])
+		w.siege.message("Tar burning: %s", [WallNames.of(w.siege.fortress, object_id)], object_id)
 	elif kind == SiegeDisplayEvent.DEFENDER_RALLIED and object_id > 0:
 		w.siege.message("A routed squad rallies")
 	elif kind == SiegeDisplayEvent.CASTLE_VASSAL:
@@ -164,7 +166,8 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 		w.siege.message("Enemy rams roll against your field walls (%d)", [object_id])
 	elif kind == SiegeDisplayEvent.SHIELD_BREAK:
 		w.siege.message(
-			"Pry the Shield! Enemy siege engines and sappers advance on section %d", [object_id + 1]
+			"Pry the Shield! Enemy siege engines and sappers advance: %s",
+			[WallNames.of(w.siege.fortress, object_id)]
 		)
 
 

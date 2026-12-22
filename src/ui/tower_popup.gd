@@ -139,10 +139,10 @@ func _show_defense_report(world: SimWorld, tower: SiegeTower) -> void:
 	if not active:
 		return
 	_survey_title.text = tr("Lieutenant's report")
-	_survey_text.text = _defense_words(DefenseReview.inspect(world))
+	_survey_text.text = _defense_words(world.siege.fortress, DefenseReview.inspect(world))
 
 
-func _defense_words(finding: DefenseReview.Finding) -> String:
+func _defense_words(wall: SiegeFortress, finding: DefenseReview.Finding) -> String:
 	if finding.most_at_risk < 0:
 		return (
 			tr("No clear approach from here, sir.")
@@ -162,9 +162,8 @@ func _defense_words(finding: DefenseReview.Finding) -> String:
 			+ " "
 			+ tr("I wouldn't wager on which side they'll probe first.")
 		)
-	var place := "west wall, section %d" if finding.west else "east wall, section %d"
 	var lines: PackedStringArray = [
-		tr("Sir, the weak point is %s.") % (tr(place) % (finding.most_at_risk + 1)),
+		tr("Sir, the weak point is %s.") % tr(WallNames.of(wall, finding.most_at_risk)),
 	]
 	for index in mini(2, finding.issues.size()):
 		lines.append(tr(REVIEW_NOTES[finding.issues[index]]))

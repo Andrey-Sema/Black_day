@@ -124,12 +124,6 @@ static func _ring_piece(
 ) -> void:
 	var wall := siege.fortress
 	var whole := CastleArt.of(wall)
-	var blocks: Array[Rect2] = []
-	if whole == null:
-		blocks = wall.ring.bastion_blocks
-	for block in blocks:
-		if is_equal_approx(block.position.y, section.band.x):
-			MarchFortress.bastion(canvas, wall, block, section, false, light, masonry, look)
 	var ground := wall.center(section)
 	if whole != null:
 		whole.module(canvas, wall, section, light)
@@ -153,9 +147,6 @@ static func _ring_piece(
 		_section_towers(canvas, siege, section, tick, palette, light)
 	if section.heat_until > tick:
 		_flame(canvas, center + Vector2(0, 23), tick)
-	for block in blocks:
-		if is_equal_approx(block.end.y, section.band.y):
-			MarchFortress.bastion(canvas, wall, block, section, true, light, masonry, look)
 
 
 ## The curtains that run down the screen from the far corners pass in front of their towers'

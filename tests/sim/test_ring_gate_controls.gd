@@ -84,7 +84,7 @@ func test_gate_panel_repair_uses_chosen_gate_instead_of_the_wall_popup() -> void
 	panel.update_scenario(world, [sapper])
 	assert_false(panel._gate_repair.disabled)
 	assert_true(panel._gates._buttons[rear.index].button_pressed)
-	assert_eq(panel._gate_info.text.get_slice(" · ", 0), panel.tr("Gate %d") % (rear.index + 1))
+	assert_eq(panel._gate_info.text.get_slice(" · ", 0), UiText.place(wall, rear.index))
 	var orders: Array = []
 	panel.order_requested.connect(
 		func(action: SiegeCommand.Action, target: int, _profile: StringName, _site: int) -> void:

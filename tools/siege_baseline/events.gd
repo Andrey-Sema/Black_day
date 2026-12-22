@@ -402,23 +402,23 @@ func _check_siege() -> void:
 	for notice in siege.notices:
 		var kind := (
 			[
-				"Breach at section %d",
-				"Section %d %s",
-				"Section %d %s",
-				"A tower fell at section %d",
+				"Breach: %s",
+				"%s: %s",
+				"%s: %s",
+				"A tower fell: %s",
 				"A trap was destroyed",
 				"Sappers filled in a moat",
-				"Mine detonated at section %d",
-				"Tar burning at section %d",
+				"Mine detonated: %s",
+				"Tar burning: %s",
 				"%s set alight",
 				"Powder store is burning",
 				"A stray spark: the powder store is burning",
 				"Powder store exploded",
-				"A crack opens in section %d",
-				"A gun jammed at section %d",
-				"%s deployed at section %d",
-				"%s struck section %d",
-				"Mining dust at section %d",
+				"A crack opens: %s",
+				"A gun jammed: %s",
+				"%s deployed: %s",
+				"%s struck: %s",
+				"Mining dust: %s",
 				"Sappers collapsed the enemy mine"
 			]
 			. find(notice[0])

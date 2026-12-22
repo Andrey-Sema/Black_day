@@ -162,7 +162,7 @@ func _refresh_combat(world: SimWorld) -> void:
 	_hold.disabled = machine == null or working
 	if _aim.disabled:
 		cancel_aim()
-	_status.text = _status_for(machine)
+	_status.text = _status_for(machine, world.siege.fortress)
 	_refresh_purchase(world)
 
 
@@ -383,15 +383,15 @@ func _purchase_engine() -> void:
 		purchase_requested.emit(kind)
 
 
-func _status_for(machine: SiegeMachine) -> String:
+func _status_for(machine: SiegeMachine, wall: SiegeFortress) -> String:
 	if machine == null:
 		return tr("No siege engines remain.")
 	if aiming:
 		return tr("Click or tap a front wall section to attack.")
 	if machine.state == SiegeMachine.State.ACCESS:
-		return tr("Deployed at section %d.") % (machine.target_section + 1)
+		return tr("In place: %s.") % tr(WallNames.of(wall, machine.target_section))
 	if machine.player_ordered:
-		return tr("Attacking section %d.") % (machine.target_section + 1)
+		return tr("Attacking: %s.") % tr(WallNames.of(wall, machine.target_section))
 	return (
 		tr("Holding position. Right-click a front wall section to attack.")
 		if field_selected

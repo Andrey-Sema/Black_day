@@ -381,9 +381,6 @@ msgstr "Ледяная башня"
 msgid "Game options"
 msgstr "Настройки игры"
 
-msgid "Gate %d"
-msgstr "Ворота %d"
-
 msgid "Gendarme"
 msgstr "Жандарм"
 
@@ -887,9 +884,6 @@ msgstr "Сохранить отчёт"
 
 msgid "Scout Rider"
 msgstr "Конный разведчик"
-
-msgid "Section %d"
-msgstr "Участок %d"
 
 msgid "Select"
 msgstr "Выделить"
@@ -1621,44 +1615,44 @@ msgstr "%s · %s · %s"
 msgid "Evacuate %d refugees"
 msgstr "Эвакуировать беженцев: %d"
 
-msgid "Breach at section %d"
-msgstr "Пролом на участке %d"
+msgid "Breach: %s"
+msgstr "Пролом: %s"
 
-msgid "Section %d %s"
-msgstr "Участок %d %s"
+msgid "%s: %s"
+msgstr "%s: %s"
 
 msgid "captured"
-msgstr "захвачен"
+msgstr "захвачено врагом"
 
 msgid "retaken"
-msgstr "отбит"
+msgstr "отбито"
 
-msgid "Mining dust at section %d"
-msgstr "Пыль подкопа у участка %d"
+msgid "Mining dust: %s"
+msgstr "Пыль подкопа: %s"
 
-msgid "%s deployed at section %d"
-msgstr "%s у участка %d"
+msgid "%s deployed: %s"
+msgstr "%s на месте: %s"
 
-msgid "%s struck section %d"
-msgstr "%s бьёт по участку %d"
+msgid "%s struck: %s"
+msgstr "%s бьёт: %s"
 
-msgid "Mine detonated at section %d"
-msgstr "Мина взорвалась у участка %d"
+msgid "Mine detonated: %s"
+msgstr "Взорвалась мина: %s"
 
 msgid "%s set alight"
 msgstr "%s горит"
 
-msgid "Tar burning at section %d"
-msgstr "Смола горит у участка %d"
+msgid "Tar burning: %s"
+msgstr "Горит смола: %s"
 
-msgid "Tunnel detected at section %d"
-msgstr "Подкоп у участка %d"
+msgid "Tunnel detected: %s"
+msgstr "Обнаружен подкоп: %s"
 
-msgid "Access pushed away at section %d"
-msgstr "Лестница сброшена у участка %d"
+msgid "Ladder pushed away: %s"
+msgstr "Лестница сброшена: %s"
 
-msgid "Countermine cleared section %d"
-msgstr "Контрмина очистила участок %d"
+msgid "Countermine succeeded: %s"
+msgstr "Контрмина сработала: %s"
 
 msgid "Gate passage occupied"
 msgstr "В проходе ворот люди"
@@ -1687,17 +1681,17 @@ msgstr "Удержите крепость. Следите за лестница�
 msgid "Command the attackers. Breach the wall and reach the keep."
 msgstr "Командуйте штурмом. Пробейте стену и дойдите до цитадели."
 
-msgid "Night raid: weak section %d, %s; %d/%d gold"
-msgstr "Ночной рейд: слабый участок %d, %s; золото %d/%d"
+msgid "Night raid: %s, %s; %d/%d gold"
+msgstr "Ночной рейд: %s, %s; золото %d/%d"
 
 msgid "Wave %d: gate assault, %s; %d/%d gold"
 msgstr "Волна %d: штурм ворот, %s; золото %d/%d"
 
-msgid "Wave %d: weak section %d, %s; %d/%d gold"
-msgstr "Волна %d: слабый участок %d, %s; золото %d/%d"
+msgid "Wave %d: %s, %s; %d/%d gold"
+msgstr "Волна %d: %s, %s; золото %d/%d"
 
-msgid "%s · wave %d · section %d · %s"
-msgstr "%s · волна %d · участок %d · %s"
+msgid "%s · wave %d · %s · %s"
+msgstr "%s · волна %d · %s · %s"
 
 msgid "line infantry"
 msgstr "линейная пехота"
@@ -1717,20 +1711,20 @@ msgstr "заслон"
 msgid "brace"
 msgstr "пики"
 
-msgid "Saboteurs advance under smoke at section %d"
-msgstr "Диверсанты идут под дымом к участку %d"
+msgid "Saboteurs advance under smoke: %s"
+msgstr "Диверсанты идут под дымом: %s"
 
-msgid "Feint at section %d"
-msgstr "Ложная атака у участка %d"
+msgid "Feint: %s"
+msgstr "Ложная атака: %s"
 
-msgid "Second front at section %d"
-msgstr "Второй фронт у участка %d"
+msgid "Second front: %s"
+msgstr "Второй фронт: %s"
 
-msgid "Feint withdraws to section %d"
-msgstr "Ложная атака отходит к участку %d"
+msgid "The feint joins the main attack: %s"
+msgstr "Ложная атака отходит к главным силам: %s"
 
-msgid "Saboteurs damage section %d"
-msgstr "Диверсанты повредили участок %d"
+msgid "Saboteurs damage the wall: %s"
+msgstr "Диверсанты повредили стену: %s"
 
 # Boss phases, faction doctrines and hero perks.
 msgid "The enemy champion is enraged"
@@ -3175,11 +3169,11 @@ msgstr "Пробитие брони"
 msgid "An ill omen: crows circle the keep"
 msgstr "Дурное знамение: над крепостью кружат вороны"
 
-msgid "A gun jammed at section %d"
-msgstr "Орудие заклинило на участке %d"
+msgid "A gun jammed: %s"
+msgstr "Орудие заклинило: %s"
 
-msgid "A crack opens in section %d"
-msgstr "Трещина в участке %d"
+msgid "A crack opens: %s"
+msgstr "Стена треснула: %s"
 
 msgid "A stray spark: the powder store is burning"
 msgstr "Шальная искра: горит пороховой склад"
@@ -4753,8 +4747,8 @@ msgstr "Крепость выстояла до последнего дня. От
 msgid "New campaign"
 msgstr "Новая кампания"
 
-msgid "Ladder crew cut down at section %d"
-msgstr "Носильщики лестницы перебиты у участка %d"
+msgid "Ladder crew cut down: %s"
+msgstr "Носильщики лестницы перебиты: %s"
 
 msgid "Truce"
 msgstr "Перемирие"
@@ -5074,14 +5068,14 @@ msgstr "пика"
 msgid "clover"
 msgstr "трилистник"
 
-msgid "A tower fell at section %d"
-msgstr "Башня у участка %d разрушена"
+msgid "A tower fell: %s"
+msgstr "Башня разрушена: %s"
 
 msgid "Enemy rams roll against your field walls (%d)"
 msgstr "Вражеские тараны идут на ваши стены в поле (%d)"
 
-msgid "Pry the Shield! Enemy siege engines and sappers advance on section %d"
-msgstr "Лом в щите! Вражеские осадные машины и сапёры идут к участку %d"
+msgid "Pry the Shield! Enemy siege engines and sappers advance: %s"
+msgstr "Лом в щите! Идут вражеские осадные машины и сапёры. Цель: %s"
 
 msgid "Enemy sappers come for your traps (%d)"
 msgstr "Вражеские сапёры идут снимать ваши ловушки (%d)"
@@ -5089,14 +5083,14 @@ msgstr "Вражеские сапёры идут снимать ваши лов�
 msgid "Enemy engines take aim at your towers (%d)"
 msgstr "Вражеские машины целятся в ваши башни (%d)"
 
-msgid "Ruse! The enemy wheels towards section %d"
-msgstr "Хитрость! Враг разворачивается к участку %d"
+msgid "Ruse! The enemy wheels to a new target: %s"
+msgstr "Хитрость! Враг разворачивается. Новая цель: %s"
 
-msgid "Ruse! The enemy column splits: half turns to section %d"
-msgstr "Хитрость! Колонна врага разделилась: половина свернула к участку %d"
+msgid "Ruse! The enemy column splits. Half turns to: %s"
+msgstr "Хитрость! Колонна врага разделилась. Цель половины: %s"
 
-msgid "Ruse! A hidden reserve strikes section %d (%d squads)"
-msgstr "Хитрость! Скрытый резерв бьёт по участку %d (отрядов: %d)"
+msgid "Ruse! A hidden reserve strikes: %s (%d squads)"
+msgstr "Хитрость! Удар скрытого резерва: %s (отрядов: %d)"
 
 msgid "Sulkhan's mercenaries! %d squads join the enemy"
 msgstr "Наёмники Сульхана! К врагу бесплатно примкнули отряды: %d"
@@ -5122,8 +5116,8 @@ msgstr "Постройка лагеря"
 msgid "Quarry workers put out %d fires"
 msgstr "Рабочие каменоломни потушили пожары: %d"
 
-msgid "Necronomicon! %d squads of the dead rise behind the enemy, bound for section %d"
-msgstr "Некрономикон! В тылу врага восстали отряды мёртвых (%d), они идут на участок %d"
+msgid "Necronomicon! %d squads of the dead rise behind the enemy. Their target: %s"
+msgstr "Некрономикон! В тылу врага восстали отряды мёртвых (%d). Их цель: %s"
 
 msgid "The enemy camp: %d tents, %d buildings"
 msgstr "Лагерь врага: шатров %d, построек %d"
@@ -7054,11 +7048,11 @@ msgstr "Осадных орудий не осталось."
 msgid "Click or tap a front wall section to attack."
 msgstr "Выберите секцию передней стены для атаки."
 
-msgid "Deployed at section %d."
-msgstr "Установлено у секции %d."
+msgid "In place: %s."
+msgstr "На месте: %s."
 
-msgid "Attacking section %d."
-msgstr "Атакует секцию %d."
+msgid "Attacking: %s."
+msgstr "Атакует: %s."
 
 msgid "Holding position. Right-click a front wall section to attack."
 msgstr "Орудие на позиции. Щёлкните правой кнопкой по участку передней стены."
@@ -7219,11 +7213,11 @@ msgstr "Этой постройки нет в плане лагеря."
 msgid "%s · resting until dawn"
 msgstr "%s · отдыхает до утра"
 
-msgid "Western assault · wave %d · section %d"
-msgstr "Штурм с запада · волна %d · участок %d"
+msgid "Western assault · wave %d · %s"
+msgstr "Штурм с запада · волна %d · %s"
 
-msgid "Western night raid · section %d"
-msgstr "Ночной рейд с запада · участок %d"
+msgid "Western night raid · %s"
+msgstr "Ночной рейд с запада · %s"
 
 msgid "Reserve"
 msgstr "Резерв"
@@ -8012,12 +8006,6 @@ msgstr "Доклад лейтенанта"
 
 msgid "Sir, the weak point is %s."
 msgstr "Господин, у нас слабина: %s."
-
-msgid "east wall, section %d"
-msgstr "восточная стена, участок № %d"
-
-msgid "west wall, section %d"
-msgstr "западная стена, участок № %d"
 
 msgid "The gate is open; no gate leaf or grate bars the passage."
 msgstr "Ворота раскрыты, решётка поднята."
@@ -9397,8 +9385,8 @@ msgstr "Зачем: по вашему приказу чинит стены и в
 msgid "Why: sallies out to set enemy siege engines on fire."
 msgstr "Зачем: делает вылазки и поджигает вражеские осадные машины."
 
-msgid "Crown Reserve! %d squads reinforce the enemy at section %d"
-msgstr "Резерв Короны! Враг получает подкрепление: отрядов — %d, участок — %d"
+msgid "Crown Reserve! %d squads reinforce the enemy. Their target: %s"
+msgstr "Резерв Короны! К врагу подошли отряды (%d). Их цель: %s"
 
 msgid "Loot from enemy kills: +%d gold"
 msgstr "Трофеи за убитых врагов: +%d золота"
@@ -9723,3 +9711,72 @@ msgstr "Группа 10"
 
 msgid "Scroll squads"
 msgstr "Прокрутить отряды"
+
+msgid "the walls"
+msgstr "стены"
+
+msgid "east wall, north corner"
+msgstr "восточная стена, северный угол"
+
+msgid "east wall, north part"
+msgstr "восточная стена, северная часть"
+
+msgid "east wall, middle"
+msgstr "восточная стена, середина"
+
+msgid "east wall, south part"
+msgstr "восточная стена, южная часть"
+
+msgid "east wall, south corner"
+msgstr "восточная стена, южный угол"
+
+msgid "east gate"
+msgstr "восточные ворота"
+
+msgid "north-east gate"
+msgstr "северо-восточные ворота"
+
+msgid "south-east gate"
+msgstr "юго-восточные ворота"
+
+msgid "west wall, north corner"
+msgstr "западная стена, северный угол"
+
+msgid "west wall, north part"
+msgstr "западная стена, северная часть"
+
+msgid "west wall, middle"
+msgstr "западная стена, середина"
+
+msgid "west wall, south part"
+msgstr "западная стена, южная часть"
+
+msgid "west wall, south corner"
+msgstr "западная стена, южный угол"
+
+msgid "west gate"
+msgstr "западные ворота"
+
+msgid "north-west gate"
+msgstr "северо-западные ворота"
+
+msgid "south-west gate"
+msgstr "юго-западные ворота"
+
+msgid "north wall, west part"
+msgstr "северная стена, западная часть"
+
+msgid "north wall, middle"
+msgstr "северная стена, середина"
+
+msgid "north wall, east part"
+msgstr "северная стена, восточная часть"
+
+msgid "south wall, west part"
+msgstr "южная стена, западная часть"
+
+msgid "south wall, middle"
+msgstr "южная стена, середина"
+
+msgid "south wall, east part"
+msgstr "южная стена, восточная часть"

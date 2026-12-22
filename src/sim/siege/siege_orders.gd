@@ -408,7 +408,7 @@ static func _engine_task(
 ## Throws a landed ladder or siege tower off [param section].
 static func push_off(siege: SiegeBattle, machine: SiegeMachine, section: SiegeSegment) -> void:
 	machine.destroy()
-	siege.message("Access pushed away at section %d", [section.index + 1])
+	siege.message("Ladder pushed away: %s", [WallNames.of(siege.fortress, section.index)])
 
 
 ## Whether [param squad] reaches [param target] from where it stands (wall walk included).
@@ -435,7 +435,9 @@ static func _countermine(
 			task.ready_at = world.tick + SimWorld.TICK_RATE * 2
 		elif world.tick >= task.ready_at:
 			machine.destroy()
-			siege.message("Countermine cleared section %d", [section.index + 1])
+			siege.message(
+				"Countermine succeeded: %s", [WallNames.of(siege.fortress, section.index)]
+			)
 			return true
 	return false
 

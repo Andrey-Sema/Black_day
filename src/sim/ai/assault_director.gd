@@ -199,8 +199,8 @@ func _send_wave(world: SimWorld) -> void:
 	else:
 		announce(
 			world,
-			"Wave %d: weak section %d, %s; %d/%d gold",
-			[waves, main_section + 1, reason, spent, budget]
+			"Wave %d: %s, %s; %d/%d gold",
+			[waves, WallNames.at(world, main_section), reason, spent, budget]
 		)
 	announce(world, "The enemy attacks in %s formation", [plan.title()])
 
@@ -457,7 +457,7 @@ func _smoke_attack(world: SimWorld, lane: int, limit: int) -> void:
 	if squad != null:
 		smoke = squad.anchor + Vector2.LEFT * 35.0
 		smoke_until = world.tick + 7 * SimWorld.TICK_RATE
-		announce(world, "Saboteurs advance under smoke at section %d", [lane + 1])
+		announce(world, "Saboteurs advance under smoke: %s", [WallNames.at(world, lane)])
 
 
 ## Buy the whole detachment or keep the gold on the main attack. Unescorted infantry
@@ -481,7 +481,7 @@ func _contest_flank(
 		_engine(world, engine, lane, limit, 115.0)
 	_squad(world, screen, lane, limit, 145.0, false)
 	_squad(world, support, lane, limit, 330.0, false)
-	announce(world, "Second front at section %d", [lane + 1])
+	announce(world, "Second front: %s", [WallNames.at(world, lane)])
 
 
 func _resolve_feint(world: SimWorld) -> void:
@@ -490,7 +490,7 @@ func _resolve_feint(world: SimWorld) -> void:
 	var squad := world.get_squad(feint_squad)
 	if squad != null:
 		squad.assault_lane = main_section
-		announce(world, "Feint withdraws to section %d", [main_section + 1])
+		announce(world, "The feint joins the main attack: %s", [WallNames.at(world, main_section)])
 	feint_squad = -1
 
 
@@ -549,7 +549,7 @@ static func _sabotage(world: SimWorld, squad: SimSquad, lane: SiegeSegment) -> b
 		return true
 	if (world.tick + squad.id) % (4 * SimWorld.TICK_RATE) == 0:
 		world.siege.damage_wall(world, lane, 65)
-		announce(world, "Saboteurs damage section %d", [lane.index + 1])
+		announce(world, "Saboteurs damage the wall: %s", [WallNames.at(world, lane.index)])
 	return false
 
 

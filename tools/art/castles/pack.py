@@ -17,8 +17,8 @@ import plan
 
 OUT = Path(__file__).resolve().parents[3] / "assets/art/fortress/keeps"
 SHEETS = ("intact", "even", "odd", "all", "fallen")
-ORIGIN = (1860, 350)  # of bake.py's canvas
-SIZE = (2320, 1960)
+ORIGIN = (1860, 480)  # of bake.py's canvas
+SIZE = (2320, 2240)
 WEST_IN = plan.WEST + 224  # how far a work of the rear and the front reaches into the court
 EAST_IN = -192
 NORTH = 72  # below the inner foot of the north wall and its gatehouse

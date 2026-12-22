@@ -68,8 +68,8 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	d.next_wave = world.tick + SideStats.slow_clock(world, d.rules.wave_interval_ticks)
 	AssaultDirector.announce(
 		world,
-		"%s · wave %d · section %d · %s",
-		[str(doctrine["name"]), d.waves, d.main_section + 1, role]
+		"%s · wave %d · %s · %s",
+		[str(doctrine["name"]), d.waves, WallNames.at(world, d.main_section), role]
 	)
 	AssaultDirector.announce(world, "The enemy attacks in %s formation", [d.plan.title()])
 

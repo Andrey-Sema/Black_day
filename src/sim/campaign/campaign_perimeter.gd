@@ -84,9 +84,7 @@ static func _restore_frontage(siege: SiegeBattle, walls: Array, levels: Dictiona
 ## The west curtain's modules share the front's level map.
 static func can_save_level(siege: SiegeBattle, data: Dictionary, index: int) -> bool:
 	return (
-		siege.fortress.west_field
-		and data.has("perimeter")
-		and siege.fortress.west_section(index)
+		siege.fortress.west_field and data.has("perimeter") and siege.fortress.west_section(index)
 	)
 
 

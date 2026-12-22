@@ -111,9 +111,7 @@ static func describe(
 					return line + "\n" + UiText.t(help)
 		Kind.SECTION:
 			var section := world.siege.fortress.segments[id]
-			var title := (
-				(UiText.t("Gate %d") if section.gate else UiText.t("Section %d")) % (id + 1)
-			)
+			var title := UiText.place(world.siege.fortress, id)
 			var line := title + " · " + (UiText.t("%d/%d HP") % [section.hp, section.max_hp])
 			line += "\n" + UiText.t("Click: wall condition and defenders")
 			if has_selection:

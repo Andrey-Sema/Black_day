@@ -91,7 +91,7 @@ static func _machine_cycle(world: SimWorld, siege: SiegeBattle, engine: SiegeMac
 			engine.ready_at = world.tick + engine.profile.period
 			engine.state = SiegeMachine.State.WORK
 			if engine.profile.mode == &"dig":
-				siege.message("Mining dust at section %d", [section.index + 1])
+				siege.message("Mining dust: %s", [WallNames.of(siege.fortress, section.index)])
 		return
 	if world.tick >= engine.ready_at:
 		engine.ready_at = world.tick + reload_ticks(siege.engine_rate, engine.profile.period)
@@ -123,7 +123,9 @@ static func _machine_work(
 	match profile.mode:
 		&"access":
 			engine.state = SiegeMachine.State.ACCESS
-			siege.message("%s deployed at section %d", [profile.title, section.index + 1])
+			siege.message(
+				"%s deployed: %s", [profile.title, WallNames.of(siege.fortress, section.index)]
+			)
 		&"ram":
 			engine.shots += 1
 			siege.damage_wall(world, section, profile.damage)
@@ -135,7 +137,9 @@ static func _machine_work(
 			if profile.mode != &"dig":
 				SiegeHazards.blast(world, center, 63.0, profile.damage / 3)
 				SiegeHazards.ignite_near(world, siege, center, 62.0)
-			siege.message("%s struck section %d", [profile.title, section.index + 1])
+			siege.message(
+				"%s struck: %s", [profile.title, WallNames.of(siege.fortress, section.index)]
+			)
 		_:
 			# Stone- and bolt-throwers hunt towers first (EngineAim), the wall only after.
 			var tower: SiegeTower
@@ -244,7 +248,7 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	if tower.profile.id in Misfortune.GUN_TOWERS:
 		if Misfortune.strikes(world, Misfortune.Kind.JAM, world.db.rules.misfortune.jam_chance):
 			tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
-			siege.message("A gun jammed at section %d", [tower.section + 1])
+			siege.message("A gun jammed: %s", [WallNames.of(siege.fortress, tower.section)])
 			return
 	if powder > 0:
 		if world.assault_player != null:
@@ -375,7 +379,7 @@ static func _hit_structure(world: SimWorld, siege: SiegeBattle, shot: SiegeShot)
 		var rules := world.db.rules.misfortune
 		if shot.team == 1 and Misfortune.strikes(world, Misfortune.Kind.CRACK, rules.crack_chance):
 			damage = roundi(damage * (1.0 + rules.crack_share))
-			siege.message("A crack opens in section %d", [section.index + 1])
+			siege.message("A crack opens: %s", [WallNames.of(siege.fortress, section.index)])
 		siege.damage_wall(world, section, damage)
 	if shot.bounces or shot.lob:
 		SiegeHazards.ignite_near(world, siege, shot.point, 50.0)

@@ -163,11 +163,7 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 		return
 	var tower := siege_panel.chosen_tower(siege)
 	var has_tower := tower != null and tower.hp > 0
-	_title.text = (
-		SiegeGatePicker.label(siege.fortress, section)
-		if section.gate
-		else tr("Section %d") % (section.index + 1)
-	)
+	_title.text = UiText.place(siege.fortress, section.index)
 	_state.text = tr("Wall %d/%d HP") % [section.hp, section.max_hp]
 	_state.text += " · " + tr("Level %d") % section.level
 	if not section.gate:
@@ -292,11 +288,7 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 	_field_repair.hide()
 	_squads_caption.hide()
 	_squads.hide()
-	_title.text = (
-		SiegeGatePicker.label(world.siege.fortress, section)
-		if section.gate
-		else tr("Section %d") % (section.index + 1)
-	)
+	_title.text = UiText.place(world.siege.fortress, section.index)
 	_state.text = tr("Wall %d/%d HP") % [section.hp, section.max_hp]
 	if CampaignDeployment.protected_postern(
 		world.siege.fortress, world.siege.keep.level, section.index

@@ -159,10 +159,12 @@ func _turn(world: SimWorld) -> void:
 	if count == 0:
 		return
 	if kind == Kind.WHEEL:
-		AssaultDirector.announce(world, "Ruse! The enemy wheels towards section %d", [target + 1])
+		AssaultDirector.announce(
+			world, "Ruse! The enemy wheels to a new target: %s", [WallNames.at(world, target)]
+		)
 	else:
 		AssaultDirector.announce(
-			world, "Ruse! The enemy column splits: half turns to section %d", [target + 1]
+			world, "Ruse! The enemy column splits. Half turns to: %s", [WallNames.at(world, target)]
 		)
 
 
@@ -192,5 +194,7 @@ func _release(world: SimWorld, director: AssaultDirector) -> void:
 		hired += 1
 	if hired > 0:
 		AssaultDirector.announce(
-			world, "Ruse! A hidden reserve strikes section %d (%d squads)", [lane + 1, hired]
+			world,
+			"Ruse! A hidden reserve strikes: %s (%d squads)",
+			[WallNames.at(world, lane), hired]
 		)

@@ -566,9 +566,9 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 	if w.front != null and w.morale != null and w.front.faction_id == "barons":
 		out.append(w.front.raised)
 		for n: Array in w.siege.notices:
-			if n[0] == "Tunnel detected at section %d":
+			if n[0] == "Tunnel detected: %s":
 				out.append(1)
-				out.append(n[1][0] as int)
+				out.append((n[2] as int) + 1)
 			if n[0] == "The dead are rising":
 				out.append(2)
 				out.append(0)

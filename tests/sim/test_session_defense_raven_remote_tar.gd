@@ -160,7 +160,7 @@ func _approach_tar(native: bool, oracle: Array[PackedInt64Array]) -> Array[Packe
 func _notices(w: SimWorld) -> int:
 	var count := 0
 	for notice: Array in w.siege.notices:
-		if notice[0] == "Tar burning at section %d" and notice[1] == [TARGET + 1]:
+		if notice[0] == "Tar burning: %s" and notice[2] == TARGET:
 			count += 1
 	return count
 

@@ -49,6 +49,7 @@ func test_big_ring_modules_are_half_of_an_authored_wall_span() -> void:
 	assert_near(_wall.ring.module_span, width, 0.01)
 	assert_eq(_wall.segments[_wall.gate_index].gate_state(), SiegeSegment.GateState.SHUT)
 
+
 ## The castle's size is data: a deeper and taller one keeps the front wall, whole modules, a
 ## court half as large again and gates that let a soldier through on both sides.
 func test_a_larger_castle_is_only_numbers() -> void:
