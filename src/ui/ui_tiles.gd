@@ -29,6 +29,9 @@ const TILE_SIZE := Vector2(128, 54)
 const ICON_WIDTH: int = 38
 const SMALL_SIZE := Vector2(110, 46)
 const GAP: int = 8
+## Roster rows from which the squad picker lists them by kind, under a heading per kind
+## (a big garrison: 40 squads and more in one long list).
+const ROSTER_GROUP_FROM: int = 24
 const MIN_FONT: int = 12
 const BACKGROUND := Color("1c252d")
 ## Troop classes of a hireable unit, in the order the army page shows them.
@@ -212,9 +215,62 @@ static func picker_item(picker: OptionButton, label: String, value: String) -> v
 	picker.set_item_metadata(picker.item_count - 1, value)
 
 
+## Fills the squad picker with [param roster], keeping the chosen squad. A big roster is
+## sorted by kind (the roster's order within a kind) under a heading with the kind's squads
+## and fit soldiers.
+static func fill_roster(picker: OptionButton, db: GameDB, roster: Array[Dictionary]) -> void:
+	var chosen := picker_value(picker)
+	picker.clear()
+	var rows := roster
+	var grouped := roster.size() >= ROSTER_GROUP_FROM
+	if grouped:
+		rows = _by_kind(roster)
+	var heading := ""
+	for row: Dictionary in rows:
+		var kind := str(row["kind"])
+		if grouped and kind != heading:
+			heading = kind
+			picker.add_separator(_kind_heading(rows, kind))
+		picker_item(picker, UiText.roster_row(db, row), str(DataConvert.to_int(row["id"])))
+	picker_select(picker, chosen)
+	if picker.selected < 0 or picker.is_item_separator(picker.selected):
+		for index in picker.item_count:
+			if not picker.is_item_separator(index):
+				picker.select(index)
+				break
+
+
+static func _by_kind(roster: Array[Dictionary]) -> Array[Dictionary]:
+	var kinds: PackedStringArray = []
+	for row: Dictionary in roster:
+		if str(row["kind"]) not in kinds:
+			kinds.append(str(row["kind"]))
+	var rows: Array[Dictionary] = []
+	for kind in kinds:
+		for row: Dictionary in roster:
+			if str(row["kind"]) == kind:
+				rows.append(row)
+	return rows
+
+
+static func _kind_heading(rows: Array[Dictionary], kind: String) -> String:
+	var squads := 0
+	var soldiers := 0
+	for row: Dictionary in rows:
+		if str(row["kind"]) == kind:
+			squads += 1
+			soldiers += DataConvert.to_int(row["fit"])
+	return UiText.t("%s ×%d · %d fit") % [UiText.unit(StringName(kind)), squads, soldiers]
+
+
 ## The value of the item chosen in [param picker] ("" for none).
 static func picker_value(picker: OptionButton) -> String:
 	return str(picker.get_selected_metadata()) if picker.selected >= 0 else ""
+
+
+## The value carried by item [param index] of [param picker].
+static func picker_value_at(picker: OptionButton, index: int) -> String:
+	return str(picker.get_item_metadata(index))
 
 
 ## Chooses the item of [param picker] carrying [param value].

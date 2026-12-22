@@ -11,6 +11,9 @@ signal footprint_changed
 const DROP_OTHER_CARD: int = -1
 const UNGROUPED: int = 0
 const DRAG_DISTANCE: float = 13.0
+## Squads of one side from which the roster can fold the squads of one kind and group into one
+## card (big garrisons: 40 squads and more did not fit a screen of cards).
+const STACK_FROM: int = 24
 
 var _slots := HBoxContainer.new()
 var _cards := HBoxContainer.new()
@@ -20,6 +23,14 @@ var _notice := Label.new()
 var _presets := MenuButton.new()
 var _collapse := Button.new()
 var _multiple := CheckButton.new()
+var _stack := CheckButton.new()
+## Folded cards by "kind:group", their squads, and each squad's card key.
+var _stacks: Dictionary[String, Button] = {}
+var _stack_members: Dictionary[String, PackedInt32Array] = {}
+var _key_of: Dictionary[int, String] = {}
+var _stacked_now: bool = false
+## The squads a press on a card picks or drags: one, or the whole folded card.
+var _drag_ids := PackedInt32Array()
 var _by_id: Dictionary[int, Button] = {}
 var _by_slot: Dictionary[int, Button] = {}
 var _ordered := PackedInt32Array()
@@ -62,6 +73,13 @@ func _init() -> void:
 	_multiple.tooltip_text = "Add squads to selection"
 	_multiple.focus_mode = Control.FOCUS_NONE
 	header.add_child(_multiple)
+	_stack.text = "Stack"
+	_stack.tooltip_text = "Fold squads of one kind and group into one card"
+	_stack.focus_mode = Control.FOCUS_NONE
+	_stack.button_pressed = true
+	_stack.visible = false
+	_stack.toggled.connect(func(_on: bool) -> void: _detail_tick = -1)
+	header.add_child(_stack)
 	_presets.text = "Formations"
 	_presets.tooltip_text = "Choose a layout, then click or tap its front on the field."
 	header.add_child(_presets)
@@ -175,10 +193,17 @@ func refresh(world: SimWorld, selection: Selection, team: int) -> void:
 	var ids := PackedInt32Array(roster.keys())
 	if ids.size() != layout.order.size():
 		layout.remember(ids)
-	for id: int in _by_id.keys():
-		if not roster.has(id):
-			_by_id[id].queue_free()
-			_by_id.erase(id)
+	var stacked := _stack.button_pressed and roster.size() >= STACK_FROM
+	_stack.visible = roster.size() >= STACK_FROM
+	if stacked != _stacked_now:
+		_clear_cards()
+		_stacked_now = stacked
+		_detail_tick = -1
+	if not stacked:
+		for id: int in _by_id.keys():
+			if not roster.has(id):
+				_by_id[id].queue_free()
+				_by_id.erase(id)
 	var selected := selection.ids()
 	var changed_order := layout.order != _ordered
 	var changed_groups := layout.revision != _layout_version or selected != _last_selection
@@ -192,6 +217,24 @@ func refresh(world: SimWorld, selection: Selection, team: int) -> void:
 		return
 	_sync_slots(layout, selection)
 	_presets.disabled = selection.is_empty()
+	if stacked:
+		_refresh_stacks(roster, layout, selection)
+	else:
+		_refresh_cards(world, roster, layout, selection, changed_order)
+	_ordered = layout.order.duplicate()
+	_layout_version = layout.revision
+	_last_selection = selected
+	_detail_tick = world.tick
+	_world_key = world.get_instance_id()
+
+
+func _refresh_cards(
+	world: SimWorld,
+	roster: Dictionary[int, SimSquad],
+	layout: SquadGroupLayout,
+	selection: Selection,
+	changed_order: bool
+) -> void:
 	for index in layout.order.size():
 		var id := layout.order[index]
 		var squad := roster[id]
@@ -203,11 +246,93 @@ func refresh(world: SimWorld, selection: Selection, team: int) -> void:
 		if changed_order:
 			_cards.move_child(button, index)
 		_refresh_card(button, squad, layout.group_of(id), selection.has(id))
-	_ordered = layout.order.duplicate()
-	_layout_version = layout.revision
-	_last_selection = selected
-	_detail_tick = world.tick
-	_world_key = world.get_instance_id()
+
+
+## One card for the squads of each kind and group, in the order of their first squad.
+func _refresh_stacks(
+	roster: Dictionary[int, SimSquad], layout: SquadGroupLayout, selection: Selection
+) -> void:
+	var keys: Array[String] = []
+	var members: Dictionary[String, PackedInt32Array] = {}
+	for id: int in layout.order:
+		var key := "%s:%d" % [roster[id].def.id, layout.group_of(id)]
+		var list: PackedInt32Array = members.get(key, PackedInt32Array())
+		if list.is_empty():
+			keys.append(key)
+		list.append(id)
+		members[key] = list
+	for key: String in _stacks.keys():
+		if not members.has(key):
+			_cards.remove_child(_stacks[key])
+			_stacks[key].queue_free()
+			_stacks.erase(key)
+	_by_id.clear()
+	_key_of.clear()
+	_stack_members = members
+	for index in keys.size():
+		var key := keys[index]
+		var list := members[key]
+		var first := roster[list[0]]
+		var button: Button = _stacks.get(key)
+		if button == null:
+			button = _add_card(first, key)
+			_stacks[key] = button
+		if button.get_index() != index:
+			_cards.move_child(button, index)
+		var icon := UiIcons.unit(first.def)
+		if button.icon != icon:
+			button.icon = icon
+		var squads: Array[SimSquad] = []
+		var chosen := true
+		for id: int in list:
+			squads.append(roster[id])
+			_by_id[id] = button
+			_key_of[id] = key
+			chosen = chosen and selection.has(id)
+		_refresh_stack(button, squads, layout.group_of(list[0]), chosen)
+
+
+func _refresh_stack(button: Button, squads: Array[SimSquad], slot: int, chosen: bool) -> void:
+	if squads.size() == 1:
+		_refresh_card(button, squads[0], slot, chosen)
+		return
+	var count := 0
+	var hp := 0
+	var total := 0
+	var routed := 0
+	for squad in squads:
+		count += squad.members.size()
+		routed += int(squad.routed)
+		for soldier: SimUnit in squad.members:
+			hp += soldier.hp
+			total += soldier.max_hp
+	var health := roundi(hp * 100.0 / maxi(1, total))
+	var badge := str(slot) + " · " if slot > 0 else ""
+	var label := "%s×%d\n%d" % [badge, squads.size(), count]
+	if button.text != label:
+		button.text = label
+	var hint := (
+		tr("%s · %d squads\n%d fighters · %d%% health\nClick: select them all")
+		% [UiText.unit(squads[0].def.id), squads.size(), count, health]
+	)
+	if button.tooltip_text != hint:
+		button.tooltip_text = hint
+	button.set_pressed_no_signal(chosen)
+	button.self_modulate = (
+		Color("ffb3a0") if health < 40 or routed * 2 > squads.size() else Color.WHITE
+	)
+
+
+## Frees every card (switching between single and folded cards).
+func _clear_cards() -> void:
+	for child in _cards.get_children():
+		_cards.remove_child(child)
+		child.queue_free()
+	_by_id.clear()
+	_stacks.clear()
+	_stack_members.clear()
+	_key_of.clear()
+	_ordered = PackedInt32Array()
 
 
 func _sync_slots(layout: SquadGroupLayout, selection: Selection) -> void:
@@ -225,7 +350,7 @@ func _sync_slots(layout: SquadGroupLayout, selection: Selection) -> void:
 		)
 
 
-func _add_card(squad: SimSquad) -> Button:
+func _add_card(squad: SimSquad, key: String = "") -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(69, 45)
 	button.icon = UiIcons.unit(squad.def)
@@ -233,7 +358,10 @@ func _add_card(squad: SimSquad) -> Button:
 	button.add_theme_font_size_override("font_size", 13)
 	button.focus_mode = Control.FOCUS_NONE
 	button.toggle_mode = true
-	button.gui_input.connect(_on_card_input.bind(squad.id))
+	if key.is_empty():
+		button.gui_input.connect(_on_card_input.bind(squad.id))
+	else:
+		button.gui_input.connect(_on_stack_input.bind(key))
 	_cards.add_child(button)
 	_by_id[squad.id] = button
 	return button
@@ -300,6 +428,14 @@ func _scroll_button(label: String, direction: int) -> Button:
 	return button
 
 
+## A folded card answers for its first squad still standing (the card outlives the squad it
+## was made for).
+func _on_stack_input(event: InputEvent, key: String) -> void:
+	var members: PackedInt32Array = _stack_members.get(key, PackedInt32Array())
+	if not members.is_empty() and _by_id.has(members[0]):
+		_on_card_input(event, members[0])
+
+
 func _on_card_input(event: InputEvent, id: int) -> void:
 	if _squad_id > 0:
 		return
@@ -326,6 +462,10 @@ func _on_card_input(event: InputEvent, id: int) -> void:
 
 
 func _begin_pointer(id: int, at: Vector2) -> void:
+	var key: String = _key_of.get(id, "")
+	_drag_ids = PackedInt32Array([id])
+	if _stacked_now and _stack_members.has(key):
+		_drag_ids = _stack_members[key]
 	_origin = at
 	_cursor = at
 	_with_add = _multiple.button_pressed or Input.is_action_pressed(&"add_to_selection")
@@ -375,27 +515,49 @@ func _finish_pointer(point: Vector2, canceled: bool) -> void:
 	if not canceled:
 		if _is_dragging or point.distance_to(_origin) >= DRAG_DISTANCE:
 			_drop(point)
+		elif _drag_ids.size() > 1:
+			_select_many(_drag_ids, _with_add)
 		else:
 			squad_selected.emit(_squad_id, _with_add)
 	_clear_pointer()
 
 
+## A folded card picks all its squads: alone, or (adding) the ones not picked yet; when all of
+## them are picked already, adding drops them. The selection toggles squad by squad.
+func _select_many(ids: PackedInt32Array, add: bool) -> void:
+	if not add:
+		squad_selected.emit(ids[0], false)
+		for index in range(1, ids.size()):
+			squad_selected.emit(ids[index], true)
+		return
+	var all := true
+	for id in ids:
+		all = all and id in _last_selection
+	for id in ids:
+		if all or id not in _last_selection:
+			squad_selected.emit(id, true)
+
+
 func _drop(point: Vector2) -> void:
+	var moving := _drag_ids if not _drag_ids.is_empty() else PackedInt32Array([_squad_id])
 	for slot: int in _by_slot:
 		if _point_in(_by_slot[slot], point):
-			grouping_changed.emit(_squad_id, 0, slot)
+			for squad_id in moving:
+				grouping_changed.emit(squad_id, 0, slot)
 			return
 	if not _point_in(_roster, point):
 		return
 	for id: int in _by_id:
-		if id != _squad_id and _point_in(_by_id[id], point):
-			grouping_changed.emit(_squad_id, id, DROP_OTHER_CARD)
+		if id not in moving and _point_in(_by_id[id], point):
+			for squad_id in moving:
+				grouping_changed.emit(squad_id, id, DROP_OTHER_CARD)
 			return
 
 
 func _clear_pointer() -> void:
 	_pointer_id = -2
 	_squad_id = 0
+	_drag_ids = PackedInt32Array()
 	_is_dragging = false
 	queue_redraw()
 

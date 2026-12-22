@@ -16,7 +16,7 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 	var center := fort.segments.size() / 2
 	var spacing := fort.lane_stride
 	var full := CampaignState.start(db, 87, 0, 0)
-	assert_eq(full.squad_cap(), 15, "fifteen squads without barracks")
+	assert_eq(full.squad_cap(), db.rules.economy.squad_cap, "the base squads without barracks")
 	while full.roster.size() < full.squad_cap():
 		full.reinforce(db.get_unit(&"archer"))
 	assert_eq(full.hire(db, &"archer"), "No space for this squad.")
@@ -170,7 +170,7 @@ func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:
 	assert_eq(state.build(db, "barracks"), "")
 	assert_eq(state.hire(db, &"archer"), "")
 	assert_eq(state.build(db, "market"), "")
-	assert_eq(state.squad_cap(), 19)
+	assert_eq(state.squad_cap(), db.rules.economy.squad_cap + db.rules.economy.barracks_squads)
 	assert_eq(state.roster.size(), 13)
 	state.phase = PHASE.NIGHT
 	state.gold = 0

@@ -69,7 +69,9 @@ func _start(name: String, grant_limit: int, funded: bool, expect_range: bool) ->
 	var opening_id := state.next_id
 	if funded:
 		assert_eq(state.roster.size(), 46, "stock prep fills the authentic Bell d6 garrison")
-		assert_eq(state.roster.size(), state.squad_cap(), "no lawful hire slot remains")
+		# The bot fills the keep to the old limits (StoryBot.room); the big garrison has more.
+		assert_eq(state.roster.size(), StoryBot.room(state), "no hire slot left for the bot")
+	var opening_cap := state.squad_cap()
 	var prior := Play.DefenseBot.CampaignDay._morning(db, state)
 	var ledger := state.ledger.entries.size()
 	var report := Assist.reinforce_tactical(db, state, grant_limit)
@@ -83,8 +85,8 @@ func _start(name: String, grant_limit: int, funded: bool, expect_range: bool) ->
 		assert_true(hires > 0, "the two original late hiring regressions still hire")
 	else:
 		assert_eq(hires, 0, "a full funded Bell retry must not add an extra purchase")
-		assert_eq(state.squad_cap(), 46, "tactical prep did not increase the hire cap")
-		assert_eq(state.roster.size(), state.squad_cap(), "tactical retained the full garrison")
+		assert_eq(state.squad_cap(), opening_cap, "tactical prep did not increase the hire cap")
+		assert_eq(state.roster.size(), StoryBot.room(state), "tactical retained the full garrison")
 	if not CampaignBattle.begin(state, false):
 		fail("the prepared battle must begin")
 		return

@@ -1,0 +1,59 @@
+| Scene | Day | Cap | Cap (all barracks) | Squads | Soldiers | Gold at dawn | Gold after prep | Ceiling squads | Ceiling soldiers |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| raven_keep | 1 | 15 | 45 | 14 | 82 | 2915 | 76 | 27 | 192 |
+| raven_keep | 2 | 23 | 45 | 21 | 117 | 3155 | 64 | 31 | 218 |
+| raven_keep | 3 | 31 | 45 | 29 | 155 | 3452 | 151 | 37 | 243 |
+| raven_keep | lost d3: no reward, the route goes on |
+| salt_road | 1 | 17 | 47 | 29 | 155 | 2750 | 311 | 37 | 219 |
+| salt_road | 2 | 29 | 47 | 29 | 136 | 2583 | 3 | 33 | 186 |
+| salt_road | 3 | 33 | 47 | 32 | 111 | 2913 | 88 | 37 | 187 |
+| salt_road | lost d3: no reward, the route goes on |
+| salt_road | 4 | 33 | 47 | 32 | 125 | 5 | 5 | 32 | 125 |
+| salt_road | lost d4: no reward, the route goes on |
+| salt_road | 5 | 33 | 47 | 33 | 130 | 882 | 466 | 35 | 149 |
+| salt_road | lost d5: no reward, the route goes on |
+| white_mill | 1 | 17 | 47 | 33 | 130 | 2848 | 409 | 39 | 178 |
+| white_mill | 2 | 30 | 48 | 33 | 126 | 2617 | 419 | 37 | 158 |
+| white_mill | lost d2: no reward, the route goes on |
+| white_mill | 3 | 34 | 48 | 34 | 133 | 1428 | 502 | 37 | 160 |
+| white_mill | 4 | 38 | 48 | 36 | 139 | 2620 | 146 | 42 | 211 |
+| white_mill | lost d4: no reward, the route goes on |
+| white_mill | 5 | 38 | 48 | 38 | 149 | 963 | 437 | 40 | 171 |
+| white_mill | lost d5: no reward, the route goes on |
+| linden_gate | 1 | 17 | 47 | 38 | 149 | 2948 | 509 | 41 | 173 |
+| linden_gate | 2 | 29 | 47 | 38 | 147 | 2673 | 418 | 39 | 155 |
+| linden_gate | lost d2: no reward, the route goes on |
+| linden_gate | 3 | 33 | 47 | 38 | 149 | 1309 | 427 | 38 | 149 |
+| linden_gate | 4 | 29 | 47 | 29 | 97 | 2521 | 343 | 36 | 177 |
+| linden_gate | lost d4: no reward, the route goes on |
+| linden_gate | 5 | 33 | 47 | 32 | 125 | 1262 | 44 | 34 | 150 |
+| linden_gate | lost d5: no reward, the route goes on |
+| cinder_yard | 1 | 17 | 47 | 32 | 125 | 2752 | 313 | 37 | 165 |
+| cinder_yard | 2 | 25 | 47 | 29 | 106 | 2330 | 456 | 33 | 138 |
+| cinder_yard | lost d2: no reward, the route goes on |
+| cinder_yard | 3 | 33 | 47 | 32 | 124 | 1569 | 26 | 33 | 141 |
+| cinder_yard | lost d3: no reward, the route goes on |
+| cinder_yard | 4 | 33 | 47 | 32 | 124 | 112 | 112 | 33 | 132 |
+| cinder_yard | lost d4: no reward, the route goes on |
+| cinder_yard | 5 | 34 | 48 | 33 | 129 | 1196 | 540 | 37 | 164 |
+| cinder_yard | lost d5: no reward, the route goes on |
+| pale_bridge | 1 | 17 | 47 | 33 | 129 | 2945 | 548 | 39 | 177 |
+| pale_bridge | 2 | 37 | 47 | 35 | 139 | 3048 | 105 | 39 | 177 |
+SCRIPT ERROR: Invalid assignment of property or key 'phase' with value of type 'int' on a base object of type 'Nil'.
+          at: _resume (res://tools/army_capacity.gd:131)
+          GDScript backtrace (most recent call first):
+              [0] _resume (res://tools/army_capacity.gd:131)
+              [1] _play (res://tools/army_capacity.gd:112)
+              [2] _route (res://tools/army_capacity.gd:69)
+              [3] _initialize (res://tools/army_capacity.gd:55)
+SCRIPT ERROR: Invalid call. Nonexistent function 'ransom' in base 'Nil'.
+          at: _play (res://tools/army_capacity.gd:113)
+          GDScript backtrace (most recent call first):
+              [0] _play (res://tools/army_capacity.gd:113)
+              [1] _route (res://tools/army_capacity.gd:69)
+              [2] _initialize (res://tools/army_capacity.gd:55)
+Lost pale_bridge on day 2 (RAID)
+Lost battles the route went past: raven_keep d3, salt_road d3, salt_road d4, salt_road d5, white_mill d2, white_mill d4, white_mill d5, linden_gate d2, linden_gate d4, linden_gate d5, cinder_yard d2, cinder_yard d3, cinder_yard d4, cinder_yard d5
+[INFO] [app] Black Day 0.30.0 | Godot 4.7.2-stable (official) | Linux | debug=true | commit=dev
+[INFO] [app] log file: /root/.local/share/godot/app_userdata/Black Day/logs/black_day_2026-12-22T19-37-18.log
+[INFO] [app] device: GenericDevice | Linux 24.04 | 4 cores | screen 0x0 | locale en

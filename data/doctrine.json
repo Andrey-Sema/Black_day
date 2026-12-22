@@ -27,10 +27,10 @@
         {"name": "Regimental banners", "effects": {"morale": 6}},
         {"name": "Killing blows", "effects": {"crit": 3, "morale": 10}},
         {"name": "Marksmen", "effects": {"ranged_aim": 40, "ranged_damage_percent": 12}},
-        {"name": "Recruiting sergeants", "effects": {"squad_slots": 1, "free_squad": "swordsman"}},
+        {"name": "Recruiting sergeants", "effects": {"squad_slots": 3, "free_squad": "swordsman"}},
         {"name": "Veteran cadre", "effects": {"damage_percent": 8, "health": 25}},
         {"name": "Iron discipline", "hard": true, "effects": {"damage_percent": 10, "armor": 2, "morale": 10}},
-        {"name": "Royal levy", "effects": {"squad_slots": 1, "free_squad": "gendarme", "cavalry_damage_percent": 15}}
+        {"name": "Royal levy", "effects": {"squad_slots": 3, "free_squad": "gendarme", "cavalry_damage_percent": 15}}
       ]
     },
     {

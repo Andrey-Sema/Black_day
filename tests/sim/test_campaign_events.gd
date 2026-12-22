@@ -22,7 +22,7 @@ func test_hard_means_the_hard_challenge_or_oathbound() -> void:
 	assert_true(CampaignEvents.hard(normal), "the story's Hard challenge")
 	var hard := _hard_state()
 	assert_true(CampaignEvents.hard(hard), "Oathbound")
-	assert_eq(hard.squad_cap(), 13)
+	assert_eq(hard.squad_cap(), db.rules.events.hard_squad_cap)
 
 
 ## 0.19.0: the reinforcements no longer bar tier 3 and up (the buildings each tier needs do

@@ -60,7 +60,7 @@ func test_campaign_effects_cut_prices_and_add_slots_gold_and_squads() -> void:
 		Doctrine.buy(state, db, "war")
 	assert_eq(state.hire_price(archer), hire - hire * 12 / 100, "bulk contracts: hiring -12 %")
 	assert_eq(state.building_price("smithy"), smithy - smithy * 15 / 100, "master builders")
-	assert_eq(state.squad_cap(), cap + 1, "recruiting sergeants: one more squad")
+	assert_eq(state.squad_cap(), cap + 3, "recruiting sergeants: three more squads")
 	assert_true(state.buildings.has("infirmary"), "master builders raise an infirmary")
 	assert_true(_kinds(state).has("swordsman"))
 	var free := _count(state, "swordsman")

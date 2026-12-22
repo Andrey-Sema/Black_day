@@ -29,6 +29,10 @@ const LAYOUTS: Array[Array] = [
 	[Vector2(0, 0), Vector2(2, 0), Vector2(2, -1), Vector2(3, 0), Vector2(1, 0)],
 ]
 const GAP: float = 12.0
+## A selection of more squads than this folds each row into ranks no wider than ROW_SPAN
+## (a big garrison: 40 squads in one row ran off the courtyard and the whole layout refused).
+const MAX_ROW: int = 8
+const ROW_SPAN: float = 900.0
 
 
 static func role(def: UnitDef) -> Role:
@@ -139,13 +143,16 @@ static func _plan(
 		width_step = maxf(width_step, size.y + GAP)
 	var out: Array[FormationPlan.Placement] = []
 	var right := Vector2(-facing.y, facing.x)
+	var per_rank := 1 << 30
+	if squads.size() > MAX_ROW:
+		per_rank = clampi(int(ROW_SPAN / width_step), 1, MAX_ROW)
 	var compact_depth := 0
 	for depth in rows.size():
 		var engines_here := StoryAssault.KIT.size() if depth == engine_depth else 0
 		if rows[depth].is_empty() and wings[depth].is_empty() and engines_here == 0:
 			continue  # missing roles collapse their empty row
-		var front := center - facing * depth_step * compact_depth
 		if stage_engines:
+			var front := center - facing * depth_step * compact_depth
 			var sides: Array = wings[depth]
 			var middle: Array = rows[depth]
 			if engines_here > 0:
@@ -153,9 +160,22 @@ static func _plan(
 				middle = []
 			var span := _stage_center(out, middle, front, facing, engines_here, engine_sites)
 			_stage_wings(out, sides, front, facing, span)
-		else:
-			_place_row(out, rows[depth], wings[depth], front, facing, right * width_step)
-		compact_depth += 1
+			compact_depth += 1
+			continue
+		var middle: Array = rows[depth]
+		var wing: Array = wings[depth]
+		var flank := maxi(2, per_rank)
+		var ranks := maxi(ceili(middle.size() / float(per_rank)), ceili(wing.size() / float(flank)))
+		if per_rank == 1 << 30:
+			ranks = 1
+		for rank in ranks:
+			var front := center - facing * depth_step * compact_depth
+			var part := (
+				middle if ranks == 1 else middle.slice(rank * per_rank, (rank + 1) * per_rank)
+			)
+			var sides := wing if ranks == 1 else wing.slice(rank * flank, (rank + 1) * flank)
+			_place_row(out, part, sides, front, facing, right * width_step)
+			compact_depth += 1
 	return out
 
 
