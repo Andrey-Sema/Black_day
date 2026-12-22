@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 61
+const VERSION: int = 62
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")

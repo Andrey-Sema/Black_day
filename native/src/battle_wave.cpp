@@ -1187,7 +1187,12 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			if (d.marshal.squad > 0) return false;
 			d.marshal.squad = s.key.id;
 		}
-		if ((d.raid || d.veteran.enabled) && e.kind == d.saboteur) d.smoke_id = s.key.id;
+		if (d.raid && e.kind == d.saboteur) d.smoke_id = s.key.id; // covers itself near the wall
+		else if (d.veteran.enabled && e.kind == d.saboteur) {
+			// AssaultDirector._smoke_attack: by day they set out under smoke.
+			w.combat.smoke = s.anchor + godot::Vector2(-35,0);
+			w.combat.smoke_until = w.tick + 7*20;
+		}
 		if (w.definitions[size_t(type.type)].tags & BattleEvents::FLYER) orders.back().stance = 0;
 		auto &march = orders.back().wave;
 		march.lane = e.lane;

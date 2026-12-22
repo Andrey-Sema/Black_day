@@ -63,7 +63,7 @@ static func _choose_lane(world: SimWorld, director: AssaultDirector) -> SiegeSeg
 	var best: SiegeSegment
 	var lowest := INF
 	for section in wall.ring.rear_sections():
-		if section.closed and section.hp > 0:
+		if section.closed and not section.gate and section.hp > 0:
 			continue  # one of the castle's own towers: no ladder reaches a walk there
 		# Prefer a breach or a gate, but leave an alternate lane for sustained tower fire.
 		var weight := float(section.hp) + AttackPlan.crossfire(world.siege, section)

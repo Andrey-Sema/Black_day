@@ -165,7 +165,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 	for (int64_t i = 0; i < count; ++i) {
 		const auto &s = w.sections[size_t(base+i)];
 		const auto &row = map.back[size_t(i)];
-		if (s.closed && s.hp > 0) continue; // a tower of the castle: no ladder reaches a walk there
+		if (s.closed && !row.gate && s.hp > 0) continue; // a tower of the castle: no ladder reaches a walk there
 		double price = double(s.hp);
 		// WestAssault._choose_lane: AttackPlan.crossfire at the scouting
 		// point plus a standing tower on the section itself. Ring turrets

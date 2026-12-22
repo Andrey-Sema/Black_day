@@ -391,6 +391,10 @@ bool NativeSiegeSession::Core::rally(size_t i, Vec centre) {
 	o.turn = {};
 	o.hold_point = !s.team;
 	o.mode = s.team == 0 ? 2 : 0;
+	for (const auto &key : s.members) {
+		auto &pose = motion[size_t(key.id - 1)];
+		if (pose.withdrawal == 6) pose.withdrawal = pose.attacking = pose.moving = pose.bracing = 0; // they stand
+	}
 	if (s.team != 0) return true;
 	if (m.post >= 0 && w.sections[size_t(m.post)].hp > 0) {
 		m.returning = true;

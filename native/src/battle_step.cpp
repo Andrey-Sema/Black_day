@@ -887,7 +887,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			}
 			r.target = -1;
 		}
-		if ((defense.raid || defense.veteran.enabled) && defense.smoke_id > 0) {
+		if (defense.raid && defense.smoke_id > 0) {
 			const auto &s = w.squads[size_t(defense.smoke_id-1)];
 			if (s.routed || s.members.empty()) defense.smoke_id = -1;
 			else if (s.anchor.x-map.x <= 245.0) {

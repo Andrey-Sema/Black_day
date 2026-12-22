@@ -312,10 +312,17 @@ func test_no_ladder_is_sent_against_a_tower_of_the_castle() -> void:
 			if lane != null:
 				assert_false(lane.closed or lane.gate, "castle %d, module %d" % [id, lane.index])
 			# Even the weakest masonry of the wall does not draw a ladder there.
-			section.hp = 1 if section.closed else section.max_hp
+			section.hp = 1 if section.closed and not section.gate else section.max_hp
 		var director := AssaultDirector.new(_db.rules.director, 0, 0, false)
 		var chosen := WestAssault._choose_lane(world, director)
-		assert_false(chosen.closed, "castle %d, module %d" % [id, chosen.index])
+		var walk := chosen.gate or not chosen.closed
+		assert_true(walk, "castle %d, module %d" % [id, chosen.index])
+		# The gatehouse closes the walk over a gate, never the way through it.
+		var gate := wall.ring.rear_sections().filter(
+			func(section: SiegeSegment) -> bool: return section.gate
+		)
+		(gate[0] as SiegeSegment).hp = 0
+		assert_eq(WestAssault._choose_lane(world, director), gate[0], "castle %d" % id)
 	assert_true(closed > 0, "the castles do have such towers")
 
 
