@@ -173,6 +173,7 @@ static func cast(
 	var silhouette := CELL_SILHOUETTES[variant(entry)]
 	var x_scale := minf(scale, width_limit / (silhouette.y - silhouette.x))
 	var fit := Vector2(x_scale, scale)
+	var caster := TowerCasterArt.index(entry.profile.id) if entry.hp > 0 else -1
 	var dressed := DefenseTowerDress.cell_for(entry.profile.id) if entry.hp > 0 else -1
 	var secondary := DefenseTowerDress.secondary_cell_for(entry.profile.id) if entry.hp > 0 else -1
 	var source := region(variant(entry), SHADOW_CELL)
@@ -183,6 +184,9 @@ static func cast(
 	elif secondary >= 0:
 		source = DefenseTowerDress.region(secondary, SHADOW_CELL)
 		sheet = DefenseTowerDress.SECONDARY_SHADOWS
+	elif caster >= 0:
+		source = TowerCasterArt.source(caster, SHADOW_CELL)
+		sheet = TowerCasterArt.SHADOWS
 	canvas.draw_texture_rect_region(
 		sheet, Rect2(foot - SHADOW_FOOT * fit, SHADOW_CELL * fit), source, tone
 	)
@@ -234,6 +238,10 @@ static func paint(
 		var source := (
 			DefenseTowerDress.region(secondary, CELL) if secondary >= 0 else region(kind, CELL)
 		)
+		var caster := TowerCasterArt.index(entry.profile.id) if entry.hp > 0 else -1
+		if caster >= 0:
+			sheet = TowerCasterArt.DECKS
+			source = TowerCasterArt.source(caster, CELL)
 		canvas.draw_texture_rect_region(sheet, body, source, tint * Color(light, 1.0))
 		if worn:
 			_crack(canvas, foot, scale_for(entry) * 3.0)
