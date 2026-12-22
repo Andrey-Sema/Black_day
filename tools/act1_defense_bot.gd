@@ -196,7 +196,7 @@ class CampaignDay:
 		_replay = replay
 
 	static func handles(id: String) -> bool:
-		return id in ["salt_road"]
+		return id in ["salt_road", "white_mill", "linden_gate", "pale_bridge", "bellfoundry"]
 
 	## Keep the first morning; repair prior damage before later discretionary purchases.
 	static func prepare(db: GameDB, state: CampaignState) -> void:
