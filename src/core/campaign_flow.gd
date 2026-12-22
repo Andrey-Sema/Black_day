@@ -51,7 +51,7 @@ func checkpoint_path() -> String:
 
 func receive(action: String, argument: String) -> void:
 	var request := PackedStringArray([action, argument])
-	if action in WORKSHOP_ACTIONS:
+	if action in WORKSHOP_ACTIONS or action == "stage_expedition":
 		request.append(_workshop_context())
 	requests.append(request)
 
@@ -98,15 +98,21 @@ func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) 
 	requests = []
 	for request in queue:
 		if (
-			request[0] in WORKSHOP_ACTIONS
+			(request[0] in WORKSHOP_ACTIONS or request[0] == "stage_expedition")
 			and (request.size() != 3 or request[2] != _workshop_context())
 		):
 			if notice.is_empty():
-				notice = "Preparations changed. Choose the workshop action again."
+				notice = (
+					"Preparations changed. Choose the formation again."
+					if request[0] == "stage_expedition"
+					else "Preparations changed. Choose the workshop action again."
+				)
 			continue
 		var before := _recording_preparation()
 		var applied := false
 		match request[0]:
+			"stage_expedition":
+				applied = _expedition_stage(request[1])
 			"build_expedition":
 				applied = _expedition_build(world, request[1])
 			"refund_expedition":
@@ -120,6 +126,17 @@ func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) 
 	if changed:
 		changes += 1
 	return changed
+
+
+func _expedition_stage(argument: String) -> bool:
+	var applied := ExpeditionEngineStage.prepare(state, db, DataConvert.parse_json(argument))
+	if applied.is_empty():
+		notice = ExpeditionEngineStage.REFUSED
+		return false
+	focus = applied["posts"]
+	var engines: int = applied["engines"]
+	notice = ExpeditionEngineStage.READY % [focus.size(), engines]
+	return true
 
 
 func _expedition_build(world: SimWorld, argument: String) -> bool:

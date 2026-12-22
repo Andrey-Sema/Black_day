@@ -768,4 +768,6 @@ func _update_hud() -> void:
 		and not _siege_requests.placing.active
 		and not _hud.touch_blocked()
 	)
-	_hud.squad_tray.sync(world, selection, roster_visible, _hud.mobile_controls)
+	_hud.squad_tray.sync(
+		world, selection, roster_visible, _hud.mobile_controls, _preparing_expedition()
+	)

@@ -1,7 +1,7 @@
 class_name SquadPreset
 extends RefCounted
 ## UI layout planning. Emits existing MoveCommands, never makes a simulated unit move itself.
-## Engines are purpose-built objects, not squads; their row is a placement cue, not a move.
+## Engines use their normal combat orders; their row becomes a real deployment only at dawn.
 
 enum Role { FOOT, BOW, HORSE, ENGINE, SUPPORT }
 
@@ -90,8 +90,34 @@ static func commands(
 	return out
 
 
+## Expedition camp faces the fort, not the mouse's travel direction. Include the real
+## engine row even when no squads are selected, and send stable campaign IDs.
+static func assault_stage(
+	world: SimWorld, ids: PackedInt32Array, index: int, point: Vector2
+) -> Dictionary:
+	if world.supplies == null or index < 0 or index >= LAYOUTS.size() or not point.is_finite():
+		return {}
+	var squads := FormationPlan.collect(world, ids)
+	var engines: Array[Vector2] = []
+	var placements := _plan(squads, index, point, Vector2.LEFT, engines, true)
+	var posts := {}
+	for placement in placements:
+		for roster_id in world.supplies.deployment:
+			if world.supplies.deployment[roster_id] == placement.squad.id:
+				posts[str(roster_id)] = [placement.point.x, placement.point.y]
+				break
+	if posts.size() != placements.size():
+		return {}
+	return {"engines": ExpeditionEngineStage.write(PackedVector2Array(engines)), "posts": posts}
+
+
 static func _plan(
-	squads: Array[SimSquad], index: int, center: Vector2, facing: Vector2
+	squads: Array[SimSquad],
+	index: int,
+	center: Vector2,
+	facing: Vector2,
+	engine_sites: Array[Vector2] = [],
+	stage_engines: bool = false
 ) -> Array[FormationPlan.Placement]:
 	var slots: Array = LAYOUTS[index]
 	var rows: Array[Array] = [[], [], [], [], []]
@@ -104,16 +130,83 @@ static func _plan(
 		row.append(squad)
 		depth_step = maxf(depth_step, squad.back_extent() + squad.def.radius + GAP)
 		width_step = maxf(width_step, squad.width() + GAP)
+	var engine_depth := -1
+	if stage_engines:
+		var slot: Vector2 = slots[Role.ENGINE]
+		engine_depth = int(slot.x)
+		var size := ExpeditionEngineStage.pad(Vector2.ZERO).size
+		depth_step = maxf(depth_step + size.x * 0.5, size.x + GAP)
+		width_step = maxf(width_step, size.y + GAP)
 	var out: Array[FormationPlan.Placement] = []
 	var right := Vector2(-facing.y, facing.x)
 	var compact_depth := 0
 	for depth in rows.size():
-		if rows[depth].is_empty() and wings[depth].is_empty():
+		var engines_here := StoryAssault.KIT.size() if depth == engine_depth else 0
+		if rows[depth].is_empty() and wings[depth].is_empty() and engines_here == 0:
 			continue  # missing roles collapse their empty row
 		var front := center - facing * depth_step * compact_depth
-		_place_row(out, rows[depth], wings[depth], front, facing, right * width_step)
+		if stage_engines:
+			var sides: Array = wings[depth]
+			var middle: Array = rows[depth]
+			if engines_here > 0:
+				sides.append_array(middle)
+				middle = []
+			var span := _stage_center(out, middle, front, facing, engines_here, engine_sites)
+			_stage_wings(out, sides, front, facing, span)
+		else:
+			_place_row(out, rows[depth], wings[depth], front, facing, right * width_step)
 		compact_depth += 1
 	return out
+
+
+## Use actual footprints rather than padding every rank to the widest archer unit.
+## Otherwise 12 ordinary squads can make the designed flanks wider than the field.
+static func _stage_center(
+	out: Array[FormationPlan.Placement],
+	middle: Array,
+	front: Vector2,
+	facing: Vector2,
+	engine_count: int,
+	engine_sites: Array[Vector2]
+) -> float:
+	var engine_stride := ExpeditionEngineStage.pad(Vector2.ZERO).size.y + GAP
+	var span := engine_stride * engine_count
+	for squad: SimSquad in middle:
+		span += _stage_width(squad)
+	var outward := Vector2(-facing.y, facing.x)
+	var cursor := -span * 0.5
+	for index in engine_count:
+		engine_sites.append(front + outward * (cursor + engine_stride * (index + 0.5)))
+	for squad: SimSquad in middle:
+		var width := _stage_width(squad)
+		out.append(
+			FormationPlan.Placement.new(squad, front + outward * (cursor + width * 0.5), facing)
+		)
+		cursor += width
+	return span * 0.5
+
+
+static func _stage_wings(
+	out: Array[FormationPlan.Placement],
+	wings: Array,
+	front: Vector2,
+	facing: Vector2,
+	center: float
+) -> void:
+	var span := Vector2.ONE * center
+	var outward := Vector2(-facing.y, facing.x)
+	for index in wings.size():
+		var squad: SimSquad = wings[index]
+		var width := _stage_width(squad)
+		var wing := index % 2
+		var sign_y := -1.0 if wing == 0 else 1.0
+		var point := front + outward * (span[wing] + width * 0.5) * sign_y
+		out.append(FormationPlan.Placement.new(squad, point, facing))
+		span[wing] += width
+
+
+static func _stage_width(squad: SimSquad) -> float:
+	return squad.width() - squad.spacing() + 2.0 * squad.def.radius + GAP
 
 
 static func _place_row(

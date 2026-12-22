@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name CampaignState
 extends RefCounted
 ## Prices, limits and daily flow come from the "economy" section of data/rules.json
@@ -69,6 +70,8 @@ var expedition_limit: int = 0
 var expedition_front: Dictionary = {}  ## Enemy fort and survivors, not the home castle.
 ## Paid camp sites for this expedition day only; combat hires/works remain in the replay.
 var expedition_works: Dictionary[StringName, Vector2] = {}
+## Paid kit is unchanged; these are the optional tick-zero starting sites.
+var expedition_stage := PackedVector2Array()
 var duration: int = 3
 var phase: Phase = Phase.MORNING
 var gold: int:

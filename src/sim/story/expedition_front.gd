@@ -41,6 +41,12 @@ static func withdraw(state: CampaignState, world: SimWorld) -> bool:
 	front["camp"] = ExpeditionPlan.write(works)
 	front["camp_hp"] = health
 	state.expedition_front = front
+	if not state.expedition_stage.is_empty():
+		var wall := world.siege.fortress
+		var inherited: Dictionary = front["camp"]
+		state.expedition_stage = ExpeditionEngineStage.read(
+			ExpeditionEngineStage.write(state.expedition_stage), wall, {}, inherited
+		)
 	state.phase = CampaignState.Phase.NIGHT
 	state.advance()
 	StoryAssault.fund(state, world.db)
@@ -72,6 +78,19 @@ static func read(state: CampaignState, data: Dictionary, db: GameDB) -> bool:
 				)
 			):
 				return false
+	if data.has(ExpeditionEngineStage.KEY):
+		if not state.story_assault or db.siege == null:
+			return false
+		var wall := SiegeFortress.new(db.siege, db.siege.march_field())
+		var inherited: Dictionary = state.expedition_front.get("camp", {})
+		state.expedition_stage = ExpeditionEngineStage.read(
+			data[ExpeditionEngineStage.KEY],
+			wall,
+			ExpeditionPlan.write(state.expedition_works),
+			inherited
+		)
+		if state.expedition_stage.is_empty():
+			return false
 	return true
 
 

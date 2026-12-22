@@ -26,6 +26,7 @@ var room: int
 var spent: int
 var vigor: int
 var escalation: int
+var staged_engines := PackedVector2Array()
 
 
 ## The player can hold, withdraw or manoeuvre in the courtyard. Only an order across a
@@ -110,6 +111,10 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 			quotes[String(kind)] = state.hire_price(def, false)
 	if not state.expedition_works.is_empty():
 		configuration["expedition_works"] = ExpeditionPlan.write(state.expedition_works)
+	if not state.expedition_stage.is_empty():
+		configuration[ExpeditionEngineStage.KEY] = ExpeditionEngineStage.write(
+			state.expedition_stage
+		)
 	configuration["expedition_offers"] = quotes
 	configuration["expedition_room"] = maxi(0, state.squad_cap() - state.roster.size())
 
@@ -210,6 +215,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		assault.director.install(world, row, configuration)
 	else:
 		assault._garrison(world, row)
+	if not assault._stage(world, configuration):
+		world.report("invalid expedition engine staging")
+		return world
 	assault._engines(world)
 	if assault.director != null:
 		ExpeditionFront.restore_camp(world, configuration.get("expedition_front", {}) as Dictionary)
@@ -296,6 +304,24 @@ func _army(world: SimWorld, configuration: Dictionary) -> void:
 		squad.awareness = clampi(DataConvert.to_int(entry.get("aware")), 0, 3)
 
 
+func _stage(world: SimWorld, config: Dictionary) -> bool:
+	if not config.has(ExpeditionEngineStage.KEY):
+		return true
+	if director == null:
+		return false
+	var front: Dictionary = config.get("expedition_front", {})
+	var works: Variant = config.get("expedition_works", {})
+	var inherited: Dictionary = front.get("camp", {})
+	if not works is Dictionary:
+		return false
+	staged_engines = ExpeditionEngineStage.read(
+		config[ExpeditionEngineStage.KEY], world.siege.fortress, works as Dictionary, inherited
+	)
+	return (
+		not staged_engines.is_empty() and ExpeditionEngineStage.ground_clear(world, staged_engines)
+	)
+
+
 func _engines(world: SimWorld) -> void:
 	var siege := world.siege
 	var wall := siege.fortress
@@ -303,6 +329,8 @@ func _engines(world: SimWorld) -> void:
 	for i in KIT.size():
 		var pos := wall.face(gate, 1, CAMP_X + (i / 2) * STEP)
 		pos.y += (-1 if i % 2 == 0 else 1) * (60.0 + 85.0 * i)
+		if not staged_engines.is_empty():
+			pos = staged_engines[i]
 		siege.add_machine(KIT[i], gate.index, world.clamp_to_field(pos))
 
 
@@ -434,6 +462,10 @@ static func _fits(world: SimWorld, shape: SimSquad, at: Vector2, near: Array[Sim
 		var point := at + shape.slot_position(unit.slot_index) - shape.anchor
 		if not safe.has_point(point) or world.assault_player.field_camp.covers(point, radius):
 			return false
+		if world.tick == 0:
+			for site in world.assault_player.staged_engines:
+				if ExpeditionEngineStage.pad(site).grow(radius).has_point(point):
+					return false
 		near.clear()
 		world.grid.query_radius(point, radius + world.max_body_radius, near)
 		for other in near:
@@ -497,6 +529,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		state.phase = CampaignState.Phase.VICTORY
 		state.expedition_front.clear()
 		state.expedition_works.clear()
+		state.expedition_stage.clear()
 	state.summary = "The keep is taken."
 	var grade_gold := CampaignRating.gold(state.last_rating) if world.castle_balance else 0
 	var bonus := world.supplies.kill_bonus() + grade_gold

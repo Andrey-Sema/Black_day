@@ -24,6 +24,7 @@ var _by_id: Dictionary[int, Button] = {}
 var _by_slot: Dictionary[int, Button] = {}
 var _ordered := PackedInt32Array()
 var _last_locale: String = ""
+var _stage_ready: bool = false
 var _detail_tick: int = -1
 var _world_key: int = -1
 var _layout_version: int = -1
@@ -92,13 +93,16 @@ func attach(overlay: Control, bar: CommandBar, touch: TouchBar, menu: GameMenu) 
 	footprint_changed.connect(_dock)
 
 
-func sync(world: SimWorld, selection: Selection, shown: bool, mobile: bool) -> void:
+func sync(
+	world: SimWorld, selection: Selection, shown: bool, mobile: bool, staging: bool = false
+) -> void:
 	visible = shown
 	if not visible:
 		return
 	var locale := TranslationServer.get_locale()
-	if locale != _last_locale:
+	if locale != _last_locale or staging != _stage_ready:
 		_last_locale = locale
+		_stage_ready = staging
 		_make_presets()
 	refresh(world, selection, 1 if world.attacker_controlled else 0)
 	offset_right = -12.0 if mobile or _overlay.size.x < 760.0 else -300.0
@@ -132,7 +136,13 @@ func _make_presets() -> void:
 		popup.add_item(tr(SquadPreset.LABELS[index]), index)
 		popup.set_item_tooltip(index, SquadPreset.preview(index))
 	popup.add_separator()
-	popup.add_item(tr("Engines keep their own orders"))
+	popup.add_item(
+		(
+			tr("Stages your four starting siege engines")
+			if _stage_ready
+			else tr("Engines keep their own orders")
+		)
+	)
 	popup.set_item_disabled(popup.item_count - 1, true)
 	if not popup.id_pressed.is_connected(preset_chosen.emit):
 		popup.id_pressed.connect(preset_chosen.emit)

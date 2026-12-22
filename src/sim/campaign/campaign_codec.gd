@@ -64,6 +64,8 @@ static func encode(state: CampaignState) -> String:
 		data["opening_convoy_saved"] = true
 	if not state.expedition_works.is_empty():
 		data["expedition_works"] = ExpeditionPlan.write(state.expedition_works)
+	if not state.expedition_stage.is_empty():
+		data[ExpeditionEngineStage.KEY] = ExpeditionEngineStage.write(state.expedition_stage)
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
 	var format := CAPTAINS_VERSION if data.has(PlayerCaptainRoster.KEY) else 12
 	if not state.captains.equipment.empty():

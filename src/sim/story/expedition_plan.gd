@@ -20,7 +20,10 @@ static func buy(state: CampaignState, world: SimWorld, kind: StringName, point: 
 		return "Not enough gold for this camp building."
 	# UI requests from one frame see the same world. Reserve already accepted sites
 	# before it is rebuilt so two queued orders cannot overlap.
-	if _overlaps(state.expedition_works, point):
+	if (
+		_overlaps(state.expedition_works, point)
+		or ExpeditionEngineStage.reserved(state.expedition_stage, StoryFieldCamp.footprint(point))
+	):
 		return "The site is occupied."
 	state.pay("build", price)
 	state.expedition_works[kind] = point
