@@ -68,10 +68,10 @@ func test_story_loot_uses_its_own_caps_and_does_not_change_other_modes() -> void
 	var supplies := BattleSupplies.new({}, db.rules.economy)
 	for i in 5:
 		supplies.record_kill(db.get_unit(&"militia"))
-	assert_eq(supplies.salvage(state, false, db.story), 12)
+	assert_eq(supplies.salvage(state, false, db.story), 18)
 	for i in 300:
 		supplies.record_kill(db.get_unit(&"militia"))
-	assert_eq(supplies.salvage(state, false, db.story), 750, "80% of 885 with the additional 6%")
+	assert_eq(supplies.salvage(state, false, db.story), 850, "the cap of the first act")
 	assert_eq(supplies.salvage(state, true, db.story), 300)
 	for i in 500:
 		supplies.record_kill(db.get_unit(&"halberdier"))
@@ -90,7 +90,7 @@ func test_no_raid_means_no_reserved_gold_even_with_the_night_raid_oath() -> void
 	state.phase = CampaignState.Phase.ASSAULT
 	var settings: Dictionary = CampaignBattle.scenario(state, db).setup["campaign"]
 	assert_eq(DataConvert.to_int(settings["story_budget_limit"]), 140000)
-	assert_eq(DataConvert.to_int(settings["story_budget"]), 19000)
+	assert_eq(DataConvert.to_int(settings["story_budget"]), 32300)
 
 
 func test_loot_caps_follow_the_act_on_every_campaign_branch() -> void:

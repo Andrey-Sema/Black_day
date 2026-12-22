@@ -80,11 +80,13 @@ static func bind_state(state: CampaignState, db: GameDB) -> void:
 
 
 static func _funded_budget(economy: RulesCatalog.Economy, enemy_gold: int, bonus: int) -> int:
-	return enemy_gold * (100 + bonus) / 100 + economy.story_expedition_opening_bonus
+	var purse := enemy_gold * economy.expedition_gold_percent / 100
+	return purse * (100 + bonus) / 100 + economy.story_expedition_opening_bonus
 
 
 static func fund(state: CampaignState, db: GameDB) -> void:
-	state.open_balance("expedition", StoryEnemyBudget.expedition(state, db))
+	var enemy := StoryEnemyBudget.expedition(state, db)
+	state.open_balance("expedition", enemy * state.economy.expedition_gold_percent / 100)
 
 
 static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
@@ -166,7 +168,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			world.report("invalid expedition defense")
 			return world
 		assault.director = ExpeditionDirector.new(policy, assault.enemy_budget)
-		limit = assault.enemy_budget
+		limit = assault.enemy_budget * db.rules.economy.expedition_gold_percent / 100
 	# Only the explicit replay of a funded test dawn receives this allowance.
 	var test_gold := DataConvert.to_int(configuration.get(CampaignLedger.TEST_DAILY_REASON))
 	limit += clampi(test_gold, 0, CampaignLedger.TEST_DAILY_GOLD)

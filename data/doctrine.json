@@ -5,16 +5,16 @@
       "id": "ledger",
       "name": "Accounting and Audit",
       "ranks": [
-        {"name": "Tally sticks", "effects": {"income": 100}},
+        {"name": "Tally sticks", "effects": {"income": 250}},
         {"name": "Honest scales", "effects": {"crystal_percent": 12}},
         {"name": "Bounty rolls", "effects": {"bounty_percent": 12}},
         {"name": "Thrifty quartermaster", "effects": {"upkeep_percent": 12}},
         {"name": "Bulk contracts", "effects": {"hire_percent": 12, "upkeep_percent": 12}},
         {"name": "Audit of the masons", "effects": {"building_percent": 12, "repair_percent": 17}},
-        {"name": "Tax farmers", "effects": {"reward_percent": 17, "income": 150}},
+        {"name": "Tax farmers", "effects": {"reward_percent": 17, "income": 375}},
         {"name": "Crystal bursar", "effects": {"crystal_percent": 17, "battle_crystals": 1}},
         {"name": "War profiteers", "hard": true, "effects": {"reward_percent": 25, "bounty_percent": 25}},
-        {"name": "Royal treasury", "effects": {"battle_gold": 850}}
+        {"name": "Royal treasury", "effects": {"battle_gold": 2125}}
       ]
     },
     {

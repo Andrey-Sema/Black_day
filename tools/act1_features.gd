@@ -6,6 +6,7 @@ extends SceneTree
 ## The visual countryside (data/scenes.json) is not collision geometry.
 
 const Bot = preload("res://tests/story_bot.gd")
+const Town = preload("res://src/sim/siege/siege_session_town.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const ACT: int = 1
 const FIRST_GENERATION: int = 71000
@@ -197,7 +198,7 @@ func _blockers(world: SimWorld, state: CampaignState) -> PackedStringArray:
 		return out
 	if not Defense._day_camp(world):
 		out.append("day-camp configuration")
-	if not Defense._courtyard(world):
+	if not Town.courtyard(world):
 		out.append("courtyard purchases/layout")
 	if world.siege.keep.level != 0:
 		out.append("upgraded keep")

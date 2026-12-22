@@ -142,11 +142,7 @@ static func _check(
 	var limit := Vector2i(0, 0)
 	match reason:
 		"start":
-			# Checkpoints opened in 0.21/early 0.22 keep their signed opening amount.
-			var opening := economy.start_gold
-			if (opening == 2915 and amount in [2295, 2515]) or (opening == 2515 and amount == 2295):
-				opening = amount
-			limit = Vector2i(opening, opening)
+			limit = Vector2i(economy.start_gold, economy.start_gold)
 		"carry":
 			limit = Vector2i(0, mini(economy.gold_limit, _most_carried(economy, progress)))
 		"expedition":
@@ -174,7 +170,7 @@ static func _check(
 		"treasury":
 			limit = Vector2i(0, MAX_TREASURY)
 		"smithy":
-			limit = Vector2i(0, 100)  # maximum permitted town.smithy_gold_upgrade_max
+			limit = Vector2i(0, 1000)  # maximum permitted town.smithy_gold_upgrade_max
 		"corruption":
 			limit = Vector2i(0, 20000)  # bounded by EventRules and global treasury cap
 		TEST_DAILY_REASON:

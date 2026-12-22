@@ -25,7 +25,7 @@ const PATH: String = "res://data/doctrine.json"
 const RANKS: int = 10
 const BRANCHES: Array[String] = ["ledger", "war", "castle", "lies", "house"]
 const EFFECTS: Dictionary[String, int] = {
-	"income": 300,
+	"income": 1000,
 	"crystal_percent": 50,
 	"bounty_percent": 100,
 	"upkeep_percent": 50,
@@ -34,7 +34,7 @@ const EFFECTS: Dictionary[String, int] = {
 	"repair_percent": 60,
 	"fort_percent": 40,
 	"reward_percent": 100,
-	"battle_gold": 2000,
+	"battle_gold": 5000,
 	"battle_crystals": 10,
 	"squad_slots": 3,
 	"hero_xp": 100,

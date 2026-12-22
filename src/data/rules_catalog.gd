@@ -406,6 +406,8 @@ class Economy:
 	## Story mode: gold at the start of the next scene = base + previous gold / divisor.
 	var story_base_gold: int
 	var story_expedition_opening_bonus: int
+	## An assault's purse as a share of the gold its enemy would bring to a defense.
+	var expedition_gold_percent: int
 	var story_gold_carry_divisor: int
 	## Story rewards between scenes.
 	var relic_powder: int

@@ -211,9 +211,8 @@ class CampaignDay:
 			return
 		var assessment := _assess(db, state)
 		if assessment.is_empty():
-			print("Act I bot: native wave forecast unavailable; using standard preparation.")
-			StoryBot.prepare(db, state)
-			return
+			# No forecast (say, an empty courtyard): expect the worst, at the gate.
+			assessment = {"threat": true, "lane": _morning(db, state).fortress.gate_index}
 		if not DataConvert.to_bool(assessment["threat"]):
 			StoryBot.prepare(db, state)
 			return

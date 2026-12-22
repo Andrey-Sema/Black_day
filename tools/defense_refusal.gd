@@ -78,7 +78,7 @@ static func first(state: CampaignState, db: GameDB, generation: int) -> String:
 	s._native = kernel
 	if not Raid.configure(s, w, templates, captured.roster as Array):
 		return "raid hire configure"
-	if not Keep.configure(kernel, generation, w):
+	if not Keep.configure(kernel, generation, w, s._types):
 		return "core: keep defense"
 	if not Castle.configure(s, w, templates, captured.roster as Array):
 		return "castle events configure (rank 2)"
