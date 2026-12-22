@@ -2,6 +2,7 @@ extends TestCase
 ## The player's own field walls on the C++ battle owner: admission, posting, teardown, the
 ## Shield Break answer and what is left of them at dawn (native/src/battle_field_walls.cpp).
 
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const BUILD := SiegeCommand.Action.BUILD_WALL
 const FELL := "A field wall was torn down"
@@ -12,7 +13,7 @@ var db: GameDB
 
 
 func before_each() -> void:
-	db = GameDB.load_default(20)
+	db = Lean.load_db()
 
 
 ## The first Raven morning with [param count] walls in a row before the gate.
@@ -66,6 +67,7 @@ func _said(world: SimWorld, text: String) -> int:
 func test_squad_mounts_a_field_wall_and_comes_down_for_another() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
+	Lean.thin(db)
 	var state := _morning(2, 60.0)
 	var runner := _open(state)
 	if runner == null:
@@ -90,11 +92,16 @@ func test_squad_mounts_a_field_wall_and_comes_down_for_another() -> void:
 		assert_true(runner.queue_command(SiegeCommand.create(world.tick + 1, action, gate, [])))
 		_run(runner, 20)
 	var first := FieldRamparts.first_module(walls[0])
-	_mount(runner, squad.id, first)
+	var id := squad.id
+	_mount(runner, id, first)
 	for i in 90:
 		_run(runner, 20)
-		if world.get_squad(squad.id).wall_section >= 0:
+		squad = world.get_squad(id)
+		if squad == null or squad.wall_section >= 0:
 			break
+	if squad == null:
+		fail("the squad must live to its post")
+		return
 	assert_eq(runner.live.stopped, "")
 	squad = world.get_squad(squad.id)
 	assert_eq(squad.wall_section / 2 * 2, first)
