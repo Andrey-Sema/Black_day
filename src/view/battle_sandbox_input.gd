@@ -483,6 +483,8 @@ func _handle_selection(
 		var alpha := _battle.ticker.drawn_alpha
 		var units := _battle.world.units
 		if _touch.selection_start.distance_to(viewport_point) < CLICK_DISTANCE:
+			if _double_click and not toggle and RangedPostInput.compact_at(_battle, point, alpha):
+				return
 			if _handle_engine_click(point):
 				return
 			_battle._hud.engines.clear_field_selection()

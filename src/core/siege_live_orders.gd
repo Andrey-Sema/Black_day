@@ -8,6 +8,7 @@ const DEFENSE_PAIR := C.LIGHT_TAR + 1
 const MOUNT_COMPANY := DEFENSE_PAIR + 1
 const SAPPER_REPAIR := MOUNT_COMPANY + 1
 const RAID_HIRE := SAPPER_REPAIR + 1
+const COMPACT_POST := RAID_HIRE + 1
 const PAIR_CONTROLS := [C.OPEN, C.CLOSE, C.HOLD_FIRE]
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
@@ -81,6 +82,8 @@ static func _defense(w: SimWorld, cmd: SimCommand) -> PackedInt64Array:
 				return PackedInt64Array([C.LIGHT_TAR, action.squad_ids[0], action.target, 0])
 			if action.operation == SiegeCommand.Action.REPAIR:
 				return PackedInt64Array([SAPPER_REPAIR, action.squad_ids[0], action.target, 0])
+			if action.operation == SiegeCommand.Action.COMPACT_RANGED_POST:
+				return PackedInt64Array([COMPACT_POST, action.squad_ids[0]])
 	if cmd is SetFireModeCommand:
 		var fire := cmd as SetFireModeCommand
 		if fire.squad_ids.size() == 1:

@@ -245,6 +245,7 @@ func _carry(state: CampaignState, db: GameDB, grant: int = 0) -> void:
 		entry.erase(CampaignDeployment.SPOT)
 		entry.erase(CampaignDeployment.WALL)
 		entry.erase(CampaignDeployment.MODULES)
+		entry.erase(CampaignDeployment.SEATS)
 		var wounded: Array = entry["wounded"]
 		for i in wounded.size():
 			wounded[i] = maxi(1, DataConvert.to_int(wounded[i]) - battle.day)

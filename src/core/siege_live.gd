@@ -156,6 +156,8 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 		w.siege.message("Vassal's cavalry assembled at the well")
 	elif kind == SiegeDisplayEvent.CASTLE_GUARD:
 		w.siege.message("Ferdinand's Guard: reinforcements are rushing to the breach!")
+	elif kind == SiegeDisplayEvent.NO_WALL_ROOM:
+		w.siege.message("No free wall positions for this squad.")
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:

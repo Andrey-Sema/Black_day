@@ -52,7 +52,7 @@ static func _reserved(state: CampaignState, wall: SiegeFortress, wanted: int) ->
 		var plan := CampaignDeployment.modules_of(row)
 		if not WallPlaces.valid_modules(wall, plan, count, taken):
 			plan = WallPlaces.plan_modules(wall, primary, count, taken, false)
-		if plan.has(wanted):
+		if CampaignDeployment.modules_of(row).has(wanted) or plan.has(wanted):
 			return true
 		for id in plan:
 			taken[id] = true

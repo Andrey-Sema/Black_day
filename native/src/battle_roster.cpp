@@ -26,8 +26,11 @@ bool finite_packet(const godot::PackedFloat64Array &data) {
 // The first occupied piece need not have the lowest index. Do not find a new
 // place: which contiguous window was taken is part of the replay.
 bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &s,
-		const BattleState &state, const siege_shadow::Map &map, std::vector<size_t> &reserved) {
-	if (s.team != 0 || map.back.empty() || count != std::max<size_t>(2, (members + 3) / 4) ||
+		const BattleState &state, const siege_shadow::Map &map, std::vector<size_t> &reserved,
+		const std::vector<int64_t> &claimed_seats) {
+	const bool shared = s.shared_wall_slots;
+	if (s.team != 0 || map.back.empty() || count == 0 ||
+			(shared ? count * 4 < members : count != std::max<size_t>(2, (members + 3) / 4)) ||
 			ids[0] != double(s.wall_section) || size_t(s.wall_section) >= state.sections.size()) return false;
 	const auto side = curtain::run(map, size_t(s.wall_section));
 	if (s.facing != curtain::outward(side)) return false;
@@ -37,14 +40,51 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 		const auto &piece = state.sections[id];
 		if (curtain::run(map, id) != side || piece.flammable_gate || piece.hp <= 0 ||
 				piece.captured || piece.tower_bonus) return false;
+		if (std::find(s.wall_modules.begin(),s.wall_modules.end(),int64_t(id)) != s.wall_modules.end()) return false;
 		for (auto taken : reserved) {
-			if (taken == id || curtain::corner_overlap(map, piece, state.sections[taken])) return false;
+			if (taken == id || (!shared && curtain::corner_overlap(map, piece, state.sections[taken]))) return false;
 		}
-		reserved.push_back(id);
+		if (!shared) {
+			for (auto seat : claimed_seats) {
+				const auto taken = size_t(seat / 4);
+				if (taken == id || curtain::corner_overlap(map,piece,state.sections[taken])) return false;
+			}
+			reserved.push_back(id);
+		}
 		s.wall_modules.push_back(int64_t(id));
 	}
 	const auto endpoints = std::minmax_element(s.wall_modules.begin(), s.wall_modules.end());
-	return *endpoints.second - *endpoints.first + 1 == int64_t(count);
+	if (!shared) return *endpoints.second - *endpoints.first + 1 == int64_t(count);
+	const auto home = state.sections[size_t(s.wall_section)].center;
+	for (auto index = *endpoints.first; index <= *endpoints.second; ++index) {
+		const auto &piece = state.sections[size_t(index)];
+		if (curtain::run(map,size_t(index)) != side || piece.flammable_gate || piece.hp <= 0 ||
+				piece.captured || piece.tower_bonus ||
+				std::abs((home - piece.center).dot(curtain::outward(side))) >= 0.00001) return false;
+	}
+	return true;
+}
+
+bool reserve_seat(int64_t seat, const BattleState &state, const siege_shadow::Map &map,
+		const std::vector<size_t> &reserved, std::vector<int64_t> &claimed_seats) {
+	const auto id = size_t(seat / 4);
+	const auto run = curtain::run(map,id);
+	const auto spot = curtain::slot(map,state.sections[id],int(seat % 4));
+	for (auto old : claimed_seats) {
+		const auto part = size_t(old / 4);
+		if (seat == old ||
+				(curtain::run(map,part) != run &&
+					spot.distance_squared_to(curtain::slot(map,state.sections[part],int(old % 4))) < 900))
+			return false;
+	}
+	for (auto part : reserved) {
+		if (part == id) return false;
+		if (curtain::run(map,part) == run) continue;
+		for (int i = 0; i < 4; ++i)
+			if (spot.distance_squared_to(curtain::slot(map,state.sections[part],i)) < 900) return false;
+	}
+	claimed_seats.push_back(seat);
+	return true;
 }
 } // namespace
 
@@ -56,6 +96,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 			initial[1] != double(actors.size() / 4) || initial[2] < 1 || initial[2] > MAX_ACTORS ||
 			!finite_packet(actors) || !finite_packet(initial)) return false;
 	std::vector<size_t> reserved;
+	std::vector<int64_t> claimed_seats;
 	int teams = 0;
 	int64_t at = 3;
 	for (int64_t i = 0; i < actors.size(); i += 4) {
@@ -120,8 +161,14 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		s.wall_section = int64_t(row[WALL]);
 		const bool high = s.wall_section >= 0;
 		if (high) {
-			if (row[CAP] != 4 || d.radius > 15 || !(w.definitions[type].tags & BattleEvents::INFANTRY) ||
-					!load_modules(initial.ptr()+at, size_t(row[PIECES]), size_t(count), s, w, map, reserved)) return false;
+			s.shared_wall_slots = row[CAP] == 5;
+			const auto tags = w.definitions[type].tags;
+			if ((!s.shared_wall_slots && row[CAP] != 4) ||
+					(s.shared_wall_slots && (!shared_posts || !(tags & BattleEvents::RANGED) ||
+						(tags & (BattleEvents::CAVALRY | BattleEvents::FLYER)))) ||
+					d.radius > 15 || !(tags & BattleEvents::INFANTRY) ||
+					!load_modules(initial.ptr()+at, size_t(row[PIECES]), size_t(count), s, w, map, reserved, claimed_seats))
+				return false;
 			o.wall_files = 4;
 			o.wall_spacing = row[SPACING];
 			++w.occupancy_revision;
@@ -129,9 +176,9 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		at += int64_t(row[PIECES]);
 		max_body_radius = std::max(max_body_radius, d.radius);
 		godot::Vector2 middle;
-		std::vector<godot::Vector2> seats;
+		std::vector<int64_t> seats;
 		for (auto piece : s.wall_modules) {
-			for (int n = 0; n < 4; ++n) seats.push_back(curtain::slot(map, w.sections[size_t(piece)], n));
+			for (int n = 0; n < 4; ++n) seats.push_back(piece * 4 + n);
 		}
 		for (int64_t n = 0; n < count; ++n, at += SOLDIER) {
 			const auto *body = initial.ptr()+at;
@@ -141,8 +188,11 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 					body[ELEVATION] != (high ? map.height : 0) || body[MAX_HP] != double(d.hp) ||
 					body[HP] < 1 || body[HP] > body[MAX_HP] || body[HP] != std::floor(body[HP])) return false;
 			if (high) {
-				auto seat = std::find(seats.begin(), seats.end(), pos);
-				if (seat == seats.end()) return false;
+				auto seat = std::find_if(seats.begin(), seats.end(), [&](int64_t id) {
+					return pos == curtain::slot(map,w.sections[size_t(id / 4)],int(id % 4));
+				});
+				if (seat == seats.end() ||
+						(s.shared_wall_slots && !reserve_seat(*seat,w,map,reserved,claimed_seats))) return false;
 				seats.erase(seat);
 				middle += pos;
 			}

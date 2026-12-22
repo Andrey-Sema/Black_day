@@ -21,6 +21,7 @@ const CASTLE_VASSAL: int = 22
 const CASTLE_GOLD: int = 23
 const CASTLE_CAVALRY: int = 24
 const CASTLE_GUARD: int = 25
+const NO_WALL_ROOM: int = 26
 
 var kind: Kind = Kind.COMBAT
 var generation: int = 0

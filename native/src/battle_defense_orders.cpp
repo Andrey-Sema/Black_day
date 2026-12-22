@@ -94,6 +94,8 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 				s.support_ready <= w.tick && s.spirit.role == BattleSpirit::CAPTAIN;
 	if (op == FREE_FIRE || op == HOLD_FIRE || op == VOLLEY)
 		return commands.size()==2 && (tags & BattleEvents::RANGED);
+	const bool shared = shared_shooter(s,*a);
+	if (op == COMPACT_POST) return commands.size()==2 && shared && s.wall_section >= 0;
 	if (commands.size()!=4 || airborne(*a)) return false;
 	if (op == DEFENDER_ENGINE)
 		return commands[3] == 0 ? defense_engine_allowed(size_t(id-1),commands[2]) :
@@ -109,7 +111,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 				w.sections[size_t(section)].hp <= 0 || w.sections[size_t(section)].captured ||
 				!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::CAVALRY) || a->radius > 15)
 			return false;
-		return s.wall_section < 0 || (defense.town && wall_walk_plan(size_t(id-1),section)>=0);
+		return s.wall_section < 0 || shared || (defense.town && wall_walk_plan(size_t(id-1),section)>=0);
 	}
 	if (s.wall_section >= 0 && !descent) return false;
 	// These added orders are proven in the ordinary Raven morning first,
@@ -560,6 +562,12 @@ bool NativeSiegeSession::Core::mount_company(const I &p, bool apply) {
 		if (s.routed || s.wall_section<0 || size_t(s.wall_section)>=map.front.size() ||
 				s.wall_modules.empty() || !s.wall_walk_path.empty() || s.climb_machine>=0 ||
 				orders[i].mount>=0 || orders[i].wave.royal) return false;
+		if (shared_shooter(s,*a)) {
+			// Shooters claim soldier places when they arrive, not a corridor of modules.
+			if (shared_seats(i,wanted,false).empty()) return false;
+			target[j] = wanted;
+			continue;
+		}
 		std::vector<int64_t> corridor;
 		target[j] = wall_walk_plan(i,wanted,&corridor,&reserved);
 		if (target[j]<0) return false; // A dismount, detour, or new climb isn't this order.
@@ -674,6 +682,10 @@ void NativeSiegeSession::Core::to_wall(size_t index) {
 	auto &a = w.actors[size_t(s.members.front().id-1)];
 	const auto primary = size_t(o.mount);
 	o.mount = -1;
+	if (shared_shooter(s,a)) {
+		if (w.sections[primary].hp > 0 && !shared_to_wall(index,int64_t(primary))) w.aborted = true;
+		return;
+	}
 	if (defense.town && s.wall_section >= 0) {
 		std::vector<int64_t> corridor;
 		const auto target = wall_walk_plan(index,int64_t(primary),&corridor);

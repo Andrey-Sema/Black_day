@@ -133,6 +133,7 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 		s.order_prioritize_keep = false
 		s.refresh_formation()
 		s.wall_modules.clear()
+		s.shares_wall_slots = false
 		WallPlaces.cancel_walk(s)
 		at += 26
 	return true
@@ -608,7 +609,10 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 		return false
 	var modules: PackedFloat64Array = p.modules
 	for i in range(0, modules.size(), 2):
-		w.get_squad(int(modules[i])).wall_modules.append(int(modules[i + 1]))
+		var s := w.get_squad(int(modules[i]))
+		var part := int(modules[i + 1])
+		s.shares_wall_slots = s.shares_wall_slots or part < 0
+		s.wall_modules.append(-part - 1 if part < 0 else part)
 	var paths: PackedFloat64Array = p.path
 	for i in range(0, paths.size(), 2):
 		w.get_squad(int(paths[i])).wall_walk_path.append(int(paths[i + 1]))

@@ -24,6 +24,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		raid
 	)
 	replay.setup["left"] = {}
+	replay.setup[CampaignDeployment.SHARED_RANGED_SLOTS] = not state.story_assault
 	replay.setup["campaign"] = {
 		"day": state.day,
 		"gold": state.gold,
@@ -165,7 +166,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	)
 	if has_front:
 		world.front = Battlefront.new(world.db, configuration, world.commander.raid)
-	var roster: Array = configuration["roster"]
+	var roster := CampaignRangedPosts.reconcile(world, configuration["roster"] as Array)
 	var barracks_drill := PackedInt32Array()
 	if DataConvert.to_bool(configuration.get("barracks_drill")):
 		barracks_drill = BarracksDrill.select_squads(world.db, roster)
@@ -204,6 +205,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		var post := CampaignDeployment.wall_of(row, wall, unit_def)
 		var spot := CampaignDeployment.spot_of(row, wall)
 		var on_wall := post >= 0 and unit_def.has_tag(&"infantry")
+		on_wall = on_wall and not row.has(CampaignRangedPosts.OVERFLOW)
 		if wall.ring == null and on_wall:
 			var assigned: PackedInt32Array = legacy_posts.get(post, PackedInt32Array())
 			on_wall = DataConvert.to_int(row["id"]) in assigned
@@ -243,12 +245,8 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		CampaignCasualties.restore_general_health(world, squad, row)
 		squad.awareness = clampi(DataConvert.to_int(row.get("aware", 0)), 0, 3)  # kept by veterans
 		squad.stance = SimSquad.Stance.HOLD_GROUND
-		if on_wall:
-			var hint := CampaignDeployment.modules_of(row)
-			if not hint.is_empty() and world.siege.mount(world, squad, section, 0, hint):
-				continue
-			if world.siege.mount(world, squad, section):
-				continue
+		if on_wall and CampaignDeployment.mount_post(world, squad, section, row):
+			continue
 		if post >= 0 and wall.ring != null:
 			posts_short = true
 		if at_well and not spot.is_finite():

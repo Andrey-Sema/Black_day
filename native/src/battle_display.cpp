@@ -285,7 +285,8 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 				s.wall_section,o.mode,o.target,o.hold_fire ? 2 : (o.volley ? 1 : 0),s.routed,s.spirit.resolve,
 				s.shock,s.guard_until,s.support_ready,s.surge_until,s.melee_ticks,s.recharge_until,s.climb_machine,
 				s.climb_at,s.wall_since,s.engine_ready,s.spirit.rallies,s.spirit.rally_until,o.wall_place);
-		for (const auto id : s.wall_modules) row(modules,s.key.id,id);
+		for (const auto id : s.wall_modules)
+			row(modules,s.key.id,s.shared_wall_slots ? -id-1 : id);
 		for (const auto id : s.wall_walk_path) row(path,s.key.id,id);
 		if (!s.wall_walk_path.empty())
 			row(wall_walks,s.key.id,s.wall_walk_target,s.wall_walk_end.x,s.wall_walk_end.y);

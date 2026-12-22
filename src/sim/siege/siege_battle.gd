@@ -28,6 +28,7 @@ var fortress: SiegeFortress
 ## Direction-neutral support and gate hazards. Versioned so old western replays stay valid.
 var west_support_v2: bool
 var auto_guns: bool = false
+var shared_ranged_wall_slots: bool = false  ## fixed by the replay setup
 var enemy_engine_hp_percent: int = 100
 var machines: Array[SiegeMachine] = []
 ## Towers by site (field y along the wall, px); several may share a wall section.

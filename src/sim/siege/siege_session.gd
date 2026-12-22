@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 52
+const VERSION: int = 54
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -534,7 +534,7 @@ static func _launch(
 			roundi(db.siege.number("night_seconds") * SimWorld.TICK_RATE),
 			SimSchedule.squad_think,
 			SimSchedule.doze,
-			int(world.army_balance),
+			int(world.army_balance) | (int(source.siege.shared_ranged_wall_slots) << 2),
 			source.commander.enemy_tactics if source.commander != null else 0
 		]
 	)

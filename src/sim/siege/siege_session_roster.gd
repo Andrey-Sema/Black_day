@@ -157,7 +157,7 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 				HOLDING if _holding(s, world) else s.stance,
 				s.wall_section,
 				s.wall_modules.size(),
-				s.file_cap,
+				s.file_cap + int(s.shares_wall_slots),
 				s.spacing(),
 				s.rampart_reach,
 				s.def.morale,

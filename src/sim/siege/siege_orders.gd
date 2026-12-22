@@ -305,6 +305,8 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 	if section == null:
 		return true
 	var place := Vector2i(task.target, 0)
+	var share := RangedWallSlots.takes(world, squad, task)
+	var seats := PackedInt32Array()
 	if task.operation == SiegeCommand.Action.REPAIR:
 		if (
 			not siege.needs_repair(section)
@@ -319,7 +321,11 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 			and (squad.wall_section == task.target or task.target in squad.wall_modules)
 		):
 			return true
-		place = WallPlaces.pick(world, squad, task.target)
+		if share:
+			seats = RangedWallSlots.live_plan(world, squad, task.target)
+			place.x = -1 if seats.is_empty() else RangedWallSlots.module_of(seats[0])
+		else:
+			place = WallPlaces.pick(world, squad, task.target)
 		if place.x < 0:
 			if squad.wall_section >= 0 and not squad.has_rampart_positions():
 				siege.dismount(world, squad, 0)
@@ -327,7 +333,8 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 			return true
 		section = wall.segment(place.x)
 		if (
-			squad.wall_section >= 0
+			not share
+			and squad.wall_section >= 0
 			and (wall.ring != null or wall.walk_joins(squad.wall_section, place.x))
 		):
 			return WallPlaces.walk(world, squad, section, place.y)
@@ -342,7 +349,12 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 		SquadAI.move_for_siege(world, squad, point, WORK_REACH * 0.6)
 		return false
 	if task.operation == SiegeCommand.Action.MOUNT:
-		if not siege.mount(world, squad, section, place.y):
+		var mounted := (
+			WallGarrison.mount_shared(world, squad, section, seats)
+			if share
+			else siege.mount(world, squad, section, place.y)
+		)
+		if not mounted:
 			siege.message("No free wall positions for this squad.")
 		return true
 	if world.tick >= task.ready_at:

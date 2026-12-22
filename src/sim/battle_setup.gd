@@ -145,6 +145,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		world.siege.works.unified_walls = DataConvert.to_bool(
 			replay.setup.get(FieldWorks.UNIFIED_WALLS)
 		)
+		world.siege.shared_ranged_wall_slots = DataConvert.to_bool(
+			replay.setup.get(CampaignDeployment.SHARED_RANGED_SLOTS)
+		)
 		world.siege.auto_guns = DataConvert.to_bool(replay.setup.get(SiegeBattle.AUTO_GUNS))
 		world.siege.west_support_v2 = (
 			world.siege.fortress.west_field

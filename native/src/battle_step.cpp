@@ -706,6 +706,10 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			if (!line_move(commands,true)) { w.aborted = true; return false; }
 			break;
 		}
+		if (commands[i] == COMPACT_POST) {
+			if (!compact_shared_wall(size_t(commands[i+1]-1))) { w.aborted = true; return false; }
+			break;
+		}
 		if (commands[i] == TURN_BATTERY) {
 			auto *t = manual_battery(commands[i+1],commands[i+2]);
 			if (!t) { w.aborted = true; return false; }

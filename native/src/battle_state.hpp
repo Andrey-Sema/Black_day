@@ -149,6 +149,7 @@ struct BattleSquad {
 	std::vector<int64_t> wall_modules, wall_walk_path;
 	int64_t wall_walk_target = -1;
 	godot::Vector2 wall_walk_end;
+	bool shared_wall_slots = false;
 	std::vector<BattleKey> members;
 };
 
@@ -216,7 +217,7 @@ struct BattleNotice {
 	enum Kind { BREACH, CAPTURE, RETAKE, TOWER_FELL, DISARMED, FILLED, EXPLODED, IGNITED,
 		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST, COUNTERMINE,
 		TUNNEL, RAISED, GATE_OCCUPIED, DEFENDER_RALLIED,
-		CASTLE_VASSAL, CASTLE_GOLD, CASTLE_CAVALRY, CASTLE_GUARD };
+		CASTLE_VASSAL, CASTLE_GOLD, CASTLE_CAVALRY, CASTLE_GUARD, NO_WALL_ROOM };
 	Kind kind;
 	int64_t section;
 };

@@ -1,4 +1,5 @@
 #include "native_siege_session.h"
+#include "battle_ring.hpp"
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 
 namespace blackday {
@@ -128,6 +129,25 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		}
 		out["anchors"] = anchors;
 		out["stations"] = stations;
+		I post_seats;
+		if (c.shared_posts) {
+			for (const auto &actor : w.actors) {
+				if (!actor.alive || actor.team || actor.squad_id < 1) continue;
+				const auto &s = w.squads[size_t(actor.squad_id - 1)];
+				if (!s.shared_wall_slots) continue;
+				int64_t seat = -1;
+				for (auto id : s.wall_modules) {
+					for (int local = 0; local < 4; ++local) {
+						if (actor.position == curtain::slot(c.map,w.sections[size_t(id)],local))
+							seat = id * 4 + local;
+					}
+				}
+				if (seat < 0) return {};
+				post_seats.append(actor.key.id);
+				post_seats.append(seat);
+			}
+		}
+		out["shared_post_seats"] = post_seats;
 		out["graves"] = graves;
 		out["fallen"] = fallen;
 		out["buildings"] = buildings;
