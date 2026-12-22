@@ -104,8 +104,7 @@ func _run() -> void:
 		var instance := scripts[test[0]].new() as TestCase
 		instance.tree = self
 		var test_started := Time.get_ticks_usec()
-		instance.before_each()
-		await instance.call(test[1])
+		await _run_case(instance, StringName(test[1]))
 		var seconds := (Time.get_ticks_usec() - test_started) / 1000000.0
 		lengths[key] = snappedf(seconds, 0.01)
 		var note := "  [%.1fs]" % seconds if seconds >= SHOW_SECONDS else ""
@@ -127,6 +126,13 @@ func _run() -> void:
 	var elapsed := (Time.get_ticks_msec() - started) / 1000.0
 	print("\n%d passed, %d failed in %.2fs" % [passed, failed, elapsed])
 	quit(1 if failed > 0 else 0)
+
+
+## Cleanup belongs to the case and must finish before its result is read.
+static func _run_case(instance: TestCase, method: StringName) -> void:
+	instance.before_each()
+	await instance.call(method)
+	await instance.after_each()
 
 
 ## Keys ("file :: test") of the tests share [param shard] of [param shards] runs.
