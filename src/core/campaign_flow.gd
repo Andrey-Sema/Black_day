@@ -10,7 +10,11 @@ const WORKSHOP_ACTIONS: Array[String] = [
 	"captain_hire",
 	"captain_assign",
 	"captain_study",
-	"captain_doctrine"
+	"captain_doctrine",
+	"captain_equipment_buy",
+	"captain_equipment_craft",
+	"captain_equipment_equip",
+	"captain_equipment_honor",
 ]
 
 var test_daily_gold: bool = false
@@ -199,6 +203,10 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 			)
 		"captain_train", "captain_hire", "captain_assign", "captain_study", "captain_doctrine":
 			notice = _officer_action(action, argument)
+		"captain_equipment_buy", "captain_equipment_craft":
+			notice = _equipment_action(action, argument)
+		"captain_equipment_equip", "captain_equipment_honor":
+			notice = _equipment_action(action, argument)
 		"smithy_crew":
 			notice = CampaignSmithy.crew(state, argument.to_int())
 		"repair_gate":
@@ -232,6 +240,25 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 		_:
 			return false
 	return state.can_manage() and notice.is_empty()
+
+
+func _equipment_action(action: String, argument: String) -> String:
+	var equipment := state.captains.equipment
+	var fields := argument.split(" ", false)
+	match action:
+		"captain_equipment_buy":
+			if fields.size() == 2 and fields[0].is_valid_int():
+				return equipment.buy(state, db, fields[0].to_int(), StringName(fields[1]))
+		"captain_equipment_craft":
+			return equipment.craft(state, db, StringName(argument))
+		"captain_equipment_equip":
+			if fields.size() == 3 and fields[0].is_valid_int() and fields[2].is_valid_int():
+				return equipment.equip(
+					state, db, fields[0].to_int(), StringName(fields[1]), fields[2].to_int()
+				)
+		"captain_equipment_honor":
+			return equipment.learn_honor(state, db)
+	return "Choose an offered item."
 
 
 func _officer_action(action: String, argument: String) -> String:

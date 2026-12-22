@@ -766,6 +766,27 @@
     "boon_xp_percent": 150,
     "boon_wall_guard_percent": 8
   },
+  "captain_equipment": {
+    "market_rank_one_slots": 2,
+    "market_rank_two_slots": 3,
+    "forge_gold": 150,
+    "forge_metal": 2,
+    "forge_daily_limit": 2,
+    "forge_common_bps": 6500,
+    "forge_rare_bps": 3000,
+    "forge_legendary_bps": 500,
+    "honor_rare_bps_per_rank": 100,
+    "honor_legendary_bps_per_rank": 25,
+    "honor_recruit_bps_per_rank": 50,
+    "officer_hp_percent": 20,
+    "officer_attack_percent": 15,
+    "officer_armor": 3,
+    "officer_move_percent": 8,
+    "company_morale": 4,
+    "company_cohesion": 5,
+    "company_damage_percent": 6,
+    "company_guard_percent": 5
+  },
   "player_captains": {
     "base_hp": 350,
     "min_cost": 175,

@@ -15,6 +15,8 @@ var squad_id: int
 var rest_until: int
 var active_doctrine: StringName
 var learned: Dictionary[StringName, int] = {}
+## A validated replay-only loadout; permanent ownership lives in PlayerCaptainEquipment.
+var battle_equipment: Array = []
 
 
 func resting(on_day: int) -> bool:

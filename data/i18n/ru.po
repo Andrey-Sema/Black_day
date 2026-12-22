@@ -9951,3 +9951,156 @@ msgstr "Школа войны"
 
 msgid "Command"
 msgstr "Командование"
+
+msgid "Chest"
+msgstr "Нагрудник"
+
+msgid "Weapon"
+msgstr "Оружие"
+
+msgid "Ring 1"
+msgstr "Кольцо 1"
+
+msgid "Ring 2"
+msgstr "Кольцо 2"
+
+msgid "Ring 3"
+msgstr "Кольцо 3"
+
+msgid "Pendant"
+msgstr "Подвеска"
+
+msgid "Greaves"
+msgstr "Поножи"
+
+msgid "Boots"
+msgstr "Сапоги"
+
+msgid "Cloak"
+msgstr "Плащ"
+
+msgid "Empty"
+msgstr "Пусто"
+
+msgid "Captain health +%d%%"
+msgstr "Здоровье капитана +%d%%"
+
+msgid "Captain attack +%d%%"
+msgstr "Урон капитана +%d%%"
+
+msgid "Captain armor +%d"
+msgstr "Броня капитана +%d"
+
+msgid "Captain movement +%d%%"
+msgstr "Скорость капитана +%d%%"
+
+msgid "Squad morale +%d"
+msgstr "Мораль отряда +%d"
+
+msgid "Squad cohesion +%d pp"
+msgstr "Сплочённость отряда +%d п. п."
+
+msgid "Squad damage +%d%%"
+msgstr "Урон отряда +%d%%"
+
+msgid "Squad protection +%d%%"
+msgstr "Защита отряда +%d%%"
+
+msgid "Officer equipment market"
+msgstr "Рынок офицерского снаряжения"
+
+msgid "Officer equipment forge"
+msgstr "Ковка офицерского снаряжения"
+
+msgid "Officer equipment"
+msgstr "Снаряжение офицера"
+
+msgid "New equipment at every dawn. Sold slots stay empty until tomorrow."
+msgstr "Новые вещи каждое утро. Проданные позиции остаются пустыми до завтра."
+
+msgid "%s · tier %d"
+msgstr "%s · тир %d"
+
+msgid "Sold for today"
+msgstr "Продано на сегодня"
+
+msgid "Buy equipment · %d g"
+msgstr "Купить снаряжение · %d зол."
+
+msgid "Forge work today: %d/%d"
+msgstr "Сегодня изготовлено: %d/%d"
+
+msgid "Tier I %.2f%% · tier II %.2f%% · tier III %.2f%%"
+msgstr "Тир I %.2f%% · тир II %.2f%% · тир III %.2f%%"
+
+msgid "Forge: weapon, chest, greaves or boots. Rings, pendants and cloaks are market-only."
+msgstr "Ковка: оружие, нагрудник, поножи или сапоги. Кольца, подвески и плащи только на рынке."
+
+msgid "Craft equipment · %d g + %d metal"
+msgstr "Изготовить · %d зол. + %d металла"
+
+msgid "A working level II smithy is required to craft officer equipment."
+msgstr "Для ковки снаряжения нужна работающая кузница II уровня."
+
+msgid "Choose an officer and a valid equipment slot between battles."
+msgstr "Выберите офицера и подходящее место снаряжения между боями."
+
+msgid "Active equipment bonuses (after caps): %s"
+msgstr "Действующие бонусы с учётом пределов: %s"
+
+msgid "Equip item"
+msgstr "Надеть вещь"
+
+msgid "Unequip item"
+msgstr "Снять вещь"
+
+msgid "Added to inventory: %s"
+msgstr "Добавлено в инвентарь: %s"
+
+msgid "The smith is tired. Come back tomorrow."
+msgstr "Кузнец устал. Возвращайтесь завтра"
+
+msgid "Officer's Honor"
+msgstr "Офицерская честь"
+
+msgid "Officer's Honor · rank %d/%d · %d g"
+msgstr "Офицерская честь · ранг %d/%d · %d зол."
+
+msgid "Chance of an officer: %.2f%%"
+msgstr "Шанс появления офицера: %.2f%%"
+
+msgid "A working market is required to buy officer equipment."
+msgstr "Для покупки офицерского снаряжения нужен работающий рынок."
+
+msgid "Choose an offered item."
+msgstr "Выберите вещь из предложений."
+
+msgid "This equipment offer is no longer available."
+msgstr "Эта вещь больше не доступна на рынке."
+
+msgid "The equipment inventory is full."
+msgstr "Инвентарь снаряжения заполнен."
+
+msgid "Not enough gold for this equipment."
+msgstr "Не хватает золота для покупки этой вещи."
+
+msgid "That equipment is only sold at the market."
+msgstr "Такое снаряжение продаётся только на рынке."
+
+msgid "Not enough gold or metal to craft this equipment."
+msgstr "Не хватает золота или металла для ковки."
+
+msgid "No equipment of that kind can be forged."
+msgstr "Снаряжение этого вида нельзя выковать."
+
+msgid "A working School of War is required for Officer's Honor."
+msgstr "Для доктрины «Офицерская честь» нужна работающая Школа войны."
+
+msgid "Officer's Honor is fully trained."
+msgstr "Доктрина «Офицерская честь» изучена полностью."
+
+msgid "This item does not fit that equipment slot."
+msgstr "Эта вещь не подходит к выбранному месту."
+
+msgid "Unequip this item from its current slot first."
+msgstr "Сначала снимите вещь с офицера, который её носит."

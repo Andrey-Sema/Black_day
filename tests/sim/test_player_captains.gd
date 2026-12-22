@@ -40,7 +40,7 @@ func test_paid_training_and_exact_offer_survive_checkpoint_without_a_second_roll
 		return
 	assert_eq(copy.captains.offers[1], offer)
 	var saved: Dictionary = DataConvert.parse_json(CampaignCodec.encode(copy)) as Dictionary
-	assert_eq(DataConvert.to_int(saved["version"]), CampaignCodec.VERSION)
+	assert_eq(DataConvert.to_int(saved["version"]), CampaignCodec.CAPTAINS_VERSION)
 	var empty := CampaignState.start(_db, 11, AssaultDirector.Difficulty.RECRUIT, 0)
 	var unchanged: Dictionary = DataConvert.parse_json(CampaignCodec.encode(empty)) as Dictionary
 	assert_eq(DataConvert.to_int(unchanged["version"]), 12)

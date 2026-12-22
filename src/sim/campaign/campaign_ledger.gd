@@ -41,6 +41,9 @@ const SPENDING: Array[String] = [
 	"captain_training",
 	"captain_hire",
 	"captain_doctrine",
+	"captain_equipment_market",
+	"captain_equipment_forge",
+	"captain_officers_honor",
 ]
 ## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
 const MAX_GRANTS: int = 8

@@ -12,6 +12,7 @@ var owned: Dictionary[int, PlayerCaptain] = {}
 var offers: Dictionary[int, Dictionary] = {}
 var trained: Dictionary[int, int] = {}
 var next_id: int = 1
+var equipment := PlayerCaptainEquipment.new()
 
 
 func for_squad(squad_id: int) -> PlayerCaptain:
@@ -73,12 +74,23 @@ func train(state: CampaignState, db: GameDB, squad_id: int) -> String:
 	trained[squad_id] = state.day
 	var def := db.get_unit(StringName(str(row["kind"])))
 	var rng := _dice(state, squad_id)
-	if rng.randi_range(1, 100) <= chance(db.rules.player_captains, def.tier):
+	if _discovery_roll(rng, db, def.tier):
 		var pick := db.player_captains.entries[rng.randi_range(0, PlayerCaptainCatalog.COUNT - 1)]
 		offers[squad_id] = {
 			"kind": String(pick.id), "rank": def.tier, "episcopal": bishop_origin(def)
 		}
 	return ""
+
+
+func _discovery_roll(rng: RandomNumberGenerator, db: GameDB, rank: int) -> bool:
+	var base := chance(db.rules.player_captains, rank)
+	if equipment.honor_rank == 0:
+		return rng.randi_range(1, 100) <= base
+	var uplift := db.rules.captain_equipment.honor_recruit_bps_per_rank * equipment.honor_rank
+	return (
+		rng.randi_range(1, 10000)
+		<= mini(db.rules.player_captains.recruit_max_percent * 100, base * 100 + uplift)
+	)
 
 
 func hire(state: CampaignState, db: GameDB, squad_id: int) -> String:
@@ -190,7 +202,12 @@ func copy_to_next_scene(previous: PlayerCaptainRoster, db: GameDB, old: Campaign
 
 
 func store(data: Dictionary) -> void:
-	if not owned.is_empty() or not offers.is_empty() or not trained.is_empty():
+	if (
+		not owned.is_empty()
+		or not offers.is_empty()
+		or not trained.is_empty()
+		or not equipment.empty()
+	):
 		data[KEY] = write()
 
 
@@ -210,7 +227,10 @@ func write() -> Dictionary:
 	var drills: Array[Array] = []
 	for squad: int in trained:
 		drills.append([squad, trained[squad]])
-	return {"next_id": next_id, "owned": people, "offers": pending, "drills": drills}
+	var record := {"next_id": next_id, "owned": people, "offers": pending, "drills": drills}
+	if not equipment.empty():
+		record["equipment"] = equipment.write()
+	return record
 
 
 func read(raw: Variant, db: GameDB, state: CampaignState) -> bool:
@@ -254,8 +274,14 @@ func read(raw: Variant, db: GameDB, state: CampaignState) -> bool:
 		load[officer.id] = officer
 	var open_offers := _read_offers(pending, state, db)
 	var day_drills := _read_drills(drills, state)
-	if open_offers.size() != pending.size() or day_drills.size() != drills.size():
+	var restored := PlayerCaptainEquipment.new()
+	if (
+		open_offers.size() != pending.size()
+		or day_drills.size() != drills.size()
+		or (root.has("equipment") and not restored.read(root["equipment"], db, load))
+	):
 		return false
+	equipment = restored
 	next_id = sequence
 	owned = load
 	offers = open_offers

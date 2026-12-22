@@ -3,7 +3,8 @@ class_name CampaignCodec
 extends RefCounted
 ## v6+ requires signature and gold ledger. Older campaigns load without achievements or records.
 
-const VERSION: int = 13
+const VERSION: int = 14
+const CAPTAINS_VERSION: int = 13
 const FIRST_SIGNED: int = 6
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
@@ -64,9 +65,12 @@ static func encode(state: CampaignState) -> String:
 	if not state.expedition_works.is_empty():
 		data["expedition_works"] = ExpeditionPlan.write(state.expedition_works)
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
+	var format := CAPTAINS_VERSION if data.has(PlayerCaptainRoster.KEY) else 12
+	if not state.captains.equipment.empty():
+		format = VERSION
 	return JSON.stringify(
 		{
-			"version": VERSION if data.has(PlayerCaptainRoster.KEY) else 12,
+			"version": format,
 			"signature": Seal.signature_of(JSON.stringify(canonical)),
 			"state": canonical
 		},

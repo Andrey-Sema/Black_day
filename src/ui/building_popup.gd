@@ -73,6 +73,8 @@ var _tilt := TiltyardMenu.new()
 var _clinic := ClinicMenu.new()
 var _school_panel := BowSchoolPanel.new()
 var _captain_panel := CaptainRosterPanel.new()
+var _equipment_window := CaptainEquipmentWindow.new()
+var _equipment_button := Button.new()
 var _at := Vector2.ZERO
 var _viewport_size := Vector2.ZERO
 
@@ -116,6 +118,11 @@ func _init() -> void:
 	_captain_panel.hide()
 	_captain_panel.requested.connect(requested.emit)
 	body.add_child(_actions)
+	_actions.add_child(_equipment_button)
+	_equipment_button.hide()
+	_equipment_button.pressed.connect(_open_equipment)
+	add_child(_equipment_window)
+	_equipment_window.requested.connect(requested.emit)
 	_add("crew_less", "− Worker", "crew", "-1", "Bring a quarry worker back to the houses.")
 	_add("crew_more", "+ Worker", "crew", "1", "Send a townsman to work the quarry.")
 	_add("smithy_less", "− Worker", "smithy_crew", "-1", "Release a smithy worker.")
@@ -231,6 +238,8 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 	_clinic.visible = which == "infirmary"
 	_school_panel.visible = which == "school"
 	_captain_panel.visible = which == "war_school"
+	_equipment_button.hide()
+	_equipment_window.hide()
 	_reserve_choice.select(0)
 	# Changing buildings switches the action set. Never hide active buttons during
 	# refresh(), since a refresh can fall between mouse down and mouse up.
@@ -258,12 +267,18 @@ func _reposition() -> void:
 ## Refreshes the texts and which actions are open. [param state]: the campaign (null outside
 ## one: the popup closes); [param world]: the battle, for the workers at work.
 func refresh(state: CampaignState, world: SimWorld = null) -> void:
+	_equipment_window.observe(state, world.db if world != null else null)
 	if not visible:
 		return
 	if state == null or kind not in KINDS:
 		visible = false
 		return
 	var managing := state.can_manage()
+	_equipment_button.visible = kind in ["market", "smithy"]
+	_equipment_button.text = (
+		tr("Officer equipment market") if kind == "market" else tr("Officer equipment forge")
+	)
+	_equipment_button.disabled = not managing or not state.working(kind) or world == null
 	_title.text = tr(TITLES[kind])
 	match kind:
 		"quarry":
@@ -301,6 +316,15 @@ func refresh(state: CampaignState, world: SimWorld = null) -> void:
 			_captain_panel.refresh(state, world.db if world != null else null)
 	if not managing:
 		_note.text += "\n" + tr("Orders here are given in the morning or at night.")
+
+
+func _open_equipment() -> void:
+	var section := (
+		CaptainEquipmentWindow.Section.MARKET
+		if kind == "market"
+		else CaptainEquipmentWindow.Section.FORGE
+	)
+	_equipment_window.open_section(section)
 
 
 func _quarry(state: CampaignState, world: SimWorld, managing: bool) -> void:

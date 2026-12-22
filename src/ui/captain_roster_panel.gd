@@ -25,6 +25,9 @@ var _remove := Button.new()
 var _details := Label.new()
 var _training := Label.new()
 var _cache := ""
+var _equipment := Button.new()
+var _honor := Button.new()
+var _equipment_window := CaptainEquipmentWindow.new()
 
 
 func _init() -> void:
@@ -53,6 +56,14 @@ func _init() -> void:
 	_add_action(lessons, _study, "Train doctrine", "captain_study", _doctrine_argument)
 	_add_action(lessons, _activate, "Use learned doctrine", "captain_doctrine", _doctrine_argument)
 	_add_action(lessons, _remove, "Unequip doctrine", "captain_doctrine", _unassignment)
+	_equipment.text = tr("Officer equipment")
+	_equipment.pressed.connect(_open_equipment)
+	lessons.add_child(_equipment)
+	_add_action(
+		lessons, _honor, "Officer's Honor", "captain_equipment_honor", func() -> String: return ""
+	)
+	add_child(_equipment_window)
+	_equipment_window.requested.connect(requested.emit)
 
 
 func _add_picker(label: String, picker: OptionButton) -> void:
@@ -76,9 +87,14 @@ func _add_action(
 	row.add_child(tile)
 
 
+func _open_equipment() -> void:
+	_equipment_window.open_section(CaptainEquipmentWindow.Section.LOADOUT, _selected_id(_officers))
+
+
 func refresh(state: CampaignState, db: GameDB) -> void:
 	_state = state
 	_db = db
+	_equipment_window.observe(state, db)
 	if state == null or db == null:
 		_cache = ""
 		_render()
@@ -142,7 +158,9 @@ static func _restore(picker: OptionButton, id: int) -> void:
 
 
 func _render() -> void:
-	for button: Button in [_train, _hire, _assign, _unassign, _study, _activate, _remove]:
+	for button: Button in [
+		_train, _hire, _assign, _unassign, _study, _activate, _remove, _equipment, _honor
+	]:
 		button.disabled = true
 	if _state == null or _db == null:
 		_details.text = ""
@@ -153,6 +171,12 @@ func _render() -> void:
 	var rules := _db.rules.player_captains
 	var manage := _state.can_manage()
 	var school := manage and _state.working("war_school")
+	var honor := _state.captains.equipment.honor_rank
+	var honor_fee := rules.doctrine_gold + rules.doctrine_gold_step * honor
+	_honor.text = (
+		tr("Officer's Honor · rank %d/%d · %d g") % [honor, rules.max_doctrine_rank, honor_fee]
+	)
+	_honor.disabled = not school or honor >= rules.max_doctrine_rank or _state.gold < honor_fee
 	var offer: Dictionary = _state.captains.offers.get(id, {})
 	var row := PlayerCaptainRoster.squad_row(_state, id)
 	_training.text = tr("Build a School of War to train squads and officers.")
@@ -160,7 +184,17 @@ func _render() -> void:
 		var unit := _db.get_unit(StringName(str(row["kind"])))
 		_train.text = tr("Train squad · %d g") % rules.training_gold
 		_training.text = (
-			tr("Chance of an officer: %d%%") % PlayerCaptainRoster.chance(rules, unit.tier)
+			tr("Chance of an officer: %.2f%%")
+			% (
+				mini(
+					rules.recruit_max_percent * 100,
+					(
+						PlayerCaptainRoster.chance(rules, unit.tier) * 100
+						+ _db.rules.captain_equipment.honor_recruit_bps_per_rank * honor
+					)
+				)
+				/ 100.0
+			)
 		)
 		_train.disabled = (
 			not school
@@ -188,7 +222,7 @@ func _render() -> void:
 	_details.text += "\n" + _role_summary(def)
 	if officer.squad_id != 0:
 		_details.text += "\n" + (tr("Commands squad #%d") % officer.squad_id)
-	_details.text += "\n" + tr("Equipment: no items available yet.")
+	_equipment.disabled = not manage
 	var selected := _discipline()
 	var rank: int = officer.learned.get(selected, 0)
 	var fee := rules.doctrine_gold + rules.doctrine_gold_step * rank

@@ -186,6 +186,55 @@ func test_owned_officer_travels_to_real_native_assault() -> void:
 		assert_empty(world.validate())
 
 
+func test_equipped_profile_changes_the_real_native_actor_and_its_company() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := _morning(db, "raven_keep")
+	if state == null:
+		return
+	var gear := state.captains.equipment
+	var ring := gear._receive(&"ring_bastion_signet")
+	var weapon := gear._receive(&"weapon_gate_spear")
+	assert_eq(gear.equip(state, db, 1, &"ring_1", ring), "")
+	assert_eq(gear.equip(state, db, 1, &"weapon", weapon), "")
+	var officer := state.captains.for_squad(1)
+	var wanted_hp := roundi(officer.stats(db).x * 1.04)
+	var world := _field(state, db)
+	if world == null:
+		return
+	var live := _open(world, state)
+	if live == null:
+		return
+	assert_true(_advance_to(world, live, 18))
+	var leader := DataConvert.to_int(world.supplies.officer_matches[officer.id])
+	var company := world.get_squad(DataConvert.to_int(world.supplies.deployment[1]))
+	assert_eq(PlayerCaptainCatalog.role_for(company.def), &"foot")
+	var frame: Dictionary = live.owner._native.call(&"display_state", GEN)
+	var actual: PackedFloat64Array = frame.get("actors", PackedFloat64Array())
+	var hp := -1
+	for at in range(0, actual.size(), 23):
+		if int(actual[at + 1]) == leader:
+			hp = int(actual[at + 5])
+	assert_eq(hp, wanted_hp, "the native actor itself has the ring's extra maximum health")
+	var snapshot: PackedInt64Array = live.owner.snapshot()
+	var marker := snapshot.find(MARKER)
+	assert_true(marker >= 0)
+	if marker >= 0:
+		var profile: PlayerCaptainCatalog.Entry = db.player_captains.by_id[officer.kind]
+		assert_eq(
+			snapshot[marker + 7], profile.damage + 2, "the native company gains the spear bonus"
+		)
+	var recovered := CampaignCodec.decode(CampaignCodec.encode(state), db, true)
+	assert_true(recovered != null)
+	if recovered == null:
+		return
+	var replica := BattleSetup.from_replay(db, CampaignBattle.scenario(recovered, db))
+	var replay := _open(replica, recovered)
+	if replay != null:
+		assert_true(replay.restore(replica, world.tick, [], Proof.claim(world)))
+		assert_eq(replay.owner.snapshot(), snapshot)
+	assert_empty(world.validate())
+
+
 func test_bridge_defers_wounded_captain_for_one_full_day() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var state := _morning(db, "raven_keep")

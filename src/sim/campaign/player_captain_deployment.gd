@@ -4,6 +4,7 @@ extends RefCounted
 
 const KEY := "officer_deployment"
 const UNIT := &"field_officer"
+const GEAR := "equipment"
 
 
 static func requires_owner(state: CampaignState) -> bool:
@@ -28,7 +29,11 @@ static func capture(state: CampaignState, configuration: Dictionary) -> void:
 	for id: int in ids:
 		var officer := state.captains.owned[id]
 		if _deployed(state, officer):
-			rows.append(officer.write())
+			var row := officer.write()
+			var loadout := state.captains.equipment.loadout(id)
+			if not loadout.is_empty():
+				row[GEAR] = loadout
+			rows.append(row)
 	if not rows.is_empty():
 		configuration[KEY] = rows
 
@@ -50,6 +55,7 @@ static func _rows(
 	if raw.size() > db.rules.player_captains.max_owned:
 		return result
 	var used: PackedInt32Array = []
+	var used_items: Dictionary = {}
 	var previous := 0
 	for row: Variant in raw:
 		var officer := PlayerCaptain.read(row, db, day)
@@ -62,6 +68,11 @@ static func _rows(
 			or (state != null and not _deployed(state, officer))
 		):
 			return []
+		var record: Dictionary = row
+		var loadout: Variant = record.get(GEAR, [])
+		if not PlayerCaptainEquipment.valid_loadout(loadout, db, used_items):
+			return []
+		officer.battle_equipment = loadout
 		previous = officer.id
 		used.append(officer.squad_id)
 		result.append(officer)
@@ -95,8 +106,16 @@ static func _place(world: SimWorld, officer: PlayerCaptain) -> bool:
 	var rules := db.rules.player_captains
 	var base := db.get_unit(UNIT).scaled(100, 100, 100, 100)
 	var stats := officer.stats(db)
-	base.max_hp = stats.x
-	base.damage = stats.y
+	var gear := PlayerCaptainEquipment.bonuses(
+		officer.battle_equipment, db, PlayerCaptainCatalog.role_for(commander.def)
+	)
+	var hp_boost: int = gear.get(&"officer_hp_percent", 0)
+	var attack_boost: int = gear.get(&"officer_attack_percent", 0)
+	var move_boost: int = gear.get(&"officer_move_percent", 0)
+	base.max_hp = roundi(stats.x * (100 + hp_boost) / 100.0)
+	base.damage = roundi(stats.y * (100 + attack_boost) / 100.0)
+	base.armor += gear.get(&"officer_armor", 0)
+	base.speed *= (100 + move_boost) / 100.0
 	var behind := commander.anchor - commander.facing * rules.follow_gap
 	var at := (
 		StoryAssault._muster(world, base, behind, 1)
@@ -109,17 +128,21 @@ static func _place(world: SimWorld, officer: PlayerCaptain) -> bool:
 	figure.def = base
 	var actor := figure.members[0]
 	actor.def = base
-	actor.max_hp = stats.x
-	actor.hp = stats.x
+	actor.max_hp = base.max_hp
+	actor.hp = base.max_hp
 	actor.player_selectable = false
 	figure.stance = SimSquad.Stance.HOLD_GROUND
 	supplies.officer_matches[officer.id] = figure.id
-	supplies.officer_packet.append_array(_effect(officer, db, commander, figure))
+	supplies.officer_packet.append_array(_effect(officer, db, commander, figure, gear))
 	return true
 
 
 static func _effect(
-	officer: PlayerCaptain, db: GameDB, commander: SimSquad, figure: SimSquad
+	officer: PlayerCaptain,
+	db: GameDB,
+	commander: SimSquad,
+	figure: SimSquad,
+	gear: Dictionary[StringName, int]
 ) -> PackedInt64Array:
 	var profile: PlayerCaptainCatalog.Entry = db.player_captains.by_id[officer.kind]
 	var rules := db.rules.player_captains
@@ -144,10 +167,10 @@ static func _effect(
 			figure.id,
 			commander.id,
 			officer.id,
-			morale,
-			cohesion,
-			damage,
-			guard,
+			morale + gear.get(&"company_morale", 0),
+			cohesion + gear.get(&"company_cohesion", 0),
+			damage + gear.get(&"company_damage_percent", 0),
+			guard + gear.get(&"company_guard_percent", 0),
 			ability,
 			rules.command_range,
 			rules.follow_gap,
