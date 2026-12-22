@@ -201,10 +201,19 @@ private:
 	double squad_deadzone_ = 0.3;
 	double target_deadzone_ = 2.0;
 	// Walk-cycle hold and facing state per soldier id, this tick and the one before.
-	std::unordered_map<int64_t, int32_t> gait_;
-	std::unordered_map<int64_t, int32_t> gait_before_;
-	std::unordered_map<int64_t, int32_t> facing_;
-	std::unordered_map<int64_t, int32_t> facing_before_;
+	struct PoseState {
+		int32_t hold, facing;
+	};
+	std::unordered_map<int64_t, PoseState> pose_, pose_before_;
+	// Retain the COW columns so pointer identity denotes an unchanged snapshot.
+	bool snapshot_valid_ = false;
+	godot::PackedInt32Array snapshot_ids_, snapshot_batches_;
+	godot::PackedVector2Array snapshot_positions_;
+	godot::PackedFloat64Array snapshot_heights_;
+	std::vector<godot::Vector2> projected_;
+	std::vector<uint8_t> seen_;
+	std::vector<std::vector<int32_t>> sorted_;
+	std::vector<size_t> prefix_;
 	int64_t pose_idle_ = 0;
 	int64_t pose_walk_ = 1;
 	int64_t pose_ready_ = 2;
