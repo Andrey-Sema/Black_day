@@ -1,0 +1,67 @@
+| Scene | Day | Cap | Cap (all barracks) | Squads | Soldiers | Gold at dawn | Gold after prep | Ceiling squads | Ceiling soldiers |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| raven_keep | 1 | 18 | 74 | 12 | 72 | 2915 | 476 | 31 | 224 |
+| raven_keep | 2 | 19 | 75 | 17 | 99 | 3662 | 544 | 36 | 263 |
+| raven_keep | 3 | 31 | 75 | 27 | 148 | 4041 | 136 | 43 | 306 |
+| raven_keep | lost d3: no reward, the route goes on |
+| salt_road | 1 | 24 | 80 | 27 | 148 | 2683 | 244 | 42 | 268 |
+| salt_road | 2 | 42 | 80 | 38 | 200 | 3898 | 131 | 49 | 321 |
+| salt_road | 3 | 43 | 81 | 29 | 124 | 2675 | 535 | 48 | 276 |
+| salt_road | lost d3: no reward, the route goes on |
+| salt_road | 4 | 43 | 81 | 29 | 138 | 562 | 213 | 35 | 186 |
+| salt_road | lost d4: no reward, the route goes on |
+| salt_road | 5 | 43 | 81 | 29 | 138 | 1184 | 416 | 42 | 242 |
+| salt_road | lost d5: no reward, the route goes on |
+| white_mill | 1 | 24 | 80 | 29 | 138 | 2823 | 384 | 43 | 250 |
+| white_mill | 2 | 30 | 80 | 30 | 129 | 1969 | 175 | 36 | 189 |
+| white_mill | lost d2: no reward, the route goes on |
+| white_mill | 3 | 36 | 80 | 34 | 154 | 1142 | 62 | 36 | 182 |
+| white_mill | 4 | 48 | 80 | 47 | 211 | 3554 | 23 | 54 | 309 |
+| white_mill | lost d4: no reward, the route goes on |
+| white_mill | 5 | 48 | 80 | 47 | 214 | 752 | 432 | 49 | 230 |
+| white_mill | lost d5: no reward, the route goes on |
+| linden_gate | 1 | 24 | 80 | 47 | 214 | 3006 | 417 | 55 | 278 |
+| linden_gate | 2 | 36 | 80 | 46 | 200 | 2155 | 574 | 48 | 216 |
+| linden_gate | 3 | 54 | 80 | 54 | 233 | 4156 | 200 | 60 | 320 |
+| linden_gate | lost d3: no reward, the route goes on |
+| linden_gate | 4 | 54 | 80 | 54 | 241 | 0 | 0 | 54 | 241 |
+| linden_gate | lost d4: no reward, the route goes on |
+| linden_gate | 5 | 54 | 80 | 54 | 241 | 580 | 271 | 54 | 241 |
+| linden_gate | lost d5: no reward, the route goes on |
+| cinder_yard | 1 | 24 | 80 | 54 | 241 | 2925 | 486 | 58 | 273 |
+| cinder_yard | 2 | 48 | 80 | 52 | 216 | 2620 | 491 | 56 | 248 |
+| cinder_yard | 3 | 49 | 81 | 38 | 155 | 3368 | 440 | 55 | 306 |
+| cinder_yard | lost d3: no reward, the route goes on |
+| cinder_yard | 4 | 49 | 81 | 38 | 156 | 357 | 171 | 42 | 188 |
+| cinder_yard | lost d4: no reward, the route goes on |
+| cinder_yard | 5 | 49 | 81 | 40 | 166 | 1155 | 517 | 49 | 244 |
+| cinder_yard | lost d5: no reward, the route goes on |
+| pale_bridge | 1 | 24 | 80 | 40 | 166 | 2873 | 476 | 49 | 238 |
+| pale_bridge | 2 | 48 | 80 | 45 | 190 | 2970 | 31 | 50 | 245 |
+| pale_bridge | lost d2: no reward, the route goes on |
+| pale_bridge | 3 | 49 | 81 | 45 | 191 | 1073 | 535 | 50 | 231 |
+| pale_bridge | 4 | 43 | 81 | 22 | 70 | 2470 | 475 | 43 | 238 |
+| pale_bridge | lost d4: no reward, the route goes on |
+| pale_bridge | 5 | 43 | 81 | 25 | 96 | 1924 | 490 | 41 | 233 |
+| pale_bridge | lost d5: no reward, the route goes on |
+| bellfoundry | 1 | 30 | 80 | 29 | 147 | 2975 | 76 | 42 | 263 |
+| bellfoundry | 2 | 42 | 80 | 39 | 197 | 3163 | 26 | 48 | 299 |
+| bellfoundry | 3 | 46 | 84 | 36 | 139 | 2558 | 572 | 51 | 262 |
+| bellfoundry | lost d3: no reward, the route goes on |
+| bellfoundry | 4 | 46 | 84 | 36 | 151 | 583 | 67 | 41 | 191 |
+| bellfoundry | 5 | 52 | 84 | 52 | 221 | 4975 | 452 | 65 | 379 |
+| bellfoundry | lost d5: no reward, the route goes on |
+| bellfoundry | 6 | 52 | 84 | 52 | 221 | 207 | 31 | 52 | 221 |
+| bellfoundry | lost d6: no reward, the route goes on |
+| bellfoundry | 7 | 52 | 84 | 52 | 221 | 956 | 470 | 56 | 253 |
+| bellfoundry | lost d7: no reward, the route goes on |
+| bellfoundry | 8 | 52 | 84 | 52 | 221 | 234 | 234 | 52 | 221 |
+| bellfoundry | lost d8: no reward, the route goes on |
+| bellfoundry | 9 | 58 | 84 | 54 | 231 | 1086 | 93 | 57 | 261 |
+| bellfoundry | lost d9: no reward, the route goes on |
+| bellfoundry | 10 | 58 | 84 | 54 | 231 | 0 | 0 | 54 | 231 |
+| bellfoundry | lost d10: no reward, the route goes on |
+Lost battles the route went past: raven_keep d3, salt_road d3, salt_road d4, salt_road d5, white_mill d2, white_mill d4, white_mill d5, linden_gate d3, linden_gate d4, linden_gate d5, cinder_yard d3, cinder_yard d4, cinder_yard d5, pale_bridge d2, pale_bridge d4, pale_bridge d5, bellfoundry d3, bellfoundry d5, bellfoundry d6, bellfoundry d7, bellfoundry d8, bellfoundry d9, bellfoundry d10
+[INFO] [app] Black Day 0.30.0 | Godot 4.7.2-stable (official) | Linux | debug=true | commit=dev
+[INFO] [app] log file: /root/.local/share/godot/app_userdata/Black Day/logs/black_day_2026-12-22T20-11-09.log
+[INFO] [app] device: GenericDevice | Linux 24.04 | 4 cores | screen 0x0 | locale en

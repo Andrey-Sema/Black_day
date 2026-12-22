@@ -236,7 +236,7 @@ static func _assist_hire(
 static func _assist_squad(
 	db: GameDB, state: CampaignState, choices: Array[StringName], report: Dictionary
 ) -> int:
-	if state.roster.size() >= state.squad_cap():
+	if state.roster.size() >= StoryBot.room(state):
 		return -1
 	for kind: StringName in choices:
 		if not db.has_unit(kind):
@@ -274,7 +274,7 @@ static func _assist_room(
 		if BarracksUpgrade.raise(state).is_empty():
 			report["raised"] = DataConvert.to_int(report["raised"]) + 1
 			return true
-	if not barracks or state.building_count("barracks") >= state.building_limit("barracks"):
+	if not barracks or state.building_count("barracks") >= StoryBot.barracks_limit(state):
 		return false
 	_grant(state, state.building_price("barracks"), report)
 	return state.build(db, "barracks").is_empty()

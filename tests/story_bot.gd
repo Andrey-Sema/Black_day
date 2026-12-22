@@ -19,14 +19,26 @@ const SURPLUS_BUILDINGS: Array[String] = ["castle", "infirmary", "cathedral", "c
 const SURPLUS_SECTIONS: Array[int] = [-3, 3, -4, 4]
 const SURPLUS_TOWERS: Array[StringName] = [&"crossbow", &"crossbow", &"arrow", &"arrow"]
 ## Barracks the bot raises before the buildings that help in battle; the rest of
-## economy.max_barracks come after them (a big garrison, 0.30: seven barracks of six squads
-## took the gold the cathedral and the infirmary had before).
+## economy.max_barracks come after them (big_garrison only: seven barracks of six squads took
+## the gold the cathedral and the infirmary had before).
 const SURPLUS_BARRACKS: int = 5
+## The squad limits the bot fills by default, those before the big garrison (December 2026):
+## base squads, the hard keep's, squads a barracks, barracks, keep places, and how many times
+## a doctrine card's squad places grew. The story tests replay its mornings with these armies.
+const LEGACY_SQUAD_CAP: int = 15
+const LEGACY_HARD_CAP: int = 13
+const LEGACY_BARRACKS_SQUADS: int = 4
+const LEGACY_MAX_BARRACKS: int = 5
+const LEGACY_KEEP_SLOTS: int = 2
+const LEGACY_DOCTRINE_SHARE: int = 3
 ## The veteran's battle orders: how often it looks (ticks), how many enemies within a hero's
 ## reach are worth his ability, and how often the shooters retarget the worst engine.
 const VETERAN_PERIOD: int = SimWorld.TICK_RATE
 const HERO_CROWD: int = 4
 const FOCUS_PERIOD: int = 5 * SimWorld.TICK_RATE
+
+## Whether the bot fills the whole keep (tools/army_capacity.gd) instead of the old limits.
+static var big_garrison: bool = false
 
 
 ## Morning preparation. The basic one (smithy, repairs, cannon towers, archers up to 22 fit
@@ -126,7 +138,7 @@ static func spend_rest(db: GameDB, state: CampaignState, reserve: int = SURPLUS_
 		CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, section, &"")
 	if state.building_count("war_school") == 0:
 		state.build(db, "war_school")  # arquebusiers are tier 4 (0.16.0)
-	_hire_spares(db, state, _surplus_buildings_price(state) + reserve)
+	_hire_spares(db, state, _surplus_buildings_price(state) + reserve if big_garrison else 0)
 	spend_surplus(db, state, reserve)
 
 
@@ -135,11 +147,12 @@ static func spend_rest(db: GameDB, state: CampaignState, reserve: int = SURPLUS_
 ## castle up and the buildings that help in battle, then towers further from the gate and
 ## their upgrades, keeping [param reserve] for the next morning's food and repairs.
 static func spend_surplus(db: GameDB, state: CampaignState, reserve: int = SURPLUS_RESERVE) -> void:
-	_raise_barracks(db, state, reserve, SURPLUS_BARRACKS)
+	_raise_barracks(db, state, reserve, mini(SURPLUS_BARRACKS, barracks_limit(state)))
 	for kind: String in SURPLUS_BUILDINGS:
 		if _affords(state, kind, reserve):
 			state.build(db, kind)
-	_raise_barracks(db, state, reserve, state.economy.max_barracks)
+	if big_garrison:
+		_raise_barracks(db, state, reserve, state.economy.max_barracks)
 	var wall := _fortress(db, state)
 	var gate := wall.segments.size() / 2
 	var stride := wall.lane_stride
@@ -158,7 +171,7 @@ static func spend_surplus(db: GameDB, state: CampaignState, reserve: int = SURPL
 ## Barracks while the keep is full, up to [param limit], each filled with spare squads.
 static func _raise_barracks(db: GameDB, state: CampaignState, reserve: int, limit: int) -> void:
 	while (
-		state.roster.size() >= state.squad_cap()
+		state.roster.size() >= room(state)
 		and state.building_count("barracks") < limit
 		and _affords(state, "barracks", reserve)
 	):
@@ -196,8 +209,45 @@ static func _fortress(db: GameDB, state: CampaignState) -> SiegeFortress:
 static func _hire_spares(db: GameDB, state: CampaignState, keep: int = 0) -> void:
 	for kind in SPARE_SQUADS:
 		var price := state.hire_price(db.get_unit(kind))
-		while state.gold - price >= keep and state.hire(db, kind).is_empty():
+		while (
+			state.roster.size() < room(state)
+			and state.gold - price >= keep
+			and state.hire(db, kind).is_empty()
+		):
 			pass
+
+
+## The barracks the bot raises at most: the keep's own limit with big_garrison, else the old.
+static func barracks_limit(state: CampaignState) -> int:
+	var limit := state.building_limit("barracks")
+	return limit if big_garrison else mini(limit, LEGACY_MAX_BARRACKS)
+
+
+## The squads the bot fills the keep up to: the keep's own limit with big_garrison, else that
+## limit less what the big garrison added (LEGACY_*).
+static func room(state: CampaignState) -> int:
+	var cap := state.squad_cap()
+	if big_garrison:
+		return cap
+	var economy := state.economy
+	var keep := (
+		KeepWorks.squad_slots(state.keep_rules, state.keep) if state.keep_rules != null else 0
+	)
+	var doctrine := Doctrine.value(state, "squad_slots")
+	var cut := keep - mini(keep, LEGACY_KEEP_SLOTS) + doctrine - doctrine / LEGACY_DOCTRINE_SHARE
+	if state.story_assault:
+		var barracks := economy.barracks_squads + economy.barracks_upgrade_squads
+		cut += economy.squad_cap - LEGACY_SQUAD_CAP
+		cut += barracks * economy.max_barracks
+		cut -= (LEGACY_BARRACKS_SQUADS + economy.barracks_upgrade_squads) * LEGACY_MAX_BARRACKS
+	elif CampaignEvents.hard(state):
+		cut += state.event_rules.hard_squad_cap - LEGACY_HARD_CAP
+	else:
+		cut += economy.squad_cap - LEGACY_SQUAD_CAP
+	if not state.story_assault:
+		var extra := economy.barracks_squads - LEGACY_BARRACKS_SQUADS
+		cut += extra * state.building_count("barracks")
+	return cap - cut
 
 
 ## Gold the surplus buildings still to raise would cost. A big keep (0.30: room for 80

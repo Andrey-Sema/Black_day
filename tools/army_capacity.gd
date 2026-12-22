@@ -38,6 +38,8 @@ func _initialize() -> void:
 	if not db.is_valid():
 		quit(1)
 		return
+	# The bot fills the whole keep here; the story tests keep its old armies.
+	StoryBot.big_garrison = true
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--bot=veteran":
 			veteran = true
