@@ -62,7 +62,12 @@ func _measure(scene: String, soldiers: int, ticks: int, day: int) -> void:
 		var reason: String = preload("res://tools/defense_refusal.gd").first(
 			state, db, GENERATION + 1
 		)
-		print("the C++ owner refused the day: %s" % (reason if reason else SimRoute.refusal(world, true)))
+		print(
+			(
+				"the C++ owner refused the day: %s"
+				% (reason if reason else SimRoute.refusal(world, true))
+			)
+		)
 		return
 	var costs := PackedInt32Array()
 	var peak := Vector2i.ZERO
@@ -105,21 +110,23 @@ func _report(
 		over += int(cost > BUDGET_USEC)
 	print(
 		(
-			"| %s d%d | %d squads, %d fit | %d ticks (C++ %d) | peak %d ours, %d theirs"
-			+ " | mean %.2f ms | p95 %.2f ms | worst %.2f ms | over 50 ms: %d |"
+			(
+				"| %s d%d | %d squads, %d fit | %d ticks (C++ %d) | peak %d ours, %d theirs"
+				+ " | mean %.2f ms | p95 %.2f ms | worst %.2f ms | over 50 ms: %d |"
+			)
+			% [
+				scene,
+				state.day,
+				state.roster.size(),
+				state.fit_count(),
+				costs.size(),
+				world.cpp_ticks,
+				peak.x,
+				peak.y,
+				total / 1000.0 / costs.size(),
+				sorted[sorted.size() * 95 / 100] / 1000.0,
+				sorted[-1] / 1000.0,
+				over,
+			]
 		)
-		% [
-			scene,
-			state.day,
-			state.roster.size(),
-			state.fit_count(),
-			costs.size(),
-			world.cpp_ticks,
-			peak.x,
-			peak.y,
-			total / 1000.0 / costs.size(),
-			sorted[sorted.size() * 95 / 100] / 1000.0,
-			sorted[-1] / 1000.0,
-			over,
-		]
 	)

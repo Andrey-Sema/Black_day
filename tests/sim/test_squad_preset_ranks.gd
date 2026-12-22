@@ -50,7 +50,9 @@ func test_forty_five_squads_fold_their_rows_into_ranks_in_the_courtyard() -> voi
 	assert_true(by_rank.size() > 3, "more ranks than roles")
 	for depth: int in by_rank:
 		var spans := by_rank[depth]
-		assert_true(spans.size() <= SquadPreset.MAX_ROW, "rank %d: %d squads" % [depth, spans.size()])
+		assert_true(
+			spans.size() <= SquadPreset.MAX_ROW, "rank %d: %d squads" % [depth, spans.size()]
+		)
 
 
 func test_a_small_selection_keeps_one_row_per_role() -> void:

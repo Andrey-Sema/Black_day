@@ -125,7 +125,9 @@ static func _plan(
 			ranks = 1
 		for rank in ranks:
 			var front := center - facing * depth_step * compact_depth
-			var part := middle if ranks == 1 else middle.slice(rank * per_rank, (rank + 1) * per_rank)
+			var part := (
+				middle if ranks == 1 else middle.slice(rank * per_rank, (rank + 1) * per_rank)
+			)
 			var sides := wing if ranks == 1 else wing.slice(rank * flank, (rank + 1) * flank)
 			_place_row(out, part, sides, front, facing, right * width_step)
 			compact_depth += 1

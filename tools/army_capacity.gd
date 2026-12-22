@@ -29,8 +29,8 @@ var db: GameDB
 var veteran: bool = false
 var battles: bool = true
 var keep_going: bool = false
-var _lost: PackedStringArray = []
 var route: PackedStringArray = ROUTE
+var _lost: PackedStringArray = []
 
 
 func _initialize() -> void:
@@ -48,8 +48,10 @@ func _initialize() -> void:
 		elif arg.begins_with("--route="):
 			route = PackedStringArray(arg.trim_prefix("--route=").split(","))
 	print(
-		"| Scene | Day | Cap | Cap (all barracks) | Squads | Soldiers | Gold at dawn"
-		+ " | Gold after prep | Ceiling squads | Ceiling soldiers |"
+		(
+			"| Scene | Day | Cap | Cap (all barracks) | Squads | Soldiers | Gold at dawn"
+			+ " | Gold after prep | Ceiling squads | Ceiling soldiers |"
+		)
 	)
 	print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
 	_route()

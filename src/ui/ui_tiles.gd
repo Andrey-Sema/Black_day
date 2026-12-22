@@ -29,6 +29,9 @@ const TILE_SIZE := Vector2(128, 54)
 const ICON_WIDTH: int = 38
 const SMALL_SIZE := Vector2(110, 46)
 const GAP: int = 8
+## Roster rows from which the squad picker lists them by kind, under a heading per kind
+## (a big garrison: 40 squads and more in one long list).
+const ROSTER_GROUP_FROM: int = 24
 const MIN_FONT: int = 12
 const BACKGROUND := Color("1c252d")
 ## Troop classes of a hireable unit, in the order the army page shows them.
@@ -210,11 +213,6 @@ static func troop_class(def: UnitDef) -> StringName:
 static func picker_item(picker: OptionButton, label: String, value: String) -> void:
 	picker.add_item(label)
 	picker.set_item_metadata(picker.item_count - 1, value)
-
-
-## Roster rows from which the squad picker lists them by kind, under a heading per kind
-## (a big garrison: 40 squads and more in one long list).
-const ROSTER_GROUP_FROM: int = 24
 
 
 ## Fills the squad picker with [param roster], keeping the chosen squad. A big roster is
