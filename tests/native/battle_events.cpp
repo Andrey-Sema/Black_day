@@ -1065,6 +1065,11 @@ bool targeting_controls() {
 	grid.move(b.position, a.position, 0);
 	if (grid.query(a.position,55) != std::vector<size_t>{2,0,1} ||
 			!grid.query(b.position,1,0).empty()) return false;
+	grid.retire_team(0);
+	grid.retire_team(2);
+	if (!grid.query(a.position,55,0).empty() ||
+			grid.query(a.position,55,1) != std::vector<size_t>{1} ||
+			grid.query(a.position,55) != std::vector<size_t>{2,0,1}) return false;
 	// Closed slabs keep endpoint and tangent hits in both directions.
 	const godot::Rect2 box(100,100,10,10);
 	map.solids = map.blocks = {box, godot::Rect2(10,100,10,10)};

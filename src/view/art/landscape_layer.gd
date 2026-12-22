@@ -96,7 +96,7 @@ var _live := Live.new()
 ## The ground under the moving works (the engines' shadows and the camp's marks), one triangle
 ## array that _draw_live fills (MeshBatch), between the fortress and the works.
 var _live_ground := Node2D.new()
-var _shadows := MeshBatch.new()
+var _shadows := CampShadows.new()
 var _chunks: Array[Chunk] = []
 var _masonry_key: int = 0
 var _live_labels: Array[Array] = []
@@ -268,7 +268,6 @@ func _draw_live(canvas: Node2D) -> void:
 	BattleLandscape.paint_live(canvas, _world, store, camp_kit)
 	CitadelBuildings.shadows = null
 	var ground := _live_ground.get_canvas_item()
-	RenderingServer.canvas_item_clear(ground)
 	_shadows.flush(ground)
 	_live_labels = _undress()
 
@@ -314,3 +313,74 @@ func _clear_state() -> void:
 	WallDoors.open = false
 	CitadelBuildings.keep_rank = 0
 	WallGrowth.bare = false
+
+
+## Camp shadows usually precede moving engines. Reuse the longest unchanged prefix of
+## the triangle array, preserving draw order even when an engine is removed or moves.
+class CampShadows:
+	extends MeshBatch
+	var _item: RID
+	var _previous: Array[Array] = []
+	var _pending: Array[Array] = []
+	var _ends: Array[Vector2i] = [Vector2i.ZERO]
+
+	func clear() -> void:
+		_pending.clear()
+
+	func ellipse(center: Vector2, radius: float, color: Color, squash: float = 1.0) -> void:
+		_pending.append([center, radius, color, squash])
+
+	func ring(
+		center: Vector2, radius: float, width: float, color: Color, squash: float = 1.0
+	) -> void:
+		_pending.append([center, radius, color, squash, width])
+
+	func stroke(from: Vector2, to: Vector2, width: float, color: Color) -> void:
+		_pending.append([from, to, width, color])
+
+	func triangle(a: Vector2, b: Vector2, c: Vector2, color: Color) -> void:
+		_pending.append([a, b, c, color])
+
+	func flush(item: RID) -> void:
+		var same := 0
+		while same < mini(_pending.size(), _previous.size()) and _pending[same] == _previous[same]:
+			same += 1
+		if same == _pending.size() and same == _previous.size() and item == _item:
+			return
+		_item = item
+		var old := _previous
+		_previous = _pending
+		_pending = old
+		var boundary := _ends[same]
+		points.resize(boundary.x)
+		colors.resize(boundary.x)
+		indices.resize(boundary.y)
+		_ends.resize(same + 1)
+		for i in range(same, _previous.size()):
+			var shape := _previous[i]
+			_append_shape(shape)
+			_ends.append(Vector2i(points.size(), indices.size()))
+		RenderingServer.canvas_item_clear(item)
+		super.flush(item)
+
+	# Ellipses and rings have a scalar radius. Lines and triangles start with two points.
+	func _append_shape(shape: Array) -> void:
+		var center: Vector2 = shape[0]
+		if shape[1] is Vector2:
+			var end: Vector2 = shape[1]
+			var ink: Color = shape[3]
+			if shape[2] is float:
+				var thickness: float = shape[2]
+				super.stroke(center, end, thickness, ink)
+			else:
+				var third: Vector2 = shape[2]
+				super.triangle(center, end, third, ink)
+			return
+		var radius: float = shape[1]
+		var tint: Color = shape[2]
+		var squash: float = shape[3]
+		if shape.size() == 4:
+			super.ellipse(center, radius, tint, squash)
+		else:
+			var width: float = shape[4]
+			super.ring(center, radius, width, tint, squash)

@@ -193,7 +193,7 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 		batch.bodies.clear()
 	art._queue_corpses(world, cull)
 	# The simulation snapshot only changes on a new world or tick. A camera-only
-	# regroup still culls and sorts, but can reuse these packed input columns.
+	# regroup reuses these packed columns so C++ can keep projected positions and depth order.
 	if advance:
 		if not _prepared_for(world):
 			_gather(art, world)

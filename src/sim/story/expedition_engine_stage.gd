@@ -126,7 +126,11 @@ static func _post(entry: Dictionary, point: Vector2) -> void:
 static func _fits_roster(
 	world: SimWorld, rows: Array[Dictionary], posts: Dictionary[int, Vector2]
 ) -> bool:
-	if world.supplies == null or not world.diagnostics.is_empty():
+	if (
+		world.supplies == null
+		or world.supplies.officer_deployment_failed
+		or not world.diagnostics.is_empty()
+	):
 		return false
 	for entry in rows:
 		var id := DataConvert.to_int(entry["id"])

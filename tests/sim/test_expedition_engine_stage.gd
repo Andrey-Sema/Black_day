@@ -105,6 +105,7 @@ func test_mouse_and_touch_stage_real_native_engines_then_signed_continue() -> vo
 	scene._camera.center_on(BattleSpace.project(click))
 	await _frames(2)
 	var state := scene._campaign.state
+	var officer := _add_equipped_officer(state)
 	var ids := PackedInt32Array(scene.world.supplies.deployment.values())
 	scene.selection.select_ids(ids)
 	await _choose(0, click, false)
@@ -128,6 +129,10 @@ func test_mouse_and_touch_stage_real_native_engines_then_signed_continue() -> vo
 		fail("Native assault owner refused the staged campaign")
 		return
 	assert_eq(scene.world.tick, 0)
+	assert_true(scene.world.supplies.officer_matches.has(officer.id))
+	assert_false(scene.world.supplies.officer_deployment_failed)
+	var figure: int = scene.world.supplies.officer_matches.get(officer.id, -1)
+	assert_false(scene._hud.squad_tray._by_id.has(figure))
 	var native := _native_sites(scene.runner)
 	assert_eq(native, lead, "C++ imported the exact four chosen physical sites")
 	var ram := scene.world.siege.machines[0]
@@ -154,6 +159,11 @@ func test_mouse_and_touch_stage_real_native_engines_then_signed_continue() -> vo
 	assert_eq(scene.world.cpp_ticks, 24)
 	assert_eq(Proof.claim(scene.world), checksum)
 	assert_eq(scene._campaign.state.expedition_stage, lead)
+	assert_true(scene.world.supplies.officer_matches.has(officer.id))
+	var item := scene._campaign.state.captains.equipment.equipped(officer.id, &"ring_1")
+	assert_true(item != null)
+	if item != null:
+		assert_eq(item.kind, &"ring_bastion_signet")
 
 
 func test_paid_camp_and_stage_dawn_survive_native_battle_receipt() -> void:
@@ -200,6 +210,20 @@ func test_paid_camp_and_stage_dawn_survive_native_battle_receipt() -> void:
 	assert_eq(_native_sites(day_two), sites)
 	assert_empty(copy.audit())
 	assert_empty(tomorrow.validate())
+
+
+func _add_equipped_officer(state: CampaignState) -> PlayerCaptain:
+	var officer := PlayerCaptain.new()
+	officer.id = 1
+	officer.kind = &"garrison"
+	officer.origin_rank = 2
+	officer.squad_id = DataConvert.to_int(state.roster[0]["id"])
+	state.captains.owned[officer.id] = officer
+	state.captains.next_id = 2
+	var equipment := state.captains.equipment
+	var serial := equipment._receive(&"ring_bastion_signet")
+	assert_eq(equipment.equip(state, scene.db, officer.id, &"ring_1", serial), "")
+	return officer
 
 
 func _state() -> CampaignState:
