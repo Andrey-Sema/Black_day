@@ -115,9 +115,13 @@ static func launch_requires_native(
 
 
 func _requires_native(state: CampaignState) -> bool:
-	if not require_native or state == null or db == null or db.story == null:
+	if state == null or db == null or db.story == null:
 		return false
 	if state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]:
+		return false
+	if PlayerCaptainDeployment.requires_owner(state):
+		return true
+	if not require_native:
 		return false
 	var node: Dictionary = db.story.nodes.get(state.story_id, {})
 	return DataConvert.to_int(node.get("act")) == 1

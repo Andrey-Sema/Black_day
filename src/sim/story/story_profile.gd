@@ -215,6 +215,7 @@ static func last_reward(state: CampaignState) -> int:
 
 func _carry(state: CampaignState, db: GameDB, grant: int = 0) -> void:
 	state.roster = battle.roster.duplicate(true)
+	state.captains.copy_to_next_scene(battle.captains, db, battle)
 	state.next_id = battle.next_id
 	state.heraldry = battle.heraldry
 	state.mana = battle.mana  # crystals and doctrines travel through the whole story

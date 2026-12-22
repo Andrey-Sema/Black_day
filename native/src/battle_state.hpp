@@ -102,7 +102,7 @@ struct BattleActor {
 	double radius = 0;
 	godot::Vector2 velocity;
 	int64_t target_id = -1, run_ticks = 0, still_ticks = 0, cursed_until = 0;
-	bool withdrawing = false;
+	bool withdrawing = false, campaign_officer = false;
 	int64_t slow_until = 0, cooldown_ticks = 0;
 	double slow_factor = 1;
 };
@@ -141,6 +141,8 @@ struct BattleSquad {
 	int64_t surge_at = 0, support_ready = 0;
 	bool hunter = false;
 	BattleDrill drill;
+	int64_t officer_aim = 0, officer_engine = 0, officer_charge = 0;
+	bool officer_aim_used = false, officer_charge_used = false;
 	int64_t hero_bonus = 0, veteran_resolve = 0;
 	int64_t hero_aura = 0; // Leadership.aura_of: the resolve a legend lends to allies in reach
 	// A named squad's grade from its experience (SimSquad.veteran_grade, 0..3) and the morale

@@ -254,6 +254,11 @@ func passage_contains(section: SiegeSegment, y: float, radius: float = 0.0) -> b
 ## Valid waypoints through an open gate and moves beyond the wall keep their exact target.
 func ground_order_point(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
 	var extent := half_width + radius
+	if ring != null and requested.x > ring.rear_x and requested.x < x:
+		# Nobody walks the meadows behind the long walls: the post is inside, at their foot.
+		var ground := ring.ground_band(requested.x)
+		if requested.y < ground.x + radius or requested.y > ground.y - radius:
+			requested.y = clampf(requested.y, ground.x + radius + 1.0, ground.y - radius - 1.0)
 	var piece := ring.rear_section_at(requested.y) if west_field else null
 	if piece != null and requested.x >= ring.line_of(piece) - extent:
 		if requested.x <= ring.rear_x + extent:

@@ -215,6 +215,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		ExpeditionFront.restore_camp(world, configuration.get("expedition_front", {}) as Dictionary)
 	ExpeditionPlan.install(world, configuration.get("expedition_works"))
 	assault._army(world, configuration)
+	PlayerCaptainDeployment.install(world, configuration)
 	BattleSetup.install_talk(world, replay)
 	if not DataConvert.to_bool(replay.setup.get("expedition_preparing")):
 		siege.message("Order your siege engines, then breach the wall and take the keep.")

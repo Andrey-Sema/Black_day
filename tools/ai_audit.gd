@@ -60,7 +60,8 @@ func _initialize() -> void:
 		elif arg.begins_with("--units="):
 			only = arg.trim_prefix("--units=").split(",", false)
 	var ids: Array = db.units.keys().filter(
-		func(id: StringName) -> bool: return not db.get_unit(id).has_tag(&"civilian")
+		func(id: StringName) -> bool:
+			return id != PlayerCaptainDeployment.UNIT and not db.get_unit(id).has_tag(&"civilian")
 	)
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	print(

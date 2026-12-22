@@ -1,0 +1,1826 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "ring_garrison_copper",
+      "name": "Garrison Copper",
+      "slot": "ring",
+      "tier": 1,
+      "price": 500,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 1
+      }
+    },
+    {
+      "id": "ring_sword_notch",
+      "name": "Sword-Notch Ring",
+      "slot": "ring",
+      "tier": 1,
+      "price": 565,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 1
+      }
+    },
+    {
+      "id": "ring_plain_vow",
+      "name": "Plain Vow Band",
+      "slot": "ring",
+      "tier": 1,
+      "price": 520,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 1
+      }
+    },
+    {
+      "id": "ring_smiths_iron",
+      "name": "Smith's Iron Band",
+      "slot": "ring",
+      "tier": 1,
+      "price": 625,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1
+      }
+    },
+    {
+      "id": "ring_wayfarer",
+      "name": "Wayfarer's Band",
+      "slot": "ring",
+      "tier": 1,
+      "price": 575,
+      "role": "any",
+      "bonuses": {
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "ring_watchmark",
+      "name": "Watchmark Ring",
+      "slot": "ring",
+      "tier": 1,
+      "price": 540,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1
+      }
+    },
+    {
+      "id": "ring_quartermasters_knot",
+      "name": "Quartermaster's Knot",
+      "slot": "ring",
+      "tier": 1,
+      "price": 675,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 1,
+        "officer_hp_percent": 1
+      }
+    },
+    {
+      "id": "ring_starglass",
+      "name": "Starglass Ring",
+      "slot": "ring",
+      "tier": 1,
+      "price": 690,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1,
+        "officer_hp_percent": 1
+      }
+    },
+    {
+      "id": "ring_gateward",
+      "name": "Gateward Ring",
+      "slot": "ring",
+      "tier": 1,
+      "price": 745,
+      "role": "foot",
+      "bonuses": {
+        "company_guard_percent": 2,
+        "company_morale": 1
+      }
+    },
+    {
+      "id": "ring_huntsmans_green",
+      "name": "Huntsman's Green",
+      "slot": "ring",
+      "tier": 1,
+      "price": 755,
+      "role": "mounted",
+      "bonuses": {
+        "company_cohesion": 1,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "ring_spur",
+      "name": "Spur Ring",
+      "slot": "ring",
+      "tier": 1,
+      "price": 780,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 1,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "ring_companions_vow",
+      "name": "Companion's Vow",
+      "slot": "ring",
+      "tier": 1,
+      "price": 810,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 1,
+        "officer_attack_percent": 1
+      }
+    },
+    {
+      "id": "ring_whetstone",
+      "name": "Whetstone Ring",
+      "slot": "ring",
+      "tier": 1,
+      "price": 825,
+      "role": "engine",
+      "bonuses": {
+        "company_damage_percent": 2
+      }
+    },
+    {
+      "id": "ring_candle_guard",
+      "name": "Candle Guard Ring",
+      "slot": "ring",
+      "tier": 1,
+      "price": 865,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "ring_wall_mark",
+      "name": "Wall-Marker Signet",
+      "slot": "ring",
+      "tier": 1,
+      "price": 910,
+      "role": "engine",
+      "bonuses": {
+        "company_cohesion": 1,
+        "company_guard_percent": 2
+      }
+    },
+    {
+      "id": "ring_redoubt",
+      "name": "Redoubt Band",
+      "slot": "ring",
+      "tier": 2,
+      "price": 1450,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "ring_duel_clasp",
+      "name": "Duellist's Signet",
+      "slot": "ring",
+      "tier": 2,
+      "price": 1530,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 3
+      }
+    },
+    {
+      "id": "ring_oathkeepers_seal",
+      "name": "Oathkeeper's Seal Ring",
+      "slot": "ring",
+      "tier": 2,
+      "price": 1510,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 3
+      }
+    },
+    {
+      "id": "ring_greenspur",
+      "name": "Greenspur Ring",
+      "slot": "ring",
+      "tier": 2,
+      "price": 1610,
+      "role": "any",
+      "bonuses": {
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "ring_far_fires",
+      "name": "Ring of Far Fires",
+      "slot": "ring",
+      "tier": 2,
+      "price": 1560,
+      "role": "engine",
+      "bonuses": {
+        "company_cohesion": 2
+      }
+    },
+    {
+      "id": "ring_etched_edge",
+      "name": "Etched Edge Ring",
+      "slot": "ring",
+      "tier": 2,
+      "price": 1690,
+      "role": "any",
+      "bonuses": {
+        "company_damage_percent": 3,
+        "officer_attack_percent": 1
+      }
+    },
+    {
+      "id": "ring_quick_cuff",
+      "name": "Quick-Cuff Ring",
+      "slot": "ring",
+      "tier": 2,
+      "price": 1790,
+      "role": "any",
+      "bonuses": {
+        "company_damage_percent": 2,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "ring_sentinel_amber",
+      "name": "Sentinel Amber",
+      "slot": "ring",
+      "tier": 2,
+      "price": 1750,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 2,
+        "company_morale": 2
+      }
+    },
+    {
+      "id": "ring_bridge_token",
+      "name": "Bridge Captain's Ring",
+      "slot": "ring",
+      "tier": 2,
+      "price": 1810,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 2,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "ring_fallow_road",
+      "name": "Fallow Road Ring",
+      "slot": "ring",
+      "tier": 2,
+      "price": 1860,
+      "role": "mounted",
+      "bonuses": {
+        "company_cohesion": 2,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "ring_bastion_signet",
+      "name": "Bastion Signet",
+      "slot": "ring",
+      "tier": 3,
+      "price": 3100,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 2,
+        "officer_hp_percent": 4
+      }
+    },
+    {
+      "id": "ring_unbroken_seal",
+      "name": "Unbroken Seal Ring",
+      "slot": "ring",
+      "tier": 3,
+      "price": 3250,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 3,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "ring_long_ride",
+      "name": "Ring of the Long Ride",
+      "slot": "ring",
+      "tier": 3,
+      "price": 3175,
+      "role": "mounted",
+      "bonuses": {
+        "company_cohesion": 3,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "ring_storm_edge",
+      "name": "Storm-Edge Signet",
+      "slot": "ring",
+      "tier": 3,
+      "price": 3440,
+      "role": "any",
+      "bonuses": {
+        "company_damage_percent": 3,
+        "officer_attack_percent": 3
+      }
+    },
+    {
+      "id": "ring_war_rhythm",
+      "name": "War Rhythm Ring",
+      "slot": "ring",
+      "tier": 3,
+      "price": 3590,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 4,
+        "officer_attack_percent": 2
+      }
+    },
+    {
+      "id": "chest_musters_coat",
+      "name": "Muster Coat",
+      "slot": "chest",
+      "tier": 1,
+      "price": 620,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "chest_hide_vest",
+      "name": "Hide Vest",
+      "slot": "chest",
+      "tier": 1,
+      "price": 655,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1
+      }
+    },
+    {
+      "id": "chest_road_jack",
+      "name": "Road Jack",
+      "slot": "chest",
+      "tier": 1,
+      "price": 715,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 2,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "chest_riverside_jack",
+      "name": "Riverside Jack",
+      "slot": "chest",
+      "tier": 1,
+      "price": 740,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "chest_barracks_jack",
+      "name": "Barracks Jack",
+      "slot": "chest",
+      "tier": 1,
+      "price": 750,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 1,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "chest_laced_gambeson",
+      "name": "Laced Gambeson",
+      "slot": "chest",
+      "tier": 1,
+      "price": 790,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "chest_patched_hauberk",
+      "name": "Patched Hauberk",
+      "slot": "chest",
+      "tier": 1,
+      "price": 830,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 2
+      }
+    },
+    {
+      "id": "chest_quilted_watch",
+      "name": "Quilted Watch Coat",
+      "slot": "chest",
+      "tier": 1,
+      "price": 855,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 2,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "chest_horsehide_vest",
+      "name": "Horsehide Vest",
+      "slot": "chest",
+      "tier": 1,
+      "price": 890,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "chest_militia_braces",
+      "name": "Militia Braced Coat",
+      "slot": "chest",
+      "tier": 1,
+      "price": 910,
+      "role": "foot",
+      "bonuses": {
+        "company_guard_percent": 2,
+        "company_morale": 2
+      }
+    },
+    {
+      "id": "chest_short_brigandine",
+      "name": "Short Brigandine",
+      "slot": "chest",
+      "tier": 1,
+      "price": 970,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "chest_keepers_overcoat",
+      "name": "Keeper's Overcoat",
+      "slot": "chest",
+      "tier": 1,
+      "price": 995,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 2,
+        "officer_hp_percent": 4
+      }
+    },
+    {
+      "id": "chest_road_mail",
+      "name": "Roadwarden Mail",
+      "slot": "chest",
+      "tier": 1,
+      "price": 1090,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 2,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "chest_gate_brigandine",
+      "name": "Gate Brigandine",
+      "slot": "chest",
+      "tier": 2,
+      "price": 1480,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 2,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "chest_riders_coat",
+      "name": "Rider's Coat of Plates",
+      "slot": "chest",
+      "tier": 2,
+      "price": 1530,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 2,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "chest_courtyard_hauberk",
+      "name": "Courtyard Hauberk",
+      "slot": "chest",
+      "tier": 2,
+      "price": 1620,
+      "role": "foot",
+      "bonuses": {
+        "company_morale": 3,
+        "officer_armor": 2
+      }
+    },
+    {
+      "id": "chest_siegers_apron",
+      "name": "Siege Guard Apron",
+      "slot": "chest",
+      "tier": 2,
+      "price": 1680,
+      "role": "engine",
+      "bonuses": {
+        "company_guard_percent": 2,
+        "officer_hp_percent": 5
+      }
+    },
+    {
+      "id": "chest_riveted_plate",
+      "name": "Riveted Breastplate",
+      "slot": "chest",
+      "tier": 2,
+      "price": 1780,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 2,
+        "officer_hp_percent": 4
+      }
+    },
+    {
+      "id": "chest_march_fitted",
+      "name": "Fitted March Harness",
+      "slot": "chest",
+      "tier": 2,
+      "price": 1850,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 4,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "chest_watchers_mail",
+      "name": "Watcher's Mail",
+      "slot": "chest",
+      "tier": 2,
+      "price": 1920,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 3,
+        "officer_armor": 2
+      }
+    },
+    {
+      "id": "chest_household_jack",
+      "name": "Household Brigandine",
+      "slot": "chest",
+      "tier": 2,
+      "price": 2050,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 3,
+        "officer_hp_percent": 5
+      }
+    },
+    {
+      "id": "chest_curtain_plate",
+      "name": "Curtain Guard Plate",
+      "slot": "chest",
+      "tier": 3,
+      "price": 3980,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 3,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "chest_long_watch",
+      "name": "Long Watch Harness",
+      "slot": "chest",
+      "tier": 3,
+      "price": 3760,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 3,
+        "officer_armor": 3
+      }
+    },
+    {
+      "id": "chest_oath_plate",
+      "name": "Oathbound Cuirass",
+      "slot": "chest",
+      "tier": 3,
+      "price": 4150,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 3,
+        "officer_hp_percent": 7
+      }
+    },
+    {
+      "id": "chest_citadel_mantle",
+      "name": "Citadel Reinforced Harness",
+      "slot": "chest",
+      "tier": 3,
+      "price": 4350,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 3,
+        "officer_hp_percent": 7
+      }
+    },
+    {
+      "id": "weapon_muster_sword",
+      "name": "Muster Sword",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 550,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 2
+      }
+    },
+    {
+      "id": "weapon_gate_spear",
+      "name": "Gate Spear",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 575,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 2
+      }
+    },
+    {
+      "id": "weapon_short_sideblade",
+      "name": "Short Sideblade",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 610,
+      "role": "any",
+      "bonuses": {
+        "company_damage_percent": 2
+      }
+    },
+    {
+      "id": "weapon_field_falchion",
+      "name": "Field Falchion",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 635,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 1,
+        "officer_hp_percent": 1
+      }
+    },
+    {
+      "id": "weapon_oak_mace",
+      "name": "Oak-Haft Mace",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 675,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 2,
+        "officer_attack_percent": 1
+      }
+    },
+    {
+      "id": "weapon_roadsabre",
+      "name": "Road Sabre",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 705,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 1,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "weapon_watch_glaive",
+      "name": "Watch Glaive",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 725,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1,
+        "officer_attack_percent": 1
+      }
+    },
+    {
+      "id": "weapon_company_sword",
+      "name": "Company Sword",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 750,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 2,
+        "officer_attack_percent": 1
+      }
+    },
+    {
+      "id": "weapon_slim_rapier",
+      "name": "Slim Rapier",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 785,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 1,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "weapon_stonehammer",
+      "name": "Stoneward Hammer",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 815,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 1,
+        "officer_attack_percent": 2
+      }
+    },
+    {
+      "id": "weapon_pioneer_axe",
+      "name": "Pioneer's Axe",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 845,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 2,
+        "officer_hp_percent": 1
+      }
+    },
+    {
+      "id": "weapon_ashwood_pike",
+      "name": "Ashwood Pike",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 875,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 3
+      }
+    },
+    {
+      "id": "weapon_light_backsword",
+      "name": "Light Backsword",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 900,
+      "role": "mounted",
+      "bonuses": {
+        "company_damage_percent": 2,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "weapon_keeper_blade",
+      "name": "Keeper's Blade",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 940,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 1,
+        "officer_attack_percent": 2
+      }
+    },
+    {
+      "id": "weapon_wallspear",
+      "name": "Curtain Spear",
+      "slot": "weapon",
+      "tier": 1,
+      "price": 975,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 2,
+        "company_damage_percent": 2
+      }
+    },
+    {
+      "id": "weapon_forged_longsword",
+      "name": "Forge Longsword",
+      "slot": "weapon",
+      "tier": 2,
+      "price": 1480,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 4
+      }
+    },
+    {
+      "id": "weapon_wallbreaker_mace",
+      "name": "Gatebreak Mace",
+      "slot": "weapon",
+      "tier": 2,
+      "price": 1540,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 3,
+        "officer_attack_percent": 2
+      }
+    },
+    {
+      "id": "weapon_oath_sabre",
+      "name": "Oath Sabre",
+      "slot": "weapon",
+      "tier": 2,
+      "price": 1580,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 3,
+        "officer_attack_percent": 2
+      }
+    },
+    {
+      "id": "weapon_quick_rapier",
+      "name": "Quickstep Rapier",
+      "slot": "weapon",
+      "tier": 2,
+      "price": 1660,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 2,
+        "officer_attack_percent": 3
+      }
+    },
+    {
+      "id": "weapon_march_poleaxe",
+      "name": "March Poleaxe",
+      "slot": "weapon",
+      "tier": 2,
+      "price": 1720,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 4,
+        "officer_attack_percent": 1
+      }
+    },
+    {
+      "id": "weapon_riders_cutlass",
+      "name": "Rider's Cutlass",
+      "slot": "weapon",
+      "tier": 2,
+      "price": 1770,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 2,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "weapon_bulwark_sword",
+      "name": "Bulwark Sword",
+      "slot": "weapon",
+      "tier": 2,
+      "price": 1850,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1,
+        "officer_attack_percent": 2
+      }
+    },
+    {
+      "id": "weapon_watch_officer_spear",
+      "name": "Watch Officer's Spear",
+      "slot": "weapon",
+      "tier": 2,
+      "price": 1890,
+      "role": "engine",
+      "bonuses": {
+        "company_cohesion": 2,
+        "company_damage_percent": 3
+      }
+    },
+    {
+      "id": "weapon_twin_rivet_axe",
+      "name": "Twin-Rivet Axe",
+      "slot": "weapon",
+      "tier": 2,
+      "price": 1940,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 3,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "weapon_standard_backsword",
+      "name": "Standard-Bearer's Backsword",
+      "slot": "weapon",
+      "tier": 2,
+      "price": 2050,
+      "role": "any",
+      "bonuses": {
+        "company_damage_percent": 2,
+        "company_morale": 3
+      }
+    },
+    {
+      "id": "weapon_citadel_edge",
+      "name": "Citadel Edge",
+      "slot": "weapon",
+      "tier": 3,
+      "price": 4350,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 2,
+        "officer_attack_percent": 6
+      }
+    },
+    {
+      "id": "weapon_harbinger_rapier",
+      "name": "Herald Rapier",
+      "slot": "weapon",
+      "tier": 3,
+      "price": 3790,
+      "role": "foot",
+      "bonuses": {
+        "company_damage_percent": 4,
+        "officer_attack_percent": 4
+      }
+    },
+    {
+      "id": "weapon_gate_oath",
+      "name": "Blade of the Gate Oath",
+      "slot": "weapon",
+      "tier": 3,
+      "price": 3980,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 3,
+        "officer_attack_percent": 5
+      }
+    },
+    {
+      "id": "weapon_warden_poleaxe",
+      "name": "Warden's Poleaxe",
+      "slot": "weapon",
+      "tier": 3,
+      "price": 4075,
+      "role": "foot",
+      "bonuses": {
+        "company_guard_percent": 3,
+        "officer_attack_percent": 3
+      }
+    },
+    {
+      "id": "weapon_riders_longblade",
+      "name": "Rider's Longblade",
+      "slot": "weapon",
+      "tier": 3,
+      "price": 3890,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 5,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "greaves_wrapped_shins",
+      "name": "Wrapped Shin Guards",
+      "slot": "greaves",
+      "tier": 1,
+      "price": 550,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 1
+      }
+    },
+    {
+      "id": "greaves_leather_splints",
+      "name": "Leather Splint Greaves",
+      "slot": "greaves",
+      "tier": 1,
+      "price": 595,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1
+      }
+    },
+    {
+      "id": "greaves_barrack_leather",
+      "name": "Barracks Leather Greaves",
+      "slot": "greaves",
+      "tier": 1,
+      "price": 650,
+      "role": "foot",
+      "bonuses": {
+        "company_morale": 1,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "greaves_short_shins",
+      "name": "Short Shin Plates",
+      "slot": "greaves",
+      "tier": 1,
+      "price": 670,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "greaves_road_straps",
+      "name": "Road-Strap Greaves",
+      "slot": "greaves",
+      "tier": 1,
+      "price": 715,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 2,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "greaves_gate_padded",
+      "name": "Padded Gate Greaves",
+      "slot": "greaves",
+      "tier": 1,
+      "price": 760,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "greaves_river_watch",
+      "name": "River Watch Greaves",
+      "slot": "greaves",
+      "tier": 1,
+      "price": 815,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1,
+        "officer_armor": 1
+      }
+    },
+    {
+      "id": "greaves_iron_knee",
+      "name": "Iron-Knee Greaves",
+      "slot": "greaves",
+      "tier": 1,
+      "price": 900,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 2
+      }
+    },
+    {
+      "id": "greaves_riveted_shin",
+      "name": "Riveted Greaves",
+      "slot": "greaves",
+      "tier": 2,
+      "price": 1430,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 2,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "greaves_messenger_straps",
+      "name": "Messenger's Greaves",
+      "slot": "greaves",
+      "tier": 2,
+      "price": 1490,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 2,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "greaves_patrol_panels",
+      "name": "Patrol Panel Greaves",
+      "slot": "greaves",
+      "tier": 2,
+      "price": 1540,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 2,
+        "officer_armor": 1
+      }
+    },
+    {
+      "id": "greaves_rearguard",
+      "name": "Rearguard Greaves",
+      "slot": "greaves",
+      "tier": 2,
+      "price": 1660,
+      "role": "foot",
+      "bonuses": {
+        "company_morale": 2,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "greaves_steadfast",
+      "name": "Steadfast Greaves",
+      "slot": "greaves",
+      "tier": 2,
+      "price": 1740,
+      "role": "foot",
+      "bonuses": {
+        "company_guard_percent": 3,
+        "company_morale": 2
+      }
+    },
+    {
+      "id": "greaves_curtain_plate",
+      "name": "Curtain Plate Greaves",
+      "slot": "greaves",
+      "tier": 3,
+      "price": 3090,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 3,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "greaves_marshal_splints",
+      "name": "Marshal's Splint Greaves",
+      "slot": "greaves",
+      "tier": 3,
+      "price": 3280,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 4,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "boots_road_leather",
+      "name": "Road-Leather Boots",
+      "slot": "boots",
+      "tier": 1,
+      "price": 520,
+      "role": "any",
+      "bonuses": {
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "boots_quilt_lining",
+      "name": "Quilt-Lined Boots",
+      "slot": "boots",
+      "tier": 1,
+      "price": 565,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 1
+      }
+    },
+    {
+      "id": "boots_watch_tread",
+      "name": "Watch-Tread Boots",
+      "slot": "boots",
+      "tier": 1,
+      "price": 605,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1
+      }
+    },
+    {
+      "id": "boots_iron_toe",
+      "name": "Iron-Toe Boots",
+      "slot": "boots",
+      "tier": 1,
+      "price": 640,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1
+      }
+    },
+    {
+      "id": "boots_dry_camp",
+      "name": "Dry Camp Boots",
+      "slot": "boots",
+      "tier": 1,
+      "price": 705,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 1,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "boots_woodsmans_tread",
+      "name": "Woodman's Boots",
+      "slot": "boots",
+      "tier": 1,
+      "price": 750,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "boots_muster_spurs",
+      "name": "Muster Spurs and Boots",
+      "slot": "boots",
+      "tier": 1,
+      "price": 815,
+      "role": "mounted",
+      "bonuses": {
+        "company_morale": 2,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "boots_crossing_tread",
+      "name": "Crossing-Tread Boots",
+      "slot": "boots",
+      "tier": 1,
+      "price": 860,
+      "role": "foot",
+      "bonuses": {
+        "company_guard_percent": 2,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "boots_couriers",
+      "name": "Courier Boots",
+      "slot": "boots",
+      "tier": 2,
+      "price": 1400,
+      "role": "any",
+      "bonuses": {
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "boots_roadwardens",
+      "name": "Roadwarden Boots",
+      "slot": "boots",
+      "tier": 2,
+      "price": 1480,
+      "role": "mounted",
+      "bonuses": {
+        "company_cohesion": 2,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "boots_patrol_heels",
+      "name": "Patrol Heel Boots",
+      "slot": "boots",
+      "tier": 2,
+      "price": 1530,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "boots_veteran_riding",
+      "name": "Veteran Riding Boots",
+      "slot": "boots",
+      "tier": 2,
+      "price": 1665,
+      "role": "mounted",
+      "bonuses": {
+        "company_morale": 2,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "boots_far_march",
+      "name": "Far March Boots",
+      "slot": "boots",
+      "tier": 2,
+      "price": 1750,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 3,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "boots_relay",
+      "name": "Relay Command Boots",
+      "slot": "boots",
+      "tier": 3,
+      "price": 3075,
+      "role": "mounted",
+      "bonuses": {
+        "company_cohesion": 2,
+        "officer_move_percent": 3
+      }
+    },
+    {
+      "id": "boots_citadel_march",
+      "name": "Citadel March Boots",
+      "slot": "boots",
+      "tier": 3,
+      "price": 3290,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 2,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "pendant_wooden_token",
+      "name": "Wooden Muster Token",
+      "slot": "pendant",
+      "tier": 1,
+      "price": 500,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 1
+      }
+    },
+    {
+      "id": "pendant_camp_flask",
+      "name": "Camp Vial Pendant",
+      "slot": "pendant",
+      "tier": 1,
+      "price": 535,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 1
+      }
+    },
+    {
+      "id": "pendant_watch_bead",
+      "name": "Watch Bead",
+      "slot": "pendant",
+      "tier": 1,
+      "price": 555,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1
+      }
+    },
+    {
+      "id": "pendant_tin_badge",
+      "name": "Tin Service Badge",
+      "slot": "pendant",
+      "tier": 1,
+      "price": 590,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 2
+      }
+    },
+    {
+      "id": "pendant_belt_weight",
+      "name": "Sword-Belt Charm",
+      "slot": "pendant",
+      "tier": 1,
+      "price": 630,
+      "role": "any",
+      "bonuses": {
+        "officer_attack_percent": 1
+      }
+    },
+    {
+      "id": "pendant_cobbler_token",
+      "name": "Cobbler's Token",
+      "slot": "pendant",
+      "tier": 1,
+      "price": 665,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 1,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "pendant_forge_token",
+      "name": "Forge Token Pendant",
+      "slot": "pendant",
+      "tier": 1,
+      "price": 705,
+      "role": "foot",
+      "bonuses": {
+        "company_morale": 1,
+        "officer_armor": 1
+      }
+    },
+    {
+      "id": "pendant_red_thread",
+      "name": "Red Thread Locket",
+      "slot": "pendant",
+      "tier": 1,
+      "price": 750,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 1,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "pendant_far_window",
+      "name": "Far Window Pendant",
+      "slot": "pendant",
+      "tier": 1,
+      "price": 805,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 2,
+        "company_morale": 1
+      }
+    },
+    {
+      "id": "pendant_war_road",
+      "name": "Marcher's Token",
+      "slot": "pendant",
+      "tier": 1,
+      "price": 875,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 2,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "pendant_keepers_chain",
+      "name": "Keeper's Chain",
+      "slot": "pendant",
+      "tier": 2,
+      "price": 1470,
+      "role": "foot",
+      "bonuses": {
+        "company_guard_percent": 2,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "pendant_company_seal",
+      "name": "Company Seal Pendant",
+      "slot": "pendant",
+      "tier": 2,
+      "price": 1515,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 3,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "pendant_foxglass",
+      "name": "Foxglass Locket",
+      "slot": "pendant",
+      "tier": 2,
+      "price": 1575,
+      "role": "mounted",
+      "bonuses": {
+        "company_cohesion": 2,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "pendant_forge_medallion",
+      "name": "Forge Medallion",
+      "slot": "pendant",
+      "tier": 2,
+      "price": 1620,
+      "role": "engine",
+      "bonuses": {
+        "company_damage_percent": 3,
+        "officer_attack_percent": 1
+      }
+    },
+    {
+      "id": "pendant_lookout_bead",
+      "name": "Lookout Bead Pendant",
+      "slot": "pendant",
+      "tier": 2,
+      "price": 1710,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 3
+      }
+    },
+    {
+      "id": "pendant_patrol_clock",
+      "name": "Watch Bell Pendant",
+      "slot": "pendant",
+      "tier": 2,
+      "price": 1800,
+      "role": "engine",
+      "bonuses": {
+        "company_damage_percent": 2,
+        "company_morale": 2
+      }
+    },
+    {
+      "id": "pendant_veteran_braid",
+      "name": "Veteran's Braid",
+      "slot": "pendant",
+      "tier": 2,
+      "price": 1410,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 3
+      }
+    },
+    {
+      "id": "pendant_command_medal",
+      "name": "Command Service Medal",
+      "slot": "pendant",
+      "tier": 3,
+      "price": 3260,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 3,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "pendant_bastion_token",
+      "name": "Bastion Pendant",
+      "slot": "pendant",
+      "tier": 3,
+      "price": 3425,
+      "role": "foot",
+      "bonuses": {
+        "company_guard_percent": 3,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "pendant_herald_locket",
+      "name": "Herald's Locket",
+      "slot": "pendant",
+      "tier": 3,
+      "price": 3510,
+      "role": "any",
+      "bonuses": {
+        "company_damage_percent": 2,
+        "officer_attack_percent": 2
+      }
+    },
+    {
+      "id": "cloak_coarse_march",
+      "name": "Coarse March Cloak",
+      "slot": "cloak",
+      "tier": 1,
+      "price": 540,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 1
+      }
+    },
+    {
+      "id": "cloak_lookout_gray",
+      "name": "Grey Lookout Cloak",
+      "slot": "cloak",
+      "tier": 1,
+      "price": 560,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1
+      }
+    },
+    {
+      "id": "cloak_short_courier",
+      "name": "Short Courier Cloak",
+      "slot": "cloak",
+      "tier": 1,
+      "price": 595,
+      "role": "any",
+      "bonuses": {
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "cloak_oath_wool",
+      "name": "Woollen Oath Cloak",
+      "slot": "cloak",
+      "tier": 1,
+      "price": 620,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 1,
+        "officer_hp_percent": 1
+      }
+    },
+    {
+      "id": "cloak_linenshoulder",
+      "name": "Linen-Shoulder Cape",
+      "slot": "cloak",
+      "tier": 1,
+      "price": 655,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1
+      }
+    },
+    {
+      "id": "cloak_dust_lining",
+      "name": "Dust-Lined Cloak",
+      "slot": "cloak",
+      "tier": 1,
+      "price": 690,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "cloak_tower_harrier",
+      "name": "Tower Harrier Cloak",
+      "slot": "cloak",
+      "tier": 1,
+      "price": 735,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "cloak_wall_blue",
+      "name": "Wall Watch Cloak",
+      "slot": "cloak",
+      "tier": 1,
+      "price": 785,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 1,
+        "company_guard_percent": 2
+      }
+    },
+    {
+      "id": "cloak_muster_blue",
+      "name": "Muster Banner Cloak",
+      "slot": "cloak",
+      "tier": 1,
+      "price": 825,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 2,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "cloak_patchwork_riders",
+      "name": "Patchwork Rider Cloak",
+      "slot": "cloak",
+      "tier": 1,
+      "price": 880,
+      "role": "any",
+      "bonuses": {
+        "officer_hp_percent": 2,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "cloak_roadfold",
+      "name": "Roadfold Cape",
+      "slot": "cloak",
+      "tier": 2,
+      "price": 1430,
+      "role": "mounted",
+      "bonuses": {
+        "company_cohesion": 1,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "cloak_long_lookout",
+      "name": "Long Lookout Cloak",
+      "slot": "cloak",
+      "tier": 2,
+      "price": 1475,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 2,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "cloak_dusk_banner",
+      "name": "Dusk Banner Cloak",
+      "slot": "cloak",
+      "tier": 2,
+      "price": 1540,
+      "role": "any",
+      "bonuses": {
+        "company_morale": 3,
+        "officer_hp_percent": 2
+      }
+    },
+    {
+      "id": "cloak_broad_pauldron",
+      "name": "Broad-Shouldered Cloak",
+      "slot": "cloak",
+      "tier": 2,
+      "price": 1680,
+      "role": "foot",
+      "bonuses": {
+        "company_guard_percent": 3
+      }
+    },
+    {
+      "id": "cloak_rain_guard",
+      "name": "Rain-Guard Cloak",
+      "slot": "cloak",
+      "tier": 2,
+      "price": 1730,
+      "role": "any",
+      "bonuses": {
+        "officer_armor": 1,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "cloak_grey_hills",
+      "name": "Grey Hills Cloak",
+      "slot": "cloak",
+      "tier": 2,
+      "price": 1810,
+      "role": "ranged",
+      "bonuses": {
+        "company_cohesion": 3,
+        "officer_move_percent": 1
+      }
+    },
+    {
+      "id": "cloak_camp_command",
+      "name": "Camp Command Mantle",
+      "slot": "cloak",
+      "tier": 2,
+      "price": 1870,
+      "role": "engine",
+      "bonuses": {
+        "company_cohesion": 2,
+        "company_morale": 3
+      }
+    },
+    {
+      "id": "cloak_relay_master",
+      "name": "Relay Master's Cloak",
+      "slot": "cloak",
+      "tier": 3,
+      "price": 3160,
+      "role": "mounted",
+      "bonuses": {
+        "company_cohesion": 3,
+        "officer_move_percent": 2
+      }
+    },
+    {
+      "id": "cloak_bastion_folds",
+      "name": "Bastion-Fold Cloak",
+      "slot": "cloak",
+      "tier": 3,
+      "price": 3390,
+      "role": "foot",
+      "bonuses": {
+        "company_guard_percent": 3,
+        "officer_hp_percent": 3
+      }
+    },
+    {
+      "id": "cloak_warhall_oath",
+      "name": "War Hall Oath Cloak",
+      "slot": "cloak",
+      "tier": 3,
+      "price": 3480,
+      "role": "any",
+      "bonuses": {
+        "company_cohesion": 3,
+        "company_morale": 3
+      }
+    }
+  ]
+}

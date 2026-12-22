@@ -3,7 +3,19 @@ extends RefCounted
 
 const PHASE := CampaignState.Phase
 
-const WORKSHOP_ACTIONS: Array[String] = ["promote", "school_research"]
+const WORKSHOP_ACTIONS: Array[String] = [
+	"promote",
+	"school_research",
+	"captain_train",
+	"captain_hire",
+	"captain_assign",
+	"captain_study",
+	"captain_doctrine",
+	"captain_equipment_buy",
+	"captain_equipment_craft",
+	"captain_equipment_equip",
+	"captain_equipment_honor",
+]
 
 var test_daily_gold: bool = false
 var gameplay_recording: GameplayRecording
@@ -189,6 +201,12 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 				if argument.is_valid_int()
 				else "Research the previous stage first."
 			)
+		"captain_train", "captain_hire", "captain_assign", "captain_study", "captain_doctrine":
+			notice = _officer_action(action, argument)
+		"captain_equipment_buy", "captain_equipment_craft":
+			notice = _equipment_action(action, argument)
+		"captain_equipment_equip", "captain_equipment_honor":
+			notice = _equipment_action(action, argument)
 		"smithy_crew":
 			notice = CampaignSmithy.crew(state, argument.to_int())
 		"repair_gate":
@@ -222,6 +240,49 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 		_:
 			return false
 	return state.can_manage() and notice.is_empty()
+
+
+func _equipment_action(action: String, argument: String) -> String:
+	var equipment := state.captains.equipment
+	var fields := argument.split(" ", false)
+	match action:
+		"captain_equipment_buy":
+			if fields.size() == 2 and fields[0].is_valid_int():
+				return equipment.buy(state, db, fields[0].to_int(), StringName(fields[1]))
+		"captain_equipment_craft":
+			return equipment.craft(state, db, StringName(argument))
+		"captain_equipment_equip":
+			if fields.size() == 3 and fields[0].is_valid_int() and fields[2].is_valid_int():
+				return equipment.equip(
+					state, db, fields[0].to_int(), StringName(fields[1]), fields[2].to_int()
+				)
+		"captain_equipment_honor":
+			return equipment.learn_honor(state, db)
+	return "Choose an offered item."
+
+
+func _officer_action(action: String, argument: String) -> String:
+	var fields := argument.split(" ", false)
+	if fields.is_empty() or not fields[0].is_valid_int():
+		return "Choose a squad or an officer."
+	var id := fields[0].to_int()
+	if fields.size() == 1:
+		if action == "captain_train":
+			return state.captains.train(state, db, id)
+		if action == "captain_hire":
+			return state.captains.hire(state, db, id)
+	var notice_text := "Choose a squad or an officer."
+	if fields.size() == 2:
+		match action:
+			"captain_assign":
+				if fields[1].is_valid_int():
+					notice_text = state.captains.assign(state, db, id, fields[1].to_int())
+			"captain_study":
+				notice_text = state.captains.study(state, db, id, StringName(fields[1]))
+			"captain_doctrine":
+				var doctrine := &"" if fields[1] == "0" else StringName(fields[1])
+				notice_text = state.captains.select_doctrine(state, id, doctrine)
+	return notice_text
 
 
 ## Keep work between battles: repair everything, fortify as before, or both and rehire.

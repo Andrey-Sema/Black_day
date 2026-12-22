@@ -104,7 +104,7 @@ static func post(
 	var rows := _rows(state, ids)
 	if rows.is_empty():
 		return "Select your squads, then right-click where they should stand."
-	var wall := SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
+	var wall := CampaignFort.saved_battle(db, state.fort).fortress
 	if state.story_assault:
 		return StoryAssault.post(wall, rows, point)
 	var section := section_hint if section_hint >= 0 else _post_section(wall, point)
@@ -170,10 +170,45 @@ static func deployment_space(wall: SiegeFortress, point: Vector2) -> Rect2:
 		if point.x <= wall.x:
 			left = wall.ring.rear_x - near - size.x
 		return Rect2(Vector2(left, top), size)
-	var inside := wall.courtyard_bounds()
+	var inside := _ground_round(wall, point)
 	var minimum := inside.position + Vector2(EDGE_MARGIN, EDGE_MARGIN)
 	var maximum := inside.end - Vector2(WALL_CLEARANCE, EDGE_MARGIN)
 	return Rect2(minimum, maximum - minimum)
+
+
+## The widest upright strip of the castle's ground that holds [param point]: the courtyard, or
+## a room of the side walls where they swell out of it, down to the opposite wall.
+static func _ground_round(wall: SiegeFortress, point: Vector2) -> Rect2:
+	var court := wall.courtyard_bounds()
+	var ring := wall.ring
+	if ring == null or (point.y >= court.position.y and point.y <= court.end.y):
+		return court
+	var north := point.y < court.position.y
+	var local := ring.side_section_at(point.x, true).index - ring.pieces[0].index
+	var first := local
+	var last := local
+	while first > 0 and _holds_y(ring, first - 1, point.y, north):
+		first -= 1
+	while last < ring.side_pieces - 1 and _holds_y(ring, last + 1, point.y, north):
+		last += 1
+	if not _holds_y(ring, local, point.y, north):
+		return court
+	var left := maxf(court.position.x, ring.pieces[first].band.x)
+	var right := minf(court.end.x, ring.pieces[last].band.y)
+	if right - left < EDGE_MARGIN * 2.0 + WALL_CLEARANCE:
+		return court
+	var top := -INF
+	var bottom := INF
+	for module in range(first, last + 1):
+		var ground := ring.ground_band_of(module)
+		top = maxf(top, ground.x)
+		bottom = minf(bottom, ground.y)
+	return Rect2(left, top, right - left, bottom - top)
+
+
+static func _holds_y(ring: SiegeRing, module: int, y: float, north: bool) -> bool:
+	var ground := ring.ground_band_of(module)
+	return y >= ground.x if north else y <= ground.y
 
 
 static func _post_section(wall: SiegeFortress, point: Vector2) -> int:

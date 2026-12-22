@@ -122,8 +122,9 @@ func test_bastion_masonry_blocks_bodies_and_sight() -> void:
 			block = step
 	var piece := ring.rear_section_at(middle)
 	var outer := ring.line_of(piece)
-	assert_near(outer, ring.rear_x - 152.0, 0.01)
-	assert_true(ring.rect(piece).encloses(Rect2(outer, piece.band.x, 152.0, 1.0)))
+	var reach := ring.rear_x - wall.half_width - outer
+	assert_true(reach >= CastleShape.DEPTHS.x, "the bastion stands out")
+	assert_true(ring.rect(piece).encloses(Rect2(outer, piece.band.x, reach, 1.0)))
 	var from := Vector2(block.position.x - 200.0, middle)
 	var stop := wall.ground_step(from, Vector2(ring.rear_x - 60.0, middle), 8.0)
 	assert_true(stop.x < block.position.x, "a body stops at the bastion's face")
@@ -157,14 +158,12 @@ func test_soldiers_walk_round_bastions_and_through_a_gate_beyond() -> void:
 	wall.reshape(_db.siege, 1)
 	var ring := wall.ring
 	var rear := ring.rear_sections()
-	var gate := rear[13]
+	var gate := rear[_db.siege.castle(1).rear_gates[0]]
 	gate.leaves_open = true
 	gate.grate_raised = true
-	var north := ring.bastion_blocks[0]
-	var start := Vector2(ring.rear_x - 70.0, rear[4].center())
-	assert_true(start.x > north.position.x, "the start is in the bastions' lee")
+	var start := Vector2(ring.rear_x - 70.0, rear[1].center())
 	# Along the outside of the curtain, past the bastion's outer corner.
-	var along := Vector2(ring.rear_x - 70.0, rear[11].center())
+	var along := Vector2(ring.rear_x - 70.0, rear[-2].center())
 	assert_true(_walk(wall, start, along, 8.0).distance_to(along) <= 2.0, "round the bastion")
 	# Into the courtyard through the gate between the bastions.
 	var court := Vector2(ring.rear_x + 260.0, gate.center())
@@ -183,6 +182,40 @@ func test_every_castle_can_be_walked_round() -> void:
 				stops.append(Vector2(ring.line_of(piece) - 50.0, piece.center()))
 		for from in stops:
 			for to: Vector2 in [stops[0], stops[stops.size() / 2], stops[-1]]:
+				var end := _walk(wall, from, to, 8.0)
+				assert_true(
+					end.distance_to(to) <= 2.0, "castle %d %s -> %s: %s" % [id, from, to, end]
+				)
+
+
+## The rooms of the swollen side walls are ground like the court; nobody walks behind them.
+func test_the_rooms_of_the_side_walls_are_walked_like_the_court() -> void:
+	for id: int in _db.siege.castles:
+		var wall := _west().fortress
+		wall.reshape(_db.siege, id)
+		var ring := wall.ring
+		var middle := wall.courtyard_bounds().get_center()
+		var rooms: Array[Vector2] = [middle]
+		for local in range(1, ring.side_pieces, 5):
+			var piece := ring.pieces[local]
+			var ground := ring.ground_band_of(local)
+			for north: bool in [true, false]:
+				var at := Vector2(piece.center(), ground.x + 20.0 if north else ground.y - 20.0)
+				rooms.append(at)
+				assert_true(ring.holds(Rect2(at, Vector2.ZERO).grow(8.0)), "%d %s" % [id, at])
+				assert_false(ring.outside(at), "%d %s" % [id, at])
+				var box := ring.rect(ring.side_section_at(at.x, north))
+				var field := Vector2(at.x, box.position.y - 28.0 if north else box.end.y + 28.0)
+				assert_true(ring.outside(field), "%d %s" % [id, field])
+				var step := wall.ground_step(at, field, 8.0)
+				assert_false(ring.outside(step), "castle %d: the wall at %s holds" % [id, at])
+				var order := wall.ground_order_point(middle, field, 8.0)
+				assert_true(ring.holds(Rect2(order, Vector2.ZERO).grow(8.0)), "%d %s" % [id, order])
+				var post := CampaignDeployment.clamp_spot(wall, at)
+				assert_true(ring.holds(Rect2(post, Vector2.ZERO).grow(8.0)), "%d %s" % [id, post])
+				assert_true(post.distance_to(at) < 90.0, "castle %d posts at %s: %s" % [id, at, post])
+		for from in rooms:
+			for to: Vector2 in [rooms[0], rooms[-1]]:
 				var end := _walk(wall, from, to, 8.0)
 				assert_true(
 					end.distance_to(to) <= 2.0, "castle %d %s -> %s: %s" % [id, from, to, end]

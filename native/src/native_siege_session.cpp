@@ -43,6 +43,7 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("receipt", "generation", "tick"), &NativeSiegeSession::receipt);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
 	ClassDB::bind_method(D_METHOD("field_walls", "data"), &NativeSiegeSession::field_walls);
+	ClassDB::bind_method(D_METHOD("player_officers", "generation", "links"), &NativeSiegeSession::player_officers);
 	ClassDB::bind_method(D_METHOD("raid_hires", "generation", "definitions", "offers"), &NativeSiegeSession::raid_hires);
 	ClassDB::bind_method(D_METHOD("raid_matchups", "generation", "factors"), &NativeSiegeSession::raid_matchups);
 	ClassDB::bind_method(D_METHOD("keep_defense", "generation", "data"), &NativeSiegeSession::keep_defense);
@@ -662,6 +663,15 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			if (s.members.empty() || s.wall_walk_path.empty()) continue;
 			put({s.key.id,s.wall_walk_target,bits(s.wall_walk_end.x),bits(s.wall_walk_end.y),int64_t(s.wall_walk_path.size())});
 			values.insert(values.end(),s.wall_walk_path.begin(),s.wall_walk_path.end());
+		}
+	}
+	if (w.tick > 0 && !c.player_officer_links.empty()) {
+		put({0x4f464652,int64_t(c.player_officer_links.size())});
+		for (const auto &link : c.player_officer_links) {
+			const auto &s = w.squads[link.company];
+			put({link.identity, int64_t(link.figure)+1, int64_t(link.company)+1,
+					link.live_resolve, link.live_steady, link.live_damage, link.live_guard,
+					link.rally_used, s.officer_aim_used, s.officer_charge_used});
 		}
 	}
 	out.resize(int64_t(values.size()));

@@ -1,8 +1,9 @@
+# gdlint: disable=max-file-lines
 class_name CampaignCodec
 extends RefCounted
 ## A save of another format version does not open: the game is in development (AGENTS.md).
 
-const VERSION: int = 13
+const VERSION: int = 15
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
 
@@ -52,6 +53,7 @@ static func encode(state: CampaignState) -> String:
 	}
 	if not state.expedition_front.is_empty():
 		data["expedition_front"] = state.expedition_front
+	state.captains.store(data)
 	CastleEventRecord.store(state, data)
 	BarracksUpgrade.write(state, data)
 	if state.opening_support != 0:
@@ -198,6 +200,8 @@ static func _decode_state(
 	if state.powder < 0 or state.mana < 0:
 		return null
 	if not _read_roster(data.get("roster"), state, db):
+		return null
+	if not state.captains.restore_optional(data, db, state):
 		return null
 	var fort: Variant = data.get("fort")
 	if (
@@ -543,4 +547,7 @@ static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
 	state.keep = {"garrison": KeepWorks.MAX_RANK}  # the largest roster a keep can field
 	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	state.next_id = 10000
-	return _read_roster(configuration.get("roster"), state, db)
+	return (
+		_read_roster(configuration.get("roster"), state, db)
+		and PlayerCaptainDeployment.valid(configuration, db, state)
+	)

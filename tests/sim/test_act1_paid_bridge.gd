@@ -6,7 +6,7 @@ const Play = preload("res://tools/act1_play.gd")
 const Plan = preload("res://tools/act1_pale_plan.gd")
 const Ladders = preload("res://tools/act1_pale_ladders.gd")
 const DAWN := "res://tests/sim/fixtures/pale_bridge_d4_funded_morning.json"
-const DAWN_SHA := "5cab13371d90c9241fc673c3c7b961d59f2800e2266666edfaeac471675760e2"
+const DAWN_SHA := "e5c9e8e5a6fdc7e0f4007b0898b5485f4137f8a768a1251ad2bf8a723efeae23"
 ## Rows on shared sections also hold their exact seats; gold, roster and posts are unchanged.
 const PAID_SHA := "2a275c325cb42f0260f21163496d5c6e8c84b92c8848396b842695348116a0d5"
 

@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 57
+const VERSION: int = 58
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -602,6 +602,17 @@ static func _launch(
 			),
 			Defense.encode(
 				source, captured.get("wave_templates", PackedFloat64Array()) as PackedFloat64Array
+			)
+		)
+	):
+		return null
+	if (
+		source.supplies != null
+		and (
+			source.supplies.officer_deployment_failed
+			or (
+				not source.supplies.officer_packet.is_empty()
+				and not kernel.call(&"player_officers", generation, source.supplies.officer_packet)
 			)
 		)
 	):

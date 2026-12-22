@@ -68,9 +68,9 @@ const KINDS: Dictionary[StringName, bool] = {
 	&"badh_rodakh": true,
 	&"patriarch": true,
 }
-## Mercenaries (0.17.0) wear the atlas of their counterpart of our own until their own are
-## painted (docs/tasks/ART_TOWN_AND_MERCENARIES.md): a painted one moves to KINDS.
+## Units awaiting an approved atlas borrow a painted stand-in; their own move to KINDS.
 const STAND_INS: Dictionary[StringName, StringName] = {
+	&"field_officer": &"drill_captain",
 	&"routier": &"militia",
 	&"hobelar": &"scout_rider",
 	&"longbowman": &"archer",

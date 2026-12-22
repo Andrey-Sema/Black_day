@@ -121,6 +121,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		s.thought_pass = w.tick;
 		return;
 	}
+	if (follow_player_company(i)) return;
 	if (defense.town && !s.wall_walk_path.empty() && !o.marching && !o.seeking) {
 		o.mode = 2;
 		wall_walk_step(i);
@@ -961,6 +962,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			}
 		}
 	}
+	player_officer_phase();
 	if (!raise_corpses() || !assess_morale()) {
 		w.aborted = true;
 		return false;

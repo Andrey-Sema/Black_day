@@ -91,7 +91,9 @@ func test_a_squad_mans_a_round_bastion_along_its_parapet() -> void:
 	for kind: StringName in [&"swordsman", &"archer"]:
 		_castle(1)
 		var ring := _siege.fortress.ring
-		var piece := ring.rear_sections()[6]
+		# The middle of the first bastion.
+		var bastion := _db.siege.castle(1).bastions[0]
+		var piece := ring.rear_sections()[roundi((bastion.x + bastion.y) * 0.5)]
 		_siege.shared_ranged_wall_slots = kind == &"archer"
 		var squad := _world.spawn_squad(kind, 0, _siege.court, Vector2.RIGHT, SQUAD)
 		assert_true(_siege.mount(_world, squad, piece, 0), str(kind))

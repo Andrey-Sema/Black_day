@@ -112,7 +112,7 @@ func settle(state: CampaignState, generation: int) -> bool:
 	result.siege.winner = r.winner
 	# Single commit point. CampaignBattle handles the normal roster, casualty,
 	# XP, budget and victory rules, not a parallel implementation of them.
-	_committed = CampaignBattle.settle(state, result)
+	_committed = CampaignBattle.settle(state, result, true)
 	return _committed
 
 

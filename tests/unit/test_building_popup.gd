@@ -30,10 +30,13 @@ func test_a_click_on_each_building_opens_its_popup() -> void:
 	assert_eq(_state.build(_db, "tenement"), "")
 	assert_eq(_state.build(_db, "school"), "")
 	assert_eq(_state.build(_db, "smithy"), "")
+	assert_eq(_state.build(_db, "war_school"), "")
 	_world = BattleSetup.from_replay(_db, CampaignBattle.scenario(_state, _db))
 	for kind: String in BuildingPopup.KINDS:
 		var building := _building(kind)
 		assert_true(building != null, "%s stands in the keep" % kind)
+		if building == null:
+			continue
 		var canvas := BattleSpace.PROJECTION * building.point
 		assert_eq(BuildingPopup.building_at(_world, canvas), building, kind)
 		assert_true(_popup.try_open(_world, canvas, Vector2(400, 300), Vector2(1600, 900)))
@@ -69,6 +72,89 @@ func test_the_infirmary_lists_the_wounded_and_returns_them_for_gold() -> void:
 	_popup.refresh(_state, _world)
 	assert_eq(row["fit"], fit)
 	assert_true(menu._empty.visible)
+	_popup.free()
+
+
+func test_equipment_market_opens_a_separate_window_and_pays_through_campaign_flow() -> void:
+	var flow := CampaignFlow.new()
+	flow.db = _db
+	flow.state = _state
+	_popup.requested.connect(flow.receive)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(900, 650)
+	tree.root.add_child(viewport)
+	viewport.add_child(_popup)
+	_popup.open("market", Vector2(100, 80), Vector2(900, 650))
+	_popup.refresh(_state, _world)
+	assert_true(_popup._equipment_button.visible)
+	_popup._equipment_button.pressed.emit()
+	var menu := _popup._equipment_window
+	assert_true(menu.visible)
+	var cards: Array[Button] = []
+	for child in menu._body.get_children():
+		if child is Button:
+			cards.append(child as Button)
+	assert_eq(cards.size(), 2)
+	if not cards.is_empty():
+		var expected: Dictionary = _state.captains.equipment.offers(_state, _db)[0]
+		var kind: StringName = expected["kind"]
+		var price: int = _db.captain_equipment.by_id[kind].price
+		var gold := _state.gold
+		cards[0].pressed.emit()
+		assert_true(flow.process(_world, null))
+		_popup.refresh(_state, _world)
+		assert_eq(_state.gold, gold - price)
+		assert_eq(_state.captains.equipment.items[1].kind, kind)
+		assert_true(menu._status.text.contains(_db.captain_equipment.by_id[kind].title))
+	viewport.free()
+
+
+func test_a_stale_equipment_button_does_not_dispatch_after_the_window_closes() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(900, 650)
+	tree.root.add_child(viewport)
+	viewport.add_child(_popup)
+	_popup.open("market", Vector2(100, 80), Vector2(900, 650))
+	_popup.refresh(_state, _world)
+	_popup._equipment_button.pressed.emit()
+	var menu := _popup._equipment_window
+	var former: Button
+	for child in menu._body.get_children():
+		if child is Button:
+			former = child as Button
+			break
+	assert_true(former != null)
+	if former != null:
+		menu.observe(null, null)
+		former.pressed.emit()
+		menu.observe(_state, _db)
+		menu.open_section(CaptainEquipmentWindow.Section.MARKET)
+		former.pressed.emit()
+	assert_empty(_asked, "closed and superseded window controls cannot queue an order")
+	viewport.free()
+
+
+func test_delayed_forge_click_does_not_spend_a_new_mornings_resources() -> void:
+	var flow := CampaignFlow.new()
+	flow.db = _db
+	flow.state = _state
+	assert_eq(_state.build(_db, "smithy"), "")
+	assert_eq(_state.build(_db, "smithy"), "")
+	assert_eq(CampaignSmithy.buys_metal(_state), "")
+	_state.phase = CampaignState.Phase.NIGHT
+	flow.receive("captain_equipment_craft", "")
+	assert_true(_state.advance())
+	var gold := _state.gold
+	var metal := _state.metal
+	assert_false(flow.process(_world, null))
+	assert_eq(flow.notice, "Preparations changed. Choose the workshop action again.")
+	assert_eq(_state.gold, gold)
+	assert_eq(_state.metal, metal)
+	assert_eq(_state.captains.equipment.attempts_used(_state), 0)
+	var previous_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
+	assert_eq(_popup.tr(PlayerCaptainEquipment.FORGE_TIRED), "Кузнец устал. Возвращайтесь завтра")
+	TranslationServer.set_locale(previous_locale)
 	_popup.free()
 
 

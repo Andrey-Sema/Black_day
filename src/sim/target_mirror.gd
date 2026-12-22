@@ -6,7 +6,7 @@ extends RefCounted
 
 const CLASS: StringName = &"NativeTargets"
 ## What NativeTargets.version must say (native/src/native_targets.h).
-const VERSION: int = 3
+const VERSION: int = 4
 const FALLBACK: int = -2
 ## Per-body flags (NativeTargets::kFlag*).
 const PRESENT: int = 1

@@ -76,6 +76,11 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 		var kind := s.def.id
 		if not (
 			kind in SiegeSession.ADMITTED
+			or (
+				kind == PlayerCaptainDeployment.UNIT
+				and world.supplies != null
+				and world.supplies.officer_matches.values().has(s.id)
+			)
 			or (kind in GUARDS and s.team == 0 and world.assault_player != null)
 			or kind in SiegeSession.Care.ROLES.slice(1)
 			or kind in SiegeSession.Magic.ROLES.slice(1)

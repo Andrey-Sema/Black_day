@@ -30,6 +30,10 @@ var bounty: int = 0
 var found_gold: int = 0
 var starting_gold: int = 0
 var deployment: Dictionary[int, int] = {}
+## Campaign officer id -> physical auxiliary squad, with the owner options in native input order.
+var officer_matches: Dictionary[int, int] = {}
+var officer_packet := PackedInt64Array()
+var officer_deployment_failed: bool = false
 var well_mustering: bool = false
 ## Older recordings preserve the unrestricted repair behavior when the key is absent.
 var town_forge_rules: bool = false

@@ -17,6 +17,8 @@ var story: StoryCatalog
 var talk: TalkCatalog
 var voices: VoiceCatalog
 var doctrine: DoctrineCatalog
+var captain_equipment: PlayerCaptainEquipmentCatalog
+var player_captains: PlayerCaptainCatalog
 var load_errors: PackedStringArray = []
 var legacy_patriarch: bool = false
 var legacy_frost: bool = false
@@ -32,7 +34,13 @@ static func load_default(tick_rate: int) -> GameDB:
 	db.load_errors.append_array(formation_data.errors)
 	db.rules = RulesCatalog.load_default(tick_rate)
 	db.load_errors.append_array(db.rules.errors)
+	db.player_captains = PlayerCaptainCatalog.load_default(db.rules.player_captains)
+	db.load_errors.append_array(db.player_captains.errors)
+	db.captain_equipment = PlayerCaptainEquipmentCatalog.load_default()
+	db.load_errors.append_array(db.captain_equipment.errors)
 	db.hide_orders()
+	if db.has_unit(PlayerCaptainDeployment.UNIT):
+		db.get_unit(PlayerCaptainDeployment.UNIT).hidden = true
 	db.siege = SiegeCatalog.load_default(tick_rate)
 	db.load_errors.append_array(db.siege.errors)
 	db.factions = FactionCatalog.load_default(db)

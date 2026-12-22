@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name BuildingPopup
 extends PanelContainer
 ## Opens where the player clicks a keep building (0.20.0, a playtest: "make the market, the
@@ -23,6 +24,7 @@ const KINDS: Array[String] = [
 	"school",
 	"smithy",
 	"infirmary",
+	"war_school",
 ]
 ## Field px around a building's footprint that still count as a click on it (its picture
 ## rises above the footprint).
@@ -40,6 +42,7 @@ const TITLES: Dictionary[String, String] = {
 	"school": "School of bow and powder",
 	"smithy": "Smithy",
 	"infirmary": "Infirmary",
+	"war_school": "School of War",
 }
 
 const RESERVATION_NAMES: Dictionary[String, String] = {
@@ -69,6 +72,9 @@ var _reserve_note := Label.new()
 var _tilt := TiltyardMenu.new()
 var _clinic := ClinicMenu.new()
 var _school_panel := BowSchoolPanel.new()
+var _captain_panel := CaptainRosterPanel.new()
+var _equipment_window := CaptainEquipmentWindow.new()
+var _equipment_button := Button.new()
 var _at := Vector2.ZERO
 var _viewport_size := Vector2.ZERO
 
@@ -86,6 +92,11 @@ func _init() -> void:
 	_title.add_theme_font_size_override("font_size", 19)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
+	# Keep the equipment link in the header; a new action row overflows short markets.
+	header.add_child(_equipment_button)
+	_equipment_button.focus_mode = Control.FOCUS_NONE
+	_equipment_button.hide()
+	_equipment_button.pressed.connect(_open_equipment)
 	var close := Button.new()
 	close.text = "✕"
 	close.tooltip_text = "Close (Esc)"
@@ -108,7 +119,12 @@ func _init() -> void:
 	_school_panel.research.connect(
 		func(stage: int) -> void: requested.emit("school_research", str(stage))
 	)
+	body.add_child(_captain_panel)
+	_captain_panel.hide()
+	_captain_panel.requested.connect(requested.emit)
 	body.add_child(_actions)
+	add_child(_equipment_window)
+	_equipment_window.requested.connect(requested.emit)
 	_add("crew_less", "− Worker", "crew", "-1", "Bring a quarry worker back to the houses.")
 	_add("crew_more", "+ Worker", "crew", "1", "Send a townsman to work the quarry.")
 	_add("smithy_less", "− Worker", "smithy_crew", "-1", "Release a smithy worker.")
@@ -223,6 +239,9 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 	_tilt.visible = which == "tiltyard"
 	_clinic.visible = which == "infirmary"
 	_school_panel.visible = which == "school"
+	_captain_panel.visible = which == "war_school"
+	_equipment_button.hide()
+	_equipment_window.hide()
 	_reserve_choice.select(0)
 	# Changing buildings switches the action set. Never hide active buttons during
 	# refresh(), since a refresh can fall between mouse down and mouse up.
@@ -250,12 +269,18 @@ func _reposition() -> void:
 ## Refreshes the texts and which actions are open. [param state]: the campaign (null outside
 ## one: the popup closes); [param world]: the battle, for the workers at work.
 func refresh(state: CampaignState, world: SimWorld = null) -> void:
+	_equipment_window.observe(state, world.db if world != null else null)
 	if not visible:
 		return
 	if state == null or kind not in KINDS:
 		visible = false
 		return
 	var managing := state.can_manage()
+	_equipment_button.visible = kind in ["market", "smithy"]
+	_equipment_button.text = (
+		tr("Officer equipment market") if kind == "market" else tr("Officer equipment forge")
+	)
+	_equipment_button.disabled = not managing or not state.working(kind) or world == null
 	_title.text = tr(TITLES[kind])
 	match kind:
 		"quarry":
@@ -287,8 +312,21 @@ func refresh(state: CampaignState, world: SimWorld = null) -> void:
 			_state.text = ""
 			_note.text = ""
 			_school_panel.refresh(state, world.db if world != null else null)
+		"war_school":
+			_state.text = ""
+			_note.text = ""
+			_captain_panel.refresh(state, world.db if world != null else null)
 	if not managing:
 		_note.text += "\n" + tr("Orders here are given in the morning or at night.")
+
+
+func _open_equipment() -> void:
+	var section := (
+		CaptainEquipmentWindow.Section.MARKET
+		if kind == "market"
+		else CaptainEquipmentWindow.Section.FORGE
+	)
+	_equipment_window.open_section(section)
 
 
 func _quarry(state: CampaignState, world: SimWorld, managing: bool) -> void:

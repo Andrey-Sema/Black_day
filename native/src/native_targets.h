@@ -32,7 +32,7 @@ public:
 	static constexpr uint8_t kFlagRanged = 16;
 	static constexpr uint8_t kFlagBrace = 32;
 	static constexpr uint8_t kFlagFlyer = 64;
-	int64_t version() const { return 3; }
+	int64_t version() const { return 4; }
 	bool configure(double cell_size);
 	void set_simd(bool enable);
 	bool move_body(int64_t id, const godot::Vector2 &position);
