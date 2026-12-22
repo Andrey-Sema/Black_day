@@ -498,15 +498,11 @@ def corners_round(x, y, r):
 
 SCREEN_DEPTH, SCREEN_HEIGHT = .66, .75
 PARAPET = 15  # a soldier's feet from the outer edge of the deck
-APART = 28  # between the two ranks of a file
-PLAIN = [16, 16, -16, -16]
-
-
-def on_wall(run, along, out):
-    """The field point [out] px outside a run's line (the middle of the plain curtain)."""
-    if run == "rear":
-        return WEST + HALF - out, along
-    return along, HALF - out if run == "north" else SPAN - HALF + out
+APART = 32  # between the two ranks
+ABREAST = 27  # between two soldiers of a rank, at the least where one rank holds all four
+CLOSE = 22  # between any two soldiers
+NEAR = 76  # from the middle of a module to the middle of its four, along the wall
+PLAIN = [16, 16, -16, -16, 16, 48, 16, 48]
 
 
 def hidden(tower, x, y):
@@ -514,7 +510,7 @@ def hidden(tower, x, y):
     r = tower["r"] * (1.12 if tower["shape"] == "square" else 1.0)
     dx, dy = abs(x - tower["x"]), y - tower["y"]
     near = max(dx, abs(dy)) if tower["shape"] == "square" else math.hypot(dx, dy)
-    if near < r + 9:
+    if near < r + 11:  # nor leaning on its foot
         return True
     if dy > 0 or dx > r + 5:
         return False
@@ -524,23 +520,132 @@ def hidden(tower, x, y):
     return top < y * SCREEN_DEPTH - HEIGHT * SCREEN_HEIGHT
 
 
-def seats(castle, mass, run, k):
-    """Where the four soldiers of a module stand: px outside the run's line, the outer rank's
-    two first. They follow the parapet and keep clear of the towers; None if they cannot."""
-    start = (0 if run == "rear" else WEST) + k * MODULE
-    deck = prep(mass.buffer(-PARAPET))
-    files = []
-    for t in (.25, .75):
-        along = start + MODULE * t
-        free = [o for o in range(-20, 700, 2)
-                if deck.contains(Point(on_wall(run, along, o)))
-                and not any(hidden(w, *on_wall(run, along, o)) for w in castle.towers)]
-        ranks = [(o, o - APART - gap) for o in free for gap in (4, 0, 8, 16)
-                 if o - APART - gap in free]
-        if not ranks:
-            return None
-        files.append(max(ranks, key=lambda pair: (pair[0], -abs(pair[0] - pair[1] - 32))))
-    return [files[0][0], files[1][0], files[0][1], files[1][1]]
+def stretches(castle, mass, run):
+    """The run's outer parapet between its towers: lists of places a px apart, each (the
+    soldier at the parapet, the one behind him or None), west to east or north to south."""
+    axis = 1 if run == "rear" else 0
+    start, count = (0, FRONT) if run == "rear" else (WEST, SIDE)
+    deck = prep(mass.buffer(1 - PARAPET))
+
+    def free(x, y):
+        return deck.contains(Point(x, y)) and not any(hidden(w, x, y) for w in castle.towers)
+
+    def own(x, y):
+        if not start <= (x, y)[axis] < start + count * MODULE:
+            return False
+        if run == "rear":
+            return x < WEST + MODULE
+        return y < MODULE if run == "north" else y > SPAN - MODULE
+
+    found = []
+    outer = unary_union([Polygon(p.exterior) for p in polygons(mass)]).buffer(-PARAPET)
+    for part in polygons(outer):
+        edge = part.exterior
+        row = [edge.interpolate(i).coords[0] for i in range(int(edge.length))]
+        turn = 1 if edge.is_ccw else -1
+        places = []
+        for i, (x, y) in enumerate(row):
+            (ax, ay), (bx, by) = row[i - 3], row[(i + 3) % len(row)]
+            long = math.hypot(bx - ax, by - ay) or 1
+            back = (x - turn * (by - ay) / long * APART, y + turn * (bx - ax) / long * APART)
+            good = own(x, y) and free(x, y)
+            places.append(((x, y), back if free(*back) else None) if good else None)
+        if None in places:  # begin beside a gap, so that no stretch is cut in two
+            cut = places.index(None)
+            places = places[cut:] + places[:cut]
+        piece = []
+        for place in places + [None]:
+            if place:
+                piece.append(place)
+            elif piece:
+                found.append(piece)
+                piece = []
+    return [f if f[0][0][axis] <= f[-1][0][axis] else f[::-1] for f in found]
+
+
+def foursomes(places):
+    """A stretch shared out evenly among soldiers, in fours: two and two, or in one rank where
+    that seats as many; as many fours as stand with elbow room."""
+    best = None
+    for double in (False, True):
+        for files in range(1, len(places) // ABREAST + 1):
+            line = []
+            for i in range(files):
+                front, behind = places[int(len(places) * (i + .5) / files)]
+                line.append(front)
+                if double and behind and all(math.dist(behind, p) >= CLOSE for p in line):
+                    line.append(behind)
+            holds = len(line) // 4
+            rank = (holds, 4 * holds - len(line), len(places) / files)
+            if holds and (best is None or rank > best[0]):
+                best = rank, line
+    if best is None:
+        return []
+    line = best[1]
+    for odd in range(len(line) % 4):  # left over, from both ends in turn
+        line.pop(0 if odd % 2 else -1)
+    return [line[i:i + 4] for i in range(0, len(line), 4)]
+
+
+def share_modules(wanted, modules):
+    """Pairs (point, module), both in their own order, no farther than NEAR apart: as many as
+    possible, and of those the closest."""
+    table = [[(0, 0.0, [])] * (len(modules) + 1) for _ in range(len(wanted) + 1)]
+    for i, at in enumerate(wanted, 1):
+        for k, middle in enumerate(modules, 1):
+            best = max(table[i - 1][k], table[i][k - 1], key=lambda way: way[:2])
+            if abs(middle - at) <= NEAR:
+                count, cost, pairs = table[i - 1][k - 1]
+                way = (count + 1, cost - (middle - at) ** 2, pairs + [(i - 1, k - 1)])
+                best = max(best, way, key=lambda way: way[:2])
+            table[i][k] = best
+    return table[-1][-1][2]
+
+
+def seats(castle, mass, run, count):
+    """Where the garrison of a run stands, by module: the four soldiers' px outside the run's
+    line, then their px along the module; None for a module without places. Every stretch
+    between two towers is shared out evenly, however it bends, and its fours go to the modules
+    nearest to them."""
+    start = 0 if run == "rear" else WEST
+    axis = 1 if run == "rear" else 0
+    fours = [f for places in stretches(castle, mass, run) for f in foursomes(places)]
+    middle = [sum(p[axis] for p in f) / 4 for f in fours]
+    fours = [f for _, f in sorted(zip(middle, fours), key=lambda pair: pair[0])]
+    middle.sort()
+    free = [k for k in range(count) if run != "rear" or k not in GATES]
+    pairs = share_modules(middle, [start + (k + .5) * MODULE for k in free])
+    rows = [None] * count
+    for i, m in pairs:
+        k, four = free[m], fours[i]
+        out = [(WEST + HALF - x if run == "rear" else HALF - y if run == "north"
+                else y - SPAN + HALF, (x, y)[axis] - start - k * MODULE) for x, y in four]
+        if out[0][0] - out[1][0] > 20 and out[2][0] - out[3][0] > 20:
+            out = [out[0], out[2], out[1], out[3]]  # both ranks: the outer two first
+        rows[k] = [round(o) for o, _ in out] + [round(t) for _, t in out]
+    return rows
+
+
+def same(row, plain):
+    return bool(row) and all(abs(a - b) <= 2 for a, b in zip(row, plain))
+
+
+def watches(castle):
+    """The drawn towers that shoot beside those of the corners and the gates (RingTurrets):
+    from the middle of the court, the radius, and the run and the module they stand or fall
+    with."""
+    rows = []
+    for w in castle.towers:
+        x, y, key = w["x"], w["y"], w["key"]
+        if key == "corner" or key.startswith(("front", "rear")):
+            continue
+        run = "north" if y < MIDDLE else "south"
+        if x < WEST + HALF + 24 and HALF < y < SPAN - HALF:
+            run = "rear"
+        k = int(y // MODULE) if run == "rear" else int((x - WEST) // MODULE)
+        k = min(max(k, 0), (FRONT if run == "rear" else SIDE) - 1)
+        rows.append([round(x - AXIS), round(y - MIDDLE), w["r"], run, k])
+    return rows
 
 
 def rules(castle):
@@ -564,19 +669,19 @@ def rules(castle):
     places = {}
     for run, count in (("north", SIDE), ("rear", FRONT), ("south", SIDE)):
         rows = {}
-        for k in range(count):
-            row = seats(castle, mass, run, k)
-            if row != PLAIN:  # compared with the wall's own line below
+        for k, row in enumerate(seats(castle, mass, run, count)):
+            if not same(row, PLAIN):  # compared with the wall's own line below
                 rows[str(k)] = row or []
         places[run] = rows
     out = {"rear_gates": list(GATES), "bastions": bastions}
     for run in ("north", "south"):
-        lines = [swell(castle.curtain, run, k) for k in range(SIDE)]
-        out[run] = {"out": [a for a, _ in lines], "deep": [b for _, b in lines]}
-        for k, (o, _) in enumerate(lines):  # a place on the plain curtain follows its line
-            if places[run].get(str(k)) == [o + p for p in PLAIN]:
+        swells = [swell(castle.curtain, run, k) for k in range(SIDE)]
+        out[run] = {"out": [a for a, _ in swells], "deep": [b for _, b in swells]}
+        for k, (o, _) in enumerate(swells):  # a place on the plain curtain follows its line
+            if same(places[run].get(str(k)), [o + p for p in PLAIN[:4]] + PLAIN[4:]):
                 del places[run][str(k)]
     out["places"] = places
+    out["towers"] = watches(castle)
     if castle.inner:
         out["inner"] = [[round(x - AXIS), round(y - MIDDLE), int(lies)]
                         for x, y, lies in castle.inner]

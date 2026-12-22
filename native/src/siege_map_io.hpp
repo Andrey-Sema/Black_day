@@ -67,7 +67,7 @@ inline bool Map::load(const Array &data) {
 	    !in.rects(blocks) || !in.places(seats) || in.p != in.end)
 		return false;
 	band = rect(bounds.position.x, front.front().lo, bounds.size.x, front.back().hi - front.front().lo);
-	if (!seats.empty() && seats.size() != 4 * (top.size() + back.size() + bottom.size())) return false;
+	if (!seats.empty() && seats.size() != 8 * (top.size() + back.size() + bottom.size())) return false;
 	if (back.empty()) return !west && top.empty() && bottom.empty();
 	if (span <= 0 || top.empty() || top.size() != bottom.size()) return false;
 	for (const auto *row : {&top, &bottom})

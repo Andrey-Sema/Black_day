@@ -8,7 +8,8 @@ using siege_shadow::vec;
 using siege_shadow::rect;
 using siege_shadow::Map;
 constexpr int64_t HEADER = 13;
-constexpr int64_t ROW = 9;
+constexpr int64_t ROW = 10;
+constexpr int64_t FLANK = 6;
 }
 
 bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
@@ -16,21 +17,27 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 	const auto *p = initial.ptr()+at;
 	if (!p[0]) return at + 1 == initial.size() && turret_obstacles(true);
 	const int64_t expected = map.west ? int64_t(defense.fixed_towers) : 8;
-	if (p[0] != double(expected) || at + HEADER + expected * ROW != initial.size()) return false;
-	if (p[1] < 0 || p[1] >= double(roster.size()) || p[1] != std::floor(p[1]) ||
+	if (p[0] != double(expected) || at + HEADER + expected * ROW >= initial.size()) return false;
+	const auto *flanks = p + HEADER + expected * ROW;
+	if (flanks[0] < 0 || flanks[0] > 256 || flanks[0] != std::floor(flanks[0]) ||
+			at + HEADER + expected * ROW + 1 + int64_t(flanks[0]) * FLANK != initial.size()) return false;
+	if (p[1] < 0 || p[1] + 2 >= double(roster.size()) || p[1] != std::floor(p[1]) ||
 			p[2] < 1 || p[2] > 1000 || p[2] != std::floor(p[2]) ||
 			p[3] <= p[6] || p[4] < 0 || p[5] < 0 || p[6] < 0 || p[9] <= 0 || p[10] <= 0) return false;
 	for (auto i : {11,12}) if (p[i] < 0 || p[i] > 65535 || p[i] != std::floor(p[i])) return false;
-	const auto &d = w.definitions[size_t(p[1])];
-	if (roster[size_t(p[1])].team != 0 || d.projectile != 1) return false;
+	for (int64_t size = 0; size < 3; ++size)
+		if (roster[size_t(p[1]) + size_t(size)].team != 0 || w.definitions[size_t(p[1]) + size_t(size)].projectile != 1) return false;
 	turrets = {int64_t(p[0]), int64_t(p[1]), int64_t(p[2]), p[3], p[4], p[5], p[6],
-			rect(p[7],p[8],p[9],p[10])};
+			rect(p[7],p[8],p[9],p[10]), {}, {}};
 	for (int64_t i = 0; i < turrets.count; ++i) {
 		const auto *row = p + HEADER + ROW * i;
 		if (row[0] < 0 || row[0] >= double(w.sections.size()) || row[0] != std::floor(row[0]) ||
 				row[5] < 0 || row[5] > row[6] || row[5] != std::floor(row[5]) ||
 				row[6] <= 0 || row[6] != std::floor(row[6]) || (row[7] && row[7] != 1) ||
-				row[8] != (i < 4 ? 56 : 28)) return false;
+				row[8] != (i < 4 ? 56 : 28) || (row[9] && row[9] != 1)) return false;
+		const bool great = row[9] != 0;
+		const auto &d = w.definitions[size_t(turrets.archer) + (great ? 1 : 2)];
+		turrets.great.push_back(great);
 		auto &t = w.towers.emplace_back();
 		t.key = {-200000-i,w.generation};
 		t.section = int64_t(row[0]);
@@ -46,6 +53,13 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 		t.period = d.attack_interval;
 		t.reach = d.reach;
 		if (!map.bounds.has_point(t.position) || !t.facing.is_normalized()) return false;
+	}
+	for (int64_t i = 0; i < int64_t(flanks[0]); ++i) {
+		const auto *row = flanks + 1 + FLANK * i;
+		if (row[0] < 0 || row[0] >= double(w.sections.size()) || row[0] != std::floor(row[0]) ||
+				(row[5] && row[5] != 1)) return false;
+		turrets.flanks.push_back({size_t(row[0]), vec(row[1],row[2]), vec(row[3],row[4]), row[5] != 0, 0});
+		if (!map.bounds.has_point(turrets.flanks.back().position) || !turrets.flanks.back().facing.is_normalized()) return false;
 	}
 	return turret_obstacles(true);
 }
@@ -82,43 +96,53 @@ bool NativeSiegeSession::Core::turret_obstacles(bool verify) {
 }
 
 bool NativeSiegeSession::Core::turret_fire() {
+	for (size_t i = 0, first = w.towers.size() - size_t(turrets.count); i < size_t(turrets.count); ++i) {
+		auto &t = w.towers[first + i];
+		if (t.hp && !t.masked && !window_fire(size_t(t.section),t.position,t.facing,turrets.great[i],t.ready_at)) return false;
+	}
+	for (auto &t : turrets.flanks) {
+		if (w.sections[t.section].hp > 0 && !window_fire(t.section,t.position,t.facing,t.great,t.ready_at)) return false;
+	}
+	return true;
+}
+
+// Two arrows at the nearest enemy before the tower's face, never across the court.
+bool NativeSiegeSession::Core::window_fire(size_t section, godot::Vector2 at, godot::Vector2 facing, bool great, int64_t &ready_at) {
+	if (ready_at > w.tick) return true;
+	ready_at = w.tick + turrets.retry;
+	if (w.sections[section].captured) return true;
 	BattleEvents events(w);
 	BattleActor emitter;
 	emitter.key = {-1,w.generation};
 	emitter.team = 0;
-	emitter.def_id = turrets.archer;
-	emitter.radius = roster[size_t(turrets.archer)].radius;
+	emitter.def_id = turrets.archer + (great ? 1 : 2);
+	emitter.radius = roster[size_t(emitter.def_id)].radius;
+	const auto &archer = w.definitions[size_t(emitter.def_id)];
 	const auto &court = turrets.court;
-	for (size_t i = w.towers.size()-size_t(turrets.count); i < w.towers.size(); ++i) {
-		auto &t = w.towers[i];
-		if (!t.hp || t.masked || t.ready_at > w.tick) continue;
-		t.ready_at = w.tick + turrets.retry;
-		if (w.sections[size_t(t.section)].captured) continue;
-		const BattleActor *best = nullptr;
-		double nearest_gap = t.reach;
-		for (auto j : bodies.query(t.position,t.reach + emitter.radius + max_body_radius,1)) {
-			const auto &b = w.actors[j];
-			if (!b.alive || b.team != 1 || court.has_point(b.position) ||
-					Map::entry(court,t.position,b.position) >= 0) continue;
-			const auto axis = b.position-t.position;
-			if (axis.length_squared() >= 1 && axis.normalized().dot(t.facing) < t.arc_cos) continue;
-			const double gap = double(t.position.distance_to(b.position))-emitter.radius-b.radius;
-			if (gap < nearest_gap || (gap == nearest_gap && (!best || b.key.id < best->key.id))) {
-				best = &b;
-				nearest_gap = gap;
-			}
+	const BattleActor *best = nullptr;
+	double nearest_gap = archer.reach;
+	for (auto j : bodies.query(at,archer.reach + emitter.radius + max_body_radius,1)) {
+		const auto &b = w.actors[j];
+		if (!b.alive || b.team != 1 || court.has_point(b.position) ||
+				Map::entry(court,at,b.position) >= 0) continue;
+		const auto axis = b.position-at;
+		if (axis.length_squared() >= 1 && axis.normalized().dot(facing) < -0.0001) continue;
+		const double gap = double(at.distance_to(b.position))-emitter.radius-b.radius;
+		if (gap < nearest_gap || (gap == nearest_gap && (!best || b.key.id < best->key.id))) {
+			best = &b;
+			nearest_gap = gap;
 		}
-		if (!best) continue;
-		const auto face = t.position.direction_to(best->position);
-		for (int shot = 0; shot < 2; ++shot) {
-			emitter.position = t.position + face * real_t(turrets.distance) +
-					face.orthogonal() * real_t((2 * shot - 1) * turrets.spread);
-			emitter.z = turrets.elevation - shot * turrets.step;
-			if (Map::entry(court,emitter.position,best->position) >= 0) emitter.position = t.position;
-			if (events.window_shot(emitter,*best,&court) != BattleEvents::APPLIED) return false;
-		}
-		t.ready_at = w.tick + t.period;
 	}
+	if (!best) return true;
+	const auto face = at.direction_to(best->position);
+	for (int shot = 0; shot < 2; ++shot) {
+		emitter.position = at + face * real_t(turrets.distance) +
+				face.orthogonal() * real_t((2 * shot - 1) * turrets.spread);
+		emitter.z = turrets.elevation - shot * turrets.step;
+		if (Map::entry(court,emitter.position,best->position) >= 0) emitter.position = at;
+		if (events.window_shot(emitter,*best,&court) != BattleEvents::APPLIED) return false;
+	}
+	ready_at = w.tick + archer.attack_interval;
 	return true;
 }
 

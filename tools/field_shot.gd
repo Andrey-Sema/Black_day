@@ -24,6 +24,9 @@ var _wait := 0
 ## --build=market,barracks,cathedral: courtyard buildings raised on their default plots
 ## (CampaignBuildings.default_site) before the shot, to check how the courtyard fills up.
 var _build: PackedStringArray = []
+## --man=archer:16: squads of this unit and size on every stretch of wall that takes them, to
+## check how a garrison stands along the bows, the points and the salients of the castle.
+var _man: String = ""
 var _sandbox: Node2D
 
 
@@ -45,6 +48,8 @@ func _initialize() -> void:
 				_ranks[parts[0]] = parts[1].to_int() if parts.size() > 1 else 2
 		elif arg.begins_with("--build="):
 			_build = arg.trim_prefix("--build=").split(",", false)
+		elif arg.begins_with("--man="):
+			_man = arg.trim_prefix("--man=")
 		elif arg == "--raided":
 			_raided = true
 		elif arg.begins_with("--wait="):
@@ -109,6 +114,8 @@ func _village() -> void:
 			for building in world.siege.works.buildings:
 				kinds.append(building.kind)
 			print("courtyard ", kinds)
+	if not _man.is_empty():
+		_man_walls(_sandbox.get("world") as SimWorld)
 	if _raided:
 		state.raided = true
 		state.phase = CampaignState.Phase.NIGHT
@@ -127,6 +134,23 @@ func _unlock() -> void:
 		if _story in next:
 			profile.set("completed", PackedStringArray([id]))
 			return
+
+
+func _man_walls(world: SimWorld) -> void:
+	var kind := StringName(_man.get_slice(":", 0))
+	var count := maxi(1, _man.get_slice(":", 1).to_int())
+	var wall := world.siege.fortress
+	var posted := 0
+	for section in wall.segments + wall.ring.pieces:
+		if section.gate or section.captured:
+			continue
+		var squad := world.spawn_squad(kind, 0, world.siege.court, Vector2.RIGHT, count)
+		if world.siege.mount(world, squad, section):
+			posted += count
+			continue
+		for unit: SimUnit in squad.members:
+			unit.hp = 0
+	print("on the walls ", posted)
 
 
 func _aim() -> void:

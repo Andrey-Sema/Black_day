@@ -21,11 +21,12 @@ func _isolate(world: SimWorld, index: int) -> SiegeTower:
 	for i in towers.size():
 		if i != index:
 			works.damage_tower(towers[i], towers[i].hp)
+	world.siege.ring_turrets.flanks.clear()
 	return towers[index]
 
 
 func test_two_actual_archer_arrows_from_a_corner_and_a_gatehouse() -> void:
-	var archer := db.get_unit(&"archer")
+	# A great corner tower strikes harder and oftener than a small one of a gatehouse.
 	for index: int in [0, 4]:
 		var world := _live()
 		var turret := _isolate(world, index)
@@ -33,18 +34,53 @@ func test_two_actual_archer_arrows_from_a_corner_and_a_gatehouse() -> void:
 		world.spawn_squad(&"militia", 1, world.clamp_to_field(point), Vector2.LEFT, 1)
 		world.siege.ring_turrets.fire(world, world.siege)
 		assert_eq(world.projectiles.active.size(), 2, "one two-arrow volley on turret %d" % index)
+		var own := SideStats.def_for(world, db.get_unit(&"archer"), 0)
+		var archer := RingTurrets.shooter(db.siege, own, index == 0)
+		assert_eq(archer.damage > own.damage, index == 0)
+		assert_eq(archer.attack_interval_ticks < own.attack_interval_ticks, index == 0)
 		assert_eq(turret.profile.period, archer.attack_interval_ticks)
 		assert_near(turret.profile.reach, archer.attack_range)
 		if world.projectiles.active.size() == 2:
 			for arrow in world.projectiles.active:
 				assert_eq(arrow.shooter_def.id, &"archer")
-				assert_eq(arrow.shooter_def.damage, SideStats.def_for(world, archer, 0).damage)
+				assert_eq(arrow.shooter_def.damage, archer.damage)
 				assert_true(arrow.origin_height > world.siege.fortress.height)
 				assert_false(world.siege.fortress.courtyard_bounds().has_point(arrow.target))
 			assert_true(world.projectiles.active[0].origin != world.projectiles.active[1].origin)
 		world.tick += archer.attack_interval_ticks - 1
 		world.siege.ring_turrets.fire(world, world.siege)
 		assert_eq(world.projectiles.active.size(), 2, "no second volley before archer reload")
+
+
+func test_every_drawn_tower_shoots_while_its_wall_stands() -> void:
+	for id in range(1, 8):
+		var siege := SiegeBattle.new(db.siege, db.siege.march_field(true, true))
+		siege.fortress.reshape(db.siege, id)
+		RingTurrets.install(siege, id)
+		var world := SimWorld.new(db, 3, db.siege.march_field(true, true))
+		world.siege = siege
+		var turrets := siege.ring_turrets
+		assert_eq(turrets.flanks.size(), db.siege.castle(id).towers.size())
+		assert_true(turrets.flanks.size() >= 7, "castle %d has towers along its walls" % id)
+		for turret in turrets.towers:
+			siege.works.damage_tower(turret, turret.hp)
+		for flank in turrets.flanks:
+			var wall := siege.fortress.segment(flank.section)
+			var foe := world.spawn_squad(
+				&"militia", 1, flank.ground + flank.facing() * 150.0, Vector2.LEFT, 1
+			)
+			var before := world.projectiles.active.size()
+			world.tick += 100
+			world.grid.move(foe.members[0])
+			var hp := wall.hp
+			wall.hp = 0
+			turrets._fire_flank(world, siege, flank)
+			assert_eq(world.projectiles.active.size(), before, "a fallen wall is silent")
+			wall.hp = hp
+			turrets._fire_flank(world, siege, flank)
+			assert_eq(
+				world.projectiles.active.size(), before + 2, "castle %d %s" % [id, flank.ground]
+			)
 
 
 func test_lateral_fire_is_legal_courtyard_and_backward_fire_are_not() -> void:
@@ -250,6 +286,13 @@ func test_ruined_turret_popup_uses_exact_site_and_disables_unaffordable_action()
 	assert_eq(
 		CastleDress.pick_turret(siege, BattleSpace.project(gatehouse.ground, 77.0)), gatehouse
 	)
+	for row in siege.ring_turrets.plan:
+		var body := CastleArt.of(siege.fortress).tower_area(siege.fortress, row)
+		assert_eq(
+			CastleDress.pick_turret(siege, body.position + Vector2(body.size.x * 0.5, 12.0)),
+			siege.ring_turrets.towers[row.phase],
+			"every tower answers a click on its own head"
+		)
 	siege.works.damage_tower(turret, turret.hp)
 	var popup := TowerPopup.new()
 	var offers: Array[SiegeCommand] = []

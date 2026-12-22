@@ -349,14 +349,21 @@ static func _turrets(
 		or turrets.towers.size() != 4 + 2 * w.siege.fortress.gates.size()
 	):
 		return false
-	var shape := templates.spawn_squad(
-		CornerWatch.SHOOTER, 0, templates.bounds.get_center(), Vector2.RIGHT, 1
-	)
-	if shape == null:
-		return false
-	var stats := SiegeSession._definition(shape, w.db)
-	if stats.is_empty():
-		return false
+	# The keep's archer, then those at the windows of the great and of the small towers.
+	var archers: Array[UnitDef] = []
+	for size: String in ["", "great", "small"]:
+		var shape := templates.spawn_squad(
+			CornerWatch.SHOOTER, 0, templates.bounds.get_center(), Vector2.RIGHT, 1
+		)
+		if shape == null:
+			return false
+		if not size.is_empty():
+			shape.def = RingTurrets.shooter(w.siege.catalog, shape.def, size == "great")
+		var stats := SiegeSession._definition(shape, w.db)
+		if stats.is_empty():
+			return false
+		archers.append(shape.def)
+		definitions.append_array(stats)
 	var court := w.siege.fortress.courtyard_bounds()
 	var look := (&"ring_turret").hash()
 	out.append_array(
@@ -378,11 +385,14 @@ static func _turrets(
 			]
 		)
 	)
-	indexes["window:0"] = indexes.size()
-	definitions.append_array(stats)
+	indexes["window:keep"] = indexes.size()
+	indexes["window:great"] = indexes.size()
+	indexes["window:small"] = indexes.size()
 	var standing := 0
 	for i in turrets.towers.size():
 		var t := turrets.towers[i]
+		var great := turrets.great(t)
+		var def := archers[1 if great else 2]
 		if (
 			not t.ring_turret
 			or t.site != RingTurrets.FIRST_SITE - i
@@ -393,9 +403,9 @@ static func _turrets(
 			or t.ready_at
 			or t.ring_court != court
 			or t.profile.id != &"ring_turret"
-			or t.profile.period != shape.def.attack_interval_ticks
-			or t.profile.damage != shape.def.damage
-			or t.profile.reach != shape.def.attack_range
+			or t.profile.period != def.attack_interval_ticks
+			or t.profile.damage != def.damage
+			or t.profile.reach != def.attack_range
 			or not t.facing().is_normalized()
 			or not t.ground.is_finite()
 			or not is_equal_approx(t.profile.arc_cos, -0.0001)
@@ -413,10 +423,16 @@ static func _turrets(
 					t.hp,
 					t.max_hp(w.siege.catalog),
 					int(t.ring_masked),
-					t.ring_width
+					t.ring_width,
+					int(great)
 				]
 			)
 		)
+	out.append(turrets.flanks.size())
+	for t in turrets.flanks:
+		var row: Array[float] = [t.section, t.ground.x, t.ground.y, t.facing().x, t.facing().y]
+		row.append(float(turrets.great(t)))
+		out.append_array(PackedFloat64Array(row))
 	return standing == works.standing_ring
 
 

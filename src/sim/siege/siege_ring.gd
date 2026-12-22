@@ -28,7 +28,7 @@ var module_span: float
 ## CastleShape). The wall line of such a module is rear_x - reach; its inner face stays put.
 var salient := PackedFloat32Array()
 ## Where the garrison of each ring module stands (four places a module, px outside the plain
-## line of its run; CastleShape.seats). Empty: the plain curtain's two ranks.
+## line of its run, then px along the module; CastleShape.seats). Empty: the curtain's two ranks.
 var seats := PackedFloat32Array()
 ## Solid bastion bodies (field rects), for drawing and dressing.
 var bastion_blocks: Array[Rect2] = []
@@ -133,11 +133,9 @@ func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
 ## Place [param index] of [param section]'s garrison: on a round or a pointed work the places
 ## follow its parapet.
 func seat(section: SiegeSegment, index: int) -> Vector2:
-	var file := index % WallPlaces.MODULE_FILES
-	var along := lerpf(
-		section.band.x, section.band.y, (float(file) + 0.5) / float(WallPlaces.MODULE_FILES)
-	)
-	var out := seats[(section.index - _first) * 4 + index]
+	var place := (section.index - _first) * 4 + index
+	var along := section.band.x + seats[pieces.size() * 4 + place]
+	var out := seats[place]
 	match run_of(section):
 		TOP:
 			return Vector2(along, north_y - out)

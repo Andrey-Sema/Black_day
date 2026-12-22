@@ -279,3 +279,24 @@ func test_the_powder_store_stands_clear_of_the_walls_in_the_court() -> void:
 				world.siege.works.wall_rect(wall).intersects(store),
 				"%s: a wall through the store" % scene
 			)
+
+
+## Nobody can stand where a tower of the castle takes the whole walk, so no ladder goes there.
+func test_no_ladder_is_sent_against_a_tower_of_the_castle() -> void:
+	var closed := 0
+	for id in range(1, 8):
+		var world := SimWorld.new(_db, 7, _db.siege.march_field(true, true))
+		world.siege = SiegeBattle.new(_db.siege, world.bounds)
+		var wall := world.siege.fortress
+		wall.reshape(_db.siege, id)
+		for section in wall.ring.rear_sections():
+			closed += int(section.closed)
+			var lane := WestAssault._ladder_lane(wall, section)
+			if lane != null:
+				assert_false(lane.closed or lane.gate, "castle %d, module %d" % [id, lane.index])
+			# Even the weakest masonry of the wall does not draw a ladder there.
+			section.hp = 1 if section.closed else section.max_hp
+		var director := AssaultDirector.new(_db.rules.director, 0, 0, false)
+		var chosen := WestAssault._choose_lane(world, director)
+		assert_false(chosen.closed, "castle %d, module %d" % [id, chosen.index])
+	assert_true(closed > 0, "the castles do have such towers")

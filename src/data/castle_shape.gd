@@ -16,15 +16,19 @@ const DEPTHS := Vector2(16.0, 240.0)
 
 ## A module whose walk one of the castle's own towers takes: nobody can be posted there.
 const CLOSED: float = -999.0
-const PLACES := Vector2(-40.0, 760.0)
+const PLACES := Vector2(-60.0, 760.0)
+## A stretch between two towers is shared out evenly, so a place can lie beside its module.
+const ALONG := Vector2(-128.0, 192.0)
 ## How far a side wall may step out of the castle's front band.
 const SWELL := Vector2(0.0, 600.0)
-const PLAIN: Array[float] = [16.0, 16.0, -16.0, -16.0]
+const PLAIN: Array[float] = [16.0, 16.0, -16.0, -16.0, 16.0, 48.0, 16.0, 48.0]
 const RUNS: Array[String] = ["north", "rear", "south"]
 
 var rear_gates := PackedInt32Array()
 ## The garrison's places by run and module where they differ from the plain curtain's.
 var places: Dictionary[String, Dictionary] = {}
+## The drawn towers that shoot (RingTurrets) beside those of the corners and the gates.
+var towers: Array[Watch] = []
 ## x = first module, y = last module, z = the greatest depth (px).
 var bastions: Array[Vector3] = []
 ## The side walls' outlines by run ("north", "south"): x = how far each module's wall line
@@ -96,7 +100,24 @@ static func parse(
 		shape.inner.append(Vector3(cells[0], cells[1], cells[2]))
 	if not shape._take_swells(data, path, errors):
 		return null
+	if not shape._take_towers(data.get("towers", []), path, errors):
+		return null
 	return shape if shape._take_places(data.get("places", {}), path, errors) else null
+
+
+func _take_towers(raw: Variant, path: String, errors: PackedStringArray) -> bool:
+	for item: Variant in raw as Array if raw is Array else []:
+		var cells: Array = item if item is Array else []
+		if cells.size() != 5 or not str(cells[3]) in RUNS:
+			errors.append("%s.towers: a tower takes x, y, radius, run and module" % path)
+			return false
+		var tower := Watch.new()
+		tower.at = Vector2(DataConvert.to_float(cells[0]), DataConvert.to_float(cells[1]))
+		tower.radius = DataConvert.to_float(cells[2])
+		tower.run = RUNS.find(str(cells[3]))
+		tower.module = DataConvert.to_int(cells[4])
+		towers.append(tower)
+	return true
 
 
 ## A side wall's row: {"out": [...], "deep": [...]}, one number a module.
@@ -127,8 +148,8 @@ func swell(run: String, module: int) -> Vector2:
 	return rows[module] if module < rows.size() else Vector2.ZERO
 
 
-## [param raw]: by run, by module, four px outside the wall's line (the outer rank first), or
-## none where a tower takes the walk.
+## [param raw]: by run, by module, four px outside the wall's line (the outer rank first), then
+## the same four's px along the module; none where a tower takes the walk.
 func _take_places(raw: Variant, path: String, errors: PackedStringArray) -> bool:
 	var runs: Dictionary = raw if raw is Dictionary else {}
 	for run in RUNS:
@@ -137,9 +158,10 @@ func _take_places(raw: Variant, path: String, errors: PackedStringArray) -> bool
 		if rows is Dictionary:
 			for key: Variant in rows as Dictionary:
 				var four := _numbers((rows as Dictionary)[key])
-				var bad := four.size() != 4 and not four.is_empty()
-				for value in four:
-					bad = bad or value < PLACES.x or value > PLACES.y
+				var bad := four.size() != 8 and not four.is_empty()
+				for i in four.size():
+					var limits := PLACES if i < 4 else ALONG
+					bad = bad or four[i] < limits.x or four[i] > limits.y
 				if bad:
 					errors.append("%s.places.%s: bad places of module %s" % [path, run, str(key)])
 					return false
@@ -148,9 +170,11 @@ func _take_places(raw: Variant, path: String, errors: PackedStringArray) -> bool
 	return true
 
 
-## Every ring module's places in the order of SiegeRing.pieces.
+## Every ring module's places in the order of SiegeRing.pieces: how far out each of the four
+## stands, all modules, then how far along his module.
 func seats(side: int, rear: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
+	var along := PackedFloat32Array()
 	for run in RUNS:
 		var rows: Dictionary = places.get(run, {})
 		for module in rear if run == "rear" else side:
@@ -159,8 +183,11 @@ func seats(side: int, rear: int) -> PackedFloat32Array:
 			for i in 4:
 				if four.is_empty():
 					out.append(CLOSED)
+					along.append(PLAIN[4 + i])
 				else:
 					out.append(four[i] if rows.has(module) else plain + four[i])
+					along.append(four[4 + i])
+	out.append_array(along)
 	return out
 
 
@@ -175,3 +202,12 @@ static func _numbers(raw: Variant) -> PackedFloat32Array:
 ## How far module [param module] stands out of the curtain (0 off any bastion).
 func reach(module: int) -> float:
 	return _reach.get(module, 0.0)
+
+
+## One drawn tower: [member at] from the middle of the court; it stands or falls with module
+## [member module] of [member run] (an index of RUNS).
+class Watch:
+	var at: Vector2
+	var radius: float
+	var run: int
+	var module: int

@@ -129,9 +129,12 @@ inline V slot(const Map &map, const BattleSection &s, int index) {
 	const double offset = half(map, s.key.id) * (0.5 - index / 2);
 	if (side == EAST) return vec(map.x + offset, along);
 	if (side < FIELD && !map.seats.empty()) {
-		const double out = map.seats[(size_t(s.key.id) - map.front.size()) * 4 + size_t(index)];
-		if (side == WEST) return vec(map.rear - out, along);
-		return vec(along, side == NORTH ? map.north - out : map.south + out);
+		// Four a module, px outside the line of its run; then as many, px along the module.
+		const size_t place = (size_t(s.key.id) - map.front.size()) * 4 + size_t(index);
+		const double out = map.seats[place];
+		const double along_wall = s.band.x + map.seats[map.seats.size() / 2 + place];
+		if (side == WEST) return vec(map.rear - out, along_wall);
+		return vec(along_wall, side == NORTH ? map.north - out : map.south + out);
 	}
 	const auto tangent = s.horizontal ? V(1, 0) : V(0, 1);
 	return s.center + tangent * real_t(along - (double(s.band.x) + s.band.y) * 0.5) + outward(map, side) * real_t(offset);

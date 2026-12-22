@@ -165,6 +165,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 	for (int64_t i = 0; i < count; ++i) {
 		const auto &s = w.sections[size_t(base+i)];
 		const auto &row = map.back[size_t(i)];
+		if (s.closed && s.hp > 0) continue; // a tower of the castle: no ladder reaches a walk there
 		double price = double(s.hp);
 		// WestAssault._choose_lane: AttackPlan.crossfire at the scouting
 		// point plus a standing tower on the section itself. Ring turrets
@@ -237,8 +238,10 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		});
 		if (artillery >= 0 && (r.catapults<0 || used+paid < r.catapults)) engine(DefensePlan::CATAPULT,artillery,limit-support);
 		if (!engine(main.gate ? DefensePlan::RAM : DefensePlan::LADDER,lane,limit-support)) {
-			for (auto index : {lane,lane-1,lane+1}) {
-				if (index < 0 || index >= count || map.back[size_t(index)].gate || !map.back[size_t(index)].standing) continue;
+			for (int64_t turn = 0; turn <= 8; ++turn) { // WestAssault.LADDER_SEARCH either way
+				const auto index = lane + (turn+1)/2 * (turn % 2 ? -1 : 1);
+				if (index < 0 || index >= count || map.back[size_t(index)].gate || !map.back[size_t(index)].standing ||
+						w.sections[size_t(base+index)].closed) continue;
 				if (engine(DefensePlan::LADDER,index,d.west_budget-support*(d.wave_count-d.waves))) limit = std::max(limit,spent+support);
 				break;
 			}

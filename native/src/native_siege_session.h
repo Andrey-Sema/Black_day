@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 59;
+	static constexpr int64_t OWNER_VERSION = 60;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -279,6 +279,7 @@ private:
 		bool shield_break();
 		int64_t shield_lane() const;
 		bool turret_fire();
+		bool window_fire(size_t section, godot::Vector2 at, godot::Vector2 facing, bool great, int64_t &ready_at);
 		int64_t windows = 0, corner_ready[4] = {}, corner_shot[4] = {-1,-1,-1,-1};
 		double corner_z = 0, window_reach = 0;
 		bool valid_gate(int64_t id) const;

@@ -237,7 +237,15 @@ static func tower_key(wall: SiegeFortress, row: RingTurretLayout.Placed) -> Stri
 ## The silhouette of the turret at [param row], on the canvas (picking and the health bar).
 func tower_area(wall: SiegeFortress, row: RingTurretLayout.Placed) -> Rect2:
 	var area: Rect2 = _towers.get(tower_key(wall, row), Rect2())
-	return Rect2(origin(wall) + area.position, area.size)
+	area.position += origin(wall)
+	if row.pennon:
+		return area.expand(BattleSpace.project(row.ground) + Vector2(0.0, 2.0))
+	# The two towers of a gatehouse are one stamp: each has its own part, the farther one above.
+	var apart := BattleSpace.project(row.ground - wall.center(wall.segment(row.section))).y
+	area.size.y -= absf(apart) * 2.0
+	if apart > 0.0:
+		area.position.y += apart * 2.0
+	return area
 
 
 ## Cracks across the walk and the faces of a damaged module: the lower its health, the more.

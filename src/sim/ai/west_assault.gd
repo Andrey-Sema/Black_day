@@ -2,6 +2,8 @@ class_name WestAssault
 extends RefCounted
 ## A second, separately paid column in story defense. Lane ids still refer to the same ring.
 
+## How many modules away from the attacked gate a ladder is still brought up.
+const LADDER_SEARCH: int = 4
 const SPAWN_MARGIN: float = 85.0
 const ENTRY_SPACING: float = 65.0
 const MARCH_DEPTH: float = 160.0
@@ -61,6 +63,8 @@ static func _choose_lane(world: SimWorld, director: AssaultDirector) -> SiegeSeg
 	var best: SiegeSegment
 	var lowest := INF
 	for section in wall.ring.rear_sections():
+		if section.closed and section.hp > 0:
+			continue  # one of the castle's own towers: no ladder reaches a walk there
 		# Prefer a breach or a gate, but leave an alternate lane for sustained tower fire.
 		var weight := float(section.hp) + AttackPlan.crossfire(world.siege, section)
 		var tower := world.siege.tower_on(section.index)
@@ -82,9 +86,9 @@ static func _choose_lane(world: SimWorld, director: AssaultDirector) -> SiegeSeg
 
 
 static func _ladder_lane(wall: SiegeFortress, main: SiegeSegment) -> SiegeSegment:
-	for index: int in [main.index, main.index - 1, main.index + 1]:
-		var lane := wall.segment(index)
-		if wall.same_run(main, lane) and not lane.gate and lane.hp > 0:
+	for turn in LADDER_SEARCH * 2 + 1:
+		var lane := wall.segment(main.index + (turn + 1) / 2 * (-1 if turn % 2 == 1 else 1))
+		if wall.same_run(main, lane) and not lane.gate and lane.hp > 0 and not lane.closed:
 			if lane.tower_profile == &"":
 				return lane
 	return null

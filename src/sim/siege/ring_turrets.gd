@@ -9,14 +9,20 @@ const FIRST_SITE: int = -200000
 const SHOTS: int = 2
 const CORNER_WIDTH: float = 56.0
 const GATEHOUSE_WIDTH: float = 28.0
+## A drawn tower of this radius (px) counts as a great one.
+const GREAT_RADIUS: float = 42.0
 
 var act_id: int
 var plan: Array[RingTurretLayout.Placed]
 var corner_art: Array[RingTurretLayout.Placed]
 var towers: Array[SiegeTower] = []
+## The castle's other drawn towers (CastleShape.towers): part of the wall they stand in, they
+## have no health of their own and shoot while that wall stands and is not captured.
+var flanks: Array[SiegeTower] = []
 var gatehouses: Dictionary[int, SiegeTower] = {}
 var _works: FieldWorks
-var _emitter: SimUnit
+## The archer at a window: of a great tower, of a small one.
+var _emitters: Array[SimUnit] = []
 var _targets: Array[SimUnit] = []
 var _height: float
 var _window: float
@@ -47,10 +53,59 @@ func _init(siege: SiegeBattle, p_act: int) -> void:
 		towers.append(tower)
 		if row.cell == "gate" and not gatehouses.has(row.section):
 			gatehouses[row.section] = tower
+	_flank_towers(siege)
 	_works.ring_towers = towers
 	_works.revision += 1
 	_height = siege.catalog.number("corner_archer_height")
 	_window = siege.catalog.number("corner_window_reach")
+
+
+func _flank_towers(siege: SiegeBattle) -> void:
+	var ring := siege.fortress.ring
+	var shape := siege.catalog.castle(ring.shape_id) if ring.shape_id > 0 else null
+	if shape == null:
+		return
+	var middle := Vector2(
+		(ring.rear_x + siege.fortress.x) * 0.5, (ring.north_y + ring.south_y) * 0.5
+	)
+	var starts: Array[int] = [0, ring.side_pieces, ring.pieces.size() - ring.side_pieces]
+	var outward: Array[Vector2] = [Vector2.UP, Vector2.LEFT, Vector2.DOWN]
+	for watch in shape.towers:
+		var profile := SiegeProfile.new()
+		profile.id = &"ring_turret"
+		profile.mode = &"arrow"
+		profile.hp = 1  # it falls with its wall
+		profile.arc = 180.0
+		profile.arc_cos = -0.0001
+		var piece := ring.pieces[starts[watch.run] + watch.module]
+		var tower := SiegeTower.new(
+			piece.index, profile, FIRST_SITE - towers.size() - flanks.size()
+		)
+		tower.ground = middle + watch.at
+		tower.orient(outward[watch.run])
+		tower.ring_turret = true
+		tower.ring_court = siege.fortress.courtyard_bounds()
+		tower.ring_width = watch.radius
+		flanks.append(tower)
+
+
+## A great tower strikes harder and a little oftener than an archer, a small one seldomer.
+func great(tower: SiegeTower) -> bool:
+	if towers.has(tower):
+		return plan[FIRST_SITE - tower.site].pennon
+	return tower.ring_width >= GREAT_RADIUS
+
+
+## The archer type at the windows of a great (or a small) tower, from the side's own archer.
+static func shooter(catalog: SiegeCatalog, archer: UnitDef, of_great: bool) -> UnitDef:
+	var size := "great" if of_great else "small"
+	var def := archer.scaled(
+		100, 100, 100, roundi(catalog.number("%s_tower_damage_percent" % size))
+	)
+	def.attack_interval_ticks = roundi(
+		archer.attack_interval_ticks * catalog.number("%s_tower_period_percent" % size) / 100.0
+	)
+	return def
 
 
 static func install(siege: SiegeBattle, act: int = 0, saved: Variant = null) -> void:
@@ -71,11 +126,15 @@ func arm(world: SimWorld) -> void:
 	var archer := world.db.get_unit(CornerWatch.SHOOTER)
 	if world.army_balance:
 		archer = SideStats.def_for(world, archer, 0)
-	_emitter = SimUnit.new(-1, archer, 0, Vector2.ZERO)
-	for tower in towers:
-		tower.profile.damage = archer.damage
-		tower.profile.reach = archer.attack_range
-		tower.profile.period = archer.attack_interval_ticks
+	_emitters.clear()
+	for of_great: bool in [true, false]:
+		var def := shooter(world.siege.catalog, archer, of_great)
+		_emitters.append(SimUnit.new(-1, def, 0, Vector2.ZERO))
+	for tower in towers + flanks:
+		var def := _emitters[0 if great(tower) else 1].def
+		tower.profile.damage = def.damage
+		tower.profile.reach = def.attack_range
+		tower.profile.period = def.attack_interval_ticks
 
 
 func stands(index: int) -> bool:
@@ -156,43 +215,54 @@ static func mend(siege: SiegeBattle, tower: SiegeTower, amount: int) -> void:
 
 
 func fire(world: SimWorld, siege: SiegeBattle) -> void:
-	if _emitter == null:
+	if _emitters.is_empty():
 		arm(world)
 	for tower in towers:
-		if tower.hp <= 0 or tower.ring_masked or world.tick < tower.ready_at:
-			continue
-		var anchor := siege.fortress.segment(tower.section)
-		if anchor.captured:
-			tower.ready_at = world.tick + SquadAI.RETARGET_PERIOD
-			continue
-		var target := _target(world, tower)
-		if target == null:
-			tower.ready_at = world.tick + SquadAI.RETARGET_PERIOD
-			continue
-		var face := tower.ground.direction_to(target.pos)
-		for shot in SHOTS:
-			var side := float(shot * 2 - 1) * CornerWatch.WINDOW_SPREAD
-			_emitter.pos = tower.ground + face * _window + face.orthogonal() * side
-			_emitter.z = _height - float(shot) * CornerWatch.WINDOW_STEP
-			if FieldWorks._entry(tower.ring_court, _emitter.pos, target.pos) >= 0.0:
-				_emitter.pos = tower.ground
-			Combat.fire(world, _emitter, target, tower.ring_court)
-		tower.ready_at = world.tick + tower.profile.period
+		_fire(world, siege, tower, _emitters[0 if great(tower) else 1])
+	for tower in flanks:
+		_fire_flank(world, siege, tower)
 
 
-func _target(world: SimWorld, tower: SiegeTower) -> SimUnit:
+func _fire_flank(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
+	if _emitters.is_empty():
+		arm(world)
+	if siege.fortress.segment(tower.section).hp > 0:
+		_fire(world, siege, tower, _emitters[0 if great(tower) else 1])
+
+
+func _fire(world: SimWorld, siege: SiegeBattle, tower: SiegeTower, emitter: SimUnit) -> void:
+	if tower.hp <= 0 or tower.ring_masked or world.tick < tower.ready_at:
+		return
+	var anchor := siege.fortress.segment(tower.section)
+	if anchor.captured:
+		tower.ready_at = world.tick + SquadAI.RETARGET_PERIOD
+		return
+	var target := _target(world, tower, emitter.def)
+	if target == null:
+		tower.ready_at = world.tick + SquadAI.RETARGET_PERIOD
+		return
+	var face := tower.ground.direction_to(target.pos)
+	for shot in SHOTS:
+		var side := float(shot * 2 - 1) * CornerWatch.WINDOW_SPREAD
+		emitter.pos = tower.ground + face * _window + face.orthogonal() * side
+		emitter.z = _height - float(shot) * CornerWatch.WINDOW_STEP
+		if FieldWorks._entry(tower.ring_court, emitter.pos, target.pos) >= 0.0:
+			emitter.pos = tower.ground
+		Combat.fire(world, emitter, target, tower.ring_court)
+	tower.ready_at = world.tick + tower.profile.period
+
+
+func _target(world: SimWorld, tower: SiegeTower, def: UnitDef) -> SimUnit:
 	var reach := tower.profile.reach
 	var base := tower.ground
 	_targets.clear()
-	world.grid.query_opponents(
-		base, reach + _emitter.def.radius + world.max_body_radius, 0, _targets
-	)
+	world.grid.query_opponents(base, reach + def.radius + world.max_body_radius, 0, _targets)
 	var best: SimUnit
 	var nearest := reach
 	for unit in _targets:
 		if unit.team != 1 or not unit.is_alive() or not tower.covers(base, unit.pos):
 			continue
-		var gap := CombatRules.gap_between(base, _emitter.def.radius, unit.pos, unit.def.radius)
+		var gap := CombatRules.gap_between(base, def.radius, unit.pos, unit.def.radius)
 		if gap < nearest or (gap == nearest and (best == null or unit.id < best.id)):
 			nearest = gap
 			best = unit
@@ -235,4 +305,6 @@ func checksum() -> int:
 	var state := []
 	for tower in towers:
 		state.append([tower.site, tower.ground, tower.hp, tower.ready_at, tower.ring_masked])
+	for tower in flanks:
+		state.append(tower.ready_at)
 	return hash(state)

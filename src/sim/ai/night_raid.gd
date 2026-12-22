@@ -96,6 +96,8 @@ static func _western_lane(world: SimWorld, d: AssaultDirector, east: int) -> int
 	var lowest := _score(world, d, wall.segment(east)) if east >= 0 else INF
 	var lane := -1
 	for section in wall.ring.rear_sections():
+		if section.closed and section.hp > 0:
+			continue  # a tower of the castle: no ladder reaches a walk there
 		var score := _score(world, d, section)
 		if score < lowest:
 			lowest = score
