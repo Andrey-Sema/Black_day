@@ -122,13 +122,10 @@ func test_a_click_on_a_bastion_posts_the_squad_on_its_parapet() -> void:
 	assert_true(absi(place.x - piece.index) <= 5)
 	assert_true(_siege.mount(_world, squad, _wall.segment(place.x), place.y))
 	for member in squad.members:
-		assert_true(
-			ring.pieces.any(
-				func(own: SiegeSegment) -> bool:
-					return ring.rect(own).grow(1.0).has_point(member.pos)
-			),
-			"%s stands on the masonry" % member.pos
-		)
+		var stands := false
+		for own in ring.pieces:
+			stands = stands or ring.rect(own).grow(1.0).has_point(member.pos)
+		assert_true(stands, "%s stands on the masonry" % member.pos)
 
 
 func test_a_click_on_a_swollen_side_wall_posts_the_squad_there() -> void:
