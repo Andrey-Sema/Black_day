@@ -34,8 +34,26 @@ func test_two_native_directions_and_signed_continue_use_officer_art() -> void:
 	scene.queue_free()
 	await _frames(3)
 	await _field("ridge_pass")
-	assert_true(_check_look())
+	if not _check_look():
+		return
 	assert_true(scene.world.attacker_controlled)
+	# A day opener may introduce a newly seen definition. The main draw warms that
+	# batch first; then the assault consumes the real native rows in the worker.
+	for ticks: int in [1, 2, 8]:
+		scene.runner.start(ticks)
+		scene.runner.collect()
+		await _frames(2)
+		assert_true(_check_look())
+	var art := scene._soldiers
+	var missing := 0
+	var empty := 0
+	for squad in scene.world.squads:
+		empty += int(squad.members.is_empty())
+		missing += int(not art._def_batch.has(squad.def))
+	assert_true(
+		art._native.row_frames > 0,
+		"direct officer row stream: %d empty squads, %d cold batches" % [empty, missing]
+	)
 
 
 func test_exact_attack_cycle_is_event_owned_and_fallback_remains_safe() -> void:
@@ -155,6 +173,7 @@ func test_native_troop_attack_updates_a_real_frame_and_signed_continue_keeps_cyc
 		return
 	var row := roundi(batch.frames[index].r * 255.0) / SliceRig.FRAMES
 	assert_eq(row, batch.attack2_row)
+	_expect_all_renderers(art, world, model, actor.id, row)
 	assert_true(art._attack_art._next.has(actor.id))
 	var before: int = art._attack_art._next[actor.id]
 	var checksum := Proof.claim(world)
@@ -165,6 +184,42 @@ func test_native_troop_attack_updates_a_real_frame_and_signed_continue_keeps_cyc
 	assert_eq(art._attack_art._next.get(actor.id, -1), before)
 	assert_eq(Proof.claim(scene.world), checksum)
 	assert_true(art.strikes.is_empty(), "Continue does not show replayed old attacks")
+
+
+func _expect_all_renderers(
+	art: SoldierArt, world: SimWorld, model: StringName, id: int, expected: int
+) -> void:
+	assert_true(art._native.streaming, "the latest native renderer is active")
+	var native_batch: SoldierArt.Batch = art._batches[model]
+	for shader_motion: bool in [false, true]:
+		art._native.gpu_motion = shader_motion
+		art.glide(0.5, 0.008)
+		_expect_packed_row(native_batch, id, expected)
+		var at := (native_batch.body_count + native_batch.ids.find(id)) * SoldierArt.STRIDE
+		if shader_motion:
+			assert_true(native_batch.buffer[at + 9] > 0.0 and native_batch.buffer[at + 9] < 1.0)
+		else:
+			assert_true(native_batch.buffer[at + 9] in [0.0, 1.0])
+	art._native.gpu_motion = false
+	var fallback := SoldierArt.new()
+	fallback._native = null
+	fallback._attack_art = art._attack_art
+	fallback.strikes.assign(art.strikes)
+	fallback._alt_strikes.assign(art._alt_strikes)
+	tree.root.add_child(fallback)
+	fallback.render(world, 0.5, SoldierArt.VISIBLE_BOUNDS)
+	var drawn_batch: SoldierArt.Batch = fallback._batches[model]
+	_expect_packed_row(drawn_batch, id, expected)
+	fallback.free()
+
+
+func _expect_packed_row(batch: SoldierArt.Batch, id: int, expected: int) -> void:
+	var index := batch.ids.find(id)
+	assert_true(index >= 0)
+	if index >= 0:
+		var at := (batch.body_count + index) * SoldierArt.STRIDE + 8
+		var row := roundi(batch.buffer[at] * 255.0) / SliceRig.FRAMES
+		assert_eq(row, expected)
 
 
 func _first_live_troop_variant() -> SimUnit:

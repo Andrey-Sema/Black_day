@@ -5,6 +5,7 @@ uniform vec2 atlas_grid = vec2(6.0, 7.0);
 uniform vec2 foot_uv;
 uniform vec2 quad_size;
 uniform bool mounted;
+uniform float motion_alpha = 0.0;
 uniform vec4 battle_light : source_color = vec4(1.0);
 uniform vec4 cloth_blue : source_color;
 uniform vec4 trim_blue : source_color;
@@ -15,6 +16,13 @@ varying flat float facing;
 
 void vertex() {
 	soldier = INSTANCE_CUSTOM;
+	// Normal slots (including corpses and climbers) have a binary team.
+	// Intermediate values carry three packed flags and a local step.
+	if (soldier.y > 0.0 && soldier.y < 1.0) {
+		int flags = int(round(soldier.y * 10.0)) - 1;
+		VERTEX += soldier.zw * motion_alpha;
+		soldier.yzw = vec3(float(flags & 1), float((flags >> 1) & 1), float((flags >> 2) & 1));
+	}
 	facing = sign(MODEL_MATRIX[0].x);
 }
 

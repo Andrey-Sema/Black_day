@@ -102,3 +102,26 @@ func style(batches: Array[SoldierArt.Batch], alternate: Dictionary[int, int], wo
 						float(batch.attack2_row * SliceRig.FRAMES + tile % SliceRig.FRAMES) / 255.0
 					)
 					batch.frames[i] = frame
+
+
+## Keep the usual attack/HIT timer ownership; only the attack row is cosmetic.
+func animate(art: SoldierArt, messages: Array[SimEvent], tick: int, world: SimWorld) -> void:
+	SoldierArt._expire(art.flashes, tick)
+	SoldierArt._expire(art.strikes, tick)
+	SoldierArt._expire(art._alt_strikes, tick)
+	for event in messages:
+		if SoldierAttackArt.is_attack(event):
+			# A strike owns the pose until it finishes. A hit must not jump to the first
+			# recoil tile halfway through a swing or muzzle animation.
+			var id := event.source_id
+			var alternate := id >= 0 and next(world, id)
+			if id >= 0 and not art.strikes.has(id):
+				art.flashes.erase(id)
+				art.strikes[id] = tick + SoldierArt.ATTACK_TICKS
+				if alternate:
+					art._alt_strikes[id] = art.strikes[id]
+		elif event.type == SimEvent.Type.HIT:
+			# Do not keep restarting recoil when several projectiles hit in succession.
+			var id := event.target_id
+			if id >= 0 and not art.strikes.has(id) and not art.flashes.has(id):
+				art.flashes[id] = tick + SoldierArt.HIT_TICKS

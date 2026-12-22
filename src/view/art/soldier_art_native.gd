@@ -7,7 +7,7 @@ extends RefCounted
 
 const CLASS: StringName = &"NativeSprites"
 ## What the GDScript reference does now (NativeSprites.version). Older builds are not used.
-const VERSION: int = 6
+const VERSION: int = 7
 const MIN_VERSION: int = 5  ## version 5: regroup, then select per atlas
 ## regroup_select returns, per atlas, the picked soldiers and select's nine columns.
 const REGROUP_COLUMNS: int = 10
@@ -35,6 +35,10 @@ var prefetching: bool = true
 ## The library has NativeSprites.regroup_select (version 6): one call regroups and selects
 ## every atlas. Off: regroup, then select per atlas (version 5, and the A/B tools).
 var fused: bool = false
+var streaming: bool = false
+var gpu_motion: bool = false
+var uploads: int = 0
+var row_frames: int = 0
 var _sprites: Object
 ## Per world unit, gathered once per tick (in the world's order), in two sets: the one the
 ## last regroup used (_front; a SoldierPrefetch job on the pool may be reading it) and the
@@ -134,6 +138,8 @@ static func create() -> SoldierArtNative:
 	var path := SoldierArtNative.new()
 	path._sprites = sprites
 	path.fused = built >= 6
+	path.streaming = built >= 7
+	path.gpu_motion = path.streaming and OS.get_cmdline_user_args().has("--sprite-gpu")
 	return path
 
 
@@ -165,51 +171,10 @@ func prepare(art: SoldierArt, world: SimWorld) -> void:
 		_back.tick = world.tick
 
 
-## SoldierArt.glide: the same feet, frames and buffers as its loop.
 func glide(
 	art: SoldierArt, alpha: float, now: float, delta: float, follow: float, settle: float
 ) -> bool:
-	var tick := art._grouped_tick
-	_glides += 1
-	_sprites.call(&"begin_frame")
-	for batch in art._moving:
-		batch.count = batch.body_count
-		var output: PackedFloat32Array = _sprites.call(
-			&"glide_batch",
-			batch.buffer,
-			batch.count,
-			batch.center,
-			batch.ids,
-			batch.frames,
-			batch.facings,
-			batch.starts,
-			batch.ends,
-			batch.heights,
-			batch.slots,
-			batch.teams,
-			batch.sizes,
-			alpha,
-			now,
-			delta,
-			follow,
-			settle,
-			tick,
-			art.drawn
-		)
-		var placed: int = _sprites.call(&"placed_count")
-		var mesh := batch.node.multimesh
-		if (
-			output.size() != batch.buffer.size()
-			or placed < batch.count
-			or placed > mesh.instance_count
-		):
-			return false
-		batch.count = placed
-		batch.buffer = output
-		RenderingServer.multimesh_set_buffer(mesh.get_rid(), batch.buffer)
-		mesh.visible_instance_count = batch.count
-	_sprites.call(&"end_frame")
-	return true
+	return SoldierStream.glide(self, art, alpha, now, delta, follow, settle)
 
 
 ## SoldierArt._regroup: one pass here gathers what the kernel needs from the world; gait,

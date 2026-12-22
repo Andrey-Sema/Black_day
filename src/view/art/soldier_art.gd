@@ -94,6 +94,7 @@ class Batch:
 	var body_count: int = 0
 	var attack2_row := -1
 	var officer := false
+	var refresh: bool = true
 	## Instance data for MultiMesh: 8 floats of 2D transform, 4 of custom data, per sprite.
 	## Filled per frame and handed to the renderer in one call.
 	var buffer := PackedFloat32Array()
@@ -165,32 +166,17 @@ func reset() -> void:
 
 
 func events(messages: Array[SimEvent], tick: int, world: SimWorld = null) -> void:
-	_expire(flashes, tick)
-	_expire(strikes, tick)
-	_expire(_alt_strikes, tick)
-	for event in messages:
-		if SoldierAttackArt.is_attack(event):
-			# A strike owns the pose until it finishes. A hit must not jump to the first
-			# recoil tile halfway through a swing or muzzle animation.
-			var id := event.source_id
-			var alternate := id >= 0 and _attack_art.next(world, id)
-			if id >= 0 and not strikes.has(id):
-				flashes.erase(id)
-				strikes[id] = tick + ATTACK_TICKS
-				if alternate:
-					_alt_strikes[id] = strikes[id]
-		elif event.type == SimEvent.Type.HIT:
-			# Do not keep restarting recoil when several projectiles hit in succession.
-			var id := event.target_id
-			if id >= 0 and not strikes.has(id) and not flashes.has(id):
-				flashes[id] = tick + HIT_TICKS
+	_attack_art.animate(self, messages, tick, world)
 
 
 ## Simulation worker, after a job's ticks (SimRunner.after_job): packs what the next
 ## render()'s regroup needs from [param world], so the main thread does not. Reads only.
-func prepare(world: SimWorld) -> void:
+func prepare(world: SimWorld, live: SimRunner.Live = null) -> void:
 	var native := _native
 	if native != null:
+		if live != null and live.stopped.is_empty() and live.applied == world.tick:
+			if SoldierStream.prepare_rows(native, self, world, live.published_actors):
+				return
 		native.prepare(self, world)
 
 
@@ -215,8 +201,9 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 				_moving.append(batch)
 				continue
 			var mesh := batch.node.multimesh
-			if batch.count > 0:
+			if batch.count > 0 and batch.refresh:
 				RenderingServer.multimesh_set_buffer(mesh.get_rid(), batch.buffer)
+				batch.refresh = false
 			if mesh.visible_instance_count != batch.count:
 				mesh.visible_instance_count = batch.count
 		_previous_atlases.clear()
@@ -469,13 +456,25 @@ static func _draw_corpses(batch: Batch, tick: int) -> void:
 	for body in batch.bodies:
 		var frame := clampi((tick - body.tick) / 2, 0, SliceRig.FRAMES - 1)
 		var facing := 1.0 if body.team == 0 else -1.0
-		_place(
-			batch,
-			BattleSpace.project(body.pos),
-			facing,
-			_frame(SliceRig.Pose.DEATH, frame, body.team),
-			0.76
-		)
+		var foot := BattleSpace.project(body.pos)
+		var data := _frame(SliceRig.Pose.DEATH, frame, body.team)
+		# Every corpse has the same scale. Reuse a frozen prefix until a
+		# projected position, team or death frame actually changes.
+		if not batch.refresh and batch.count < batch.body_count:
+			var at := batch.count * STRIDE
+			var origin := Vector2(
+				foot.x + batch.center.x * 0.76 * facing, foot.y + batch.center.y * 0.76
+			)
+			if (
+				batch.buffer[at + 3] == origin.x
+				and batch.buffer[at + 7] == origin.y
+				and batch.buffer[at + 8] == data.r
+				and batch.buffer[at + 9] == data.g
+			):
+				batch.count += 1
+				continue
+		batch.refresh = true
+		_place(batch, foot, facing, data, 0.76)
 
 
 func _batch(kind: StringName) -> Batch:
@@ -546,6 +545,7 @@ static func _reserve(batch: Batch, required: int, limit: int) -> void:
 	if needed > mesh.instance_count:
 		# Keep allocations (and upload size) identical until a larger buffer is needed.
 		var growth_limit := LIMIT if needed <= LIMIT else limit
+		batch.refresh = true
 		mesh.instance_count = mini(growth_limit, maxi(32, maxi(needed, mesh.instance_count * 2)))
 	if batch.buffer.size() != mesh.instance_count * STRIDE:
 		batch.buffer.resize(mesh.instance_count * STRIDE)
