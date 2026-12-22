@@ -4,7 +4,7 @@ so each sheet keeps the masonry and nothing else.
     python3 tools/art/castles/pack.py crown=1 star=2 wards=3 --from=<dir> --density=1.5
 
 <dir> holds <name>_<sheet>.png for the sheets intact, even, odd, all (the modules in ruins)
-and fallen (the towers that can be brought down). Writes keeps/<number>_<sheet>.png and
+and fallen (the towers that can be brought down). Writes keeps/<number>_<sheet>.webp and
 keeps/keeps.json: the cells of the sheets and the towers, in screen px from the front wall line's north
 end (CastleArt draws them)."""
 import json
@@ -15,6 +15,8 @@ from PIL import Image
 
 import plan
 
+# Four times smaller than PNG; the colours move by 2 of 255 on average, the alpha not at all.
+PACKED = dict(quality=96, alpha_quality=100, method=6)
 OUT = Path(__file__).resolve().parents[3] / "assets/art/fortress/keeps"
 SHEETS = ("intact", "even", "odd", "all", "fallen")
 ORIGIN = (1860, 680)  # of bake.py's canvas
@@ -130,7 +132,7 @@ def court(name, number, source, density):
                     round(crop[1] / scale - ORIGIN[1] - fy, 2)]
         left += cut.width + 4
     assert abs(scale - density) < .01, f"{name}_court is baked at {scale}"
-    sheet.save(OUT / f"{number}_court.png", optimize=True)
+    sheet.save(OUT / f"{number}_court.webp", **PACKED)
     castle = plan.PLANS[name]()
     return dict(court=out, drums=[[round(x - plan.AXIS), round(y - plan.MIDDLE), kind]
                                   for x, y, kind in castle.drums])
@@ -159,7 +161,7 @@ def main():
             for box, at in places.items():
                 crop = [round((v + o) * density) for v, o in zip(box, ORIGIN * 2)]
                 out.paste(bake.crop(crop), at)
-            out.save(OUT / f"{number}_{sheet}.png", optimize=True)
+            out.save(OUT / f"{number}_{sheet}.webp", **PACKED)
         index[number] = dict(
             name=name, towers=tower_boxes(plan.PLANS[name]()),
             cells=[[a[0], a[1], a[2] - a[0], a[3] - a[1], *places[a]] for a in boxes],

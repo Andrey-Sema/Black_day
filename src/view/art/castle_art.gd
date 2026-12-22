@@ -76,7 +76,7 @@ static func _load(id: int) -> CastleArt:
 	var art := CastleArt.new()
 	art._density = density()
 	for sheet in SHEETS:
-		var path := INDEX_PATH.get_base_dir().path_join("%d_%s.png" % [id, sheet])
+		var path := INDEX_PATH.get_base_dir().path_join("%d_%s.webp" % [id, sheet])
 		if not ResourceLoader.exists(path, "Texture2D"):
 			return null
 		art._sheets.append(load(path) as Texture2D)
