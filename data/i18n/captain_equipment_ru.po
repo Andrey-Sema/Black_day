@@ -1,0 +1,474 @@
+# Russian placeholder labels for the dormant captain equipment catalog.
+# Deliberately not registered among the active game translations.
+msgid ""
+msgstr ""
+"Project-Id-Version: Black Day captain equipment 1\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Garrison Copper"
+msgstr "Медное кольцо гарнизона"
+
+msgid "Sword-Notch Ring"
+msgstr "Кольцо с оружейной насечкой"
+
+msgid "Plain Vow Band"
+msgstr "Простое кольцо обета"
+
+msgid "Smith's Iron Band"
+msgstr "Железное кольцо кузнеца"
+
+msgid "Wayfarer's Band"
+msgstr "Кольцо путника"
+
+msgid "Watchmark Ring"
+msgstr "Кольцо с меткой дозора"
+
+msgid "Quartermaster's Knot"
+msgstr "Кольцо с узлом интенданта"
+
+msgid "Starglass Ring"
+msgstr "Кольцо со звёздным стеклом"
+
+msgid "Gateward Ring"
+msgstr "Перстень привратника"
+
+msgid "Huntsman's Green"
+msgstr "Зелёное кольцо егеря"
+
+msgid "Spur Ring"
+msgstr "Кольцо со шпорой"
+
+msgid "Companion's Vow"
+msgstr "Перстень товарищеского обета"
+
+msgid "Whetstone Ring"
+msgstr "Кольцо с точильным камнем"
+
+msgid "Candle Guard Ring"
+msgstr "Кольцо караульной свечи"
+
+msgid "Wall-Marker Signet"
+msgstr "Перстень стеновой отметки"
+
+msgid "Redoubt Band"
+msgstr "Кольцо редута"
+
+msgid "Duellist's Signet"
+msgstr "Перстень дуэлянта"
+
+msgid "Oathkeeper's Seal Ring"
+msgstr "Перстень хранителя обета"
+
+msgid "Greenspur Ring"
+msgstr "Перстень зелёной шпоры"
+
+msgid "Ring of Far Fires"
+msgstr "Кольцо дальних огней"
+
+msgid "Etched Edge Ring"
+msgstr "Перстень травлёного клинка"
+
+msgid "Quick-Cuff Ring"
+msgstr "Перстень резвой руки"
+
+msgid "Sentinel Amber"
+msgstr "Янтарный перстень стража"
+
+msgid "Bridge Captain's Ring"
+msgstr "Перстень смотрителя моста"
+
+msgid "Fallow Road Ring"
+msgstr "Кольцо полевой дороги"
+
+msgid "Bastion Signet"
+msgstr "Перстень бастиона"
+
+msgid "Unbroken Seal Ring"
+msgstr "Кольцо несгибаемой печати"
+
+msgid "Ring of the Long Ride"
+msgstr "Перстень дальнего перехода"
+
+msgid "Storm-Edge Signet"
+msgstr "Перстень грозового клинка"
+
+msgid "War Rhythm Ring"
+msgstr "Кольцо ритма боя"
+
+msgid "Muster Coat"
+msgstr "Стёганка ополченца"
+
+msgid "Hide Vest"
+msgstr "Кожаный нагрудник"
+
+msgid "Road Jack"
+msgstr "Дорожный жакет"
+
+msgid "Riverside Jack"
+msgstr "Суконный доспех бродника"
+
+msgid "Barracks Jack"
+msgstr "Казарменный дуплет"
+
+msgid "Laced Gambeson"
+msgstr "Шнурованный гамбезон"
+
+msgid "Patched Hauberk"
+msgstr "Латаная кольчуга"
+
+msgid "Quilted Watch Coat"
+msgstr "Стёганый кафтан дозорного"
+
+msgid "Horsehide Vest"
+msgstr "Доспех из конской кожи"
+
+msgid "Militia Braced Coat"
+msgstr "Кафтан с нашитыми пластинами"
+
+msgid "Short Brigandine"
+msgstr "Короткая бригантина"
+
+msgid "Keeper's Overcoat"
+msgstr "Кафтан ключника"
+
+msgid "Roadwarden Mail"
+msgstr "Кольчуга дорожного караула"
+
+msgid "Gate Brigandine"
+msgstr "Воротная бригантина"
+
+msgid "Rider's Coat of Plates"
+msgstr "Конный пластинчатый кафтан"
+
+msgid "Courtyard Hauberk"
+msgstr "Кольчуга дворовой стражи"
+
+msgid "Siege Guard Apron"
+msgstr "Накладной доспех осадной стражи"
+
+msgid "Riveted Breastplate"
+msgstr "Клёпаный нагрудник"
+
+msgid "Fitted March Harness"
+msgstr "Подогнанный походный доспех"
+
+msgid "Watcher's Mail"
+msgstr "Кольчуга наблюдателя"
+
+msgid "Household Brigandine"
+msgstr "Бригантина дворцовой дружины"
+
+msgid "Curtain Guard Plate"
+msgstr "Латы стеновой гвардии"
+
+msgid "Long Watch Harness"
+msgstr "Доспех долгого дозора"
+
+msgid "Oathbound Cuirass"
+msgstr "Кираса присяжного"
+
+msgid "Citadel Reinforced Harness"
+msgstr "Усиленные латы цитадели"
+
+msgid "Muster Sword"
+msgstr "Меч ополчения"
+
+msgid "Gate Spear"
+msgstr "Копьё привратника"
+
+msgid "Short Sideblade"
+msgstr "Короткий поясной клинок"
+
+msgid "Field Falchion"
+msgstr "Походный фальшион"
+
+msgid "Oak-Haft Mace"
+msgstr "Булава на дубовом древке"
+
+msgid "Road Sabre"
+msgstr "Дорожная сабля"
+
+msgid "Watch Glaive"
+msgstr "Глефа караульного"
+
+msgid "Company Sword"
+msgstr "Меч дружины"
+
+msgid "Slim Rapier"
+msgstr "Узкая рапира"
+
+msgid "Stoneward Hammer"
+msgstr "Молот каменной стражи"
+
+msgid "Pioneer's Axe"
+msgstr "Топор пионера"
+
+msgid "Ashwood Pike"
+msgstr "Ясеневая пика"
+
+msgid "Light Backsword"
+msgstr "Лёгкий палаш"
+
+msgid "Keeper's Blade"
+msgstr "Клинок хранителя"
+
+msgid "Curtain Spear"
+msgstr "Копьё стеновой стражи"
+
+msgid "Forge Longsword"
+msgstr "Кованый длинный меч"
+
+msgid "Gatebreak Mace"
+msgstr "Булава воротного боя"
+
+msgid "Oath Sabre"
+msgstr "Сабля присяги"
+
+msgid "Quickstep Rapier"
+msgstr "Рапира быстрого шага"
+
+msgid "March Poleaxe"
+msgstr "Походный полэкс"
+
+msgid "Rider's Cutlass"
+msgstr "Конный тесак"
+
+msgid "Bulwark Sword"
+msgstr "Меч оплота"
+
+msgid "Watch Officer's Spear"
+msgstr "Копьё офицера дозора"
+
+msgid "Twin-Rivet Axe"
+msgstr "Топор на двух заклёпках"
+
+msgid "Standard-Bearer's Backsword"
+msgstr "Палаш знаменосца"
+
+msgid "Citadel Edge"
+msgstr "Клинок цитадели"
+
+msgid "Herald Rapier"
+msgstr "Рапира герольда"
+
+msgid "Blade of the Gate Oath"
+msgstr "Клинок воротной присяги"
+
+msgid "Warden's Poleaxe"
+msgstr "Полэкс караульного мастера"
+
+msgid "Rider's Longblade"
+msgstr "Длинный клинок всадника"
+
+msgid "Wrapped Shin Guards"
+msgstr "Поножи с обмотками"
+
+msgid "Leather Splint Greaves"
+msgstr "Кожаные поножи с накладками"
+
+msgid "Barracks Leather Greaves"
+msgstr "Казарменные кожаные поножи"
+
+msgid "Short Shin Plates"
+msgstr "Короткие щитки на голени"
+
+msgid "Road-Strap Greaves"
+msgstr "Походные поножи на ремнях"
+
+msgid "Padded Gate Greaves"
+msgstr "Стёганые поножи привратника"
+
+msgid "River Watch Greaves"
+msgstr "Поножи речного дозора"
+
+msgid "Iron-Knee Greaves"
+msgstr "Поножи с железным наколенником"
+
+msgid "Riveted Greaves"
+msgstr "Клёпаные поножи"
+
+msgid "Messenger's Greaves"
+msgstr "Поножи гонца"
+
+msgid "Patrol Panel Greaves"
+msgstr "Поножи дозорного с накладками"
+
+msgid "Rearguard Greaves"
+msgstr "Поножи арьергарда"
+
+msgid "Steadfast Greaves"
+msgstr "Поножи стойкого караула"
+
+msgid "Curtain Plate Greaves"
+msgstr "Латные поножи стеновой стражи"
+
+msgid "Marshal's Splint Greaves"
+msgstr "Поножи маршальской свиты"
+
+msgid "Road-Leather Boots"
+msgstr "Дорожные кожаные сапоги"
+
+msgid "Quilt-Lined Boots"
+msgstr "Сапоги на стёганой подкладке"
+
+msgid "Watch-Tread Boots"
+msgstr "Сапоги дозорного"
+
+msgid "Iron-Toe Boots"
+msgstr "Сапоги с железным мыском"
+
+msgid "Dry Camp Boots"
+msgstr "Лагерные сапоги с сухой стелькой"
+
+msgid "Woodman's Boots"
+msgstr "Сапоги лесника"
+
+msgid "Muster Spurs and Boots"
+msgstr "Сапоги со шпорами ополчения"
+
+msgid "Crossing-Tread Boots"
+msgstr "Сапоги для переправы"
+
+msgid "Courier Boots"
+msgstr "Сапоги гонца"
+
+msgid "Roadwarden Boots"
+msgstr "Сапоги дорожной стражи"
+
+msgid "Patrol Heel Boots"
+msgstr "Сапоги дозора с кованым каблуком"
+
+msgid "Veteran Riding Boots"
+msgstr "Ветеранские сапоги для верховой езды"
+
+msgid "Far March Boots"
+msgstr "Сапоги дальнего похода"
+
+msgid "Relay Command Boots"
+msgstr "Сапоги начальника гонцов"
+
+msgid "Citadel March Boots"
+msgstr "Походные сапоги цитадели"
+
+msgid "Wooden Muster Token"
+msgstr "Деревянная подвеска ополчения"
+
+msgid "Camp Vial Pendant"
+msgstr "Лагерная подвеска-флакон"
+
+msgid "Watch Bead"
+msgstr "Дозорная подвеска с бусиной"
+
+msgid "Tin Service Badge"
+msgstr "Оловянный жетон службы"
+
+msgid "Sword-Belt Charm"
+msgstr "Подвеска оружейного ремня"
+
+msgid "Cobbler's Token"
+msgstr "Подвеска с жетоном сапожника"
+
+msgid "Forge Token Pendant"
+msgstr "Подвеска с кузнечным жетоном"
+
+msgid "Red Thread Locket"
+msgstr "Медальон на красной нити"
+
+msgid "Far Window Pendant"
+msgstr "Подвеска дальнего окна"
+
+msgid "Marcher's Token"
+msgstr "Походный жетон дружинника"
+
+msgid "Keeper's Chain"
+msgstr "Цепь хранителя"
+
+msgid "Company Seal Pendant"
+msgstr "Подвеска с печатью дружины"
+
+msgid "Foxglass Locket"
+msgstr "Медальон с рыжим стеклом"
+
+msgid "Forge Medallion"
+msgstr "Кузнечный медальон"
+
+msgid "Lookout Bead Pendant"
+msgstr "Подвеска наблюдателя"
+
+msgid "Watch Bell Pendant"
+msgstr "Подвеска с дозорным колоколом"
+
+msgid "Veteran's Braid"
+msgstr "Подвеска с ветеранской тесьмой"
+
+msgid "Command Service Medal"
+msgstr "Медаль за командную службу"
+
+msgid "Bastion Pendant"
+msgstr "Подвеска бастиона"
+
+msgid "Herald's Locket"
+msgstr "Медальон герольда"
+
+msgid "Coarse March Cloak"
+msgstr "Грубый походный плащ"
+
+msgid "Grey Lookout Cloak"
+msgstr "Серый плащ наблюдателя"
+
+msgid "Short Courier Cloak"
+msgstr "Короткий плащ гонца"
+
+msgid "Woollen Oath Cloak"
+msgstr "Шерстяной плащ присяги"
+
+msgid "Linen-Shoulder Cape"
+msgstr "Льняной плащ с плечевой накладкой"
+
+msgid "Dust-Lined Cloak"
+msgstr "Плащ дорожной пыли"
+
+msgid "Tower Harrier Cloak"
+msgstr "Плащ дозорного верхней башни"
+
+msgid "Wall Watch Cloak"
+msgstr "Синий плащ стенового дозора"
+
+msgid "Muster Banner Cloak"
+msgstr "Плащ ополченского знамени"
+
+msgid "Patchwork Rider Cloak"
+msgstr "Лоскутный плащ всадника"
+
+msgid "Roadfold Cape"
+msgstr "Плащ дорожной складки"
+
+msgid "Long Lookout Cloak"
+msgstr "Длинный плащ дальнего дозора"
+
+msgid "Dusk Banner Cloak"
+msgstr "Сумеречный плащ знаменосца"
+
+msgid "Broad-Shouldered Cloak"
+msgstr "Плащ с широкими наплечниками"
+
+msgid "Rain-Guard Cloak"
+msgstr "Караульный непромокаемый плащ"
+
+msgid "Grey Hills Cloak"
+msgstr "Плащ серых холмов"
+
+msgid "Camp Command Mantle"
+msgstr "Накидка начальника лагеря"
+
+msgid "Relay Master's Cloak"
+msgstr "Плащ распорядителя эстафеты"
+
+msgid "Bastion-Fold Cloak"
+msgstr "Плащ бастиона с двойной складкой"
+
+msgid "War Hall Oath Cloak"
+msgstr "Плащ присяги военного зала"
