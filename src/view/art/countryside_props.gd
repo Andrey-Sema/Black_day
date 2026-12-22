@@ -52,6 +52,33 @@ const SIZE: float = 1.6
 ## Herd kinds in Plan.herds (z): CountryLife draws 2 and 3 from this sheet.
 const HORSE: float = 2.0
 const GOAT: float = 3.0
+## Farm buildings that get a yard of props round them.
+const FARMS: Array[String] = [
+	"cottage", "cottage_slate", "barn", "farmstead", "fisher_hut", "granary", "hay_barn", "forge"
+]
+## Red deer at the woods' edge: one group about every this many woodland props.
+const DEER_EVERY: int = 3
+## Meadow clumps (living countryside): the open country past the field is tried on a grid of
+## MEADOW_STEP (projected px), each point shaken by up to half a step, and a clump of trees,
+## bushes or flowers stands where nothing else is near (MEADOW_ROOM spacings): no bare patches
+## and no rows.
+const MEADOW_STEP := Vector2(230.0, 110.0)
+const MEADOW_ROOM: float = 2.6
+## What a meadow clump is by season: trees (kit "trees") and undergrowth (kit "small").
+const MEADOW_TREES: Dictionary[String, Array] = {
+	"summer": ["oak", "birch", "oak", "beech"],
+	"autumn": ["oak_autumn", "birch_autumn", "beech_autumn", "oak"],
+	"winter": ["pine_snow", "birch", "dead"],
+	"ash": ["charred", "dead", "charred"],
+}
+const MEADOW_UNDER: Dictionary[String, Array] = {
+	"summer": ["bush", "bush_flowering", "bush_flowering"],
+	"autumn": ["bush_autumn", "bush", "bush_autumn"],
+	"winter": ["bush", "boulder"],
+	"ash": ["stump", "boulder", "stump"],
+}
+## Water a meadow clump counts as near (projected px): there it is willows and reeds.
+const WATER_NEAR: float = 140.0
 
 
 static func dress(
@@ -66,6 +93,7 @@ static func dress(
 	_woods_edge(plan, rng, front, scene)
 	_wayside(plan, rng, gate, front)
 	_aftermath(plan, rng, gate, front, scene)
+	_meadows(plan, rng, front, scene)
 
 
 ## Props round every cottage and barn, and a horse or goats grazing beside the farm.
@@ -80,7 +108,7 @@ static func _yards(
 	for item: CountrysideLayout.Item in plan.items.duplicate():
 		if item.sheet != "buildings" or item.cell >= kit.props.size():
 			continue
-		if kit.props[item.cell] in ["cottage", "cottage_slate", "barn"]:
+		if kit.props[item.cell] in FARMS and item.size > 0.0:
 			farms.append(item.foot)
 	for home in farms:
 		var wanted := rng.randi_range(2, 4)
@@ -133,6 +161,11 @@ static func _woods_edge(
 			along += rng.randf_range(EDGE_STEP.x, EDGE_STEP.y)
 			if not _free(plan, spot, front):
 				continue
+			if rng.randi() % DEER_EVERY == 0 and scene.season != "ash":
+				var away := -1.0 if side == 0 else 1.0
+				for i in rng.randi_range(2, 3):
+					var deer := spot + Vector2(i * 24.0 - 20.0, away * (18.0 + i * 9.0))
+					plan.herds.append(Vector3(deer.x, deer.y, CountrysideSets.DEER))
 			var prop: String = EDGE_PROPS[rng.randi() % EDGE_PROPS.size()]
 			if prop == "charcoal_mound" and scene.season == "winter":
 				prop = "fallen_log"
@@ -180,6 +213,76 @@ static func _aftermath(
 		var spot := Vector2(x, y)
 		if _free(plan, spot, front):
 			_put(plan, rng, "battle_debris" if rng.randf() < 0.7 else "broken_cart", spot)
+
+
+## Clumps over the open meadows past the field, between the forest and the field's edge: a
+## tree or two with undergrowth, willows and reeds by the water, burnt trunks in the ash.
+static func _meadows(
+	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, front: Vector4, scene: CountryScene
+) -> void:
+	var field := plan.field
+	var trees: Array = MEADOW_TREES.get(scene.season, MEADOW_TREES["summer"])
+	var under: Array = MEADOW_UNDER.get(scene.season, MEADOW_UNDER["summer"])
+	for side in 2:
+		var x := field.position.x - 1100.0
+		while x < field.end.x + 1100.0:
+			var depth := (
+				CountrysideLayout.forest_edge(plan, x, side) * CountrysideLayout.wildness(plan, x)
+			)
+			# South of the field a crown rises toward it: the clumps keep further off there.
+			var y := CountrysideDetails.TALL_CLEAR + (40.0 if side == 0 else 120.0)
+			while y < depth - 50.0:
+				var jitter := Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
+				var spot := Vector2(x, 0.0) + jitter * MEADOW_STEP
+				spot.y += field.position.y - y if side == 0 else field.end.y + y
+				if _free(plan, spot, front, MEADOW_ROOM):
+					_clump(plan, rng, spot, front, trees, under)
+				y += MEADOW_STEP.y * rng.randf_range(0.8, 1.25)
+			x += MEADOW_STEP.x * rng.randf_range(0.8, 1.2)
+
+
+static func _clump(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	spot: Vector2,
+	front: Vector4,
+	trees: Array,
+	under: Array
+) -> void:
+	var wet := false
+	for turn in 4:
+		var probe := spot + Vector2.from_angle(turn * PI / 2.0) * WATER_NEAR
+		wet = wet or CountrysideLayout.in_water(plan, probe, front)
+	var pick := rng.randf()
+	if wet:
+		_stamp(plan, rng, "trees", "willow", spot, 0.9)
+		_stamp(plan, rng, "small", "reeds", spot + Vector2(rng.randf_range(-40, 40), 22), 1.0)
+	elif pick < 0.45:
+		_stamp(plan, rng, "trees", str(trees[rng.randi() % trees.size()]), spot, 0.85)
+		if rng.randf() < 0.5:
+			var side := 1.0 if rng.randf() < 0.5 else -1.0
+			var second := spot + Vector2(rng.randf_range(28, 46) * side, 10)
+			_stamp(plan, rng, "trees", str(trees[rng.randi() % trees.size()]), second, 0.75)
+	if not wet:
+		for k in rng.randi_range(1, 3):
+			var bush := spot + Vector2(rng.randf_range(-36, 36), rng.randf_range(4, 20))
+			_stamp(plan, rng, "small", str(under[rng.randi() % under.size()]), bush, 0.9)
+
+
+## Puts the kit prop [param prop] of [param sheet] at [param at] (a size near [param size]).
+static func _stamp(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	sheet: String,
+	prop: String,
+	at: Vector2,
+	size: float
+) -> void:
+	var cells := EnvironmentKit.cells(sheet, prop)
+	if cells.is_empty():
+		return
+	var cell := cells[rng.randi() % cells.size()]
+	plan.add(CountrysideLayout.Item.new(sheet, cell, at, size * rng.randf_range(0.9, 1.1)))
 
 
 ## Whether a prop may stand at [param spot]: open country past the field, off the parcels and

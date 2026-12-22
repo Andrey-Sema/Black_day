@@ -37,6 +37,7 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_details.country = self
 	_details.show_behind_parent = true
+	field_life.herds = life
 	add_child(_details)
 	add_child(villagers)
 	add_child(life)

@@ -2,7 +2,8 @@ class_name CountryLife
 extends Node2D
 ## What moves in the countryside: chimney and foundry smoke, mill sails, beacon and camp
 ## fires, boats rocking at their moorings, herds grazing and birds circling their roosts.
-## A click on the countryside (poke) scatters the animals and puts the birds to flight. Pure
+## A click on the countryside (poke) scatters the animals and puts the birds to flight, and
+## troops coming near (watch, from FieldLife) send them running in two strides. Pure
 ## view on the battle's clock (it stops when the battle pauses), no randomness beyond hashes,
 ## nothing read back by the battle.
 
@@ -15,8 +16,25 @@ const FRIGHT_SECONDS: float = 3.2
 const BIRDS_PER_FLOCK: int = 9
 ## Herd animals by kind (Plan.herds z): kit sheet, prop and the size it is drawn at.
 const HERD_KINDS: Array[Array] = [
-	["small", "sheep", 1.0], ["small", "cow", 1.0], ["props", "horse", 1.5], ["props", "goat", 1.5]
+	["small", "sheep", 1.0],
+	["small", "cow", 1.0],
+	["props", "horse", 1.5],
+	["props", "goat", 1.5],
+	["small", "dog_sit", 1.0],
+	["small", "deer_graze", 1.0],
 ]
+## The two strides an animal of each kind runs in (cells of its sheet); empty: it hops.
+const RUN_STRIDES: Array[Array] = [
+	["sheep_run", "sheep"], ["cow_run", "cow"], [], [], ["dog_a", "dog_b"], ["deer_a", "deer_b"]
+]
+## Strides a second while running.
+const STRIDE_RATE: float = 7.0
+## Troops nearer than this to an animal (projected px) send it running from them, at most once
+## every FLEE_CHECK seconds; it runs FLEE_REACH px and takes FLEE_SECONDS to calm down.
+const FLEE_RADIUS: float = 300.0
+const FLEE_CHECK: float = 1.0
+const FLEE_REACH: float = 170.0
+const FLEE_SECONDS: float = 6.0
 ## How far past the screen's edge something is still drawn (projected px): the smoke rises and
 ## the birds circle well above their own point.
 const SEEN_MARGIN: float = 180.0
@@ -55,6 +73,12 @@ var _live_from: int = -1
 var _herd_entries: Array[EnvironmentKit.Sheet] = []
 var _herd_cells := PackedInt32Array()
 var _herd_sizes := PackedFloat64Array()
+## Per animal: its two running strides (cells; -1 when it hops instead).
+var _herd_strides := PackedVector2Array()
+## When troops were last looked for near the animals (battle seconds).
+var _flee_checked: float = -99.0
+## Per animal: how long its current fright lasts (FRIGHT_SECONDS or FLEE_SECONDS).
+var _fright_length: PackedFloat32Array = []
 var _bird_phases := PackedFloat64Array()
 var _bird_speeds := PackedFloat64Array()
 var _bird_radii := PackedFloat64Array()
@@ -80,6 +104,10 @@ func take(plan: CountrysideLayout.Plan) -> void:
 	_flight.fill(Vector2.ZERO)
 	_calm_at.resize(herds)
 	_calm_at.fill(-99.0)
+	_fright_length.resize(herds)
+	_fright_length.fill(FRIGHT_SECONDS)
+	_herd_strides.resize(herds)
+	_flee_checked = -99.0
 	_scattered.resize(roosts)
 	_scattered.fill(-99.0)
 	_live.clear()
@@ -94,6 +122,7 @@ func take(plan: CountrysideLayout.Plan) -> void:
 		_herd_entries.append(null if cells.is_empty() else entry)
 		_herd_cells[i] = cells[0] if not cells.is_empty() else -1
 		_herd_sizes[i] = DataConvert.to_float(kind[2])
+		_herd_strides[i] = _strides(clampi(roundi(plan.herds[i].z), 0, HERD_KINDS.size() - 1))
 	_bird_phases.resize(BIRDS_PER_FLOCK)
 	_bird_speeds.resize(BIRDS_PER_FLOCK)
 	_bird_radii.resize(BIRDS_PER_FLOCK)
@@ -135,6 +164,7 @@ func poke(point: Vector2) -> bool:
 		if away.length() < FRIGHT_RADIUS:
 			_flight[i] = away.normalized() * (110.0 - away.length() * 0.35)
 			_calm_at[i] = seconds + FRIGHT_SECONDS
+			_fright_length[i] = FRIGHT_SECONDS
 			startled = true
 	var roosts := _roosts()
 	for i in roosts.size():
@@ -143,6 +173,38 @@ func poke(point: Vector2) -> bool:
 			startled = true
 	_stale = _stale or startled
 	return startled
+
+
+## Troops at [param troops] (projected px): an animal they come within FLEE_RADIUS of runs
+## from the nearest. Looked at once every FLEE_CHECK battle seconds; an animal still running
+## keeps its course. Returns whether any animal took flight.
+func watch(troops: PackedVector2Array) -> bool:
+	if _plan == null or troops.is_empty() or absf(seconds - _flee_checked) < FLEE_CHECK:
+		return false
+	_flee_checked = seconds
+	var fled := false
+	for i in _plan.herds.size():
+		if seconds < _calm_at[i]:
+			continue
+		var at := _animal_at(i)
+		var nearest := Vector2.INF
+		for troop in troops:
+			if at.distance_squared_to(troop) < at.distance_squared_to(nearest):
+				nearest = troop
+		var away := at - nearest
+		if away.length() < FLEE_RADIUS:
+			var turn := Vector2(away.x, away.y * 0.5).normalized()
+			_flight[i] = (turn if not turn.is_zero_approx() else Vector2.LEFT) * FLEE_REACH
+			_calm_at[i] = seconds + FLEE_SECONDS
+			_fright_length[i] = FLEE_SECONDS
+			fled = true
+	_stale = _stale or fled
+	return fled
+
+
+## Whether animal [param i] is running from a fright now.
+func running(i: int) -> bool:
+	return _plan != null and i < _calm_at.size() and seconds < _calm_at[i]
 
 
 ## The part of the countryside on screen (projected px), from the canvas this node is drawn on;
@@ -281,12 +343,38 @@ func _herds() -> void:
 		var entry := _herd_entries[i]
 		if entry == null:
 			continue
+		if seconds < _calm_at[i] and _herd_strides[i].x >= 0.0:
+			_run(i, entry, spots[i])
+			continue
 		var hop := 0.0
 		if seconds < _calm_at[i]:
 			hop = absf(sin(seconds * 14.0 + i)) * 3.0
 		EnvironmentKit.stamp(
 			self, entry, _herd_cells[i], spots[i] - Vector2(0, hop), _herd_sizes[i]
 		)
+
+
+## An animal running in its two strides, turned to the way it runs (the sheet faces east).
+func _run(i: int, entry: EnvironmentKit.Sheet, at: Vector2) -> void:
+	var stride := _herd_strides[i]
+	var cell := int(stride.x) if int(seconds * STRIDE_RATE + i) % 2 == 0 else int(stride.y)
+	var west := _flight[i].x < 0.0
+	draw_set_transform(at, 0.0, Vector2(-1.0 if west else 1.0, 1.0))
+	EnvironmentKit.stamp(self, entry, cell, Vector2.ZERO, _herd_sizes[i])
+	draw_set_transform(Vector2.ZERO)
+
+
+## The two running strides of herd kind [param kind] on its sheet (-1, -1: it hops).
+static func _strides(kind: int) -> Vector2:
+	var names: Array = RUN_STRIDES[kind]
+	if names.size() < 2:
+		return Vector2(-1, -1)
+	var sheet := str(HERD_KINDS[kind][0])
+	var first := EnvironmentKit.cells(sheet, str(names[0]))
+	var second := EnvironmentKit.cells(sheet, str(names[1]))
+	if first.is_empty() or second.is_empty():
+		return Vector2(-1, -1)
+	return Vector2(first[0], second[0])
 
 
 ## Where animal [param i] stands now: it ambles round its grazing spot and, after a fright,
@@ -297,7 +385,7 @@ func _animal_at(i: int) -> Vector2:
 	var amble := Vector2(
 		sin(seconds * 0.11 + phase) * 22.0, sin(seconds * 0.07 + phase * 1.7) * 9.0
 	)
-	var elapsed := 1.0 - clampf((_calm_at[i] - seconds) / FRIGHT_SECONDS, 0.0, 1.0)
+	var elapsed := 1.0 - clampf((_calm_at[i] - seconds) / _fright_length[i], 0.0, 1.0)
 	var run := smoothstep(0.0, 0.22, elapsed) * (1.0 - smoothstep(0.4, 1.0, elapsed))
 	return home + amble + _flight[i] * run
 

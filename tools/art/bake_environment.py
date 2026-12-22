@@ -1120,6 +1120,103 @@ PROPS = [
 ]
 
 
+# ------------------------------------------------------------------------------ fauna ---
+# The countryside's moving animals (CountryLife), at the end of the small sheet beside the
+# sheep and the cow (one atlas: no extra draw call between them): two strides of a run (a, b)
+# and a still pose each. A run frame has the legs spread (a) or gathered under the body (b); the game
+# swaps them while an animal runs from a battle and keeps the still pose otherwise.
+
+def quadruped(sheet, rng, coat, dark, body, height, legs, head, neck=None, stride="still",
+              tail=None, extra=None):
+    """A four-legged animal facing east: `body` (half length, half width, half height) over
+    legs `legs` long, `head` (forward, up, size). `stride` poses the legs."""
+    bx, by, bz = body
+    sheet.place(K.blob("body", (0, 0, K.up(height)), (bx, by, K.up(bz)), coat, rng, lumps=.05))
+    hx, hz, hs = head
+    if neck is not None:
+        sheet.place(K.cylinder("neck", (bx * .7, 0, K.up(height + bz * .3)), (hx, 0, K.up(hz)),
+                               neck, neck * .75, coat))
+    sheet.place(K.blob("head", (hx, 0, K.up(hz)), (hs * 1.3, hs * .8, K.up(hs)), coat, rng,
+                       lumps=.03, subdiv=1))
+    foot_z = height - bz * .6
+    for fx, sign in ((bx * .65, 1), (-bx * .65, -1)):
+        for y in (-by * .55, by * .55):
+            reach = {"still": 0.0, "a": legs * .55 * sign, "b": -legs * .2 * sign}[stride]
+            lift = legs * .25 if stride == "b" else 0.0
+            sheet.place(K.cylinder("leg", (fx, y, K.up(foot_z)), (fx + reach, y, K.up(lift)),
+                                   max(.6, by * .22), max(.5, by * .18), dark))
+    if tail is not None:
+        sheet.place(K.cylinder("tail", (-bx, 0, K.up(height + bz * .4)),
+                               (-bx - tail[0], 0, K.up(height + tail[1])), .7, .3, dark))
+    if extra is not None:
+        extra(sheet, rng)
+
+
+def dog(stride):
+    def make(sheet, rng):
+        coat = mat("7a5a3a", .3, bump=.6, occlusion=.4)
+        if stride == "sit":
+            sheet.place(K.blob("haunch", (-2, 0, K.up(4)), (5, 3.4, K.up(4)), coat, rng,
+                               lumps=.04))
+            sheet.place(K.blob("chest", (2.5, 0, K.up(8)), (3.4, 2.8, K.up(4.5)), coat, rng,
+                               lumps=.04))
+            sheet.place(K.blob("head", (5, 0, K.up(13)), (3.2, 2.2, K.up(2.4)), coat, rng,
+                               subdiv=1))
+            for y in (-1.4, 1.4):
+                sheet.place(K.cylinder("leg", (4, y, K.up(6)), (4.5, y, 0), .8, .7, coat))
+            sheet.place(K.cylinder("tail", (-6, 0, K.up(2)), (-10, 1, K.up(1)), .7, .3, coat))
+            return
+        quadruped(sheet, rng, coat, mat("4e3a28", .3), (6.5, 2.6, 2.8), 8.0, 6.0,
+                  (8.5, 10.5, 2.4), neck=1.8, stride=stride, tail=(4.0, 4.0))
+    return make
+
+
+def deer(stride):
+    def make(sheet, rng):
+        coat = mat("9a6a42", .25, bump=.5, occlusion=.4)
+        dark = mat("5a3e28", .3)
+
+        def antlers(sheet, rng):
+            if stride == "graze":
+                return
+            for y in (-1.2, 1.2):
+                sheet.place(K.cylinder("antler", (12, y, K.up(27)), (10, y * 2.6, K.up(33)),
+                                       .5, .25, mat("6a5a44")))
+        if stride == "graze":
+            quadruped(sheet, rng, coat, dark, (10, 3.6, 4.2), 15.0, 11.0, (15, 7, 2.6),
+                      neck=2.4, tail=(1.5, 2.0))
+            return
+        quadruped(sheet, rng, coat, dark, (10, 3.6, 4.2), 15.0, 11.0, (14, 25, 2.6),
+                  neck=2.4, stride=stride, tail=(1.5, 3.0), extra=antlers)
+    return make
+
+
+def sheep_run(sheet, rng):
+    wool = mat("ddd5c2", .25, bump=1.4, occlusion=.5)
+    quadruped(sheet, rng, wool, mat("3b342e"), (10, 6, 6), 10.0, 5.0, (11, 11, 2.8),
+              stride="a")
+
+
+def cow_run(sheet, rng):
+    hide = mat("8a6a4a", .3, bump=.6, occlusion=.4)
+    quadruped(sheet, rng, hide, mat("4a3a2a"), (17, 8, 8), 16.0, 9.0, (19, 18, 4.2),
+              stride="a", tail=(3.0, 2.0))
+
+
+FAUNA = [
+    ("dog_a", dog("a")),
+    ("dog_b", dog("b")),
+    ("dog_sit", dog("sit")),
+    ("deer_a", deer("a")),
+    ("deer_b", deer("b")),
+    ("deer_graze", deer("graze")),
+    ("sheep_run", sheep_run),
+    ("cow_run", cow_run),
+]
+
+
+SMALL = SMALL + FAUNA
+
 SHEETS = {
     # name: (props, columns, cell width, cell height, foot)
     "trees": (TREES, 4, 160, 200, 30),

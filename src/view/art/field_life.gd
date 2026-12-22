@@ -25,6 +25,16 @@ const MARGIN: float = 70.0
 const SEEN_MARGIN: float = 40.0
 ## A bird's beak.
 const BEAK := Color("4a4036")
+## The birds on the ground are stamps from one small sheet drawn at start (bird_sheet): one
+## rect a bird, all from one texture, so the whole field's flocks batch. Drawn as circles and
+## lines with a transform per part they cost a draw call a part (about 900 a frame over a
+## whole locality). A cell is SPRITE_CELL sheet px, SPRITE_SCALE per field px; the bird's
+## foot is at SPRITE_FOOT in the cell. Columns: a flying bird's shadow, then facing east with
+## the head up and pecking, then facing west the same.
+const SPRITE_SCALE: float = 4.0
+const SPRITE_CELL := Vector2i(32, 24)
+const SPRITE_FOOT := Vector2(16.0, 19.0)
+const SPRITE_COLUMNS: int = 5
 
 ## Per kind: body, head and wing colours, body length (px).
 const LOOKS: Array[Array] = [
@@ -74,6 +84,9 @@ class Airborne:
 			life.draw_sky(self)
 
 
+static var _sheet: ImageTexture
+## The countryside's animals (Countryside.life): the troops this frame send them running too.
+var herds: CountryLife
 var flocks: Array[Flock] = []
 var season: String = "summer"
 var seconds: float = 0.0
@@ -151,6 +164,8 @@ func watch(at: float, troops: PackedVector2Array, is_night: bool) -> void:
 	if step > 0.0:
 		for flock in flocks:
 			_advance(flock, step)
+	if herds != null:
+		herds.watch(troops)
 
 
 ## A click at [param point]: a flock there takes wing. Returns whether one did.
@@ -346,19 +361,14 @@ func _draw() -> void:
 			if bird.z > 0.5:
 				# The shadow of a bird in the air, fainter the higher it flies.
 				var shade := 0.2 * (1.0 - minf(bird.z / 90.0, 0.8))
-				draw_set_transform(ground, 0.0, Vector2(1.0, 0.45))
-				draw_circle(Vector2.ZERO, 2.2, Color(0.08, 0.08, 0.06, shade))
-				draw_set_transform(Vector2.ZERO)
+				var length: float = LOOKS[flock.kind][3]
+				var spread := 2.2 / (length * 0.6)
+				_stamp(flock.kind, 0, ground, Color(1, 1, 1, shade), spread)
 			else:
 				_pecking(flock, i, ground)
 
 
 func _pecking(flock: Flock, i: int, at: Vector2) -> void:
-	var look: Array = LOOKS[flock.kind]
-	var length: float = look[3]
-	var body_colour: Color = look[0]
-	var head_colour: Color = look[1]
-	var wing_colour: Color = look[2]
 	var phase := flock.phases[i]
 	var facing := flock.facings[i]
 	# Turns about now and then, pecks in short bursts.
@@ -367,22 +377,89 @@ func _pecking(flock: Flock, i: int, at: Vector2) -> void:
 	var peck := (
 		maxf(0.0, sin(seconds * 7.0 + phase)) if sin(seconds * 0.9 + phase * 2.0) > 0.2 else 0.0
 	)
-	draw_set_transform(at, 0.0, Vector2(1.0, 0.4))
-	draw_circle(Vector2(0.4, 0.0), length * 0.55, Color(0.08, 0.08, 0.06, 0.22))
-	draw_set_transform(Vector2.ZERO)
-	var body := at + Vector2(0.0, -length * 0.5)
-	draw_set_transform(body, 0.0, Vector2(1.0, 0.62))
-	draw_circle(Vector2.ZERO, length * 0.5, body_colour)
-	draw_set_transform(Vector2.ZERO)
-	draw_line(
-		body + Vector2(-facing * length * 0.35, -0.2),
-		body + Vector2(-facing * length * 0.95, -0.6),
-		wing_colour,
-		1.1
+	var column := 1 + (0 if facing > 0.0 else 2) + (1 if peck > 0.5 else 0)
+	_stamp(flock.kind, column, at, Color.WHITE)
+
+
+## Cell [param column] of row [param kind] of the bird sheet with its foot at [param at].
+func _stamp(kind: int, column: int, at: Vector2, tint: Color, squash: float = 1.0) -> void:
+	var cell := Vector2(SPRITE_CELL)
+	var box := Rect2(at - SPRITE_FOOT / SPRITE_SCALE, cell / SPRITE_SCALE)
+	if squash != 1.0:
+		box = Rect2(at - SPRITE_FOOT / SPRITE_SCALE * squash, cell / SPRITE_SCALE * squash)
+	draw_texture_rect_region(bird_sheet(), box, Rect2(Vector2(column, kind) * cell, cell), tint)
+
+
+## The bird sheet: per kind (row) a flying bird's ground shadow and the four poses on the
+## ground, drawn once from the same shapes the birds were drawn with before.
+static func bird_sheet() -> ImageTexture:
+	if _sheet != null:
+		return _sheet
+	var image := Image.create_empty(
+		SPRITE_CELL.x * SPRITE_COLUMNS, SPRITE_CELL.y * LOOKS.size(), false, Image.FORMAT_RGBA8
 	)
+	for kind in LOOKS.size():
+		for column in SPRITE_COLUMNS:
+			_draw_cell(image, kind, column)
+	_sheet = ImageTexture.create_from_image(image)
+	return _sheet
+
+
+static func _draw_cell(image: Image, kind: int, column: int) -> void:
+	var corner := Vector2i(column, kind) * SPRITE_CELL
+	for y in SPRITE_CELL.y:
+		for x in SPRITE_CELL.x:
+			var colour := Color(0, 0, 0, 0)
+			var hits := 0
+			for sub in 4:  # 2 x 2 samples a pixel: soft edges
+				var point := (
+					(
+						(Vector2(x, y) + Vector2(0.25 + 0.5 * (sub % 2), 0.25 + 0.5 * (sub / 2)))
+						- SPRITE_FOOT
+					)
+					/ SPRITE_SCALE
+				)
+				var hit := _shade(kind, column, point)
+				if hit.a > 0.0:
+					colour += hit
+					hits += 1
+			if hits > 0:
+				var mean := colour / float(hits)
+				mean.a = mean.a * hits / 4.0
+				image.set_pixel(corner.x + x, corner.y + y, mean)
+
+
+## The colour of a bird of [param kind] in pose [param column] at [param point] (field px
+## from its foot), clear where it is not.
+static func _shade(kind: int, column: int, point: Vector2) -> Color:
+	var look: Array = LOOKS[kind]
+	var length: float = look[3]
+	var shadow := Color(0.08, 0.08, 0.06, 0.22)
+	if column == 0:
+		var lying := Vector2(point.x / (length * 0.6), point.y / (length * 0.6 * 0.45))
+		return Color(0.08, 0.08, 0.06, 1.0) if lying.length() <= 1.0 else Color(0, 0, 0, 0)
+	var facing := 1.0 if column < 3 else -1.0
+	var peck := 1.0 if column % 2 == 0 else 0.0
+	var body := Vector2(0.0, -length * 0.5)
 	var head := body + Vector2(facing * length * 0.48, -length * 0.32 + peck * length * 0.55)
-	draw_circle(head, length * 0.26, head_colour)
-	draw_line(head, head + Vector2(facing * length * 0.28, peck * 0.6), BEAK, 0.8)
+	var beak_to := head + Vector2(facing * length * 0.28, peck * 0.6)
+	if _near_line(point, head, beak_to, 0.4):
+		return BEAK
+	if point.distance_to(head) <= length * 0.26:
+		return look[1]
+	var round := (point - body) / Vector2(length * 0.5, length * 0.5 * 0.62)
+	if round.length() <= 1.0:
+		return look[0]
+	var wing_from := body + Vector2(-facing * length * 0.35, -0.2)
+	var wing_to := body + Vector2(-facing * length * 0.95, -0.6)
+	if _near_line(point, wing_from, wing_to, 0.55):
+		return look[2]
+	var ground := Vector2((point.x - 0.4) / (length * 0.55), point.y / (length * 0.55 * 0.4))
+	return shadow if ground.length() <= 1.0 else Color(0, 0, 0, 0)
+
+
+static func _near_line(point: Vector2, a: Vector2, b: Vector2, half: float) -> bool:
+	return Geometry2D.get_closest_point_to_segment(point, a, b).distance_to(point) <= half
 
 
 ## Draws the birds in the air and the season's drift on [param canvas] (the Airborne child).
