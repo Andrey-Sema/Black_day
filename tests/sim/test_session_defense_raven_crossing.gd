@@ -26,7 +26,7 @@ func _travel(
 		w.grid.target_mirror = null
 		w.soldier_batch = null
 	var wall := w.siege.fortress
-	var gate := 52 if west else wall.gate_index
+	var gate := 60 if west else wall.gate_index
 	var line := wall.ring.line_of(wall.segment(gate)) if west else wall.x
 	var sign := -1.0 if west else 1.0
 	var height := wall.segment(gate).center()

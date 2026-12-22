@@ -31,7 +31,7 @@ func _prepared(native: bool, west: bool, ids: PackedInt32Array) -> void:
 		await _frames(2)
 	for n in ids.size():
 		var w := scene.world
-		var gate := w.siege.fortress.segment(52 if west else 9)
+		var gate := w.siege.fortress.segment(60 if west else 9)
 		var line := w.siege.fortress.ring.line_of(gate) if west else w.siege.fortress.x
 		var x := line + (102.0 + n * 115.0) * (1 if west else -1)
 		scene._campaign.post(w, PackedInt32Array([ids[n]]), Vector2(x, gate.center()))
@@ -71,7 +71,7 @@ func _passage(
 		if sim.live == null:
 			return []
 	var wall := w.siege.fortress
-	var gate := 52 if west else 9
+	var gate := 60 if west else 9
 	var g := wall.segment(gate)
 	var line := wall.ring.line_of(g) if west else wall.x
 	var sign := -1.0 if west else 1.0

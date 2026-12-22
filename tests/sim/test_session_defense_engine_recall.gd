@@ -52,7 +52,7 @@ func test_captain_cancels_live_catapult_attack_through_open_west_gate() -> void:
 		fail("native owner refused this bona fide morning")
 		return
 	var wall := w.siege.fortress
-	var gate := wall.segment(52)
+	var gate := wall.segment(60)
 	var x := wall.ring.line_of(gate)
 	var home := Vector2(x + 100.25, gate.center())
 	var outside := Vector2(x - 98.25, gate.center())

@@ -80,7 +80,7 @@ func _paired_run(
 	var squad := w.get_squad(id)
 	var anchor := squad.anchor
 	var wall := w.siege.fortress
-	var gate_id := 52 if west else 9
+	var gate_id := 60 if west else 9
 	var gate := wall.segment(gate_id)
 	var line := wall.ring.line_of(gate) if west else wall.x
 	var exterior := Vector2(line - 107.25, gate.center())

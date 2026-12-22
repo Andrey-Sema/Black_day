@@ -24,20 +24,20 @@ func _crossing(native: bool) -> Array[PackedInt64Array]:
 	var count := scene.replay.commands.size()
 	scene.call("_submit", SiegeCommand.create(1, A.OPEN_GATE, 9))
 	await _advance_to(1)
-	scene.call("_submit", SiegeCommand.create(2, A.OPEN_GATE, 52))
+	scene.call("_submit", SiegeCommand.create(2, A.OPEN_GATE, 60))
 	await _advance_to(2)
 	await _advance_to(897)
-	var gate := w.siege.fortress.segment(52)
+	var gate := w.siege.fortress.segment(60)
 	assert_true(gate.passable())
 	assert_true(w.siege.fortress.occupied(gate, w.units))
 	assert_true(MSG not in w.siege.warning_log)
-	scene.call("_submit", SiegeCommand.create(898, A.CLOSE_GATE, 52))
+	scene.call("_submit", SiegeCommand.create(898, A.CLOSE_GATE, 60))
 	assert_eq(scene.replay.commands.size(), count + 3)
 	var recorder := Recorder.new()
 	var rows: Array[PackedInt64Array] = []
 	for at: int in [898, 901, 905, 906, 941]:
 		if at == 906:
-			scene.call("_submit", SiegeCommand.create(at, A.OPEN_GATE, 52))
+			scene.call("_submit", SiegeCommand.create(at, A.OPEN_GATE, 60))
 		await _advance_to(at)
 		assert_true(gate.passable())
 		if at == 898:
@@ -69,7 +69,7 @@ func _crossing(native: bool) -> Array[PackedInt64Array]:
 				assert_true(next.live.enable_display(rebuilt))
 				assert_true(next.live.take_display(rebuilt).is_empty())
 				assert_true(MSG not in rebuilt.siege.warning_log)
-				assert_true(rebuilt.siege.fortress.segment(52).passable())
+				assert_true(rebuilt.siege.fortress.segment(60).passable())
 	scene.queue_free()
 	await frames(2)
 	return rows
