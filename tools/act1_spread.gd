@@ -13,6 +13,30 @@ const Probe = preload("res://tools/act1_loss_probe.gd")
 const ONE: String = "--one="
 
 
+## tools/act1_play.gd with a changed opening balance and an optional loss probe.
+class Spread:
+	extends "res://tools/act1_play.gd"
+
+	var scene_id: String = ""
+	## Gold added to (below zero, taken from) the scene's opening balance at its first dawn, as
+	## a player who carried a little more or less from the scenes before. The authored seed
+	## stays: the owner admits only the authored seed of a story day.
+	var gold_offset: int = 0
+	var probe: Probe
+	var _moved: bool = false
+
+	func fund_test_dawn(state: CampaignState) -> void:
+		if not _moved and state.story_id == scene_id and state.day == 1 and gold_offset != 0:
+			_moved = true
+			state.open_balance("carry", maxi(0, state.gold + gold_offset))
+		super(state)
+
+	func _verify(state: CampaignState, source: Replay, world: SimWorld) -> String:
+		if probe != null:
+			probe.finish(state, world)
+		return super(state, source, world)
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -56,13 +80,14 @@ func _run() -> void:
 func _one(spec: String, args: PackedStringArray) -> void:
 	var parts := spec.split(":")
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	var player := Play.new(db)
+	var player := Spread.new(db)
 	player.prep = "--no-prep" not in args
 	player.assist = "--no-assist" not in args
+	player.scene_id = parts[0]
 	player.gold_offset = offset_gold(parts[1].to_int())
-	var probe := Probe.new()
 	if "--why" in args:
-		player.probe = probe
+		player.probe = Probe.new()
+	var probe := player.probe if player.probe != null else Probe.new()
 	var scene := player.play(parts[0])
 	for line in probe.lines:
 		print("WHY\t%s\t%s" % [spec, line])
