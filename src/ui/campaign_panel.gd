@@ -327,12 +327,7 @@ func bind(db: GameDB, state: CampaignState) -> void:
 		show_class(_class)
 	_bind_buildings(state, choices)
 	_refresh_choices(state)
-	var selected_squad := UiTiles.picker_value(_roster)
-	_roster.clear()
-	for row: Dictionary in state.roster:
-		var label := UiText.roster_row(db, row)
-		UiTiles.picker_item(_roster, label, str(DataConvert.to_int(row["id"])))
-	UiTiles.picker_select(_roster, selected_squad)
+	UiTiles.fill_roster(_roster, db, state.roster)
 
 
 func _describe_hire(tile: Button) -> void:

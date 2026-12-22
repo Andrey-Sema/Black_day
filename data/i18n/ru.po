@@ -10158,3 +10158,15 @@ msgstr "Эта вещь не подходит к выбранному месту
 
 msgid "Unequip this item from its current slot first."
 msgstr "Сначала снимите вещь с офицера, который её носит."
+
+msgid "Stack"
+msgstr "Стопкой"
+
+msgid "Fold squads of one kind and group into one card"
+msgstr "Сворачивать отряды одного вида и группы в одну карточку"
+
+msgid "%s · %d squads\n%d fighters · %d%% health\nClick: select them all"
+msgstr "%s · отрядов: %d\n%d бойцов · %d%% здоровья\nНажмите, чтобы выделить все"
+
+msgid "%s ×%d · %d fit"
+msgstr "%s ×%d · %d в строю"
