@@ -7,6 +7,7 @@ extends SceneTree
 ##   [--no-prep] (authored morning) [--build=market,smithy,post,basic,rest,crew] (instead of the
 ##   whole bot morning: buildings, StoryBot.post_unassigned_shooters, _basic, spend_rest, a crew)
 ##   [--watch=SQUAD --at=TICK] (print that squad's soldiers on the ticks before TICK)
+##   [--completed=white_mill,...] (won scenes before it, instead of the whole route: as a test)
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 62431
@@ -52,6 +53,9 @@ const UNIT_WIDTH := 35
 const SECTIONS: Array[String] = ["projectile", "corpse", "event", "tower", "machine", "trap"]
 const WIDTHS: Array[int] = [14, 4, 14, 8, 19, 5]
 
+## Won scenes before the one played (--completed=), instead of its whole route.
+var _completed := PackedStringArray()
+
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -64,7 +68,9 @@ func _run() -> void:
 	var at_tick := 0
 	var builds := PackedStringArray()
 	for arg in args:
-		if arg.begins_with("--watch="):
+		if arg.begins_with("--completed="):
+			_completed = arg.trim_prefix("--completed=").split(",", false)
+		elif arg.begins_with("--watch="):
 			watch = arg.trim_prefix("--watch=").to_int()
 		elif arg.begins_with("--at="):
 			at_tick = arg.trim_prefix("--at=").to_int()
@@ -80,12 +86,21 @@ func _scene(
 	db: GameDB, id: String, bare: bool, builds: PackedStringArray, watch: int, at_tick: int
 ) -> void:
 	var story := StoryProfile.new()
-	story.completed = _completed_before(db, id)
+	story.completed = _completed if _completed.size() > 0 else _completed_before(db, id)
 	story.prepare(db, id)
 	if not bare:
 		_morning(db, story.battle, builds)
-	story = StoryCodec.decode(StoryCodec.encode(story), db)
-	var other := StoryCodec.decode(StoryCodec.encode(story), db)
+	var other: StoryProfile
+	if _completed.is_empty():
+		story = StoryCodec.decode(StoryCodec.encode(story), db)
+		other = StoryCodec.decode(StoryCodec.encode(story), db)
+	else:
+		# A hand-picked route may not pass the codec's route check: prepare twice, as tests do.
+		other = StoryProfile.new()
+		other.completed = _completed
+		other.prepare(db, id)
+		if not bare:
+			_morning(db, other.battle, builds)
 	CampaignBattle.begin(story.battle, false)
 	CampaignBattle.begin(other.battle, false)
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(other.battle, db))
@@ -103,7 +118,7 @@ func _scene(
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
 		if not trial.session.step():
-			print(id, ": C++ step refused at tick ", tick)
+			print(id, ": C++ step refused at tick ", tick, " gd winner=", w.get_winner())
 			return
 		var mine := rec.capture(w, GEN)
 		var theirs := trial.session.snapshot()
