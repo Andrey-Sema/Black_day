@@ -650,7 +650,8 @@ Pale Bridge (д4), Bellfoundry (д5). Каждый проигранный ден
 | pale_bridge | 0 | 3 | д4 проигрыш → д3 проигрыш |
 | bellfoundry | 0 | 11 | д5 проигрыш → C++ |
 
-Таблица `act1_cpp.gd`: 8/12 → 11/12, строка Salt Road не изменилась. Тесты двух готовых утр
+Таблица `act1_cpp.gd`: 8/12 → 11/12 (на 641611f8 и на f9523e67 с капитанами Школы войны),
+строка Salt Road не изменилась. Тесты двух готовых утр
 (`test_session_defense_later_days`, собор White Mill, и `test_act1_bot_day_five_tactical`) теперь
 готовят утро `StoryBot.prepare`, для которого они написаны; проверки в них те же.
 
