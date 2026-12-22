@@ -120,7 +120,7 @@ class Plan:
 			item.foot.x >= field.position.x
 			and item.foot.x < field.end.x
 			and item.foot.y >= edge - RIM
-			and item.foot.y < edge
+			and item.foot.y < edge + RIM
 		):
 			item.foot.y = edge - RIM - 1.0
 		items.append(item)
