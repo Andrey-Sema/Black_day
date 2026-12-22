@@ -216,6 +216,11 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section,
 		q.courtyard = map.yard();
 		q.inside = true;
 		q.preferred = curtain::inner_foot(map, section, padding);
+		// Climbers whose wall falls land where they came from, not within the castle.
+		if (sq.team == 1 && !inside && !section.field) {
+			const auto side = curtain::run(map, size_t(section.key.id));
+			q.preferred = section.center + curtain::outward(map, side) * godot::real_t(map.half + padding);
+		}
 		if (section.field) {
 			// Down from a field wall is the open ground that wall stands on, not the castle.
 			const auto low = map.bounds.position, high = map.bounds.get_end();

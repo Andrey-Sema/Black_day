@@ -1429,6 +1429,9 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			}
 			o.mode = 0;
 			s.think_now = s.wall_section >= 0 && s.wall_since == w.tick;
+			// Even on the walk it remembers its way (SimSquad.intent_point): a wall that
+			// falls under it before the next decision sends it on from there.
+			if (decide && s.wall_section >= 0) o.destination = rear || s.anchor.x >= map.x ? keep : s.anchor-vec(1000,0);
 			if (s.wall_section < 0) {
 				// SquadAI._no_target after dismount: already inside on the
 				// eastern lane, carry a straight advance until the next decision.
