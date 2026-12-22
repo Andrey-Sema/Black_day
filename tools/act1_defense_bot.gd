@@ -5,12 +5,12 @@ extends RefCounted
 const PULSE_TICKS: int = SimWorld.TICK_RATE
 const RESERVE_LIMIT: int = 2
 const CounterBattery = preload("res://tools/act1_counter_battery.gd")
-
 const HeroScreen = preload("res://tools/act1_hero_screen.gd")
 
 var hero_screen: HeroScreen
 var accepted: int = 0
 var counter_battery: bool = true
+var fieldcraft_only: bool = false
 var _replay: Replay
 var _closed: Dictionary[int, bool] = {}
 var _shooters: Dictionary[int, bool] = {}
@@ -31,10 +31,23 @@ func act(runner: SimRunner) -> bool:
 		if cmd != null and _submit(runner, cmd):
 			hero_screen.accepted(cmd, world.tick)
 			return true
-	if _close_gate(runner) or _post_shooter(runner) or _cover_passage(runner):
+	if (
+		not fieldcraft_only
+		and (_close_gate(runner) or _post_shooter(runner) or _cover_passage(runner))
+	):
 		return true
 	var turn := CounterBattery.order(world) if counter_battery else null
 	return turn != null and _submit(runner, turn)
+
+
+## Preserve the established campaign cadence. Only an actual emergency
+## hero movement owns the entire pulse; a new aiming opportunity does not.
+func campaign_pulse(runner: SimRunner, campaign: CampaignDay) -> bool:
+	if hero_screen == null:
+		return campaign.act(runner)
+	if hero_screen.acted_at(runner.world.tick):
+		return true
+	return campaign.act(runner, hero_screen.protected_gate())
 
 
 func _submit(runner: SimRunner, command: SimCommand) -> bool:

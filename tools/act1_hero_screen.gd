@@ -63,6 +63,10 @@ func protected_gate() -> int:
 	return return_gate if return_gate >= 0 else _proposed_gate
 
 
+func acted_at(tick: int) -> bool:
+	return _last_order == tick
+
+
 func accepted(cmd: SimCommand, tick: int) -> void:
 	if cmd is MoveCommand:
 		_last_order = tick

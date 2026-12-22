@@ -1,6 +1,6 @@
 extends RefCounted
-## Tool-only choice of a paid firing position. The target is an observed machine position
-## or a plausible standoff at an exposed gate, never a future wave or a named scene.
+## Tool-only choice of a paid firing position for a previously observed hostile machine.
+## Regular morning preparation must already be complete; do not compete with repairs and reserves.
 
 const KINDS: Array[StringName] = [&"cannon", &"ballista", &"catapult", &"mortar"]
 
@@ -17,7 +17,7 @@ class Option:
 
 
 static func prepare(db: GameDB, state: CampaignState, observed: Array[Vector2]) -> bool:
-	if not state.can_manage() or state.story_assault:
+	if observed.is_empty() or not state.can_manage() or state.story_assault:
 		return false
 	var preview := CampaignCodec.decode(CampaignCodec.encode(state), db)
 	if preview == null:
@@ -53,19 +53,8 @@ static func _search(db: GameDB, state: CampaignState, observed: Array[Vector2]) 
 	var saved := CampaignBuildings.ready_fort(state, db)
 	var siege := CampaignFort.saved_battle(db, saved)
 	CampaignFort.restore(siege, saved)
-	var goals: Array[Vector2] = observed.duplicate()
-	if goals.is_empty():
-		var profile: SiegeProfile = db.siege.machines[&"catapult"]
-		for gate in siege.fortress.gates:
-			if gate.captured or gate.hp <= 0:
-				continue
-			if not siege.fortress.west_field and gate.index >= siege.fortress.segments.size():
-				continue
-			var point := siege.fortress.face(gate, 1, profile.reach)
-			if siege.fortress.open_approach(point):
-				goals.append(point)
 	var options: Array[Option] = []
-	for point in goals:
+	for point in observed:
 		if not point.is_finite() or _covered(siege, point):
 			continue
 		_options(db, state, siege, point, options)

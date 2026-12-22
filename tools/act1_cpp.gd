@@ -99,9 +99,11 @@ func _initialize() -> void:
 	quit(0)
 
 
-func _validate_experiments(
+static func _validate_experiments(
 	player: Play, flags: PackedStringArray, jobs: int, rows_only: bool, defense_day_one: bool
 ) -> String:
+	if player.player_tactics and player.tactical_assist:
+		return "--player-tactics and --tactical-assist are separate experiments; select one."
 	if (
 		(
 			player.test_daily_gold

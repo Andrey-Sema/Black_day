@@ -86,9 +86,7 @@ func prepared_defense_day(id: String) -> DayReport:
 	if state == null:
 		report.result = "the campaign could not prepare the scene"
 		return report
-	if prep and player_tactics:
-		_observed.clear()
-		BatteryPurchase.prepare(db, state, _observed)
+	_observed.clear()
 	StoryBot.prepare(db, state)
 	fund_test_dawn(state)
 	report.prepared = true
@@ -255,10 +253,10 @@ func _day(state: CampaignState, scene: Scene, reinforced: bool = false) -> Strin
 	var before_mana := state.mana
 	var before_gold := state.gold
 	if prep and not state.story_assault:
-		if player_tactics:
-			BatteryPurchase.prepare(db, state, _observed)
 		DefenseBot.CampaignDay.prepare(db, state)
 		_rebuild_funded_magazine(state)
+		if player_tactics:
+			BatteryPurchase.prepare(db, state, _observed)
 	if report_bot_prep:
 		RetryBenchmark.report_prep(state, before_ranks, before_mana, before_gold)
 	if reinforced:
@@ -477,6 +475,8 @@ func _battle(
 	if player_tactics and prep and not raid and not state.story_assault:
 		if defender == null:
 			defender = DefenseBot.new(source)
+			defender.fieldcraft_only = true
+			defender.counter_battery = not _observed.is_empty()
 		defender.hero_screen = DefenseBot.HeroScreen.new()
 	var ladders: PaleLadders
 	if _pale_plan != null and not raid:
@@ -523,10 +523,11 @@ func _run(
 		if defender != null:
 			busy = defender.act(runner)
 		if campaign_bot != null:
-			if player_tactics and defender != null and defender.hero_screen != null:
-				busy = busy or campaign_bot.act(runner, defender.hero_screen.protected_gate())
-			else:
-				busy = campaign_bot.act(runner)
+			busy = (
+				defender.campaign_pulse(runner, campaign_bot)
+				if defender != null
+				else campaign_bot.act(runner)
+			)
 		var batch := (
 			BATCH_TICKS if defender == null and campaign_bot == null else DefenseBot.PULSE_TICKS
 		)

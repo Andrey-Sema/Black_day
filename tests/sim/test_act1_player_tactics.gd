@@ -1,6 +1,7 @@
 extends TestCase
 ## The price, receipts and geometry belong to the ordinary campaign, not a cheat budget.
 
+const CLI = preload("res://tools/act1_cpp.gd")
 const Purchase = preload("res://tools/act1_battery_purchase.gd")
 const Player = preload("res://tools/act1_play.gd")
 const Screen = preload("res://tools/act1_hero_screen.gd")
@@ -133,3 +134,43 @@ func _issue(runner: SimRunner, replay: Replay, cmd: SimCommand, ticks: int) -> b
 	runner.start(ticks)
 	runner.collect()
 	return runner.live.stopped.is_empty()
+
+
+func test_untested_approaches_do_not_spend_a_fresh_garrison_budget() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := StoryProfile.new().prepare(db, "raven_keep")
+	var before := CampaignCodec.encode(state)
+	var no_observation: Array[Vector2] = []
+	assert_false(Purchase.prepare(db, state, no_observation))
+	assert_eq(CampaignCodec.encode(state), before)
+
+
+func test_fieldcraft_preserves_salt_road_day_two_without_extra_gold() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var player := Player.new(db)
+	player.player_tactics = true
+	player.assist = false
+	player.max_days = 2
+	var result := player.play("salt_road")
+	assert_eq(result.result, "C++ through d2 (--max-days)")
+	assert_eq(result.battles, 3)
+
+
+func test_authored_tactical_assist_is_not_a_fieldcraft_run() -> void:
+	var player := Player.new(GameDB.load_default(SimWorld.TICK_RATE))
+	player.player_tactics = true
+	player.tactical_assist = true
+	player.test_daily_gold = true
+	var flags := PackedStringArray(["--jobs=1"])
+	assert_eq(
+		CLI._validate_experiments(player, flags, 1, false, false),
+		"--player-tactics and --tactical-assist are separate experiments; select one."
+	)
+	player.tactical_assist = false
+	assert_eq(CLI._validate_experiments(player, flags, 1, false, false), "")
+	player.test_daily_gold = false
+	player.test_retry_gold = true
+	player.assist = false
+	assert_eq(CLI._validate_experiments(player, flags, 1, false, false), "")
