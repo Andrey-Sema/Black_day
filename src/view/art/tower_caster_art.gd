@@ -32,6 +32,33 @@ class Deck:
 		phase = seed
 
 
+## The moving layer over the cached tower hulls. It reads only the tick snapshot, so it also
+## draws on a frame that has no world.
+class Layer:
+	extends Node2D
+	var _decks: Array[Deck] = []
+	var _time: float
+	var _shown: Rect2
+
+	func _init() -> void:
+		name = "TowerCasters"
+		z_as_relative = false
+		z_index = -1  # above the tower hulls, below troops and weather
+
+	func refresh(snapshot: BattleSnapshot, alpha: float, shown: Rect2) -> void:
+		_decks = snapshot.caster_decks
+		_time = float(snapshot.tick) + alpha
+		_shown = shown
+		visible = not _decks.is_empty()
+		if visible:
+			queue_redraw()
+
+	func _draw() -> void:
+		for deck in _decks:
+			if deck.body.intersects(_shown):
+				TowerCasterArt.paint(self, deck, _time)
+
+
 static func index(profile: StringName) -> int:
 	match profile:
 		&"arcane":

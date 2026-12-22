@@ -280,6 +280,17 @@ static func has_weapon(entry: SiegeTower) -> bool:
 	return entry.hp > 0 and entry.profile.id in WEAPONS
 
 
+## A standing catapult or ballista on the wall or the field: the weapon layer has work.
+static func any_weapon(siege: SiegeBattle) -> bool:
+	for tower: SiegeTower in siege.towers.values():
+		if has_weapon(tower):
+			return true
+	for tower in siege.works.towers:
+		if has_weapon(tower):
+			return true
+	return false
+
+
 static func paint_weapon(
 	canvas: Node2D, foot: Vector2, entry: SiegeTower, siege: SiegeBattle, time: float, light: Color
 ) -> void:

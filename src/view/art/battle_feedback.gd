@@ -75,7 +75,7 @@ var _captured: SimWorld
 var _tower_weapons: Node2D
 ## The tower-weapon layer has something on it (a catapult or ballista was drawn last time).
 var _weapons_drawn: bool = false
-var _tower_casters: Node2D
+var _tower_casters := TowerCasterArt.Layer.new()
 var _atmosphere := BattleAtmosphere.new()
 var _expedition_signs := ExpeditionCampArt.Signs.new()
 
@@ -114,10 +114,6 @@ func _ready() -> void:
 	_tower_weapons.z_index = -1  # above the cached tower hulls, below troops and weather
 	_tower_weapons.draw.connect(_paint_tower_weapons)
 	add_child(_tower_weapons)
-	_tower_casters = Node2D.new()
-	_tower_casters.z_as_relative = false
-	_tower_casters.z_index = -1
-	_tower_casters.draw.connect(_paint_tower_casters)
 	add_child(_tower_casters)
 	add_child(_atmosphere)
 	add_child(_expedition_signs)
@@ -319,7 +315,7 @@ func update(
 	_tower_weapons.visible = world.siege != null
 	if _tower_weapons.visible:
 		# Most keeps have no catapult or ballista: then the layer is cleared once and left.
-		var armed := has_tower_weapons(world.siege)
+		var armed := TowerArt.any_weapon(world.siege)
 		if armed or _weapons_drawn:
 			_tower_weapons.queue_redraw()
 		_weapons_drawn = armed
@@ -358,10 +354,7 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 		_music.volume_db = music_volume(_duck)
 	_air.queue_redraw()
 	_moving.queue_redraw()
-	if _tower_casters.visible != (not _snapshot.caster_decks.is_empty()):
-		_tower_casters.visible = not _snapshot.caster_decks.is_empty()
-	if _tower_casters.visible:
-		_tower_casters.queue_redraw()
+	_tower_casters.refresh(_snapshot, _alpha, _shown)
 
 
 ## The music for the moment: quiet before the battle, the enemy faction's theme while it
@@ -542,24 +535,6 @@ func _paint_flyers() -> void:
 			time,
 			snapshot.flyer_ids[i]
 		)
-
-
-## A standing catapult or ballista on the wall or the field: the weapon layer has work.
-static func has_tower_weapons(siege: SiegeBattle) -> bool:
-	for tower: SiegeTower in siege.towers.values():
-		if TowerArt.has_weapon(tower):
-			return true
-	for tower in siege.works.towers:
-		if TowerArt.has_weapon(tower):
-			return true
-	return false
-
-
-func _paint_tower_casters() -> void:
-	var time := float(_snapshot.tick) + _alpha
-	for deck in _snapshot.caster_decks:
-		if deck.body.intersects(_shown):
-			TowerCasterArt.paint(_tower_casters, deck, time)
 
 
 func _paint_tower_weapons() -> void:
