@@ -10,6 +10,7 @@
     "hero_light_retreat": 20,
     "hero_heavy_return": 80,
     "hero_light_return": 45,
+    "hero_sortie_window_seconds": 18.0,
     "hero_ranged_pressure": 4,
     "order_cooldown_seconds": 5.0,
     "pressure_radius": 2.5,

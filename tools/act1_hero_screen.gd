@@ -1,19 +1,21 @@
 extends RefCounted
-## Tool-only player policy. Never creates an exterior sortie until a native owner
-## can cancel a real engine task safely. This policy can recall an already exposed
-## hero through an open passage and use the healers actually present in the yard.
+## Tool-only player policy for shelter, recovery and bounded sorties.
+const EngineSortie = preload("res://tools/act1_engine_sortie.gd")
 
 var recovering: Dictionary[int, bool] = {}
 var return_gate: int = -1
 var _returning_id: int = -1
 var _proposed_gate: int = -1
 var _last_order: int = -1
+var _sortie := EngineSortie.new()
 
 
 func order(w: SimWorld) -> SimCommand:
 	_proposed_gate = -1
 	if w.commander == null or w.commander.raid:
 		return null
+	if _sortie.active():
+		return _sortie.order(w)
 	var wall := w.siege.fortress
 	if return_gate >= 0:
 		var previous := w.get_squad(_returning_id)
@@ -56,10 +58,17 @@ func order(w: SimWorld) -> SimCommand:
 		# Regular move is the click the native owner supports through the gate.
 		# No outside attack/undocumented retreat packet is synthesized here.
 		return MoveCommand.create(w.tick + 1, PackedInt32Array([s.id]), point)
-	return null
+	return _sortie.order(w)
+
+
+func watches_sortie() -> bool:
+	return _sortie.watches_tick()
 
 
 func protected_gate() -> int:
+	var sortie_gate := _sortie.protected_gate()
+	if sortie_gate >= 0:
+		return sortie_gate
 	return return_gate if return_gate >= 0 else _proposed_gate
 
 
@@ -68,6 +77,9 @@ func acted_at(tick: int) -> bool:
 
 
 func accepted(cmd: SimCommand, tick: int) -> void:
+	if _sortie.accept(cmd, tick):
+		_last_order = tick
+		return
 	if cmd is MoveCommand:
 		_last_order = tick
 		if _proposed_gate >= 0:

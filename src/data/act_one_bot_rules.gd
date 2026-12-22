@@ -9,6 +9,7 @@ var hero_heavy_retreat: int
 var hero_light_retreat: int
 var hero_heavy_return: int
 var hero_light_return: int
+var hero_sortie_window_ticks: int
 var hero_ranged_pressure: int
 var minimum_fit_percent: int
 var order_cooldown_ticks: int
