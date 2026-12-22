@@ -108,7 +108,7 @@ func test_destroyed_gatehouse_has_no_footprint_or_fire_clock() -> void:
 	var w := _ridge()
 	var turret := w.siege.works.ring_towers[4]
 	assert_true(w.siege.works.damage_tower(turret, turret.hp))
-	assert_eq(w.siege.works.standing_ring, 5)
+	assert_eq(w.siege.works.standing_ring, 7)
 	var owner := _launch(w)
 	if owner == null:
 		return

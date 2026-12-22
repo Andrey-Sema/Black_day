@@ -157,8 +157,8 @@ class Sheet:
         scene.cycles.device = 'CPU'
         scene.render.film_transparent = True
         scene.view_settings.view_transform = 'Standard'
-        scene.render.resolution_x = self.columns * self.cell_w * SCALE
-        scene.render.resolution_y = self.rows * self.cell_h * SCALE
+        scene.render.resolution_x = round(self.columns * self.cell_w * SCALE)
+        scene.render.resolution_y = round(self.rows * self.cell_h * SCALE)
         if self.columns * self.cell_w < self.rows * self.cell_h:
             camera_data.sensor_fit = 'VERTICAL'
         else:

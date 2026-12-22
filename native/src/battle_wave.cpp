@@ -202,8 +202,6 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			const double half_width = read(200,1), half_height = read(200,1);
 			if (d.town && (half_width != 46 || half_height != 35)) return false;
 			d.half_size = vec(half_width,half_height);
-			const auto yard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
-					map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
 			for (int64_t j = 0; j < sites; ++j) {
 				// The site's index among the named targets; houses and other
 				// unnamed buildings are physical targets, never sabotage tickets.
@@ -214,7 +212,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				const auto hp = count(100000,1);
 				const auto point = vec(x,y);
 				const godot::Rect2 rect(point-d.half_size,d.half_size*2.0f);
-				if (!ok || !yard.encloses(rect)) return false;
+				if (!ok || !map.holds(rect)) return false;
 				for (const auto &other : d.yard) {
 					if (rect.intersects({other.point-d.half_size,d.half_size*2.0f})) return false;
 				}

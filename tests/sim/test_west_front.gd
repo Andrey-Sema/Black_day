@@ -54,7 +54,8 @@ func test_new_story_defense_only_expands_west_and_preserves_the_castle() -> void
 		wall.center(wall.segments[wall.gate_index]),
 		old_wall.center(old_wall.segments[wall.gate_index])
 	)
-	assert_eq(wall.bounds, world.bounds)
+	var wings := Vector2(0.0, db.siege.number("march_wings"))
+	assert_eq(wall.bounds, Rect2(world.bounds.position + wings, world.bounds.size - wings * 2.0))
 	var old_replay := Replay.from_dict(replay.to_dict())
 	var old_settings: Dictionary = old_replay.setup["campaign"]
 	(old_settings["fort"] as Dictionary).erase(CampaignFort.WEST_MARCH)

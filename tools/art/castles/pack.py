@@ -1,11 +1,11 @@
-"""Packs the bakes of one castle (bake.py) for the game: the empty court is cut out, so each
-sheet keeps the four bands of masonry and nothing else.
+"""Packs the bakes of one castle (bake.py) for the game: the court and the meadow are cut out,
+so each sheet keeps the masonry and nothing else.
 
     python3 tools/art/castles/pack.py crown=1 star=2 wards=3 --from=<dir> --density=1.5
 
 <dir> holds <name>_<sheet>.png for the sheets intact, even, odd, all (the modules in ruins)
 and fallen (the towers that can be brought down). Writes keeps/<number>_<sheet>.png and
-keeps/keeps.json: the bands and the towers, in screen px from the front wall line's north
+keeps/keeps.json: the cells of the sheets and the towers, in screen px from the front wall line's north
 end (CastleArt draws them)."""
 import json
 import sys
@@ -17,7 +17,7 @@ import plan
 
 OUT = Path(__file__).resolve().parents[3] / "assets/art/fortress/keeps"
 SHEETS = ("intact", "even", "odd", "all", "fallen")
-ORIGIN = (1860, 480)  # of bake.py's canvas
+ORIGIN = (1860, 680)  # of bake.py's canvas
 SIZE = (2320, 2240)
 WEST_IN = plan.WEST + 224  # how far a work of the rear and the front reaches into the court
 EAST_IN = -192
@@ -35,13 +35,44 @@ def content(sheets):
             int(max(b[3] for b in boxes) / scale) - ORIGIN[1] + 4)
 
 
-def bands(edges):
-    """The bands of masonry; the upright ones are cut in two to lie side by side."""
+def cells(bakes, edges):
+    """The parts of the canvas with masonry on them, each cropped to it: the columns of the
+    side walls' modules, and the front and the rear with their inner works. The empty court and
+    the meadow round a stepped outline take no room."""
     left, top, right, bottom = edges
     middle = (NORTH + SOUTH) // 2
-    return dict(north=(left, top, right, NORTH), south=(left, SOUTH, right, bottom),
-                west=(left, NORTH, WEST_IN, middle), west_low=(left, middle, WEST_IN, SOUTH),
-                east=(EAST_IN, NORTH, right, middle), east_low=(EAST_IN, middle, right, SOUTH))
+    first, last = plan.WEST + 64, -32  # the faces of the rear and of the front (CORNER)
+    columns = [(left, first)] + [(x, min(x + plan.MODULE, last))
+                                 for x in range(first, last, plan.MODULE)] + [(last, right)]
+    boxes = []
+    for x0, x1 in columns:
+        boxes += [(x0, top, x1, NORTH), (x0, SOUTH, x1, bottom)]
+    for x0, x1 in ((left, WEST_IN), (EAST_IN, right)):
+        boxes += [(x0, NORTH, x1, middle), (x0, middle, x1, SOUTH)]
+    scale = bakes[0].width / SIZE[0]
+    out = []
+    for box in boxes:
+        crop = [round((v + o) * scale) for v, o in zip(box, ORIGIN * 2)]
+        inks = [b.crop(crop).getchannel("A").point(lambda a: 255 if a > 6 else 0).getbbox()
+                for b in bakes]
+        inks = [i for i in inks if i]
+        if inks:
+            y0 = max(box[1], box[1] + int(min(i[1] for i in inks) / scale) - 3)
+            y1 = min(box[3], box[1] + int(max(i[3] for i in inks) / scale) + 4)
+            out.append((box[0], y0, box[2], y1))
+    return out
+
+
+def shelves(boxes, density, width):
+    """Lays the cells on shelves, the tallest first; returns their places and the height."""
+    places, x, y, tall = {}, 0, 0, 0
+    for box in sorted(boxes, key=lambda b: b[1] - b[3]):
+        w, h = (round((box[k + 2] - box[k]) * density) + 4 for k in (0, 1))
+        if x + w > width:
+            x, y, tall = 0, y + tall, 0
+        places[box] = (x, y)
+        x, tall = x + w, max(tall, h)
+    return places, y + tall
 
 
 def tower_boxes(castle):
@@ -60,6 +91,51 @@ def tower_boxes(castle):
     return boxes
 
 
+def court(name, number, source, density):
+    """Cuts the kit of the court's walls (plan.kit): half pieces of the two runs and the
+    towers. A row: x, y, w, h on the sheet (its own px), then where it lies from the foot of
+    the piece it belongs to (screen px)."""
+    bake = Image.open(source / f"{name}_court.png").convert("RGBA")
+    scale = bake.width / SIZE[0]
+    lift, half, lip, end = plan.HEIGHT * .75, plan.PIECE / 2, 14, 5
+    flat = 32 * .66  # half the thickness of a wall lying along the screen
+    down = half * .66
+    x, y = plan.KIT["across"]
+    foot = [(x + plan.PIECE * (k + .5), y * .66) for k in range(3)]
+    tall = (-flat - lift - lip, flat + end)
+    rows = [("across_start", foot[0], (-half - end, tall[0], 0, tall[1])),
+            ("across_mid0", foot[1], (-half, tall[0], 0, tall[1])),
+            ("across_mid1", foot[1], (0, tall[0], half, tall[1])),
+            ("across_end", foot[2], (0, tall[0], half + end, tall[1]))]
+    x, y = plan.KIT["along"]
+    foot = [(x, (y + plan.PIECE * (k + .5)) * .66) for k in range(3)]
+    wide = 32 + end
+    rows += [("along_start", foot[0], (-wide, -down - lift - lip, wide, -lift)),
+             ("along_mid0", foot[1], (-wide, -down - lift, wide, -lift)),
+             ("along_mid1", foot[1], (-wide, -lift, wide, down - lift)),
+             ("along_end", foot[2], (-wide, -lift, wide, down + end))]
+    for kind in ("great", "small"):
+        x, y = plan.KIT[kind]
+        rows.append((kind, (x, y * .66), (-68, -230, 68, 44)))
+    out, sheet, left = {}, Image.new("RGBA", (1280, 420)), 0
+    for key, (fx, fy), (x0, y0, x1, y1) in rows:
+        crop = [round((v + o) * scale) for v, o in
+                zip((fx + x0, fy + y0, fx + x1, fy + y1), ORIGIN * 2)]
+        cut = bake.crop(crop)
+        if key in ("great", "small"):
+            ink = cut.getbbox()
+            cut, crop = cut.crop(ink), [crop[0] + ink[0], crop[1] + ink[1]]
+        sheet.paste(cut, (left, 0))
+        out[key] = [left, 0, *cut.size, round(crop[0] / scale - ORIGIN[0] - fx, 2),
+                    round(crop[1] / scale - ORIGIN[1] - fy, 2)]
+        left += cut.width + 4
+    assert abs(scale - density) < .01, f"{name}_court is baked at {scale}"
+    sheet.save(OUT / f"{number}_court.png", optimize=True)
+    castle = plan.PLANS[name]()
+    return dict(court=out, drums=[[round(x - plan.AXIS), round(y - plan.MIDDLE), kind]
+                                  for x, y, kind in castle.drums])
+
+
 def main():
     args = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
     density = float(args.get("density", 1.5))
@@ -70,29 +146,24 @@ def main():
     index["density"] = density
     for pair in (a for a in sys.argv[1:] if not a.startswith("--")):
         name, number = pair.split("=")
+        size = tuple(round(v * density) for v in SIZE)  # the ruins may be baked smaller
         bakes = [Image.open(source / f"{name}_{sheet}.png").convert("RGBA") for sheet in SHEETS]
-        area = bands(content(bakes))
-        at, y, x = {}, 0, 0
-        for band in ("north", "south"):
-            at[band] = (0, y)
-            y += round((area[band][3] - area[band][1]) * density) + 4
-        for band in ("west", "west_low", "east", "east_low"):
-            at[band] = (x, y)
-            x += round((area[band][2] - area[band][0]) * density) + 4
-        width = max(x, round((area["north"][2] - area["north"][0]) * density))
-        height = y + round((area["west_low"][3] - area["west_low"][1]) * density) + 2
-        width, height = (width + 3) // 4 * 4, (height + 3) // 4 * 4
+        bakes = [b if b.size == size else b.resize(size, Image.LANCZOS) for b in bakes]
+        boxes = cells(bakes, content(bakes))
+        width = 2560
+        places, height = shelves(boxes, density, width)
+        height = (height + 3) // 4 * 4
         print(name, width, height)
         for sheet, bake in zip(SHEETS, bakes):
             out = Image.new("RGBA", (width, height))
-            for band, box in area.items():
+            for box, at in places.items():
                 crop = [round((v + o) * density) for v, o in zip(box, ORIGIN * 2)]
-                out.paste(bake.crop(crop), at[band])
+                out.paste(bake.crop(crop), at)
             out.save(OUT / f"{number}_{sheet}.png", optimize=True)
         index[number] = dict(
             name=name, towers=tower_boxes(plan.PLANS[name]()),
-            bands={n: dict(area=[a[0], a[1], a[2] - a[0], a[3] - a[1]], at=list(at[n]))
-                   for n, a in area.items()})
+            cells=[[a[0], a[1], a[2] - a[0], a[3] - a[1], *places[a]] for a in boxes],
+            **court(name, number, source, density))
     index_path.write_text(json.dumps(index, indent=1) + "\n")
 
 

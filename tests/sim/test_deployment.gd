@@ -81,12 +81,12 @@ func test_squads_can_be_posted_before_the_walls() -> void:
 	var id := _id(state, "pikeman")
 	var reach := db.siege.number("outside_post_reach")
 	var gate := wall.segments[wall.gate_index].center()
-	var bastion := wall.ring.bastion_blocks[0]
+	var bastion := wall.ring.bastion_blocks[5]  # the deep one in the middle of the rear
 	for at: Vector2 in [
 		Vector2(wall.x + 300.0, gate),
 		Vector2(wall.x + 3000.0, gate),
 		Vector2(wall.ring.rear_x - 400.0, gate),
-		bastion.get_center() - Vector2(40.0, 0.0),
+		Vector2(bastion.position.x - 4.0, bastion.get_center().y),  # at the foot of its face
 	]:
 		assert_eq(CampaignDeployment.post(state, db, [id], at), "")
 		var world := _world(state)

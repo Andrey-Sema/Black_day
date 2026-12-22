@@ -222,6 +222,23 @@ func test_the_rooms_of_the_side_walls_are_walked_like_the_court() -> void:
 				)
 
 
+## The towers of a castle part its long walls into short runs: a big squad stands on both
+## sides of one, wherever on the walls it was sent.
+func test_a_big_shooter_squad_finds_places_on_every_wall() -> void:
+	var empty: Dictionary[int, int] = {}
+	for id in range(1, 8):
+		var siege := SiegeBattle.new(_db.siege, _db.siege.march_field(true, true))
+		siege.fortress.reshape(_db.siege, id)
+		var wall := siege.fortress
+		for piece in wall.ring.pieces:
+			var seats := RangedWallSlots.plan(wall, piece.index, 16, empty)
+			var name := "castle %d, module %d" % [id, piece.index]
+			assert_eq(seats.size(), 16, name)
+			assert_true(RangedWallSlots.valid(wall, seats, empty), name)
+			for seat in seats:
+				assert_false(wall.segment(RangedWallSlots.module_of(seat)).closed, name)
+
+
 func test_the_campaign_fort_keeps_its_castle() -> void:
 	var profile := StoryProfile.new()
 	var state := profile.prepare(_db, _db.story.start)

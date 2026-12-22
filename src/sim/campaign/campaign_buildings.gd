@@ -20,7 +20,7 @@ const DEFAULT_PLOTS: Dictionary[String, Vector2] = {
 	"tiltyard": Vector2(-400.0, 60.0),
 	"quarry": Vector2(-574.0, 60.0),
 	"house": Vector2(-290.0, -475.0),
-	"tenement": Vector2(-120.0, -660.0),
+	"tenement": Vector2(-120.0, -615.0),
 }
 ## Where more buildings of a kind go, in turn; past the list clear_site looks for a place.
 const MORE_PLOTS: Dictionary[String, Array] = {
@@ -31,21 +31,21 @@ const MORE_PLOTS: Dictionary[String, Array] = {
 		Vector2(460.0, -290.0),
 		Vector2(-460.0, -475.0),
 		Vector2(460.0, -475.0),
-		Vector2(-290.0, -660.0),
-		Vector2(290.0, -660.0),
+		Vector2(-290.0, -615.0),
+		Vector2(290.0, -615.0),
 	],
 	"tenement":
 	[
-		Vector2(120.0, -660.0),
-		Vector2(-460.0, -660.0),
-		Vector2(460.0, -660.0),
-		Vector2(-120.0, 625.0),
-		Vector2(120.0, 625.0),
+		Vector2(120.0, -615.0),
+		Vector2(-460.0, -615.0),
+		Vector2(460.0, -615.0),
+		Vector2(-120.0, 600.0),
+		Vector2(120.0, 600.0),
 	],
 	"barracks":
 	[
-		Vector2(290.0, 625.0),
-		Vector2(-290.0, 625.0),
+		Vector2(290.0, 600.0),
+		Vector2(-290.0, 600.0),
 		Vector2(-120.0, 810.0),
 		Vector2(120.0, 810.0),
 	],

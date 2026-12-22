@@ -14,14 +14,20 @@ const ODD := 2
 const ALL := 3
 const FALLEN := 4
 const FRONT := -1
-## Where the passages of the long walls stand (screen px from origin(): the foot of the north
-## and of the south arch) and the size of their opening.
-const DOOR_FEET := Vector2(48.0, 1444.0)
+## Screen px from the middle of a side wall's passage down to the foot of its arch, and the
+## size of the opening.
+const DOOR_FOOT: float = 28.0
 const DOOR := Vector2(17.0, 38.0)
 ## Screen px from a module's ground line up to its walk (BattleSpace.HEIGHT of its height).
 const WALK_LIFT: float = 60.0
 ## The runs along the screen meet the front and the rear this far inside them (field px).
 const CORNER: float = 32.0
+## Where the side walls' part of the picture ends in the court (tools/art/castles/pack.py):
+## screen px below its north edge and above its south one.
+const INNER_NORTH: float = 72.0
+const INNER_SOUTH: float = 232.0
+## How far the works of the front and the rear reach into the court beyond their faces.
+const WORKS: float = 160.0
 const INK := Color(0.13, 0.1, 0.08, 0.85)
 const EDGE := Color(0.95, 0.9, 0.78, 0.3)
 
@@ -29,8 +35,11 @@ static var _castles: Dictionary[int, CastleArt] = {}
 static var _index: Dictionary = {}
 
 var _sheets: Array[Texture2D] = []
-var _bands: Dictionary[String, Rect2] = {}
-var _at: Dictionary[String, Vector2] = {}
+## The parts of the castle's picture (screen px from origin()) and their places on a sheet.
+var _cells: Array[Rect2] = []
+var _at := PackedVector2Array()
+## All the cells together.
+var _whole := Rect2()
 var _towers: Dictionary[String, Rect2] = {}
 var _density: float = 1.0
 
@@ -46,27 +55,37 @@ static func of(wall: SiegeFortress) -> CastleArt:
 	return _castles[id]
 
 
-static func _load(id: int) -> CastleArt:
+## Castle [param id]'s row of keeps.json; empty when it has no picture.
+static func entry(id: int) -> Dictionary:
 	if _index.is_empty():
 		var raw: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(INDEX_PATH))
 		_index = raw if raw is Dictionary else {"": {}}
-	if not _index.has(str(id)):
+	var row: Variant = _index.get(str(id))
+	return row if row is Dictionary else {}
+
+
+## Sheet px in one screen px.
+static func density() -> float:
+	return DataConvert.to_float(_index.get("density"), 1.0)
+
+
+static func _load(id: int) -> CastleArt:
+	var row := entry(id)
+	if not row.has("cells"):
 		return null
 	var art := CastleArt.new()
-	art._density = DataConvert.to_float(_index.get("density"), 1.0)
+	art._density = density()
 	for sheet in SHEETS:
 		var path := INDEX_PATH.get_base_dir().path_join("%d_%s.png" % [id, sheet])
 		if not ResourceLoader.exists(path, "Texture2D"):
 			return null
 		art._sheets.append(load(path) as Texture2D)
-	var entry: Dictionary = _index[str(id)]
-	var bands: Dictionary = entry["bands"]
-	for band: String in bands:
-		var row: Dictionary = bands[band]
-		var at: Array = row["at"]
-		art._bands[band] = _rect(row["area"])
-		art._at[band] = Vector2(DataConvert.to_float(at[0]), DataConvert.to_float(at[1]))
-	var towers: Dictionary = entry["towers"]
+	for cell: Array in row["cells"]:
+		var area := _rect(cell)
+		art._whole = art._whole.merge(area) if not art._cells.is_empty() else area
+		art._cells.append(area)
+		art._at.append(Vector2(DataConvert.to_float(cell[4]), DataConvert.to_float(cell[5])))
+	var towers: Dictionary = row["towers"]
 	for key: String in towers:
 		art._towers[key] = _rect(towers[key])
 	return art
@@ -133,56 +152,56 @@ static func _beside(wall: SiegeFortress, block: SiegeSegment, step: int) -> Sieg
 	return other
 
 
-## The pieces of the picture that are [param block]'s, in screen px from origin().
+## The pieces of the picture that are [param block]'s, in screen px from origin(). A module of a
+## side wall owns its column of the northern or of the southern half, one of the front or the
+## rear its band beyond their faces and its works within the court.
 func areas(wall: SiegeFortress, block: SiegeSegment) -> Array[Rect2]:
 	var run := _run(wall, block)
 	var inner_west := wall.ring.rear_x + CORNER - wall.x
 	var inner_east := -CORNER
-	var out: Array[Rect2] = []
+	var span := wall.bounds.size.y * BattleSpace.DEPTH
+	var north := INNER_NORTH
+	var south := span - INNER_SOUTH
 	if run == SiegeRing.TOP or run == SiegeRing.BOTTOM:
 		var left := maxf(block.band.x - wall.x, inner_west)
 		var right := minf(block.band.y - wall.x, inner_east)
-		if right > left:
-			var band := _bands["north" if run == SiegeRing.TOP else "south"]
-			out.append(Rect2(left, band.position.y, right - left, band.size.y))
-		return out
+		var from := _whole.position.y if run == SiegeRing.TOP else south
+		var to := north if run == SiegeRing.TOP else _whole.end.y
+		return [Rect2(left, from, right - left, to - from)] if right > left else []
 	var top := (block.band.x - wall.bounds.position.y) * BattleSpace.DEPTH - WALK_LIFT
 	var bottom := (block.band.y - wall.bounds.position.y) * BattleSpace.DEPTH - WALK_LIFT
-	var north := _bands["north"]
-	var south := _bands["south"]
 	if block.band.x <= wall.bounds.position.y + 1.0:
-		top = north.position.y
+		top = _whole.position.y
 	if block.band.y >= wall.bounds.end.y - 1.0:
-		bottom = south.end.y
+		bottom = _whole.end.y
 	var rear := run == SiegeRing.REAR
-	var middle := _bands["west" if rear else "east"]
-	middle = middle.merge(_bands["west_low" if rear else "east_low"])
-	var outer := north.position.x if rear else inner_east
-	var width := inner_west - outer if rear else north.end.x - inner_east
-	for band: Rect2 in [north, south]:
-		out.append(Rect2(outer, top, width, bottom - top).intersection(band))
-	out.append(Rect2(middle.position.x, top, middle.size.x, bottom - top).intersection(middle))
-	return out.filter(func(area: Rect2) -> bool: return area.has_area())
+	var outer := _whole.position.x if rear else inner_east
+	var width := inner_west - outer if rear else _whole.end.x - inner_east
+	var out: Array[Rect2] = [Rect2(outer, top, width, bottom - top)]
+	var low := maxf(top, north)
+	var high := minf(bottom, south)
+	if high > low:
+		out.append(Rect2(inner_west if rear else inner_east - WORKS, low, WORKS, high - low))
+	return out
 
 
 func _draw(canvas: Node2D, sheet: Texture2D, start: Vector2, area: Rect2, tint: Color) -> void:
-	for band: String in _bands:
-		var piece := area.intersection(_bands[band])
+	for i in _cells.size():
+		var piece := area.intersection(_cells[i])
 		if not piece.has_area():
 			continue
-		var source := Rect2(
-			_at[band] + (piece.position - _bands[band].position) * _density, piece.size * _density
-		)
+		var from := _at[i] + (piece.position - _cells[i].position) * _density
 		canvas.draw_texture_rect_region(
-			sheet, Rect2(start + piece.position, piece.size), source, tint
+			sheet,
+			Rect2(start + piece.position, piece.size),
+			Rect2(from, piece.size * _density),
+			tint
 		)
 
 
 ## The open passage of a long wall at [param ground] (WallDoors): the dark way through.
-static func open_door(canvas: Node2D, wall: SiegeFortress, ground: Vector2, light: Color) -> void:
-	var start := origin(wall)
-	var south := ground.y > wall.bounds.get_center().y
-	var foot := Vector2(ground.x, start.y + (DOOR_FEET.y if south else DOOR_FEET.x))
+static func open_door(canvas: Node2D, ground: Vector2, light: Color) -> void:
+	var foot := BattleSpace.project(ground) + Vector2(0.0, DOOR_FOOT)
 	var way := PackedVector2Array([foot + Vector2(DOOR.x, 0.0), foot - Vector2(DOOR.x, 0.0)])
 	var spring := foot - Vector2(0.0, DOOR.y - DOOR.x)
 	for k in 9:
@@ -232,14 +251,19 @@ static func _cracks(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) ->
 			wall.half_width * 2.0,
 			block.band.y - block.band.x
 		)
+	crack(canvas, area, wall.height, block.index, count)
+
+
+## [param count] cracks across the walk on [param area], the same ones for the same seed.
+static func crack(canvas: Node2D, area: Rect2, height: float, roll_of: int, count: int) -> void:
 	for k in count:
-		var roll := hash([block.index, k])
+		var roll := hash([roll_of, k])
 		var at := BattleSpace.project(
 			(
 				area.position
 				+ area.size * Vector2(0.2 + roll % 61 / 100.0, 0.15 + (roll / 61) % 71 / 100.0)
 			),
-			wall.height
+			height
 		)
 		var line := PackedVector2Array([at])
 		var turn := float((roll / 7919) % 628) / 100.0

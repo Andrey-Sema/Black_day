@@ -230,6 +230,14 @@ struct Map {
 		}
 		return p.x - r >= rear + half && p.x + r <= x - half;
 	}
+	// A building stands wholly on the ground inside, the rooms of swollen walls included.
+	bool holds(const Rect &area) const {
+		for (double k = 0; k <= area.size.x; k += span)
+			for (double y : {double(area.position.y), double(area.position.y) + area.size.y})
+				if (!holds(vec(area.position.x + k, y), 0)) return false;
+		return holds(vec(area.position.x + area.size.x, area.position.y), 0) &&
+				holds(vec(area.position.x + area.size.x, area.position.y + area.size.y), 0);
+	}
 	bool outside(V p) const {
 		if (p.x < rear) return true;
 		if (!swollen || (p.y >= north && p.y <= south)) return p.y < north || p.y > south;

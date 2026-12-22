@@ -9,7 +9,7 @@ const SUPPLY := 1
 const PASS := 2
 const ALL := SUPPLY | PASS
 ## Where the reserve gathers from the keep's foot when the well musters the garrison (field px).
-const COMMAND_POST := Vector2(-150.0, 140.0)
+const COMMAND_POST := Vector2(-270.0, 140.0)
 
 var kind: String
 var point := Vector2.ZERO

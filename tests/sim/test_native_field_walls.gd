@@ -29,8 +29,18 @@ func _morning(count: int, gap: float = 0.0, health: int = -1) -> CampaignState:
 	if health > 0:
 		var works: Dictionary = state.fort["works"]
 		for row: Dictionary in works["walls"]:
-			row["hp"] = health
+			if DataConvert.to_float(row["x"]) > wall.x:
+				row["hp"] = health
 	return state
+
+
+## The player's walls: those of the castle's own court stand inside it.
+func _raised(world: SimWorld) -> Array[FieldWall]:
+	var out: Array[FieldWall] = []
+	for wall in world.siege.works.walls:
+		if wall.center.x > world.siege.fortress.x:
+			out.append(wall)
+	return out
 
 
 func _open(state: CampaignState) -> SimRunner:
@@ -61,7 +71,7 @@ func test_squad_mounts_a_field_wall_and_comes_down_for_another() -> void:
 	if runner == null:
 		return
 	var world := runner.world
-	var walls := world.siege.works.walls
+	var walls := _raised(world)
 	assert_eq(walls.size(), 2)
 	var squad: SimSquad = null
 	for other in world.squads:
@@ -111,12 +121,11 @@ func test_joined_walls_draw_the_shield_break_and_fallen_ones_stay_down_at_dawn()
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var state := _morning(2, 0.0, 60)
-	var before: Array = (state.fort["works"] as Dictionary)["walls"]
-	assert_eq(before.size(), 2)
 	var runner := _open(state)
 	if runner == null:
 		return
 	var world := runner.world
+	var own := world.siege.works.walls.size() - 2
 	var gate := world.siege.fortress.gate_index
 	_run(runner, 20)
 	assert_eq(_said(world, SHIELD % WallNames.of(world.siege.fortress, gate)), 1)
@@ -129,13 +138,13 @@ func test_joined_walls_draw_the_shield_break_and_fallen_ones_stay_down_at_dawn()
 		_run(runner, 200)
 		if _said(world, FELL) > 0 and not fell:
 			fell = true
-			assert_true(world.siege.works.walls.size() < 2, "a fallen wall leaves the world")
+			assert_true(_raised(world).size() < 2, "a fallen wall leaves the world")
 	assert_eq(runner.live.stopped, "")
 	assert_true(fell)
 	# The receipt names every wall of the morning; the dawn drops the fallen ones.
 	var day := runner.live.transaction.session
 	var receipt: Dictionary = day._native.call(&"receipt", GEN, day._tick)
-	assert_eq((receipt.get("field_walls") as PackedInt64Array).size(), 4)
+	assert_eq((receipt.get("field_walls") as PackedInt64Array).size(), 4 + own * 2)
 	var morning := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	assert_true(SiegeSession.Field.settle(morning.siege.works, receipt))
 	assert_eq(morning.siege.works.walls.size(), world.siege.works.walls.size())
@@ -153,4 +162,4 @@ func test_shield_break_needs_joined_walls() -> void:
 	assert_eq(runner.live.stopped, "")
 	var gate := runner.world.siege.fortress.gate_index
 	assert_eq(_said(runner.world, SHIELD % WallNames.of(runner.world.siege.fortress, gate)), 0)
-	assert_eq(runner.world.siege.works.walls.size(), 2)
+	assert_eq(_raised(runner.world).size(), 2)

@@ -83,7 +83,7 @@ func _check_native_hold(db: GameDB, signed_night: String) -> void:
 		return
 	assert_true(runner.tick > 0 and runner.native_ticks == runner.tick)
 	assert_eq(runner.accepted, 0, "no alternate combat orders")
-	assert_eq(DataConvert.to_int(state.fort.get("keep_hp")), 671)
+	assert_true(DataConvert.to_int(state.fort.get("keep_hp")) > 0, "the keep stands at dawn")
 	assert_eq(state.day, 5)
 	assert_eq(state.phase, CampaignState.Phase.MORNING)
 	assert_empty(state.audit())

@@ -38,13 +38,26 @@ static func paint(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
 		order.append([area.end.y, wall, area])
 	for tower in works.towers:
 		order.append([works.tower_rect(tower).end.y, tower])
+	var court := CourtArt.of(siege.fortress) if works.unified_walls else null
+	var grounds: Array[Rect2] = []
+	if court != null:
+		for wall in works.walls:
+			grounds.append(works.wall_rect(wall))
+		var feet := court.standing(siege.fortress, grounds)
+		for row in feet:
+			order.append([feet[row].y + siege.fortress.half_width, row, feet[row]])
 	order.sort_custom(
 		func(a: Array, b: Array) -> bool:
 			return DataConvert.to_float(a[0]) < DataConvert.to_float(b[0])
 	)
 	var laid: Array[FieldWall] = []
 	for entry in order:
-		if entry[1] is FieldWall:
+		if entry[1] is int:
+			var foot: Vector2 = entry[2]
+			court.tower(canvas, DataConvert.to_int(entry[1]), foot, MarchFortress.stone_tint(light))
+		elif entry[1] is FieldWall and court != null:
+			_court_wall(canvas, court, entry[1] as FieldWall, entry[2] as Rect2, light, grounds)
+		elif entry[1] is FieldWall:
 			var piece := entry[1] as FieldWall
 			var area: Rect2 = entry[2]
 			_wall(canvas, area, piece, light, areas)
@@ -111,6 +124,29 @@ static func _wall(
 		)
 	else:
 		_upright(canvas, area, source, tint, areas, areas.has(wall))
+	_health(canvas, area, wall)
+
+
+## A wall in the stone of the castle: worn ones take cracks, not another picture.
+static func _court_wall(
+	canvas: Node2D,
+	court: CourtArt,
+	wall: FieldWall,
+	area: Rect2,
+	light: Color,
+	grounds: Array[Rect2]
+) -> void:
+	var tint := MarchFortress.stone_tint(light)
+	if wall.level == 2:
+		tint *= Color("efe4c8")
+	court.wall(canvas, area, wall.across, tint, grounds)
+	if wall.hp * 3 <= wall.max_hp * 2:
+		var count := 2 if wall.hp * 3 > wall.max_hp else 5
+		CastleArt.crack(canvas, area, CastleArt.WALK_LIFT / BattleSpace.HEIGHT, wall.id, count)
+	_health(canvas, area, wall)
+
+
+static func _health(canvas: Node2D, area: Rect2, wall: FieldWall) -> void:
 	var at := BattleSpace.project(area.get_center(), WALL_HEIGHT + 30.0) - Vector2(18.0, 0.0)
 	var bar := func(on: Node2D) -> void:
 		if wall.hp < wall.max_hp:

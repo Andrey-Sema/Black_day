@@ -82,8 +82,12 @@ func _play(seed_value: int, dig: bool) -> void:
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
 	assert_true(first > 0)
-	var warning := "Tunnel detected at section 1" if dig else "The dead are rising"
-	assert_true(warning in w.siege.warning_log)
+	var warning := "Tunnel detected: %s" if dig else "The dead are rising"
+	assert_true(
+		Array(w.siege.warning_log).any(
+			func(line: String) -> bool: return line.begins_with(warning.trim_suffix("%s"))
+		)
+	)
 	if dig:
 		assert_eq(first, w.get_squad(2).tunnel_ready)
 		assert_true(w.get_unit(2).pos.x < w.siege.fortress.x)

@@ -158,9 +158,9 @@ static func fill(
 	var origin := _run_start(wall, requested)
 	var left := wanted
 	var right := wanted
-	while _contiguous(wall, requested, left - 1):
+	while _joins(wall, requested, left - 1):
 		left -= 1
-	while _contiguous(wall, requested, right + 1):
+	while _joins(wall, requested, right + 1):
 		right += 1
 	var home := (wanted - origin) / 2
 	var starts := (right - origin) / 2 - (left - origin) / 2 + 1
@@ -173,7 +173,7 @@ static func fill(
 			files.reverse()
 		for rank in 2:
 			for id in files:
-				if id < left or id > right:
+				if id < left or id > right or wall.segment(id).closed:
 					continue
 				for file in WallPlaces.MODULE_FILES:
 					var seat := (
@@ -223,7 +223,7 @@ static func valid(wall: SiegeFortress, seats: PackedInt32Array, mask: Dictionary
 			return false
 		used[seat] = true
 	for id in range(seats_min(seats), seats_max(seats) + 1):
-		if not _contiguous(wall, first, id):
+		if not _joins(wall, first, id):
 			return false
 	return true
 
@@ -262,6 +262,15 @@ static func _free(wall: SiegeFortress, seat: int, mask: Dictionary[int, int]) ->
 			):
 				return false
 	return true
+
+
+## A stretch of the walk goes on past [param id]: a tower of the castle itself (closed) has no
+## places on it, yet the squad stands on both its sides.
+static func _joins(wall: SiegeFortress, from: SiegeSegment, id: int) -> bool:
+	var to := wall.segment(id)
+	if to == null or not to.closed:
+		return _contiguous(wall, from, id)
+	return to.hp > 0 and not to.captured and not to.gate and wall.same_run(from, to)
 
 
 static func _contiguous(wall: SiegeFortress, from: SiegeSegment, id: int) -> bool:

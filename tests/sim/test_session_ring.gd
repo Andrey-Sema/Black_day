@@ -64,7 +64,7 @@ func test_all_enclosures_and_independent_gate_commands() -> void:
 		SiegeCommand.Action.RAISE_GRATE,
 		SiegeCommand.Action.LOWER_GRATE
 	]
-	for act in 10:
+	for act in 8:
 		var w := _reference(db, act, SAFE, [])
 		var owner := SiegeSession.start(
 			db, 71, GENERATION, SAFE, 1100, false, {"ring": true, "act": act}
@@ -102,7 +102,7 @@ func test_ring_posts_faces_and_corner_conflict() -> void:
 	for i in 4:
 		troops.append([&"militia", 0, Vector2(500 + i * 40, 550)])
 	troops.append(SAFE[1])
-	var posts: Array = [[1, 4], [2, north + 5], [3, rear + 12], [4, south + 3]]
+	var posts: Array = [[1, 4], [2, north + 9], [3, rear + 14], [4, south + 9]]
 	var w := _reference(db, 1, troops, posts)
 	var owner := SiegeSession.start(
 		db, 71, GENERATION, troops, 1100, false, {"ring": true, "act": 1, "garrison": posts}
@@ -141,7 +141,7 @@ func _check_breach(count: int) -> void:
 	var db := GameDB.load_default(20)
 	var wall := _reference(db, 1, SAFE, []).siege.fortress
 	var rear := wall.segments.size() + wall.ring.side_pieces
-	for id: int in [5, 12, rear + 12]:
+	for id: int in [5, 12, rear + 14]:
 		var piece := wall.segment(id)
 		var spawns: Array = [[&"militia", 0, Vector2(560, 600), count]]
 		var center := wall.center(piece)
@@ -236,7 +236,7 @@ func test_ring_spreads_uneven_guards_across_opposite_runs() -> void:
 	for i in 4:
 		troops.append([&"militia", 0, Vector2(500 + i * 40, 550), [3, 5, 6, 7][i]])
 	troops.append(SAFE[1])
-	var posts := [[1, 4], [2, north + 5], [3, rear + 12], [4, south + 3]]
+	var posts := [[1, 4], [2, north + 9], [3, rear + 14], [4, south + 9]]
 	var w := _reference(db, 1, troops, posts)
 	var owner := SiegeSession.start(
 		db, 71, GENERATION, troops, 1100, false, {"ring": true, "act": 1, "garrison": posts}

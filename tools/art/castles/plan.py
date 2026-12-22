@@ -88,6 +88,7 @@ class Castle:
         self.masses = []  # (polygon, height, lawn polygons)
         self.curtain = None
         self.inner = []  # walls within the court: (x, y, across), field walls of the battle
+        self.drums = []  # the towers at their ends: (x, y, name of the kit's tower)
         self.outworks = []  # the same, standing before the walls: no module of the battle's
         self.towers = []
         self.gates = []
@@ -266,8 +267,6 @@ def wards():
                   cloth="4f7040", ivy_cover=.62)
     top, mid_ward, low = 560, 192, 512
     north = [(WEST, -top), (at(8), -top), (at(8), -top + 144), (at(11), -top + 144), (at(11), 0)]
-    south = [(at(4), 0), (at(4), mid_ward), (at(15), mid_ward), (at(15), low), (at(23), low),
-             (at(23), 192), (HALF, 192)]
     south = [(at(4), 0), (at(4), mid_ward), (at(15), mid_ward), (at(15), low), (at(22), low),
              (at(22), 0)]
     c.curtain = ring(north, south)
@@ -275,7 +274,7 @@ def wards():
     works.append(lee(box(WEST - 120, MIDDLE - 128, WEST + 64, MIDDLE + 128)))
     c.masses.append((unary_union([c.curtain] + works), HEIGHT, []))
     square = dict(shape="square")
-    side_gate(c, 0, low, at(18.5), h=132, r=32, top="hoarding", **square)
+    side_gate(c, 0, mid_ward, h=132, r=32, top="hoarding", **square)
     field_gates(c, h=126, r=26, top="pyramid", **square)
     for x, y in corners(WEST + 8, 8):
         c.tower(x, y, 52, 172, "pyramid", key="corner", **square)
@@ -295,7 +294,9 @@ def wards():
     c.tower(WEST - 62, MIDDLE, 46, 142, "hoarding", **great)
     # The upper ward's own wall, and the wall between the middle and the lower ward.
     across(c, at(1) + 100, at(10) - 100, 96, gaps=())
-    along(c, at(17), 160, SPAN - 96, gaps=((MIDDLE, 1), (SPAN - 330, 1), (330, 1)))
+    along(c, at(17), 160, SPAN - 96, gaps=[(mid(k), 1) for k in GATES])
+    c.drums += [(at(17), mid(k) + s * (GAP / 2 + 6), "small") for k in GATES for s in (-1, 1)]
+    c.drums += [(at(17), y, "great") for y in (150, SPAN - 90)] + [(at(10) - 92, 96, "great")]
     return c
 
 
@@ -460,6 +461,31 @@ def citadel(c, rx, ry):
         across(c, AXIS - rx, AXIS + rx, y, gaps=((AXIS, 1),))
     for x in (AXIS - rx, AXIS + rx):
         along(c, x, MIDDLE - ry + 32, MIDDLE + ry - 32, gaps=((MIDDLE, 1),))
+        c.drums += [(x, y, "great") for y in (MIDDLE - ry, MIDDLE + ry)]
+        c.drums += [(x, MIDDLE + s * (GAP / 2 + 6), "small") for s in (-1, 1)]
+    c.drums += [(AXIS + s * (GAP / 2 + 6), y, "small") for s in (-1, 1)
+                for y in (MIDDLE - ry, MIDDLE + ry)]
+
+
+# Where the kit's pieces stand on the canvas (field px), far enough apart to be cut out.
+KIT = dict(across=(-1300, 300), along=(-760, 120), great=(-420, 360), small=(-200, 360))
+
+
+def kit(castle):
+    """The pieces the walls of the court are laid of, in the castle's own stone: a run along
+    the screen and one down it, three pieces each, and the towers of their ends."""
+    c = Castle()
+    c.look = dict(castle.look)
+    c.look.pop("rocks", None)
+    x, y = KIT["across"]
+    c.masses.append((box(x, y - 32, x + 3 * PIECE, y + 32), HEIGHT, []))
+    x, y = KIT["along"]
+    c.masses.append((box(x - 32, y, x + 32, y + 3 * PIECE), HEIGHT, []))
+    shape, top = ("square", "pyramid") if castle.towers[0]["shape"] == "square" else (
+        "round", "cone")
+    c.tower(*KIT["great"], 46, 136, top, shape=shape)
+    c.tower(*KIT["small"], 25, 106, top, shape=shape)
+    return c
 
 
 def corners_round(x, y, r):
@@ -885,7 +911,9 @@ def main():
         write_rules()
         return
     args = dict(a[2:].split("=", 1) for a in sys.argv if a.startswith("--"))
-    castle = PLANS[sys.argv[1]]()
+    name = sys.argv[1].removesuffix("_court")
+    castle = PLANS[name]()
+    castle = castle if name == sys.argv[1] else kit(castle)
     ops = parts(castle, args.get("ruin"))
     json.dump(dict(look=castle.look, ops=ops, towers=castle.towers, gates=castle.gates,
                    guns=castle.guns, postern=POSTERN), open(args["out"], "w"))

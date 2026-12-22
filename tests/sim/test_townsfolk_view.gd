@@ -79,10 +79,11 @@ func test_the_walls_have_doors_north_and_south_in_line() -> void:
 	assert_eq(doors.size(), 2, "a door in the north wall and one in the south")
 	assert_eq(doors[0], CampaignDeployment.north_postern(wall), "the north one is the postern")
 	assert_near(doors[0].x, doors[1].x, 0.01)
-	assert_eq(doors[1].y, wall.ring.south_y)
+	var south := wall.ring.side_section_at(doors[1].x, false)
+	assert_eq(doors[1].y, wall.ring.wall_line(south), "on the line of its module")
 	for door in doors:
 		var ends := WallDoors.passage(wall, door)
-		assert_true(wall.ring.courtyard.has_point(ends[0]), "the inner end is in the courtyard")
+		assert_true(wall.ring.yard.has_point(ends[0]), "the inner end is in the courtyard")
 		assert_true(wall.ring.outside(ends[1]), "the outer end is beyond the wall")
 
 

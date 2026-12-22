@@ -18,7 +18,7 @@ func test_fresh_raven_keep_defense_import() -> void:
 	var source := _defense()
 	assert_true(source.commander != null and source.commander.west_front)
 	assert_true(source.talk != null)
-	assert_eq(source.siege.ring_turrets.towers.size(), 8)
+	assert_eq(source.siege.ring_turrets.towers.size(), 12)
 	assert_eq(source.siege.towers.size(), 3)
 	assert_eq(source.siege.traps.size(), 3)
 	assert_eq(source.squads.size(), 12)

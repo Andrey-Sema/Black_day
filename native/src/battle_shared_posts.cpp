@@ -81,13 +81,19 @@ std::vector<int64_t> NativeSiegeSession::Core::fill_seats(size_t index, int64_t 
 		return part.hp > 0 && !part.flammable_gate && !part.captured && !part.built_over();
 	};
 	if (!valid(target)) return seats;
+	// RangedWallSlots._joins: a tower of the castle has no places, yet does not part the walk.
+	const auto joins = [&](int64_t id) {
+		if (id < 0 || size_t(id) >= w.sections.size() || curtain::run(map, size_t(id)) != run) return false;
+		const auto &part = w.sections[size_t(id)];
+		return part.hp > 0 && !part.flammable_gate && !part.captured && !part.tower_bonus;
+	};
 	const int64_t north = int64_t(map.front.size()), west = north + int64_t(map.top.size());
 	const int64_t origin = run == curtain::EAST ? 0 : run == curtain::NORTH ? north :
 			run == curtain::WEST ? west : run == curtain::SOUTH ? west + int64_t(map.back.size()) :
 			int64_t(map.pieces()) + 2 * int64_t(run - curtain::FIELD);
 	int64_t left = target, right = target;
-	while (valid(left - 1)) --left;
-	while (valid(right + 1)) ++right;
+	while (joins(left - 1)) --left;
+	while (joins(right + 1)) ++right;
 	const auto free = [&](int64_t module, int slot) {
 		if (mask[size_t(module)] & (1 << slot)) return false;
 		const auto spot = curtain::slot(map, w.sections[size_t(module)], slot);
@@ -108,7 +114,7 @@ std::vector<int64_t> NativeSiegeSession::Core::fill_seats(size_t index, int64_t 
 		if (!t && target == first + 1) std::swap(pair[0], pair[1]);
 		for (int rank = 0; rank < 2; ++rank) {
 			for (auto id : pair) {
-				if (id < left || id > right) continue;
+				if (id < left || id > right || w.sections[size_t(id)].closed) continue;
 				for (int file = 0; file < 2; ++file) {
 					const auto local = 2 * rank + file;
 					if (!free(id, local)) continue;

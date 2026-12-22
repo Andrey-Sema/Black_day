@@ -5,8 +5,8 @@ legend and laid out by the game from the same data.
     python3 tools/art/localities.py raven_keep # one map only (the data is written whole)
 
 Field px from the middle of the castle's court: x to the east (the enemy's side), y to the
-south. The battlefield lies between y -1088 and 1088; everything here stands north and south
-of it, clear of the castles' outer yards (tools/art/castles/plan.py) and of the two village
+south. The battle is fought between y -832 and 832; everything here stands north and south
+of it, clear of the castles' swollen side walls (tools/art/castles/plan.py) and of the two village
 rows, whose houses CountrysideVillage builds and grows. src/view/art/locality.gd reads it."""
 import json
 import random
@@ -22,7 +22,7 @@ import plan  # noqa: E402
 DATA = ROOT / "data/localities.json"
 MAPS = ROOT / "docs/art/localities"
 MOST_FIELDS = 32
-SPAN = 1088  # half the depth of the battlefield
+SPAN = 832  # half the depth of the battlefield
 WEST, EAST = -1200, 3664  # the ends of the battlefield
 ROW = 1760  # the village's houses stand this far north and south
 SETS = {
@@ -39,7 +39,7 @@ CROP_NAMES = {"wheat": "пшеница", "stubble": "жнивьё", "furrows": "
               "fallow": "пар", "ash": "сожжённое поле"}
 
 
-def scene(title, castle, season, crops, sets, woods, *, north=960, south=930, pond=None,
+def scene(title, castle, season, crops, sets, woods, *, north=1130, south=1100, pond=None,
           seed=1):
     return dict(title=title, castle=castle, season=season, crops=crops, sets=sets, woods=woods,
                 forest=[north, south], pond=pond, seed=seed)
@@ -136,7 +136,7 @@ def fields(s):
     dice = random.Random(s["seed"])
     taken = [box_of(k, x, y) for k, x, y in s["sets"]]
     taken += [(x - w, y - d, x + w, y + d) for _, x, y, w, d in s["woods"]]
-    taken.append((-960, -2020, 960, 2020))  # the castle, its outer yards and the village
+    taken.append((-960, -2020, 960, 2020))  # the castle and the village
     if s["pond"]:
         x, y = s["pond"]
         taken.append((x - 330, y - 200, x + 330, y + 200))
@@ -264,14 +264,18 @@ def draw_map(name, s, row):
     for w in row["woods"]:
         (x, y), (hw, hd) = w["at"], w["size"]
         trees(draw, dice, (*at(x - hw, y - hd), *at(x + hw, y + hd)), 46, tone)
-    # The castle as it stands: walls, outer yards and towers from its plan.
+    # The castle as it stands: walls and towers from its plan.
     castle = plan.PLANS[s["castle"]]()
     shade = lambda p: [at(x - plan.AXIS, y - plan.MIDDLE) for x, y in p]  # noqa: E731
-    for mass, _, _ in castle.outworks + castle.masses:
+    for mass, _, _ in castle.masses:
         for part in getattr(mass, "geoms", [mass]):
             draw.polygon(shade(part.exterior.coords), fill=(150, 142, 130), outline=(60, 54, 48))
             for hole in part.interiors:
                 draw.polygon(shade(hole.coords), fill=(176, 160, 124), outline=(60, 54, 48))
+    for x, y, lies in castle.inner:
+        w, h = (60, 32) if lies else (32, 60)
+        draw.rectangle((*shade([(x - w, y - h)])[0], *shade([(x + w, y + h)])[0]),
+                       fill=(150, 142, 130), outline=(60, 54, 48))
     for t in castle.towers:
         x, y = at(t["x"] - plan.AXIS, t["y"] - plan.MIDDLE)
         r = max(3, t["r"] * SCALE)
@@ -327,7 +331,7 @@ def draw_map(name, s, row):
     if s["pond"]:
         entry(lambda a, b: draw.ellipse((a, b, a + 34, b + 22), fill=(92, 126, 138)), "пруд")
     entry(lambda a, b: draw.rectangle((a, b, a + 34, b + 22), fill=(150, 142, 130),
-                                      outline=(60, 54, 48), width=2), "стены и внешние дворы")
+                                      outline=(60, 54, 48), width=2), "стены замка")
     entry(lambda a, b: draw.rectangle((a, b, a + 34, b + 22), fill=tuple(v + 14 for v in ground),
                                       outline=(120, 70, 50), width=2), "поле боя: без построек")
     y += 14

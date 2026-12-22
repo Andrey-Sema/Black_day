@@ -58,8 +58,14 @@ static func of(wall: SiegeFortress, court: Vector2) -> Array[Way]:
 		[Vector2(west, south), Vector2(west, north)],
 	]:
 		ways.append(Way.new(lane[0] as Vector2, lane[1] as Vector2, LANE))
-	var top := wall.bounds.position.y
-	var bottom := wall.bounds.end.y
+	var top := ring.wall_line(ring.side_section_at(street, true))
+	var bottom := ring.wall_line(ring.side_section_at(street, false))
+	# The roads of the gates meet in the square; round a citadel they end at the lane, and one
+	# street leads through its gates.
+	var to_east := east if ring.ringed else court.x
+	var to_west := west if ring.ringed else court.x
+	if ring.ringed:
+		ways.append(Way.new(Vector2(west, yard.get_center().y), Vector2(east, yard.get_center().y), STREET))
 	ways.append(Way.new(Vector2(street, top), Vector2(street, bottom), STREET))
 	for x: float in [top - VILLAGE_ROAD, bottom + VILLAGE_ROAD]:
 		var gate := top if x < top else bottom
@@ -67,11 +73,11 @@ static func of(wall: SiegeFortress, court: Vector2) -> Array[Way]:
 	for gate in wall.gates:
 		var y := gate.center()
 		if wall.west_section(gate.index):
-			ways.append(Way.new(Vector2(ring.rear_x, y), Vector2(court.x, y), STREET))
+			ways.append(Way.new(Vector2(ring.rear_x, y), Vector2(to_west, y), STREET))
 			var out := Vector2(ring.rear_x - WEST_ROAD, y)
 			ways.append(Way.new(Vector2(ring.rear_x, y), out, OUTSIDE, false))
 		else:
-			ways.append(Way.new(Vector2(wall.x, y), Vector2(court.x, y), STREET))
+			ways.append(Way.new(Vector2(wall.x, y), Vector2(to_east, y), STREET))
 			ways.append(Way.new(Vector2(wall.x, y), Vector2(wall.x + 260.0, y), OUTSIDE, false))
 	return ways
 

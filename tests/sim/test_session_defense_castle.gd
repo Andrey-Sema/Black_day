@@ -28,7 +28,7 @@ func test_castle_rank_one_runs_with_battlement_shots_and_a_gate_guard() -> void:
 	var guard := _guard(w)
 	assert_true(guard != null, "the gate guard is on the field")
 	var shots := 0
-	while w.tick < 480 and runner.live.stopped.is_empty():
+	while w.tick < 1200 and (w.tick < 480 or shots == 0) and runner.live.stopped.is_empty():
 		runner.start(1)
 		runner.collect()
 		for p in w.projectiles.active:

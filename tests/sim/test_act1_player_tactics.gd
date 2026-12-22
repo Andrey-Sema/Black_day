@@ -99,7 +99,7 @@ func _native_recall(runner: SimRunner, replay: Replay) -> void:
 	var outside := Vector2(wall.x + 98.25, gate.center())
 	var open := SiegeCommand.create(1, SiegeCommand.Action.OPEN_GATE, gate.index)
 	var advance := MoveCommand.create(2, PackedInt32Array([hero.id]), outside)
-	if not _issue(runner, replay, open, 1) or not _issue(runner, replay, advance, 240):
+	if not _issue(runner, replay, open, 1) or not _issue(runner, replay, advance, 320):
 		return
 	assert_true(hero.anchor.x > wall.x, "control walks the hero outside by a genuine order")
 	var policy := Screen.new()

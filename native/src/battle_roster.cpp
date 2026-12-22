@@ -58,7 +58,7 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 	for (auto index = *endpoints.first; index <= *endpoints.second; ++index) {
 		const auto &piece = state.sections[size_t(index)];
 		if (curtain::run(map,size_t(index)) != side || piece.flammable_gate || piece.hp <= 0 ||
-				piece.captured || piece.built_over()) return false;
+				piece.captured || piece.tower_bonus) return false;
 	}
 	return true;
 }

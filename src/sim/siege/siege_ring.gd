@@ -12,6 +12,8 @@ const CLEARANCE: float = 0.02
 var pieces: Array[SiegeSegment] = []
 var corners := PackedVector2Array()
 var courtyard: Rect2
+## The keep has a ring of walls of its own in the court, its ways out in the middle of each side.
+var ringed: bool = false
 ## The box round all the ground inside the walls: the courtyard and the rooms of the side walls
 ## that swell out of it (see holds).
 var yard: Rect2
@@ -40,7 +42,6 @@ var _swollen: bool = false
 var _west_field: bool
 var _rear_passages := WallPassageIndex.new()
 var _deepest: float = 0.0
-
 var _front_x: float
 var _first: int
 var _rear_count: int
@@ -86,11 +87,12 @@ func _init(wall: SiegeFortress, catalog: SiegeCatalog) -> void:
 ## no bastions). Call before the fort's saved state is applied: a module that changes between
 ## wall and gate starts whole, with the hit points of its new kind.
 func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
-	var gates := PackedInt32Array([_first_gate, _rear_count - 1 - _first_gate])
-	if shape != null:
-		gates = shape.rear_gates
+	var plain := PackedInt32Array([_first_gate, _rear_count - 1 - _first_gate])
+	var gates := plain if shape == null else shape.rear_gates
 	shape_id = id if shape != null else 0
+	ringed = shape != null and shape.inner.size() >= 16
 	_deepest = 0.0
+	yard = courtyard
 	_swollen = false
 	swell.fill(Vector2.ZERO)
 	bastion_blocks.clear()
@@ -98,14 +100,12 @@ func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
 	for local in pieces.size():
 		pieces[local].closed = shape != null and seats[local * 4] == CastleShape.CLOSED
 	for local in side_pieces if shape != null else 0:
+		var south := side_pieces + _rear_count + local
 		swell[local] = shape.swell("north", local)
-		swell[side_pieces + _rear_count + local] = shape.swell("south", local)
-	yard = courtyard
-	for local in side_pieces if shape != null else 0:
+		swell[south] = shape.swell("south", local)
+		_swollen = _swollen or swell[local] != Vector2.ZERO or swell[south] != Vector2.ZERO
 		var band := ground_band_of(local)
 		yard = yard.merge(Rect2(yard.position.x, band.x, yard.size.x, band.y - band.x))
-	for row in swell:
-		_swollen = _swollen or row != Vector2.ZERO
 	for local in _rear_count:
 		var piece := pieces[side_pieces + local]
 		var gate := local in gates
@@ -117,8 +117,6 @@ func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
 		salient[local] = shape.reach(local) if shape != null else 0.0
 		swell[side_pieces + local].y = salient[local]
 		_deepest = maxf(_deepest, salient[local])
-	if shape == null:
-		return
 	for local in _rear_count:
 		if salient[local] <= 0.0:
 			continue

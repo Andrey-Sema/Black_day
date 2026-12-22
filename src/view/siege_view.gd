@@ -128,7 +128,7 @@ static func _ring_piece(
 	if whole != null:
 		whole.module(canvas, wall, section, light)
 		if doors_open and ground in doors and not CastleArt.ruined(section):
-			CastleArt.open_door(canvas, wall, ground, light)
+			CastleArt.open_door(canvas, ground, light)
 	elif ground in doors and section.hp > 0 and not section.dismantled:
 		CastlePosternArt.gate(canvas, BattleSpace.project(ground), doors_open, light)
 	elif not _paint_gatehouse(canvas, siege, section, light, look):

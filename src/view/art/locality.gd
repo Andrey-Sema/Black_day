@@ -2,15 +2,15 @@ class_name Locality
 extends RefCounted
 ## The planned country round a castle (data/localities.json, drawn as a map with a legend in
 ## docs/art/localities by tools/art/localities.py): farm roads, closes, homesteads, groves and
-## the pond stand where the map has them, clear of the castle's outer yards. The two village
+## the pond stand where the map has them, clear of the castle's own ground. The two village
 ## rows (CountrysideVillage) stand along its roads. Points are field px from the court's middle.
 
 const PATH: String = "res://data/localities.json"
 ## How much farther out than on a field without a castle the village rows stand (projected px,
-## north and south): past the outer yards.
-const OUTSKIRTS := Vector2(321.0, 293.0)
-## Ground the outer yards of a castle take (field px from the court, half width and reach).
-const YARDS := Vector2(660.0, 1545.0)
+## north and south): past the swollen side walls.
+const OUTSKIRTS := Vector2(490.0, 462.0)
+## Ground the swollen side walls of a castle take (field px from the court, half width and reach).
+const YARDS := Vector2(840.0, 1545.0)
 const ROAD: float = 20.0
 const BRIDGE: float = 1.2
 ## One tree a grove for this much ground (projected px squared).

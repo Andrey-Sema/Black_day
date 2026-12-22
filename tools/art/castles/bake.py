@@ -28,14 +28,14 @@ from bd.stage import Stage  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
 
 WIDTH, HEIGHT = 2320, 2240
-ORIGIN = (1860, 480)
+ORIGIN = (1860, 680)
 DENSITY = float(ARGS.get("density", 1))
 PLAN = json.loads(Path(ARGS["plan"]).read_text())
 LOOK = PLAN["look"]
 FALLEN = ARGS.get("fallen") == "1"
 
 stage = Stage(1, 1, WIDTH, HEIGHT, HEIGHT - ORIGIN[1],
-              density=int(DENSITY) if DENSITY >= 1 else DENSITY,
+              density=int(DENSITY) if DENSITY == int(DENSITY) else DENSITY,
               samples=int(ARGS.get("samples", 24)))
 BASE = stage.cell(0) + Vector((ORIGIN[0] - WIDTH / 2, 0, 0))
 D = dict(C["DESIGNS"][1], stone=LOOK["stone"], roof=LOOK["roof"])
