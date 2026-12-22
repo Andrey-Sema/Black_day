@@ -29,27 +29,30 @@ func act(runner: SimRunner) -> bool:
 		if cmd != null and _submit(runner, cmd):
 			hero_screen.accepted(cmd, world.tick)
 			return true
+	var watching := hero_screen != null and hero_screen.watches_sortie()
+	if watching and world.tick % PULSE_TICKS:
+		return true
 	if (
 		not fieldcraft_only
 		and (_close_gate(runner) or _post_shooter(runner) or _cover_passage(runner))
 	):
 		return true
 	var turn := CounterBattery.order(world) if counter_battery else null
-	return turn != null and _submit(runner, turn)
+	return (turn != null and _submit(runner, turn)) or watching
 
 
 func campaign_pulse(runner: SimRunner, campaign: CampaignDay) -> bool:
 	if hero_screen == null:
 		return campaign.act(runner)
-	if hero_screen.acted_at(runner.world.tick):
+	var tick := runner.world.tick
+	if hero_screen.acted_at(tick) or (hero_screen.watches_sortie() and tick % PULSE_TICKS):
 		return true
-	return campaign.act(runner, hero_screen.protected_gate())
+	return campaign.act(runner, hero_screen.protected_gate()) or hero_screen.watches_sortie()
 
 
 func focus(runner: SimRunner) -> bool:
-	var command := (
-		CounterBattery.focus(runner.world) if hero_screen != null and counter_battery else null
-	)
+	var enabled := hero_screen != null and counter_battery
+	var command := CounterBattery.focus(runner.world) if enabled else null
 	return command != null and _submit(runner, command)
 
 
@@ -195,10 +198,8 @@ class CampaignDay:
 	static func handles(id: String) -> bool:
 		return id in ["salt_road"]
 
-	## The first morning stays identical. On later days prioritize real damage from the previous
-	## wave before the stock bot spends its discretionary gold.
+	## Keep the first morning; repair prior damage before later discretionary purchases.
 	static func prepare(db: GameDB, state: CampaignState) -> void:
-		# Traitors' damage keeps the gate open in every later battle until it is mended.
 		if state.gate_broken and not state.story_assault:
 			CampaignEvents.repair_gate(state)
 		if not handles(state.story_id) or state.day <= 1 or state.story_assault:
@@ -392,7 +393,6 @@ class CampaignDay:
 		)
 
 	func _submit(runner: SimRunner, command: SimCommand, squad: SimSquad = null) -> bool:
-		# Native rejects abort the order, not the battle. Never journal a refused command.
 		if runner.live == null or not runner.queue_command(command):
 			return false
 		_replay.record(command)

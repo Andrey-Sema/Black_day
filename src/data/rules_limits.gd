@@ -1,5 +1,4 @@
 class_name RulesLimits
-extends RefCounted
 const LIMITS: Dictionary[String, Vector2] = {
 	"act1_bot.reserve_gold": Vector2(0, 100000),
 	"act1_bot.repair_limit": Vector2(1, 20),
@@ -8,6 +7,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"act1_bot.hero_light_retreat": Vector2(1, 100),
 	"act1_bot.hero_heavy_return": Vector2(1, 100),
 	"act1_bot.hero_light_return": Vector2(1, 100),
+	"act1_bot.hero_sortie_window_seconds": Vector2(1, 30),
 	"act1_bot.hero_ranged_pressure": Vector2(1, 100),
 	"act1_bot.minimum_fit_percent": Vector2(1, 100),
 	"act1_bot.order_cooldown_seconds": Vector2(0.05, 120),
