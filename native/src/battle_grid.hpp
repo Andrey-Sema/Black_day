@@ -67,6 +67,13 @@ public:
 		sides[team][index].push_back(slot);
 	}
 
+	// Called once at squad compaction, outside traversal. Keep arena slots stable.
+	void retire_team(size_t slot) {
+		auto &bucket = sides[teams[slot]][locations[slot]];
+		const auto it = std::find(bucket.begin(), bucket.end(), slot);
+		if (it != bucket.end()) bucket.erase(it);
+	}
+
 	void move(Vec from, Vec to, size_t slot) {
 		const size_t src = teams.empty() ? cell(from) : locations[slot], dst = cell(to);
 		if (src == dst) return;
