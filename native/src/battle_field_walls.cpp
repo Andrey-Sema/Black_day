@@ -178,7 +178,7 @@ bool NativeSiegeSession::Core::shield_break() {
 	const auto sapper = defense.troops[P::SAPPER].type;
 	if (lane < 0 || sapper < 0 || r.cost[P::RAM] <= 0 || r.cost[P::BALLISTA] <= 0 ||
 			w.actors.size() + size_t(roster[size_t(sapper)].size) > MAX_ACTORS) return true;
-	constexpr double REACH = 300, ROW = 65, LEAD = 114;
+	constexpr double REACH = 300, STEP = 65, LEAD = 114;
 	const bool west = size_t(lane) >= map.front.size();
 	const auto low = map.bounds.position, high = map.bounds.get_end();
 	const double edge = high.x - 60.0, first = map.x + map.half;
@@ -186,13 +186,13 @@ bool NativeSiegeSession::Core::shield_break() {
 	const auto &back = map.back[west ? size_t(lane) - map.front.size() - map.top.size() : 0];
 	const double middle = west ? back.middle() : map.front[size_t(lane)].middle();
 	const auto camp = [&](double row) {
-		return vec(low.x + 85.0 + ROW * row, std::clamp(middle, low.y + 280.0, high.y - 280.0));
+		return vec(low.x + 85.0 + STEP * row, std::clamp(middle, low.y + 280.0, high.y - 280.0));
 	};
 	std::vector<P::Entry> party;
 	double row = 0;
 	for (auto kind : {P::RAM, P::BALLISTA, P::BALLISTA}) {
-		const double rally = west ? back.line - map.half - REACH - ROW * row : first + REACH + ROW * row;
-		const auto at = west ? camp(row + 1) : vec(std::max(first, std::min(edge, rally + shift) - ROW * row), middle);
+		const double rally = west ? back.line - map.half - REACH - STEP * row : first + REACH + STEP * row;
+		const auto at = west ? camp(row + 1) : vec(std::max(first, std::min(edge, rally + shift) - STEP * row), middle);
 		party.push_back({true, kind, lane, at, rally, (r.hp[size_t(kind)] * defense.hp_percent + 50) / 100, -1});
 		++row;
 	}
