@@ -10,6 +10,7 @@ using siege_shadow::Map;
 constexpr int64_t HEADER = 13;
 constexpr int64_t ROW = 10;
 constexpr int64_t FLANK = 6;
+constexpr int64_t GUARD = 3;
 }
 
 bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
@@ -20,7 +21,10 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 	if (p[0] != double(expected) || at + HEADER + expected * ROW >= initial.size()) return false;
 	const auto *flanks = p + HEADER + expected * ROW;
 	if (flanks[0] < 0 || flanks[0] > 256 || flanks[0] != std::floor(flanks[0]) ||
-			at + HEADER + expected * ROW + 1 + int64_t(flanks[0]) * FLANK != initial.size()) return false;
+			at + HEADER + expected * ROW + 1 + int64_t(flanks[0]) * FLANK >= initial.size()) return false;
+	const auto *guards = flanks + 1 + int64_t(flanks[0]) * FLANK;
+	if (guards[0] < 0 || guards[0] > 256 || guards[0] != std::floor(guards[0]) ||
+			guards + 1 + int64_t(guards[0]) * GUARD != initial.ptr() + initial.size()) return false;
 	if (p[1] < 0 || p[1] + 2 >= double(roster.size()) || p[1] != std::floor(p[1]) ||
 			p[2] < 1 || p[2] > 1000 || p[2] != std::floor(p[2]) ||
 			p[3] <= p[6] || p[4] < 0 || p[5] < 0 || p[6] < 0 || p[9] <= 0 || p[10] <= 0) return false;
@@ -28,7 +32,7 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 	for (int64_t size = 0; size < 3; ++size)
 		if (roster[size_t(p[1]) + size_t(size)].team != 0 || w.definitions[size_t(p[1]) + size_t(size)].projectile != 1) return false;
 	turrets = {int64_t(p[0]), int64_t(p[1]), int64_t(p[2]), p[3], p[4], p[5], p[6],
-			rect(p[7],p[8],p[9],p[10]), {}, {}};
+			rect(p[7],p[8],p[9],p[10]), {}, {}, {}};
 	for (int64_t i = 0; i < turrets.count; ++i) {
 		const auto *row = p + HEADER + ROW * i;
 		if (row[0] < 0 || row[0] >= double(w.sections.size()) || row[0] != std::floor(row[0]) ||
@@ -60,6 +64,12 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 				(row[5] && row[5] != 1)) return false;
 		turrets.flanks.push_back({size_t(row[0]), vec(row[1],row[2]), vec(row[3],row[4]), row[5] != 0, 0});
 		if (!map.bounds.has_point(turrets.flanks.back().position) || !turrets.flanks.back().facing.is_normalized()) return false;
+	}
+	for (int64_t i = 0; i < int64_t(guards[0]); ++i) {
+		const auto *row = guards + 1 + GUARD * i;
+		if (row[2] && row[2] != 1) return false;
+		turrets.guards.push_back({vec(row[0],row[1]), row[2] != 0, 0});
+		if (!turrets.court.has_point(turrets.guards.back().position)) return false;
 	}
 	return turret_obstacles(true);
 }
@@ -98,19 +108,29 @@ bool NativeSiegeSession::Core::turret_obstacles(bool verify) {
 bool NativeSiegeSession::Core::turret_fire() {
 	for (size_t i = 0, first = w.towers.size() - size_t(turrets.count); i < size_t(turrets.count); ++i) {
 		auto &t = w.towers[first + i];
-		if (t.hp && !t.masked && !window_fire(size_t(t.section),t.position,t.facing,turrets.great[i],t.ready_at)) return false;
+		if (t.hp && !t.masked && !window_fire(int64_t(t.section),t.position,t.facing,turrets.great[i],t.ready_at)) return false;
 	}
 	for (auto &t : turrets.flanks) {
-		if (w.sections[t.section].hp > 0 && !window_fire(t.section,t.position,t.facing,t.great,t.ready_at)) return false;
+		if (w.sections[t.section].hp > 0 && !window_fire(int64_t(t.section),t.position,t.facing,t.great,t.ready_at)) return false;
+	}
+	const auto touch = real_t(map.half + 3);
+	for (auto &t : turrets.guards) {
+		if (t.ready_at > w.tick) continue;
+		const bool stands = std::any_of(ramparts.walls.begin(),ramparts.walls.end(),[&](const auto &wall) {
+			return w.sections[wall.section].hp > 0 && wall.box.grow(touch).has_point(t.position);
+		});
+		if (!stands) t.ready_at = w.tick + turrets.retry;
+		else if (!window_fire(-1,t.position,{},t.great,t.ready_at)) return false;
 	}
 	return true;
 }
 
-// Two arrows at the nearest enemy before the tower's face, never across the court.
-bool NativeSiegeSession::Core::window_fire(size_t section, godot::Vector2 at, godot::Vector2 facing, bool great, int64_t &ready_at) {
+// Two arrows at the nearest enemy before the tower's face, never across the court; a tower
+// within the court (section -1) shoots at those who are inside.
+bool NativeSiegeSession::Core::window_fire(int64_t section, godot::Vector2 at, godot::Vector2 facing, bool great, int64_t &ready_at) {
 	if (ready_at > w.tick) return true;
 	ready_at = w.tick + turrets.retry;
-	if (w.sections[section].captured) return true;
+	if (section >= 0 && w.sections[size_t(section)].captured) return true;
 	BattleEvents events(w);
 	BattleActor emitter;
 	emitter.key = {-1,w.generation};
@@ -123,10 +143,10 @@ bool NativeSiegeSession::Core::window_fire(size_t section, godot::Vector2 at, go
 	double nearest_gap = archer.reach;
 	for (auto j : bodies.query(at,archer.reach + emitter.radius + max_body_radius,1)) {
 		const auto &b = w.actors[j];
-		if (!b.alive || b.team != 1 || court.has_point(b.position) ||
-				Map::entry(court,at,b.position) >= 0) continue;
+		if (!b.alive || b.team != 1 || court.has_point(b.position) != (section < 0)) continue;
+		if (section >= 0 && Map::entry(court,at,b.position) >= 0) continue;
 		const auto axis = b.position-at;
-		if (axis.length_squared() >= 1 && axis.normalized().dot(facing) < -0.0001) continue;
+		if (section >= 0 && axis.length_squared() >= 1 && axis.normalized().dot(facing) < -0.0001) continue;
 		const double gap = double(at.distance_to(b.position))-emitter.radius-b.radius;
 		if (gap < nearest_gap || (gap == nearest_gap && (!best || b.key.id < best->key.id))) {
 			best = &b;
@@ -139,8 +159,8 @@ bool NativeSiegeSession::Core::window_fire(size_t section, godot::Vector2 at, go
 		emitter.position = at + face * real_t(turrets.distance) +
 				face.orthogonal() * real_t((2 * shot - 1) * turrets.spread);
 		emitter.z = turrets.elevation - shot * turrets.step;
-		if (Map::entry(court,emitter.position,best->position) >= 0) emitter.position = at;
-		if (events.window_shot(emitter,*best,&court) != BattleEvents::APPLIED) return false;
+		if (section >= 0 && Map::entry(court,emitter.position,best->position) >= 0) emitter.position = at;
+		if (events.window_shot(emitter,*best,section < 0 ? nullptr : &court) != BattleEvents::APPLIED) return false;
 	}
 	ready_at = w.tick + archer.attack_interval;
 	return true;

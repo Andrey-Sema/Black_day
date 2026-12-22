@@ -17,6 +17,14 @@ struct NativeFlank {
 	int64_t ready_at = 0;
 };
 
+// A tower at the end of a wall within the court: it shoots all round at the enemies inside,
+// while a wall it touches stands.
+struct NativeGuard {
+	godot::Vector2 position;
+	bool great = false;
+	int64_t ready_at = 0;
+};
+
 struct NativeTurrets {
 	// The archer of the keep; the next two types stand at the windows of the great and of the
 	// small towers.
@@ -25,5 +33,6 @@ struct NativeTurrets {
 	godot::Rect2 court;
 	std::vector<bool> great;
 	std::vector<NativeFlank> flanks;
+	std::vector<NativeGuard> guards;
 };
 } // namespace blackday

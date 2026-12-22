@@ -38,6 +38,8 @@ var swells: Dictionary[String, PackedVector2Array] = {}
 ## The walls of the court, field walls a campaign starts with: from the middle of the court,
 ## z = 1 for one that lies west to east.
 var inner: Array[Vector3] = []
+## The towers at the ends of those walls: x, y from the middle of the court, 1 for a great one.
+var guards: Array[Vector3] = []
 ## How far each module stands out, by module (absent: the plain curtain).
 var _reach: Dictionary[int, float] = {}
 
@@ -98,6 +100,12 @@ static func parse(
 			errors.append("%s.inner: a wall takes x, y and its way" % path)
 			return null
 		shape.inner.append(Vector3(cells[0], cells[1], cells[2]))
+	for raw: Variant in data.get("guards", []) as Array:
+		var cells := _numbers(raw)
+		if cells.size() != 3:
+			errors.append("%s.guards: a tower takes x, y and its size" % path)
+			return null
+		shape.guards.append(Vector3(cells[0], cells[1], cells[2]))
 	if not shape._take_swells(data, path, errors):
 		return null
 	if not shape._take_towers(data.get("towers", []), path, errors):

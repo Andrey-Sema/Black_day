@@ -433,6 +433,9 @@ static func _turrets(
 		var row: Array[float] = [t.section, t.ground.x, t.ground.y, t.facing().x, t.facing().y]
 		row.append(float(turrets.great(t)))
 		out.append_array(PackedFloat64Array(row))
+	out.append(turrets.guards.size())
+	for guard in turrets.guards:
+		out.append_array(PackedFloat64Array([guard.at.x, guard.at.y, float(guard.great)]))
 	return standing == works.standing_ring
 
 

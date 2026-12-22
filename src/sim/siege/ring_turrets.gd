@@ -11,6 +11,18 @@ const CORNER_WIDTH: float = 56.0
 const GATEHOUSE_WIDTH: float = 28.0
 ## A drawn tower of this radius (px) counts as a great one.
 const GREAT_RADIUS: float = 42.0
+## A tower of the court stands while a wall within this of its foot does (CourtArt.standing).
+const GUARD_TOUCH: float = 3.0
+
+
+## A tower at the end of a wall within the court (CastleShape.guards): it shoots all round at
+## the enemies who are inside.
+class Guard:
+	var at: Vector2
+	var great: bool
+	var ready_at: int = 0
+
+
 
 var act_id: int
 var plan: Array[RingTurretLayout.Placed]
@@ -19,6 +31,7 @@ var towers: Array[SiegeTower] = []
 ## The castle's other drawn towers (CastleShape.towers): part of the wall they stand in, they
 ## have no health of their own and shoot while that wall stands and is not captured.
 var flanks: Array[SiegeTower] = []
+var guards: Array[Guard] = []
 var gatehouses: Dictionary[int, SiegeTower] = {}
 var _works: FieldWorks
 ## The archer at a window: of a great tower, of a small one.
@@ -70,6 +83,11 @@ func _flank_towers(siege: SiegeBattle) -> void:
 	)
 	var starts: Array[int] = [0, ring.side_pieces, ring.pieces.size() - ring.side_pieces]
 	var outward: Array[Vector2] = [Vector2.UP, Vector2.LEFT, Vector2.DOWN]
+	for row in shape.guards:
+		var guard := Guard.new()
+		guard.at = middle + Vector2(row.x, row.y)
+		guard.great = row.z > 0.0
+		guards.append(guard)
 	for watch in shape.towers:
 		var profile := SiegeProfile.new()
 		profile.id = &"ring_turret"
@@ -221,6 +239,8 @@ func fire(world: SimWorld, siege: SiegeBattle) -> void:
 		_fire(world, siege, tower, _emitters[0 if great(tower) else 1])
 	for tower in flanks:
 		_fire_flank(world, siege, tower)
+	for guard in guards:
+		_fire_guard(world, siege, guard)
 
 
 func _fire_flank(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
@@ -230,6 +250,25 @@ func _fire_flank(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void
 		_fire(world, siege, tower, _emitters[0 if great(tower) else 1])
 
 
+func guard_stands(siege: SiegeBattle, guard: Guard) -> bool:
+	var touch := siege.fortress.half_width + GUARD_TOUCH
+	for wall in siege.works.walls:
+		if siege.works.wall_rect(wall).grow(touch).has_point(guard.at):
+			return true
+	return false
+
+
+func _fire_guard(world: SimWorld, siege: SiegeBattle, guard: Guard) -> void:
+	if world.tick < guard.ready_at:
+		return
+	guard.ready_at = world.tick + SquadAI.RETARGET_PERIOD
+	var emitter := _emitters[0 if guard.great else 1]
+	var target := _target(world, guard.at, emitter.def, null)
+	if target != null and guard_stands(siege, guard):
+		_volley(world, guard.at, emitter, target, Rect2())
+		guard.ready_at = world.tick + emitter.def.attack_interval_ticks
+
+
 func _fire(world: SimWorld, siege: SiegeBattle, tower: SiegeTower, emitter: SimUnit) -> void:
 	if tower.hp <= 0 or tower.ring_masked or world.tick < tower.ready_at:
 		return
@@ -237,30 +276,40 @@ func _fire(world: SimWorld, siege: SiegeBattle, tower: SiegeTower, emitter: SimU
 	if anchor.captured:
 		tower.ready_at = world.tick + SquadAI.RETARGET_PERIOD
 		return
-	var target := _target(world, tower, emitter.def)
+	var target := _target(world, tower.ground, emitter.def, tower)
 	if target == null:
 		tower.ready_at = world.tick + SquadAI.RETARGET_PERIOD
 		return
-	var face := tower.ground.direction_to(target.pos)
-	for shot in SHOTS:
-		var side := float(shot * 2 - 1) * CornerWatch.WINDOW_SPREAD
-		emitter.pos = tower.ground + face * _window + face.orthogonal() * side
-		emitter.z = _height - float(shot) * CornerWatch.WINDOW_STEP
-		if FieldWorks._entry(tower.ring_court, emitter.pos, target.pos) >= 0.0:
-			emitter.pos = tower.ground
-		Combat.fire(world, emitter, target, tower.ring_court)
+	_volley(world, tower.ground, emitter, target, tower.ring_court)
 	tower.ready_at = world.tick + tower.profile.period
 
 
-func _target(world: SimWorld, tower: SiegeTower, def: UnitDef) -> SimUnit:
-	var reach := tower.profile.reach
-	var base := tower.ground
+## Two arrows from the windows of the tower at [param at]; none may land in [param clear].
+func _volley(
+	world: SimWorld, at: Vector2, emitter: SimUnit, target: SimUnit, clear: Rect2
+) -> void:
+	var face := at.direction_to(target.pos)
+	for shot in SHOTS:
+		var side := float(shot * 2 - 1) * CornerWatch.WINDOW_SPREAD
+		emitter.pos = at + face * _window + face.orthogonal() * side
+		emitter.z = _height - float(shot) * CornerWatch.WINDOW_STEP
+		if clear.has_area() and FieldWorks._entry(clear, emitter.pos, target.pos) >= 0.0:
+			emitter.pos = at
+		Combat.fire(world, emitter, target, clear)
+
+
+## The nearest enemy before the face of [param tower], or (without one) anywhere in the court.
+func _target(world: SimWorld, base: Vector2, def: UnitDef, tower: SiegeTower) -> SimUnit:
+	var reach := def.attack_range
+	var court := towers[0].ring_court
 	_targets.clear()
 	world.grid.query_opponents(base, reach + def.radius + world.max_body_radius, 0, _targets)
 	var best: SimUnit
 	var nearest := reach
 	for unit in _targets:
-		if unit.team != 1 or not unit.is_alive() or not tower.covers(base, unit.pos):
+		if unit.team != 1 or not unit.is_alive():
+			continue
+		if not (court.has_point(unit.pos) if tower == null else tower.covers(base, unit.pos)):
 			continue
 		var gap := CombatRules.gap_between(base, def.radius, unit.pos, unit.def.radius)
 		if gap < nearest or (gap == nearest and (best == null or unit.id < best.id)):
@@ -307,4 +356,6 @@ func checksum() -> int:
 		state.append([tower.site, tower.ground, tower.hp, tower.ready_at, tower.ring_masked])
 	for tower in flanks:
 		state.append(tower.ready_at)
+	for guard in guards:
+		state.append(guard.ready_at)
 	return hash(state)

@@ -22,6 +22,7 @@ func _isolate(world: SimWorld, index: int) -> SiegeTower:
 		if i != index:
 			works.damage_tower(towers[i], towers[i].hp)
 	world.siege.ring_turrets.flanks.clear()
+	world.siege.ring_turrets.guards.clear()
 	return towers[index]
 
 
@@ -81,6 +82,34 @@ func test_every_drawn_tower_shoots_while_its_wall_stands() -> void:
 			assert_eq(
 				world.projectiles.active.size(), before + 2, "castle %d %s" % [id, flank.ground]
 			)
+
+
+func test_the_towers_of_the_court_shoot_at_those_inside_while_a_wall_holds_them() -> void:
+	var world := _live()  # the twin crown has a citadel of its own
+	var siege := world.siege
+	var turrets := siege.ring_turrets
+	assert_true(turrets.guards.size() >= 8)
+	turrets.flanks.clear()
+	for tower in turrets.towers:
+		siege.works.damage_tower(tower, tower.hp)
+	var guard := turrets.guards[0]
+	assert_true(siege.fortress.courtyard_bounds().has_point(guard.at))
+	turrets.guards.assign([guard])
+	var foe := world.spawn_squad(&"militia", 1, guard.at + Vector2(-70, -40), Vector2.LEFT, 1)
+	turrets.fire(world, siege)
+	assert_eq(world.projectiles.active.size(), RingTurrets.SHOTS)
+	world.projectiles.active.clear()
+	guard.ready_at = 0
+	foe.members[0].pos = Vector2(siege.fortress.x + 60.0, guard.at.y)
+	world.grid.move(foe.members[0])
+	turrets.fire(world, siege)
+	assert_eq(world.projectiles.active.size(), 0, "those outside are the outer towers' work")
+	foe.members[0].pos = guard.at + Vector2(-70, -40)
+	world.grid.move(foe.members[0])
+	siege.works.walls.clear()
+	guard.ready_at = 0
+	turrets.fire(world, siege)
+	assert_eq(world.projectiles.active.size(), 0, "it falls with the walls it holds")
 
 
 func test_lateral_fire_is_legal_courtyard_and_backward_fire_are_not() -> void:

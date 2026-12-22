@@ -685,6 +685,8 @@ def rules(castle):
     if castle.inner:
         out["inner"] = [[round(x - AXIS), round(y - MIDDLE), int(lies)]
                         for x, y, lies in castle.inner]
+        out["guards"] = [[round(x - AXIS), round(y - MIDDLE), int(size == "great")]
+                         for x, y, size in castle.drums]  # its towers, over the court
     return out
 
 

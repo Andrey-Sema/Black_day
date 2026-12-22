@@ -279,7 +279,7 @@ private:
 		bool shield_break();
 		int64_t shield_lane() const;
 		bool turret_fire();
-		bool window_fire(size_t section, godot::Vector2 at, godot::Vector2 facing, bool great, int64_t &ready_at);
+		bool window_fire(int64_t section, godot::Vector2 at, godot::Vector2 facing, bool great, int64_t &ready_at);
 		int64_t windows = 0, corner_ready[4] = {}, corner_shot[4] = {-1,-1,-1,-1};
 		double corner_z = 0, window_reach = 0;
 		bool valid_gate(int64_t id) const;
