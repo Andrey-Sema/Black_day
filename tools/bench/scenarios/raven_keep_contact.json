@@ -64,7 +64,7 @@
         "operation": 0,
         "profile": "",
         "squad_ids": [],
-        "target": 52,
+        "target": 60,
         "tick": 3,
         "type": "siege"
       },
@@ -80,7 +80,7 @@
         "operation": 3,
         "profile": "",
         "squad_ids": [],
-        "target": 52,
+        "target": 60,
         "tick": 8,
         "type": "siege"
       },
@@ -96,7 +96,7 @@
         "operation": 2,
         "profile": "",
         "squad_ids": [],
-        "target": 52,
+        "target": 60,
         "tick": 14,
         "type": "siege"
       },
@@ -112,7 +112,7 @@
         "operation": 1,
         "profile": "",
         "squad_ids": [],
-        "target": 52,
+        "target": 60,
         "tick": 19,
         "type": "siege"
       }

@@ -28,7 +28,7 @@ func test_hard_flags_and_compound_budget() -> void:
 	assert_eq(_battle(state).commander.budget, roundi(second.budget * 1.07))
 	state.day = 1
 	assert_eq(_battle(state).commander.budget, first.budget)
-	assert_eq(state.economy.gold_limit, 30000)
+	assert_eq(state.economy.gold_limit, 75000)
 	var normal := AssaultDirector.new(db.rules.director, 1, AssaultDirector.Oath.NIGHT_RAIDS, false)
 	assert_eq(normal.oaths, AssaultDirector.Oath.NIGHT_RAIDS)
 
@@ -90,7 +90,7 @@ func test_lucky_find_applies_to_tier_three_and_is_credited_once() -> void:
 	assert_eq(world.supplies.found_gold, 0)
 	Combat.apply_damage(world, pike.members[0], 10000, Vector2.ZERO)
 	var found := world.supplies.found_gold
-	assert_true(found >= 80 and found <= 175)
+	assert_true(found >= 200 and found <= 440)
 	world.siege.winner = 0
 	assert_true(CampaignBattle.settle(state, world))
 	assert_true(state.gold >= state.economy.start_gold + found)

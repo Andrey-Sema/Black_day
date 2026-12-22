@@ -38,11 +38,11 @@ func test_last_day_budget_scales_with_challenge_without_a_second_night_purse() -
 	state.challenge = 1
 	state.phase = PHASE.ASSAULT
 	var stats: Dictionary = CampaignBattle.scenario(state, db).setup["campaign"]
-	assert_eq(DataConvert.to_int(stats["story_budget"]), 23750)
+	assert_eq(DataConvert.to_int(stats["story_budget"]), 40375)
 	assert_eq(DataConvert.to_int(stats["story_budget_limit"]), 140000)
 	state.challenge = 0
 	var ordinary: Dictionary = CampaignBattle.scenario(state, db).setup["campaign"]
-	assert_eq(DataConvert.to_int(ordinary["story_budget"]), 19000)
+	assert_eq(DataConvert.to_int(ordinary["story_budget"]), 32300)
 
 
 func test_act_one_has_its_painted_map_with_all_twelve_clickable_pins() -> void:

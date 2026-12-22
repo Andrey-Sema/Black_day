@@ -6,7 +6,7 @@ extends RefCounted
 ## CampaignBuildings.DEFAULT_PLOTS were laid out between them.
 
 ## How many the ground shader takes (stonewatch_ground.gdshader, `ways`).
-const MOST: int = 24
+const MOST: int = 28
 const STREET: float = 30.0
 const LANE: float = 20.0
 const SQUARE: float = 128.0

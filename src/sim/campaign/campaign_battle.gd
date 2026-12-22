@@ -562,10 +562,8 @@ static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) ->
 	state.gate_broken = incidents.gate_broken
 	state.barn_found = state.barn_found or incidents.barn_taken
 	var fallen_weight := incidents.fallen * rules.traitor_death_bonus
-	var ward := TownLife.betrayal_ward(state, state.battle_sanctuary < 0)
-	fallen_weight -= fallen_weight * ward / 100
-	var weight := state.traitor_bonus + fallen_weight
-	state.traitor_bonus = mini(rules.traitor_chance_cap, weight)
+	fallen_weight -= fallen_weight * TownLife.betrayal_ward(state, state.battle_sanctuary < 0) / 100
+	state.traitor_bonus = mini(rules.traitor_chance_cap, state.traitor_bonus + fallen_weight)
 	for kind in incidents.sabotaged:
 		state.idle_buildings[kind] = state.day + 1
 

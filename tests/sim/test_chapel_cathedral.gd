@@ -177,7 +177,8 @@ func _tax(state: CampaignState, chance: int) -> int:
 	var total := 0
 	for i in TownLife.population(state):
 		if TownLife.roll(state, "tithe", i, 100) < chance:
-			total += 8
+			total += state.town_rules.tax_top
 		else:
-			total += 6 if TownLife.roll(state, "tax", i, 2) == 1 else 4
+			var high := TownLife.roll(state, "tax", i, 2) == 1
+			total += state.town_rules.tax_high if high else state.town_rules.tax_low
 	return total

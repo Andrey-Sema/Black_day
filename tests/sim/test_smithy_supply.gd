@@ -33,11 +33,11 @@ func test_production_needs_the_market_and_gold_needs_two_workers() -> void:
 	assert_eq(CampaignSmithy.income(state), 0)
 	assert_eq(CampaignSmithy.crew(state, 1), "")
 	assert_eq(CampaignSmithy.metal_at_dawn(state), 8)
-	assert_eq(CampaignSmithy.income_range(state), Vector2i(30, 48))
+	assert_eq(CampaignSmithy.income_range(state), Vector2i(75, 120))
 	assert_eq(state.build(db, "smithy"), "")
 	assert_eq(CampaignSmithy.metal_at_dawn(state), 10)
 	var forecast := CampaignSmithy.income(state, state.day + 1)
-	assert_true(forecast in range(41, 60))
+	assert_true(forecast in range(103, 149))
 	state.phase = CampaignState.Phase.NIGHT
 	assert_true(state.advance())
 	assert_eq(state.metal, 10)

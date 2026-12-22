@@ -117,12 +117,12 @@ func test_bounty_is_credited_only_to_a_killing_shot_even_after_shooter_death() -
 	archer.hp = 0
 	var query: Array[SimUnit] = []
 	Combat._impact(world, shot, query)
-	assert_eq(world.supplies.shooter_gold, 2)
+	assert_eq(world.supplies.shooter_gold, 3)
 	Combat._impact(world, shot, query)
-	assert_eq(world.supplies.shooter_gold, 2, "second impact does not pay for an already dead unit")
+	assert_eq(world.supplies.shooter_gold, 3, "second impact does not pay for an already dead unit")
 	var other := world.spawn_squad(&"militia", 1, Vector2(400, 500), Vector2.LEFT, 1)
 	Combat.apply_damage(world, other.members[0], 9999, Vector2.ZERO)
-	assert_eq(world.supplies.shooter_gold, 2, "walls, towers and events do not pay the school")
+	assert_eq(world.supplies.shooter_gold, 3, "walls, towers and events do not pay the school")
 	shot.reset()
 	assert_eq(shot.school_kill_gold, 0, "the projectile pool must not leak bounty")
 

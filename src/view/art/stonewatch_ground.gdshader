@@ -22,8 +22,8 @@ uniform vec4 court_paving[8];
 // track outside the walls; the court inside the walls (left, top, right, bottom).
 // How far the woods close in on the eastern approach (CountrysideLayout.wildness).
 uniform float wild_depth = 0.45;
-uniform vec4 ways[24];
-uniform float way_widths[24];
+uniform vec4 ways[28];
+uniform float way_widths[28];
 uniform int way_count = 0;
 uniform vec4 court_rect = vec4(0.0);
 // Where the court ends under the walls to the north (x) and the south (y), by equal strips of

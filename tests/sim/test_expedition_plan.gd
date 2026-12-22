@@ -54,7 +54,7 @@ func test_prepared_camp_pays_once_and_survives_reload_and_battle_start() -> void
 	assert_true(CampaignBattle.settle(restored, battle))
 	assert_eq(
 		restored.gold,
-		before - price + 350,
+		before - price + 875,
 		"settlement adds only the rating; the plan is not charged twice"
 	)
 	assert_empty(restored.audit())

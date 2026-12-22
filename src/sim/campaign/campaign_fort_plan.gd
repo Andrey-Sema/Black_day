@@ -47,7 +47,10 @@ static func rebuild(state: CampaignState, db: GameDB) -> String:
 ## Rebuilds planned field works, skipping occupied sites; returns a shortage if blocked.
 static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) -> String:
 	var orders: Array[Array] = []
+	var foreign := _foreign_court(state, db)
 	for row: Variant in works.get("walls", []) as Array:
+		if foreign.has(CampaignBuildings.point_of(row as Dictionary)):
+			continue
 		var across := DataConvert.to_bool((row as Dictionary).get("across"))
 		var kind := SiegeCommand.WALL_ACROSS if across else SiegeCommand.WALL_ALONG
 		var at := CampaignBuildings.point_of(row as Dictionary)
@@ -92,6 +95,21 @@ static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) 
 			present[at] = true
 	CampaignTowerAim.rebuild_field(state, db, works)
 	return ""
+
+
+## The court walls of the castle the plan was drawn in, when the fort is another castle now:
+## they belong to that castle, the player never paid for them.
+static func _foreign_court(state: CampaignState, db: GameDB) -> Dictionary[Vector2, bool]:
+	var points: Dictionary[Vector2, bool] = {}
+	var drawn := DataConvert.to_int(state.fort_plan.get(CampaignFort.CASTLE, 0))
+	if drawn == DataConvert.to_int(state.fort.get(CampaignFort.CASTLE, 0)):
+		return points
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
+	CampaignFort.wear_castle(siege, {CampaignFort.CASTLE: drawn})
+	siege.works.raise_inner()
+	for wall in siege.works.walls:
+		points[wall.center] = true
+	return points
 
 
 static func _existing_field_towers(state: CampaignState) -> Dictionary[Vector2, bool]:

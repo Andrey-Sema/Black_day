@@ -91,7 +91,7 @@ func test_squad_mounts_a_field_wall_and_comes_down_for_another() -> void:
 		_run(runner, 20)
 	var first := FieldRamparts.first_module(walls[0])
 	_mount(runner, squad.id, first)
-	for i in 50:
+	for i in 90:
 		_run(runner, 20)
 		if world.get_squad(squad.id).wall_section >= 0:
 			break

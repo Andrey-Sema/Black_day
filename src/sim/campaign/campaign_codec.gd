@@ -273,7 +273,8 @@ static func _read_plan(raw: Variant, db: GameDB, fort: Dictionary) -> Dictionary
 	var probe := CampaignFort.saved_battle(db, fort)
 	if not CampaignFort.restore_works(probe, works):
 		works = {}
-	return {"towers": towers, "traps": traps, "works": works}
+	var castle := DataConvert.to_int((raw as Dictionary).get(CampaignFort.CASTLE, 0))
+	return {CampaignFort.CASTLE: castle, "towers": towers, "traps": traps, "works": works}
 
 
 ## Remembered hires: known hireable unit types only, at most MAX_REMEMBERED_HIRES.

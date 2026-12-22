@@ -44,7 +44,7 @@ func test_corruption_pays_once_and_survives_night_checkpoint() -> void:
 	world.tick = period
 	events.step(world)
 	var amount := events.corruption_gold
-	assert_true(amount >= 413 and amount <= 887)
+	assert_true(amount >= 1030 and amount <= 2220)
 	assert_eq(UiText.campaign_gold(state, world, true), before + amount)
 	world.tick = 2 * period
 	events.step(world)

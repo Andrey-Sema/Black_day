@@ -123,7 +123,7 @@ func test_all_plans_debit_their_purse_and_distinct_setups_replay() -> void:
 			assert_true(director.spent.has(label), "%d %s" % [plan, label])
 		for cost: int in director.spent.values():
 			total += cost
-		assert_eq(total, story.battle.gold)
+		assert_eq(total * db.rules.economy.expedition_gold_percent / 100, story.battle.gold)
 		assert_eq(director.patrols.size(), db.rules.director.expedition_sortie[plan])
 		var setup := JSON.stringify(CampaignFort.snapshot(world.siege))
 		assert_false(seen.has(setup), "unique placement %d" % plan)
@@ -144,7 +144,14 @@ func test_expedition_mirrors_both_neighbor_columns_not_the_old_act_markup() -> v
 		var stats: Dictionary = CampaignBattle.scenario(defense, db).setup["campaign"]
 		assert_eq(
 			state.gold,
-			DataConvert.to_int(stats["story_budget"]) + DataConvert.to_int(stats["west_budget"])
+			(
+				(
+					DataConvert.to_int(stats["story_budget"])
+					+ DataConvert.to_int(stats["west_budget"])
+				)
+				* db.rules.economy.expedition_gold_percent
+				/ 100
+			)
 		)
 		assert_empty(state.audit())
 

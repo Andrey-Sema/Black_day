@@ -54,7 +54,7 @@ func test_campaign_salvage_and_rent_keep_paying_past_previous_battle_caps() -> v
 	world.siege.winner = 0
 	var gold := state.gold
 	assert_true(CampaignBattle.settle(state, world))
-	assert_eq(state.gold - gold, (economy.assault_reward + raw) * 180 / 100 + 780 + rent + 350)
+	assert_eq(state.gold - gold, (economy.assault_reward + raw) * 180 / 100 + 780 + rent + 875)
 	assert_empty(state.audit())
 
 
@@ -169,9 +169,9 @@ func test_story_attack_settlement_pays_its_opposing_side_kills_once() -> void:
 	var gold := state.gold
 	world.siege.winner = 1
 	assert_true(CampaignBattle.settle(state, world))
-	assert_eq(state.gold, gold + 1 + 350)
+	assert_eq(state.gold, gold + 1 + 875)
 	assert_false(CampaignBattle.settle(state, world))
-	assert_eq(state.gold, gold + 1 + 350)
+	assert_eq(state.gold, gold + 1 + 875)
 	assert_empty(state.audit())
 
 

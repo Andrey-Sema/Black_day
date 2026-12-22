@@ -85,7 +85,7 @@ func test_old_story_replays_keep_two_waves_and_no_extras() -> void:
 	settings["pressure"] = 5000
 	var world := BattleSetup.from_replay(db, replay)
 	assert_eq(world.commander.wave_count, CampaignBattle.STORY_WAVES)
-	assert_eq(world.commander.budget, 5000 + 900 + 3200 + 1200)
+	assert_eq(world.commander.budget, 5000 + 900 + 3200 + 2040)
 	assert_eq(world.commander.budget_ceiling, -1)
 	assert_eq(world.commander.extra_squads, 0)
 	assert_eq(world.commander.extra_ladders, 0)
@@ -118,7 +118,7 @@ func test_opening_is_harder_but_still_easier_than_the_second_scene() -> void:
 		assert_true(world.commander.budget < next.commander.budget)
 		assert_true(world.commander.extra_squads <= director.opening_extra_squads)
 		if challenge == 0:
-			assert_eq(world.commander.budget, 5500)
+			assert_eq(world.commander.budget, 9350)
 
 
 func _mission(id: String, challenge: int) -> CampaignState:

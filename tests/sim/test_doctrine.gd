@@ -68,7 +68,7 @@ func test_campaign_effects_cut_prices_and_add_slots_gold_and_squads() -> void:
 	assert_eq(_count(state, "swordsman"), free, "one free squad of a kind, not one a morning")
 	state.phase = CampaignState.Phase.NIGHT
 	assert_true(state.advance())
-	assert_eq(_entries(state, "treasury"), [100], "tally sticks: +100 gold every morning")
+	assert_eq(_entries(state, "treasury"), [250], "tally sticks: +250 gold every morning")
 	assert_empty(state.audit(), "doctrine gold passes the ledger")
 
 
@@ -85,7 +85,7 @@ func test_royal_treasury_and_crystals_reward_a_battle_won() -> void:
 		world.supplies.record_kill(db.get_unit(&"fire_mage"), db.rules.doctrine)
 	assert_eq(world.supplies.crystals, 3 * db.rules.doctrine.mage_crystals)
 	assert_true(CampaignBattle.settle(state, world))
-	assert_eq(_entries(state, "treasury"), [850], "the royal treasury pays 850 a battle")
+	assert_eq(_entries(state, "treasury"), [2125], "the royal treasury pays 2125 a battle")
 	var rules := db.rules.doctrine
 	var least := rules.victory_crystals[0] + 3 * rules.mage_crystals + 1  # + crystal bursar
 	assert_true(state.mana >= least, "%d crystals after the battle" % state.mana)

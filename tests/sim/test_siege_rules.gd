@@ -139,8 +139,8 @@ func test_both_sides_get_more_gold() -> void:
 	var opening := CampaignState.start(db, 9, 0, 0)
 	assert_eq(
 		opening.gold,
-		895 + 800 + 600 + 220 + 400,
-		"another 400 gold per new opening, on top of the previous 220"
+		7290,
+		"two and a half times the opening purse of 0.30.0 (2915)"
 	)
 	assert_empty(opening.audit())
 	var director := AssaultDirector.new(db.rules.director, 1, 0, false)
@@ -155,7 +155,7 @@ func test_campaign_salvage_is_capped_but_each_small_win_still_pays() -> void:
 	var supplies := BattleSupplies.new({}, db.rules.economy)
 	for i in 5:
 		supplies.record_kill(db.get_unit(&"militia"))
-	assert_eq(supplies.salvage(state, false, db.story), 15)
+	assert_eq(supplies.salvage(state, false, db.story), 23)
 	for i in 500:
 		supplies.record_kill(db.get_unit(&"halberdier"))
 	assert_eq(supplies.salvage(state, false, db.story), state.economy.assault_salvage_cap)

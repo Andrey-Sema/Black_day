@@ -64,7 +64,7 @@ func test_a_tent_upgrade_adds_health_and_tier() -> void:
 	assert_true(greatswords >= 1, "a level-3 swords tent sends tier-4 greatswords")
 
 
-func test_soldiers_do_sixty_percent_and_a_fallen_tent_pays_seventy() -> void:
+func test_soldiers_do_sixty_percent_and_a_fallen_tent_pays_its_price() -> void:
 	var world := _world(11, 1)
 	world.step()
 	var camp := world.camp
@@ -76,7 +76,7 @@ func test_soldiers_do_sixty_percent_and_a_fallen_tent_pays_seventy() -> void:
 	assert_eq(before - tent.hp, maxi(1, blow * 60 / 100))
 	tent.destroy()
 	world.step()
-	var paid := DataConvert.to_int(camp.tents[0]["spent"]) * 70 / 100
+	var paid := DataConvert.to_int(camp.tents[0]["spent"])
 	assert_eq(camp.spoils(world), paid)
 	assert_eq((camp.write(world)["tents"] as Array).size(), camp.tents.size() - 1, "gone tomorrow")
 

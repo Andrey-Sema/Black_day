@@ -25,7 +25,7 @@ func test_lower_lane_dispatch_and_equal_expedition_purses() -> void:
 		var config: Dictionary = replay.setup["campaign"]
 		var enemy := DataConvert.to_int(config["story_budget"])
 		assert_eq(state.duration, 5, id)
-		assert_eq(state.gold, enemy, id)
+		assert_eq(state.gold, enemy * db.rules.economy.expedition_gold_percent / 100, id)
 		assert_true(DataConvert.to_bool(replay.setup.get("story_assault")), id)
 		assert_false(replay.setup.has("commander"))
 		var world := BattleSetup.from_replay(db, replay)

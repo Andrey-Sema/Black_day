@@ -233,7 +233,10 @@ func _visible_build_site() -> Vector2:
 		for x in range(450, int(area.size.x * 0.75), 20):
 			var screen := Vector2(x, y)
 			var field := BuildPlacement.field_point(canvas.affine_inverse() * screen)
-			if CampaignBuildings.blocker(_battle.world.siege, field).is_empty():
+			var siege := _battle.world.siege
+			if not siege.fortress.courtyard_bounds().has_point(field):
+				continue
+			if CampaignBuildings.blocker(siege, field).is_empty():
 				return screen
 	return Vector2.INF
 

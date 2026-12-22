@@ -504,6 +504,7 @@ static func repair_all(state: CampaignState, db: GameDB) -> String:
 ## The towers and traps of [param fort] as a plan for rebuild().
 static func plan_of(fort: Dictionary) -> Dictionary:
 	return {
+		CASTLE: DataConvert.to_int(fort.get(CASTLE, 0)),
 		"towers": (fort.get("towers", {}) as Dictionary).duplicate(true),
 		"traps": (fort.get("traps", {}) as Dictionary).duplicate(true),
 		"works": (fort.get("works", {}) as Dictionary).duplicate(true),

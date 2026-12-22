@@ -20,12 +20,12 @@ func test_six_tenements_pay_rent_for_kills_and_mornings() -> void:
 	world.siege.winner = 0
 	world.supplies.kills = 30
 	assert_true(CampaignBattle.settle(state, world))
-	assert_eq(_entries(state, "rent"), [30 * 2 * 6], "2 gold per kill from each house")
+	assert_eq(_entries(state, "rent"), [30 * 3 * 6], "3 gold per kill from each house")
 	state.pay("hire", state.gold - 100)  # far from the gold limit, so nothing is cut off
 	assert_true(state.advance())
 	var income: Array[int] = _entries(state, "income")
 	var base := economy.income + 6 * economy.tenement_daily
-	assert_eq(income.back(), base, "100 a morning from each house")
+	assert_eq(income.back(), base, "250 a morning from each house")
 	assert_empty(state.audit(), "the rent passes the gold ledger")
 
 
@@ -38,7 +38,7 @@ func test_tenements_survive_a_save() -> void:
 	var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
 	assert_true(copy != null, "the save loads")
 	assert_eq(copy.building_count("tenement"), 2)
-	assert_eq(CampaignBattle.rent(copy, 10), 40)
+	assert_eq(CampaignBattle.rent(copy, 10), 60)
 
 
 static func _entries(state: CampaignState, reason: String) -> Array[int]:
@@ -58,6 +58,6 @@ func test_historical_unsupported_tenements_do_not_payout_or_block_save() -> void
 	assert_true(copy != null)
 	assert_eq(copy.building_count("tenement"), 3)
 	assert_eq(Settlement.paying_tenements(copy), 1)
-	assert_eq(CampaignBattle.rent(copy, 10), 20)
-	assert_eq(DawnForecast.income(copy) - db.rules.economy.income, 100)
+	assert_eq(CampaignBattle.rent(copy, 10), 30)
+	assert_eq(DawnForecast.income(copy) - db.rules.economy.income, 250)
 	assert_false(copy.can_build("tenement"))
