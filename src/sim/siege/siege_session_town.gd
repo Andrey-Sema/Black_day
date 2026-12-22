@@ -11,15 +11,16 @@ const SITES := [
 	"barracks",
 	"war_school",
 	"cathedral",
+	"chapel",
 	"guild",
 	"school",
 	"armory",
 ]
-## Battle buildings (BattleSupplies.BATTLE_BUILDINGS) the owner plays. The cathedral's whole
+## Battle buildings (BattleSupplies.BATTLE_BUILDINGS) the owner plays. The sanctuary's whole
 ## battle effect is the garrison's drill at deployment (TownDrill: resolve, undead ward); the
 ## guild's is the shaved ill omen, sent with the morale rules (SiegeSession.Care). The armory
 ## and the school stand in the yard only: their kits and drill travel with the roster.
-const STOCK := ["barracks", "infirmary", "warehouse", "war_school", "cathedral", "guild"]
+const STOCK := ["barracks", "infirmary", "warehouse", "war_school", "cathedral", "chapel", "guild"]
 ## Added to the ordinary defense mode in the native header (NativeDefense::YARD_MODE).
 const YARD_MODE := 64
 const NAMED := 4

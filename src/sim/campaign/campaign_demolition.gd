@@ -238,6 +238,9 @@ static func _building_refund(state: CampaignState, building: SiegeBuilding) -> i
 	var price := building_price(state, economy, building.kind)
 	if building.refund_basis >= 0:
 		price = mini(price, building.refund_basis)
+	elif building.kind == "cathedral":
+		# A pre-split cathedral was bought at the chapel price, not the new cathedral price.
+		price = building_price(state, economy, "chapel")
 	return price * percent / 100
 
 

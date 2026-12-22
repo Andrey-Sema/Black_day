@@ -1,6 +1,6 @@
 class_name TownDrill
 extends RefCounted
-## What the town gives a garrison squad in battle (0.17.0, SquadDrill): the cathedral's resolve
+## What the town gives a garrison squad in battle (0.17.0, SquadDrill): sacred resolve
 ## and ward against the undead, the branch's book of the art of war, and the toll of a hungry
 ## morning. Mercenaries who lost too many men leave the field (BattleMorale.assess).
 ## Numbers: the "town" section of rules.json; what the campaign brings: BattleSupplies.
@@ -12,10 +12,15 @@ static func equip(world: SimWorld, squad: SimSquad) -> void:
 		return
 	var rules := world.db.rules.town
 	var morale := squad.def.morale
-	if Misfortune.has_building(world, "cathedral"):
+	if supplies.sanctuary != TownLife.Sanctuary.NONE:
+		var cathedral := supplies.sanctuary == TownLife.Sanctuary.CATHEDRAL
 		var blessed := SquadDrill.ensure(squad)
-		blessed.resolve += morale * rules.cathedral_morale_percent / 100
-		blessed.undead_ward += rules.cathedral_undead_ward_percent
+		var blessing := rules.cathedral_morale_percent if cathedral else rules.chapel_morale_percent
+		var ward := (
+			rules.cathedral_undead_ward_percent if cathedral else rules.chapel_undead_ward_percent
+		)
+		blessed.resolve += morale * blessing / 100
+		blessed.undead_ward += ward
 	var stats: Array = supplies.books.get(String(squad.def.branch), [])
 	if not stats.is_empty():
 		var taught := SquadDrill.ensure(squad)

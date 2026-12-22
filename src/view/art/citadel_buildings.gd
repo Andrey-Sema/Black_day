@@ -63,6 +63,7 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"tiltyard": preload(ROOT + "tiltyard.png"),
 	"school": preload(ROOT + "school.png"),
 	"war_school": preload(ROOT + "war_school.png"),
+	"chapel": preload(ROOT + "chapel.png"),
 	"cathedral": preload(ROOT + "cathedral.png"),
 	"armory": preload(ROOT + "armory.png"),
 	"mercenary_camp": preload(ROOT + "mercenary_camp.png"),
@@ -88,6 +89,7 @@ const SETTLEMENT_PLOTS: Dictionary[String, Vector2] = {
 	"tiltyard": Vector2(90.0, SETTLEMENT_ROW_BACK),
 	"school": Vector2(-120.0, SETTLEMENT_ROW_FRONT),
 	"war_school": Vector2(45.0, SETTLEMENT_ROW_FRONT),
+	"chapel": Vector2(-338.0, TOWN_ROW),
 	"cathedral": Vector2(-195.0, TOWN_ROW),
 	"armory": Vector2(-52.0, TOWN_ROW),
 	"mercenary_camp": Vector2(90.0, TOWN_ROW),
@@ -201,6 +203,10 @@ static func plot_width(key: String) -> float:
 			return 136.0
 		"house":
 			return 76.0
+		"chapel":
+			return 90.0
+		"cathedral":
+			return 165.0
 	return 108.0
 
 

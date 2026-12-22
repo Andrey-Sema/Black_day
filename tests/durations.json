@@ -1104,7 +1104,7 @@
 	"test_session_defense_later_days.gd :: test_white_durability_reaches_the_owner_and_continues": 1.47,
 	"test_session_defense_later_days.gd :: test_white_durability_rejects_unapplied_health_and_other_unported_rules": 0.07,
 	"test_session_defense_later_days.gd :: test_white_fourth_morning_with_tower_reach_is_admitted": 0.12,
-	"test_session_defense_later_days.gd :: test_white_third_morning_with_a_cathedral_is_admitted": 0.18,
+	"test_session_defense_later_days.gd :: test_white_third_morning_with_a_chapel_is_admitted": 0.18,
 	"test_session_defense_live.gd :: test_assault_flag_is_not_a_defense_flag": 1.12,
 	"test_session_defense_live.gd :: test_defense_day_raid_and_second_day": 47.62,
 	"test_session_defense_live.gd :: test_defense_orders_and_checkpoint": 7.38,

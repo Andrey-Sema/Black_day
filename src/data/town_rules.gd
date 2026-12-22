@@ -7,8 +7,8 @@ extends RefCounted
 ## cheaper; the mercenary camp sells dear soldiers past the tier requirements.
 ## See src/sim/campaign/town_life.gd (between battles) and town_drill.gd (in battle).
 
-## Every townsman pays tax_low or tax_high gold each morning (even odds), with a cathedral
-## tax_top gold with [member cathedral_top_tax_percent] percent chance.
+## Every townsman pays tax_low or tax_high gold each morning (even odds); a working sanctuary
+## adds a chance to pay tax_top gold instead.
 var tax_low: int
 var tax_high: int
 var tax_top: int
@@ -54,9 +54,12 @@ var voucher_price_percent: int
 var book_price: int
 var book_percent: int
 var book_ward_percent: int
-## Cathedral: the garrison's resolve + this many percent of its morale, blows and dread of the
-## undead this many percent weaker, and the fallen weigh this many percent less on the
-## traitors' chance.
+## Sanctuaries improve resolve, ward against the undead, tax and betrayal. The strongest
+## working building supplies all four percentages; chapel and cathedral never stack.
+var chapel_morale_percent: int
+var chapel_undead_ward_percent: int
+var chapel_top_tax_percent: int
+var chapel_traitor_percent: int
 var cathedral_morale_percent: int
 var cathedral_undead_ward_percent: int
 var cathedral_top_tax_percent: int

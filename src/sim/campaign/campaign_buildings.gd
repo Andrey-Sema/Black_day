@@ -17,6 +17,7 @@ const DEFAULT_PLOTS: Dictionary[String, Vector2] = {
 	"school": Vector2(-120.0, 568.0),
 	"war_school": Vector2(45.0, 568.0),
 	# The town (0.17.0): a third row behind (CitadelBuildings.TOWN_ROW, projected).
+	"chapel": Vector2(-338.0, -720.0),
 	"cathedral": Vector2(-195.0, -720.0),
 	"armory": Vector2(-52.0, -720.0),
 	"mercenary_camp": Vector2(90.0, -720.0),

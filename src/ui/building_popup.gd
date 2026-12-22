@@ -25,6 +25,8 @@ const KINDS: Array[String] = [
 	"smithy",
 	"infirmary",
 	"war_school",
+	"chapel",
+	"cathedral",
 ]
 ## Field px around a building's footprint that still count as a click on it (its picture
 ## rises above the footprint).
@@ -43,6 +45,8 @@ const TITLES: Dictionary[String, String] = {
 	"smithy": "Smithy",
 	"infirmary": "Infirmary",
 	"war_school": "School of War",
+	"chapel": "Chapel",
+	"cathedral": "Cathedral",
 }
 
 const RESERVATION_NAMES: Dictionary[String, String] = {
@@ -181,6 +185,12 @@ static func building_at(
 	if world.siege == null:
 		return null
 	var drawn := plots if not plots.is_empty() else CitadelBuildings.fit_plots(world.siege)
+	var point := BattleSpace.PROJECTION.affine_inverse() * canvas_point
+	# A high facade can cover the bounding box of a neighbouring foundation. Choose the
+	# exact site first, then use the sprites to extend selection upward without stealing it.
+	var base := _site_at(drawn, point, 0.0)
+	if base != null:
+		return base
 	for i in range(drawn.size() - 1, -1, -1):
 		var plot := drawn[i]
 		if (
@@ -189,14 +199,19 @@ static func building_at(
 			and plot.body().has_point(canvas_point)
 		):
 			return plot.building
-	var point := BattleSpace.PROJECTION.affine_inverse() * canvas_point
+	return _site_at(drawn, point, PICK_MARGIN)
+
+
+static func _site_at(
+	drawn: Array[CitadelBuildings.Plot], point: Vector2, margin: float
+) -> SiegeBuilding:
 	var closest: SiegeBuilding
 	var distance := INF
 	for plot in drawn:
 		var building := plot.building
 		if building.kind not in KINDS or building.hp <= 0:
 			continue
-		if SiegeBuilding.footprint(building.point).grow(PICK_MARGIN).has_point(point):
+		if SiegeBuilding.footprint(building.point).grow(margin).has_point(point):
 			var next := building.point.distance_squared_to(point)
 			if next < distance:
 				distance = next
@@ -316,6 +331,10 @@ func refresh(state: CampaignState, world: SimWorld = null) -> void:
 			_state.text = ""
 			_note.text = ""
 			_captain_panel.refresh(state, world.db if world != null else null)
+		"chapel", "cathedral":
+			_state.text = ""
+			_note.text = tr(UiHints.BUILDINGS[kind])
+			return
 	if not managing:
 		_note.text += "\n" + tr("Orders here are given in the morning or at night.")
 

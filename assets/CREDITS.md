@@ -589,7 +589,8 @@
 | `assets/art/fortress/citadel/cathedral_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/armory_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/mercenary_camp_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
-| `assets/art/fortress/citadel/cathedral.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/chapel.png` | оригинальная модель Black Day, Blender/Cycles, Астра | собственность проекта | 2026-12-22 |
+| `assets/art/fortress/citadel/cathedral.png` | оригинальная модель Black Day, Blender/Cycles, Астра | собственность проекта | 2026-12-22 |
 | `assets/art/fortress/citadel/armory.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/mercenary_camp.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/ui/title/ember.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |

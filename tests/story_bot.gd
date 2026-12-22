@@ -15,7 +15,7 @@ const SPARE_SQUADS: Array[StringName] = [&"arquebusier", &"archer"]
 ## Spending the surplus (spend_surplus): gold kept back, the buildings it adds in order (the
 ## castle twice), and towers further from the gate (offsets from the gate's section).
 const SURPLUS_RESERVE: int = 400
-const SURPLUS_BUILDINGS: Array[String] = ["castle", "infirmary", "cathedral", "castle", "armory"]
+const SURPLUS_BUILDINGS: Array[String] = ["castle", "infirmary", "chapel", "castle", "armory"]
 const SURPLUS_SECTIONS: Array[int] = [-3, 3, -4, 4]
 const SURPLUS_TOWERS: Array[StringName] = [&"crossbow", &"crossbow", &"arrow", &"arrow"]
 ## The veteran's battle orders: how often it looks (ticks), how many enemies within a hero's
@@ -136,8 +136,19 @@ static func spend_surplus(db: GameDB, state: CampaignState, reserve: int = SURPL
 			break
 		_hire_spares(db, state)
 	for kind: String in SURPLUS_BUILDINGS:
+		if kind == "chapel" and state.working("cathedral"):
+			continue
 		if _affords(state, kind, reserve):
-			state.build(db, kind)
+			if kind == "chapel":
+				# Keep the former sanctuary's footprint in the scripted baseline. Player
+				# chapel placement is independent of the regression bot's preparations.
+				var fort := CampaignBuildings.ready_fort(state, db)
+				var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, fort))
+				CampaignFort.restore(siege, fort)
+				var spot := CampaignBuildings.default_site(siege, "cathedral", 0)
+				state.build(db, kind, spot)
+			else:
+				state.build(db, kind)
 	var wall := _fortress(db, state)
 	var gate := wall.segments.size() / 2
 	var stride := wall.lane_stride

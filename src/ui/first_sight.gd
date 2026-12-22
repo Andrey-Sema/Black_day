@@ -87,7 +87,7 @@ const HINTS: Array[Array] = [
 		"undead",
 		"The undead",
 		(
-			"The undead frighten the living. Squads near a hero, a banner or the cathedral hold "
+			"The undead frighten the living. Heroes, banners and sanctuaries help squads hold "
 			+ "their nerve better."
 		)
 	],

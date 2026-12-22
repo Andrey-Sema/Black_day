@@ -5875,6 +5875,9 @@ msgstr "Никакое жалованье этого не стоит. Бежим
 msgid "Mercenaries"
 msgstr "Наёмники"
 
+msgid "Chapel"
+msgstr "Часовня"
+
 msgid "Cathedral"
 msgstr "Собор"
 
@@ -5995,8 +5998,11 @@ msgstr "Рынок: больше золота каждый день; корми�
 msgid "House: townsfolk (12, 20 and 24 by level; 6 come at once, +2 a morning, +3 with a market). Every townsman pays 2-3 gold each morning. A townsman refills a squad (2 soldiers up to tier 2, 1 above; tiers up to level + 1) or works the quarry. Three levels."
 msgstr "Дом: жители (12, 20 и 24 по уровню; 6 приходят сразу, +2 каждое утро, +3 с рынком). Каждый житель платит 2–3 золота каждое утро. Житель пополняет отряд (2 солдата до 2-го ранга, 1 выше; ранги до уровня + 1) или работает в каменоломне. Три уровня."
 
-msgid "Cathedral: the garrison's resolve +8%, blows and dread of the undead 15% weaker; a townsman pays 4 gold with 40% chance; the fallen weigh 40% less on traitors."
-msgstr "Собор: стойкость гарнизона +8%, удары и ужас нежити на 15% слабее; житель платит 4 золота с шансом 40%; павшие на 40% меньше толкают к предательству."
+msgid "Chapel: +8% resolve, 15% less undead damage and fear, 40% chance of an 8-gold tithe, and 40% less betrayal pressure from the fallen. Does not stack with a cathedral."
+msgstr "Часовня: +8% стойкости, на 15% меньше урона и страха от нежити, 40% шанс налога в 8 золотых и на 40% меньше влияния павших на риск предательства. Не складывается с бонусом собора."
+
+msgid "Cathedral: +16% resolve, 30% less undead damage and fear, 80% chance of an 8-gold tithe, and 80% less betrayal pressure from the fallen. Replaces the chapel's blessing."
+msgstr "Собор: +16% стойкости, на 30% меньше урона и страха от нежити, 80% шанс налога в 8 золотых и на 80% меньше влияния павших на риск предательства. Заменяет благословение часовни."
 
 msgid "Armory: forges 3 weapon kits every morning (up to 6). Each regular squad hired takes a kit and costs 20% less. Nothing to manage."
 msgstr "Оружейная: каждое утро куёт 3 комплекта оружия (до 6). Каждый нанятый обычный отряд берёт комплект и стоит на 20% дешевле. Управлять ничем не нужно."
@@ -6448,8 +6454,8 @@ msgstr "Босс стоит целой волны: силён, страшен и
 msgid "The undead"
 msgstr "Нежить"
 
-msgid "The undead frighten the living. Squads near a hero, a banner or the cathedral hold their nerve better."
-msgstr "Нежить пугает живых. Отряды рядом с героем, знаменем или под защитой собора держатся крепче."
+msgid "The undead frighten the living. Heroes, banners and sanctuaries help squads hold their nerve better."
+msgstr "Нежить пугает живых. Герои, знамёна, часовни и соборы помогают отрядам сохранять стойкость."
 
 msgid "The enemy camp"
 msgstr "Лагерь врага"

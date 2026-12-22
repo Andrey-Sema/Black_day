@@ -197,7 +197,7 @@ static func _open_room(db: GameDB, state: CampaignState, index: int) -> String:
 		8:
 			refusal = state.build(db, "barracks", Vector2(594.983459472656, 232.256576538086))
 		12:
-			refusal = state.build(db, "cathedral", Vector2(283.581634521484, 362.423522949219))
+			refusal = state.build(db, "chapel", Vector2(283.581634521484, 362.423522949219))
 	if not refusal.is_empty():
 		return refusal
 	if index == 12:

@@ -34,15 +34,15 @@ func test_salt_fourth_morning_with_the_barn_officer_is_admitted() -> void:
 		assert_eq(w.commander.camp_day, 4)
 
 
-## White Mill's third morning: the bot raised a cathedral, a courtyard site the owner refused.
-func test_white_third_morning_with_a_cathedral_is_admitted() -> void:
+## White Mill's old third-morning fixture: the same affordable blessing is now a chapel.
+func test_white_third_morning_with_a_chapel_is_admitted() -> void:
 	var w := _admitted(CATHEDRAL, true)
 	if w != null:
 		assert_eq(w.commander.camp_day, 3)
-		assert_true(w.supplies.buildings.has("cathedral"), "the courtyard has its cathedral")
+		assert_true(w.supplies.buildings.has("chapel"), "the courtyard has its chapel")
 
 
-## [param stock]: StoryBot's own morning, which raised the cathedral, instead of the tool
+## [param stock]: StoryBot's own morning, which raises a chapel, instead of the tool
 ## defender's campaign day (it mends breaches first on White Mill since 22.12.2026).
 func _admitted(path: String, stock: bool = false) -> SimWorld:
 	if not NativeBridge.enabled or not NativeBridge.available():
