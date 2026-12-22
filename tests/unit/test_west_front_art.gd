@@ -104,7 +104,7 @@ func test_a_click_on_a_bastion_posts_the_squad_on_its_parapet() -> void:
 		if other.size.x > block.size.x:
 			block = other
 	var piece := ring.rear_section_at(block.get_center().y)
-	assert_true(ring.line_of(piece) < ring.rear_x - 100.0, "the module stands out of the curtain")
+	assert_true(ring.line_of(piece) < ring.rear_x - 60.0, "the module stands out of the curtain")
 	var squad := _world.spawn_squad(
 		&"swordsman", 0, _wall.courtyard_bounds().get_center(), Vector2.RIGHT, 8
 	)
@@ -118,12 +118,32 @@ func test_a_click_on_a_bastion_posts_the_squad_on_its_parapet() -> void:
 			assert_eq(order.target, piece.index, "x %.0f" % x)
 	var outside := BattleSpace.project(Vector2(ring.line_of(piece) - 80.0, y), _wall.height)
 	assert_eq(SiegePicking.pick_garrison_wall(_siege, outside), -1, "the field beyond is ground")
-	assert_true(_siege.mount(_world, squad, piece))
+	var place := WallPlaces.pick(_world, squad, piece.index)  # beside a tower that takes the walk
+	assert_true(absi(place.x - piece.index) <= 5)
+	assert_true(_siege.mount(_world, squad, _wall.segment(place.x), place.y))
 	for member in squad.members:
 		assert_true(
-			ring.rect(piece).grow(1.0).has_point(member.pos) or squad.wall_modules.size() > 1
+			ring.pieces.any(
+				func(own: SiegeSegment) -> bool: return ring.rect(own).grow(1.0).has_point(member.pos)
+			),
+			"%s stands on the masonry" % member.pos
 		)
-		assert_true(absf(member.pos.x - ring.line_of(piece)) <= _wall.half_width)
+
+
+func test_a_click_on_a_swollen_side_wall_posts_the_squad_there() -> void:
+	for id: int in _siege.catalog.castles:
+		_wall.reshape(_siege.catalog, id)
+		var ring := _wall.ring
+		for north: bool in [true, false]:
+			for local in range(3, ring.side_pieces - 3):
+				var x := _wall.center(ring.pieces[local]).x
+				var piece := ring.side_section_at(x, north)
+				var deck := BattleSpace.project(Vector2(x, ring.wall_line(piece)), _wall.height)
+				assert_eq(
+					SiegePicking.pick_garrison_wall(_siege, deck),
+					piece.index,
+					"castle %d, module %d" % [id, piece.index]
+				)
 
 
 func test_artillery_shares_its_horizontal_mirror_with_cannon_launches_and_picking() -> void:
@@ -182,20 +202,23 @@ func test_new_west_field_moves_outskirts_but_does_not_stretch_the_existing_groun
 	)
 	assert_eq(original.end, world.bounds.end)
 	var projected := BattleSpace.PROJECTION * world.bounds
+	# The countryside begins beside the castle: the field's room north and south is its meadow.
+	var band := BattleSpace.PROJECTION * world.siege.fortress.bounds
+	assert_true(projected.encloses(band) and projected.size.y > band.size.y)
 	var ground := StonewatchGround.new()
 	ground._ready()
 	ground.render_battle(projected, world, 0.0)
 	var surface := ground.material as ShaderMaterial
-	assert_eq(surface.get_shader_parameter("extent"), (BattleSpace.PROJECTION * original).size)
+	assert_eq(surface.get_shader_parameter("extent"), Vector2(original.size.x, band.size.y))
 	assert_eq(
 		surface.get_shader_parameter("field_rect"),
-		Vector4(projected.position.x, projected.position.y, projected.size.x, projected.size.y)
+		Vector4(band.position.x, band.position.y, band.size.x, band.size.y)
 	)
 	for way in CastleWays.of(world.siege.fortress, world.siege.court):
 		if way.from.x == world.siege.fortress.ring.rear_x and not way.paved:
 			assert_true(way.to.x <= projected.position.x, "the west road leaves the field")
 	for house in ground._country.plan.village.houses:
-		assert_false(projected.has_point(house.foot), "the village is not a hidden field obstacle")
+		assert_false(band.has_point(house.foot), "the village is not a hidden field obstacle")
 	ground.free()
 	var camera := BattleCamera.new()
 	tree.root.add_child(camera)

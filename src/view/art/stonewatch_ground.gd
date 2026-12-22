@@ -83,7 +83,7 @@ func render_battle(camera: Rect2, world: SimWorld, alpha: float, scene_id: Strin
 		if not squad.members.is_empty():
 			_troops.append(BattleSpace.project(squad.anchor))
 	_night = BattleAtmosphere.mood_for(world) == BattleAtmosphere.Mood.NIGHT
-	render(camera, world.siege, world.tick + alpha, terrain, scene_id, world.siege.fortress.bounds)
+	render(camera, world.siege, world.tick + alpha, terrain, scene_id)
 
 
 ## The keep's village this frame: house [param level] (CountrysideVillage), [param folk]

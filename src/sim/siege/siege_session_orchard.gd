@@ -126,7 +126,7 @@ static func river_layout(w: SimWorld, weather: String, terrain := "port") -> boo
 			Battlefront.FORD_BANK
 		)
 	else:
-		var shore := w.bounds.position.y + w.bounds.size.y * Battlefront.PORT_DEPTH_SHARE
+		var shore := Battlefront.shore_of(w.siege.fortress.bounds)
 		var x := Battlefront.PORT_X
 		expected.add_area(Rect2(x, shore, w.bounds.end.x - x, w.bounds.end.y - shore))
 	var r := w.db.rules.front
@@ -189,7 +189,7 @@ static func _terrain(w: SimWorld) -> bool:
 		)
 		return river_layout(w, weather, "ford")
 	if f.terrain == "port" and f.layout == "double":
-		var y := w.bounds.position.y + w.bounds.size.y * Battlefront.PORT_DEPTH_SHARE
+		var y := Battlefront.shore_of(w.siege.fortress.bounds)
 		var x := Battlefront.PORT_X
 		var expected := FrontWater.new(w.bounds)
 		expected.add_area(Rect2(x, y, w.bounds.end.x - x, w.bounds.end.y - y))

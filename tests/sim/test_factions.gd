@@ -76,7 +76,7 @@ func test_weather_is_seeded_and_replayed() -> void:
 		west.step()
 		east.step()
 	assert_eq(west.checksum(), east.checksum())
-	assert_true(west.front.speed(Vector2(1300, 80), 640.0) < 1.0)
+	assert_true(west.front.speed(Vector2(1300, 80), Rect2(0, 0, 2000, 640)) < 1.0)
 	var allowed := 0
 	for i in 30:
 		allowed += int(west.front.firearm_ready(west))

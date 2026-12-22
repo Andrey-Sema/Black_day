@@ -88,18 +88,13 @@ static func pick_garrison_wall(siege: SiegeBattle, point: Vector2) -> int:
 		var distance := INF
 		if upright != null and upright.hp > 0 and not upright.dismantled:
 			distance = absf(ground.x - wall.center(upright).x)
-		for run: int in [SiegeRing.TOP, SiegeRing.BOTTOM]:
-			var y := wall.ring.north_y if run == SiegeRing.TOP else wall.ring.south_y
-			var depth := absf(ground.y - y)
-			if depth > wall.half_width or depth > distance:
+		for north: bool in [true, false]:
+			# A side wall may swell far out of its line: its walk is its whole masonry.
+			var piece := wall.ring.side_section_at(ground.x, north)
+			if not wall.ring.rect(piece).has_point(ground):
 				continue
-			var first := (
-				0 if run == SiegeRing.TOP else wall.ring.pieces.size() - wall.ring.side_pieces
-			)
-			for i in range(first, first + wall.ring.side_pieces):
-				var piece := wall.ring.pieces[i]
-				if ground.x >= piece.band.x and ground.x < piece.band.y:
-					if piece.hp > 0 and not piece.dismantled:
-						return piece.index
-					break
+			if piece.hp <= 0 or piece.dismantled:
+				continue
+			if absf(ground.y - wall.ring.wall_line(piece)) <= distance:
+				return piece.index
 	return SiegeView.pick_wall(siege, point)

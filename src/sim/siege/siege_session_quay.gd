@@ -43,7 +43,7 @@ static func entry_matches(w: SimWorld, sortie: bool) -> bool:
 
 static func fits(w: SimWorld) -> bool:
 	var field := w.bounds
-	var shore := field.position.y + field.size.y * Battlefront.PORT_DEPTH_SHARE
+	var shore := Battlefront.shore_of(w.siege.fortress.bounds)
 	var x := Battlefront.PORT_X
 	var expected := FrontWater.new(field)
 	var ford := w.commander.hard

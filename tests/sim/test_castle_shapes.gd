@@ -281,6 +281,21 @@ func test_the_powder_store_stands_clear_of_the_walls_in_the_court() -> void:
 			)
 
 
+## Foot soldiers take whole modules side by side: the towers leave them room for that too.
+func test_a_squad_of_foot_finds_places_near_the_module_it_was_sent_to() -> void:
+	var taken: Dictionary[int, bool] = {}
+	for id in range(1, 8):
+		var siege := SiegeBattle.new(_db.siege, _db.siege.march_field(true, true))
+		siege.fortress.reshape(_db.siege, id)
+		for soldiers: int in [8, 12, 16, 20]:
+			for piece in siege.fortress.ring.pieces:
+				var found := WallPlaces.plan_modules(siege.fortress, piece.index, soldiers, taken)
+				var name := "castle %d, module %d, %d men" % [id, piece.index, soldiers]
+				assert_false(found.is_empty(), name)
+				if not found.is_empty():
+					assert_true(absi(found[0] - piece.index) <= 15, name)
+
+
 ## Nobody can stand where a tower of the castle takes the whole walk, so no ladder goes there.
 func test_no_ladder_is_sent_against_a_tower_of_the_castle() -> void:
 	var closed := 0

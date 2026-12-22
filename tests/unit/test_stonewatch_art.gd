@@ -168,7 +168,7 @@ func test_countryside_stays_off_the_field_in_every_scene() -> void:
 	scenes.append("default")
 	for bounds: Rect2 in [BattleSetup.FIELD, db.siege.march_field()]:
 		var wall := SiegeFortress.new(db.siege, bounds)
-		var field := BattleSpace.PROJECTION * bounds
+		var field := BattleSpace.PROJECTION * wall.bounds
 		# Props stand clear of the field: nothing tall hides troops or promises cover.
 		var clear := field.grow_individual(0, 12, 0, 0)
 		for scene_id in scenes:
@@ -321,6 +321,7 @@ func test_terrain_variants_keep_reeds_out_of_crossings_and_rocks_off_roads() -> 
 	var bounds := db.siege.march_field()
 	var wall := SiegeFortress.new(db.siege, bounds)
 	var gate_y := wall.segments[wall.gate_index].center() * BattleSpace.DEPTH
+	bounds = wall.bounds
 	var ford := FrontArt.layout_for("ford", bounds)
 	var port := FrontArt.layout_for("port", bounds)
 	var pass_shape := FrontArt.layout_for("pass", bounds)

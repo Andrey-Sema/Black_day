@@ -49,7 +49,7 @@ static func move_towards(
 	var slow := unit.slow_factor if unit.slow_until > world.tick else 1.0
 	if world.front != null:
 		if not unit.def.flyer:
-			slow *= world.front.speed(unit.pos, world.bounds.size.y)
+			slow *= world.front.speed(unit.pos, world.bounds)
 		slow *= FactionDoctrine.speed_factor(world, unit)
 	var step_len := unit.def.speed * speed_factor * slow / float(SimWorld.TICK_RATE)
 	var direction := offset / distance

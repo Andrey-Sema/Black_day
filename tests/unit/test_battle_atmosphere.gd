@@ -28,20 +28,20 @@ func test_terrain_shader_edges_match_movement_boundaries() -> void:
 	var ford := FrontArt.layout_for(front.terrain, bounds)
 	var center := bounds.get_center().y
 	var wet_edge := ford.w / BattleSpace.DEPTH
-	assert_eq(front.speed(Vector2(ford.y, center + wet_edge - 1), bounds.size.y), 1.0)
+	assert_eq(front.speed(Vector2(ford.y, center + wet_edge - 1), bounds), 1.0)
 	assert_eq(
-		front.speed(Vector2(ford.y, center + wet_edge + 1), bounds.size.y),
+		front.speed(Vector2(ford.y, center + wet_edge + 1), bounds),
 		front.weather_rules.ford_speed
 	)
-	assert_eq(front.speed(Vector2(ford.y + ford.z + 1, center + 120), bounds.size.y), 1.0)
+	assert_eq(front.speed(Vector2(ford.y + ford.z + 1, center + 120), bounds), 1.0)
 	front.terrain = "port"
 	var coast := FrontArt.layout_for(front.terrain, bounds)
 	assert_eq(
-		front.speed(Vector2(coast.y + 20, coast.z / BattleSpace.DEPTH + 1), bounds.size.y),
+		front.speed(Vector2(coast.y + 20, coast.z / BattleSpace.DEPTH + 1), bounds),
 		front.weather_rules.port_speed
 	)
 	assert_eq(
-		front.speed(Vector2(coast.y + 20, coast.z / BattleSpace.DEPTH - 1), bounds.size.y), 1.0
+		front.speed(Vector2(coast.y + 20, coast.z / BattleSpace.DEPTH - 1), bounds), 1.0
 	)
 
 

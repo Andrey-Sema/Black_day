@@ -15,6 +15,7 @@ class BattleWater {
 	std::array<Rect, maximum> areas{};
 	int count = 0;
 	Rect field;
+	Rect band; // the field before the castle's front, without the room beside its walls
 	double parameters[15]{};
 	double wall = 0, gate_y = 0;
 
@@ -50,6 +51,7 @@ public:
 	template<class Packet>
 	bool initialize(const Packet &data, int64_t begin, const siege_shadow::Map &map) {
 		field = map.bounds;
+		band = map.band;
 		wall = map.x;
 		if (data.size() == begin) return true;
 		const int64_t extra = data.size() - begin - 15;
@@ -90,11 +92,11 @@ public:
 	bool active() const { return count > 0; }
 	double speed(Vec p) const {
 		// Battlefront.speed = terrain * layout, separate from the formation speed.
-		const double dy = std::abs(double(p.y) - field.size.y * 0.5);
+		const double dy = std::abs(double(p.y) - double(band.get_center().y));
 		double terrain = 1.0;
 		if (parameters[0] == 1 && p.x > 1120 && dy > 180) terrain = parameters[3];
 		if (parameters[0] == 2 && std::abs(double(p.x) - 1300) < 83 && dy > 80) terrain = parameters[4];
-		if (parameters[0] == 3 && p.x > 1150 && p.y > field.size.y * 0.73) terrain = parameters[5];
+		if (parameters[0] == 3 && p.x > 1150 && p.y > band.position.y + band.size.y * 0.73) terrain = parameters[5];
 		const double x = p.x - wall;
 		const bool away = std::abs(p.y - gate_y) > parameters[11];
 		if (parameters[1] == 1 && x > 40 && x < parameters[6]) return terrain * parameters[7];

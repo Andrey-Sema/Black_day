@@ -36,6 +36,8 @@ var front_rules: FrontRules
 var weather_rules: RulesCatalog.Weather
 var _wall_x: float = 0.0
 var _gate_y: float = 0.0
+## The field before the castle's front, without the room beside its walls; empty in the open.
+var _band: Rect2
 
 
 func _init(db: GameDB, rules: Dictionary, raid: bool) -> void:
@@ -56,6 +58,7 @@ func install(world: SimWorld) -> void:
 	var siege := world.siege
 	var wall := siege.fortress
 	_wall_x = wall.x
+	_band = wall.bounds
 	_gate_y = wall.segments[wall.gate_index].center()
 	_install_water(world)
 	# The march fortress already has two front and two rear gates. Scenario-specific
@@ -80,8 +83,7 @@ func _install_water(world: SimWorld) -> void:
 	if terrain == "ford":
 		water.add_band(FORD_X - FORD_HALF_WIDTH, FORD_X + FORD_HALF_WIDTH, _gate_y, FORD_BANK)
 	elif terrain == "port":
-		var band := world.siege.fortress.bounds
-		var shore := band.position.y + band.size.y * PORT_DEPTH_SHARE
+		var shore := shore_of(world.siege.fortress.bounds)
 		water.add_area(Rect2(PORT_X, shore, field.end.x - PORT_X, field.end.y - shore))
 	if layout == "river":
 		water.add_band(
@@ -285,8 +287,15 @@ static func water_gate(wall: SiegeFortress) -> int:
 	return mini(1, wall.segments.size() - 1)
 
 
-func speed(point: Vector2, width: float) -> float:
-	return _terrain_speed(point, width) * layout_speed(point)
+## Where the sea of a port begins on [param band].
+static func shore_of(band: Rect2) -> float:
+	return band.position.y + band.size.y * PORT_DEPTH_SHARE
+
+
+## How fast the ground at [param point] of [param field] is walked.
+func speed(point: Vector2, field: Rect2) -> float:
+	var band := _band if _band.has_area() else field
+	return _terrain_speed(point, band) * layout_speed(point)
 
 
 ## Slow ground of the fortress layout at [param point]; the gate approach stays open.
@@ -306,8 +315,8 @@ func layout_speed(point: Vector2) -> float:
 	return 1.0
 
 
-func _terrain_speed(point: Vector2, width: float) -> float:
-	var middle := width * 0.5
+func _terrain_speed(point: Vector2, band: Rect2) -> float:
+	var middle := band.get_center().y
 	if (
 		terrain == "ford"
 		and absf(point.x - FORD_X) < FORD_HALF_WIDTH
@@ -316,7 +325,7 @@ func _terrain_speed(point: Vector2, width: float) -> float:
 		return weather_rules.ford_speed
 	if terrain == "pass" and point.x > PASS_X and absf(point.y - middle) > PASS_HALF_WIDTH:
 		return weather_rules.pass_speed
-	if terrain == "port" and point.x > PORT_X and point.y > width * PORT_DEPTH_SHARE:
+	if terrain == "port" and point.x > PORT_X and point.y > shore_of(band):
 		return weather_rules.port_speed
 	return 1.0
 

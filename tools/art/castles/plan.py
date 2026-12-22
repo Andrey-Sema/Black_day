@@ -589,17 +589,20 @@ def foursomes(places):
 
 def share_modules(wanted, modules):
     """Pairs (point, module), both in their own order, no farther than NEAR apart: as many as
-    possible, and of those the closest."""
-    table = [[(0, 0.0, [])] * (len(modules) + 1) for _ in range(len(wanted) + 1)]
-    for i, at in enumerate(wanted, 1):
-        for k, middle in enumerate(modules, 1):
-            best = max(table[i - 1][k], table[i][k - 1], key=lambda way: way[:2])
-            if abs(middle - at) <= NEAR:
-                count, cost, pairs = table[i - 1][k - 1]
-                way = (count + 1, cost - (middle - at) ** 2, pairs + [(i - 1, k - 1)])
-                best = max(best, way, key=lambda way: way[:2])
-            table[i][k] = best
-    return table[-1][-1][2]
+    possible, of those the ones in the fewest unbroken rows (a big squad of foot needs four
+    modules side by side), and of those the closest."""
+    ends = {}  # by the last pair: (count, -rows, -cost), pairs
+    for i, at in enumerate(wanted):
+        for k, (index, middle) in enumerate(modules):
+            if abs(middle - at) > NEAR:
+                continue
+            choices = [((c, r - 1, d), pairs) for (j, m), ((c, r, d), pairs) in ends.items()
+                       if j < i and m < k and modules[m][0] != index - 1]
+            choices += [((c, r, d), pairs) for (j, m), ((c, r, d), pairs) in ends.items()
+                        if j < i and m < k and modules[m][0] == index - 1]
+            (c, r, d), pairs = max(choices + [((0, -1, 0.0), [])], key=lambda way: way[0])
+            ends[i, k] = (c + 1, r, d - (middle - at) ** 2), pairs + [(i, k)]
+    return max(ends.values(), key=lambda way: way[0])[1] if ends else []
 
 
 def seats(castle, mass, run, count):
@@ -614,7 +617,7 @@ def seats(castle, mass, run, count):
     fours = [f for _, f in sorted(zip(middle, fours), key=lambda pair: pair[0])]
     middle.sort()
     free = [k for k in range(count) if run != "rear" or k not in GATES]
-    pairs = share_modules(middle, [start + (k + .5) * MODULE for k in free])
+    pairs = share_modules(middle, [(k, start + (k + .5) * MODULE) for k in free])
     rows = [None] * count
     for i, m in pairs:
         k, four = free[m], fours[i]
