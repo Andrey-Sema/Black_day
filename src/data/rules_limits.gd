@@ -1,10 +1,14 @@
 class_name RulesLimits
 extends RefCounted
-## Ranges for every number in rules.json, checked per array element and map value.
 const LIMITS: Dictionary[String, Vector2] = {
 	"act1_bot.reserve_gold": Vector2(0, 100000),
 	"act1_bot.repair_limit": Vector2(1, 20),
 	"act1_bot.min_reserves": Vector2(0, 20),
+	"act1_bot.hero_heavy_retreat": Vector2(1, 100),
+	"act1_bot.hero_light_retreat": Vector2(1, 100),
+	"act1_bot.hero_heavy_return": Vector2(1, 100),
+	"act1_bot.hero_light_return": Vector2(1, 100),
+	"act1_bot.hero_ranged_pressure": Vector2(1, 100),
 	"act1_bot.minimum_fit_percent": Vector2(1, 100),
 	"act1_bot.order_cooldown_seconds": Vector2(0.05, 120),
 	"act1_bot.pressure_radius": Vector2(0.1, 20),

@@ -15,6 +15,7 @@ const BATCH_TICKS: int = 200
 const LOST: String = "lost (C++ ran up to here)"
 const AssaultBot = preload("res://tools/act1_assault_bot.gd")
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
+const BatteryPurchase = preload("res://tools/act1_battery_purchase.gd")
 const Assist = preload("res://tools/act1_bot_assist.gd")
 const RetryBenchmark = preload("res://tools/act1_retry_benchmark.gd")
 const RaidMasonry = preload("res://tools/act1_raid_masonry.gd")
@@ -28,6 +29,7 @@ const Refusal = preload("res://tools/defense_refusal.gd")
 var db: GameDB
 var max_days: int = 0  ## play at most this many days of a scene (0: all)
 var prep: bool = true  ## the scripted morning purchases of a defense day
+var player_tactics: bool = false
 ## A lost defense day is replayed once from its morning with the bot's reinforcement
 ## (tools/act1_bot_assist.gd): balance comes later, the act must be playable.
 var assist: bool = true
@@ -37,6 +39,7 @@ var test_retry_gold: bool = false
 var report_bot_prep: bool = false
 ## One optional alternative after an ordinary reinforced daylight defeat.
 var tactical_assist: bool = false
+var _observed: Array[Vector2] = []
 var _generation: int = GENERATION
 var _pale_plan: PalePlan
 
@@ -59,7 +62,6 @@ class Scene:
 	var signed_raid_night: String = ""
 
 
-## Separate first-day evidence. Tick -1 means the campaign did not produce a battle.
 class DayReport:
 	var prepared: bool = false
 	var admitted: bool = false
@@ -84,6 +86,7 @@ func prepared_defense_day(id: String) -> DayReport:
 	if state == null:
 		report.result = "the campaign could not prepare the scene"
 		return report
+	_observed.clear()
 	StoryBot.prepare(db, state)
 	fund_test_dawn(state)
 	report.prepared = true
@@ -92,8 +95,8 @@ func prepared_defense_day(id: String) -> DayReport:
 	return report
 
 
-## Plays [param id] from its campaign start, after a route of won scenes that leads to it.
 func play(id: String) -> Scene:
+	_observed.clear()
 	var scene := Scene.new()
 	scene.kind = "assault" if db.story.is_assault(id) else "defense"
 	_play(id, scene)
@@ -252,6 +255,8 @@ func _day(state: CampaignState, scene: Scene, reinforced: bool = false) -> Strin
 	if prep and not state.story_assault:
 		DefenseBot.CampaignDay.prepare(db, state)
 		_rebuild_funded_magazine(state)
+		if player_tactics:
+			BatteryPurchase.prepare(db, state, _observed)
 	if report_bot_prep:
 		RetryBenchmark.report_prep(state, before_ranks, before_mana, before_gold)
 	if reinforced:
@@ -467,6 +472,12 @@ func _battle(
 	):
 		campaign_bot = DefenseBot.CampaignDay.new(source)
 		defender = DefenseBot.new(source)
+	if player_tactics and prep and not raid and not state.story_assault:
+		if defender == null:
+			defender = DefenseBot.new(source)
+			defender.fieldcraft_only = true
+			defender.counter_battery = not _observed.is_empty()
+		defender.hero_screen = DefenseBot.HeroScreen.new()
 	var ladders: PaleLadders
 	if _pale_plan != null and not raid:
 		ladders = PaleLadders.new(source, _pale_plan)
@@ -481,8 +492,12 @@ func _battle(
 		day_report.native_ticks = world.cpp_ticks
 	if failed.is_empty():
 		failed = _verify(state, source, world)
-	# The game's own settlement: the owner's receipt, not the projected view
-	# (CampaignFlow uses SiegeLive.settle; the view has no enemy camp).
+	if failed.is_empty() and player_tactics and not raid and not state.story_assault:
+		_observed.clear()
+		for machine in world.siege.machines:
+			if machine.shots > 0 and machine.profile.mode in DefenseBot.CounterBattery.ARTILLERY:
+				_observed.append(machine.pos)
+	# Settle the owner's receipt, not the projected view.
 	if failed.is_empty() and not runner.live.settle(state, world):
 		failed = "the campaign could not settle the C++ outcome"
 	if failed.is_empty():
@@ -508,7 +523,11 @@ func _run(
 		if defender != null:
 			busy = defender.act(runner)
 		if campaign_bot != null:
-			busy = campaign_bot.act(runner)
+			busy = (
+				defender.campaign_pulse(runner, campaign_bot)
+				if defender != null
+				else campaign_bot.act(runner)
+			)
 		var batch := (
 			BATCH_TICKS if defender == null and campaign_bot == null else DefenseBot.PULSE_TICKS
 		)
@@ -577,21 +596,5 @@ func _story_from_predecessor(id: String) -> StoryProfile:
 	return story
 
 
-## The scenes a campaign has won before [param id]: a whole route from the story's start,
-## through the first scene that leads to each step. The route's length is the campaign's
-## progress (StoryProfile.route_progress), which sets the enemy's escalation, as in a real
-## campaign: White Mill comes after two won scenes, Pale Bridge after five.
 func _predecessor(id: String) -> PackedStringArray:
-	var route := PackedStringArray()
-	var step := id
-	while true:
-		var previous := ""
-		for candidate: String in db.story.order:
-			if step in db.story.next_after(candidate):
-				previous = candidate
-				break
-		if previous.is_empty() or previous in route:
-			break
-		route.insert(0, previous)
-		step = previous
-	return route
+	return preload("res://tools/act1_route.gd").predecessors(db.story, id)

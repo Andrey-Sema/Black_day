@@ -371,6 +371,8 @@ private:
 		void sortie();
 		void intercept_engine(size_t i);
 		bool defense_engine_allowed(size_t i, int64_t target);
+		bool cancel_engine_sortie(size_t i, const Orders &o, const siege_shadow::Map &geometry,
+				godot::Vector2 from, godot::Vector2 to, double body_radius) const;
 		void defense_engine(size_t i);
 		bool engine_work_allowed(size_t i, int64_t target, int64_t mode);
 		void engine_work(size_t i);

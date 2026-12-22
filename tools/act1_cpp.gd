@@ -9,6 +9,7 @@ extends SceneTree
 ## Usage: godot --headless --path . -s res://tools/act1_cpp.gd -- [--scenes=raven_keep,salt_road]
 ##   [--max-days=N] (play at most N days of each scene) [--act=1]
 ##   [--no-prep] (no morning purchases: the authored start of every day as it is)
+##   [--player-tactics] (use the player-inspired tool defender; no extra gold)
 ##   [--no-assist] (no replay of a lost day with the bot's reinforcement)
 ##   [--test-daily-gold] (explicit test funding once per eligible dawn; requires --jobs=1)
 ##   [--test-retry-gold] (after a loss retry with +500 per loss, up to 10; --no-assist)
@@ -52,6 +53,8 @@ func _initialize() -> void:
 			player.prep = false
 		elif arg == "--no-assist":
 			player.assist = false
+		elif arg == "--player-tactics":
+			player.player_tactics = true
 		elif arg == "--tactical-assist":
 			player.tactical_assist = true
 		elif arg == "--defense-day-one":
@@ -96,9 +99,11 @@ func _initialize() -> void:
 	quit(0)
 
 
-func _validate_experiments(
+static func _validate_experiments(
 	player: Play, flags: PackedStringArray, jobs: int, rows_only: bool, defense_day_one: bool
 ) -> String:
+	if player.player_tactics and player.tactical_assist:
+		return "--player-tactics and --tactical-assist are separate experiments; select one."
 	if (
 		(
 			player.test_daily_gold
@@ -166,7 +171,10 @@ func _rows_in_processes(ids: PackedStringArray, jobs: int) -> Dictionary:
 	var lock := Mutex.new()
 	var passed := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--max-days=") or arg in ["--no-prep", "--no-assist"]:
+		if (
+			arg.begins_with("--max-days=")
+			or arg in ["--no-prep", "--no-assist", "--player-tactics"]
+		):
 			passed.append(arg)
 	var threads: Array[Thread] = []
 	for i in mini(jobs, ids.size()):
