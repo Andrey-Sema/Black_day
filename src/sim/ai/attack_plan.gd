@@ -302,5 +302,5 @@ static func _tower_pressure(siege: SiegeBattle, tower: SiegeTower, at: Vector2) 
 	if not tower.covers(point, at):
 		return 0.0
 	var distance := point.distance_to(at)
-	var reach := tower.reach(siege.catalog) * 0.8
+	var reach := TowerLines.reach(siege, tower) * 0.8
 	return clampf(1.0 - distance / reach, 0.0, 1.0) * 100.0

@@ -332,3 +332,32 @@ func test_the_scripted_garrison_puts_its_shooters_on_the_walls() -> void:
 		for row in state.roster:
 			posted += int(row.has(CampaignDeployment.WALL))
 		assert_true(posted >= 4, "%s: %d squads on the walls" % [id, posted])
+
+
+## The foot of a wall at the castle's corner lies under the other wall: squads sent up there
+## used to stand below for ever.
+func test_a_squad_climbs_at_the_corners_of_the_castle_and_comes_down_again() -> void:
+	for id: int in _db.siege.castles:
+		var world := SimWorld.new(_db, 7, _db.siege.march_field(true, true))
+		world.siege = SiegeBattle.new(_db.siege, world.bounds)
+		var wall := world.siege.fortress
+		wall.reshape(_db.siege, id)
+		var last := wall.segments.size() - 1
+		var corners: Array[int] = [0, last, last + 1, last + wall.ring.side_pieces]
+		for index in corners:
+			var section := wall.segment(index)
+			var foot := WallGarrison.foot(wall, section, 15.0)
+			var name := "castle %d, module %d" % [id, index]
+			assert_true(wall.ring.holds(Rect2(foot, Vector2.ZERO).grow(10.0)), name)
+			if section.closed:
+				continue
+			var squad := world.spawn_squad(&"archer", 0, foot, Vector2.RIGHT, 8)
+			SiegeCommand.create(1, SiegeCommand.Action.MOUNT, index, [squad.id]).apply(world)
+			assert_true(SiegeOrders.prepare(world, squad), name)
+			assert_true(squad.wall_section >= 0, "%s: climbs" % name)
+			world.siege.dismount(world, squad, 0)
+			assert_true(squad.wall_section < 0, "%s: comes down" % name)
+			for member in squad.members:
+				assert_true(wall.ring.holds(Rect2(member.pos, Vector2.ZERO)), name)
+				member.hp = 0
+				member.state = SimUnit.State.DEAD

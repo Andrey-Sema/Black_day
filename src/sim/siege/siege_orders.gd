@@ -347,7 +347,7 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 			return false
 	var rows := 1 if wall.ring != null else siege.works.rampart_rows(section)
 	var depth := (rows - 1) * wall.half_width * 2.0
-	var point := wall.face(section, 0, depth + squad.def.radius + 4.0)
+	var point := WallGarrison.foot(wall, section, depth + squad.def.radius + 4.0)
 	if squad.anchor.distance_to(point) > WORK_REACH:
 		SquadAI.move_for_siege(world, squad, point, WORK_REACH * 0.6)
 		return false

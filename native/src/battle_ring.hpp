@@ -102,6 +102,12 @@ inline V inner_foot(const Map &map, const BattleSection &s, double clearance) {
 	const auto side = run(map, size_t(s.key.id));
 	auto point = s.center - outward(map, side) * real_t(half(map, s.key.id) + s.deep + clearance);
 	if (side == WEST) point.x = real_t(map.rear + map.half + clearance);
+	if (side >= FIELD || map.top.empty()) return point;
+	// SiegeFortress.foot: at a corner of the castle, clear of the wall that meets this one.
+	point.x = real_t(siege_shadow::clip(point.x, map.rear + map.half + clearance, map.x - map.half - clearance));
+	const auto &high = map.side_at(point.x, true), &low = map.side_at(point.x, false);
+	const auto ground = vec(high.line + map.half + high.deep, low.line - map.half - low.deep);
+	point.y = real_t(siege_shadow::clip(point.y, ground.x + clearance, ground.y - clearance));
 	return point;
 }
 // Posted before the castle a squad is seen and counted like one on open ground.

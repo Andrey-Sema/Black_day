@@ -785,7 +785,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	}
 	for (const auto &trap : w.traps) {
 		if (d.raid) break;
-		if (((d.veteran.enabled || d.field_front()) && !trap.hp) || trap.mode == BattleTrap::MINE || (trap.position.x < map.x && trap.position.x > map.rear) ||
+		if (!trap.hp || trap.mode == BattleTrap::MINE || (trap.position.x < map.x && trap.position.x > map.rear) ||
 				trap.position.distance_squared_to(vec(first+130,gate.middle())) >= 310*310) continue;
 		if (spent+r.troops[SAPPER] <= limit) {
 			spent += r.troops[SAPPER];

@@ -172,6 +172,20 @@ static func _mount_legacy(
 	return true
 
 
+## Where a squad climbs to [param section] from and lands coming down: at the wall's inner foot,
+## and at a corner of the castle clear of the other wall that meets it there.
+static func foot(wall: SiegeFortress, section: SiegeSegment, padding: float) -> Vector2:
+	var at := wall.face(section, 0, padding)
+	var ring := wall.ring
+	if ring == null or section.index >= FieldRamparts.BASE:
+		return at
+	var margin := wall.half_width + padding
+	at.x = clampf(at.x, ring.rear_x + margin, wall.x - margin)
+	var ground := ring.ground_band(at.x)
+	at.y = clampf(at.y, ground.x + padding, ground.y - padding)
+	return at
+
+
 static func dismount(world: SimWorld, siege: SiegeBattle, squad: SimSquad, side_team: int) -> void:
 	var wall := siege.fortress
 	var index := squad.wall_section
@@ -194,7 +208,9 @@ static func dismount(world: SimWorld, siege: SiegeBattle, squad: SimSquad, side_
 		for row in range(1, FieldWorks.RAMPART_ROWS + 1):
 			if siege.works.wall_at(siege.works.attached_center(section, row)) != null:
 				padding = squad.back_extent() + 18.0 + row * wall.half_width * 2.0
-	var preferred := wall.face(section, side_team, padding)
+	var preferred := (
+		foot(wall, section, padding) if side_team == 0 else wall.face(section, side_team, padding)
+	)
 	if side_team == 0 and DefenderGround.place(world, squad, preferred):
 		WallPlaces.cancel_walk(squad)
 		return
