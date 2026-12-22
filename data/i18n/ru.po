@@ -9564,3 +9564,12 @@ msgstr "Враг перехватывает конницу и оставляет
 
 msgid "Watch the flanks after heavy losses at the gate. Breaches can bring reserves early."
 msgstr "После больших потерь у ворот ждите удара с фланга. При проломе резерв может прийти раньше."
+
+msgid "Recording this campaign day locally"
+msgstr "Идёт локальная запись игрового дня"
+
+msgid "Gameplay recording saved locally"
+msgstr "Запись прохождения сохранена на этом компьютере"
+
+msgid "Could not save gameplay recording"
+msgstr "Не удалось сохранить запись прохождения"
