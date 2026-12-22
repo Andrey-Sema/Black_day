@@ -206,6 +206,7 @@ static func drop_field_posts(state: CampaignState) -> void:
 		if row.has(WALL) and FieldRamparts.is_field(DataConvert.to_int(row[WALL], -1)):
 			row.erase(WALL)
 			row.erase(MODULES)
+			row.erase(SEATS)
 
 
 ## Exact player-chosen run; legacy rows contain only the primary section.

@@ -54,7 +54,9 @@ static func post(
 		row.erase(CampaignDeployment.SEATS)
 		row[CampaignDeployment.WALL] = modules[0]
 		row[CampaignDeployment.MODULES] = Array(modules)
-		if not seats.is_empty():
+		if seats.is_empty():
+			_drop_seats(row)
+		else:
 			row[CampaignDeployment.SEATS] = Array(seats)
 	return ""
 
@@ -126,6 +128,7 @@ static func _arrange(db: GameDB, wall: SiegeFortress, roster: Array) -> Array:
 			if not modules.is_empty():
 				var retained := row.duplicate()
 				_store_modules(retained, modules)
+				_drop_seats(retained)
 				result[i] = retained
 	# Everyone's remaining positions take priority over anybody returning from treatment.
 	for i in ranged:
@@ -170,8 +173,8 @@ static func _arrange(db: GameDB, wall: SiegeFortress, roster: Array) -> Array:
 			continue
 		# The wall steps back between its modules: a whole squad may stand there, not share.
 		var modules := RangedWallSlots.modules_from(seats, home)
-		row.erase(CampaignDeployment.SEATS)
 		_store_modules(row, modules)
+		_drop_seats(row)
 		for id in modules:
 			occupied[id] = RangedWallSlots.FULL
 	return result
@@ -189,7 +192,7 @@ static func keep_survivors(world: SimWorld, squad: SimSquad, row: Dictionary) ->
 		return
 	if not _has_neighbors(world, squad):
 		# Alone on its section the squad closes its ranks at dawn, like any other.
-		row.erase(CampaignDeployment.SEATS)
+		_drop_seats(row)
 		return
 	var wall := world.siege.fortress
 	var sites: Dictionary[Vector2, int] = {}
@@ -221,6 +224,14 @@ static func _has_neighbors(world: SimWorld, squad: SimSquad) -> bool:
 static func _store(row: Dictionary, seats: PackedInt32Array, home: int) -> void:
 	_store_modules(row, RangedWallSlots.modules_from(seats, home))
 	row[CampaignDeployment.SEATS] = Array(seats)
+
+
+## A row without exact seats names two modules or more, or only its section: the codec
+## refuses a single module there, and with it the whole save.
+static func _drop_seats(row: Dictionary) -> void:
+	row.erase(CampaignDeployment.SEATS)
+	if CampaignDeployment.modules_of(row).size() < 2:
+		row.erase(CampaignDeployment.MODULES)
 
 
 static func _store_modules(row: Dictionary, modules: PackedInt32Array) -> void:

@@ -363,3 +363,24 @@ func test_native_owner_imports_shared_seats_then_compacts_or_notifies_same_as_re
 		var got := Array(native.siege.warning_log).count(refusal)
 		var expected := Array(reference.siege.warning_log).count(refusal)
 		assert_eq(got, expected)
+
+
+## Four or fewer survivors fit one module. Alone they keep no exact seats, and a row with a
+## single module and no seats is refused by the codec: the whole save would not open.
+func test_a_small_lone_squad_leaves_a_row_the_codec_accepts() -> void:
+	var squad := _mount(&"musketeer", wall.segments[4], 3)
+	squad.wall_modules = PackedInt32Array([4])
+	for i in squad.members.size():
+		squad.members[i].rampart_slot = WallPlaces.module_slot(wall, wall.segments[4], i)
+	var row: Dictionary = {
+		"id": 1,
+		"kind": "musketeer",
+		"fit": 3,
+		"wall": 4,
+		"wall_modules": [4],
+		"wall_seats": [16, 17]
+	}
+	assert_true(CampaignDeployment.valid(row))
+	CampaignRangedPosts.keep_survivors(world, squad, row)
+	assert_true(CampaignDeployment.valid(row), "the morning's row must stay readable")
+	assert_eq(CampaignDeployment.wall_of(row, wall), 4, "the squad keeps its section")
