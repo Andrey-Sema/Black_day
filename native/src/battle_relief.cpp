@@ -53,7 +53,8 @@ bool NativeSiegeSession::Core::deploy_relief(const Relief &task) {
 		Lane lane;
 		for (int64_t n = 0; n < 2 * int64_t(w.sections.size()); ++n) {
 			const int64_t id = int64_t(task.lane) + (n + 1) / 2 * (n % 2 ? 1 : -1);
-			if (id < 0 || size_t(id) >= w.sections.size() || !w.sections[size_t(id)].front) continue;
+			if (id < 0 || size_t(id) >= w.sections.size() || !w.sections[size_t(id)].front ||
+					w.sections[size_t(id)].captured) continue;
 			if (occupy(i, size_t(id), lane)) return true;
 		}
 	}

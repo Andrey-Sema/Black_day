@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 62;
+	static constexpr int64_t OWNER_VERSION = 63;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -314,7 +314,7 @@ private:
 		bool wall_reservation_free(size_t slot, const BattleSquad *except = nullptr,
 				const std::vector<int64_t> *preview = nullptr) const;
 		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit = true,
-				bool exempt_self = false, const std::vector<int64_t> *preview = nullptr);
+				bool exempt_self = false, const std::vector<int64_t> *preview = nullptr, bool retake = false);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
 				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -436,7 +436,7 @@ private:
 		std::vector<int64_t> fill_seats(size_t index, int64_t target, bool compact, const std::vector<uint8_t> &mask) const;
 		static std::vector<int64_t> frontage_seats(std::vector<int64_t> frontage, size_t count);
 		bool free_frontage(size_t index, size_t primary, const std::vector<uint8_t> &mask,
-				std::vector<int64_t> &modules) const;
+				std::vector<int64_t> &modules, bool retake) const;
 		int64_t shared_walk(size_t index, int64_t wanted, std::vector<int64_t> *corridor,
 				const std::vector<int64_t> *preview = nullptr);
 		void start_wall_walk(size_t index, int64_t target, std::vector<int64_t> &&corridor);

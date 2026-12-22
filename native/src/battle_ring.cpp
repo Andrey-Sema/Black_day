@@ -174,11 +174,11 @@ bool NativeSiegeSession::Core::wall_reservation_free(size_t slot, const BattleSq
 }
 
 bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary,
-		bool commit, bool exempt_self, const std::vector<int64_t> *preview) {
+		bool commit, bool exempt_self, const std::vector<int64_t> *preview, bool retake) {
 	if (actor.radius * 2 > 30 || !(w.definitions[size_t(actor.def_id)].tags & BattleEvents::INFANTRY)) return false;
 	auto available = [&](size_t slot) {
 		const auto &piece = w.sections[slot];
-		if (piece.flammable_gate || piece.hp <= 0 || (piece.captured && (sq.team == 0 || !w.sections[primary].captured)) || piece.built_over()) return false;
+		if (piece.flammable_gate || piece.hp <= 0 || (piece.captured && !(sq.team == 0 ? retake : w.sections[primary].captured)) || piece.built_over()) return false;
 		return wall_reservation_free(slot,exempt_self ? &sq : nullptr,preview);
 	};
 	if (!available(primary)) return false;

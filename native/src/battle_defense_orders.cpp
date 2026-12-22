@@ -117,7 +117,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	if (op == MOUNT) {
 		const auto section = dense_section(commands[2]);
 		if (commands[3] || section<0 || size_t(section)>=w.sections.size() ||
-				w.sections[size_t(section)].hp <= 0 || w.sections[size_t(section)].captured ||
+				w.sections[size_t(section)].hp <= 0 ||
 				!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::CAVALRY) || a->radius > 15)
 			return false;
 		return s.wall_section < 0 || shared || changes_field(s,section) || (defense.town && wall_walk_plan(size_t(id-1),section)>=0);
@@ -681,7 +681,7 @@ int64_t NativeSiegeSession::Core::wall_walk_plan(size_t index, int64_t wanted, s
 	for (int64_t turn=0; turn<int64_t(w.sections.size())*2; ++turn) {
 		const auto target = wanted + (turn+1)/2*(turn%2 ? 1 : -1);
 		if (target<0 || size_t(target)>=w.sections.size() || curtain::run(map,size_t(target))!=run ||
-				!reserve_modules(s,body,size_t(target),false,true,preview)) continue;
+				!reserve_modules(s,body,size_t(target),false,true,preview,w.sections[size_t(wanted)].captured)) continue;
 		// With a full requested section, the reference can choose one of
 		// our own modules and keep us there without dismounting or retrying.
 		if (occupies(target)) return source;
@@ -796,7 +796,7 @@ void NativeSiegeSession::Core::to_wall(size_t index) {
 	for (int64_t turn=0;turn<int64_t(w.sections.size())*2;++turn) {
 		const auto candidate = int64_t(primary)+(turn+1)/2*(turn%2 ? 1 : -1);
 		if (candidate<0 || size_t(candidate)>=w.sections.size() ||
-				curtain::run(map,size_t(candidate))!=run || !reserve_modules(s,a,size_t(candidate),false)) continue;
+				curtain::run(map,size_t(candidate))!=run || !reserve_modules(s,a,size_t(candidate),false,false,nullptr,w.sections[primary].captured)) continue;
 		const auto &section = w.sections[size_t(candidate)];
 		const auto point = curtain::inner_foot(map,section,a.radius+4);
 		constexpr double work_reach = 45;

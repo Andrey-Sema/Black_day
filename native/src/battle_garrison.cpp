@@ -36,7 +36,8 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	auto &sq = w.squads[index];
 	if (sq.members.empty() || (sq.team != 0 && !defense.active && !expedition.imported) || sq.wall_section >= 0) return false;
 	const auto &s = w.sections[size_t(section)];
-	if (s.hp <= 0 || (s.captured && sq.team == 0) || s.built_over()) return false;
+	// An empty captured length of a ring wall is taken back by whoever is sent to it.
+	if (s.hp <= 0 || (s.captured && sq.team == 0 && map.back.empty()) || s.built_over()) return false;
 	auto &actor = w.actors[size_t(sq.members.front().id - 1)];
 	if (w.definitions[size_t(actor.def_id)].tags & BattleEvents::CAVALRY) return false;
 	auto &o = orders[index];
@@ -45,7 +46,7 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	std::vector<godot::Vector2> seats;
 	seats.reserve(sq.members.size());
 	if (!map.back.empty()) {
-		if (!reserve_modules(sq, actor, size_t(section))) return false;
+		if (!reserve_modules(sq, actor, size_t(section), true, false, nullptr, s.captured)) return false;
 		o.wall_files = 4;
 		auto ordered = sq.wall_modules;
 		std::sort(ordered.begin(), ordered.end());
@@ -154,7 +155,7 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 		for (int64_t turn = 0; turn < int64_t(w.sections.size())*2; ++turn) {
 			const auto candidate = int64_t(id)+(turn+1)/2*(turn%2 ? 1 : -1);
 			if (candidate < 0 || size_t(candidate) >= w.sections.size() ||
-					curtain::run(map,size_t(candidate)) != run || !reserve_modules(sq,actor,size_t(candidate),false,true)) continue;
+					curtain::run(map,size_t(candidate)) != run || !reserve_modules(sq,actor,size_t(candidate),false,true,nullptr,section.captured)) continue;
 			const auto point = curtain::inner_foot(map, w.sections[size_t(candidate)], actor.radius + 4.0);
 			if (sq.anchor.distance_to(point) > work_reach) {
 				move_anchor(index,point,work_reach*0.6);

@@ -43,11 +43,11 @@ std::vector<uint8_t> NativeSiegeSession::Core::shared_mask(size_t index) const {
 
 // WallPlaces.plan_modules on the requested module: it first, then the rest of the free run.
 bool NativeSiegeSession::Core::free_frontage(size_t index, size_t primary, const std::vector<uint8_t> &mask,
-		std::vector<int64_t> &modules) const {
+		std::vector<int64_t> &modules, bool retake) const {
 	const auto run = curtain::run(map, primary);
 	const auto open = [&](size_t id) {
 		const auto &part = w.sections[id];
-		if (curtain::run(map, id) != run || part.hp <= 0 || part.flammable_gate || part.captured ||
+		if (curtain::run(map, id) != run || part.hp <= 0 || part.flammable_gate || (part.captured && !retake) ||
 				part.built_over()) return false;
 		for (size_t other = 0; other < mask.size(); ++other)
 			if (mask[other] && (other == id || curtain::corner_overlap(map, part, w.sections[other]))) return false;
@@ -156,8 +156,9 @@ std::vector<int64_t> NativeSiegeSession::Core::shared_seats(size_t index, int64_
 	const auto count = w.squads[index].members.size();
 	const auto mask = shared_mask(index);
 	const auto run = curtain::run(map, size_t(target));
+	const bool retake = w.sections[size_t(target)].captured;
 	std::vector<int64_t> frontage;
-	if (free_frontage(index, size_t(target), mask, frontage)) return frontage_seats(std::move(frontage), count);
+	if (free_frontage(index, size_t(target), mask, frontage, retake)) return frontage_seats(std::move(frontage), count);
 	const auto taken = mask[size_t(target)];
 	if (compact || (taken && taken != 15)) {
 		auto seats = fill_seats(index, target, compact, mask);
@@ -170,7 +171,7 @@ std::vector<int64_t> NativeSiegeSession::Core::shared_seats(size_t index, int64_
 			if (gaps) {
 				auto seats = fill_seats(index, id, false, mask);
 				if (!seats.empty()) return seats;
-			} else if (free_frontage(index, size_t(id), mask, frontage)) {
+			} else if (free_frontage(index, size_t(id), mask, frontage, retake)) {
 				return frontage_seats(std::move(frontage), count);
 			}
 		}
