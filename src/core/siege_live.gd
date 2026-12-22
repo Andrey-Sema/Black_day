@@ -13,6 +13,8 @@ var winner := SimWorld.NO_WINNER
 var applied := 0
 var frames := 0
 var display: SiegeDisplay
+## Shared, read-only actor records of the last successfully projected frame.
+var published_actors := PackedFloat64Array()
 var _view := Mirror.new()
 var _feed := Publication.new()
 var _packet := PackedInt64Array()
@@ -234,6 +236,7 @@ func present(w: SimWorld, events: Array[SimEvent], silent: bool = false) -> bool
 		return _halt(w, "acknowledgement refused")
 	w.cpp_ticks = owner._tick
 	applied = owner._tick
+	published_actors = p.actors as PackedFloat64Array
 	frames += 1
 	return true
 
