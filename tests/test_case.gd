@@ -21,6 +21,12 @@ func before_each() -> void:
 	pass
 
 
+## Releases scene nodes or restores global state after a test, even after a failed assertion.
+## The runner waits for cleanup that takes frames before starting the next test.
+func after_each() -> void:
+	pass
+
+
 ## Lets [param count] frames run (processing, physics and drawing of nodes in the tree).
 func frames(count: int) -> void:
 	for i in count:
