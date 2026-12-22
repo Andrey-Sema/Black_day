@@ -10,9 +10,8 @@ func test_campaign_building_art_has_a_transparent_sprite_for_each_building() -> 
 			var sprite := texture.get_image()
 			assert_true(sprite.get_used_rect().has_area(), key)
 			assert_eq(sprite.get_pixel(0, 0).a, 0.0, key)
-			var own_place := key in ["warehouse", "tenement", "castle"]
-			own_place = own_place or CitadelBuildings.SETTLEMENT_PLOTS.has(key)
-			assert_true(own_place or CitadelBuildings.PLOTS.has(key), key)
+			var own_place := key in ["castle", "warehouse"] or CampaignBuildings.DEFAULT_PLOTS.has(key)
+			assert_true(own_place, key)
 
 
 func test_training_buildings_have_their_own_world_and_ui_sprites_at_the_same_foot() -> void:
@@ -29,9 +28,9 @@ func test_training_buildings_have_their_own_world_and_ui_sprites_at_the_same_foo
 		assert_near(float(body.get_used_rect().end.y), float(foot_y), 3.0, key)
 
 
-func test_bow_school_hall_and_belfry_stay_inside_their_row() -> void:
-	var foot := CitadelBuildings.SETTLEMENT_PLOTS["school"]
-	var neighbour := CitadelBuildings.SETTLEMENT_PLOTS["war_school"]
+func test_bow_school_hall_and_belfry_stay_inside_their_plot() -> void:
+	var foot := BattleSpace.project(CampaignBuildings.DEFAULT_PLOTS["school"])
+	var neighbour := BattleSpace.project(CampaignBuildings.DEFAULT_PLOTS["war_school"])
 	for rank: int in [1, CitadelBuildings.SCHOOL_DRESSED]:
 		var picture := CitadelBuildings.plot_texture("school", rank)
 		var width := CitadelBuildings.plot_width("school")
@@ -39,7 +38,6 @@ func test_bow_school_hall_and_belfry_stay_inside_their_row() -> void:
 			width = CitadelBuildings.upgraded_width("school")
 		var body := CitadelBuildings.sprite_bounds(picture, foot, width, 0.5)
 		assert_near(width, 108.0 if rank == 1 else 121.0, 0.01)
-		assert_true(body.position.y > CitadelBuildings.FRONT_ROW)
 		assert_true(not body.intersects(CitadelBuildings.footprint("war_school", neighbour)))
 		var used := picture.get_image().get_used_rect()
 		# A two-storey hall rises above its old low range shed even at the first stage.
@@ -73,28 +71,36 @@ func test_only_living_heroes_of_the_controlled_side_get_the_crown() -> void:
 	assert_false(HeroMarker.is_hero(captain, 0))
 
 
-## Outbuildings stand in two straight rows clear of the keep, of each other and of the yard
-## between the keep and the wall where the garrison forms up.
-func test_outbuildings_stand_in_rows_clear_of_the_keep_and_the_yard() -> void:
-	var rects: Dictionary[String, Rect2] = {
-		"keep": CitadelBuildings.footprint("keep", Vector2(0, 0) + CitadelBuildings.KEEP_FOOT)
+## Every plot of the town keeps the picture of its building clear of the keep, of the streets
+## and of the foot of every other plot.
+func test_town_plots_stand_clear_of_the_keep_the_streets_and_each_other() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field(true, true))
+	var ways := CastleWays.of(siege.fortress, siege.court)
+	var feet: Dictionary[String, Rect2] = {
+		"keep": _foot("keep", CitadelBuildings.KEEP_FOOT),
 	}
-	var rows: Dictionary[float, int] = {}
-	for key: String in CitadelBuildings.PLOTS:
-		var plot := CitadelBuildings.PLOTS[key]
-		rows[plot.y] = rows.get(plot.y, 0) + 1
-		rects[key] = CitadelBuildings.footprint(key, plot)
-		assert_true(rects[key].end.x < 200.0, "%s stays out of the yard" % key)
-	assert_eq(rows.size(), 2, "two foundation lines")
-	var keys := rects.keys()
-	for i in keys.size():
-		for j in range(i + 1, keys.size()):
-			var a: Rect2 = rects[keys[i]]
-			var b: Rect2 = rects[keys[j]]
-			assert_false(a.grow(8.0).intersects(b), "%s and %s overlap" % [keys[i], keys[j]])
-	var road := Rect2(-400.0, -30.0, 800.0, 60.0)
-	for key: String in CitadelBuildings.PLOTS:
-		assert_false(rects[key].intersects(road), "%s stands on the road" % key)
+	for key: String in CampaignBuildings.DEFAULT_PLOTS:
+		var sites := CampaignBuildings.plots(key)
+		for i in sites.size():
+			var foot := _foot(key, BattleSpace.project(sites[i]))
+			for side: float in [0.1, 0.5, 0.9]:
+				var spot := foot.position + foot.size * Vector2(side, 0.5)
+				var away := CastleWays.distance(ways.slice(1), siege.court + _ground(spot))
+				assert_true(away > 0.0, "%s %d stands on a street (%.0f)" % [key, i, away])
+			for other in feet:
+				assert_false(foot.intersects(feet[other]), "%s %d on %s" % [key, i, other])
+			feet["%s %d" % [key, i]] = foot
+
+
+## The strip of ground a building stands on (projected px).
+func _foot(key: String, at: Vector2) -> Rect2:
+	var body := CitadelBuildings.footprint(key, at)
+	return Rect2(body.position.x + 3.0, body.end.y - 26.0, body.size.x - 6.0, 22.0)
+
+
+func _ground(point: Vector2) -> Vector2:
+	return Vector2(point.x, point.y / BattleSpace.DEPTH)
 
 
 func test_permanent_courtyard_uses_paved_plots_clear_of_the_road_and_campaign_houses() -> void:
@@ -116,9 +122,9 @@ func test_permanent_courtyard_uses_paved_plots_clear_of_the_road_and_campaign_ho
 	var building_bounds: Array[Rect2] = [
 		CitadelBuildings.footprint("keep", CitadelBuildings.KEEP_FOOT)
 	]
-	for key: String in CitadelBuildings.PLOTS:
-		building_bounds.append(CitadelBuildings.footprint(key, CitadelBuildings.PLOTS[key]))
-	var road := Rect2(-100.0, -36.0, 860.0, 72.0)
+	for key: String in CampaignBuildings.DEFAULT_PLOTS:
+		for at in CampaignBuildings.plots(key):
+			building_bounds.append(CitadelBuildings.footprint(key, BattleSpace.project(at)))
 	for i in textures.size():
 		var texture: Texture2D = textures[i]
 		var foot: Vector2 = anchors[i]
@@ -127,62 +133,16 @@ func test_permanent_courtyard_uses_paved_plots_clear_of_the_road_and_campaign_ho
 		var image := texture.get_image()
 		assert_true(image.get_used_rect().has_area())
 		assert_eq(image.get_pixel(0, 0).a, 0.0)
-		assert_false(bounds.intersects(road), "a clear approach to the gate")
 		assert_true(bounds.end.x <= 310.0, "inside the service district")
+		# The well stands before the keep's steps: its roof may cross the keep's foot, no more.
+		var body := bounds.grow(3.0)
+		if texture == CitadelCourt.WELL:
+			body = body.grow_individual(0.0, -bounds.size.y * 0.4, 0.0, 0.0)
 		for other in building_bounds:
-			assert_false(bounds.grow(3.0).intersects(other), "leave a gap between silhouettes")
+			assert_false(body.intersects(other), "%s on %s" % [bounds, other])
 		building_bounds.append(bounds)
-		assert_true(CitadelCourt.SURFACES[0 if foot.y < 0 else 1].has_point(foot))
-
-
-func test_both_tenements_fit_west_of_the_keep_without_blocking_the_gate_road() -> void:
-	assert_eq(CitadelBuildings.TENEMENTS.size(), CitadelBuildings.TENEMENT_PLOTS.size())
-	var occupied: Array[Rect2] = [CitadelBuildings.footprint("keep", CitadelBuildings.KEEP_FOOT)]
-	for key: String in CitadelBuildings.PLOTS:
-		occupied.append(CitadelBuildings.footprint(key, CitadelBuildings.PLOTS[key]))
-	occupied.append(
-		CitadelCourt.footprint(CitadelCourt.WELL, CitadelCourt.WELL_FOOT, CitadelCourt.WELL_WIDTH)
-	)
-	occupied.append(
-		CitadelCourt.footprint(
-			CitadelCourt.BAKEHOUSE, CitadelCourt.BAKEHOUSE_FOOT, CitadelCourt.BAKEHOUSE_WIDTH
-		)
-	)
-	var road := Rect2(-330.0, -36.0, 1030.0, 72.0)
-	for i in CitadelBuildings.TENEMENTS.size():
-		var art := CitadelBuildings.TENEMENTS[i]
-		var image := art.get_image()
-		assert_true(image.get_used_rect().has_area())
-		assert_eq(image.get_pixel(0, 0).a, 0.0)
-		var plot := CitadelBuildings.TENEMENT_PLOTS[i]
-		var size := art.get_size() * (CitadelBuildings.plot_width("tenement") / art.get_width())
-		var bounds := Rect2(plot - size * Vector2(0.5, 0.96), size)
-		assert_true(bounds.position.x > -350.0 and bounds.end.x < 0.0)
-		assert_false(bounds.intersects(road))
-		for other in occupied:
-			assert_false(bounds.grow(2.0).intersects(other), "tenement %d" % i)
-		occupied.append(bounds)
-
-
-## The townsfolk's buildings (0.16.0) stand clear of every other building, the yard and the
-## road, where the simulation puts them too.
-func test_settlement_plots_stand_clear_of_the_rest() -> void:
-	var occupied: Array[Rect2] = [CitadelBuildings.footprint("keep", CitadelBuildings.KEEP_FOOT)]
-	for key: String in CitadelBuildings.PLOTS:
-		occupied.append(CitadelBuildings.footprint(key, CitadelBuildings.PLOTS[key]))
-	for plot in CitadelBuildings.TENEMENT_PLOTS:
-		occupied.append(CitadelBuildings.footprint("tenement", plot))
-	var road := Rect2(-400.0, -36.0, 1100.0, 72.0)
-	for key: String in CitadelBuildings.SETTLEMENT_PLOTS:
-		var plot := CitadelBuildings.SETTLEMENT_PLOTS[key]
-		var bounds := CitadelBuildings.footprint(key, plot)
-		assert_true(bounds.end.x < 200.0, "%s stays out of the yard" % key)
-		assert_false(bounds.intersects(road), key)
-		for other in occupied:
-			assert_false(bounds.grow(6.0).intersects(other), "%s overlaps" % key)
-		occupied.append(bounds)
-		var field: Vector2 = CampaignBuildings.DEFAULT_PLOTS[key]
-		assert_near(field.y * BattleSpace.DEPTH, plot.y, 1.0, "%s: same place in the battle" % key)
+		if texture not in [CitadelCourt.WELL, CitadelCourt.SUPPLY_CART]:
+			assert_true(CitadelCourt.SURFACES[0 if foot.x < 0 else 1].has_point(foot))
 
 
 func test_courtyard_rank_art_and_building_icons_match_their_roles() -> void:

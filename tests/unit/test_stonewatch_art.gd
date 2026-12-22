@@ -59,23 +59,16 @@ func test_perimeter_roads_take_the_exact_centers_of_all_four_gates() -> void:
 	var camera := Rect2(0, -250, 1920, 1080)
 	ground.render(camera, siege, 0.0, "")
 	var surface := ground.material as ShaderMaterial
-	assert_eq(surface.get_shader_parameter("ring_road_x"), Vector2(wall.ring.rear_x, wall.x))
-	var front := PackedFloat32Array()
-	var rear := PackedFloat32Array()
-	for piece: SiegeSegment in wall.segments:
-		if piece.gate:
-			front.append(wall.center(piece).y * BattleSpace.DEPTH)
-	for piece: SiegeSegment in wall.ring.pieces:
-		if piece.gate:
-			rear.append(wall.center(piece).y * BattleSpace.DEPTH)
-	assert_eq(front.size(), 2)
-	assert_eq(rear.size(), 2)
-	var y: Vector4 = surface.get_shader_parameter("ring_road_y")
-	assert_true(y.is_equal_approx(Vector4(rear[0], rear[1], front[0], front[1])))
+	# The castle's streets reach the shader: every gate has its road, the court its lanes.
+	var ways := CastleWays.of(wall, siege.court)
+	assert_eq(surface.get_shader_parameter("way_count"), ways.size())
+	assert_true(ways.size() <= CastleWays.MOST)
+	for gate in wall.gates:
+		assert_true(CastleWays.distance(ways, wall.center(gate)) < 0.0, "a road through each gate")
 	assert_eq(surface.get_shader_parameter("court_paving"), CitadelCourt.paving_masks(true))
 	var small_siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
 	ground.render(camera, small_siege, 0.0, "")
-	assert_eq(surface.get_shader_parameter("ring_road_x"), Vector2.ZERO)
+	assert_eq(surface.get_shader_parameter("way_count"), 0)
 	assert_eq(surface.get_shader_parameter("court_paving"), CitadelCourt.paving_masks())
 	ground.free()
 
@@ -240,15 +233,15 @@ func test_the_yard_grows_grass_off_the_paving_and_the_road() -> void:
 	var scene := CountryScene.named("default")
 	var plan := CountrysideLayout.compose(wall, "plain", scene)
 	var outside := plan.details.size()
-	CountrysideDetails.courtyard(plan, scene, court, wall.x)
+	CountrysideDetails.courtyard(plan, scene, court, wall)
 	assert_true(plan.details.size() > outside + 50, "the yard is dressed")
+	var ways := CastleWays.of(wall, siege.court)
+	var yard: Rect2 = BattleSpace.PROJECTION * wall.ring.courtyard
 	for detail in plan.details:
-		if detail.foot.x >= wall.x or not plan.field.has_point(detail.foot):
+		if not yard.has_point(detail.foot):
 			continue
-		var local := detail.foot - court
-		assert_true(absf(local.y) >= CountrysideDetails.ROAD_CLEAR, str(detail.foot))
-		for rect in CitadelCourt.SURFACES:
-			assert_true(not rect.has_point(local), "on the paving: %s" % detail.foot)
+		var ground := Vector2(detail.foot.x, detail.foot.y / BattleSpace.DEPTH)
+		assert_true(CastleWays.distance(ways, ground) > 0.0, "on a street: %s" % detail.foot)
 
 
 func test_farms_have_yards_and_the_road_has_its_signposts() -> void:

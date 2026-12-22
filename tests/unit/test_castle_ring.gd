@@ -56,7 +56,7 @@ func test_a_larger_castle_is_only_numbers() -> void:
 	var small := _wall.ring.courtyard.get_area()
 	_db.siege.rules["march_sections"] = 17.0
 	_db.siege.rules["march_side_modules"] = 32.0
-	_db.siege.rules["march_rear"] = 128.0
+	_db.siege.rules["march_rear"] = 1024.0
 	for field: Rect2 in [_db.siege.march_field(), _db.siege.march_field(true, true)]:
 		var wall := SiegeFortress.new(_db.siege, field)
 		assert_near(wall.x, _wall.x, 0.01)

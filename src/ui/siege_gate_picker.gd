@@ -67,7 +67,7 @@ static func map_slot(wall: SiegeFortress, gate: SiegeSegment) -> int:
 
 static func label(wall: SiegeFortress, gate: SiegeSegment) -> String:
 	if not wall.west_field:
-		return str(TranslationServer.translate(StringName(WallNames.of(wall, gate.index))))
+		return UiText.place(wall, gate.index)
 	var labels: Array[StringName] = [&"Upper left", &"Upper right", &"Lower left", &"Lower right"]
 	return str(TranslationServer.translate(labels[map_slot(wall, gate)]))
 

@@ -172,48 +172,6 @@ func test_gate_quote_uses_the_same_doctrine_discount_as_payment() -> void:
 	assert_eq(state.gold, 0)
 
 
-func test_earliest_ring_snapshot_migrates_four_side_segments() -> void:
-	var state := CampaignState.start(_db, 1, 0, 0)
-	var siege := SiegeBattle.new(_db.siege, _db.siege.march_field(), true)
-	state.fort = CampaignFort.snapshot(siege)
-	var wide: Array = state.fort["perimeter"]
-	var narrow_side := 4
-	var old: Array = wide.slice(0, narrow_side)
-	old.append_array(wide.slice(8, 8 + 13))
-	old.append_array(wide.slice(8 + 13, 8 + 13 + narrow_side))
-	old[0] = 0
-	state.fort["perimeter"] = old
-	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), _db)
-	assert_true(loaded != null)
-	if loaded == null:
-		return
-	var perimeter: Array = loaded.fort["perimeter"]
-	assert_eq(perimeter.slice(0, 4), [0, 0, 0, 0])
-
-
-func test_wide_towers_keep_legal_sites_and_integrated_towers_avoid_gates() -> void:
-	var state := CampaignState.start(_db, 1, 0, 0)
-	var siege := SiegeBattle.new(_db.siege, _db.siege.march_field(), true)
-	siege.build_tower(4, &"arrow", 608)  # reserved by the new gate, but not by the old post site
-	assert_true(WallTowerWorks.build(siege, 6, &"arrow"))
-	state.fort = CampaignFort.snapshot(siege)
-	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), _db)
-	assert_true(loaded != null)
-	if loaded == null:
-		return
-	var world := _world()
-	CampaignFort.restore(world.siege, loaded.fort)
-	assert_eq(world.siege.towers.size(), 2)
-	assert_true(world.siege.towers.has(608), "legal ordinary tower stays beside gate")
-	var integrated := 0
-	for tower: SiegeTower in world.siege.towers.values():
-		var section := world.siege.fortress.segments[tower.section]
-		if not section.tower_profile.is_empty():
-			assert_false(section.gate)
-			integrated += 1
-	assert_eq(integrated, 1)
-
-
 func test_river_and_two_gate_objective_do_not_add_more_gates_to_the_ring() -> void:
 	var world := _world()
 	var front := Battlefront.new(

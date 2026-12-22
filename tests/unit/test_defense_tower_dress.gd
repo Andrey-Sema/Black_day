@@ -124,8 +124,8 @@ func test_secondary_tower_art_leaves_the_old_pick_and_launch_geometry_in_place()
 
 func test_the_gate_card_follows_the_east_and_west_battlefield_atlases() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	for legacy: bool in [false, true]:
-		var wall := SiegeFortress.new(db.siege, db.siege.march_field(true), legacy)
+	for march: bool in [false, true]:
+		var wall := SiegeFortress.new(db.siege, db.siege.march_field(true, march))
 		var west := 0
 		var east := 0
 		for gate: SiegeSegment in wall.gates:
@@ -134,11 +134,9 @@ func test_the_gate_card_follows_the_east_and_west_battlefield_atlases() -> void:
 			east += int(not is_west)
 			var expected: Texture2D
 			if is_west:
-				expected = (
-					MarchFortress.RING_REAR_GATEHOUSE if legacy else MarchFortress.RING_REAR_GATE_64
-				)
+				expected = MarchFortress.RING_REAR_GATE_64
 			else:
-				expected = MarchFortress.GATEHOUSE if legacy else MarchFortress.RING_FRONT_GATE_64
+				expected = MarchFortress.RING_FRONT_GATE_64
 			var icon := UiIcons.gate(wall, gate) as AtlasTexture
 			assert_true(icon != null)
 			if icon != null:

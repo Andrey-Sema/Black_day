@@ -499,9 +499,8 @@ static func quarter_lots(plan: CountrysideLayout.Plan) -> PackedFloat32Array:
 ## The lane in front of a quarter's houses and the houses' feet (projected y).
 static func quarter_row(plan: CountrysideLayout.Plan, north: bool) -> float:
 	var field := plan.field
-	if north:
-		return field.position.y - QUARTER_DEPTH.x - plan.outskirts.x
-	return field.end.y + QUARTER_DEPTH.y + plan.outskirts.y
+	var out := QUARTER_DEPTH + plan.outskirts
+	return field.position.y - out.x if north else field.end.y + out.y
 
 
 static func _reserve_quarters(
@@ -584,8 +583,8 @@ static func _quarters(
 			CountrysideSets._small(plan, rng, "graves", foot + Vector2(112.0, 22.0))
 	# The beasts graze on the common past the south quarter's gardens.
 	if scene.season in ["summer", "autumn"]:
-		var middle := (plan.keep_span.x + plan.keep_span.y) * 0.5
-		var common := Vector2(middle, quarter_row(plan, false) + 190.0)
+		var common := Vector2((plan.keep_span.x + plan.keep_span.y) * 0.5, 0.0)
+		common.y = quarter_row(plan, false) + 190.0
 		var kind := 0.0 if rng.randf() < 0.6 else 1.0
 		for i in rng.randi_range(4, 6):
 			var spot := common + Vector2(rng.randf_range(-260.0, 260.0), rng.randf_range(-20, 20))
@@ -593,7 +592,7 @@ static func _quarters(
 				plan.herds.append(Vector3(spot.x, spot.y, kind))
 	# The tax goes round the castle's north-west corner and in at the west gate.
 	var corner := plan.keep_span.x - 90.0
-	var keep_x := plan.keep_span.x + (plan.keep_span.y - plan.keep_span.x) * 0.3
+	var keep_x := lerpf(plan.keep_span.x, plan.keep_span.y, 0.3)
 	for point: Vector2 in [
 		Vector2(corner, places.street),
 		Vector2(corner, plan.keep_span.z + 4.0),

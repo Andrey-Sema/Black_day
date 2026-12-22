@@ -44,17 +44,17 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		s.hp = health;
 		s.max_hp = capacity;
 	}
+	// Four corner towers and two to every gatehouse.
+	if (map.west) defense.fixed_towers = 4 + 2 * size_t(front_gates+rear_gates);
 	if (defense.sortie.enabled) {
 		// How many gates the rear has is the castle's own affair (CastleShape).
 		const bool ford = defense.evacuation.beasts;
 		const bool paired = water.coastal_river() || defense.crossroads;
 		if (front_gates != 2 || rear_gates < 1 || gate != defense.rules.gate ||
 				((ford || paired) && gate != water.primary_gate())) return false;
-		defense.fixed_towers = 4 + 2 * size_t(front_gates+rear_gates);
 	}
 	if (defense.veteran.enabled || (!defense.sortie.enabled && defense.field_front())) {
 		if (front_gates != 2 || rear_gates < 1 || gate != defense.rules.gate) return false;
-		defense.fixed_towers = 4 + 2 * size_t(front_gates+rear_gates);
 	}
 	if (!map.west && water.river()) {
 		gate = water.primary_gate();

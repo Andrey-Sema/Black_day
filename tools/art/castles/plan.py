@@ -300,9 +300,9 @@ def forge():
     eightfold = dict(shape="oct")
     side_gate(c, h=124, r=34, top="machicolate", w=112)
     half = polygon_work(AXIS, 0, 420, 8, eight).buffer(0)
-    outer_yard(c, flip(half, .84, 1, origin=(AXIS, 0)), wide=50)
+    outer_yard(c, flip(half, .964, 1, origin=(AXIS, 0)), wide=50)  # its feet on the second cogs
     outer_gate(c, -366, r=28, h=94, top="machicolate", w=100)
-    for x, y in corners(AXIS - 316, -164) + corners(AXIS - 140, -366):
+    for x, y in corners(AXIS - 362, -164) + corners(AXIS - 156, -366):
         c.tower(x, y, 32, 98, "crenel", key="flank", **eightfold)
     field_gates(c, h=122, r=30, top="machicolate")
     for x, y in corners(WEST + 12, 12):
