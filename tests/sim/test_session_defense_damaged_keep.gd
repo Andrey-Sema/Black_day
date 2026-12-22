@@ -1,5 +1,6 @@
 extends TestCase
 ## Real prepared Salt Road Day 1 earns the damaged keep carried into Day 2.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
 const SNAPSHOT_KEEP_HP := 9
@@ -68,7 +69,7 @@ func _play(db: GameDB, state: CampaignState, generation: int, require_damage: bo
 func test_damaged_keep_replays_and_settles_on_cpp() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := StoryProfile.new()
 	story.completed = _parents(db, "salt_road")
 	story.prepare(db, "salt_road")
@@ -111,7 +112,7 @@ func test_damaged_keep_replays_and_settles_on_cpp() -> void:
 
 
 func test_reject_receipt_with_invalid_keep_hp_or_capacity() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := StoryProfile.new()
 	story.prepare(db, "raven_keep")
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(story.battle, db))

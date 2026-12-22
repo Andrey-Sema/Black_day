@@ -1,5 +1,6 @@
 extends TestCase
 ## Purse routes: round-trip each legal predecessor chain before beginning the battle.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 22141
@@ -27,7 +28,7 @@ func _reference(db: GameDB, p: StoryProfile) -> SimWorld:
 
 
 func test_column_and_wheel_after_ladder_match_and_settle() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var p := _profile(db)
 	var expected := _profile(db)
 	if p == null or expected == null:
@@ -36,7 +37,7 @@ func test_column_and_wheel_after_ladder_match_and_settle() -> void:
 	var w := _reference(db, expected)
 	assert_eq(w.commander.escalation, 2)
 	assert_eq(w.rng_seed, 1959)
-	assert_eq(w.siege.incidents.barn_gold, 1004)
+	assert_eq(w.siege.incidents.barn_gold, 3792)
 	assert_true(w.siege.incidents.barn_bandits)
 	var day := Day.new()
 	assert_false(day.begin(p.battle, db, GEN, w))
@@ -66,7 +67,7 @@ func test_column_and_wheel_after_ladder_match_and_settle() -> void:
 				assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.WHEEL)
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(w.tick, 3255)
+	assert_eq(w.tick, 2880)
 	assert_false(w.siege.incidents.barn_taken)
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
@@ -75,7 +76,7 @@ func test_column_and_wheel_after_ladder_match_and_settle() -> void:
 
 
 func test_barn_pays_once_and_ambush_matches_every_tick() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var p := _profile(db)
 	if p == null:
 		fail("Could not prepare White Mill")
@@ -123,11 +124,11 @@ func test_barn_pays_once_and_ambush_matches_every_tick() -> void:
 					assert_eq(event.plain, event.line)
 			assert_eq(lines, int(w.talk != null))
 		if tick <= 10:
-			assert_eq(w.supplies.found_gold, 1004 if tick >= 5 else 0)
+			assert_eq(w.supplies.found_gold, 3792 if tick >= 5 else 0)
 
 
 func test_salt_drill_escort_split_and_tent_through_settlement() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var p := _profile(db, "salt_road")
 	var expected := _profile(db, "salt_road")
 	if p == null or expected == null:
@@ -136,7 +137,7 @@ func test_salt_drill_escort_split_and_tent_through_settlement() -> void:
 	var w := _reference(db, expected)
 	assert_eq(w.commander.escalation, 1)
 	assert_eq(w.rng_seed, 1337)
-	assert_eq(w.siege.incidents.barn_gold, 1069)
+	assert_eq(w.siege.incidents.barn_gold, 3228)
 	assert_false(w.siege.incidents.barn_bandits)
 	var day := Day.new()
 	assert_false(day.begin(p.battle, db, GEN, w))
@@ -163,11 +164,11 @@ func test_salt_drill_escort_split_and_tent_through_settlement() -> void:
 			assert_eq(w.get_squad(14).escort_id, 13)
 			assert_eq(w.get_squad(21).def.id, &"wight")
 		if tick == 3416:
-			assert_eq(w.get_squad(6).kills_since, 3262)
+			assert_eq(w.get_squad(6).kills_since, 3297)
 			assert_eq(w.get_squad(6).kills_recent, 2)
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(w.tick, 3907)
+	assert_eq(w.tick, 3914)
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))

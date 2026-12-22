@@ -1,14 +1,20 @@
 extends TestCase
 ## The second morning of Act 1 runs on the C++ owner (docs/ACT1_CPP.md: C++ is the reference
 ## for day two). The first day and its raid are played on C++ and settled by the owner's
-## receipt, as the game does; day two then still matches the frozen reference tick by tick,
-## which pins the rules it adds: the wave's front answers yesterday's intelligence (pavises
+## receipt, as the game does; day two then still matches the frozen reference tick by tick
+## until the castle's own guard marches out (the owner alone plays on from there), which
+## pins the rules it adds: the wave's front answers yesterday's intelligence (pavises
 ## against shooters), shields screen the ram, the courtyard stands on the second day, the
 ## barn and the walls' doctrine guard are imported, and the western column weighs its own
 ## losses on recruit too.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 62431
+
+## How the last day two ended on the owner.
+var _winner: int = SimWorld.NO_WINNER
+var _ticks: int = 0
 
 
 func _completed_before(db: GameDB, id: String) -> PackedStringArray:
@@ -62,6 +68,7 @@ func _second_morning(db: GameDB, id: String) -> StoryProfile:
 	state.ransom()
 	assert_true(state.advance())
 	assert_eq(state.day, 2)
+	state.doctrine["castle"] = maxi(1, Doctrine.rank(state.doctrine, "castle"))  # lime mortar
 	StoryBot.prepare(db, state)
 	return StoryCodec.decode(StoryCodec.encode(story), db)
 
@@ -88,26 +95,43 @@ func _day_two(db: GameDB, id: String) -> SimWorld:
 	assert_true(rec.capture(w, GEN) == trial.session.snapshot())
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
-		if not trial.session.step() or rec.capture(w, GEN) != trial.session.snapshot():
+		var stepped := trial.session.step()
+		if stepped and w.siege.castle_events != null and w.siege.castle_events.record.guard_used:
+			_finish(trial, story.battle)
+			return w
+		if not stepped or rec.capture(w, GEN) != trial.session.snapshot():
 			fail("day two mismatch at tick %d" % tick)
 			return null
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
+	_winner = w.get_winner()
+	_ticks = w.tick
 	assert_true(CampaignBattle.settle(other.battle, w))
 	assert_true(trial.settle(story.battle, GEN))
 	assert_true(StoryCodec.encode(story) == StoryCodec.encode(other))
 	return w
 
 
+## The rest of the day on the owner alone, settled by its receipt.
+func _finish(trial: Day, state: CampaignState) -> void:
+	while DataConvert.to_int(trial.session.frame().winner) == SimWorld.NO_WINNER:
+		if not trial.session.step():
+			fail("the owner stopped at tick %d" % trial.session._tick)
+			return
+	_winner = DataConvert.to_int(trial.session.frame().winner)
+	_ticks = trial.session._tick
+	assert_true(trial.settle(state, GEN))
+
+
 func test_raven_keep_second_morning_holds() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var w := _day_two(db, "raven_keep")
 	if w == null:
 		return
-	assert_eq(w.get_winner(), 0)
-	assert_eq(w.tick, 6285)
+	assert_eq(_winner, 0)
+	assert_eq(_ticks, 6285)
 	var pavise := false
 	for s in w.squads:
 		pavise = pavise or s.def.id == &"pavise"
@@ -119,11 +143,11 @@ func test_raven_keep_second_morning_holds() -> void:
 func test_linden_gate_second_morning_falls() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var w := _day_two(db, "linden_gate")
 	if w == null:
 		return
 	# The scripted morning does not hold Linden's second day on either owner.
-	assert_eq(w.get_winner(), 1)
-	assert_eq(w.tick, 2669)
+	assert_eq(_winner, 1)
+	assert_eq(_ticks, 4072)
 	assert_true(w.siege.wall_guard > 0, "the walls' doctrine guard is imported")

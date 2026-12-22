@@ -2,6 +2,7 @@ extends TestCase
 ## A story raid on an even night comes without the night-raid oath (CampaignBattle.raid_due):
 ## Salt Road's night after a held second day. The owner used to refuse it at tick 0 because
 ## the raid admission asked for exactly that oath; the oath only schedules raids.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Play = preload("res://tools/act1_play.gd")
 const FIXTURE := "res://tests/sim/fixtures/salt_road_d2_night.json"
 
@@ -25,7 +26,7 @@ class DefensePacket:
 func test_salt_road_second_night_raid_runs_on_cpp_to_an_outcome() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := CampaignCodec.decode(FileAccess.get_file_as_string(FIXTURE), db, false, true)
 	if state == null:
 		fail("Salt Road's second night checkpoint must load")
@@ -60,7 +61,7 @@ func _recruit_header(world: SimWorld, day: int, oath: int) -> void:
 func test_salt_night_oath_preserves_daylight_and_schedules_the_raid() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var ordinary := _salt_dawn(db)
 	if ordinary == null:
 		fail("the authored Salt Road morning must load")
@@ -137,7 +138,7 @@ func _check_second_morning(db: GameDB, ordinary: CampaignState) -> void:
 func test_salt_recruit_packet_rejects_unrelated_oath_bits() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := _salt_dawn(db)
 	if state == null or not CampaignBattle.begin(state, false):
 		fail("the plain Salt defense must begin")

@@ -2,6 +2,7 @@
 extends TestCase
 ## A valid old recovery queue is the fixture. Combat, the receipt, settlement, the
 ## mandatory raid, and the first playable morning use the production APIs.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const GEN := 13042
 const REFUSAL := "No free wall positions for this squad."
@@ -10,7 +11,7 @@ const REFUSAL := "No free wall positions for this squad."
 func test_two_wounded_rosters_return_after_native_terminal_receipt() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var state := StoryProfile.new().prepare(db, "raven_keep")
 	assert_eq(state.build(db, "infirmary"), "")
 	assert_eq(state.build(db, "infirmary"), "")

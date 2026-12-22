@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 64;
+	static constexpr int64_t OWNER_VERSION = 65;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -400,6 +400,7 @@ private:
 		void respond();
 		void sortie();
 		void intercept_engine(size_t i);
+		int64_t camp_guard(size_t i, const BattleMachine &camp) const;
 		bool defense_engine_allowed(size_t i, int64_t target);
 		bool cancel_engine_sortie(size_t i, const Orders &o, const siege_shadow::Map &geometry,
 				godot::Vector2 from, godot::Vector2 to, double body_radius) const;

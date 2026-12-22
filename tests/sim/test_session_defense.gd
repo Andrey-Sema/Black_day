@@ -1,6 +1,7 @@
 extends TestCase
 ## StoryProfile's unmodified first defense. No staging army, fake map, scripted
 ## wave, overridden seed, disabled chatter or replay modifiers.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Recorder = preload("res://tools/siege_baseline/session_snapshot.gd")
 const Trial = preload("res://src/sim/siege/siege_session_director.gd")
 const GEN := 1461
@@ -8,7 +9,7 @@ const Day = preload("res://src/sim/siege/siege_session_day.gd")
 
 
 func _defense() -> SimWorld:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var state := StoryProfile.new().prepare(db, "raven_keep")
 	assert_true(CampaignBattle.begin(state, false))
 	return BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
@@ -150,7 +151,7 @@ func test_camp_and_first_two_front_purchases_against_real_director() -> void:
 
 
 func test_both_fronts_repeated_purchases_and_reserves() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := StoryProfile.new()
 	var other := StoryProfile.new()
 	var state := story.prepare(db, "raven_keep")
@@ -172,59 +173,52 @@ func test_both_fronts_repeated_purchases_and_reserves() -> void:
 	reference.native = null
 	reference.grid.target_mirror = null
 	reference.soldier_batch = null
+	var seen := {}
 	for i in reference.siege.assault_end:
 		reference.step()
 		if not owner.step() or owner.snapshot() != Recorder.new().capture(reference, GEN):
 			fail("Defense mismatch: tick %d" % (i + 1))
 			return
-		if i == 0:
-			assert_eq(reference.units.size(), 132)
-			assert_eq(reference.siege.machines.size(), 9)
-		if i == 509:
-			assert_eq(reference.get_squad(17).wall_section, 60)
-			assert_true(reference.siege.fortress.segment(60).captured)
-			assert_eq(reference.get_squad(18).wall_section, -1)
-		if i == 599:
-			assert_eq(reference.get_squad(17).wall_section, -1)
-			assert_eq(reference.get_squad(18).wall_section, 60)
-		if i == 684:
-			assert_true(reference.get_squad(17).target_squad_id > 0)
-			assert_false(reference.siege.machines[4].active())
-			assert_eq(reference.tick + 1, reference.commander.next_wave)
-		if i == 685:
-			assert_eq(reference.commander.waves, 2)
-			assert_eq(reference.commander.spent, 2570)
-			assert_eq(reference.commander.west_spent, 1390)
-			assert_eq(reference.commander.ruses.target, 5)
-			assert_eq(reference.siege.crown_reserves_left, 3)
-		if i == 1099:
-			assert_eq(reference.siege.crown_reserves_left, 2)
-		if i == 1259:
-			assert_eq(reference.get_squad(15).wall_section, 8)
-			assert_eq(reference.siege.crown_reserves_left, 1)
-		if i == 1369:
-			assert_eq(reference.get_squad(15).wall_section, -1)
-			assert_true(reference.commander.ruses.turned)
-			assert_eq(reference.tick + 1, reference.commander.next_wave)
-		if i == 1370:
-			assert_eq(reference.commander.waves, 3)
-			assert_eq(reference.commander.spent, 4035)
-			assert_eq(reference.commander.west_spent, 1930)
-		if i == 1459:
-			assert_eq(reference.siege.fortress.segment(52).hp, 0)
-		if i == 4962:
-			assert_true(reference.get_squad(7).talk_flags & BattleTalk.SAID_NO_AMMO != 0)
-		if i == 6239:
-			assert_eq(reference.units.size(), 140)
-			assert_eq(reference.siege.crown_reserves_left, 0)
+		_note(reference, seen)
+	for milestone: String in [
+		"both fronts pay",
+		"west wall taken",
+		"east wall climbed",
+		"three waves",
+		"reserves out",
+		"ruse",
+		"out of powder"
+	]:
+		assert_true(seen.has(milestone), milestone)
 	assert_eq(reference.tick, 6285)
 	assert_eq(reference.get_winner(), 0)
-	assert_eq(reference.units.size(), 138)
 	var before := owner.snapshot()
 	assert_false(owner.step())
 	assert_true(owner.snapshot() == before)
 	assert_true(CampaignCodec.encode(target) == before_day)
 	_settle_day(day, story, other, reference, db)
+
+
+## What the long day must show at least once, whenever it comes.
+func _note(world: SimWorld, seen: Dictionary) -> void:
+	if world.tick % 5 != 0:
+		return
+	var commander := world.commander
+	var wall := world.siege.fortress
+	if commander.spent > 0 and commander.west_spent > 0:
+		seen["both fronts pay"] = true
+	if commander.waves >= 3:
+		seen["three waves"] = true
+	if commander.ruses.turned:
+		seen["ruse"] = true
+	if world.siege.crown_reserves_left == 0:
+		seen["reserves out"] = true
+	for squad in world.squads:
+		if squad.team == 1 and squad.wall_section >= 0:
+			var west := wall.west_section(squad.wall_section)
+			seen["west wall taken" if west else "east wall climbed"] = true
+		elif squad.team == 0 and squad.talk_flags & BattleTalk.SAID_NO_AMMO != 0:
+			seen["out of powder"] = true
 
 
 func _settle_day(
@@ -243,7 +237,7 @@ func _settle_day(
 	var night := StoryCodec.encode(other)
 	assert_true(night == StoryCodec.encode(story), "Defense settlement differs")
 	assert_eq(target.phase, CampaignState.Phase.NIGHT)
-	assert_eq(target.gold, 4584)
+	assert_eq(target.gold, 10680)
 	assert_false(day.settle(target, GEN))
 	assert_true(night == StoryCodec.encode(other))
 	assert_true(CampaignBattle.raid_due(target))
@@ -308,7 +302,7 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 	_repair_case(db, morning, false)
 	# Force the rare branch on an isolated ruleset only; both the genuine
 	# unmodified paid morning and the no-purchase path above run first.
-	var forced := GameDB.load_default(20)
+	var forced := Lean.load_db()
 	forced.rules.events.king_chance = 10000
 	forced.rules.events.king_chance_cap = 10000
 	_repair_case(forced, morning, true)

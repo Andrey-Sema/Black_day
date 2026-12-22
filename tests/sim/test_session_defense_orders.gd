@@ -1,6 +1,7 @@
 extends TestCase
 ## Real Raven Keep day one. Gameplay commands go through SimWorld's normal
 ## queue; the owner receives only the order and its arguments.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Recorder = preload("res://tools/siege_baseline/session_snapshot.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const GEN := 1001
@@ -95,7 +96,7 @@ func _milestones(w: SimWorld, gate: int) -> void:
 
 
 func test_ordered_defense_through_settlement() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := StoryProfile.new()
 	var other := StoryProfile.new()
 	var state := story.prepare(db, "raven_keep")

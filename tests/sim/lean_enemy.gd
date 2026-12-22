@@ -1,0 +1,20 @@
+extends RefCounted
+## Battles for tests of the owner's mechanics (orders, sieges, settlement): the enemy brings the
+## purse of 0.30.0, so that the authored garrisons without a morning's purchases still live to
+## the mechanic and the gold balance of data/rules.json may change without moving them.
+
+## The author's scale of 0.31.0 (rules.json "_gold_scale"): 1.7 times.
+const SCALE: float = 1.7
+
+
+static func load_db() -> GameDB:
+	return thin(GameDB.load_default(SimWorld.TICK_RATE))
+
+
+static func thin(db: GameDB) -> GameDB:
+	var director := db.rules.director
+	for purses: Array[int] in [director.story_first_day_gold, director.story_last_day_gold]:
+		for i in purses.size():
+			purses[i] = roundi(purses[i] / SCALE)
+	director.raid_budget = roundi(director.raid_budget / SCALE)
+	return db

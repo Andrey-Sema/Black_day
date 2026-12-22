@@ -3,6 +3,7 @@ extends TestCase
 ## yesterday's intel, the enemy camp, an unarmed barn and a gate whose mechanism the traitors
 ## broke on day one (SiegeIncidents.gate_broken: the leaves stay open). Before, the day was
 ## refused at tick 0 (_day_camp: d.difficulty) and went to the GDScript path.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const FIXTURE := "res://tests/sim/fixtures/pale_bridge_d2_veteran.json"
 ## Bellfoundry's second morning: escalation 6 without barn gold. The owner rolls its officer
 ## but a later veteran morning has no officer contract, so none takes the field.
@@ -26,7 +27,7 @@ func test_bellfoundry_second_veteran_morning_runs_on_cpp() -> void:
 func _play(path: String) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := CampaignCodec.decode(FileAccess.get_file_as_string(path), db, false, true)
 	if state == null:
 		fail("%s must load" % path)
@@ -65,7 +66,7 @@ func _play(path: String) -> void:
 func test_pale_bridge_veteran_raid_runs_on_cpp() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := CampaignCodec.decode(FileAccess.get_file_as_string(RAID), db, false, true)
 	if state == null:
 		fail("Pale Bridge's second night must load")
@@ -103,7 +104,7 @@ func test_pale_bridge_veteran_raid_runs_on_cpp() -> void:
 func test_bellfoundry_night_oath_schedules_the_first_owed_raid() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var story := Play.new(db)._story_from_predecessor("bellfoundry")
 	var state := story.prepare(db, "bellfoundry")
 	if state == null:
@@ -138,7 +139,7 @@ func test_bellfoundry_second_veteran_day_with_night_oath() -> void:
 func _oath_morning(path: String) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := CampaignCodec.decode(FileAccess.get_file_as_string(path), db, false, true)
 	if state == null:
 		fail("%s must load" % path)
@@ -153,7 +154,7 @@ func _oath_morning(path: String) -> void:
 func test_pale_bridge_night_oath_replays_and_settles_existing_veteran_raid() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := CampaignCodec.decode(FileAccess.get_file_as_string(RAID), db, false, true)
 	if state == null:
 		fail("Pale Bridge's authentic second night must load")
@@ -178,7 +179,7 @@ func _oath_outcome(db: GameDB, state: CampaignState, raid: bool) -> bool:
 
 
 func test_plain_veteran_day_does_not_admit_other_oaths() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var story := Play.new(db)._story_from_predecessor("bellfoundry")
 	var state := story.prepare(db, "bellfoundry")
 	if state == null:

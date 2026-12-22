@@ -1,6 +1,7 @@
 extends TestCase
 ## Actual campaign UI, worker, display consumption and replay on day one of a defense.
 const SCENE := "res://scenes/sandbox/battle_sandbox.tscn"
+const LeanEnemy = preload("res://tests/sim/lean_enemy.gd")
 const PROFILE := "native_defense_test"
 const A = SiegeCommand.Action
 const PHASE = CampaignState.Phase
@@ -20,6 +21,7 @@ func _open(native: bool, mission := "raven_keep", purchases := []) -> void:
 	scene.experimental_assault = true  # This flag alone must never select defense.
 	scene._hud.menu.allow_quit = false
 	tree.root.add_child(scene)
+	LeanEnemy.thin(scene.db)
 	await _frames(3)
 	var hud := scene._hud
 	hud.options.native_battles = false  # This fixture selects the path via launch flags.

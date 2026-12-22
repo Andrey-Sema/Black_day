@@ -1,5 +1,6 @@
 extends TestCase
 ## Genuine Ridge commands: no injected camp, fake free slot or forced deadline.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://tools/siege_baseline/session_snapshot.gd")
 const Fixture = preload("res://tests/sim/test_session_campaign.gd")
@@ -91,7 +92,7 @@ func _run_day(db: GameDB, state: CampaignState, day: Day, gen: int, first: bool)
 
 
 func _campaign(seed_value: int, days: int) -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := StoryProfile.new()
 	story.completed.append(db.story.start)
 	var state := story.prepare(db, "ridge_pass")
@@ -112,7 +113,7 @@ func _campaign(seed_value: int, days: int) -> void:
 		var result := _run_day(db, story.battle, owner, gen, i == 0)
 		if result == null:
 			return
-		assert_eq(result.tick, 3800)
+		assert_eq(result.tick, 2943 if seed_value == 71 and i == 1 else 3800)
 		var plan := result.assault_player.director.policy
 		if seed_value == 71:
 			if i == 1:

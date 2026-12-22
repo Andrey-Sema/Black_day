@@ -1,6 +1,7 @@
 extends TestCase
 ## Full-day ownership and settlement. Each side is rebuilt independently at
 ## dawn. Only the reference ever advances a GDScript world.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://tools/siege_baseline/session_snapshot.gd")
 const Fixture = preload("res://tests/sim/test_session_campaign.gd")
@@ -60,7 +61,7 @@ func _play(
 
 
 func _campaign(seed_value: int, expected: Array, recruit: bool = false) -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := StoryProfile.new()
 	story.completed.append(db.story.start)
 	var state := story.prepare(db, "ridge_pass")

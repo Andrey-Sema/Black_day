@@ -1,5 +1,6 @@
 extends TestCase
 ## Earned ABI 47 dawn: the normal day-five preparation upgrades the infirmary in place.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Play = preload("res://tools/act1_play.gd")
 const Bot = preload("res://tools/act1_defense_bot.gd")
 const Town = preload("res://src/sim/siege/siege_session_town.gd")
@@ -9,7 +10,7 @@ const DAWN := "res://tests/sim/fixtures/cinder_yard_d5_morning.json"
 func test_cinder_d5_upgraded_infirmary_is_one_physical_site() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := CampaignCodec.decode(FileAccess.get_file_as_string(DAWN), db)
 	if state == null:
 		fail("The earned Cinder Yard dawn must load")

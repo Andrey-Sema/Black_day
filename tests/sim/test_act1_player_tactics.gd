@@ -1,6 +1,7 @@
 extends TestCase
 ## The price, receipts and geometry belong to the ordinary campaign, not a cheat budget.
 
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const CLI = preload("res://tools/act1_cpp.gd")
 const Purchase = preload("res://tools/act1_battery_purchase.gd")
 const Player = preload("res://tools/act1_play.gd")
@@ -12,7 +13,7 @@ const GEN := 75521
 func test_paid_battery_covers_observed_machine_without_repeated_charges() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := StoryProfile.new().prepare(db, "raven_keep")
 	state.build(db, "market")
 	StoryBot.staff_smithy(db, state, db.rules.act1_bot.reserve_gold)
@@ -31,7 +32,7 @@ func test_paid_battery_covers_observed_machine_without_repeated_charges() -> voi
 
 
 func test_independent_scene_keeps_an_unaffordable_plan_out_of_the_ledger() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := Player.new(db)._story_from_predecessor("salt_road").prepare(db, "salt_road")
 	state.pay("test_debit", state.gold)
 	var before := CampaignCodec.encode(state)
@@ -41,7 +42,7 @@ func test_independent_scene_keeps_an_unaffordable_plan_out_of_the_ledger() -> vo
 
 
 func test_safely_recovering_hero_holds_until_healed_under_pressure() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := StoryProfile.new().prepare(db, "raven_keep")
 	assert_true(CampaignBattle.begin(state, false))
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
@@ -68,7 +69,7 @@ func test_safely_recovering_hero_holds_until_healed_under_pressure() -> void:
 func test_exposed_hero_returns_through_a_real_open_gate_on_cpp() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := StoryProfile.new().prepare(db, "raven_keep")
 	StoryBot.prepare(db, state, true)
 	var fort := CampaignFort.saved_battle(db, state.fort).fortress
@@ -137,7 +138,7 @@ func _issue(runner: SimRunner, replay: Replay, cmd: SimCommand, ticks: int) -> b
 
 
 func test_untested_approaches_do_not_spend_a_fresh_garrison_budget() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := StoryProfile.new().prepare(db, "raven_keep")
 	var before := CampaignCodec.encode(state)
 	var no_observation: Array[Vector2] = []
@@ -148,7 +149,7 @@ func test_untested_approaches_do_not_spend_a_fresh_garrison_budget() -> void:
 func test_fieldcraft_preserves_salt_road_day_two_without_extra_gold() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var player := Player.new(db)
 	player.player_tactics = true
 	player.assist = false
@@ -159,7 +160,7 @@ func test_fieldcraft_preserves_salt_road_day_two_without_extra_gold() -> void:
 
 
 func test_authored_tactical_assist_is_not_a_fieldcraft_run() -> void:
-	var player := Player.new(GameDB.load_default(SimWorld.TICK_RATE))
+	var player := Player.new(Lean.load_db())
 	player.player_tactics = true
 	player.tactical_assist = true
 	player.test_daily_gold = true

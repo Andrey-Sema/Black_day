@@ -1,5 +1,6 @@
 extends "res://tests/sim/defense_scene_case.gd"
 ## Legal morning purchases only. No edited campaign or in-flight migration.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 62431
@@ -17,7 +18,7 @@ func _morning(db: GameDB, n: int, workers: int) -> StoryProfile:
 
 
 func test_fresh_day_admission_and_armor() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	# Any fresh courtyard is admitted (two sites without a crew included), not only one or six.
 	for pair: Vector2i in [
 		Vector2i(1, 0), Vector2i(2, 0), Vector2i(6, 0), Vector2i(6, 1), Vector2i(6, 2)
@@ -45,7 +46,7 @@ func test_fresh_day_admission_and_armor() -> void:
 func test_armored_town_to_settlement() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := _morning(db, 6, 2)
 	var other := StoryCodec.decode(StoryCodec.encode(story), db)
 	assert_true(CampaignBattle.begin(story.battle, false))
@@ -122,7 +123,7 @@ func test_native_and_reference_town_saves_keep_their_route() -> void:
 
 
 func test_town_rejects_duplicate_sites_and_unpriced_disablement() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := _morning(db, 6, 2)
 	assert_true(CampaignBattle.begin(story.battle, false))
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(story.battle, db))

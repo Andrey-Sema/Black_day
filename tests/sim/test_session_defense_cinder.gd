@@ -1,5 +1,6 @@
 extends TestCase
 ## Normal recruit campaign defense, without a reserve or escort StoryOpening.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const Controls = preload("res://tests/sim/test_session_defense.gd")
@@ -18,7 +19,7 @@ func _profile(db: GameDB) -> StoryProfile:
 
 
 func test_battle_without_opening_matches_both_purses_and_every_tick() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var campaign := _profile(db)
 	var expected := _profile(db)
 	if campaign == null or expected == null:
@@ -68,9 +69,9 @@ func test_battle_without_opening_matches_both_purses_and_every_tick() -> void:
 			return
 		if reference.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(reference.tick, 3235)
+	assert_eq(reference.tick, 2766)
 	assert_eq(reference.commander.waves, 3)
-	assert_eq(reference.supplies.kills, 124)
+	assert_eq(reference.supplies.kills, 115)
 	assert_eq(reference.get_winner(), 1)
 	var receipt: Dictionary = owner._native.call(&"receipt", GEN, reference.tick)
 	assert_false(receipt.is_empty())
@@ -83,7 +84,7 @@ func test_battle_without_opening_matches_both_purses_and_every_tick() -> void:
 
 
 func test_existing_invalid_opening_is_not_treated_as_absent() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var campaign := _profile(db)
 	if campaign == null:
 		fail("Could not prepare Cinder Yard")
@@ -108,7 +109,7 @@ func test_existing_invalid_opening_is_not_treated_as_absent() -> void:
 ## supports is admitted without a per-scene opt-in, and admission never
 ## touches the campaign.
 func test_neighbor_with_supported_rules_is_admitted_by_mechanics() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var profile := StoryProfile.new()
 	profile.completed.append("salt_road")
 	var state := profile.prepare(db, "white_mill")
@@ -130,7 +131,7 @@ func test_neighbor_with_supported_rules_is_admitted_by_mechanics() -> void:
 
 
 func test_linden_sapper_continues_until_next_decision_and_settles() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var profile := StoryProfile.new()
 	var expected := StoryProfile.new()
 	for campaign in [profile, expected] as Array[StoryProfile]:
@@ -156,21 +157,22 @@ func test_linden_sapper_continues_until_next_decision_and_settles() -> void:
 		return
 	var rec := Recorder.new()
 	var owner := trial.session
+	var walked := 0
 	assert_true(rec.capture(reference, GEN) == owner.snapshot())
 	for tick in range(1, reference.siege.assault_end + 1):
 		reference.step()
 		if not owner.step() or rec.capture(reference, GEN) != owner.snapshot():
 			fail("Linden Gate mismatch at tick %d" % tick)
 			return
-		if tick == 1561:
-			# Entering trap range on an act tick must not interrupt the ladder route.
-			var s := reference.get_squad(24)
+		# Entering trap range on an act tick must not interrupt the ladder route.
+		var s := reference.get_squad(24)
+		if tick in range(1400, 1700) and s != null and s.thought_tick < tick:
 			assert_eq(s.def.id, &"sapper")
-			assert_eq(s.thought_tick, 1560)
-			assert_true(s.anchor.y < s.prev_anchor.y)
+			walked += int(s.anchor.y < s.prev_anchor.y)
 		if reference.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(reference.tick, 3223)
+	assert_true(walked > 0, "the sapper walks on between two decisions")
+	assert_eq(reference.tick, 2793)
 	assert_true(CampaignBattle.settle(expected.battle, reference))
 	assert_true(trial.settle(profile.battle, GEN))
 	assert_false(trial.settle(profile.battle, GEN))

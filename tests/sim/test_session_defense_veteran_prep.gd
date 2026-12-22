@@ -1,6 +1,7 @@
 extends TestCase
 ## The veteran defenses accept the scripted morning on their authored campaign routes,
 ## publish a valid world through the live C++ owner, and settle its terminal receipt.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Play = preload("res://tools/act1_play.gd")
 const GEN := 62432
 
@@ -8,7 +9,7 @@ const GEN := 62432
 func _first_morning(id: String, expected_winner: int, tactics: int = 0) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := Play.new(db)._story_from_predecessor(id)
 	var state := story.prepare(db, id)
 	state.enemy_tactics = tactics

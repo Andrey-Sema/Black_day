@@ -1,5 +1,6 @@
 extends TestCase
 ## A real prepared Raven Keep route carries a sabotaged gate into its second night raid.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const LEAVES_OPEN := 7
 const GRATE_RAISED := 8
 const SECTIONS := 15
@@ -57,7 +58,7 @@ func _play(db: GameDB, state: CampaignState, raid: bool, generation: int) -> Sim
 func test_raven_keep_second_raid_inherits_broken_gate_on_cpp() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var story := StoryProfile.new()
 	var state := story.prepare(db, "raven_keep")
 	var generation := 62540

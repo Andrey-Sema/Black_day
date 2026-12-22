@@ -1,5 +1,6 @@
 extends TestCase
 ## The projection retains the courtyard packet shape selected before combat.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const DayTwo = preload("res://tests/sim/test_session_defense_day2.gd")
 const Mirror = preload("res://src/core/siege_projection.gd")
 const GEN := 62570
@@ -8,7 +9,7 @@ const GEN := 62570
 func test_full_courtyard_keeps_projecting_after_warehouse_is_destroyed() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var fixture := DayTwo.new()
 	var story := fixture._second_morning(db, "linden_gate")
 	assert_empty(fixture.failures)

@@ -1,6 +1,7 @@
 extends TestCase
 ## A second legal morning path: crew the forge, repair the gate and enter
 ## defense with three destructible buildings. The paired replay uses no C++.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 12043
@@ -86,7 +87,7 @@ func _packets(gate: int) -> Dictionary:
 func _defend(mixed: bool, ordered := false) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var campaign := _morning(db)
 	if campaign == null:
 		fail("Could not reach the genuine second morning")

@@ -172,7 +172,9 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 		prospect.team = s.team;
 		prospect.members = s.members;
 		if (!reserve_modules(prospect,w.actors[size_t(s.members.front().id-1)],size_t(section.key.id))) {
+			// SquadAI.think: a squad the wall has no room for decides at its usual pace again.
 			s.climb_machine = -1;
+			o.every_tick = false;
 			return false;
 		}
 	}

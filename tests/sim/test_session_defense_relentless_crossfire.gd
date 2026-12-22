@@ -2,6 +2,7 @@ extends TestCase
 ## Relentless reroutes actual waves, not only its plan preview. All defenses and turns are paid
 ## through the campaign or issued as ordinary battle commands.
 
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Play = preload("res://tools/act1_play.gd")
 const DefenseReplay = preload("res://tools/act1_defense_replay.gd")
 const GENERATION: int = 98213
@@ -20,7 +21,7 @@ class Battle:
 
 
 func _battle(scene: String, mode: int, position: int, turn: int) -> Battle:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var story := Play.new(db)._story_from_predecessor(scene)
 	var state := story.prepare(db, scene)
 	if state == null:

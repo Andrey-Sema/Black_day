@@ -2,6 +2,7 @@ extends TestCase
 ## A signed ordinary funded rehearsal dawn, earned by winning the prior days and
 ## raids. Day five cannot add any reinforcement credit to its existing treasury.
 
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Assist = preload("res://tools/act1_bot_assist.gd")
 const Play = preload("res://tools/act1_play.gd")
 const DAY = preload("res://tools/act1_defense_bot.gd").CampaignDay
@@ -10,7 +11,7 @@ const DAY = preload("res://tools/act1_defense_bot.gd").CampaignDay
 func test_paid_wall_garrison_covers_independent_arcs_and_holds_on_cpp() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var signed := FileAccess.get_file_as_string(
 		"res://tests/sim/fixtures/cinder_yard_d5_tactical_earned.json"
 	)

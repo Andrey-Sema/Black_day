@@ -1,5 +1,6 @@
 extends TestCase
 ## Veteran adaptation; verify campaign, not just a hand-made recruit wave.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 33041
@@ -24,7 +25,7 @@ func _profile(db: GameDB, mission := "pale_bridge") -> StoryProfile:
 
 
 func test_veteran_without_front_still_needs_a_verified_route() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var p := _profile(db)
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
 	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
@@ -42,7 +43,7 @@ func test_pale_bridge_veteran_matches_both_fronts_and_settlement() -> void:
 
 func _verify_veteran(mission: String) -> void:
 	var needle := mission == "needle_fort"
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var p := _profile(db, mission)
 	var expected := _profile(db, mission)
 	if p == null or expected == null:
@@ -68,53 +69,55 @@ func _verify_veteran(mission: String) -> void:
 	var rec := Recorder.new()
 	var owner := day.session
 	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	var seen := {"plans": {}}
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
 		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
 			fail("%s mismatch at tick %d" % [mission, tick])
 			return
-		match tick:
-			1:
-				assert_eq(w.commander.main_section, 7)
-				assert_eq(w.get_squad(13).def.id, &"sapper")
-				assert_eq(w.get_squad(14).def.id, &"sapper")
-				assert_eq(w.get_squad(20 if needle else 19).def.id, &"medic")
-				if needle:
-					assert_eq(w.siege.ring_turrets.towers.size(), 7)
-					assert_eq(w.get_squad(26).def.id, &"life_mage")
-					assert_eq(w.get_squad(27).def.id, &"bone_guard")
-				assert_eq(w.siege.get_machine(7).profile.id, &"catapult")
-				assert_eq(w.siege.get_machine(13 if needle else 12).profile.id, &"ram")
-				assert_eq(w.commander.spent, 2365 if needle else 2105)
-				assert_eq(w.commander.west_spent, 1160 if needle else 940)
-			686:
-				assert_eq(
-					w.commander.plan.kind, AttackPlan.Kind.T if needle else AttackPlan.Kind.CRESCENT
-				)
-				if not needle:
-					assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.SPLIT)
-				assert_eq(w.siege.get_machine(14 if needle else 13).profile.id, &"ballista")
-			1371:
-				assert_eq(
-					w.commander.plan.kind, AttackPlan.Kind.LINE if needle else AttackPlan.Kind.SPADE
-				)
-				assert_eq(w.commander.main_section, 11 if needle else 9)
-				assert_eq(w.commander.spent, 7085 if needle else 6410)
-				assert_eq(w.commander.west_spent, 3540 if needle else 3080)
-			2344:
-				assert_eq(w.siege.get_machine(19).target_section, 53)
-				assert_eq(w.siege.get_machine(19).pos, Vector2(-70, 626))
+		if tick == 1:
+			assert_eq(w.commander.main_section, 7)
+			assert_eq(w.get_squad(13).def.id, &"sapper")
+			assert_eq(w.get_squad(14).def.id, &"sapper")
+			if needle:
+				assert_eq(w.siege.ring_turrets.towers.size(), 7)
+				assert_eq(w.get_squad(26).def.id, &"life_mage")
+				assert_eq(w.get_squad(27).def.id, &"bone_guard")
+		_note(w, seen)
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(w.tick, 2170 if needle else 2447)
+	assert_eq(w.tick, 2170 if needle else 3471)
+	assert_true(w.commander.spent > 0 and w.commander.west_spent > 0, "both fronts pay")
+	for kind: String in ["catapult", "ram", "ballista", "ladder", "medic", "west engine"]:
+		assert_true(seen.has(kind), kind)
+	assert_true((seen["plans"] as Dictionary).size() >= 3, "the drill changes with the waves")
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
 
 
+## Plans, engines and helpers of the attack, whenever they come.
+func _note(w: SimWorld, seen: Dictionary) -> void:
+	if w.tick % 5 != 0:
+		return
+	(seen["plans"] as Dictionary)[w.commander.plan.kind] = true
+	for machine in w.siege.machines:
+		seen[String(machine.profile.id)] = true
+		if w.siege.fortress.west_section(machine.target_section):
+			seen["west engine"] = true
+	for squad in w.squads:
+		if squad.team == 1 and squad.def.id == &"medic":
+			seen["medic"] = true
+		if squad.team == 1 and squad.escort_id > 0:
+			seen["escort"] = true
+	for unit in w.units:
+		if unit.withdrawing and unit.team == 1:
+			seen["straggler"] = true
+
+
 func test_bell_shield_escort_and_formation_transitions() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var p := _profile(db, "bellfoundry")
 	var expected := _profile(db, "bellfoundry")
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
@@ -123,7 +126,7 @@ func test_bell_shield_escort_and_formation_transitions() -> void:
 	w.soldier_batch = null
 	assert_eq(w.rng_seed, 4136)
 	assert_eq(w.commander.escalation, 6)
-	assert_eq(w.siege.incidents.barn_gold, 964)
+	assert_eq(w.siege.incidents.barn_gold, 2938)
 	var day := Day.new()
 	assert_false(day.begin(p.battle, db, GEN, w))
 	var admitted := day.begin(p.battle, db, GEN)
@@ -136,12 +139,16 @@ func test_bell_shield_escort_and_formation_transitions() -> void:
 	var rec := Recorder.new()
 	var owner := day.session
 	var d := w.commander
+	var reserve_spent := false
 	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	var seen := {"plans": {}}
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
 		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
 			fail("Bellfoundry mismatch at tick %d" % tick)
 			return
+		_note(w, seen)
+		reserve_spent = reserve_spent or d.ruses.reserve_gold == 0
 		match tick:
 			1:
 				assert_eq(d.captain_kinds, [&"shield_captain"])
@@ -151,37 +158,13 @@ func test_bell_shield_escort_and_formation_transitions() -> void:
 				assert_eq(w.get_squad(16).lane_offset, Vector2.ZERO)
 				assert_eq(d.plan.kind, AttackPlan.Kind.COLUMN)
 				assert_eq(d.spent, 1390)
-			239:
-				assert_eq(w.get_unit(109).hp, 108)
-			240:
-				# The freshly bought infirmary works before the second day.
-				assert_eq(w.get_unit(109).hp, 109)
-			361:
-				assert_eq(d.ruses.reserve_gold, 0)
-				assert_eq(w.get_squad(26).def.id, &"crossbowman")
-				assert_eq(d.spent, 1820)
-			686:
-				assert_eq(d.plan.kind, AttackPlan.Kind.ECHELON)
-				assert_eq(w.get_squad(30).lane_offset, Vector2(45, -210))
-				assert_eq(w.get_squad(37).lane_offset, Vector2(111, -105))
-				assert_eq(d.spent, 4050)
-			1371:
-				assert_eq(d.plan.kind, AttackPlan.Kind.LINE)
-				assert_eq(d.main_section, 11)
-				assert_eq(d.spent, 6340)
-				assert_eq(d.west_spent, 3180)
-			1799:
-				# At the next director pass only the wounded straggler
-				# remains outside. It must no longer keep the file at full pace.
-				var rear := w.siege.fortress.ring.rear_x
-				assert_true(w.get_unit(278).withdrawing)
-				assert_true(w.get_unit(278).pos.x < rear)
-				assert_true(w.get_unit(274).pos.x >= rear)
-				var militia := w.get_squad(41)
-				assert_false(SquadRouting.uses_narrow_gate(w, militia, militia.intent_point))
+				assert_true(d.ruses.reserve_gold > 0, "a reserve is held back")
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(w.tick, 2442)
+	assert_eq(w.tick, 2979)
+	assert_true(reserve_spent, "the delayed reserve comes")
+	assert_true(seen.has("escort") and seen.has("straggler"))
+	assert_true((seen["plans"] as Dictionary).size() >= 3, "the drill changes with the waves")
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))

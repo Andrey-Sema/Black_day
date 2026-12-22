@@ -1,5 +1,6 @@
 extends TestCase
 ## Signed ordinary mornings; the hero stages with a real command, not a saved position.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const HeroScreen = preload("res://tools/act1_hero_screen.gd")
 const Proof = preload("res://tools/act1_defense_replay.gd")
 const BeforePale = preload("res://tests/sim/test_session_defense_pale.gd")
@@ -72,7 +73,7 @@ func test_unstaged_salt_captain_does_not_chase_the_same_gun_from_the_keep() -> v
 
 
 func _start(mission: String) -> Battle:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var profile := StoryProfile.new()
 	var prior := ["raven_keep"] if mission == "salt_road" else BeforePale.predecessors(mission)
 	profile.completed = PackedStringArray(prior)

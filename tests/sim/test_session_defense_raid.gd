@@ -4,6 +4,7 @@ extends TestCase
 ## its lane by NightRaid's score, brings a ladder against standing masonry, forms a screen
 ## under the built towers (the turtle keeps the formation pace) and its saboteur blasts the
 ## section. This one still matches the frozen reference tick by tick, which pins those rules.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 62431
@@ -55,7 +56,7 @@ func _both(db: GameDB, story: StoryProfile, other: StoryProfile, raid: bool) -> 
 func test_raven_keep_first_night_raid() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := StoryProfile.new()
 	story.completed = _completed_before(db, "raven_keep")
 	story.prepare(db, "raven_keep")

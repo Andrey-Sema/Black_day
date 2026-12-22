@@ -327,6 +327,7 @@ bool NativeSiegeSession::Core::castle_step() {
 		auto &s = w.squads[i];
 		s.spirit.immune = true;
 		s.spirit.resolve = 0;
+		orders[i].stance = 1;  // SimSquad's own: defensive, not nailed to the spot
 		e.guard_ids.push_back(s.key.id);
 		if (std::isfinite(e.guard_target.x)) {
 			const auto point = e.guard_target.clamp(e.goal.position, e.goal.get_end());

@@ -1,5 +1,6 @@
 extends TestCase
 ## The actual scripted Act I route must hold Salt Road's second day with the C++ owner.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Play = preload("res://tools/act1_play.gd")
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 
@@ -10,7 +11,7 @@ func test_salt_road_holds_the_second_day_on_cpp() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		fail("Salt Road day two requires the native extension")
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var player := Play.new(db)
 	var story := player._story_from_predecessor("salt_road")
 	var state := story.prepare(db, "salt_road")
@@ -39,7 +40,7 @@ func test_native_wave_forecast_does_not_spend_the_real_campaign() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		fail("Salt Road forecast requires the native extension")
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	assert_true(db.rules.errors.is_empty(), "rules catalog remains valid")
 	var player := Play.new(db)
 	var story := player._story_from_predecessor("salt_road")
@@ -71,7 +72,7 @@ func test_bot_tuning_has_checked_ranges() -> void:
 
 
 func test_reserve_hiring_reaches_target_and_respects_ledger() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var player := Play.new(db)
 	var story := player._story_from_predecessor("salt_road")
 	var state := story.prepare(db, "salt_road")
@@ -86,7 +87,7 @@ func test_reserve_hiring_reaches_target_and_respects_ledger() -> void:
 
 
 func test_reserve_hiring_stops_if_all_gold_is_reserved() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var player := Play.new(db)
 	var story := player._story_from_predecessor("salt_road")
 	var state := story.prepare(db, "salt_road")
@@ -100,7 +101,7 @@ func test_reserve_hiring_stops_if_all_gold_is_reserved() -> void:
 
 
 func test_reserve_hiring_stops_when_barracks_are_full() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var player := Play.new(db)
 	var story := player._story_from_predecessor("salt_road")
 	var state := story.prepare(db, "salt_road")

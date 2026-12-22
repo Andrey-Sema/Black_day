@@ -174,6 +174,8 @@ void NativeSiegeSession::Core::idle_engine_fire(size_t i) {
 	const BattleMachine *target = nullptr;
 	for (const auto &m : w.machines) {
 		if (m.phase >= BattleMachine::SPENT || m.action == BattleMachine::CAMP) continue;
+		// SiegeMachine.carried: a ladder on its crew's shoulders cannot be hit yet.
+		if (m.phase == BattleMachine::APPROACH && m.bearers >= 0) continue;
 		const double gap = s.anchor.distance_to(m.position);
 		if (gap > nearest) continue;
 		target = &m;

@@ -3,6 +3,7 @@ extends TestCase
 ## at deployment, on the C++ owner (docs/ACT1_CPP.md, "утренние покупки"): each fixture is a
 ## real defense morning after the scripted garrison's purchases (StoryBot.prepare) and used to
 ## be refused at tick 0. Each runs on the owner to its outcome and the campaign settles it.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const Refusal = preload("res://tools/defense_refusal.gd")
@@ -62,7 +63,7 @@ func test_guild_morning() -> void:
 ## site. Neither refuses the day any more; the school's faster towers (s.tower_rate) are the
 ## fortress's part (agent A's batch), so this checks the terms rather than a whole battle.
 func test_bow_school_terms() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := CampaignCodec.decode(
 		FileAccess.get_file_as_string(RAVEN_SCHOOL_3), db, false, true
 	)
@@ -135,7 +136,7 @@ func test_veterans_after_reed_tower() -> void:
 func _played(path: String) -> SimWorld:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return null
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var state := CampaignCodec.decode(FileAccess.get_file_as_string(path), db, false, true)
 	assert_true(state != null and CampaignBattle.begin(state, false), "%s begins" % path)
 	if state == null:
@@ -170,7 +171,7 @@ func _graded(w: SimWorld) -> int:
 func _matched(path: String) -> SimWorld:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return null
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.load_db()
 	var text := FileAccess.get_file_as_string(path)
 	var state := CampaignCodec.decode(text, db, false, true)
 	var other := CampaignCodec.decode(text, db, false, true)

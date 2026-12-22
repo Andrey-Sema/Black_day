@@ -158,6 +158,7 @@ bool NativeSiegeSession::Core::raid_hire(int64_t offer) {
 	s.veteran_resolve = q.veteran;
 	s.drill = q.drill;
 	if (r.kits > r.kits_used && price == q.discount) ++r.kits_used;
+	orders.back().stance = 1;  // RaidHireCommand leaves SimSquad's own: defensive
 	r.spent += price;
 	r.hired.push_back(s.key.id);
 	return true;

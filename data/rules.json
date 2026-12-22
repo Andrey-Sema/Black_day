@@ -117,7 +117,7 @@
   "events": {
     "_comment": "Hard mode (Hard challenge or Oathbound) limits and the campaign's battle events. Chances in hundredths of a percent (250 = 2.5%). Traitors: a roll every period opens the gate and breaks it until the act ends (gate_repair_cost mends it between battles); every soldier of ours fallen adds traitor_death_bonus, the whole capped at traitor_chance_cap, half of the fallen bonus forgiven each morning. Saboteurs: a roll every period blows up a tower or the castle (damage_min..damage_max) or puts a tower out of action for saboteur_silence_seconds (it used to stay silent until the battle ended, and a frozen catapult read as a bug) or a keep building for the next day.",
     "hard_enemy_gold": 2040,
-    "hard_squad_cap": 13,
+    "hard_squad_cap": 17,
     "hard_tower_limit": 8,
     "_reinforcements": "Reinforcements are near (hard mode, 0.19.0): on day tier_day of a campaign (the story's first scene) the squads of reinforcements join for free, on day upper_tier_day those of upper_reinforcements (kind: squads), even past the squad limit.",
     "reinforcements": {"pikeman": 1, "crossbowman": 1},
@@ -630,7 +630,7 @@
     "gold_limit": 75000,
     "start_gold": 7290,
     "start_powder": 235,
-    "squad_cap": 15,
+    "squad_cap": 19,
     "_raid_hires": "raid_hires: squads the player may hire during a night raid (the reinforcement panel), paid from the campaign's gold after the raid and kept in the army.",
     "raid_hires": 2,
     "barracks_squads": 4,

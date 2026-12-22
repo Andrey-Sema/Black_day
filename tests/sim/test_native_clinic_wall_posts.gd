@@ -1,5 +1,6 @@
 extends TestCase
 ## Genuine earlier defense, raid and dawn; no edited cash or simulated building.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 12043
@@ -29,7 +30,7 @@ func _morning(db: GameDB) -> StoryProfile:
 func test_real_second_morning_clinic_imports_shared_west_posts() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := _morning(db)
 	assert_true(story != null, "normal first assault and raid lead to a real morning")
 	if story == null:

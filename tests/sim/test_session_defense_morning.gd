@@ -4,6 +4,7 @@ extends TestCase
 ## and matches the frozen reference tick by tick (docs/ACT1_CPP.md). Covers the screen drill
 ## under five built towers, the leftover-gold reserves, crossfire lane scoring, foot lane
 ## recovery at the wall, the bastion wall foot and the rally walk back to a free wall run.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 62431
@@ -28,7 +29,7 @@ func _completed_before(db: GameDB, id: String) -> PackedStringArray:
 func _morning(id: String, ticks: int) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.load_db()
 	var story := StoryProfile.new()
 	story.completed = _completed_before(db, id)
 	story.prepare(db, id)
@@ -62,7 +63,7 @@ func _morning(id: String, ticks: int) -> void:
 
 
 func test_raven_keep_morning() -> void:
-	_morning("raven_keep", 3726)
+	_morning("raven_keep", 6285)
 
 
 func test_salt_road_morning() -> void:

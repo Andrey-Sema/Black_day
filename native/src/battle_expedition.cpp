@@ -409,6 +409,28 @@ void NativeSiegeSession::Core::sortie() {
 	}
 }
 
+// SiegeThreats.camp_guard: the garrison of a camp in reach of a charging rider, nearest first.
+int64_t NativeSiegeSession::Core::camp_guard(size_t i, const BattleMachine &camp) const {
+	constexpr double camp_reach = 220.0;
+	const auto &s = w.squads[i];
+	const auto def = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
+	if (camp.action != Machine::CAMP || !(w.definitions[def].tags & BattleEvents::CAVALRY)) return -1;
+	const double limit = std::min(roster[def].sight, camp_reach);
+	double best = limit * limit;
+	int64_t guard = -1;
+	for (const auto &enemy : w.squads) {
+		if (enemy.team == s.team || enemy.members.empty() || enemy.routed || enemy.wall_section >= 0 ||
+				enemy.anchor.distance_squared_to(camp.position) > camp_reach * camp_reach ||
+				map.blocked(s.anchor, enemy.anchor, 0.0)) continue;
+		const double distance = enemy.anchor.distance_squared_to(s.anchor);
+		if (distance < best || (distance == best && guard > 0 && enemy.key.id < guard)) {
+			best = distance;
+			guard = enemy.key.id;
+		}
+	}
+	return guard;
+}
+
 // SiegeOrders._hit_engine: resolve at squad cadence, before normal soldier
 // cooldowns. Completion immediately releases that same squad back to combat.
 void NativeSiegeSession::Core::intercept_engine(size_t i) {
@@ -422,6 +444,11 @@ void NativeSiegeSession::Core::intercept_engine(size_t i) {
 	if (m->phase >= Machine::SPENT || std::none_of(s.members.begin(), s.members.end(),
 			[&](const auto &k) { const auto &u = w.actors[size_t(k.id - 1)]; return u.alive && !u.withdrawing; })) {
 		o.task = -1;
+		return;
+	}
+	if (const auto guard = camp_guard(i, *m); guard > 0) {
+		o.target = guard;
+		fight(i, true);
 		return;
 	}
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
