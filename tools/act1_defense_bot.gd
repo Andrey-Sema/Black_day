@@ -7,6 +7,7 @@ const HeroScreen = preload("res://tools/act1_hero_screen.gd")
 const BreachRepair = preload("res://tools/act1_breach_repair.gd")
 const Positions = preload("res://tools/act1_bot_positions.gd")
 const Garrison = preload("res://tools/act1_garrison.gd")
+const YardReserve = preload("res://tools/act1_yard_reserve.gd")
 
 var hero_screen: HeroScreen
 var accepted: int = 0
@@ -373,14 +374,16 @@ class CampaignDay:
 			return false
 		if w.commander == null or w.commander.raid:
 			return false
+		var answer := YardReserve.order(w, _available.bind(w.tick)) as MoveCommand
+		if answer != null and _submit(runner, answer, w.get_squad(answer.squad_ids[0])):
+			return true
 		var threat := _pressure(w)
 		if threat == null:
 			return false
 		return (
 			(threat.index != protected_gate and _close(runner, threat))
 			or _withdraw(runner, threat)
-			or _sortie(runner, threat)
-			or _post(runner, threat)
+			or (not YardReserve.besieged(w) and _post(runner, threat))
 		)
 
 	func _submit(runner: SimRunner, command: SimCommand, squad: SimSquad = null) -> bool:
@@ -460,65 +463,6 @@ class CampaignDay:
 			if _submit(runner, order, squad):
 				return true
 		return false
-
-	func _sortie(runner: SimRunner, threat: SiegeSegment) -> bool:
-		if not threat.captured and not threat.passable():
-			return false
-		var w := runner.world
-		var wall := w.siege.fortress
-		var court := wall.courtyard_bounds()
-		var intruder := _intruder(w, threat, court)
-		if intruder == null:
-			return false
-		for squad in w.allied_squads(0):
-			if (
-				not _available(squad, w.tick)
-				or squad.wall_section >= 0
-				or squad.order != SimSquad.Order.NONE
-				or squad.def.is_ranged()
-				or squad.def.has_tag(&"hero")
-				or squad.members.size() * 100 < squad.initial_members * _tuning.minimum_fit_percent
-				or not court.has_point(squad.anchor)
-			):
-				continue
-			var safe := court.grow(-_tuning.safe_padding * squad.def.radius)
-			var order := SortieCommand.from_rally(
-				w.tick + 1,
-				PackedInt32Array([squad.id]),
-				_inside(wall, threat, squad.def.radius * _tuning.sortie_padding),
-				intruder.anchor.clamp(safe.position, safe.end),
-				FormationPlan.Arrangement.LINE,
-				false
-			)
-			if _submit(runner, order, squad):
-				return true
-		return false
-
-	## The enemy on foot in the courtyard closest to the breach or, in a castle this deep, to
-	## the keep: a company hacking at the keep far from every wall must not be left alone.
-	static func _intruder(w: SimWorld, threat: SiegeSegment, court: Rect2) -> SimSquad:
-		var at := w.siege.fortress.center(threat)
-		var near := w.db.rules.act1_bot.intruder_radius * _width(threat)
-		var keep := w.siege.keep
-		var closest: SimSquad
-		var distance := INF
-		for enemy in w.allied_squads(1):
-			if (
-				not enemy.is_alive()
-				or enemy.routed
-				or enemy.wall_section >= 0
-				or not court.has_point(enemy.anchor)
-			):
-				continue
-			var gap := enemy.anchor.distance_to(at)
-			if gap >= near:
-				gap = INF
-			if keep != null:
-				gap = minf(gap, enemy.anchor.distance_to(keep.point))
-			if gap < distance:
-				closest = enemy
-				distance = gap
-		return closest
 
 	func _post(runner: SimRunner, threat: SiegeSegment) -> bool:
 		var w := runner.world

@@ -492,7 +492,19 @@ func fund_test_dawn(state: CampaignState) -> void:
 func _story_from_predecessor(id: String) -> StoryProfile:
 	var story := StoryProfile.new()
 	story.completed = _predecessor(id)
+	_spend_renown(story)
 	return story
+
+
+## The renown of the scenes won on the way buys keep works, as a player does on the story map:
+## one rank at a time in turn, in the order of StoryBot.buy_keep. The game checks the price.
+func _spend_renown(story: StoryProfile) -> void:
+	var bought := true
+	while bought:
+		bought = false
+		for branch: String in ["artillery", "masonry", "garrison"]:
+			if story.upgrade_keep(db.rules.keep, db.story, branch):
+				bought = true
 
 
 func _predecessor(id: String) -> PackedStringArray:

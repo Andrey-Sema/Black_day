@@ -18,8 +18,7 @@ var breach_weight: int
 var critical_weight: int
 var retreat_radius: float
 var retreat_padding: float
-var sortie_padding: float
-var safe_padding: float
+var reserve_answer_percent: int
 var intruder_radius: float
 var post_radius: float
 var minimum_move_distance: float
