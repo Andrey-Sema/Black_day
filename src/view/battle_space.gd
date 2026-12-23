@@ -28,11 +28,13 @@ static func unit_position(unit: SimUnit, alpha: float) -> Vector2:
 
 
 ## The combat slots stay spaced across the masonry. On the horizontal returns, put
-## their drawn feet on the flagstones, not on the low shoulders next to the walk.
+## their drawn feet on the flagstones, not on the low shoulders next to the walk. In a castle
+## drawn whole (CastleArt) the places are read off its picture and need no correction: a squad
+## round a corner of its wall was drawn down the outer face (playtest 0.34.0).
 static func rampart_deck_offset(unit: SimUnit, squad: SimSquad, wall: SiegeFortress) -> Vector2:
 	if wall == null or wall.ring == null or squad == null or squad.wall_modules.is_empty():
 		return Vector2.ZERO
-	if FieldRamparts.is_field(squad.wall_section):
+	if wall.ring.shape_id != 0 or FieldRamparts.is_field(squad.wall_section):
 		return Vector2.ZERO
 	var section := wall.segment(squad.wall_section)
 	if section == null or is_zero_approx(wall.outward(section).y):

@@ -75,6 +75,13 @@ func is_dragging() -> bool:
 	return _dragging or _gesture.active
 
 
+## Preparations: where the line of posts being drawn begins (field px), INF without one.
+func post_line_start() -> Vector2:
+	if _gesture.posting and _gesture.dragged(FramePointer.in_viewport(_battle.get_viewport())):
+		return _gesture.start
+	return Vector2.INF
+
+
 func draw_preview() -> void:
 	var mouse := FramePointer.local(_battle)
 	var viewport_mouse := FramePointer.in_viewport(_battle.get_viewport())
@@ -749,8 +756,18 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 		if targeted or engines.aiming:
 			return
 	if _battle.scenario == 0 and _battle._campaign.state.can_manage():
-		if pressed:  # preparations: the right click posts the selected squads
-			var point := BATTLE_PROJECTION.affine_inverse() * projected
+		# Preparations: the right click posts the selected squads, a drag lines them up.
+		var point := BATTLE_PROJECTION.affine_inverse() * projected
+		if pressed:
+			_gesture.press(point, viewport_point)
+			_gesture.posting = true
+		elif _gesture.dragged(viewport_point):
+			_gesture.cancel()
+			_battle._campaign.post_line(
+				_battle.world, _battle.selection.ids(), _gesture.start, point
+			)
+		elif _gesture.active:
+			_gesture.cancel()
 			var siege := _battle.world.siege
 			var index := -1
 			if not _battle._campaign.state.story_assault:

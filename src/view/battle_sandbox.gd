@@ -565,7 +565,13 @@ func _draw() -> void:
 		and not _hud.menu.visible
 		and get_viewport().gui_get_hovered_control() == null
 	):
-		RangeRings.draw_posts(self, world, selection, BuildPlacement.field_point(pointer))
+		RangeRings.draw_posts(
+			self,
+			world,
+			selection,
+			BuildPlacement.field_point(pointer),
+			_battle_input.post_line_start()
+		)
 	placing.draw(self, world, pointer)
 	_pending_orders.draw(self, world)
 

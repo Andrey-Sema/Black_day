@@ -1,5 +1,16 @@
 extends TestCase
 
+const Play = preload("res://tools/act1_play.gd")
+const DEFENSES: Array[String] = [
+	"raven_keep",
+	"salt_road",
+	"white_mill",
+	"linden_gate",
+	"cinder_yard",
+	"pale_bridge",
+	"bellfoundry",
+]
+
 var db: GameDB
 
 
@@ -110,3 +121,22 @@ func test_story_well_objective_uses_its_actual_basin_for_muster() -> void:
 		for unit in squad.members:
 			assert_false(basin.grow(unit.def.radius).has_point(unit.pos))
 	assert_empty(world.validate())
+
+
+## Half of the reserve stood on the castle's front (playtest 0.34.0): nobody musters where the
+## keep's picture is painted, in any castle of the act.
+func test_the_garrison_musters_clear_of_the_keep_in_every_castle() -> void:
+	var player := Play.new(db)
+	for id: String in DEFENSES:
+		var state := player._story_from_predecessor(id).prepare(db, id)
+		var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+		var foot := CitadelBuildings.court_point(world.siege) + CitadelBuildings.KEEP_FOOT
+		var picture := StonewatchStructures.keep_footprint(foot)
+		var standing := 0
+		for squad in world.squads:
+			if squad.team != 0 or squad.wall_section >= 0:
+				continue
+			for member in squad.members:
+				standing += int(picture.has_point(BattleSpace.project(member.pos)))
+		assert_eq(standing, 0, "%s: soldiers on the castle" % id)
+		assert_empty(world.validate())

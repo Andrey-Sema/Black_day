@@ -161,7 +161,7 @@ func _advance_cavalry(world: SimWorld) -> void:
 		return
 	var def := world.db.get_unit(CAVALRY)
 	var anchor := DefenderGround.muster(
-		world, def, _well(world, ordinal), CampaignDeployment.well_footprint(world)
+		world, def, _well(world, ordinal), CampaignDeployment.muster_clearance(world)
 	)
 	if not anchor.is_finite():
 		return  # no sacrifice of collision safety: keep waiting for a free formation

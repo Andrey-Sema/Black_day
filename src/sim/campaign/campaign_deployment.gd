@@ -22,6 +22,10 @@ const MANUAL_GROUND_FACING := "manual_ground_facing_v1"
 const COURT_WELL_OFFSET := Vector2(0.0, 176.0)
 const WELL_CLEARANCE: float = 30.0
 const MUSTER_OFFSET: float = 76.0
+## The painted keep on the field (px): half its width, and how far it reaches behind and before
+## SiegeKeep.point (CitadelBuildings.KEEP_FOOT is painted a little before that point).
+const KEEP_HALF_WIDTH: float = 115.0
+const KEEP_COVER := Vector2(232.0, 60.0)
 ## A click this close to the wall's outer edge (px) still picks the wall walk.
 const WALL_PICK: float = 30.0
 ## Field posts keep this far from the masonry (px) so a squad never stands inside it.
@@ -89,6 +93,20 @@ static func well_footprint(world: SimWorld) -> Rect2:
 	)
 
 
+## The ground the garrison leaves free when it musters: the well, the keep and what its picture
+## covers behind it. Squads there stood on the castle's front (playtest 0.34.0).
+static func muster_clearance(world: SimWorld) -> Rect2:
+	var well := well_footprint(world)
+	if well_point(world) != world.siege.court + COURT_WELL_OFFSET:
+		return well  # a well at the front: the garrison musters there, away from the keep
+	var foot := world.siege.keep.point
+	var keep := Rect2(
+		foot - Vector2(KEEP_HALF_WIDTH, KEEP_COVER.x),
+		Vector2(KEEP_HALF_WIDTH * 2.0, KEEP_COVER.x + KEEP_COVER.y)
+	)
+	return keep.merge(well)
+
+
 ## Posts the roster squads [param ids] at [param point] (field coordinates). Returns a notice:
 ## empty when every squad was posted.
 static func post(
@@ -104,24 +122,50 @@ static func post(
 	var rows := _rows(state, ids)
 	if rows.is_empty():
 		return "Select your squads, then right-click where they should stand."
-	var wall := CampaignFort.saved_battle(db, state.fort).fortress
+	var siege := CampaignFort.saved_battle(db, state.fort)
+	var wall := siege.fortress
 	if state.story_assault:
 		return StoryAssault.post(wall, rows, point)
 	var section := section_hint if section_hint >= 0 else _post_section(wall, point)
 	if section >= 0:
 		return _post_on_wall(state, db, wall, rows, section, compact)
+	CampaignFort.restore(siege, state.fort)
+	var walls := GroundPosts.walls_of(siege.works)
 	for index in rows.size():
-		var spot := field_post(wall, point, index, rows.size())
-		rows[index].erase(WALL)
-		rows[index].erase(MODULES)
-		rows[index].erase(SEATS)
-		rows[index][SPOT] = [spot.x, spot.y]
+		_stand(rows[index], field_post(wall, point, index, rows.size(), walls))
 	return ""
 
 
-## Position for one of several squads posted together in the courtyard or before the walls.
-static func field_post(wall: SiegeFortress, point: Vector2, index: int, count: int) -> Vector2:
-	var field := deployment_space(wall, point)
+## Posts the roster squads [param ids] along the line drawn on the ground.
+static func post_line(
+	state: CampaignState, db: GameDB, ids: PackedInt32Array, from: Vector2, to: Vector2
+) -> String:
+	if state.story_assault or not state.can_manage():
+		return post(state, db, ids, to)
+	var rows := _rows(state, ids)
+	if rows.is_empty():
+		return post(state, db, ids, to)
+	var posts := GroundPosts.line(
+		CampaignFort.saved_battle(db, state.fort).fortress, from, to, rows.size()
+	)
+	for index in rows.size():
+		_stand(rows[index], posts[index])
+	return ""
+
+
+static func _stand(row: Dictionary, spot: Vector2) -> void:
+	row.erase(WALL)
+	row.erase(MODULES)
+	row.erase(SEATS)
+	row[SPOT] = [spot.x, spot.y]
+
+
+## Position for one of several squads posted together in the courtyard or before the walls;
+## [param walls]: the grounds of the castle's inner walls, which the column keeps clear of.
+static func field_post(
+	wall: SiegeFortress, point: Vector2, index: int, count: int, walls: Array[Rect2] = []
+) -> Vector2:
+	var field := GroundPosts.lane(deployment_space(wall, point), point, walls)
 	var height := field.size.y
 	var rows := maxi(1, floori(height / SPACING) + 1)
 	var columns := ceili(float(count) / rows)

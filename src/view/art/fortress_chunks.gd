@@ -68,18 +68,17 @@ static func steps(
 		var outside := func(canvas: Node2D, _tick: int) -> void:
 			SiegeView._relief_convoys(canvas, world, events, false, light)
 		out.append(Step.new("convoys outside", riding, outside))
-	var courtyard := func(canvas: Node2D, tick: int) -> void:
-		CitadelBuildings.courtyard(canvas, siege, plots, tick, light)
-	out.append(Step.new("courtyard", _courtyard_key(siege, plots), courtyard))
+	# The houses stand among the court's walls and towers: one step, in one depth order.
 	var works := func(canvas: Node2D, tick: int) -> void:
 		for trap: SiegeTrap in siege.traps.values():
 			SiegeView._trap(canvas, trap, tick, frozen, light)
 		for trap in siege.works.traps:
 			SiegeView._trap(canvas, trap, tick, frozen, light)
-		FieldWorksArt.paint(canvas, siege, light)
+		FieldWorksArt.paint(canvas, siege, light, plots, tick)
 		if wall.ring == null:
 			MarchFortress.galleries(canvas, wall, light)
-	out.append(Step.new("traps and works", _works_key(world), works))
+	var standing := hash([_courtyard_key(siege, plots), _works_key(world)])
+	out.append(Step.new("courtyard and works", standing, works))
 	# The near section covers the south end of the gate in the battle projection.
 	for section in wall.segments:
 		var curtain := func(canvas: Node2D, tick: int) -> void:

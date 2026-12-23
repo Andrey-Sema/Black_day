@@ -42,7 +42,7 @@ static func _protected_point(world: SimWorld, general: SimSquad) -> Vector2:
 		for along: float in [0.25, 0.5, 0.75]:
 			var requested := court.position + Vector2(court.size.x * across, court.size.y * along)
 			var at := DefenderGround.find(
-				world, general, requested, CampaignDeployment.well_footprint(world)
+				world, general, requested, CampaignDeployment.muster_clearance(world)
 			)
 			if (
 				not at.is_finite()

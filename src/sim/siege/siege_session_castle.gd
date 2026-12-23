@@ -122,7 +122,7 @@ static func configure(
 		CampaignDeployment.well_muster(source, 0), CampaignDeployment.well_muster(source, 1)
 	]:
 		data.append_array(PackedFloat64Array([point.x, point.y]))
-	for box: Rect2 in [CampaignDeployment.well_footprint(source), court, court.grow(-42.0)]:
+	for box: Rect2 in [CampaignDeployment.muster_clearance(source), court, court.grow(-42.0)]:
 		data.append_array(
 			PackedFloat64Array([box.position.x, box.position.y, box.size.x, box.size.y])
 		)

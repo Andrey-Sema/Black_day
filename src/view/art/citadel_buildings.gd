@@ -128,30 +128,22 @@ static func fit_plots(siege: SiegeBattle, buildings: Dictionary = {}) -> Array[P
 	return plots
 
 
-static func courtyard(
-	canvas: Node2D, siege: SiegeBattle, plots: Array[Plot], tick: int, light := Color.WHITE
-) -> void:
-	var court := court_point(siege)
-	for plot in plots:
-		if plot.foot.y < court.y:
-			_building(canvas, plot, tick, light)
-	StonewatchStructures.keep_at(canvas, court + KEEP_FOOT, light, keep_rank)
-	var keep := siege.keep
-	var foot := court + KEEP_FOOT
-	SiegeView.health_bar(canvas, func(on: Node2D) -> void: _keep_health(on, keep, foot))
-	for plot in plots:
-		if plot.foot.y >= court.y:
-			_building(canvas, plot, tick, light)
+## The keep at its own place, with its health bar.
+static func keep(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
+	var foot := court_point(siege) + KEEP_FOOT
+	StonewatchStructures.keep_at(canvas, foot, light, keep_rank)
+	var castle := siege.keep
+	SiegeView.health_bar(canvas, func(on: Node2D) -> void: _keep_health(on, castle, foot))
 
 
 ## A health bar over the castle once it is hurt (SiegeKeep), red while the enemy holds it.
-static func _keep_health(canvas: Node2D, keep: SiegeKeep, foot: Vector2) -> void:
-	if keep.hp >= keep.max_hp and keep.held_ticks == 0:
+static func _keep_health(canvas: Node2D, castle: SiegeKeep, foot: Vector2) -> void:
+	if castle.hp >= castle.max_hp and castle.held_ticks == 0:
 		return
 	var bar := Rect2(foot + Vector2(-60.0, -190.0), Vector2(120.0, 7.0))
 	canvas.draw_rect(bar.grow(1.0), Color("1b1612"))
-	var share := float(keep.hp) / float(maxi(1, keep.max_hp))
-	var fill := Color("d9483b") if keep.held_ticks > 0 else SiegeView.DAMAGE_BAR
+	var share := float(castle.hp) / float(maxi(1, castle.max_hp))
+	var fill := Color("d9483b") if castle.held_ticks > 0 else SiegeView.DAMAGE_BAR
 	canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), fill)
 
 
@@ -191,7 +183,7 @@ static func sprite_bounds(texture: Texture2D, foot: Vector2, width: float, pivot
 	return Rect2(foot - size * Vector2(pivot, 0.96), size)
 
 
-static func _building(canvas: Node2D, plot: Plot, tick: int, light: Color) -> void:
+static func building_at(canvas: Node2D, plot: Plot, tick: int, light: Color) -> void:
 	var building := plot.building
 	if building.hp == 0:
 		return

@@ -101,16 +101,21 @@ static func preview(canvas: CanvasItem, squad: SimSquad, point: Vector2) -> void
 		ring(canvas, point, reach, PREVIEW)
 
 
-## Ground posting preview uses the same offsets, clearance and edges as the campaign order.
+## Ground posting preview uses the same offsets, clearance and edges as the campaign order;
+## [param from]: the other end of a line being drawn (INF: a plain click).
 static func draw_posts(
-	canvas: CanvasItem, world: SimWorld, selection: Selection, point: Vector2
+	canvas: CanvasItem, world: SimWorld, selection: Selection, point: Vector2, from: Vector2
 ) -> void:
 	if world.siege == null or world.supplies == null or not world.bounds.has_point(point):
 		return
 	var wall := world.siege.fortress
+	var drawn := from.is_finite() and not world.attacker_controlled
 	if (
-		absf(point.x - wall.x) <= wall.half_width + CampaignDeployment.WALL_PICK
-		or (wall.west_field and wall.ring.rear_piece_at(point) != null)
+		not drawn
+		and (
+			absf(point.x - wall.x) <= wall.half_width + CampaignDeployment.WALL_PICK
+			or (wall.west_field and wall.ring.rear_piece_at(point) != null)
+		)
 	):
 		return
 	var ids := selection.ids()
@@ -122,10 +127,16 @@ static func draw_posts(
 			var squad := world.get_squad(id)
 			if squad != null and squad.is_alive():
 				squads.append(squad)
+	var posts := PackedVector2Array()
+	if drawn:
+		posts = GroundPosts.line(wall, from, point, squads.size())
+		canvas.draw_line(BattleSpace.project(from), BattleSpace.project(point), PREVIEW, 2.0)
+	else:
+		var walls := GroundPosts.walls_of(world.siege.works)
+		for index in squads.size():
+			posts.append(CampaignDeployment.field_post(wall, point, index, squads.size(), walls))
 	for index in squads.size():
-		preview(
-			canvas, squads[index], CampaignDeployment.field_post(wall, point, index, squads.size())
-		)
+		preview(canvas, squads[index], posts[index])
 
 
 ## Middle of the squad's soldiers on the field (its anchor is the front rank).

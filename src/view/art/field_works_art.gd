@@ -3,7 +3,8 @@ extends RefCounted
 ## Walls and towers the defenders built on the open field (FieldWorks): lengths of the keep's
 ## own rampart, the same masonry and paved walk whichever way they run (0.20.0, a playtest: "one
 ## style for every wall, no fence"), and towers from the tower atlas standing on their own
-## footing. Drawn back to front, so nearer works overlap farther ones.
+## footing. The castle's inner walls, its keep and the houses of the court stand among them: all
+## are drawn back to front, so a house before a wall covers it and one behind it is covered.
 
 ## Height of a field wall (world px, raised by BattleSpace.HEIGHT on screen).
 const WALL_HEIGHT: float = 38.0
@@ -25,41 +26,38 @@ const PAVING := Rect2(165, 142, 54, 169)
 const EDGE_EPS := 0.1
 
 
-static func paint(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
+static func paint(
+	canvas: Node2D,
+	siege: SiegeBattle,
+	light: Color,
+	plots: Array[CitadelBuildings.Plot] = [],
+	tick: int = 0
+) -> void:
 	var works := siege.works
-	if works.walls.is_empty() and works.towers.is_empty():
-		return
-	var order: Array[Array] = []
+	var tint := MarchFortress.stone_tint(light)
 	var areas: Dictionary[FieldWall, Rect2] = {}
+	var grounds: Array[Rect2] = []
 	for wall in works.walls:
 		var area := works.wall_rect(wall)
+		grounds.append(area)
 		if wall.hp * 3 > wall.max_hp:
 			areas[wall] = area
-		order.append([area.end.y, wall, area])
-	for tower in works.towers:
-		order.append([works.tower_rect(tower).end.y, tower])
 	var court := CourtArt.of(siege.fortress) if works.unified_walls else null
-	var grounds: Array[Rect2] = []
-	if court != null:
-		for wall in works.walls:
-			grounds.append(works.wall_rect(wall))
-		var feet := court.standing(siege.fortress, grounds)
-		for row in feet:
-			order.append([feet[row].y + siege.fortress.half_width, row, feet[row]])
-	order.sort_custom(
-		func(a: Array, b: Array) -> bool:
-			return DataConvert.to_float(a[0]) < DataConvert.to_float(b[0])
-	)
 	var laid: Array[FieldWall] = []
-	for entry in order:
+	for entry in depth_order(siege, plots):
 		if entry[1] is int:
 			var foot: Vector2 = entry[2]
-			court.tower(canvas, DataConvert.to_int(entry[1]), foot, MarchFortress.stone_tint(light))
+			court.tower(canvas, DataConvert.to_int(entry[1]), foot, tint)
+		elif entry[1] is SiegeKeep:
+			CitadelBuildings.keep(canvas, siege, light)
+		elif entry[1] is CitadelBuildings.Plot:
+			CitadelBuildings.building_at(canvas, entry[1] as CitadelBuildings.Plot, tick, light)
 		elif entry[1] is FieldWall and court != null:
-			_court_wall(canvas, court, entry[1] as FieldWall, entry[2] as Rect2, light, grounds)
+			var piece := entry[1] as FieldWall
+			_court_wall(canvas, court, piece, works.wall_rect(piece), light, grounds)
 		elif entry[1] is FieldWall:
 			var piece := entry[1] as FieldWall
-			var area: Rect2 = entry[2]
+			var area := works.wall_rect(piece)
 			_wall(canvas, area, piece, light, areas)
 			# A critical breach in the bake must not be paved over.
 			if areas.has(piece):
@@ -68,6 +66,33 @@ static func paint(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
 				laid.append(piece)
 		else:
 			_tower(canvas, siege, entry[1] as SiegeTower, light)
+
+
+## Everything that stands on the ground within and before the castle, the farthest first:
+## [field y of its near edge, what stands there: FieldWall, SiegeTower, SiegeKeep, a Plot or
+## the row of a tower of CourtArt with its foot].
+static func depth_order(siege: SiegeBattle, plots: Array[CitadelBuildings.Plot]) -> Array[Array]:
+	var works := siege.works
+	var order: Array[Array] = [[siege.court.y, siege.keep]]
+	for plot in plots:
+		order.append([plot.building.point.y, plot])
+	var grounds: Array[Rect2] = []
+	for wall in works.walls:
+		var area := works.wall_rect(wall)
+		grounds.append(area)
+		order.append([area.end.y, wall])
+	for tower in works.towers:
+		order.append([works.tower_rect(tower).end.y, tower])
+	var court := CourtArt.of(siege.fortress) if works.unified_walls else null
+	if court != null:
+		var feet := court.standing(siege.fortress, grounds)
+		for row in feet:
+			order.append([feet[row].y + siege.fortress.half_width, row, feet[row]])
+	order.sort_custom(
+		func(a: Array, b: Array) -> bool:
+			return DataConvert.to_float(a[0]) < DataConvert.to_float(b[0])
+	)
+	return order
 
 
 static func pick_wall(siege: SiegeBattle, point: Vector2) -> FieldWall:

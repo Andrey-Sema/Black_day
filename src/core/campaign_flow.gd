@@ -193,7 +193,7 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 			return _advance(menu)
 		"load", "retry":
 			return _restore(action)
-		"hire", "post", "post_wall", "compact_wall", "repeat_hires":
+		"hire", "post", "post_line", "post_wall", "compact_wall", "repeat_hires":
 			return _deploy(action, argument)
 		"repair_all", "fortify", "prepare":
 			notice = _work(action)
@@ -321,7 +321,8 @@ func _work(action: String) -> String:
 
 
 ## Hires squads (a single hire is then selected for placement) or posts squads
-## ("x y id id ..." on ground, "section 0 id id ..." for an explicit wall).
+## ("x y id id ..." on ground, "x y x y id id ..." along a line, "section 0 id id ..." for an
+## explicit wall).
 func _deploy(action: String, argument: String) -> bool:
 	if action == "repeat_hires":
 		notice = state.repeat_hires(db)
@@ -334,14 +335,19 @@ func _deploy(action: String, argument: String) -> bool:
 		notice = "Right-click where the new squad should stand."
 		return true
 	var values := argument.split(" ", false)
-	if values.size() < 3:
+	var first := 4 if action == "post_line" else 2
+	if values.size() <= first:
 		return false
 	var ids := PackedInt32Array()
-	for index in range(2, values.size()):
+	for index in range(first, values.size()):
 		ids.append(values[index].to_int())
 	var point := Vector2(values[0].to_float(), values[1].to_float())
 	var section := values[0].to_int() if action in ["post_wall", "compact_wall"] else -1
-	notice = CampaignDeployment.post(state, db, ids, point, section, action == "compact_wall")
+	if action == "post_line":
+		var end := Vector2(values[2].to_float(), values[3].to_float())
+		notice = CampaignDeployment.post_line(state, db, ids, point, end)
+	else:
+		notice = CampaignDeployment.post(state, db, ids, point, section, action == "compact_wall")
 	focus = ids
 	return state.can_manage()
 
@@ -419,11 +425,23 @@ func post(
 	if world.supplies == null:
 		return
 	var argument := "%d 0" % section if section >= 0 else "%.1f %.1f" % [point.x, point.y]
+	var action := "compact_wall" if compact else ("post_wall" if section >= 0 else "post")
+	receive(action, argument + _roster_ids(world, squad_ids))
+
+
+## Asks to post them along the line from [param from] to [param to].
+func post_line(world: SimWorld, squad_ids: PackedInt32Array, from: Vector2, to: Vector2) -> void:
+	if world.supplies != null:
+		var line := "%.1f %.1f %.1f %.1f" % [from.x, from.y, to.x, to.y]
+		receive("post_line", line + _roster_ids(world, squad_ids))
+
+
+static func _roster_ids(world: SimWorld, squad_ids: PackedInt32Array) -> String:
+	var listed := ""
 	for roster_id: int in world.supplies.deployment:
 		if world.supplies.deployment[roster_id] in squad_ids:
-			argument += " %d" % roster_id
-	var action := "compact_wall" if compact else ("post_wall" if section >= 0 else "post")
-	receive(action, argument)
+			listed += " %d" % roster_id
+	return listed
 
 
 ## Squad ids in [param world] of the roster squads waiting in [member focus]; clears it.

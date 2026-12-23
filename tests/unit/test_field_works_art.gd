@@ -99,3 +99,24 @@ func test_wide_field_preview_hits_and_snap_follow_the_curtain() -> void:
 		assert_true(works.build_wall(second, false) != null)
 		var out := second + Vector2.RIGHT * wall.half_width
 		assert_true(works.step(out + Vector2(32, 0), second, 9.0).x >= out.x + 9.0)
+
+
+## The castle's inner walls lay over the houses before them (playtest 0.34.0): a house is drawn
+## over the wall behind it and under the wall in front of it.
+func test_houses_and_inner_walls_share_one_depth_order() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := CampaignState.start(db, 87, 1, 0)
+	var siege := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db)).siege
+	var wall := FieldWall.new(1, siege.court + Vector2(-300.0, -200.0), true, 520)
+	siege.works.walls.append(wall)
+	var plots: Array[CitadelBuildings.Plot] = []
+	for step: float in [90.0, -90.0]:
+		var plot := CitadelBuildings.Plot.new()
+		plot.building = SiegeBuilding.new("house", wall.center + Vector2(0.0, step), 100)
+		plots.append(plot)
+	var drawn: Array = []
+	for entry in FieldWorksArt.depth_order(siege, plots):
+		drawn.append(entry[1])
+	assert_true(drawn.find(plots[0]) > drawn.find(wall), "the house before the wall covers it")
+	assert_true(drawn.find(plots[1]) < drawn.find(wall), "the one behind it is covered")
+	assert_true(drawn.find(siege.keep) > drawn.find(plots[0]), "the keep stands before them")

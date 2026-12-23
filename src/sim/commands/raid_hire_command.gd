@@ -58,7 +58,7 @@ func apply(world: SimWorld) -> void:
 	var supplies := world.supplies
 	var keep_clear := Rect2()
 	if supplies.well_mustering and world.siege.fortress.ring != null:
-		keep_clear = CampaignDeployment.well_footprint(world)
+		keep_clear = CampaignDeployment.muster_clearance(world)
 	var muster := DefenderGround.muster(
 		world, world.db.get_unit(profile), muster_point(world), keep_clear
 	)

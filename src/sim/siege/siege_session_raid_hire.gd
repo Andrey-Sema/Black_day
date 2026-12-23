@@ -46,7 +46,7 @@ static func configure(
 	var wall := source.siege.fortress
 	var keep_clear := Rect2()
 	if p.well_mustering and wall.ring != null:
-		keep_clear = CampaignDeployment.well_footprint(source)
+		keep_clear = CampaignDeployment.muster_clearance(source)
 	var court := wall.yard
 	var data := PackedFloat64Array(
 		[

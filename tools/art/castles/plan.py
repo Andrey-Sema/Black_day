@@ -629,6 +629,31 @@ def seats(castle, mass, run, count):
     return rows
 
 
+def spare(castle, mass, rows):
+    """Places along the inner edge of the rear walk for the modules a tower keeps from the
+    parapet: the tower stands on the outer half and the paving behind it is free (playtest
+    0.34.0). One rank, all inside the wall's line: SiegeRing keeps ladders off such a module."""
+    deck = prep(mass.buffer(-1))
+    inner = PLAIN[2]
+    x = WEST + HALF - inner
+    taken = [(WEST + HALF - o, k * MODULE + t) for k, row in enumerate(rows) if row
+             for o, t in zip(row[:4], row[4:])]
+    stretch, found = [], []
+    for y in range(SPAN + 1):
+        if y < SPAN and deck.contains(Point(x, y)) and not any(
+                hidden(w, x, y) for w in castle.towers) and all(
+                math.dist((x, y), p) >= ABREAST for p in taken):
+            stretch.append(((x, y), None))
+        elif stretch:
+            found += foursomes(stretch)
+            stretch = []
+    free = [(k, (k + .5) * MODULE) for k, row in enumerate(rows) if not row and k not in GATES]
+    for i, m in share_modules([sum(y for _, y in f) / 4 for f in found], free):
+        k = free[m][0]
+        rows[k] = [inner] * 4 + [round(y - k * MODULE) for _, y in found[i]]
+    return rows
+
+
 def same(row, plain):
     return bool(row) and all(abs(a - b) <= 2 for a, b in zip(row, plain))
 
@@ -672,7 +697,10 @@ def rules(castle):
     places = {}
     for run, count in (("north", SIDE), ("rear", FRONT), ("south", SIDE)):
         rows = {}
-        for k, row in enumerate(seats(castle, mass, run, count)):
+        standing = seats(castle, mass, run, count)
+        if run == "rear":
+            standing = spare(castle, mass, standing)
+        for k, row in enumerate(standing):
             if not same(row, PLAIN):  # compared with the wall's own line below
                 rows[str(k)] = row or []
         places[run] = rows

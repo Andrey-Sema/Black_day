@@ -11,18 +11,26 @@ const INVALID_TINT := Color(0.95, 0.34, 0.29, 0.9)
 const RALLY_TINT := Color("90b8e4")
 
 var active: bool = false
+## Preparations: the drag posts squads, RangeRings.draw_posts shows where.
+var posting: bool = false
 var start: Vector2  ## world point where the button went down
 var start_viewport: Vector2
 
 
 func press(world_point: Vector2, viewport_point: Vector2) -> void:
 	active = true
+	posting = false
 	start = world_point
 	start_viewport = viewport_point
 
 
 func cancel() -> void:
 	active = false
+
+
+## Whether the button has been dragged to [param viewport_point] far enough for a line.
+func dragged(viewport_point: Vector2) -> bool:
+	return active and start_viewport.distance_to(viewport_point) >= DRAW_LINE_DISTANCE
 
 
 ## Finishes the gesture at [param projected] (battle canvas) / [param viewport_point].
@@ -97,7 +105,7 @@ func draw_preview(
 		),
 		RALLY_TINT
 	)
-	if not active or orders.armed_action != &"":
+	if not active or posting or orders.armed_action != &"":
 		return
 	if start_viewport.distance_to(mouse_viewport) < DRAW_LINE_DISTANCE:
 		return

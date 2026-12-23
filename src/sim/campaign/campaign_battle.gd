@@ -191,7 +191,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var posts_short := false
 	var at_well := world.supplies.well_mustering and wall.ring != null
 	var unposted := 0
-	var well_space := CampaignDeployment.well_footprint(world) if at_well else Rect2()
+	var well_space := CampaignDeployment.muster_clearance(world) if at_well else Rect2()
 	# Without a muster, every third reserve mirrors the default archers on the west wall.
 	var west_reserve := (
 		wall.west_field and not at_well and (world.commander == null or not world.commander.raid)
