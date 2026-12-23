@@ -1055,6 +1055,12 @@ bool NativeSiegeSession::Core::deploy_opening() {
 		BattleEvents events(w);
 		BattleStructures(events).field_rams(plan.breakers);
 	}
+	if (d.sides.enabled) for (const auto &e : plan.entries) {
+		if (!curtain::across(curtain::lane_run(map,e.lane))) continue;
+		BattleEvents events(w);
+		BattleStructures(events).side_assault(e.lane);
+		break;
+	}
 	return deploy_groups(plan.entries,true);
 }
 
@@ -1169,6 +1175,8 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		const auto &type = d.troops[size_t(e.kind)];
 		const auto &stats = roster[size_t(type.type)];
 		const auto kind_tags = w.definitions[size_t(type.type)].tags;
+		const auto wall = curtain::lane_run(map,e.lane);
+		const auto heading = curtain::across(wall) ? -curtain::outward(map,wall) : godot::Vector2();
 		// AttackPlan.formation_for: a courtyard front's counter shooters loosen in a line.
 		const bool answer_loose = d.answer.enabled && e.formed && (plan.shape == 1 || plan.shape == 5) &&
 				(kind_tags & BattleEvents::RANGED);
@@ -1181,7 +1189,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			const auto tags = w.definitions[size_t(type.type)].tags;
 			layout = (tags & BattleEvents::SHIELD) ? 2 : (tags & BattleEvents::RANGED) ? 1 : 0;
 		}
-		if (w.actors.size()+size_t(stats.size)>MAX_ACTORS || !enlist(size_t(type.type),e.point,stats.size,{},layout) ||
+		if (w.actors.size()+size_t(stats.size)>MAX_ACTORS || !enlist(size_t(type.type),e.point,stats.size,heading,layout) ||
 				!talk.enlist(w,size_t(type.type))) return false;
 		auto &s = w.squads.back();
 		if (tracked) d.split.soldiers.push_back(w.squads.size()-1);
@@ -1201,6 +1209,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		if (w.definitions[size_t(type.type)].tags & BattleEvents::FLYER) orders.back().stance = 0;
 		auto &march = orders.back().wave;
 		march.lane = e.lane;
+		march.ordered = w.tick;
 		march.rally = e.rally;
 		march.pace = type.pace;
 		if (e.kind == P::CREW) {
@@ -1282,8 +1291,11 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 	auto &march = o.wave;
 	const auto &a = w.actors[size_t(s.members.front().id-1)];
 	const auto &d = w.definitions[size_t(a.def_id)];
-	const bool rear = march.lane >= 0 && curtain::run(map,size_t(march.lane)) == curtain::WEST;
-	const bool far = rear ? s.anchor.x < march.rally : s.anchor.x > march.rally;
+	const auto wall = curtain::lane_run(map,march.lane);
+	const bool aside = curtain::across(wall), rear = aside || wall == curtain::WEST;
+	const auto front = curtain::outward(map,wall);
+	const bool far = aside ? curtain::depth(wall,s.anchor) > curtain::depth(wall,vec(march.rally,march.rally)) :
+			rear ? s.anchor.x < march.rally : s.anchor.x > march.rally;
 	if (!march.formed && !far) march.pace = 1;
 	// SiegeOrders never parks a flyer at a wall or assigns an entrance.
 	// Keep its campaign march speed but use the ordinary no-target rule,
@@ -1388,13 +1400,15 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		const bool through = o.tunnel_open;
 		if (defense.horde && decide && !through && (d.tags & BattleEvents::BURROWER) && tunnel(i)) return;
 		const bool mounted = s.wall_section >= 0;
-		const bool outside = rear ? s.anchor.x < map.rear : s.anchor.x >= map.x;
-		const auto &lanes = rear ? map.back : map.front;
+		const bool outside = aside ? curtain::facing(map,s.anchor) != curtain::EAST || s.anchor.x >= map.x :
+				rear ? s.anchor.x < map.rear : s.anchor.x >= map.x;
+		const auto &lanes = curtain::row(map,wall);
 		const bool breach = outside && std::any_of(lanes.begin(),lanes.end(),[&](const auto &part) {
 			const auto band = part.band(map.opening);
 			return part.open && band.y-band.x > 2*a.radius;
 		});
-		const bool entry = !through && outside && entrance(i,vec(line,s.anchor.y));
+		const bool turning = aside && outside && curtain::facing(map,s.anchor) != wall;
+		const bool entry = !through && !turning && outside && entrance(i,hold_point(s.anchor));
 		if ((mounted || entry) && decide && step_access(i)) return;
 		if (!through && !outside && !mounted && decide && storm_keep(i)) return;
 		// A destroyed ladder changes the waypoint immediately. The next
@@ -1402,17 +1416,17 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		// SiegeOrders._await_entry never holds eastern shooters. A
 		// manned rampart can be visible before the first breach.
 		bool sortie = false;
-		if (decide && !rear && !mounted && !entry && outside && !breach && !(d.tags & BattleEvents::RANGED)) {
+		if (decide && (!rear || aside) && !mounted && !entry && outside && !breach && !(d.tags & BattleEvents::RANGED)) {
 			for (auto other : anchors.query(s.anchor,220,0)) {
 				const auto &foe = w.squads[other];
 				if (!foe.team && foe.wall_section < 0 && !foe.routed && !foe.members.empty() &&
-						foe.anchor.x >= map.x && s.anchor.distance_squared_to(foe.anchor)<220*220) {
+						(aside ? curtain::facing(map,foe.anchor) == wall : foe.anchor.x >= map.x) && s.anchor.distance_squared_to(foe.anchor)<220*220) {
 					sortie = true;
 					break;
 				}
 			}
 		}
-		if (through || mounted || breach || entry || sortie || !outside || s.key.id == defense.marshal.squad || (!rear && (d.tags & BattleEvents::RANGED)) ||
+		if (through || mounted || (breach && !turning) || entry || sortie || !outside || s.key.id == defense.marshal.squad || (!rear && (d.tags & BattleEvents::RANGED)) ||
 				(!decide && !o.every_tick)) {
 			o.every_tick = false;
 			if (decide) {
@@ -1464,7 +1478,26 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		// LadderCrew.walk negates the wall's outward vector, including its
 		// signed zero. A stopped crew can retain that exact facing in a save.
 		s.facing = -curtain::outward(map, curtain::run(map,size_t(m.target_section)));
-		move_anchor(i,lane.center-s.facing*real_t(map.half+m.reach),4);
+		const auto landing = lane.center-s.facing*real_t(map.half+m.reach);
+		const auto way = aside ? flank_way(s.anchor,wall,landing) : landing;
+		if (aside) march.pace = way == landing ? 1.0 : NativeDefense::FLANK_PACE;
+		move_anchor(i,way,4);
+	} else if (aside) {
+		auto point = w.sections[size_t(march.lane)].center + front*real_t(map.half+a.radius+3);
+		const auto way = flank_way(s.anchor,wall,point);
+		march.pace = way == point ? 1.0 : NativeDefense::FLANK_PACE;
+		if (way != point) {
+			o.mode = 0;
+			move_anchor(i,way,12);
+			return;
+		}
+		if (d.tags & BattleEvents::RANGED) point += front*real_t(d.reach*0.60);
+		else if (d.tags & BattleEvents::CAVALRY) point += front*real_t(160);
+		point = formation::line_up(*this,i,point,front.y,true,true);
+		if (dist(s.anchor,point) <= 5) {
+			o.mode = 2;
+			s.facing = -front;
+		} else move_anchor(i,point,2.5);
 	} else if (rear) {
 		auto point = w.sections[size_t(march.lane)].center-vec(map.half+a.radius+3,0);
 		if (std::abs(point.y-s.anchor.y) < defense.rules.lane_span) point.y = s.anchor.y;

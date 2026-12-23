@@ -57,8 +57,11 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 		const auto lane = orders[size_t(a.squad_id-1)].wave.lane;
 		const bool west = defense.active && lane >= 0 && curtain::run(map,size_t(lane)) == curtain::WEST;
 		const auto edge = s.team == 0 || west ? w.combat.field_min.x : w.combat.field_max.x;
-		point = shelter ? keep : Vector2(edge,a.position.y);
-		if (shelter ? a.position.distance_to(keep) <= radius : std::abs(a.position.x-edge) <= 10) {
+		const auto wall = s.team == 1 && defense.active ? curtain::lane_run(map,lane) : curtain::EAST;
+		const bool aside = curtain::across(wall); // back to the northern or the southern edge
+		const auto rim = wall == curtain::NORTH ? w.combat.field_min.y : w.combat.field_max.y;
+		point = shelter ? keep : aside ? Vector2(a.position.x,rim) : Vector2(edge,a.position.y);
+		if (shelter ? a.position.distance_to(keep) <= radius : std::abs(aside ? a.position.y-rim : a.position.x-edge) <= 10) {
 			++s.spirit.escaped;
 			a.alive = false; // no corpse, DIED event, shock or reward
 			return;

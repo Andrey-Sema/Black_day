@@ -18,7 +18,7 @@
     "outside_post_reach": 560,
     "march_sections": 13,
     "_march_wings": "Room north and south of the castle's front, for the works that swell out of its side walls (castles.*.north, south).",
-    "march_wings": 704,
+    "march_wings": 1088,
     "_march_side_modules": "Short modules along each side wall of the castle: how far the rear curtain stands west of the front one. A deeper castle also needs march_rear, the room behind it.",
     "march_side_modules": 25,
     "section_depth": 128,

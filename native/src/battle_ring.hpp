@@ -30,6 +30,24 @@ inline Segment &segment(Map &map, size_t i) {
 	return map.bottom[i];
 }
 
+inline const std::vector<Segment> &row(const Map &map, Run side) {
+	switch (side) {
+		case NORTH: return map.top;
+		case WEST: return map.back;
+		case SOUTH: return map.bottom;
+		default: return map.front;
+	}
+}
+// The index of a wall's first module among all sections.
+inline size_t base(const Map &map, Run side) {
+	switch (side) {
+		case NORTH: return map.front.size();
+		case WEST: return map.front.size() + map.top.size();
+		case SOUTH: return map.front.size() + map.top.size() + map.back.size();
+		default: return 0;
+	}
+}
+
 inline V outward(const Map &map, Run side) {
 	if (side >= FIELD) return map.field[size_t(side - FIELD) * 2].outward;
 	switch (side) {
@@ -40,6 +58,25 @@ inline V outward(const Map &map, Run side) {
 		default: break;
 	}
 	return V();
+}
+
+// The wall a lane's column comes at; a squad without a lane belongs to the front.
+inline Run lane_run(const Map &map, int64_t lane) { return lane >= 0 ? run(map, size_t(lane)) : EAST; }
+inline bool across(Run side) { return side == NORTH || side == SOUTH; }
+// How far out along the normal of that wall a point lies.
+inline double depth(Run side, V p) {
+	switch (side) {
+		case WEST: return -double(p.x);
+		case NORTH: return -double(p.y);
+		case SOUTH: return p.y;
+		default: return p.x;
+	}
+}
+// The wall that a body outside the castle stands before.
+inline Run facing(const Map &map, V p) {
+	if (map.west && p.x < map.rear) return WEST;
+	const int beside = map.sides ? map.beside(p) : 0;
+	return beside < 0 ? NORTH : beside > 0 ? SOUTH : EAST;
 }
 
 inline bool outside(const Map &map, V p) {

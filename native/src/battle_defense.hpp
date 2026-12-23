@@ -17,8 +17,20 @@ struct NativeDefense {
 		int64_t type = -1, morale = 0, branch = -1;
 		double pace = 1;
 	};
+	// A column that goes round the castle runs.
+	static constexpr double FLANK_PACE = 2.5;
+	// Waves that send the western purse against the northern or the southern wall.
+	struct Sides {
+		bool enabled = false;
+		int64_t first = 1, every = 2; // the first such wave (0 is the opening one), then every so many
+		int64_t period = 40, hold = 240, turns = 1; // the director's look, how long an order stands, changes per column
+		double gain = 0.8; // another place must cost at most this share of the present one
+		std::vector<int64_t> manned; // per squad of the garrison on its walls, or ordered there: the section
+		bool due(int64_t wave) const { return enabled && wave >= first && (wave - first) % every == 0; }
+	} sides;
 	struct Order {
 		int64_t lane = -1;
+		int64_t ordered = 0, turned = 0; // a side column: when it got its lane, how often it changed
 		double rally = 0, pace = 1;
 		godot::Vector2 marker;
 		bool formed = false, royal = false;

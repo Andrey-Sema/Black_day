@@ -1,0 +1,147 @@
+extends TestCase
+## Columns against the northern and the southern wall (rules.json director.side_front_*,
+## native/src/battle_sides.cpp): from the second day on a wave's second front comes at one of
+## the side walls, raises its ladder there and gets into the castle, and the siege director
+## sends it to a weaker place when the garrison gathers before it.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
+const Mornings = preload("res://tests/sim/test_session_defense_day2.gd")
+const COMES := "The enemy comes from another side"
+const ROUND := "A column goes round the castle"
+const LADDER_UP := SiegeMachine.State.ACCESS
+
+
+class Battle:
+	var world: SimWorld
+	var runner: SimRunner
+	var seen: int = 0
+	var arrived: int = -1  ## tick a side column was announced
+	var turned: int = -1  ## tick one was sent round the castle
+
+	func run(ticks: int) -> void:
+		for i in ticks / 20:
+			runner.start(20)
+			runner.collect()
+			for k in range(seen, world.siege.warning_log.size()):
+				var said := str(world.siege.warning_log[k])
+				if said.begins_with(COMES) and arrived < 0:
+					arrived = world.tick
+				elif said.begins_with(ROUND) and turned < 0:
+					turned = world.tick
+			seen = world.siege.warning_log.size()
+			if over():
+				return
+
+	func over() -> bool:
+		return runner.live.winner != SimWorld.NO_WINNER or not runner.live.stopped.is_empty()
+
+	## The side column's ladder, or null.
+	func ladder() -> SiegeMachine:
+		for machine in world.siege.machines:
+			var piece := world.siege.fortress.segment(machine.target_section)
+			if piece != null and machine.active() and beside(piece):
+				return machine
+		return null
+
+	func beside(piece: SiegeSegment) -> bool:
+		return (
+			world.siege.fortress.ring.run_of(piece) in [SiegeRing.TOP, SiegeRing.BOTTOM]
+			and piece.index >= world.siege.fortress.segments.size()
+		)
+
+
+## The second morning of [param scene] on the C++ owner.
+func _second_day(scene: String, change: Callable = Callable()) -> Battle:
+	var mornings := Mornings.new()
+	var story: StoryProfile = mornings._second_morning(Lean.load_db(), scene)
+	assert_true(story != null)
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	if change.is_valid():
+		change.call(db)
+	StoryBot.prepare(db, story.battle)
+	assert_true(CampaignBattle.begin(story.battle, false))
+	var battle := Battle.new()
+	battle.world = BattleSetup.from_replay(db, CampaignBattle.scenario(story.battle, db))
+	battle.runner = SimRunner.new(battle.world)
+	assert_true(battle.runner.begin_defense(story.battle, 81))
+	return battle
+
+
+func test_a_column_comes_at_a_side_wall_and_gets_into_the_castle() -> void:
+	var battle := _second_day("cinder_yard")
+	battle.run(1000)
+	assert_true(battle.arrived > 0)
+	var ladder := battle.ladder()
+	assert_true(ladder != null)
+	if ladder == null:
+		return
+	var ring := battle.world.siege.fortress.ring
+	var north := ladder.pos.y < ring.yard.position.y
+	assert_true(north or ladder.pos.y > ring.yard.end.y, "it stands outside the side wall")
+	var column: Array[SimSquad] = []
+	for squad in battle.world.squads:
+		var y := squad.anchor.y
+		var out := y < ring.yard.position.y if north else y > ring.yard.end.y
+		if squad.team == 1 and out and not squad.members.is_empty():
+			column.append(squad)
+	assert_true(column.size() >= 3, "%d squads" % column.size())
+	battle.run(1600)
+	assert_eq(battle.runner.live.stopped, "")
+	var inside := 0
+	for squad in column:
+		if not squad.members.is_empty() and ring.yard.has_point(squad.anchor):
+			inside += 1
+	assert_true(inside > 0, "nobody of the column got in")
+
+
+func test_the_director_sends_the_column_away_from_a_wall_that_fills_up() -> void:
+	var battle := _second_day("raven_keep")
+	while battle.arrived < 0 and battle.world.tick < 1200 and not battle.over():
+		battle.run(20)
+	var ladder := battle.ladder()
+	assert_true(ladder != null)
+	if ladder == null:
+		return
+	var from := ladder.target_section
+	var fortress := battle.world.siege.fortress
+	var at := from - 3
+	for squad in battle.world.squads:
+		if squad.team != 0 or not squad.def.is_ranged():
+			continue
+		while at <= from + 3 and (fortress.segment(at).closed or fortress.segment(at).gate):
+			at += 1
+		if at > from + 3:
+			break
+		var order := SiegeCommand.create(
+			battle.world.tick + 1, SiegeCommand.Action.MOUNT, at, [squad.id]
+		)
+		assert_true(battle.runner.live.queue(battle.world, order))
+		battle.run(20)
+		at += 1
+	battle.run(400)
+	assert_true(battle.turned > 0, "it kept to section %d" % from)
+	assert_true(ladder.target_section != from)
+	battle.run(3000)
+	assert_eq(battle.runner.live.stopped, "")
+	var north := fortress.ring.run_of(fortress.segment(from)) == SiegeRing.TOP
+	var y := ladder.pos.y
+	var across := y > fortress.ring.yard.end.y if north else y < fortress.ring.yard.position.y
+	assert_true(across, "the ladder is at %s" % ladder.pos)
+
+
+func test_day_zero_in_the_rules_keeps_the_side_walls_quiet() -> void:
+	var off := func(db: GameDB) -> void: db.rules.director.side_front_day = 0
+	var battle := _second_day("cinder_yard", off)
+	battle.run(1000)
+	assert_eq(battle.arrived, -1)
+	assert_true(battle.ladder() == null)
+
+
+func test_the_first_day_keeps_to_two_fronts() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var story := StoryProfile.new()
+	story.completed = Mornings.new()._completed_before(db, "cinder_yard")
+	story.prepare(db, "cinder_yard")
+	assert_true(CampaignBattle.begin(story.battle, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(story.battle, db))
+	assert_eq(world.commander.camp_day, 1)
+	assert_false(preload("res://src/sim/siege/siege_session_sides.gd").due(world))

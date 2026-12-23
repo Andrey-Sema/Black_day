@@ -63,6 +63,8 @@ var _batches: Dictionary[StringName, Batch] = {}
 var _previous_atlases: Dictionary[StringName, Texture2D] = {}
 var _color_safe: bool = false
 var _light := Color.WHITE
+## Who stands behind the northern wall (frame.b = 2, drawn faint).
+var _veil := WallVeil.new()
 ## Atlas batch per unit type (null for flyers, drawn elsewhere) and sprite size per type.
 var _def_batch: Dictionary[UnitDef, Batch] = {}
 var _def_size: Dictionary[UnitDef, float] = {}
@@ -275,6 +277,10 @@ func glide(alpha: float, delta: float = 0.0) -> void:
 ## Once per tick (or when the view moves): which soldiers are visible, in which atlas, in
 ## what depth order, with which animation frame and facing.
 func _regroup(world: SimWorld, cull: Rect2) -> void:
+	if world != _grouped_world or _veil.due(world.tick):
+		_veil.read(world)
+		if _native != null:
+			_native.veil(_veil)
 	if _native != null:
 		if _native.regroup(self, world, cull):
 			return
@@ -435,7 +441,7 @@ func _unit_frame(unit: SimUnit, tick: int, hold: int) -> Color:
 	elif unit.state == SimUnit.State.ATTACKING:
 		action = SliceRig.Pose.READY
 	var frame := _frame(action, index, unit.team)
-	frame.b = 1.0 if flash else 0.0
+	frame.b = (1.0 if flash else 0.0) + (2.0 if _veil.hides(unit.prev_pos, unit.z) else 0.0)
 	frame.a = 1.0 if unit.def.tier == 5 else 0.0
 	return frame
 

@@ -39,6 +39,8 @@ struct DefensePlan {
 	std::pair<int64_t,int64_t> raid_threat(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t lane) const;
 	int64_t raid_lane(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t excluded = -1) const;
 	bool faction(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t limit,int64_t &squads,int placed);
+	// The cheapest module of the northern or southern wall for a side column, and its price.
+	static std::pair<int64_t,double> side_order(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int wall,int64_t only = -1);
 	bool make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
 	godot::PackedInt64Array trace() const;
 };

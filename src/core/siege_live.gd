@@ -171,6 +171,18 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 			"Pry the Shield! Enemy siege engines and sappers advance: %s",
 			[WallNames.of(w.siege.fortress, object_id)]
 		)
+	elif kind == SiegeDisplayEvent.SIDE_ASSAULT:
+		w.siege.message(
+			"The enemy comes from another side: %s",
+			[WallNames.of(w.siege.fortress, object_id)],
+			object_id
+		)
+	elif kind == SiegeDisplayEvent.SIDE_TURN:
+		w.siege.message(
+			"A column goes round the castle: %s",
+			[WallNames.of(w.siege.fortress, object_id)],
+			object_id
+		)
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:

@@ -7,7 +7,7 @@ extends RefCounted
 
 const CLASS: StringName = &"NativeSprites"
 ## What the GDScript reference does now (NativeSprites.version). Older builds are not used.
-const VERSION: int = 7
+const VERSION: int = 8
 const MIN_VERSION: int = 5  ## version 5: regroup, then select per atlas
 ## regroup_select returns, per atlas, the picked soldiers and select's nine columns.
 const REGROUP_COLUMNS: int = 10
@@ -34,6 +34,7 @@ const ELITE: int = 4  ## tier 5: the shader's elite trim
 var prefetching: bool = true
 ## The library has NativeSprites.regroup_select (version 6): one call regroups and selects
 ## every atlas. Off: regroup, then select per atlas (version 5, and the A/B tools).
+var _veils: bool = false
 var fused: bool = false
 var streaming: bool = false
 var gpu_motion: bool = false
@@ -139,6 +140,7 @@ static func create() -> SoldierArtNative:
 	path._sprites = sprites
 	path.fused = built >= 6
 	path.streaming = built >= 7
+	path._veils = built >= 8
 	path.gpu_motion = path.streaming and OS.get_cmdline_user_args().has("--sprite-gpu")
 	return path
 
@@ -148,6 +150,14 @@ func reset() -> void:
 	_sprites.call(&"reset")
 	_front.world = null
 	_back.world = null
+
+
+## Where the northern wall hides soldiers (version 8 on; an older library draws them as usual).
+func veil(wall: WallVeil) -> void:
+	if not _veils:
+		return
+	_prefetch.settle()
+	_sprites.call(&"veil", wall.from_x, wall.step, wall.depth, wall.faces)
 
 
 ## Teardown: waits for every prefetch task, queued ones too.

@@ -83,6 +83,7 @@ void NativeSprites::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("end_frame"), &NativeSprites::end_frame);
 	ClassDB::bind_method(D_METHOD("climbing", "id"), &NativeSprites::climbing);
 	ClassDB::bind_method(D_METHOD("version"), &NativeSprites::version);
+	ClassDB::bind_method(D_METHOD("veil", "from", "step", "depth", "faces"), &NativeSprites::veil);
 }
 
 void NativeSprites::setup(const Transform2D &projection, double height, double jump,
@@ -135,6 +136,22 @@ void NativeSprites::setup_frames(int64_t idle, int64_t walk, int64_t ready, int6
 	run_threshold_ = run_threshold;
 	bracing_state_ = bracing_state;
 	attacking_state_ = attacking_state;
+}
+
+void NativeSprites::veil(double from, double step, double depth, const PackedFloat32Array &faces) {
+	ERR_FAIL_COND(step <= 0);
+	veil_from_ = from;
+	veil_step_ = step;
+	veil_depth_ = depth;
+	veil_.assign(faces.ptr(), faces.ptr() + faces.size());
+}
+
+bool NativeSprites::veiled(Vector2 at, double height) const {
+	if (height > 0 || veil_.empty()) return false;
+	const double column = std::floor((at.x - veil_from_) / veil_step_);
+	if (!(column >= 0 && column < static_cast<double>(veil_.size()))) return false;
+	const double gap = veil_[static_cast<size_t>(column)] - at.y;
+	return gap >= 0 && gap < veil_depth_;
 }
 
 void NativeSprites::reset() {
@@ -299,7 +316,8 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 			foot = projection_.xform(start[i]);
 			foot.y -= static_cast<float>(static_cast<double>(height[i]) * height_);
 			const auto shift = projection_.basis_xform(end[i] - start[i]);
-			frame.g = (1.0f + frame.g + 2.0f * frame.b + 4.0f * frame.a) * 0.1f;
+			// Three flags fit: the veil (b over 1) is left out here.
+			frame.g = (1.0f + frame.g + 2.0f * std::fmod(frame.b, 2.0f) + 4.0f * frame.a) * 0.1f;
 			frame.b = float(shift.x / (size * facing));
 			frame.a = float(shift.y / size);
 		}
@@ -579,7 +597,7 @@ void NativeSprites::write_columns(Array &result, int64_t out, const int32_t *at,
 			action = pose_ready_;
 		}
 		w_frames[i] = Color(static_cast<float>(static_cast<double>(action * frames_ + index) / 255.0),
-				in.team[k] != 0 ? 1.0f : 0.0f, flash ? 1.0f : 0.0f,
+				in.team[k] != 0 ? 1.0f : 0.0f, (flash ? 1.0f : 0.0f) + (veiled(in.start[k], in.height[k]) ? 2.0f : 0.0f),
 				(in.kind[k] & kElite) != 0 ? 1.0f : 0.0f);
 	}
 	result[out + 0] = out_ids;

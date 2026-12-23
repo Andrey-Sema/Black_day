@@ -1615,6 +1615,12 @@ msgstr "%s · %s · %s"
 msgid "Evacuate %d refugees"
 msgstr "Эвакуировать беженцев: %d"
 
+msgid "The enemy comes from another side: %s"
+msgstr "Враг заходит с другой стороны: %s"
+
+msgid "A column goes round the castle: %s"
+msgstr "Колонна обходит замок: %s"
+
 msgid "Breach: %s"
 msgstr "Пролом: %s"
 

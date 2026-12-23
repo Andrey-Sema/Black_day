@@ -2,6 +2,8 @@ extends RefCounted
 ## Battles for tests of the owner's mechanics (orders, sieges, settlement): the enemy brings the
 ## purse of 0.30.0, so that the authored garrisons without a morning's purchases still live to
 ## the mechanic and the gold balance of data/rules.json may change without moving them.
+## Its columns keep to the east and the west: the frozen GDScript reference that several of these
+## tests compare with has no northern or southern front (tests/sim/test_side_fronts.gd has).
 
 ## The author's scale of 0.31.0 (rules.json "_gold_scale"): 1.7 times.
 const SCALE: float = 1.7
@@ -17,4 +19,5 @@ static func thin(db: GameDB) -> GameDB:
 		for i in purses.size():
 			purses[i] = roundi(purses[i] / SCALE)
 	director.raid_budget = roundi(director.raid_budget / SCALE)
+	director.side_front_day = 0
 	return db

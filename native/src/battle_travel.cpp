@@ -121,14 +121,17 @@ bool NativeSiegeSession::Core::storm_keep(size_t i) {
 	const bool west = defense.active && o.wave.lane >= 0 &&
 			curtain::run(map,size_t(o.wave.lane)) == curtain::WEST;
 	const auto reach = radius + a.radius + 4.0;
-	const auto point = keep + (west ? vec(-reach,dy).normalized() * real_t(reach) : vec(reach,dy));
-	const auto tolerance = west ? 10.0 : 40.0;
+	const auto wall = defense.active ? curtain::lane_run(map,o.wave.lane) : curtain::EAST;
+	const bool aside = curtain::across(wall);
+	const auto point = keep + (aside ? curtain::outward(map,wall) * real_t(reach) :
+			west ? vec(-reach,dy).normalized() * real_t(reach) : vec(reach,dy));
+	const auto tolerance = west || aside ? 10.0 : 40.0;
 	s.think_now = false;
 	s.thought_pass = s.thought_tick = w.tick;
 	o.every_tick = true;
 	if (dist(s.anchor, point) <= tolerance) {
 		o.mode = 2;
-		s.facing = vec(west ? 1 : -1,0);
+		s.facing = aside ? -curtain::outward(map,wall) : vec(west ? 1 : -1,0);
 	} else {
 		// SiegeThreats.storm_keep takes over travel but preserves a
 		// defending mission's existing stance while the formation wheels.
@@ -225,9 +228,12 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	auto via = bypass_wall ? point : map.goal(s.anchor, point, a.radius);
 	if (defense.active && !bypass_wall && s.team == 1) {
 		const bool west = s.anchor.x < map.rear && point.x >= map.rear;
-		if (west || (s.anchor.x >= map.x && point.x < map.x)) {
+		const auto wall = curtain::facing(map,s.anchor);
+		const bool aside = curtain::across(wall) && curtain::facing(map,point) == curtain::EAST && point.x < map.x;
+		if (west || aside || (s.anchor.x >= map.x && point.x < map.x)) {
 			if (const auto *m = entrance(i,point)) {
-				via = w.sections[size_t(m->target_section)].center + vec((west ? -1 : 1)*(map.half+a.radius+4),0);
+				via = w.sections[size_t(m->target_section)].center + (aside ? curtain::outward(map,wall)*real_t(map.half+a.radius+4) :
+						vec((west ? -1 : 1)*(map.half+a.radius+4),0));
 			}
 		}
 	}

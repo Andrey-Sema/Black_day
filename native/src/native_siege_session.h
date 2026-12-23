@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 66;
+	static constexpr int64_t OWNER_VERSION = 67;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -47,6 +47,7 @@ public:
 	bool raid_matchups(int64_t generation, const F &factors);
 	bool keep_defense(int64_t generation, const F &data);
 	bool keep_relief(int64_t generation, const F &data);
+	bool side_fronts(int64_t generation, const F &data);
 	bool castle_events(int64_t generation, const F &definitions, const F &data);
 	bool escort_opening(int64_t generation, const F &data);
 
@@ -122,6 +123,12 @@ private:
 		bool deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered, bool announce = true);
 		bool aid_groups();
 		void move_column(size_t i, bool decide);
+		// battle_sides.cpp: columns against the northern and the southern wall.
+		bool configure_sides(const F &data);
+		void direct_sides();
+		godot::Vector2 flank_way(godot::Vector2 from, int wall, godot::Vector2 goal) const;
+		// What a storming squad outside measures its ways in by.
+		godot::Vector2 hold_point(godot::Vector2 from) const;
 		size_t foot_lane(size_t i);
 		bool carried(BattleMachine &m);
 		void escort();

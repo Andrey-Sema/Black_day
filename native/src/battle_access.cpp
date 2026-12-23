@@ -36,25 +36,27 @@ bool NativeSiegeSession::Core::configure_access(const F &data) {
 const M *NativeSiegeSession::Core::entrance(size_t index, Vec point) const {
 	const auto &s = w.squads[index];
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
-	const bool rear = map.west && s.anchor.x < map.rear;
+	const auto wall = curtain::facing(map, s.anchor);
 	if ((!defense.active && (!expedition.court.has_point(point) || expedition.court.has_point(s.anchor))) ||
 			(w.definitions[size_t(a.def_id)].tags & (BattleEvents::CAVALRY | BattleEvents::FLYER))) return nullptr;
 	const M *selected = nullptr;
 	double best = std::numeric_limits<double>::infinity();
-	for (const auto &part : rear ? map.back : map.front) {
+	for (const auto &part : curtain::row(map, wall)) {
 		const auto opening = part.band(map.opening);
 		if (!part.open || opening.y - opening.x <= 2 * a.radius) continue;
 		// The player expedition prefers open ground. In defense, however,
 		// SiegeBattle.entry_machine lets a nearer ladder win on path cost.
 		if (!defense.active) return nullptr;
-		const auto center = vec(part.line,part.middle());
+		const auto center = curtain::across(wall) ? vec(part.middle(),part.line) : vec(part.line,part.middle());
 		best = std::min(best, double(s.anchor.distance_to(center)) + center.distance_to(point));
 	}
 	for (const auto &m : w.machines) {
 		if (m.phase != M::ACCESS) continue;
 		const auto &section = w.sections[size_t(m.target_section)];
 		if (section.hp <= 0 || section.built_over()) continue;
-		if ((curtain::run(map,size_t(m.target_section)) == curtain::WEST) != rear) continue;
+		const auto run = curtain::run(map,size_t(m.target_section));
+		// Without side columns every wall but the rear one is served from the front.
+		if (map.sides ? run != wall : (run == curtain::WEST) != (wall == curtain::WEST)) continue;
 		const double cost = double(s.anchor.distance_to(section.center)) + section.center.distance_to(point) +
 				(m.target_section == orders[index].wave.lane ? 0.5 : 1.0) * ladder.spacing;
 		if (cost < best) {
@@ -156,7 +158,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 				!dismount(s,part,inside)) w.aborted = true;
 		return w.aborted;
 	}
-	const Vec point = defense.active ? vec(line,s.anchor.y) : o.focus > 0 && first(o.focus) ? w.squads[size_t(o.focus-1)].anchor : o.destination;
+	const Vec point = defense.active ? hold_point(s.anchor) : o.focus > 0 && first(o.focus) ? w.squads[size_t(o.focus-1)].anchor : o.destination;
 	const auto *engine_at_wall = entrance(index,point);
 	if (!engine_at_wall) {
 		s.climb_machine = -1;
@@ -166,7 +168,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const auto outward = curtain::outward(map, curtain::run(map,size_t(section.key.id)));
 	const auto entry = section.center + outward * real_t(map.half + a.radius + 4);
-	const bool nearby = std::abs(double(s.anchor.x) - section.center.x) < 320;
+	const bool nearby = std::abs(section.horizontal ? double(s.anchor.y) - section.center.y : double(s.anchor.x) - section.center.x) < 320;
 	if (nearby && !map.back.empty()) {
 		BattleSquad prospect;
 		prospect.team = s.team;
@@ -215,7 +217,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 	if (action == formation::APPROACH) {
 		move_anchor(index,entry,12.0);
 	} else if (action == formation::QUEUE) {
-		const auto spot = formation::line_up(*this,index,entry,outward.x,false);
+		const auto spot = formation::line_up(*this,index,entry,section.horizontal ? outward.y : outward.x,false,section.horizontal);
 		if (s.anchor.distance_to(spot) > ladder.wait) move_anchor(index,spot,ladder.wait*0.5);
 		else {
 			o.mode = 2;

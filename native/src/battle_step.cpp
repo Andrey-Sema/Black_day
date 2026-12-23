@@ -919,6 +919,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			w.aborted = true;
 			return false;
 		}
+		direct_sides();
 		if (defense.waves && !shield_break()) { w.aborted = true; return false; }
 	}
 	// Front.update runs after all director purchases, before morale.

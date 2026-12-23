@@ -21,7 +21,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"west_front_depth": Vector2(160, 600),
 	"outside_post_reach": Vector2(160, 900),
 	"march_sections": Vector2(7, 21),
-	"march_wings": Vector2(0, 1024),
+	"march_wings": Vector2(0, 1536),
 	"march_side_modules": Vector2(8, 40),
 	"section_depth": Vector2(112, 192),
 	"wall_hp": Vector2(100, 20000),

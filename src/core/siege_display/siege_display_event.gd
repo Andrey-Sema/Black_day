@@ -25,6 +25,8 @@ const NO_WALL_ROOM: int = 26
 const FIELD_WALL_FELL: int = 27
 const FIELD_RAMS: int = 28  ## The object is how many rams this wave brings.
 const SHIELD_BREAK: int = 29
+const SIDE_ASSAULT: int = 30
+const SIDE_TURN: int = 31
 
 var kind: Kind = Kind.COMBAT
 var generation: int = 0

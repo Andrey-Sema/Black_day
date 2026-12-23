@@ -47,6 +47,8 @@ public:
 	void wall_full(int64_t section) { notice(BattleNotice::NO_WALL_ROOM,section); }
 	void field_wall_fell(int64_t section) { notice(BattleNotice::FIELD_WALL_FELL,section); }
 	void field_rams(int64_t count) { notice(BattleNotice::FIELD_RAMS,count); }
+	void side_assault(int64_t lane) { notice(BattleNotice::SIDE_ASSAULT,lane); }
+	void side_turn(int64_t lane) { notice(BattleNotice::SIDE_TURN,lane); }
 	void shield_break(int64_t lane) { notice(BattleNotice::SHIELD_BREAK,lane); }
 	void tunnel_detected(int64_t section) { notice(BattleNotice::TUNNEL,section); }
 	void defender_rallied(int64_t id) { notice(BattleNotice::DEFENDER_RALLIED,id); }

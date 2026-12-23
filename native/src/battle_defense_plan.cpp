@@ -149,28 +149,37 @@ void purchases(DefensePlan &plan, const NativeDefense &d) {
 	plan.budget -= plan.camp;
 }
 
-bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, const Map &map, int64_t &squads) {
-	const auto &r = d.rules;
-	const auto base = int64_t(map.front.size()+map.top.size());
-	const auto count = int64_t(map.back.size());
-	if (count < 1 || size_t(base+count) > w.sections.size()) return false;
-	auto entry = [&](int64_t index, double row, double file) {
-		const auto &section = map.back[size_t(index)];
+} // namespace
+
+namespace {
+V column_entry(const Map &map, curtain::Run wall, double middle, double row, double file) {
+	const auto end = map.bounds.get_end();
+	if (!curtain::across(wall)) {
 		const auto first = map.band.position.y+85.0, last = map.band.get_end().y-85.0;
-		const auto center = clip(section.middle(),first+195,last-195);
-		return vec(map.bounds.position.x+85.0+65.0*row,clip(center+file,first,last));
-	};
+		return vec(map.bounds.position.x+85.0+65.0*row,clip(clip(middle,first+195,last-195)+file,first,last));
+	}
+	const auto first = map.rear+85.0, last = map.x-85.0;
+	return vec(clip(clip(middle,first+195,last-195)+file,first,last),
+			wall == curtain::NORTH ? map.bounds.position.y+85.0+65.0*row : end.y-85.0-65.0*row);
+}
+
+// WestAssault._choose_lane, for any wall but the front: the cheapest module and its price.
+std::pair<int64_t,double> column_lane(const NativeDefense &d, const BattleState &w, const Map &map, curtain::Run wall, int64_t only = -1) {
+	const bool aside = curtain::across(wall);
+	const auto &modules = curtain::row(map,wall);
+	const auto base = int64_t(curtain::base(map,wall));
+	const auto outward = curtain::outward(map,wall);
 	int64_t lane = -1;
 	double best = inf;
-	for (int64_t i = 0; i < count; ++i) {
+	for (int64_t i = 0; i < int64_t(modules.size()); ++i) {
+		if (only >= 0 && base+i != only) continue;
 		const auto &s = w.sections[size_t(base+i)];
-		const auto &row = map.back[size_t(i)];
+		const auto &row = modules[size_t(i)];
 		if (s.closed && !row.gate && s.hp > 0) continue; // a tower of the castle: no ladder reaches a walk there
 		double price = double(s.hp);
-		// WestAssault._choose_lane: AttackPlan.crossfire at the scouting
-		// point plus a standing tower on the section itself. Ring turrets
-		// are not player works; field towers count only behind the rear wall.
-		const auto scout = s.center-vec(map.half+180,0);
+		// AttackPlan.crossfire at the scouting point plus a standing tower on the section
+		// itself. Ring turrets are not player works; field towers count only behind the wall.
+		const auto scout = s.center+outward*real_t(map.half+180);
 		double pressure = 0;
 		bool held = false;
 		for (size_t j=0;j+d.fixed_towers<w.towers.size();++j) {
@@ -179,7 +188,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 				held |= tower.hp > 0;
 				continue;
 			}
-			if (tower.on_field && tower.position.x > map.rear) continue;
+			if (!aside && tower.on_field && tower.position.x > map.rear) continue;
 			if (tower.hp <= 0 || tower.base_damage <= 0 || tower.reach <= 0) continue;
 			const auto delta = scout-tower.position;
 			if (tower.sector && delta.length_squared() >= 1 && delta.normalized().dot(tower.facing) < tower.arc_cos) continue;
@@ -187,8 +196,19 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		}
 		price += std::min(pressure,220.0);
 		if (held) price += 150;
-		{
-			const auto origin = entry(i,0,0);
+		if (aside) {
+			// Seen from the field: the squads that stand on this wall or run to it, those near
+			// the ladder above all.
+			for (const auto post : d.sides.manned)
+				if (post >= base && post < base+int64_t(modules.size()))
+					price += s.center.distance_to(w.sections[size_t(post)].center) < 260 ? 90 : 30;
+			// Even walls look alike from the field: the day's dice choose among them, away
+			// from the corner towers. The same wave always reads them the same way.
+			if (i < 3 || i+3 >= int64_t(modules.size())) price += 120;
+			const auto dice = uint64_t(d.rules.seed*31+int64_t(wall)*7919+((d.waves-1)/2)*104729+i/4)*0x9E3779B97F4A7C15ULL;
+			price += double((dice >> 40) % 160);
+		} else {
+			const auto origin = column_entry(map,wall,row.middle(),0,0);
 			const auto face = s.center - vec(map.half+160,0);
 			price += d.west_losses.price(origin,face,origin.distance_to(face));
 		}
@@ -196,9 +216,25 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		if (row.open || !row.standing) price *= 0.25;
 		if (price < best) { best = price; lane = i; }
 	}
-	if (lane < 0) return false;
+	return {lane,best};
+}
+
+bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, const Map &map, int64_t &squads,
+		curtain::Run wall = curtain::WEST) {
+	const auto &r = d.rules;
+	const bool aside = curtain::across(wall);
+	const auto &modules = curtain::row(map,wall);
+	const auto base = int64_t(curtain::base(map,wall));
+	const auto count = int64_t(modules.size());
+	if (count < 1 || size_t(base+count) > w.sections.size()) return false;
+	auto entry = [&](int64_t index, double row, double file) {
+		return column_entry(map,wall,modules[size_t(index)].middle(),row,file);
+	};
+	const auto lane = column_lane(d,w,map,wall).first;
+	if (lane < 0) return aside; // nowhere to raise a ladder: the purse waits for the next wave
 	auto rally = [&](int64_t index) {
-		return double(real_t(map.back[size_t(index)].line-map.half-160));
+		const auto &row = modules[size_t(index)];
+		return double(real_t(row.line+(wall == curtain::SOUTH ? 1.0 : -1.0)*(map.half+160)));
 	};
 	auto &spent = plan.western;
 	auto engine = [&](DefensePlan::Machine kind, int64_t index, int64_t maximum) {
@@ -211,7 +247,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		return true;
 	};
 	auto limit = spent+(d.west_budget-spent)/(d.wave_count-d.waves);
-	const auto &main = map.back[size_t(lane)];
+	const auto &main = modules[size_t(lane)];
 	const auto &f = d.sortie;
 	const int64_t kinds[] = {d.faction_wave() ? f.line : int64_t(DefensePlan::SWORD),
 			d.faction_wave() ? f.special : int64_t(DefensePlan::ARCHER),d.faction_wave() ? (f.screen >= 0 ? f.screen : f.line) : int64_t(DefensePlan::MILITIA)};
@@ -220,7 +256,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		const auto support = std::min({cost(kinds[0]),cost(kinds[1]),cost(kinds[2])});
 		double distance = inf;
 		int64_t artillery = -1;
-		for (const auto &t : w.towers) {
+		if (!aside) for (const auto &t : w.towers) {
 			if (t.hp <= 0 || t.damage <= 0 || t.position.x > map.rear) continue;
 			const auto gap = std::abs(double(t.position.y)-main.middle());
 			if (gap >= distance) continue;
@@ -240,7 +276,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		if (!engine(main.gate ? DefensePlan::RAM : DefensePlan::LADDER,lane,limit-support)) {
 			for (int64_t turn = 0; turn <= 8; ++turn) { // WestAssault.LADDER_SEARCH either way
 				const auto index = lane + (turn+1)/2 * (turn % 2 ? -1 : 1);
-				if (index < 0 || index >= count || map.back[size_t(index)].gate || !map.back[size_t(index)].standing ||
+				if (index < 0 || index >= count || modules[size_t(index)].gate || !modules[size_t(index)].standing ||
 						w.sections[size_t(base+index)].closed) continue;
 				if (engine(DefensePlan::LADDER,index,d.west_budget-support*(d.wave_count-d.waves))) limit = std::max(limit,spent+support);
 				break;
@@ -263,6 +299,11 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 	return true;
 }
 } // namespace
+
+std::pair<int64_t,double> DefensePlan::side_order(const NativeDefense &d, const BattleState &w, const Map &map, int wall, int64_t only) {
+	auto [lane,price] = column_lane(d,w,map,curtain::Run(wall),only);
+	return {lane < 0 ? lane : lane+int64_t(curtain::base(map,curtain::Run(wall))),price};
+}
 
 bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	if (p.size()<28+64) return false;
@@ -1039,7 +1080,13 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		}
 	}
 	east = entries.size();
-	if (!d.raid && !send_west(*this,d,w,map,squads)) return false;
+	if (!d.raid) {
+		auto wall = curtain::WEST;
+		if (d.sides.due(d.waves))
+			wall = side_order(d,w,map,curtain::NORTH).second <= side_order(d,w,map,curtain::SOUTH).second ?
+					curtain::NORTH : curtain::SOUTH;
+		if (!send_west(*this,d,w,map,squads,wall)) return false;
+	}
 	for (size_t i = 0; !d.waves && i < tents.size(); ++i) {
 		const auto &t = tents[i];
 		const auto kind = r.muster[size_t(3*t.branch+t.level-1)];

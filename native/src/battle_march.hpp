@@ -135,6 +135,8 @@ class BattleMarch {
 			const auto end = s.center.x-float(map.half+m.reach);
 			return Vec(std::max(map.bounds.position.x+18.0f,end),s.center.y);
 		}
+		if (map.sides && s.horizontal && !s.field)
+			return s.center + Vec(0, float(map.half + m.reach) * (s.center.y < map.y_middle() ? -1.0f : 1.0f));
 		return s.center + Vec(float(map.half + m.reach), 0);
 	}
 

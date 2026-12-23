@@ -41,6 +41,9 @@ public:
 			double run_threshold, int64_t bracing_state, int64_t attacking_state);
 	// The low-pass of SoldierArt.glide (SMOOTH_RATE, SMOOTH_SPEED_GAIN, SPEED_FLOOR).
 	void setup_smoothing(double rate, double speed_gain, double speed_floor);
+	// WallVeil: outer faces of the northern wall's modules from [from] on, [step] apart; the
+	// soldiers on the ground less than [depth] behind one get 2 more in their frame's b.
+	void veil(double from, double step, double depth, const godot::PackedFloat32Array &faces);
 	// Forgets every soldier (WallCrossing.reset and a new battle).
 	void reset();
 	// One frame: begin_frame, glide_batch per atlas, end_frame.
@@ -113,7 +116,8 @@ public:
 
 	// 6: regroup_select. SoldierArtNative still drives a version 5 library with regroup and
 	// select (NativeSprites.MIN_VERSION there).
-	int64_t version() const { return 7; }
+	// 8: veil.
+	int64_t version() const { return 8; }
 	// Read the already published siege rows, never the live combat arena.
 	godot::Array gather_rows(const godot::PackedFloat64Array &actors,
 			const godot::PackedFloat64Array &groups, const godot::PackedFloat32Array &deck) const;
@@ -226,6 +230,9 @@ private:
 	double run_threshold_ = 0.6;
 	int64_t bracing_state_ = 3;
 	int64_t attacking_state_ = 2;
+	double veil_from_ = 0, veil_step_ = 1, veil_depth_ = 0;
+	std::vector<float> veil_;
+	bool veiled(godot::Vector2 at, double height) const;
 	godot::PackedInt32Array holds_;
 	godot::PackedInt32Array sides_;
 	std::vector<std::vector<int32_t>> picked_;

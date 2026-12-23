@@ -90,5 +90,9 @@ void fragment() {
 	float shadow = foot_shadow(ground, tile.y) * (1.0 - body.a);
 	float opacity = body.a + shadow;
 	vec3 olive = vec3(0.12, 0.16, 0.12) * battle_light.rgb;
-	COLOR = vec4((painted * body.a + olive * shadow) / max(0.0001, opacity), opacity);
+	// Behind the northern wall (WallVeil): seen through the masonry, without a shadow on it.
+	float veiled = step(1.5, soldier.z);
+	opacity = mix(opacity, body.a * 0.5, veiled);
+	shadow *= 1.0 - veiled;
+	COLOR = vec4((painted * body.a + olive * shadow) / max(0.0001, body.a + shadow), opacity);
 }
