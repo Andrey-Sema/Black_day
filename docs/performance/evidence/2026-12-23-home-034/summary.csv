@@ -1,0 +1,4 @@
+"report","avg_fps","min_sample_fps","max_sample_fps","frame_mean_ms","render_cpu_ms","render_gpu_ms","peak_units","worst_frame_ms","frames_gt33ms","frames_gt100ms","tick_start","tick_end","cpp_ticks","flight_p95_ms","flight_p99_ms","comparison_reason"
+"report_2026-12-23T21-47-34_seed1026_t0-flight.json","395,66","270,5","470,59","2,53","0,95","1,08","72","48,882","4","0","0","0","0","3,724","4,339","mixed_battle"
+"report_2026-12-23T21-50-40_seed1026_t0-flight.json","372,35","270,5","528,26","2,69","0,95","1,11","225","130,964","64","6","0","0","0","3,163","3,696","mixed_battle"
+"report_2026-12-23T21-56-25_seed1026_t0-flight.json","388,71","173,68","573,86","2,57","0,99","1,1","232","182,996","29","8","0","0","0","3,711","5,341","camera_moved"
