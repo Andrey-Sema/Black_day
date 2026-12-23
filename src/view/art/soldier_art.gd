@@ -98,10 +98,10 @@ class Batch:
 	var attack2_row := -1
 	var officer := false
 	var view_rows := ArmySpriteCatalog.NO_VIEWS  ## first atlas rows: front, back
+	var view_hits := Vector2i.ZERO  ## 1 where the front (x) or back (y) has a hit row
 	var views := PackedByteArray()  ## SoldierViews.View per unit, empty without views
 	var refresh: bool = true
-	## Instance data for MultiMesh: 8 floats of 2D transform, 4 of custom data, per sprite.
-	## Filled per frame and handed to the renderer in one call.
+	## MultiMesh data per sprite: 8 floats of 2D transform, 4 of custom data; sent in one call.
 	var buffer := PackedFloat32Array()
 	var units: Array[SimUnit] = []
 	var bodies: Array[SimCorpse] = []
@@ -496,6 +496,7 @@ func _batch(kind: StringName) -> Batch:
 	var batch := Batch.new()
 	batch.attack2_row = ArmySpriteCatalog.attack2_row(kind)
 	batch.view_rows = ArmySpriteCatalog.view_rows(kind)
+	batch.view_hits = ArmySpriteCatalog.view_hits(kind)
 	batch.officer = String(kind).begins_with(ArmySpriteCatalog.OFFICER_PREFIX)
 	var node := MultiMeshInstance2D.new()
 	batch.node = node

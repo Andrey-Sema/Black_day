@@ -296,6 +296,22 @@ func test_a_squad_rides_round_the_river_castle() -> void:
 	_rides_round("linden_gate")
 
 
+## The Act 1 bot once pulled the men out of a breach they were plugging.
+func test_a_squad_before_a_breach_of_the_west_wall_is_not_on_a_sally() -> void:
+	var battle := _sally("linden_gate")
+	var ring := battle.world.siege.fortress.ring
+	var fallen: SiegeSegment
+	for piece in ring.rear_sections():
+		if piece.hp <= 0:
+			fallen = piece
+	assert_true(fallen != null)
+	var captain := _captain(battle)
+	var home := captain.anchor.round()
+	_rides(battle, captain, Vector2(400, ring.yard.position.y - 200).round())
+	_rides(battle, captain, (ring.center(fallen) + Vector2(-60, 0)).round())
+	assert_false(_send(battle, captain, home))
+
+
 func test_a_sortie_breaks_the_ram_of_the_side_column_and_returns() -> void:
 	var battle := _sally("cinder_yard")
 	while _heavy(battle).is_empty() and battle.world.tick < 1200 and not battle.over():

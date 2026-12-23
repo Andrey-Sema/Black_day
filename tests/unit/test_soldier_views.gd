@@ -171,6 +171,27 @@ func test_views_take_their_rows_unmirrored_and_other_poses_stay_side_on() -> voi
 	art.free()
 
 
+func test_a_view_with_a_hit_row_recoils_in_it() -> void:
+	Fixture.rows = ArmySpriteCatalog.VIEW_ROWS_HIT
+	Fixture.install(["swordsman_front", "swordsman_back"])
+	Fixture.rows = ArmySpriteCatalog.VIEW_ROWS
+	var rows := ArmySpriteCatalog.view_rows(&"swordsman")
+	assert_eq(rows.y, rows.x + ArmySpriteCatalog.VIEW_ROWS_HIT)
+	assert_eq(
+		ArmySpriteCatalog.atlas_row_count(&"swordsman"), rows.y + ArmySpriteCatalog.VIEW_ROWS_HIT
+	)
+	var world := _vertical_world()
+	var art := _reference_art()
+	var up := world.squads[1].members[0]
+	art.render(world, 0.0, SoldierArt.VISIBLE_BOUNDS)
+	art.flashes[up.id] = world.tick + SoldierArt.HIT_TICKS
+	world.tick += 1
+	art.render(world, 0.0, SoldierArt.VISIBLE_BOUNDS)
+	var recoil := SoldierArt.one_shot(world.tick, art.flashes[up.id], SoldierArt.HIT_TICKS)
+	_expect(art, up, VIEW.BACK, rows.y + SoldierViews.HIT_ROW, recoil)
+	art.free()
+
+
 func test_climbers_take_the_climb_row_in_their_view() -> void:
 	Fixture.install(["swordsman_back"])
 	var world := _vertical_world()

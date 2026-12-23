@@ -29,8 +29,9 @@ const FOOT := Vector2(64.0, 121.0)
 const SCALE: float = 0.49
 const GALLOP_ROW: int = 7
 ## A front or back view atlas (docs/art/SOLDIER_VIEWS_TRIAL.md): idle, walk, ready, attack,
-## reload and climb, in cells and with the foot point of the side atlas.
+## reload, climb and, in the newer ones, hit, in cells and with the foot point of the side atlas.
 const VIEW_ROWS: int = 6
+const VIEW_ROWS_HIT: int = 7
 const VIEW_SUFFIXES: Array[String] = ["_front", "_back"]
 ## view_rows() of a type with neither view.
 const NO_VIEWS := Vector2i(-1, -1)
@@ -133,7 +134,8 @@ static var _portraits: Dictionary[String, Texture2D] = {}
 static var _troop_variants := -1
 ## Tests point this at generated atlases (set_view_root).
 static var _view_root := "res://assets/art/units/army/views/unit_"
-static var _view_found: Dictionary[String, bool] = {}
+## Rows of each view looked up, 0 for a view without art.
+static var _view_found: Dictionary[String, int] = {}
 
 
 static func officer_model(kind: StringName, episcopal: bool) -> StringName:
@@ -244,27 +246,39 @@ static func view_rows(kind: StringName) -> Vector2i:
 		return rows
 	var next := render_row_count(kind)
 	for view in VIEW_SUFFIXES.size():
-		if _has_view(kind + VIEW_SUFFIXES[view]):
+		var height := view_height(kind, view)
+		if height > 0:
 			rows[view] = next
-			next += VIEW_ROWS
+			next += height
 	return rows
 
 
 ## All rows of render_texture(): render_row_count() and then the views.
 static func atlas_row_count(kind: StringName) -> int:
-	var rows := view_rows(kind)
-	return render_row_count(kind) + VIEW_ROWS * (int(rows.x >= 0) + int(rows.y >= 0))
+	return render_row_count(kind) + view_height(kind, 0) + view_height(kind, 1)
 
 
-static func _has_view(view_name: String) -> bool:
+## 1 where the front (x) or back (y) view of [param kind] has a hit row.
+static func view_hits(kind: StringName) -> Vector2i:
+	return Vector2i(
+		int(view_height(kind, 0) == VIEW_ROWS_HIT), int(view_height(kind, 1) == VIEW_ROWS_HIT)
+	)
+
+
+## Rows of the front (0) or back (1) view of [param kind]; 0 without its art.
+static func view_height(kind: StringName, view: int) -> int:
+	if not painted(kind):
+		return 0
+	var view_name := kind + VIEW_SUFFIXES[view]
 	if not _view_found.has(view_name):
-		var size := Vector2i(CELL) * Vector2i(SliceRig.FRAMES, VIEW_ROWS)
+		_view_found[view_name] = 0
 		var path := _view_root + view_name
 		var atlas := _view_image(path + "_atlas.png")
 		var mask := _view_image(path + "_mask.png") if atlas != null else null
-		_view_found[view_name] = (
-			mask != null and atlas.get_size() == size and mask.get_size() == size
-		)
+		for rows: int in [VIEW_ROWS, VIEW_ROWS_HIT]:
+			var size := Vector2i(CELL) * Vector2i(SliceRig.FRAMES, rows)
+			if mask != null and atlas.get_size() == size and mask.get_size() == size:
+				_view_found[view_name] = rows
 	return _view_found[view_name]
 
 

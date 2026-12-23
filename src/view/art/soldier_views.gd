@@ -2,7 +2,8 @@ class_name SoldierViews
 extends RefCounted
 ## Soldiers seen from the front and the back (docs/art/SOLDIER_VIEWS_TRIAL.md). A soldier who
 ## faces mostly up or down the field is drawn from his type's front or back view, when its art
-## exists; otherwise, and for poses those views do not have (hit, death, gallop), from the side.
+## exists; otherwise, and for poses those views do not have (death, gallop, in the first ones
+## also hit), from the side.
 ## View code only: it reads the world and never feeds the simulation.
 ##
 ## The views are extra rows of the type's atlas (ArmySpriteCatalog.render_texture), so one
@@ -25,6 +26,8 @@ const LEAVE_SLOPE: float = 0.75
 const TURN_TICKS: int = SoldierFacing.TURN_TICKS
 ## The climbing row of a view atlas; rows 0-4 are SliceRig.Pose.IDLE to RELOAD.
 const CLIMB_ROW: int = 5
+## Its hit row, where it has one (Batch.view_hits).
+const HIT_ROW: int = 6
 
 ## Packed state per soldier (see next()): this tick's and the last tick's, visible ones only.
 var _state: Dictionary[int, int] = {}
@@ -98,8 +101,11 @@ func style(world: SimWorld, batches: Array[SoldierArt.Batch]) -> void:
 			if pose == batch.attack2_row:
 				pose = SliceRig.Pose.ATTACK
 			# A view the type lacks, or a pose no view has: the side view as selected.
-			if view != View.SIDE and (batch.view_rows[view - 1] < 0 or pose > SliceRig.Pose.RELOAD):
-				view = View.SIDE
+			if view != View.SIDE:
+				if pose == SliceRig.Pose.HIT and batch.view_hits[view - 1] > 0:
+					pose = HIT_ROW
+				elif batch.view_rows[view - 1] < 0 or pose > SliceRig.Pose.RELOAD:
+					view = View.SIDE
 			batch.views[i] = view
 			if view == View.SIDE:
 				continue

@@ -84,7 +84,7 @@ Vec NativeSiegeSession::Core::sally_way(Vec from, Vec goal, double body) const {
 	// The way through the western wall that costs the least between a place and that height of
 	// the field; a closed gate only when nothing is open.
 	const auto passage = [&](double y) {
-		const siege_shadow::Segment *gate = nullptr;
+		const siege_shadow::Segment *door = nullptr;
 		double best = siege_shadow::inf;
 		for (const auto &s : map.back) {
 			if (!s.gate && s.standing) continue;
@@ -94,27 +94,28 @@ Vec NativeSiegeSession::Core::sally_way(Vec from, Vec goal, double body) const {
 			if (s.open && (!map.available(in,body) || !map.available(out,body) || map.first_contact(in,out,body) < 1)) continue;
 			const double cost = std::abs(s.middle() - y) + siege_shadow::dist(from,siege_shadow::vec(s.line,s.middle())) +
 					(s.open ? 0 : 1e6);
-			if (cost < best) { best = cost; gate = &s; }
+			if (cost < best) { best = cost; door = &s; }
 		}
-		return gate;
+		return door;
 	};
 	if (inside) {
 		// Out of the open gate, or to wait behind the nearest one until it opens.
-		const auto *gate = passage(there < 0 ? map.north : map.south);
-		if (!gate) return goal;
-		return siege_shadow::vec(gate->line + (gate->open ? -1 : 1)*(map.half + body + 24),gate->middle());
+		const auto *door = passage(there < 0 ? map.north : map.south);
+		if (!door) return goal;
+		return siege_shadow::vec(door->line + (door->open ? -1 : 1)*(map.half + body + 24),door->middle());
 	}
 	// Round the corner tower first: the straight way on would run into it.
-	const int corner = from.y < map.north ? -1 : from.y > map.south ? 1 : 0;
-	if (!here && (home || there) && corner && corner != there && from.x > west + 16)
+	const auto beyond = [&](Vec p) { return p.y < map.north ? -1 : p.y > map.south ? 1 : 0; };
+	const int corner = beyond(from);
+	if (!here && corner && corner != there && (there || corner != beyond(goal)) && from.x > west + 16)
 		return siege_shadow::vec(west,from.y);
 	if (!here && !there) {
 		// Home: line up with a gate first, its opening is hardly wider than a rider. A breach is
 		// wide enough for the map's own way.
-		const auto *gate = home ? passage(goal.y) : nullptr;
-		if (!gate || !gate->open || !gate->gate || !gate->standing || from.x >= gate->line - map.half - body || std::abs(from.y - gate->middle()) <= 4)
+		const auto *door = home ? passage(goal.y) : nullptr;
+		if (!door || !door->open || !door->gate || !door->standing || from.x >= door->line - map.half - body || std::abs(from.y - door->middle()) <= 4)
 			return goal;
-		return siege_shadow::vec(gate->line - map.half - body - 18,gate->middle());
+		return siege_shadow::vec(door->line - map.half - body - 18,door->middle());
 	}
 	const double rim = (there ? there : here) < 0 ? north : south;
 	if (here) {
@@ -139,8 +140,11 @@ bool NativeSiegeSession::Core::sally_march(const siege_shadow::Map &geometry, Ve
 	if (!defense.sides.enabled || from.x >= geometry.x || to.x >= geometry.x) return false;
 	const bool out = curtain::outside(geometry,to), away = curtain::outside(geometry,from);
 	if (!away && !geometry.beside(to)) return false;
-	// A squad in a breach of the western wall holds it: it is not out in the field.
-	if (away && !geometry.beside(from) && from.x > geometry.rear - geometry.half - body) return false;
+	// A squad in a breach of the western wall, or fighting right before one, holds it: it is not
+	// on a sally, whose way round the castle keeps SALLY_BERTH from the wall.
+	if (away && !geometry.beside(from)) for (const auto &s : geometry.back)
+		if (!s.standing && from.x > s.line - geometry.half - SALLY_BERTH && from.y > s.lo - body && from.y < s.hi + body)
+			return false;
 	return geometry.available(to,body) && ((out && away) || sally_open(geometry,out ? to : from,body));
 }
 

@@ -6,6 +6,9 @@ extends RefCounted
 const DIR: String = "user://test_soldier_views/"
 const ROOT: String = DIR + "unit_"
 
+## Rows of the atlases install() writes.
+static var rows: int = ArmySpriteCatalog.VIEW_ROWS
+
 
 ## Writes "unit_<kind><suffix>_atlas.png" and "_mask.png" and points the catalog at them.
 static func install(files: Array[String]) -> void:
@@ -27,14 +30,14 @@ static func remove() -> void:
 
 
 static func size() -> Vector2i:
-	var cells := Vector2i(SliceRig.FRAMES, ArmySpriteCatalog.VIEW_ROWS)
+	var cells := Vector2i(SliceRig.FRAMES, rows)
 	return Vector2i(ArmySpriteCatalog.CELL) * cells
 
 
 static func atlas(back: bool) -> Image:
 	var image := Image.create_empty(size().x, size().y, false, Image.FORMAT_RGBA8)
 	var cell := Vector2i(ArmySpriteCatalog.CELL)
-	for row in ArmySpriteCatalog.VIEW_ROWS:
+	for row in rows:
 		for frame in SliceRig.FRAMES:
 			var color := Color8(40 + 30 * row, 40 + 30 * frame, 200 if back else 90)
 			var at := Vector2i(frame, row) * cell
@@ -45,7 +48,7 @@ static func atlas(back: bool) -> Image:
 static func mask() -> Image:
 	var image := Image.create_empty(size().x, size().y, false, Image.FORMAT_RGBA8)
 	var cell := Vector2i(ArmySpriteCatalog.CELL)
-	for row in ArmySpriteCatalog.VIEW_ROWS:
+	for row in rows:
 		for frame in SliceRig.FRAMES:
 			var at := Vector2i(frame, row) * cell
 			image.fill_rect(Rect2i(at + Vector2i(40, 80), Vector2i(30, 20)), Color(1, 0, 0, 1))
