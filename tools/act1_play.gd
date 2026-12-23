@@ -79,7 +79,7 @@ func prepared_defense_day(id: String) -> DayReport:
 	):
 		report.result = "not an Act 1 defense"
 		return report
-	var story := _story_from_predecessor(id)
+	var story := _story_with_works(id)
 	var state := story.prepare(db, id)
 	if state == null:
 		report.result = "the campaign could not prepare the scene"
@@ -102,7 +102,7 @@ func play(id: String) -> Scene:
 
 
 func _play(id: String, scene: Scene) -> void:
-	var story := _story_from_predecessor(id)
+	var story := _story_with_works(id)
 	var state := story.prepare(db, id)
 	if state == null:
 		scene.result = "the campaign could not prepare the scene"
@@ -492,19 +492,21 @@ func fund_test_dawn(state: CampaignState) -> void:
 func _story_from_predecessor(id: String) -> StoryProfile:
 	var story := StoryProfile.new()
 	story.completed = _predecessor(id)
-	_spend_renown(story)
 	return story
 
 
-## The renown of the scenes won on the way buys keep works, as a player does on the story map:
-## one rank at a time in turn, in the order of StoryBot.buy_keep. The game checks the price.
-func _spend_renown(story: StoryProfile) -> void:
+## The campaign the tool plays: the same route, and the renown of its won scenes spent on keep
+## works as a player does on the story map, one rank at a time in the order of
+## StoryBot.buy_keep. The game checks the price.
+func _story_with_works(id: String) -> StoryProfile:
+	var story := _story_from_predecessor(id)
 	var bought := true
 	while bought:
 		bought = false
 		for branch: String in ["artillery", "masonry", "garrison"]:
 			if story.upgrade_keep(db.rules.keep, db.story, branch):
 				bought = true
+	return story
 
 
 func _predecessor(id: String) -> PackedStringArray:

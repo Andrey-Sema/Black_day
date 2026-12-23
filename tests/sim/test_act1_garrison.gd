@@ -113,8 +113,8 @@ func test_men_outside_the_walls_are_called_back_while_intruders_are_inside() -> 
 ## Keep works cost the renown of the scenes won on the tool's own route, by the game's prices.
 func test_the_tool_spends_the_renown_of_its_route() -> void:
 	var player := Play.new(db)
-	assert_eq(player._story_from_predecessor(db.story.order[0]).keep, {})
-	var story := player._story_from_predecessor("pale_bridge")
+	assert_eq(player._story_with_works(db.story.order[0]).keep, {})
+	var story := player._story_with_works("pale_bridge")
 	assert_eq(story.keep, StoryBot.buy_keep(db.rules.keep, story.renown_earned(db.story)))
 	assert_true(story.renown(db.rules.keep, db.story) >= 0)
 	assert_eq(story.prepare(db, "pale_bridge").keep, story.keep)
