@@ -149,7 +149,8 @@ def check_hit(atlas):
     found = []
     stance = cell(atlas, IDLE, 0)
     frames = [cell(atlas, HIT, c) for c in range(COLUMNS)]
-    rise = head_top(stance) - min(head_top(frame) for frame in frames)
+    # A pole may cross the crown and a small hood is narrow: a jump lifts both measures.
+    rise = min(at(stance) - min(at(frame) for frame in frames) for at in (crown, head_top))
     if rise > HIT_RISE:
         found.append(f"the hit lifts the head by {rise} px: he must sink, not jump")
     shift = float(np.linalg.norm(head_center(frames[0]) - head_center(stance)))
