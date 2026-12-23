@@ -41,7 +41,7 @@ func test_the_menu_opens_a_chapter_fights_it_and_leaves_no_trace() -> void:
 	await play_until(
 		func() -> bool: return campaign.state.phase != CampaignState.Phase.ASSAULT, 600
 	)
-	assert_eq(campaign.state.phase, CampaignState.Phase.NIGHT, "won")
+	assert_eq(campaign.state.phase, CampaignState.Phase.NIGHT, "won: " + _standing())
 	hud.menu.choose(&"main")
 	await play(3)
 	assert_false(flow.trial or campaign.trial or hud.trial.visible)
@@ -54,6 +54,31 @@ func test_the_menu_opens_a_chapter_fights_it_and_leaves_no_trace() -> void:
 func _enemies() -> int:
 	var world: SimWorld = sandbox.get("world")
 	return world.units.filter(func(u: SimUnit) -> bool: return u.team == 1).size()
+
+
+## What the battle says of itself when the ordered victory does not come.
+func _standing() -> String:
+	var world: SimWorld = sandbox.get("world")
+	var runner: SimRunner = sandbox.get("runner")
+	var ticker: Object = sandbox.get("ticker")
+	var hud: BattleHud = sandbox.get("_hud")
+	var notice: Label = hud.trial.get("_notice")
+	var waiting: Array = sandbox.get("_pending_trials")
+	return (
+		"tick %d, winner %d, failed %s, paused %s, menu %s, waiting %d + %d, enemies %d, '%s', '%s'"
+		% [
+			world.tick,
+			world.get_winner(),
+			world.cpp_failed,
+			ticker.get("paused"),
+			hud.menu.visible,
+			waiting.size(),
+			world._pending.size(),
+			_enemies(),
+			notice.text,
+			"no owner" if runner.live == null else runner.live.stopped,
+		]
+	)
 
 
 func play(count: int) -> void:
