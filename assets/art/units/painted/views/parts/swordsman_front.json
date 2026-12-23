@@ -1,0 +1,94 @@
+{
+  "layers": [
+    {
+      "id": "leg_left",
+      "path": "parts/swordsman_front_leg_left.png",
+      "box": [
+        48,
+        88,
+        13,
+        34
+      ]
+    },
+    {
+      "id": "leg_right",
+      "path": "parts/swordsman_front_leg_right.png",
+      "box": [
+        67,
+        88,
+        13,
+        34
+      ]
+    },
+    {
+      "id": "scabbard",
+      "path": "parts/swordsman_front_scabbard.png",
+      "box": [
+        76,
+        82,
+        9,
+        22
+      ]
+    },
+    {
+      "id": "torso",
+      "path": "swordsman_front.png",
+      "box": [
+        47,
+        45,
+        35,
+        57
+      ]
+    },
+    {
+      "id": "arm_left",
+      "path": "parts/swordsman_front_arm_left.png",
+      "box": [
+        72,
+        65,
+        14,
+        26
+      ]
+    },
+    {
+      "id": "arm_right",
+      "path": "parts/swordsman_front_arm_right.png",
+      "box": [
+        42,
+        64,
+        14,
+        19
+      ]
+    },
+    {
+      "id": "weapon",
+      "path": "parts/swordsman_front_weapon.png",
+      "box": [
+        39,
+        45,
+        17,
+        43
+      ]
+    },
+    {
+      "id": "fist_left",
+      "path": "parts/swordsman_front_fist_left.png",
+      "box": [
+        73,
+        83,
+        10,
+        12
+      ]
+    },
+    {
+      "id": "fist_right",
+      "path": "parts/swordsman_front_fist_right.png",
+      "box": [
+        45,
+        75,
+        11,
+        8
+      ]
+    }
+  ]
+}
