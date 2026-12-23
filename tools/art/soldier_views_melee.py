@@ -21,7 +21,7 @@ S = 3
 SIZE = (192, 144)
 RS = Image.Resampling
 LEGS = ("leg_left", "leg_right")  # Screen halves: left/right in this view.
-MOTIONS = ("idle", "walk", "ready", "attack", "reload", "climb")
+MOTIONS = ("idle", "walk", "ready", "attack", "reload", "climb", "hit")
 SWING_FOOT = (0., 0., 0., -3., -7., -4.)
 SWING_KNEE = (0., 0., 0., .64, 1., .55)
 CLIMB_FOOT = (0., 0., -1., -7.0, -13., -7.)
@@ -29,7 +29,9 @@ CLIMB_HAND = (43., 43., 46., 58., 67., 54.)
 WEAPON_NAMES = {"swordsman": "arming", "pikeman": "pike"}
 # The sword is presented edge-on halfway through the recovery; it never draws a
 # sideways arc that would read as an east/west attack. Angles are screen-space.
-SWORD_FRONT = ((79., .72), (77., .69), (85., .51), (126., .29), (-118., .60), (-108., .93))
+SWORD_FRONT = ((102., .78), (101., .72), (107., .57), (134., .37), (-118., .60), (-108., .93))
+# A hit is already in contact on frame zero; recover into the exact neutral stance.
+RECOIL = (1., .76, .46, .23, .08, 0.)
 SWORD_BACK = ((-88., .78), (-86., .75), (-80., .62), (-63., .46), (-64., .72), (-72., .93))
 PIKE_FRONT = ((83., .64), (83., .61), (88., .49), (108., .28), (-105., .50), (-101., .92))
 PIKE_BACK = ((-87., .64), (-87., .61), (-85., .53), (-77., .49), (-77., .74), (-79., .92))
@@ -219,6 +221,10 @@ def posed(unit_id,view,row,frame):
         roll=radians((3.2,3.5,2.1,.8,-.8,0.)[n]*sgn)
     elif row==5:
         move=(1.20*cos(p),-2.8-1.6*abs(sin(p)));roll=.040*cos(p)
+    elif row==6:
+        k=RECOIL[n]
+        move=(1.30*k*sgn, -5.75*k*sgn)
+        roll=radians(3.25*sgn*k)
     anchor=(64.,88.)
     def torso(z):return add(add(anchor,move),turn(sub(z,anchor),roll))
     if sword:
@@ -247,8 +253,8 @@ def posed(unit_id,view,row,frame):
                 er=(42.,68.) if front else (88.,76.)
                 theta,reach=(-141.,.80) if front else (-38.,.75)
             else:
-                hr=mix(hr,(55.5,86.5) if front else (76.,65.0),t)
-                er=mix(er,(51.0,80.0) if front else (81.,71.),t)
+                hr=mix(hr,(44.8,85.5) if front else (76.,65.0),t)
+                er=mix(er,(42.8,76.5) if front else (81.,71.),t)
                 theta,reach=(SWORD_FRONT if front else SWORD_BACK)[n]
             hl=mix(hl,(73.,77.) if front else (53.,77.),t*.9)
         else:
@@ -261,6 +267,14 @@ def posed(unit_id,view,row,frame):
                 er=mix(er,(51.,77.) if front else (81.,73.),t)
                 theta,reach=(PIKE_FRONT if front else PIKE_BACK)[n]
             el=mix(el,(75.,83.) if front else (54.,73.),t)
+    elif row==6:
+        k=RECOIL[n]
+        # Brace with the elbows and let the wrist/weapon lag behind the chest.
+        er=add(er,(-2.8*k*sgn, -.4*k*sgn))
+        hr=add(hr,(-2.2*k*sgn, 2.4*k*sgn))
+        el=add(el,(2.5*k*sgn, -.9*k*sgn))
+        hl=add(hl,(2.8*k*sgn, 2.1*k*sgn))
+        theta+=(11.0 if sword else 7.0)*k*sgn
     if not sword:
         d=(cos(radians(theta)),sin(radians(theta)))
         hl=add(hr,mul(d,11.4*(.80 if row in (2,3) else 1.)))
@@ -300,6 +314,10 @@ def draw_legs(dst,name,meta,state,n):
                 knee=add(knee,(edge*1.9*t,(.7+1.4*s)*t))
             else:
                 knee=add(knee,(edge*.6*t,1.2*t))
+        elif row==6:
+            # Longitudinal recoil flexes both knees without sliding either boot.
+            k=RECOIL[n]
+            knee=add(pk,(edge*1.9*k, -1.0*s*k))
         elif row==5:
             f=-CLIMB_FOOT[t]/11.
             foot=add(pf,(edge*(-1.4*f),CLIMB_FOOT[t]-1.0))
@@ -349,7 +367,7 @@ def swordbelt_hanger(dst,state):
 
 
 def render(unit_id,view,row,frame,root):
-    if unit_id not in WEAPON_NAMES or view not in ('front','back') or row not in range(6) or frame not in range(6):
+    if unit_id not in WEAPON_NAMES or view not in ('front','back') or row not in range(7) or frame not in range(6):
         raise ValueError((unit_id,view,row,frame))
     name=unit_id+'_'+view;meta=manifest(root,name);state=posed(unit_id,view,row,frame)
     dst=Image.new('RGBA',(SIZE[0]*S,SIZE[1]*S));front=state['fr'];sword=unit_id=='swordsman'

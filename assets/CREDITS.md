@@ -724,15 +724,15 @@
 
 | Файл | Источник | Лицензия | Дата |
 |---|---|---|---|
-| `assets/art/units/army/views/unit_archer_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_archer_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация и реакция на попадание (7 рядов); `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_archer_back_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_archer_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_archer_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация и реакция на попадание (7 рядов); `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_archer_front_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_pikeman_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация и реакция на попадание (7 рядов); `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_pikeman_back_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_pikeman_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация и реакция на попадание (7 рядов); `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_pikeman_front_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_swordsman_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordsman_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация и реакция на попадание (7 рядов); `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_swordsman_back_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_swordsman_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordsman_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация и реакция на попадание (7 рядов); `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_swordsman_front_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
