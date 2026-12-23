@@ -1,4 +1,4 @@
-"""Bake the two directional infantry trials from painted articulated parts.
+"""Bake directional infantry in registered waves from painted articulated parts.
 
 Python with Pillow and NumPy. Use --check for a read-only deterministic rebake.
 Stage-one approvals, legacy atlases, shaders and game rules are never overwritten.
@@ -8,14 +8,14 @@ Stage-one approvals, legacy atlases, shaders and game rules are never overwritte
 import argparse
 import io
 import re
+import hashlib
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 import build_army as rig
-from soldier_views_archer import render_pair as render_archer
-from soldier_views_melee import render_pair as render_melee
-
+from soldier_views_wave_catalog import WAVES, READY, RANGED, render_unit, side_prefix, comparison_sheet, action_gif
 ROOT = Path(__file__).resolve().parents[2]
 VIEWS = ROOT / "assets/art/units/painted/views"
 DOCS = ROOT / "docs/art/soldier_views"
@@ -104,9 +104,9 @@ def glyph_text(draw, pos, value, color, zoom=1, middle=False):
         x += 6*zoom
 
 
-# Six source-facing animations; hit and death are not part of this directional trial.
+# Directional infantry: side row 5 is a hit, but front/rear row 5 is the ladder.
 DIRECTIONS = ("front","back")
-ROW_NAMES = ("СТОЙКА","ШАГ","ГОТОВНОСТЬ","УДАР","ПЕРЕЗАРЯДКА","ПОДЪЁМ")
+ROW_NAMES = ("СТОЙКА","ШАГ","ГОТОВНОСТЬ","УДАР","ПЕРЕЗАРЯДКА","ПОДЪЁМ","ПОПАДАНИЕ")
 UNIT_NAMES = dict(zip(UNITS,("МЕЧНИК","ЛУЧНИК","ПИКИНЁР")))
 GLYPHS.update({"3":"1e01010e01011e","5":"1f10101e01011e","6":"0e10101e11110e",
                "7":"1f010204080808","8":"0e11110e11110e","–":"0000001f000000",
@@ -158,11 +158,11 @@ def validate_frame(unit,view,row,col,body,mask):
 
 
 def assemble(unit,view,colors):
-    render=render_archer if unit=="archer" else render_melee
+    render=render_unit(unit)
     painted, rows, raw = [], [], []
-    output=[Image.new("RGBA",(SIZE[0]*6,SIZE[1]*6)) for _ in range(2)]
+    output=[Image.new("RGBA",(SIZE[0]*6,SIZE[1]*7)) for _ in range(2)]
     idle=[]
-    for row in range(6):
+    for row in range(7):
         pieces=[]
         rehearsal=[]
         for col in range(6):
@@ -174,133 +174,95 @@ def assemble(unit,view,colors):
                 atlas.paste(cell,(col*SIZE[0],row*SIZE[1]))
             pieces.append(colorize(body,mask,colors))
             rehearsal.append((body.tobytes(),mask.tobytes()))
-        if row in (1,3,5):
+        if row in (1,3,5,6):
             require(len({c[0] for c in rehearsal})==6,f"{unit}/{view}/{row}: duplicate phase")
-        if row==4 and unit!="archer":
+        if row==4 and unit not in RANGED:
             require(rehearsal==raw[0],f"{unit}/{view}: foot soldier reload is not idle")
         raw.append(rehearsal)
         rows.append(pieces)
-    print(f"{unit}/{view}: 36 RGBA poses, crowns {min(x[0] for x in idle)}–{max(x[0] for x in idle)}, "
+    print(f"{unit}/{view}: 42 RGBA poses, crowns {min(x[0] for x in idle)}–{max(x[0] for x in idle)}, "
           f"feet 121, weighted cloth {min(x[1] for x in idle):.1%}–{max(x[1] for x in idle):.1%}, "
-          f"solid {min(x[2] for x in idle):.1%}–{max(x[2] for x in idle):.1%}, 3 × 6 unique moving frames")
-    require(all(a.size==(1152,864) for a in output),"Atlas geometry mismatch")
+          f"solid {min(x[2] for x in idle):.1%}–{max(x[2] for x in idle):.1%}, 4 × 6 unique moving frames")
+    require(all(a.size==(1152,1008) for a in output),"Atlas geometry mismatch")
     return output,rows
 
 
-def comparison_sheet(actions):
-    w,h=1250,2785
-    image=Image.new("RGB",(w,h),BG);d=ImageDraw.Draw(image)
-    d.rectangle((0,0,w,42),fill="#263127")
-    coloured_label(d,(18,15),"BLACK DAY",2)
-    coloured_label(d,(156,18),"ПЕХОТА / ДВИЖЕНИЕ В ДВУХ РАКУРСАХ")
-    coloured_label(d,(w-167,18),"ЭТАП 02 / КАДР 1:1")
-    for j,unit in enumerate(UNITS):
-        top=49+j*911
-        d.rectangle((0,top,w,top+32),fill="#384638")
-        coloured_label(d,(13,top+9),UNIT_NAMES[unit],2)
-        for k,title in enumerate(("СПЕРЕДИ","СО СПИНЫ")):
-            coloured_label(d,(395+k*570,top+9),title,2,True)
-        for row in range(6):
-            y=top+35+row*145
-            if row:
-                d.line((13,y-1,w-13,y-1),fill="#869179")
-            title="ВЫСТРЕЛ" if unit=="archer" and row==3 else ROW_NAMES[row]
-            coloured_label(d,(12,y+70),title)
-            for k,view in enumerate(DIRECTIONS):
-                for f,im in enumerate(actions[unit,view][row]):
-                    x=146+k*570+f*91
-                    bounds=im.getbbox()
-                    require(x+bounds[0]-64 >= x-47 and x+bounds[2]-64 < x+49,
-                            f"{unit}/{view}: sheet column would clip/overlap: {bounds}")
-                    image.paste(im,(x-64,y),im)
-                    if row==0:coloured_label(d,(x,y+132),str(f),middle=True,ink="#e0ddc8")
-            d.line((672,y,672,y+141),fill="#64705a")
-    return image
 
-
-def sprite_frames(side_unit,colors):
-    prefix=ROOT/"assets/art/units/army"/f"unit_{side_unit}"
+def side_frames(name,colors):
+    prefix=side_prefix(name)
     atlas,mask=rgba(f"{prefix}_atlas.png"),rgba(f"{prefix}_mask.png")
+    if atlas.width!=1152 or atlas.height<864:
+        raise ValueError(f"Wrong side atlas for {name}: {atlas.size}")
     return [[colorize(atlas.crop((f*192,r*144,(f+1)*192,(r+1)*144)),
                       mask.crop((f*192,r*144,(f+1)*192,(r+1)*144)),colors)
-             for f in range(6)] for r in range(5)]
+             for f in range(6)] for r in range(6)]
 
 
-def clip(actions,row):
-    filename,title={1:("walk.gif","ШАГ"),3:("attack.gif","УДАР И ВЫСТРЕЛ"),
-                    5:("climb.gif","ПОДЪЁМ")}[row]
-    # Show wind-up separately. Only the six subsequent strike frames count
-    # towards the half-second action; the initial/closing holds are labelled.
-    cues=([(2,0,250)]+[(row,f,t) for f,t in enumerate(BEATS)]+[(0,0,250)]
-          if row==3 else [(row,f,100) for f in range(6)])
-    clips=[]
-    cols=(("side",157,"СБОКУ"),("front",287,"СПЕРЕДИ"),("back",417,"СО СПИНЫ"))
-    if row==5:
-        cols=(("front",206,"СПЕРЕДИ"),("back",376,"СО СПИНЫ"))
-    for actual,f,t in cues:
-        page=Image.new("RGB",(510,443),BG);d=ImageDraw.Draw(page)
-        d.rectangle((0,0,510,33),fill="#263127")
-        coloured_label(d,(13,10),"BLACK DAY",2);coloured_label(d,(152,13),title)
-        phase=ROW_NAMES[actual] if actual!=3 else "УДАР"
-        coloured_label(d,(342,13),phase+" / "+str(f))
-        d.rectangle((0,34,510,56),fill="#485442")
-        for _,x,label in cols:coloured_label(d,(x,41),label,middle=True)
-        for i,unit in enumerate(UNITS):
-            y=56+i*124
-            coloured_label(d,(9,y+55),UNIT_NAMES[unit])
-            for view,x,_ in cols:
-                sprite=actions[unit,view][actual][f]
-                page.paste(sprite,(x-64,y-15),sprite)
-            if i<2:d.line((11,y+122,498,y+122),fill="#929a82")
-        if row==5:coloured_label(d,(12,430),"БОКОВОГО КАДРА ДЛЯ ПОДЪЁМА НЕТ.")
-        else:coloured_label(d,(12,430),"СБОКУ — ШТАТНЫЙ АТЛАС. ОКРАСКА ОДНА ДЛЯ ВСЕХ ВИДОВ.")
-        clips.append(page)
-    # Train one palette on all the frames; independently selected palettes
-    # would shimmer on cloth and steel despite a perfectly static material.
-    board=Image.new("RGB",(510,len(clips)*443))
-    for i,img in enumerate(clips):board.paste(img,(0,443*i))
-    palette=board.quantize(256,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE)
-    clip_frames=[a.quantize(palette=palette,dither=Image.Dither.NONE) for a in clips]
+def png(img):
     stream=io.BytesIO()
-    clip_frames[0].save(stream,"GIF",save_all=True,append_images=clip_frames[1:],loop=0,
-                        duration=[q[2] for q in cues],optimize=False,disposal=1)
-    stream.seek(0)
-    with Image.open(stream) as decoded:
-        require(decoded.n_frames==len(cues),f"{filename}: GIF coalesced frames")
-        for i,(_,_,dt) in enumerate(cues):
-            decoded.seek(i)
-            require(decoded.info["duration"]==dt,f"{filename}: incorrect frame duration")
-    return filename,stream.getvalue()
+    img.save(stream,"PNG",optimize=True)
+    return stream.getvalue()
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def previous_waves_match(n):
+    # Locks include the final output bytes (not only visually similar pixels).
+    for j in range(n):
+        lock=DOCS/f"wave{j}.sha256"
+        require(lock.is_file(),f"Wave {j} must finish before wave {n}")
+        for line in lock.read_text().splitlines():
+            h,name=line.split("  ",1)
+            path=ROOT/name
+            require(path.is_file() and sha(path.read_bytes())==h,
+                    f"Earlier published output changed: {name}")
+
+
+def bake(n,names,check,whole):
+    previous_waves_match(n)
+    colors=player_colors()
+    files,actions={},{}
+    for unit in names:
+        actions[unit,"side"]=side_frames(unit,colors)
+        for view in DIRECTIONS:
+            atlas,actions[unit,view]=assemble(unit,view,colors)
+            for k,img in zip(("atlas","mask"),atlas):
+                path=ROOT/"assets/art/units/army/views"/f"unit_{unit}_{view}_{k}.png"
+                files[path]=png(img)
+    if whole:
+        files[DOCS/f"wave{n}.png"]=png(comparison_sheet(n,names,actions))
+        files[DOCS/f"wave{n}.gif"]=action_gif(n,names,actions)
+        lock=DOCS/f"wave{n}.sha256"
+        files[lock]=("".join(f"{sha(b)}  {p.relative_to(ROOT).as_posix()}\n"
+                            for p,b in sorted(files.items()))).encode("ascii")
+    for p,b in files.items():
+        if check:
+            require(p.is_file() and b==p.read_bytes(),f"Missing or changed on repeated bake: {p}")
+        else:
+            p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
+    print(f"Wave {n}: {len(names)} units, {12*7*len(names)} directional frames, "
+          f"{len(files)} files {'matched byte-for-byte' if check else 'written'}.")
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check",action="store_true",help="Reproduce and compare without writing")
+    choose=parser.add_mutually_exclusive_group()
+    choose.add_argument("--unit",help="Bake only this fighter; preserve wave review files.")
+    choose.add_argument("--wave",type=int,choices=range(len(WAVES)))
+    choose.add_argument("--all",action="store_true",help="Bake all released waves (default).")
+    parser.add_argument("--check",action="store_true",help="Verify deterministic results without writing.")
     args=parser.parse_args()
-    colors=player_colors()
-    actions,files={},{}
-    for unit in UNITS:
-        actions[unit,"side"]=sprite_frames(unit,colors)
-        for view in DIRECTIONS:
-            atlas,actions[unit,view]=assemble(unit,view,colors)
-            for suffix,bitmap in zip(("atlas","mask"),atlas):
-                stream=io.BytesIO()
-                bitmap.save(stream,"PNG",optimize=True)
-                files[ROOT/"assets/art/units/army/views"/f"unit_{unit}_{view}_{suffix}.png"]=stream.getvalue()
-    stream=io.BytesIO()
-    comparison_sheet(actions).save(stream,"PNG",optimize=True)
-    files[DOCS/"sheet.png"]=stream.getvalue()
-    for row in (1,3,5):
-        filename,blob=clip(actions,row)
-        files[DOCS/filename]=blob
-    for path,data in files.items():
-        if args.check:
-            require(path.is_file() and path.read_bytes()==data,f"{path}: differs from repeat bake")
-        else:
-            path.parent.mkdir(parents=True,exist_ok=True)
-            path.write_bytes(data)
-    print(f"{len(files)} outputs {'matched byte-for-byte' if args.check else 'written'}; "
-          "12 atlases/masks, 1 review sheet and 3 clips; archived stage 1 was not re-baked.")
+    if args.unit:
+        require(args.unit in READY,f"Unit not yet accepted: {args.unit}")
+        n=next(i for i,members in enumerate(WAVES) if args.unit in members)
+        bake(n,(args.unit,),args.check,False)
+    else:
+        for n in (range(len(WAVES)) if args.wave is None else (args.wave,)):
+            names=tuple(u for u in WAVES[n] if u in READY)
+            if names:bake(n,names,args.check,True)
+            elif args.wave is not None:raise ValueError(f"No released units in wave {n}")
 
 
 if __name__=="__main__":

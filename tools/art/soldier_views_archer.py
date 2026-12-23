@@ -136,6 +136,12 @@ def motion(view,row,f):
     elif row==4:
         bob=[.25,.65,.35,-.35,-.9,-1.2][f]
         sway=s*[-.2,-.9,-.6,0,.35,.6][f]
+    elif row==6:
+        # The impact is at frame zero. Weight yields away from the viewer
+        # in the front view, towards the viewer in the rear. Feet stay planted.
+        recoil=(1.0,.74,.46,.24,.09,0.0)[f]
+        bob=-4.5*s*recoil
+        sway=-.75*s*recoil
     torso=(sway,bob)
     p={}
     for n,points in lookup.items():
@@ -264,7 +270,7 @@ def draw_bow(dst, hand, nock, view, pose_level, tension, arrow, fired):
 
 def render_pair(unit, view, row, frame, *, root):
     import build_army as rig
-    if unit!="archer" or view not in ANCHORS or not (0<=row<6 and 0<=frame<6):
+    if unit!="archer" or view not in ANCHORS or not (0<=row<7 and 0<=frame<6):
         raise ValueError((unit,view,row,frame))
     kit=wardrobe(Path(root),view)
     pose,torso,(bow,draw),level,tension,arrow=motion(view,row,frame)
@@ -277,7 +283,7 @@ def render_pair(unit, view, row, frame, *, root):
             x,y,w,h=kit["weapon"]["box"];a=(x+w*.61,y);b=(x+w*.33,y+h)
             bone(canvas,kit["weapon"]["image"],kit["weapon"]["box"],a,b,
                  (80+torso[0],52+torso[1]),(48+torso[0],102+torso[1]),.94)
-        elif row in (0,1) or (row==4 and frame<2):
+        elif row in (0,1,6) or (row==4 and frame<2):
             dx=pose[bow][2][0]-ANCHORS[view][bow][2][0]
             dy=pose[bow][2][1]-ANCHORS[view][bow][2][1]
             part(canvas,kit["weapon"],dx,dy)
