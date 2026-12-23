@@ -10265,9 +10265,6 @@ msgstr "Восток"
 msgid "South"
 msgstr "Юг"
 
-msgid "North"
-msgstr "Север"
-
 msgid "West"
 msgstr "Запад"
 
@@ -10327,9 +10324,6 @@ msgstr "Колонна вышла с края поля к этой стене. �
 
 msgid "The enemy found that wall too strong and marches to the opposite one. Move your men after him."
 msgstr "Враг счёл свою стену слишком крепкой и идёт к противоположной. Переведите гарнизон следом."
-
-msgid "South"
-msgstr "Юг"
 
 msgid "A column with ladders and engines marches in now."
 msgstr "Колонна с лестницами и машинами выходит сразу."
