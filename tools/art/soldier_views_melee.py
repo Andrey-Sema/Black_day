@@ -31,10 +31,23 @@ WEAPON_NAMES = {"swordsman": "arming", "pikeman": "pike"}
 # sideways arc that would read as an east/west attack. Angles are screen-space.
 SWORD_FRONT = ((102., .78), (101., .72), (107., .57), (134., .37), (-118., .60), (-108., .93))
 # A hit is already in contact on frame zero; recover into the exact neutral stance.
-RECOIL = (1., .76, .46, .23, .08, 0.)
+# The first two hit phases are the author-approved double impulse.
+# Every directional artist uses this amplitude once, not again per limb.
+RECOIL = (2., 1.52, .58, .23, .08, 0.)
 SWORD_BACK = ((-88., .78), (-86., .75), (-80., .62), (-63., .46), (-64., .72), (-72., .93))
 PIKE_FRONT = ((83., .64), (83., .61), (88., .49), (108., .28), (-105., .50), (-101., .92))
 PIKE_BACK = ((-87., .64), (-87., .61), (-85., .53), (-77., .49), (-77., .74), (-79., .92))
+
+
+def front_hit_drop(frame):
+    """Screen displacement of the loaded pelvis, not a jump away from camera."""
+    return 3.4 * RECOIL[frame]
+
+
+def front_hit_knee(frame, edge, lead):
+    """Flex at a hip in compression; BOTH heels retain their original sockets."""
+    weight = RECOIL[frame]
+    return edge * (3.15 if lead else 2.10) * weight, (.55 if lead else .82) * weight
 
 
 def add(a, b):
@@ -223,7 +236,7 @@ def posed(unit_id,view,row,frame):
         move=(1.20*cos(p),-2.8-1.6*abs(sin(p)));roll=.040*cos(p)
     elif row==6:
         k=RECOIL[n]
-        move=(1.30*k*sgn, -5.75*k*sgn)
+        move=(1.30*k*sgn, front_hit_drop(n) if front else -5.75*k*sgn)
         roll=radians(3.25*sgn*k)
     anchor=(64.,88.)
     def torso(z):return add(add(anchor,move),turn(sub(z,anchor),roll))
@@ -275,6 +288,10 @@ def posed(unit_id,view,row,frame):
         el=add(el,(2.5*k*sgn, -.9*k*sgn))
         hl=add(hl,(2.8*k*sgn, 2.1*k*sgn))
         theta+=(11.0 if sword else 7.0)*k*sgn
+        if front and not sword:
+            # Recoil shortens a raised pike in depth and carries it clear of
+            # the head. Do not let the butt stab through the planted shoe.
+            theta-=13.*k;reach*=1.-.13*k
     if not sword:
         d=(cos(radians(theta)),sin(radians(theta)))
         hl=add(hr,mul(d,11.4*(.80 if row in (2,3) else 1.)))
@@ -317,7 +334,9 @@ def draw_legs(dst,name,meta,state,n):
         elif row==6:
             # Longitudinal recoil flexes both knees without sliding either boot.
             k=RECOIL[n]
-            knee=add(pk,(edge*1.9*k, -1.0*s*k))
+            lead = i == (0 if front else 1)
+            knee=add(pk,front_hit_knee(n,edge,lead) if front else
+                     (edge*(2.6 if lead else 1.55)*k, -(1.85 if lead else .8)*s*k))
         elif row==5:
             f=-CLIMB_FOOT[t]/11.
             foot=add(pf,(edge*(-1.4*f),CLIMB_FOOT[t]-1.0))
@@ -369,10 +388,19 @@ def swordbelt_hanger(dst,state):
 def render(unit_id,view,row,frame,root):
     if unit_id not in WEAPON_NAMES or view not in ('front','back') or row not in range(7) or frame not in range(6):
         raise ValueError((unit_id,view,row,frame))
+    if view=="front" and row==6 and frame==5:
+        return render(unit_id,view,0,0,root)
     name=unit_id+'_'+view;meta=manifest(root,name);state=posed(unit_id,view,row,frame)
     dst=Image.new('RGBA',(SIZE[0]*S,SIZE[1]*S));front=state['fr'];sword=unit_id=='swordsman'
     # Zero-drift feet are painted independently of the moving waist.
     anchors=draw_legs(dst,name,meta,state,frame)
+    if front and row==6:
+        # The shin rotates about the ankle, but a shoe resting on the ground
+        # does not rotate with it. Blend at the boot-top into its fixed sole.
+        rest=Image.new("RGBA",dst.size);draw_legs(rest,name,meta,posed(unit_id,view,0,0),0)
+        band=Image.new("L",(1,dst.height));band.putdata([
+            round(255*max(0.,min(1.,(y/S-116.5)/2.1))) for y in range(dst.height)])
+        dst=Image.composite(rest,dst,band.resize(dst.size))
     project=state['torso']; theta=state['theta']; reach=state['reach']
     def static_part(label):
         path,box=meta[label]

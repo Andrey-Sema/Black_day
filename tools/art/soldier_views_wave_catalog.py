@@ -19,7 +19,7 @@ WAVES = (
     ("faith_sword", "badh_rodakh", "patriarch", "refugees", "troll", "hill_giant"),
 )
 # A new artist registers a unit only when both its real reference and its rig exist.
-READY = set(WAVES[0])
+READY = set(WAVES[0] + WAVES[1] + WAVES[2])
 RANGED = {"archer","crossbowman","arquebusier","slinger","necromancer","grave_lord",
           "fire_mage","frost_mage","life_mage","curse_mage","musketeer","grenadier"}
 BG="#6e785f"
@@ -37,6 +37,14 @@ def render_unit(name):
         from soldier_views_archer import render_pair
     elif name in ("swordsman","pikeman"):
         from soldier_views_melee import render_pair
+    elif name in ("militia","spearman","halberdier"):
+        from soldier_views_fieldarms import render_pair
+    elif name in ("crossbowman","pavise","arquebusier"):
+        from soldier_views_marksmen import render_pair
+    elif name in ("sapper","billman","greatsword"):
+        from soldier_views_arsenal import render_pair
+    elif name in ("rondashier","swordmaster","slinger"):
+        from soldier_views_skirmish import render_pair
     else:
         raise ValueError("No directional wardrobe registered for " + name)
     return render_pair
