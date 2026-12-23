@@ -12,6 +12,14 @@ bool whole(double v, double lo, double hi) { return v >= lo && v <= hi && v == s
 // Squads and engines that go round the castle keep this far off its outermost masonry, out of
 // most of its archers' reach.
 constexpr double BERTH = 330;
+constexpr double SALLY_BERTH = 90;
+// A fallen module of the side wall that this field lies before.
+bool sally_breach(const siege_shadow::Map &map, godot::Vector2 beside, double body) {
+	const int field = map.beside(beside);
+	if (!field) return false;
+	const auto &row = field < 0 ? map.top : map.bottom;
+	return std::any_of(row.begin(),row.end(),[&](const auto &s) { return s.open && s.hi - s.lo > 2*body; });
+}
 constexpr double RALLY = 160;
 constexpr double FAR_SIDE = 60; // the price of the way round the castle
 constexpr double CONTACT = 40; // a man this near the masonry is at the wall
@@ -56,6 +64,81 @@ Vec NativeSiegeSession::Core::flank_way(Vec from, int wall, Vec goal) const {
 		return vec(std::max(double(goal.x),map.rear + map.half + 20),rim);
 	if (from.x <= west + 16) return vec(west,rim);
 	return vec(west,from.y < map.y_middle() ? north : south);
+}
+
+// The garrison's way to the field north or south of the castle and back. Those walls have no
+// gates, and past the eastern corner the line of the front wall goes on: a squad leaves by an
+// open western gate and rides round the corner tower. A fallen module of the side wall is a
+// shorter way, and the map finds that one itself.
+Vec NativeSiegeSession::Core::sally_way(Vec from, Vec goal, double body) const {
+	if (from.x >= map.x || goal.x >= map.x) return goal;
+	const int here = map.beside(from), there = map.beside(goal);
+	const bool inside = from.x >= map.rear && !here, home = goal.x >= map.rear && !there;
+	if (here ? here == there : (inside && !there)) return goal;
+	if ((inside || home) && (here || there) && sally_breach(map,here ? from : goal,body)) return goal;
+	const auto yard = map.yard();
+	double west = map.rear - map.half;
+	for (const auto &box : map.bastions) west = std::min(west,double(box.position.x));
+	west = std::max(west - SALLY_BERTH,double(map.bounds.position.x) + 30);
+	const double north = yard.position.y - SALLY_BERTH, south = double(yard.get_end().y) + SALLY_BERTH;
+	// The way through the western wall that costs the least between a place and that height of
+	// the field; a closed gate only when nothing is open.
+	const auto passage = [&](double y) {
+		const siege_shadow::Segment *gate = nullptr;
+		double best = siege_shadow::inf;
+		for (const auto &s : map.back) {
+			if (!s.gate && s.standing) continue;
+			// A fallen module in the corner leads into the masonry of the side wall.
+			const double pad = map.half + body + 4;
+			const auto in = siege_shadow::vec(s.line + pad,s.middle()), out = siege_shadow::vec(s.line - pad,s.middle());
+			if (s.open && (!map.available(in,body) || !map.available(out,body) || map.first_contact(in,out,body) < 1)) continue;
+			const double cost = std::abs(s.middle() - y) + siege_shadow::dist(from,siege_shadow::vec(s.line,s.middle())) +
+					(s.open ? 0 : 1e6);
+			if (cost < best) { best = cost; gate = &s; }
+		}
+		return gate;
+	};
+	if (inside) {
+		// Out of the open gate, or to wait behind the nearest one until it opens.
+		const auto *gate = passage(there < 0 ? map.north : map.south);
+		if (!gate) return goal;
+		return siege_shadow::vec(gate->line + (gate->open ? -1 : 1)*(map.half + body + 24),gate->middle());
+	}
+	// Round the corner tower first: the straight way on would run into it.
+	const int corner = from.y < map.north ? -1 : from.y > map.south ? 1 : 0;
+	if (!here && (home || there) && corner && corner != there && from.x > west + 16)
+		return siege_shadow::vec(west,from.y);
+	if (!here && !there) {
+		// Home: line up with the gate first. Its opening is hardly wider than a rider.
+		const auto *gate = home ? passage(goal.y) : nullptr;
+		if (!gate || !gate->open || from.x >= gate->line - map.half - body || std::abs(from.y - gate->middle()) <= 4)
+			return goal;
+		return siege_shadow::vec(gate->line - map.half - body - 18,gate->middle());
+	}
+	const double rim = (there ? there : here) < 0 ? north : south;
+	if (here) {
+		// Out to the corner; from the other field first to this one's.
+		const double own = here < 0 ? north : south;
+		return siege_shadow::vec(west,own);
+	}
+	if (there < 0 ? from.y > rim + 16 : from.y < rim - 16) return siege_shadow::vec(west,rim);
+	return goal;
+}
+
+// Whether a squad of the garrison can get out to that side field, or in from it.
+bool NativeSiegeSession::Core::sally_open(const siege_shadow::Map &geometry, Vec beside, double body) const {
+	return sally_breach(geometry,beside,body) ||
+			std::any_of(geometry.back.begin(),geometry.back.end(),[&](const auto &s) {
+				return s.open && s.gap(geometry.opening) > body;
+			});
+}
+
+// A march of the garrison that begins or ends north, south or west of the castle.
+bool NativeSiegeSession::Core::sally_march(const siege_shadow::Map &geometry, Vec from, Vec to, double body) const {
+	if (!defense.sides.enabled || from.x >= geometry.x || to.x >= geometry.x) return false;
+	const bool out = curtain::outside(geometry,to), away = curtain::outside(geometry,from);
+	if (!away && !geometry.beside(to)) return false;
+	return geometry.available(to,body) && ((out && away) || sally_open(geometry,out ? to : from,body));
 }
 
 // The siege director. It gives a side column its wall and its module. Until the column's ladder

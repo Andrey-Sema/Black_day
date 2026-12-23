@@ -224,6 +224,113 @@ func test_a_catapult_of_the_column_shoots_at_its_own_side() -> void:
 	_engine_strikes("side_front_catapults", &"catapult")
 
 
+## A morning with the western gates open; its captain outlives any fight and rides fast.
+func _sally(scene: String) -> Battle:
+	var arm := func(db: GameDB) -> void:
+		db.rules.director.side_front_rams = 1
+		var captain: UnitDef = db.units[&"captain"]
+		captain.max_hp = 60000
+		captain.speed *= 2.0
+	var battle := _second_day(scene, arm)
+	battle.run(20)
+	var wall := battle.world.siege.fortress
+	for piece in wall.ring.pieces:
+		if piece.gate and piece.hp > 0 and piece.index >= wall.segments.size():
+			var open := SiegeCommand.create(
+				battle.world.tick + 1, SiegeCommand.Action.OPEN_GATE, piece.index
+			)
+			assert_true(battle.runner.queue_command(open))
+			battle.run(20)
+	return battle
+
+
+func _captain(battle: Battle) -> SimSquad:
+	for squad in battle.world.squads:
+		if squad.team == 0 and squad.def.id == &"captain":
+			return squad
+	return null
+
+
+func _send(battle: Battle, squad: SimSquad, to: Vector2) -> bool:
+	var ids := PackedInt32Array([squad.id])
+	return battle.runner.queue_command(MoveCommand.create(battle.world.tick + 1, ids, to))
+
+
+func _rides(battle: Battle, squad: SimSquad, to: Vector2) -> void:
+	assert_true(_send(battle, squad, to), "refused: %s" % to)
+	for i in 100:
+		battle.run(20)
+		if battle.over() or squad.anchor.distance_to(to) < 8.0:
+			break
+	assert_eq(battle.runner.live.stopped, "")
+	assert_true(squad.anchor.distance_to(to) < 8.0, "%s instead of %s" % [squad.anchor, to])
+
+
+func _rides_round(scene: String) -> void:
+	var battle := _sally(scene)
+	var captain := _captain(battle)
+	var yard := battle.world.siege.fortress.ring.yard
+	var home := captain.anchor.round()
+	_rides(battle, captain, Vector2(400, yard.position.y - 200).round())
+	_rides(battle, captain, Vector2(400, yard.end.y + 200).round())
+	_comes_home(battle, captain, home)
+
+
+## Into the yard: the exact spot may be taken by then.
+func _comes_home(battle: Battle, squad: SimSquad, to: Vector2) -> void:
+	assert_true(_send(battle, squad, to), "refused: %s" % to)
+	var yard := battle.world.siege.fortress.courtyard_bounds()
+	for i in 100:
+		battle.run(20)
+		if battle.over() or yard.has_point(squad.anchor):
+			break
+	assert_eq(battle.runner.live.stopped, "")
+	assert_true(yard.has_point(squad.anchor), "still out at %s" % squad.anchor)
+
+
+func test_a_squad_rides_out_north_then_south_and_comes_home() -> void:
+	_rides_round("raven_keep")
+
+
+func test_a_squad_rides_round_the_river_castle() -> void:
+	_rides_round("linden_gate")
+
+
+func test_a_sortie_breaks_the_ram_of_the_side_column_and_returns() -> void:
+	var battle := _sally("cinder_yard")
+	while _heavy(battle).is_empty() and battle.world.tick < 1200 and not battle.over():
+		battle.run(20)
+	var rams := _heavy(battle)
+	assert_eq(rams.size(), 1)
+	if rams.is_empty():
+		return
+	var ram := rams[0]
+	var captain := _captain(battle)
+	var strike := SiegeCommand.create(
+		battle.world.tick + 1,
+		SiegeCommand.Action.ATTACK_ENGINE,
+		ram.id,
+		PackedInt32Array([captain.id])
+	)
+	assert_true(battle.runner.queue_command(strike))
+	for i in 150:
+		battle.run(20)
+		if battle.over() or not ram.active():
+			break
+	assert_eq(battle.runner.live.stopped, "")
+	assert_false(ram.active(), "the ram has %d left" % ram.hp)
+	var home := battle.world.siege.fortress.courtyard_bounds().get_center().round()
+	_comes_home(battle, captain, home)
+
+
+func test_without_side_columns_nobody_rides_to_the_side_field() -> void:
+	var off := func(db: GameDB) -> void: db.rules.director.side_front_day = 0
+	var battle := _second_day("raven_keep", off)
+	battle.run(20)
+	var north := battle.world.siege.fortress.ring.yard.position.y - 200
+	assert_false(_send(battle, _captain(battle), Vector2(400, north).round()))
+
+
 func test_the_shipped_rules_bring_no_heavy_engines_to_the_side_walls() -> void:
 	var battle := _second_day("cinder_yard")
 	battle.run(1000)

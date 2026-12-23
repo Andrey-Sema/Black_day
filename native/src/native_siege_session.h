@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 69;
+	static constexpr int64_t OWNER_VERSION = 70;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -127,6 +127,9 @@ private:
 		bool configure_sides(const F &data);
 		void direct_sides();
 		godot::Vector2 flank_way(godot::Vector2 from, int wall, godot::Vector2 goal) const;
+		godot::Vector2 sally_way(godot::Vector2 from, godot::Vector2 goal, double body) const;
+		bool sally_open(const siege_shadow::Map &geometry, godot::Vector2 beside, double body) const;
+		bool sally_march(const siege_shadow::Map &geometry, godot::Vector2 from, godot::Vector2 to, double body) const;
 		// What a storming squad outside measures its ways in by.
 		godot::Vector2 hold_point(godot::Vector2 from) const;
 		size_t foot_lane(size_t i);

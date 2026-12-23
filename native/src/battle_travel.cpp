@@ -225,7 +225,11 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	const bool checks_water = !airborne(a) && s.wall_section < 0;
 	const bool bypass_wall = airborne(a) || orders[i].tunnel_open;
 	if (checks_water && orders[i].direct && water.active()) point = water.dry(point, a.radius);
-	auto via = bypass_wall ? point : map.goal(s.anchor, point, a.radius);
+	// Only an order takes the garrison round the castle; on its own a squad stays where it is.
+	const auto &order = orders[i];
+	const bool sally = defense.sides.enabled && s.team == 0 && !bypass_wall && s.wall_section < 0 &&
+			(order.direct || order.focus > 0 || order.defender_engine > 0);
+	auto via = bypass_wall ? point : map.goal(s.anchor, sally ? sally_way(s.anchor,point,a.radius) : point, a.radius);
 	if (defense.active && !bypass_wall && s.team == 1) {
 		const bool west = s.anchor.x < map.rear && point.x >= map.rear;
 		const auto wall = curtain::facing(map,s.anchor);

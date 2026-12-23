@@ -139,7 +139,9 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	const auto &intent = orders[size_t(id-1)];
 	const bool recall = (op == MOVE || op == RETREAT) &&
 			cancel_engine_sortie(size_t(id-1),intent,geometry,s.anchor,destination,a->radius);
-	const bool crossing = recall || (defense.town && !descent && intent.task<=0 && intent.defender_engine<0 &&
+	const bool sally = defense.town && !descent && (op == MOVE || op == RETREAT) && intent.mount<0 &&
+			sally_march(geometry,s.anchor,destination,a->radius);
+	const bool crossing = recall || sally || (defense.town && !descent && intent.task<=0 && intent.defender_engine<0 &&
 			intent.tar_job<0 && intent.repair_job<0 && intent.mount<0 &&
 			((op == MOVE && curtain::gate_crossing(geometry,s.anchor,destination,a->radius)) ||
 			(op == ATTACK_MOVE && s.spirit.role == BattleSpirit::CAPTAIN && s.members.size()==1 &&
@@ -162,7 +164,8 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	const double depth = a->radius + double((s.members.size()-1)/files)*d.spacing;
 	const double clearance = std::hypot(width,depth)+2;
 	if (!map.bounds.grow(real_t(-clearance)).has_point(destination)) return false;
-	for (const auto &body : s.members)
+	// A squad out in the field may be called back from a fight: nobody else can help it there.
+	if (!sally) for (const auto &body : s.members)
 		if (w.actors[size_t(body.id-1)].engaged_ticks) return false;
 	return descent || crossing || outside || geometry.step(s.anchor,destination,a->radius).is_equal_approx(destination);
 }
@@ -234,6 +237,10 @@ bool NativeSiegeSession::Core::defense_engine_allowed(size_t i, int64_t target) 
 		if (s.wall_section >= 0 || m.target_section < 0 ||
 				size_t(m.target_section) >= w.sections.size()) return false;
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
+		// An engine at the northern or the southern wall: the squad rides out to it.
+		if (curtain::across(curtain::run(map,size_t(m.target_section))))
+			return defense.sides.enabled && s.anchor.x < map.x && map.beside(m.position) &&
+					(curtain::outside(map,s.anchor) || sally_open(map,m.position,a.radius));
 		const bool rear = curtain::run(map,size_t(m.target_section)) == curtain::WEST;
 		const double x = rear ? map.rear : map.x;
 		const double side = rear ? -1.0 : 1.0;

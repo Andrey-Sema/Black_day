@@ -248,7 +248,10 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const bool recall = p[1] == 1 && (p[5] == LINE || p[5] == COLUMN) &&
 				(p[0] == LINE_MOVE || p[0] == LINE_RETREAT) &&
 				cancel_engine_sortie(r.index,intent,geometry,r.anchor,r.point,r.body);
-		const bool crossing = !descent && (gate_move || captain_advance || recall);
+		const bool sally = p[1]<=8 && (p[0]==LINE_MOVE || p[0]==NEXT_LINE || p[0]==LINE_RETREAT) &&
+				(p[5]==LINE || p[5]==COLUMN) && intent.tar_job<0 && intent.repair_job<0 &&
+				sally_march(geometry,r.anchor,r.point,r.body);
+		const bool crossing = !descent && (sally || gate_move || captain_advance || recall);
 		if (!crossing && ((!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,r.anchor))) ||
 				curtain::outside(map,r.point) || r.point.x >= map.x ||
 				(descent ? r.point.x > map.x-map.half-r.body :
