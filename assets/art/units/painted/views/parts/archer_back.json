@@ -1,0 +1,64 @@
+{
+  "layers": [
+    {
+      "id": "leg_left",
+      "path": "parts/archer_back_leg_left.png",
+      "box": [
+        52,
+        102,
+        12,
+        20
+      ]
+    },
+    {
+      "id": "leg_right",
+      "path": "parts/archer_back_leg_right.png",
+      "box": [
+        65,
+        101,
+        12,
+        21
+      ]
+    },
+    {
+      "id": "weapon",
+      "path": "parts/archer_back_weapon.png",
+      "box": [
+        40,
+        56,
+        11,
+        57
+      ]
+    },
+    {
+      "id": "arm_far",
+      "path": "parts/archer_back_arm_far.png",
+      "box": [
+        40,
+        72,
+        17,
+        18
+      ]
+    },
+    {
+      "id": "torso",
+      "path": "archer_back.png",
+      "box": [
+        48,
+        47,
+        35,
+        60
+      ]
+    },
+    {
+      "id": "arm_near",
+      "path": "parts/archer_back_arm_near.png",
+      "box": [
+        74,
+        70,
+        12,
+        24
+      ]
+    }
+  ]
+}

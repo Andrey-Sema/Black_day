@@ -1,0 +1,84 @@
+{
+  "layers": [
+    {
+      "id": "leg_left",
+      "path": "parts/pikeman_back_leg_left.png",
+      "box": [
+        46,
+        88,
+        14,
+        34
+      ]
+    },
+    {
+      "id": "leg_right",
+      "path": "parts/pikeman_back_leg_right.png",
+      "box": [
+        68,
+        88,
+        14,
+        34
+      ]
+    },
+    {
+      "id": "arm_left",
+      "path": "parts/pikeman_back_arm_left.png",
+      "box": [
+        45,
+        64,
+        31,
+        20
+      ]
+    },
+    {
+      "id": "fist_left",
+      "path": "parts/pikeman_back_fist_left.png",
+      "box": [
+        68,
+        70,
+        11,
+        9
+      ]
+    },
+    {
+      "id": "weapon",
+      "path": "parts/pikeman_back_weapon.png",
+      "box": [
+        65,
+        21,
+        20,
+        86
+      ]
+    },
+    {
+      "id": "torso",
+      "path": "pikeman_back.png",
+      "box": [
+        47,
+        45,
+        34,
+        56
+      ]
+    },
+    {
+      "id": "arm_right",
+      "path": "parts/pikeman_back_arm_right.png",
+      "box": [
+        69,
+        63,
+        19,
+        26
+      ]
+    },
+    {
+      "id": "fist_right",
+      "path": "parts/pikeman_back_fist_right.png",
+      "box": [
+        65,
+        82,
+        11,
+        9
+      ]
+    }
+  ]
+}

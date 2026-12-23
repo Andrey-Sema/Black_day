@@ -666,3 +666,73 @@
 | `assets/art/fortress/camp/factions/erenwald_dress.png` | оригинальный реквизит и декоративная пехота Эренвальда по игровым референсам, Blender 4.3.2 / Cycles, сборка `tools/art/pack_campaign_camp.py` | собственность проекта | 2026-12-20 |
 | `assets/art/fortress/camp/factions/sarven_bodies.png` | оригинальный обозный набор Сарвенской унии, Blender 4.3.2 / Cycles, фактура [сканов CC0 Poly Haven](../tools/art/bd/textures/README.md), сборка `tools/art/pack_campaign_camp.py` | собственность проекта; исходные сканы CC0 | 2026-12-20 |
 | `assets/art/fortress/camp/factions/sarven_dress.png` | оригинальный реквизит и декоративная пехота Сарвенской унии по игровым референсам, Blender 4.3.2 / Cycles, сборка `tools/art/pack_campaign_camp.py` | собственность проекта | 2026-12-20 |
+
+| `assets/art/units/painted/views/archer_back.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/archer_front.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_back.json` | рисунок стойки Black Day: координаты и порядок раздельных слоёв, проба переднего и заднего вида | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_back_arm_far.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_back_arm_near.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_back_leg_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_back_leg_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_back_weapon.png` | Black Day, отдельный слой оружия для стойки; собственная живопись и штатные образцы оружия | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_front.json` | рисунок стойки Black Day: координаты и порядок раздельных слоёв, проба переднего и заднего вида | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_front_arm_far.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_front_arm_near.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_front_leg_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_front_leg_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/archer_front_weapon.png` | Black Day, отдельный слой оружия для стойки; собственная живопись и штатные образцы оружия | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_back.json` | рисунок стойки Black Day: координаты и порядок раздельных слоёв, проба переднего и заднего вида | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_back_arm_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_back_arm_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_back_fist_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_back_fist_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_back_leg_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_back_leg_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_back_weapon.png` | Black Day, отдельный слой оружия для стойки; собственная живопись и штатные образцы оружия | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_front.json` | рисунок стойки Black Day: координаты и порядок раздельных слоёв, проба переднего и заднего вида | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_front_arm_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_front_arm_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_front_fist_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_front_fist_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_front_leg_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_front_leg_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/pikeman_front_weapon.png` | Black Day, отдельный слой оружия для стойки; собственная живопись и штатные образцы оружия | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_back.json` | рисунок стойки Black Day: координаты и порядок раздельных слоёв, проба переднего и заднего вида | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_back_arm_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_back_arm_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_back_fist_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_back_fist_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_back_leg_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_back_leg_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_back_scabbard.png` | Black Day, отдельный слой оружия для стойки; собственная живопись и штатные образцы оружия | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_back_weapon.png` | Black Day, отдельный слой оружия для стойки; собственная живопись и штатные образцы оружия | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_front.json` | рисунок стойки Black Day: координаты и порядок раздельных слоёв, проба переднего и заднего вида | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_front_arm_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_front_arm_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_front_fist_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_front_fist_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_front_leg_left.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_front_leg_right.png` | Black Day, отдельная деталь стойки из утверждённой живописи и оригинального набора конечностей | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_front_scabbard.png` | Black Day, отдельный слой оружия для стойки; собственная живопись и штатные образцы оружия | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/parts/swordsman_front_weapon.png` | Black Day, отдельный слой оружия для стойки; собственная живопись и штатные образцы оружия | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/pikeman_back.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/pikeman_front.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/swordsman_back.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
+| `assets/art/units/painted/views/swordsman_front.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
+
+### Два направления пехоты: атласы движения
+
+| Файл | Источник | Лицензия | Дата |
+|---|---|---|---|
+| `assets/art/units/army/views/unit_archer_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_archer_back_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_archer_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_archer_front_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_back_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_front_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordsman_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordsman_back_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordsman_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordsman_front_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
