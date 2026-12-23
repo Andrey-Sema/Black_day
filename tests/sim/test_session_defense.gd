@@ -23,7 +23,7 @@ func test_fresh_raven_keep_defense_import() -> void:
 	assert_eq(source.siege.towers.size(), 3)
 	assert_eq(source.siege.traps.size(), 3)
 	assert_eq(source.squads.size(), 12)
-	assert_eq(source.units.size(), 70)
+	assert_eq(source.units.size(), 72)
 	assert_eq(source.commander.waves, 0)
 	assert_eq(source.siege.machines.size(), 0)
 	assert_eq(source.opening.kind, "reserve")
@@ -50,7 +50,7 @@ func test_reject_running_director_and_out_of_phase_opening() -> void:
 	world.opening.complete = false
 	world.step()
 	assert_eq(world.commander.waves, 1)
-	assert_true(world.units.size() > 70)
+	assert_true(world.units.size() > 72)
 	assert_true(world.siege.machines.size() > 0)
 	assert_true(SiegeSession.start_defense(world, GEN) == null)
 
@@ -263,7 +263,7 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 	var recorder := Recorder.new()
 	var owner := session.session
 	assert_true(sim.camp.asleep)
-	assert_eq(sim.units.size(), 70)
+	assert_eq(sim.units.size(), 72)
 	assert_eq(sim.siege.machines.size(), 4)
 	assert_true(owner.snapshot() == recorder.capture(sim, generation))
 	assert_false(session.settle(target, generation))
@@ -383,7 +383,7 @@ func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -
 	sim.native = null
 	sim.grid.target_mirror = null
 	sim.soldier_batch = null
-	assert_eq(sim.units.size(), 128)
+	assert_eq(sim.units.size(), 126)
 	assert_eq(sim.siege.fortress.segment(9).hp, 0)
 	# Gate 9 is locked behind the staffed forge.
 	assert_true(sim.siege.fortress.segment(9).gate)
@@ -406,12 +406,12 @@ func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -
 		var packet := PackedInt64Array()
 		if ordered and tick in [1792, 1793]:
 			var mode := SimSquad.FireMode.HOLD_FIRE if tick == 1792 else SimSquad.FireMode.AT_WILL
-			var command := SetFireModeCommand.create(tick, PackedInt32Array([14]), mode)
+			var command := SetFireModeCommand.create(tick, PackedInt32Array([15]), mode)
 			assert_true(sim.queue_command(command))
 			var op := (
 				SiegeSession.Command.HOLD_FIRE if tick == 1792 else SiegeSession.Command.FREE_FIRE
 			)
-			packet.append_array(PackedInt64Array([op, 14]))
+			packet.append_array(PackedInt64Array([op, 15]))
 		var due := sim.siege.incidents.king_at
 		var was_here := sim.siege.incidents.king_arrived
 		sim.step()

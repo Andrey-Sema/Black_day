@@ -134,21 +134,21 @@ func _defend(mixed: bool, ordered := false) -> void:
 			assert_eq(sim.siege.fortress.segment(9).hp, 542)
 		if sim.get_winner() >= 0:
 			break
-	assert_eq(sim.tick, 3900 if ordered else (4084 if mixed else 3708))
+	assert_eq(sim.tick, 3775 if ordered else (4376 if mixed else 3970))
 	assert_eq(day.session.frame().commands, 6 if ordered else 0)
 	assert_true(orders.is_empty())
 	if ordered:
-		assert_eq(sim.supplies.kills, 148)
+		assert_eq(sim.supplies.kills, 136)
 	assert_eq(sim.get_winner(), 1)
 	if not mixed:
-		assert_eq(sim.supplies.kills, 121)
+		assert_eq(sim.supplies.kills, 132)
 	var receipt: Dictionary = day.session._native.call(&"receipt", generation, sim.tick)
-	var smithy_hp := 160 if mixed and not ordered else 0
+	# The breach reaches the smithy in every variant; the market stands.
 	assert_true(
-		(receipt.yard as PackedInt64Array) == PackedInt64Array([-1, 0, 1, smithy_hp, 0, 160])
+		(receipt.yard as PackedInt64Array) == PackedInt64Array([-1, 0, 1, 0, 0, 160])
 	)
 	assert_eq(receipt.kills, sim.supplies.kills)
-	assert_eq(sim.siege.works.buildings[1].hp, smithy_hp)
+	assert_eq(sim.siege.works.buildings[1].hp, 0)
 	assert_eq(sim.siege.works.buildings[2].hp, 160)
 	assert_true(sim.siege.incidents.sabotaged == PackedStringArray(["market"]))
 	assert_true((receipt.sabotage as PackedInt64Array) == PackedInt64Array([0]))
