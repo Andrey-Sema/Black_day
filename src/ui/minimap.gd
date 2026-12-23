@@ -9,9 +9,15 @@ extends Control
 
 signal centered(point: Vector2)
 
+## Arrows at the walls: a column on the field (red), the wall the next wave's second column will
+## come to (amber), and the two of which it will choose one (hollow).
+enum Arrow { COLUMN, EXPECTED, POSSIBLE }
+
 const INSET: float = 7.0
 const NO_WATER: Array[Rect2] = []
 const TEAM_COLORS: Array[Color] = [Color("80aaff"), Color("ff765f")]
+const ARROW_COLORS: Array[Color] = [Color("ff4634"), Color("ffc24a"), Color("ffc24a")]
+const ARROW: float = 11.0
 
 var _terrain_uv: Rect2
 var _terrain := ""
@@ -25,6 +31,9 @@ var _teams: PackedInt32Array = []
 var _selected: PackedInt32Array = []
 var _wall_lines: Array[Vector2] = []
 var _engines: Array[Vector2] = []
+## Pairs of the place on the wall and the direction out of it, and the kind of each arrow.
+var _arrows := PackedVector2Array()
+var _arrow_kinds := PackedInt32Array()
 var _world_id: int = 0
 var _world_tick: int = -1
 var _squad_ids: PackedInt32Array = []
@@ -137,6 +146,7 @@ func _capture_world(world: SimWorld) -> void:
 		for machine in siege.machines:
 			if machine.active():
 				_engines.append(machine.pos)
+	_capture_arrows(world)
 	for squad in world.squads:
 		_points.append(squad.anchor)
 		_teams.append(squad.team)
@@ -146,6 +156,25 @@ func _capture_world(world: SimWorld) -> void:
 				if unit.is_alive():
 					_heroes.append(unit.pos)
 					break
+
+
+func _capture_arrows(world: SimWorld) -> void:
+	_arrows.clear()
+	_arrow_kinds.clear()
+	if not CastleSides.known(world) or world.attacker_controlled:
+		return
+	var wall := world.siege.fortress
+	var taken := PackedInt32Array()
+	for column in SideForecast.columns(world):
+		taken.append(column.side)
+		_arrows.append(wall.center(column.section))
+		_arrows.append(CastleSides.outward(column.side))
+		_arrow_kinds.append(Arrow.COLUMN)
+	for side in SideForecast.expected(world):
+		if side not in taken:
+			_arrows.append(CastleSides.middle(wall, side))
+			_arrows.append(CastleSides.outward(side))
+			_arrow_kinds.append(Arrow.EXPECTED if side == CastleSides.WEST else Arrow.POSSIBLE)
 
 
 ## What the map under the frame and the squads shows: it is redrawn only when this changes.
@@ -213,6 +242,22 @@ func _draw_marks(canvas: Control) -> void:
 		canvas.draw_circle(_to_map(_points[index]), radius, color)
 	for point in _heroes:
 		HeroMarker.draw_on(canvas, _to_map(point), 5.5)
+	for i in _arrow_kinds.size():
+		_draw_arrow(canvas, _to_map(_arrows[2 * i]), _arrows[2 * i + 1], _arrow_kinds[i])
+
+
+static func _draw_arrow(canvas: Control, wall: Vector2, out: Vector2, kind: Arrow) -> void:
+	var tip := wall + out * 4.0
+	var base := tip + out * ARROW
+	var half := out.orthogonal() * ARROW * 0.62
+	var shape := PackedVector2Array([tip, base + half, base - half])
+	var line := PackedVector2Array([tip, base + half, base - half, tip])
+	if kind == Arrow.POSSIBLE:
+		canvas.draw_colored_polygon(shape, Color(0.0, 0.0, 0.0, 0.55))
+		canvas.draw_polyline(line, ARROW_COLORS[kind], 1.6, true)
+		return
+	canvas.draw_colored_polygon(shape, ARROW_COLORS[kind])
+	canvas.draw_polyline(line, Color.BLACK, 1.2, true)
 
 
 ## The part of the valley picture that lies on the map: [destination in [param area], its

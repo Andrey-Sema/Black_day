@@ -10211,6 +10211,9 @@ msgstr "Северная стена"
 msgid "South wall"
 msgstr "Южная стена"
 
+msgid "North"
+msgstr "Север"
+
 msgid "Test"
 msgstr "Тест"
 
@@ -10259,11 +10262,71 @@ msgstr "Атака прямо сейчас на эту сумму, сторон�
 msgid "East"
 msgstr "Восток"
 
+msgid "South"
+msgstr "Юг"
+
 msgid "North"
 msgstr "Север"
 
 msgid "West"
 msgstr "Запад"
+
+msgid "%d sq."
+msgstr "%d отр."
+
+msgid "Squads of the northern wall"
+msgstr "Отряды северной стены"
+
+msgid "Squads of the eastern wall"
+msgstr "Отряды восточной стены"
+
+msgid "Squads of the southern wall"
+msgstr "Отряды южной стены"
+
+msgid "Squads of the western wall"
+msgstr "Отряды западной стены"
+
+msgid "Squads on guard: %d"
+msgstr "Отрядов на страже: %d"
+
+msgid "Enemy soldiers there: %d"
+msgstr "Врагов на этой стороне: %d"
+
+msgid "A second column may come to this wall."
+msgstr "К этой стене может прийти вторая колонна."
+
+msgid "No free squads on this side."
+msgstr "На этой стороне нет свободных отрядов."
+
+msgid "Wave %d: %s"
+msgstr "Волна %d: %s"
+
+msgid "Next wave in %d s: %s"
+msgstr "Следующая волна через %d с: %s"
+
+msgid "The last wave is on the field"
+msgstr "Последняя волна уже в поле"
+
+msgid "Enemy column: %s · %d men"
+msgstr "Колонна врага: %s · %d чел."
+
+msgid "east ~%d%%, west ~%d%%"
+msgstr "восток ~%d%%, запад ~%d%%"
+
+msgid "east ~%d%%, north or south ~%d%%"
+msgstr "восток ~%d%%, север или юг ~%d%%"
+
+msgid "east only"
+msgstr "только восток"
+
+msgid "Shares of each wave's gold, roughly. A column for the north or south picks the weaker of the two walls when it enters the field: squads on a wall, towers and whole masonry send it to the other one."
+msgstr "Примерные доли золота каждой волны. Колонна на север или юг выбирает из двух стен ту, что слабее, когда выходит в поле: отряды на стене, башни и целая кладка отправляют её к другой."
+
+msgid "A column has left the field's edge for this wall. The button of that side picks its guards."
+msgstr "Колонна вышла с края поля к этой стене. Кнопка стороны выделит её защитников."
+
+msgid "The enemy found that wall too strong and marches to the opposite one. Move your men after him."
+msgstr "Враг счёл свою стену слишком крепкой и идёт к противоположной. Переведите гарнизон следом."
 
 msgid "South"
 msgstr "Юг"

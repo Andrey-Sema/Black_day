@@ -296,6 +296,7 @@ func update_scenario(
 	_active_gate = gate.index
 	_gates.mark(wall, _active_gate)
 	_status.text = PANEL_TEXT.format_heading(world, siege, gate, endless_record)
+	SideText.fill(_status, world, phase == PHASE.ASSAULT and not management)
 	_buttons[ACTION.OPEN_GATE].text = "Close gate" if gate.leaves_open else "Open gate"
 	_buttons[ACTION.LOWER_GRATE].text = "Lower grate" if gate.grate_raised else "Raise grate"
 	_buttons[ACTION.NIGHT_REPAIR].text = (

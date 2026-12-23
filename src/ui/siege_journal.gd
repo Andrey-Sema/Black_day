@@ -27,6 +27,10 @@ const EXPLANATIONS: Dictionary[String, String] = {
 	"The enemy has raised fallen soldiers. Prepare for fresh attackers on the battlefield.",
 	"Breach: %s":
 	"Attackers can walk through this gap. Move troops to the breach to protect the castle.",
+	"The enemy comes from another side: %s":
+	"A column has left the field's edge for this wall. The button of that side picks its guards.",
+	"A column goes round the castle: %s":
+	"The enemy found that wall too strong and marches to the opposite one. Move your men after him.",
 	"Lucky find! +%d gold": "The gold has been added to the spoils of this battle.",
 	"A lucky find by the old barn: a purse of %d gold!":
 	"The purse has been recovered. Its gold will be added to the treasury after the battle.",
