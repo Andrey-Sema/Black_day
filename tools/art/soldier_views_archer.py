@@ -139,7 +139,7 @@ def motion(view,row,f):
     elif row==6:
         # The impact is at frame zero. Weight yields away from the viewer
         # in the front view, towards the viewer in the rear. Feet stay planted.
-        recoil=(1.0,.74,.46,.24,.09,0.0)[f]
+        recoil=(2.0,1.48,.55,.24,.09,0.0)[f]
         bob=-4.5*s*recoil
         sway=-.75*s*recoil
     torso=(sway,bob)
@@ -168,6 +168,16 @@ def motion(view,row,f):
             p[n]=(hip,knee,foot)
         else:
             p[n]=(shift(shoulder,sway,bob),shift(elbow,sway,bob*.78),shift(hand,sway,bob*.62))
+    if row==6:
+        # Knees fold sideways rather than stretching the legs; boots stay anchored.
+        for n,(hip,knee,foot) in tuple(p.items()):
+            if n.startswith("leg"):
+                edge=-1 if n.endswith("left") else 1
+                p[n]=(hip,shift(knee,edge*2.12*recoil,-.78*recoil*s),foot)
+            else:
+                a,b,c=p[n];edge=(1 if n==bow else -1)*s
+                p[n]=(shift(a,-2.5*s*recoil,0),shift(b,edge*1.65*recoil,-.9*s*recoil),
+                      shift(c,edge*1.85*recoil,2.2*s*recoil))
     idle_bow,idle_draw=p[bow],p[draw]
     def target(name, elbow, hand):
         return (p[name][0],elbow,hand)
@@ -276,6 +286,16 @@ def render_pair(unit, view, row, frame, *, root):
     pose,torso,(bow,draw),level,tension,arrow=motion(view,row,frame)
     canvas=Image.new("RGBA",CANVAS)
     def limb(n): jointed(canvas,kit[n],ANCHORS[view][n],pose[n])
+    def body_layer():
+        if row!=6 or frame==5:
+            part(canvas,kit["torso"],*torso)
+            return
+        # Tilt chest and hood together around the belt, not a translated cut-out.
+        k=(2.,1.48,.55,.24,.09,0.)[frame];sg=-1 if view=="back" else 1
+        box=kit["torso"]["box"];a=(64.,99.);b=(64.,57.)
+        c=shift(a,*torso);ang=.072*k*sg
+        d=shift(c,42*sin(ang),-42*cos(ang))
+        bone(canvas,kit["torso"]["image"],box,a,b,c,d)
     def bow_layer():
         if row==5:
             # Slung diagonally across the back; the torso occludes the centre
@@ -286,18 +306,24 @@ def render_pair(unit, view, row, frame, *, root):
         elif row in (0,1,6) or (row==4 and frame<2):
             dx=pose[bow][2][0]-ANCHORS[view][bow][2][0]
             dy=pose[bow][2][1]-ANCHORS[view][bow][2][1]
-            part(canvas,kit["weapon"],dx,dy)
+            if row==6 and frame!=5:
+                k=(2.,1.48,.55,.24,.09,0.)[frame];sg=-1 if view=="back" else 1
+                a=ANCHORS[view][bow][2];b=shift(a,0,-20)
+                c=shift(a,dx,dy);angle=-.115*k*sg
+                d=shift(c,20*sin(angle),-20*cos(angle))
+                bone(canvas,kit["weapon"]["image"],kit["weapon"]["box"],a,b,c,d)
+            else:part(canvas,kit["weapon"],dx,dy)
         else:
             draw_bow(canvas,pose[bow][2],pose[draw][2],view,level,tension,arrow,row==3 and frame==0)
     limb("leg_left");limb("leg_right")
     if row==5 and view=="front":bow_layer()
     if row in (2,3,4) and view=="back":
-        bow_layer();limb(bow);limb(draw);part(canvas,kit["torso"],*torso)
+        bow_layer();limb(bow);limb(draw);body_layer()
     elif row==5 and view=="back":
-        limb(bow);limb(draw);part(canvas,kit["torso"],*torso);bow_layer()
+        limb(bow);limb(draw);body_layer();bow_layer()
     else:
         if view=="back":limb(bow)
-        part(canvas,kit["torso"],*torso)
+        body_layer()
         if row!=5:bow_layer()
         if view=="front":limb(bow)
         limb(draw)

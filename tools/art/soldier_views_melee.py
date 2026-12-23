@@ -31,7 +31,9 @@ WEAPON_NAMES = {"swordsman": "arming", "pikeman": "pike"}
 # sideways arc that would read as an east/west attack. Angles are screen-space.
 SWORD_FRONT = ((102., .78), (101., .72), (107., .57), (134., .37), (-118., .60), (-108., .93))
 # A hit is already in contact on frame zero; recover into the exact neutral stance.
-RECOIL = (1., .76, .46, .23, .08, 0.)
+# The first two hit phases are the author-approved double impulse.
+# Every directional artist uses this amplitude once, not again per limb.
+RECOIL = (2., 1.52, .58, .23, .08, 0.)
 SWORD_BACK = ((-88., .78), (-86., .75), (-80., .62), (-63., .46), (-64., .72), (-72., .93))
 PIKE_FRONT = ((83., .64), (83., .61), (88., .49), (108., .28), (-105., .50), (-101., .92))
 PIKE_BACK = ((-87., .64), (-87., .61), (-85., .53), (-77., .49), (-77., .74), (-79., .92))
@@ -317,7 +319,9 @@ def draw_legs(dst,name,meta,state,n):
         elif row==6:
             # Longitudinal recoil flexes both knees without sliding either boot.
             k=RECOIL[n]
-            knee=add(pk,(edge*1.9*k, -1.0*s*k))
+            lead = i == (0 if front else 1)
+            knee=add(pk,(edge*(2.6 if lead else 1.55)*k,
+                         -(1.85 if lead else .8)*s*k))
         elif row==5:
             f=-CLIMB_FOOT[t]/11.
             foot=add(pf,(edge*(-1.4*f),CLIMB_FOOT[t]-1.0))

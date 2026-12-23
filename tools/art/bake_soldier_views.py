@@ -9,9 +9,10 @@ import argparse
 import io
 import re
 import hashlib
-import sys
+from functools import lru_cache
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw
 
 import build_army as rig
@@ -49,28 +50,26 @@ def player_colors():
 
 
 def colorize(body, mask, colors):
-    """Neutral daylight and no ground shadow; soldiers.gdshader: dyed() and trim."""
-    require(mask.getchannel("A").tobytes() == body.getchannel("A").tobytes(), "Mask alpha mismatch")
-    require(mask.getchannel("B").getextrema() == (0, 0), "Non-zero blue in cloth mask")
-    cloth, trim = colors
-    pixels = []
-    for (r, g, b, a), (red, green, _, _) in zip(flatten(body), flatten(mask)):
-        if not a:
-            pixels.append((0, 0, 0, 0))
-            continue
-        luma = (0.3 * r + 0.6 * g + 0.1 * b) / 255
-        shade = min(1.0, 1.5 * luma)
-        value = max(0.18, 0.82 + (luma - 0.56) * 1.6)
-        wr, wg = 0.88 * red / 255, green / 255
-        channels = []
-        for c, swatch, trim_c, highlight in zip((r, g, b), cloth, trim, (255, 247.35, 229.5)):
-            dye = swatch * min(value, 1.0) + highlight * max(0, value - 1.0) * 0.45
-            base = c * (1 - wr) + dye * wr
-            channels.append(min(255, max(0, round(base * (1 - wg) + trim_c * shade * wg))))
-        pixels.append((*channels, a))
-    out = Image.new("RGBA", body.size)
-    out.putdata(pixels)
-    return out
+    """Neutral daylight from soldiers.gdshader; compute review PNGs off-line.
+
+    Same float64 operation sequence and ties-to-even as the scalar shader
+    reference; the appearance of every locked review sheet is part of --check.
+    """
+    raw=np.asarray(body); weights=np.asarray(mask)
+    require(np.array_equal(raw[...,3],weights[...,3]),"Mask alpha mismatch")
+    require(not np.any(weights[...,2]),"Non-zero blue in cloth mask")
+    pixel=raw[...,:3].astype(np.float64)
+    luma=(.3*pixel[...,0]+.6*pixel[...,1]+.1*pixel[...,2])[...,None]/255.
+    shade=np.minimum(1.,1.5*luma)
+    value=np.maximum(.18,.82+(luma-.56)*1.6)
+    cloth,trim=map(list,colors)
+    wr=.88*weights[...,0,None]/255.; wg=weights[...,1,None]/255.
+    dye=np.asarray(cloth)*np.minimum(value,1)+np.array([255,247.35,229.5])*np.maximum(0,value-1)*.45
+    base=pixel*(1-wr)+dye*wr
+    out=np.empty_like(raw)
+    out[...,:3]=np.clip(np.rint(base*(1-wg)+np.asarray(trim)*shade*wg),0,255).astype("uint8")
+    out[...,3]=raw[...,3]; out[raw[...,3]==0]=0
+    return Image.fromarray(out)
 
 
 # Compact original grid lettering keeps sheets byte-identical without system fonts or locale.
@@ -134,6 +133,19 @@ def visible_floor_and_head(unit,body):
     return 30+head[1],soles
 
 
+@lru_cache(None)
+def own_side_crown(unit):
+    # Reference the same fighter, never a fixed trial height. The narrow centre
+    # strip avoids weapons and the original six-frame strip starts at x=0.
+    if unit in UNITS:
+        return 47 if unit=="archer" else 45
+    im=rgba(str(side_prefix(unit))+"_atlas.png").crop((0,0,*SIZE))
+    stripe=im.getchannel("A").point(lambda a:255 if a>=64 else 0).crop((58,2,71,105))
+    box=stripe.getbbox()
+    require(box is not None,unit+": no central crown in the original atlas")
+    return 2+box[1]
+
+
 def validate_frame(unit,view,row,col,body,mask):
     name=f"{unit}/{view}/{row}:{col}"
     require(body.mode==mask.mode=="RGBA" and body.size==mask.size==SIZE,name+": wrong frame format")
@@ -146,7 +158,7 @@ def validate_frame(unit,view,row,col,body,mask):
     if row!=0:
         return
     crown,soles=visible_floor_and_head(unit,body)
-    require(abs(crown-(47 if unit=="archer" else 45))<=2,f"{name}: crown {crown}")
+    require(abs(crown-own_side_crown(unit))<=2,f"{name}: crown {crown}")
     require(soles==[121,121],f"{name}: soles at {soles}; support is (64,121)")
     r=mask.getchannel("R").tobytes()
     solid=[v for v,a in zip(r,alpha.tobytes()) if a>=128]
