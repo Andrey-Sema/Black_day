@@ -258,7 +258,12 @@ func _open_profile(raw_name: String) -> void:
 		profile = StoryProfile.new()
 		profile.name = label
 		_save("Profile created.")
-	if not test_daily_gold and not trial and options != null and options.story_profile != profile.name:
+	if (
+		not test_daily_gold
+		and not trial
+		and options != null
+		and options.story_profile != profile.name
+	):
 		options.story_profile = profile.name
 		options.save_local()
 

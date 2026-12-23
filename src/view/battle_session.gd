@@ -387,7 +387,9 @@ func _flush_trials() -> void:
 		var problem := order.validate(world)
 		if problem.is_empty() and not runner.queue_command(order):
 			problem = "not possible now"
-		_hud.trial.say(UiText.t("Refused: %s") % UiText.t(problem) if problem else UiText.t("Done."))
+		_hud.trial.say(
+			UiText.t("Refused: %s") % UiText.t(problem) if problem else UiText.t("Done.")
+		)
 	_pending_trials.clear()
 
 
