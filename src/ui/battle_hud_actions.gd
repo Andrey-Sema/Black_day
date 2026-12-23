@@ -10,19 +10,19 @@ const SECONDARY: Array[Array] = [
 	[&"bug_report", "Report bug", "Save a bug report with a replay of this battle (also F9)."],
 	[&"open_guide", "Guide", "Troops, counters and how the game works (F1)."],
 	[&"open_bindings", "Key bindings", "See and change the keyboard and mouse controls."],
-	[&"open_trial", "Test mode", "Chapters, gold and powers of the test mode (F10)."],
+	[&"open_trial", "Test", "Chapters, gold and powers of the test mode (F10)."],
 ]
 
 var pause_button := Button.new()
 var speed_buttons: Array[Button] = []
 var more := MenuButton.new()
-var _extra_buttons: Array[Button] = []
-var _mobile: bool = false
 ## The author's test mode is on: its button is offered.
 var trial: bool = false:
 	set(value):
 		trial = value
 		set_compact(more.visible)
+var _extra_buttons: Array[Button] = []
+var _mobile: bool = false
 
 
 func setup(mobile: bool) -> void:

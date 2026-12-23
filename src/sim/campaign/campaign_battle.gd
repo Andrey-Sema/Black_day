@@ -109,18 +109,16 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		if mission.has("faction"):
 			for key: String in ["faction", "weather", "terrain", "objective", "boss"]:
 				settings[key] = mission.get(key, false)
-			if mission.has("boss_id"):
-				settings["boss_id"] = mission["boss_id"]
-			if mission.has("layout"):
-				settings["layout"] = mission["layout"]
+			for key: String in ["boss_id", "layout"]:
+				if mission.has(key):
+					settings[key] = mission[key]
 		StoryOpening.configure(state, db, replay)
 	if db != null and state.story_assault:
 		StoryAssault.configure(state, db, replay)
 	elif state.building_count("castle") >= 2:
 		works[CastleEventRecord.KEY] = state.castle_event_record.write()
 		works["vassal_room"] = maxi(0, state.squad_cap() - state.roster.size())
-	if state.ledger.is_trial() and not state.verified:
-		replay.setup[BattleSetup.TRIAL] = true
+	state.ledger.stamp(replay)
 	return replay
 
 

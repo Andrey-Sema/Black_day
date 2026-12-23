@@ -45,12 +45,7 @@ const MAIN_PAGES: Dictionary[StringName, Array] = {
 			""
 		],
 		[&"assault", "Attack the keep", "Play the attacker: take the fortress by storm.", ""],
-		[
-			&"trial",
-			"Test mode",
-			"Any chapter, any gold for you and the enemy. Kept apart from your campaigns.",
-			""
-		],
+		[&"trial", "Test mode", "Any chapter, any gold for you and the enemy.", ""],
 		[&"settings", "Settings", "Options and key bindings.", ""],
 		[&"credits", "Credits", "The authors of the music and sounds, and their licenses.", ""],
 		[&"quit", "Quit", "Close the game. Campaign progress is saved every morning.", ""],
@@ -494,15 +489,11 @@ func _offered(action: StringName) -> bool:
 
 static func _demo_hidden(action: StringName) -> bool:
 	return (
-		action
-		in [
-			&"continue_standalone",
-			&"commander",
-			&"endless",
-			&"assault",
-			&"trial",
-			&"update_windows"
-		]
+		action == &"trial"
+		or (
+			action
+			in [&"continue_standalone", &"commander", &"endless", &"assault", &"update_windows"]
+		)
 	)
 
 

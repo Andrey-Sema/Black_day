@@ -227,6 +227,12 @@ func is_trial() -> bool:
 	return entries.any(func(row: Dictionary) -> bool: return row["reason"] == TRIAL_REASON)
 
 
+## A trial campaign's battles take TestCommand (BattleSetup.TRIAL).
+func stamp(replay: Replay) -> void:
+	if is_trial():
+		replay.setup[BattleSetup.TRIAL] = true
+
+
 ## Opens the test mode's powers for [param state]. Repeating it changes nothing.
 static func mark_trial(state: CampaignState) -> void:
 	state.verified = false

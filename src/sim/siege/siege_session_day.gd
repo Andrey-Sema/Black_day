@@ -110,9 +110,7 @@ func settle(state: CampaignState, generation: int) -> bool:
 	result.tick = r.tick
 	result.siege.phase = SiegeBattle.Phase.FINISHED
 	result.siege.winner = r.winner
-	if r.has("trial_purse"):
-		if state.verified or not state.ledger.is_trial():
-			return false
+	if r.has("trial_purse") and state.ledger.is_trial():
 		result.supplies.powder = mini(result.supplies.powder, state.powder_cap())
 		state.earn(CampaignLedger.TRIAL_REASON, r.trial_purse as int)
 	# Single commit point. CampaignBattle handles the normal roster, casualty,

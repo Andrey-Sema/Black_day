@@ -182,6 +182,8 @@ func _init() -> void:
 	_campaign.gameplay_recording = GameplayRecording.from_arguments(OS.get_cmdline_user_args())
 	_story.test_daily_gold = test_gold
 	_hud.first_sight.pause_requested.connect(_pause_for_hint)
+	_hud.actions.requested.connect(_on_trial_button)
+	_hud.trial.map_requested.connect(func() -> void: _story.request("open", ""))
 	_hud.trial.battle_requested.connect(_on_trial_order)
 	_hud.trial.campaign_requested.connect(_on_trial_request)
 	_hud.trial.scene_requested.connect(_on_trial_scene)
@@ -339,9 +341,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+func _on_trial_button(action: StringName) -> void:
+	if action == &"open_trial":
+		_hud.trial.toggle()
+
+
 func _on_trial_scene(id: String) -> void:
 	_pending_trials.clear()
 	_story.request("trial_scene", id)
+	_hud.trial.select_chapter(id)
 
 
 ## Gold in a battle is spent there (a raid's hires, an expedition); the campaign gets it when
@@ -374,6 +382,8 @@ func _flush_trials() -> void:
 		return
 	var fighting := scenario == 0 and _in_battle()
 	_hud.trial.refresh(fighting, world.assault_player != null)
+	if not fighting:
+		_hud.trial.reset_battle()
 	if _pending_trials.is_empty() or not fighting or not _battle_active() or ticker.paused:
 		return
 	if runner.live == null:
@@ -387,7 +397,9 @@ func _flush_trials() -> void:
 		var problem := order.validate(world)
 		if problem.is_empty() and not runner.queue_command(order):
 			problem = "not possible now"
-		_hud.trial.say(UiText.t("Refused: %s") % UiText.t(problem) if problem else UiText.t("Done."))
+		_hud.trial.say(
+			UiText.t("Refused: %s") % UiText.t(problem) if problem else UiText.t("Done.")
+		)
 	_pending_trials.clear()
 
 
@@ -419,6 +431,8 @@ func _menu_action(action: StringName) -> void:
 			_continue_standalone()
 		&"trial":
 			set_trial(true)
+			_story.request("open", "")
+			_hud.trial.show()
 		&"save", &"main", &"quit":
 			_save_battle()
 			if action != &"save":

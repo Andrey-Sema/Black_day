@@ -21,7 +21,11 @@ const POWERS: Array[Array] = [
 	[KIND.REPAIR, "Mend walls", "Every wall stands again; standing towers and the keep are whole."],
 	[KIND.HEAL, "Heal my troops", "Every living soldier of yours is whole again."],
 	[KIND.POWDER, "+500 powder", "Powder for this battle."],
-	[KIND.SLAY, "Slay the enemies here", "The enemies on the field fall. The next waves still come."],
+	[
+		KIND.SLAY,
+		"Slay the enemies here",
+		"The enemies on the field fall. The next waves still come."
+	],
 	[KIND.WIN, "Win the battle", "The rest of the battle is won at once."],
 	[KIND.LOSE, "Lose the battle", "The battle is lost at once."],
 ]
@@ -45,6 +49,7 @@ var _morning: Array[Button] = []
 
 func _init() -> void:
 	hide()
+	position = Vector2(16, 96)
 	custom_minimum_size.x = 430.0
 	add_theme_stylebox_override("panel", UiTheme.panel_style(10.0, 0.97, true))
 	var body := VBoxContainer.new()
@@ -138,10 +143,7 @@ func _build_morning(body: VBoxContainer) -> void:
 	for power: Array in MORNING:
 		_morning.append(
 			_button(
-				row,
-				str(power[1]),
-				str(power[2]),
-				campaign_requested.emit.bind(str(power[0]), 0)
+				row, str(power[1]), str(power[2]), campaign_requested.emit.bind(str(power[0]), 0)
 			)
 		)
 

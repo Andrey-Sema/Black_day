@@ -10214,11 +10214,59 @@ msgstr "Южная стена"
 msgid "North"
 msgstr "Север"
 
+msgid "Test"
+msgstr "Тест"
+
+msgid "Test mode"
+msgstr "Режим тестирования"
+
+msgid "Any chapter, any gold for you and the enemy."
+msgstr "Любая глава, любое золото вам и врагу. Ваши кампании не затрагивает."
+
+msgid "Chapters, gold and powers of the test mode (F10)."
+msgstr "Главы, золото и особые права режима тестирования (F10)."
+
+msgid "Close (F10)"
+msgstr "Закрыть (F10)"
+
+msgid "Chapter: starts from its first morning"
+msgstr "Глава: начнётся с первого утра"
+
+msgid "Enter chapter"
+msgstr "Войти в главу"
+
+msgid "Open the chosen chapter now."
+msgstr "Открыть выбранную главу сейчас."
+
+msgid "The test campaign's map."
+msgstr "Карта тестовой кампании."
+
+msgid "Gold: any amount, at any moment"
+msgstr "Золото: любая сумма, в любой момент"
+
+msgid "Give me"
+msgstr "Дать мне"
+
+msgid "Add the gold to your treasury."
+msgstr "Добавить золото в вашу казну."
+
+msgid "Give the enemy"
+msgstr "Дать врагу"
+
+msgid "The enemy's next waves are bought with it. With no wave left it marches at once."
+msgstr "На эти деньги враг купит следующие волны. Если волн не осталось, отряд выйдет сразу."
+
+msgid "Attack now with this gold, from:"
+msgstr "Атака прямо сейчас на эту сумму, сторона:"
+
 msgid "East"
 msgstr "Восток"
 
 msgid "South"
 msgstr "Юг"
+
+msgid "North"
+msgstr "Север"
 
 msgid "West"
 msgstr "Запад"
@@ -10279,3 +10327,120 @@ msgstr "Колонна вышла с края поля к этой стене. �
 
 msgid "The enemy found that wall too strong and marches to the opposite one. Move your men after him."
 msgstr "Враг счёл свою стену слишком крепкой и идёт к противоположной. Переведите гарнизон следом."
+
+msgid "South"
+msgstr "Юг"
+
+msgid "A column with ladders and engines marches in now."
+msgstr "Колонна с лестницами и машинами выходит сразу."
+
+msgid "In battle"
+msgstr "В бою"
+
+msgid "My troops and walls take no harm"
+msgstr "Мои войска и стены неуязвимы"
+
+msgid "Mend walls"
+msgstr "Починить стены"
+
+msgid "Every wall stands again; standing towers and the keep are whole."
+msgstr "Все стены снова стоят, уцелевшие башни и донжон целы."
+
+msgid "Heal my troops"
+msgstr "Вылечить войска"
+
+msgid "Every living soldier of yours is whole again."
+msgstr "Все ваши живые солдаты снова здоровы."
+
+msgid "+500 powder"
+msgstr "+500 пороха"
+
+msgid "Powder for this battle."
+msgstr "Порох на этот бой."
+
+msgid "Slay the enemies here"
+msgstr "Убить врагов на поле"
+
+msgid "The enemies on the field fall. The next waves still come."
+msgstr "Враги на поле гибнут. Следующие волны всё равно придут."
+
+msgid "Win the battle"
+msgstr "Выиграть бой"
+
+msgid "The rest of the battle is won at once."
+msgstr "Бой сразу выигран."
+
+msgid "Lose the battle"
+msgstr "Проиграть бой"
+
+msgid "The battle is lost at once."
+msgstr "Бой сразу проигран."
+
+msgid "Between battles"
+msgstr "Между боями"
+
+msgid "Full powder and mana"
+msgstr "Полный порох и мана"
+
+msgid "Fill the campaign's stores."
+msgstr "Заполнить запасы кампании."
+
+msgid "Heal the wounded"
+msgstr "Вылечить раненых"
+
+msgid "Every wounded soldier returns to his squad."
+msgstr "Все раненые возвращаются в отряды."
+
+msgid "Skip this battle"
+msgstr "Пропустить бой"
+
+msgid "The assault or the night raid counts as held."
+msgstr "Штурм или ночной налёт засчитан как отбитый."
+
+msgid "Battle speed."
+msgstr "Скорость боя."
+
+msgid "Enter a chapter first."
+msgstr "Сначала войдите в главу."
+
+msgid "It will happen as soon as the battle starts."
+msgstr "Сработает, как только начнётся бой."
+
+msgid "It will happen when the battle resumes."
+msgstr "Сработает, когда снимете паузу."
+
+msgid "This battle does not run on the C++ core."
+msgstr "Этот бой идёт не на ядре C++."
+
+msgid "Refused: %s"
+msgstr "Отказ: %s"
+
+msgid "Done."
+msgstr "Готово."
+
+msgid "not possible now"
+msgstr "сейчас нельзя"
+
+msgid "there are no enemy waves in an assault"
+msgstr "в штурме у врага нет волн"
+
+msgid "the treasury is full"
+msgstr "казна полна"
+
+msgid "The treasury is full: %d gold."
+msgstr "Казна полна: %d золота."
+
+msgid "Test mode: +%d gold."
+msgstr "Режим тестирования: +%d золота."
+
+msgid "Test mode: powder and mana are full."
+msgstr "Режим тестирования: порох и мана полны."
+
+msgid "Test mode: every wounded soldier is back."
+msgstr "Режим тестирования: все раненые вернулись."
+
+msgid "Test mode: the assault was skipped."
+msgstr "Режим тестирования: штурм пропущен."
+
+msgid "Test mode: there will be no raid tonight."
+msgstr "Режим тестирования: ночного налёта не будет."
