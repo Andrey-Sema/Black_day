@@ -211,7 +211,7 @@ class Traits:
 
 ## Budgets and pacing of the enemy commander.
 class Director:
-	extends RefCounted
+	extends SideFrontRules
 	## Per difficulty: recruit, veteran, oathbound.
 	var budget: Array[int] = []
 	var waves: Array[int] = []
@@ -227,14 +227,6 @@ class Director:
 	var story_daily_enemy_cap: int
 	var west_front_bonus_percent: int
 	var west_front_share_percent: int
-	## Columns against the northern and the southern wall (data/rules.json, _side_front).
-	var side_front_day: int
-	var side_front_wave: int
-	var side_front_every: int
-	var side_front_think_ticks: int
-	var side_front_hold_ticks: int
-	var side_front_gain_percent: int
-	var side_front_turns: int
 	var story_assault_bonus: Array[int] = []
 	var story_defense_grant: Array[int] = []
 	var story_garrison_percent: int

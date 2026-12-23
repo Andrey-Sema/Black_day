@@ -34,12 +34,12 @@ const ELITE: int = 4  ## tier 5: the shader's elite trim
 var prefetching: bool = true
 ## The library has NativeSprites.regroup_select (version 6): one call regroups and selects
 ## every atlas. Off: regroup, then select per atlas (version 5, and the A/B tools).
-var _veils: bool = false
 var fused: bool = false
 var streaming: bool = false
 var gpu_motion: bool = false
 var uploads: int = 0
 var row_frames: int = 0
+var _veils: bool = false
 var _sprites: Object
 ## Per world unit, gathered once per tick (in the world's order), in two sets: the one the
 ## last regroup used (_front; a SoldierPrefetch job on the pool may be reading it) and the
