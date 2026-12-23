@@ -32,8 +32,8 @@ func _raven_sortie(native: bool, expected: Array[PackedInt64Array]) -> Array[Pac
 	var face := wall.x - wall.half_width - hero.def.radius
 	var rec := Recorder.new()
 	var rows: Array[PackedInt64Array] = []
-	for t in range(1, 801):
-		if t == 561:
+	for t in range(1, 1001):
+		if t == 761:
 			assert_false(wall.segment(gate).passable())
 			scene.call("_submit", SiegeCommand.create(t, A.OPEN_GATE, gate))
 			assert_eq(scene.replay.commands.size(), 2)
@@ -44,7 +44,7 @@ func _raven_sortie(native: bool, expected: Array[PackedInt64Array]) -> Array[Pac
 			fail("stopped at waiting gate t%d" % t)
 			break
 		var hold := hero.order == SimSquad.Order.ATTACK_MOVE and hero.mode == SimSquad.Mode.HOLD
-		if t < 561 and hold and hero.anchor.x >= face - 2 and hero.anchor.x < wall.x:
+		if t < 761 and hold and hero.anchor.x >= face - 2 and hero.anchor.x < wall.x:
 			waited += 1
 		if t == 6:
 			assert_eq(hero.order, SimSquad.Order.RETREAT)

@@ -55,7 +55,9 @@ static func encode(w: SimWorld) -> PackedFloat64Array:
 			o.patriarch_heal_interval_ticks,
 			m.surge_min_ticks,
 			m.surge_max_ticks,
-			m.surge_window_ticks
+			m.surge_window_ticks,
+			m.grenade_splash_radius,
+			m.grenade_splash_damage
 		]
 	)
 	for squad in w.squads:

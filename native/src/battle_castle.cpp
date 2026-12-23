@@ -224,6 +224,7 @@ bool NativeSiegeSession::Core::castle_muster(const CastleEvents::Spawn &spawn, g
 	if (int64_t(w.actors.size()) + def.size > MAX_ACTORS) return false;
 	formation::Landing q;
 	q.courtyard = castle.courtyard;
+	q.inside = map.west;
 	q.keep_clear = keep_clear;
 	q.radius = def.radius;
 	q.preferred = q.old_anchor = desired;

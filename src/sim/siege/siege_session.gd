@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 73
+const VERSION: int = 74
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -87,9 +87,12 @@ const ADMITTED: Array[StringName] = [
 	&"stradiot",
 	&"landsknecht",
 	&"janissary",
-	&"cuirassier"
+	&"cuirassier",
+	&"wight",
+	&"saboteur",
+	&"grenadier"
 ]
-# Bits 0–10 are BattleEvents::Tags; 11–16 encode specialty tags, not the internal mask.
+# Bits 0–10 are BattleEvents::Tags; 11–17 encode specialty tags, not the internal mask.
 const TAGS: Array[StringName] = [
 	&"shield",
 	&"armored",
@@ -107,7 +110,8 @@ const TAGS: Array[StringName] = [
 	&"wild",
 	&"saboteur",
 	&"burrower",
-	&"fear"
+	&"fear",
+	&"grenade"
 ]
 
 var _native: Object
@@ -157,7 +161,7 @@ static func _definition(
 			continue
 		if d.id in Roster.GUARDS and tag == &"enemy_only":
 			continue
-		if d.id in [&"sapper", &"goblin_sapper"] and tag == &"specialist":
+		if d.id in [&"sapper", &"goblin_sapper", &"grenadier"] and tag == &"specialist":
 			continue
 		if d.id == &"necromancer" and tag in [&"necromancer", &"mage", &"magic_curse"]:
 			continue

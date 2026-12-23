@@ -29,22 +29,22 @@ func _morning(db: GameDB) -> StoryProfile:
 
 
 func _buy(db: GameDB, state: CampaignState, mixed: bool) -> void:
-	assert_eq(state.gold, 13665)
+	assert_eq(state.gold, 13886)
 	assert_false(CampaignSmithy.staffed(state))
 	assert_eq(state.build(db, "house"), "")
 	assert_eq(state.reserve, 6)
 	assert_eq(state.build(db, "smithy"), "")
 	assert_eq(state.build(db, "market"), "")
-	assert_eq(state.gold, 13170)
+	assert_eq(state.gold, 13391)
 	assert_eq(CampaignSmithy.crew(state, 1), "")
 	assert_eq(state.reserve, 5)
 	assert_true(CampaignSmithy.staffed(state))
 	CampaignFort.repair_all(state, db)
-	assert_eq(state.gold, 10976)
+	assert_eq(state.gold, 11163)
 	for i in 4:
 		var kind := &"militia" if mixed and i < 2 else &"archer"
 		assert_eq(state.hire(db, kind), "")
-	assert_eq(state.gold, 10416 if mixed else 10256)
+	assert_eq(state.gold, 10603 if mixed else 10443)
 	assert_true(CampaignBattle.begin(state, false))
 
 
@@ -155,7 +155,7 @@ func _defend(mixed: bool, ordered := false) -> void:
 	assert_true(CampaignBattle.settle(other.battle, sim))
 	assert_true(day.settle(campaign.battle, generation))
 	assert_false(day.settle(campaign.battle, generation))
-	assert_eq(campaign.battle.gold, 10416 if mixed else 10256)
+	assert_eq(campaign.battle.gold, 10603 if mixed else 10443)
 	# Defeat ends the day before _carry_incidents: no fabricated next-day penalty.
 	assert_true(campaign.battle.idle_buildings.is_empty())
 	assert_true(

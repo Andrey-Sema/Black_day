@@ -163,7 +163,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 					})) factor *= riders.avoid*riders.avoid;
 			if (b.spirit.initial > 1 && int64_t(b.members.size())*2 <= b.spirit.initial)
 				factor *= r.weakened_pull*r.weakened_pull;
-			if (b.members.size() >= 3 && (w.definitions[size_t(a.def_id)].tags & BattleEvents::MAGIC_FIRE))
+			if (b.members.size() >= 3 && (w.definitions[size_t(a.def_id)].tags & (BattleEvents::MAGIC_FIRE | BattleEvents::GRENADE)))
 				factor *= spells.crowd_pull*spells.crowd_pull;
 		}
 		if (b.routed) factor *= r.routed_push*r.routed_push;

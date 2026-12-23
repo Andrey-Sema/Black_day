@@ -69,10 +69,6 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 			)
 		):
 			return {}
-		# A legend's aura travels in the AURA column; the tactician's quicker abilities and the
-		# paragon's wider aura are not in the owner.
-		if s.hero_level >= world.db.rules.progress.tactician_level:
-			return {}
 		var kind := s.def.id
 		if not (
 			kind in SiegeSession.ADMITTED
@@ -187,6 +183,7 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 						if (
 							s.def.has_tag(&"hero")
 							and s.hero_level >= world.db.rules.heroes.veteran_level
+							and s.hero_mastery != HeroProgress.Mastery.INSPIRING
 						)
 						else 0
 					)
@@ -194,12 +191,28 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 				d.steady,
 				s.veteran_grade,
 				s.veteran_grade * world.db.rules.morale.veteran_support,
-				Leadership.aura_of(world.db.rules.heroes, s) if s.def.has_tag(&"hero") else 0
+				_aura(world, s),
+				_aura_reach(world, s)
 			]
 		)
 	)
 	for piece in s.wall_modules:
 		out.append(piece)
+
+
+## The resolve the hero's level lends to squads in reach (a paragon lends more).
+static func _aura(world: SimWorld, s: SimSquad) -> int:
+	if not s.def.has_tag(&"hero"):
+		return 0
+	var paragon := HeroProgress.aura_bonus(world.db.rules.progress, s.hero_level)
+	return Leadership.aura_of(world.db.rules.heroes, s) + paragon
+
+
+## Its reach, in percent of the common one.
+static func _aura_reach(world: SimWorld, s: SimSquad) -> int:
+	var rules := world.db.rules.progress
+	var paragon := s.def.has_tag(&"hero") and s.hero_level >= rules.paragon_level
+	return rules.paragon_range_percent if paragon else 100
 
 
 static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false, held := false) -> bool:

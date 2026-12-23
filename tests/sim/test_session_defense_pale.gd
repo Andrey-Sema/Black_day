@@ -86,7 +86,7 @@ func _verify_veteran(mission: String) -> void:
 		_note(w, seen)
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(w.tick, 2170 if needle else 3471)
+	assert_eq(w.tick, 2170 if needle else 3515)
 	assert_true(w.commander.spent > 0 and w.commander.west_spent > 0, "both fronts pay")
 	for kind: String in ["catapult", "ram", "ballista", "ladder", "medic", "west engine"]:
 		assert_true(seen.has(kind), kind)
@@ -161,7 +161,7 @@ func test_bell_shield_escort_and_formation_transitions() -> void:
 				assert_true(d.ruses.reserve_gold > 0, "a reserve is held back")
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(w.tick, 2979)
+	assert_eq(w.tick, 3019)
 	assert_true(reserve_spent, "the delayed reserve comes")
 	assert_true(seen.has("escort") and seen.has("straggler"))
 	assert_true((seen["plans"] as Dictionary).size() >= 3, "the drill changes with the waves")

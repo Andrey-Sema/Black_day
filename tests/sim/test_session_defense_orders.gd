@@ -131,11 +131,11 @@ func test_ordered_defense_through_settlement() -> void:
 		_milestones(sim, gate)
 		if sim.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(sim.tick, 6258)
+	assert_eq(sim.tick, 6000)
 	assert_true(orders.is_empty())
 	assert_eq(DataConvert.to_int(owner.frame().commands), packets.size())
-	assert_eq(sim.units.size(), 120)
-	assert_eq(sim.supplies.kills, 145)
+	assert_eq(sim.units.size(), 75)
+	assert_eq(sim.supplies.kills, 134)
 	assert_true(CampaignBattle.settle(state, sim))
 	assert_true(day.settle(target, GEN))
 	assert_eq(state.gold, 7290)

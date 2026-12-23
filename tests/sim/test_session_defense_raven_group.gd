@@ -21,7 +21,7 @@ func _exercise(
 	var a := Vector2(655.25, 730.5)
 	var b := Vector2(574.75, 738.25)
 	var save_tick := 6
-	var n := 240 if verb != "attack" else 35
+	var n := 320 if verb != "attack" else 35
 	var gen := sim.live.owner._generation if native else 1
 	var rec := Recorder.new()
 	var rows: Array[PackedInt64Array] = []

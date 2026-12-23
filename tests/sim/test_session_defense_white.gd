@@ -63,7 +63,7 @@ func test_column_and_wheel_after_ladder_match_and_settle() -> void:
 				assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.WHEEL)
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(w.tick, 2880)
+	assert_eq(w.tick, 4876)
 	assert_false(w.siege.incidents.barn_taken)
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
@@ -164,7 +164,7 @@ func test_salt_drill_escort_split_and_tent_through_settlement() -> void:
 			assert_eq(w.get_squad(6).kills_recent, 2)
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(w.tick, 3914)
+	assert_eq(w.tick, 3379)
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))

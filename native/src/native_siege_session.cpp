@@ -11,9 +11,9 @@ namespace blackday {
 namespace {
 using siege_shadow::vec;
 
-bool bounded(const PackedFloat64Array &data) {
+bool bounded(const PackedFloat64Array &data, double limit = 100000) {
 	for (int64_t i = 0; i < data.size(); ++i) {
-		if (!(std::abs(data[i]) <= 100000)) return false;
+		if (!(std::abs(data[i]) <= limit)) return false;
 	}
 	return true;
 }
@@ -187,7 +187,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 
 // One side-adjusted definition per hire type, not per decision or per soldier.
 bool NativeSiegeSession::Core::definitions(const F &data) {
-	if (data.is_empty() || data.size() % ROW || data.size() > ROW * 128 || !bounded(data)) return false;
+	if (data.is_empty() || data.size() % ROW || data.size() > ROW * 128 || !bounded(data, (1 << 18) - 1)) return false; // the widest field is TAGS
 	for (int64_t i = 0; i < data.size(); i += ROW) {
 		const auto *v = data.ptr() + i;
 		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD, RANKS, COUNT, BOUNTY, CRYSTALS}) {
@@ -215,6 +215,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		const bool saboteur = d.tags & (1ULL << 14);
 		const bool burrower = d.tags & (1ULL << 15);
 		const bool fear = d.tags & (1ULL << 16);
+		const bool grenade = d.tags & (1ULL << 17);
 		d.tags &= (1ULL << 11) - 1;
 		const bool beast = defense.evacuation.beasts && v[TEAM] == 1 && wild && fear && !fast &&
 				!sapper && !burrower && !saboteur && (d.tags == BattleEvents::ARMORED || d.tags == BattleEvents::FLYER);
@@ -236,6 +237,10 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return false;
 		if (!(d.tags & BattleEvents::RANGED) && v[KIND] != 0) return false;
 		if (fear) d.tags |= BattleEvents::FEAR;
+		if (grenade) {
+			if (!(d.tags & BattleEvents::INFANTRY) || !(d.tags & BattleEvents::RANGED)) return false;
+			d.tags |= BattleEvents::GRENADE | BattleEvents::SPECIALIST;
+		}
 		if (fast) d.tags |= BattleEvents::FAST;
 		if (wild) d.tags |= BattleEvents::WILD;
 		if (saboteur) {

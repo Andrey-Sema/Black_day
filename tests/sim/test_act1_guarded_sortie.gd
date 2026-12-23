@@ -28,7 +28,7 @@ func test_pale_watchful_captain_hits_artillery_and_gets_home() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	# A sparse enemy leaves its gun without an escort now and then: the way out is clear.
-	var probe := _start("pale_bridge", 2)
+	var probe := _start("pale_bridge", 2, 0.9)
 	if probe == null or not _stage(probe):
 		return
 	# The archers on the wall would break the gun before the captain gets there.
@@ -82,10 +82,15 @@ func test_unstaged_salt_captain_does_not_chase_the_same_gun_from_the_keep() -> v
 	assert_empty(probe.world.validate())
 
 
-func _start(mission: String, thinned: int = 0) -> Battle:
+func _start(mission: String, thinned: int = 0, share: float = 1.0) -> Battle:
 	var db := Lean.load_db()
 	for _i in thinned:
 		Lean.thin(db)
+	for purse: Array[int] in [
+		db.rules.director.story_first_day_gold, db.rules.director.story_last_day_gold
+	]:
+		for i in purse.size():
+			purse[i] = roundi(purse[i] * share)
 	var profile := StoryProfile.new()
 	var prior: Array = []
 	if mission == "salt_road":

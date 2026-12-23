@@ -14,7 +14,8 @@ using siege_shadow::vec;
 enum DeploymentField {
 	SQUAD_ID, FACE_X, FACE_Y, STANCE, WALL, PIECES, CAP, SPACING, BONUS_REACH,
 	MORALE, RESOLVE, DAMAGE, FLAT, GUARD, ARMOR, AIM, CRIT, POWDER, SCHOOL,
-	SHOT, KILL, EXTRA, WARD, HERO_BONUS, VETERAN, STEADY, GRADE, GRADE_SUPPORT, AURA, DEPLOYMENT
+	SHOT, KILL, EXTRA, WARD, HERO_BONUS, VETERAN, STEADY, GRADE, GRADE_SUPPORT, AURA,
+	AURA_REACH, DEPLOYMENT
 };
 enum SoldierField { ACTOR_ID, POS_X, POS_Y, ELEVATION, HP, MAX_HP, SOLDIER };
 
@@ -127,7 +128,8 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 					(k == DAMAGE || k == GUARD || k == VETERAN);
 			if (row[k] < (levy ? -100 : 0) || row[k] > 1000) return false;
 		}
-		if (row[AIM] > 100 || row[POWDER] > 100 || row[WARD] > 100 || row[STEADY] > 100 || row[GRADE] > 3) return false;
+		if (row[AIM] > 100 || row[POWDER] > 100 || row[WARD] > 100 || row[STEADY] > 100 || row[GRADE] > 3 ||
+				row[AURA_REACH] < 100 || row[AURA_REACH] > 300) return false;
 		teams |= 1 << d.team;
 		anchors.insert_team(anchor,w.squads.size(), d.team);
 		auto &s = w.squads.emplace_back();
@@ -146,6 +148,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		s.veteran_grade = int64_t(row[GRADE]);
 		s.veteran_support = int64_t(row[GRADE_SUPPORT]);
 		s.hero_aura = int64_t(row[AURA]);
+		s.hero_aura_reach = int64_t(row[AURA_REACH]);
 		s.think_now = true;
 		s.anchor = s.previous = anchor;
 		s.facing = vec(row[FACE_X],row[FACE_Y]);

@@ -117,7 +117,7 @@ static func configure(
 			)
 		)
 	templates.supplies = held
-	var court := wall.courtyard_bounds()
+	var court := wall.yard
 	for point: Vector2 in [
 		CampaignDeployment.well_muster(source, 0), CampaignDeployment.well_muster(source, 1)
 	]:

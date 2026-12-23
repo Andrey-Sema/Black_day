@@ -8,10 +8,10 @@ using M = BattleMagic;
 // Resolve known spell families once. A raw tag mask never crosses the ABI.
 bool NativeSiegeSession::Core::configure_magic(const F &data) {
 	const auto types = roster.size() - (map.west ? 1 : 0);
-	if (data.size() != 25 + int64_t(types) * 4) return false;
+	if (data.size() != 27 + int64_t(types) * 4) return false;
 	for (int64_t p = 0; p < data.size(); ++p) {
 		if (!(data[p] >= 0 && data[p] <= 100000)) return false;
-		if (p >= 7 && (p < 25 || p % 4 == 1 || p % 4 == 0) && data[p] != std::floor(data[p])) return false;
+		if (p >= 7 && (p < 25 || p == 26 || (p > 26 && (p % 4 == 3 || p % 4 == 2))) && data[p] != std::floor(data[p])) return false;
 	}
 	auto &r = w.combat;
 	r.ward_range = data[0];
@@ -39,6 +39,8 @@ bool NativeSiegeSession::Core::configure_magic(const F &data) {
 	spells.surge_min = int64_t(data[22]);
 	spells.surge_max = int64_t(data[23]);
 	spells.window = int64_t(data[24]);
+	r.grenade_radius = data[25];
+	r.grenade_damage = int64_t(data[26]);
 	if (r.ward_damage_factor > 1 || r.frost_slow <= 0 || r.frost_slow > 1 ||
 			r.surge_shots < 1 || r.surge_shots > 32 || r.patriarch_volley < 1 || r.patriarch_volley > 32 ||
 			r.patriarch_splash_percent > 100 || spells.heal_targets < 1 || spells.heal_targets > 32 ||
@@ -46,7 +48,7 @@ bool NativeSiegeSession::Core::configure_magic(const F &data) {
 			spells.surge_min > spells.surge_max || spells.crowd_pull > 10) return false;
 	for (size_t i = 0; i < types; ++i) {
 		auto &d = w.definitions[i];
-		const auto offset = 25 + 4*int64_t(i);
+		const auto offset = 27 + 4*int64_t(i);
 		const auto kind = int64_t(data[offset]);
 		const auto mult = data[offset+1];
 		auto &stats = roster[i];

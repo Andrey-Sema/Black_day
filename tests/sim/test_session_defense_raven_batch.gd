@@ -58,7 +58,7 @@ func _click_pair(
 		_boundaries(sim)
 	var recorder := Recorder.new()
 	var results: Array[PackedInt64Array] = []
-	for tick in range(1, 241):
+	for tick in range(1, 321):
 		sim.start(1)
 		sim.collect()
 		await _frames(1)
@@ -83,8 +83,8 @@ func _click_pair(
 				assert_eq(w.get_squad(id).order_queue.size(), 1)
 		if tick == 6 and native:
 			scene._save_battle()
-	assert_eq(results.size(), 240)
-	if results.size() == 240:
+	assert_eq(results.size(), 320)
+	if results.size() == 320:
 		assert_eq(w.get_squad(10).order_queue.size(), 0)
 		if native:
 			assert_eq(sim.live.owner.frame().commands, 2)

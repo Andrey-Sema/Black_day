@@ -152,5 +152,5 @@ func test_linden_gate_second_morning_falls() -> void:
 		return
 	# The scripted morning does not hold Linden's second day on either owner.
 	assert_eq(_winner, 1)
-	assert_eq(_ticks, 4072)
+	assert_eq(_ticks, 4020)
 	assert_true(w.siege.wall_guard > 0, "the walls' doctrine guard is imported")

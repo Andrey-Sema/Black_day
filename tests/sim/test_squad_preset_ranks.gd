@@ -37,7 +37,7 @@ func test_forty_five_squads_fold_their_rows_into_ranks_in_the_courtyard() -> voi
 	var world := _courtyard(45)
 	var ids := _yard_squads(world)
 	assert_eq(ids.size(), 45)
-	var point := _center(world, ids) + Vector2(150.0, 0.0)
+	var point := _center(world, ids) + Vector2(40.0, 0.0)
 	var moves := SquadPreset.commands(world, ids, 0, point, false)
 	assert_eq(moves.size(), 45, "Shielded line places all 45")
 	var across := Vector2.DOWN  # facing is to the right: a rank runs down the screen

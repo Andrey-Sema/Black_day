@@ -69,9 +69,9 @@ func test_battle_without_opening_matches_both_purses_and_every_tick() -> void:
 			return
 		if reference.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(reference.tick, 2766)
+	assert_eq(reference.tick, 3358)
 	assert_eq(reference.commander.waves, 3)
-	assert_eq(reference.supplies.kills, 115)
+	assert_eq(reference.supplies.kills, 127)
 	assert_eq(reference.get_winner(), 1)
 	var receipt: Dictionary = owner._native.call(&"receipt", GEN, reference.tick)
 	assert_false(receipt.is_empty())
@@ -172,7 +172,7 @@ func test_linden_sapper_continues_until_next_decision_and_settles() -> void:
 		if reference.get_winner() != SimWorld.NO_WINNER:
 			break
 	assert_true(walked > 0, "the sapper walks on between two decisions")
-	assert_eq(reference.tick, 2793)
+	assert_eq(reference.tick, 4106)
 	assert_true(CampaignBattle.settle(expected.battle, reference))
 	assert_true(trial.settle(profile.battle, GEN))
 	assert_false(trial.settle(profile.battle, GEN))

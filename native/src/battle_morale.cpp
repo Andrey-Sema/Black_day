@@ -186,13 +186,16 @@ bool NativeSiegeSession::Core::assess_morale() {
 		BattleStructures structures(events);
 		BattleFire(structures).omen(r.omen_chance, r.omen_shock);
 	}
+	double widest_aura = r.legend_aura_range;
+	for (const auto &s : w.squads)
+		widest_aura = std::max(widest_aura, r.legend_aura_range * double(s.hero_aura_reach) / 100.0);
 	for (size_t i = 0; i < w.squads.size(); ++i) {
 		auto &s = w.squads[i];
 		if (s.members.empty() || (w.tick + s.key.id) % r.check_ticks) continue;
 		auto &m = s.spirit;
 		m.led = false;
 		const size_t self_type = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
-		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range, defense.marshal.reach, spells.active ? spells.aura_range : 0.0});
+		const auto reach = std::max({r.support_range, r.drum_range, widest_aura, defense.marshal.reach, spells.active ? spells.aura_range : 0.0});
 		int64_t blessing = 0, imperial_command = 0, aura = 0;
 		int64_t support = s.veteran_support + (m.rally_until > w.tick ? r.rally_support : 0);
 		int64_t pressure = 0;
@@ -226,7 +229,8 @@ bool NativeSiegeSession::Core::assess_morale() {
 			const bool chief = other.key.id == defense.marshal.squad;
 			if (chief && i != j && d <= defense.marshal.reach*defense.marshal.reach)
 				imperial_command = defense.marshal.resolve;
-			if ((role == Role::CAPTAIN || chief) && d <= r.legend_aura_range * r.legend_aura_range) {
+			const auto command = r.legend_aura_range * double(other.hero_aura_reach) / 100.0;
+			if ((role == Role::CAPTAIN || chief) && d <= command * command) {
 				m.led = true;
 				aura = std::max(aura, other.hero_aura); // the strongest level aura in reach
 			}

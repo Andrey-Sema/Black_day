@@ -59,6 +59,68 @@ func test_every_mercenary_company_is_admitted() -> void:
 		_play(3)
 
 
+## A rank or a boon lets the player hire any of these: none may refuse the battle.
+func test_every_squad_the_player_can_hire_is_admitted() -> void:
+	if not NativeBridge.enabled:
+		return
+	for id: StringName in db.units:
+		var def := db.get_unit(id)
+		if not def.is_player_offer():
+			continue
+		var state := _campaign()
+		state.reinforce(def)
+		assert_true(_begin(state), String(id))
+	_play(3)
+
+
+func test_a_grenade_hurts_everyone_near_where_it_lands() -> void:
+	if not NativeBridge.enabled:
+		return
+	var fallen := PackedInt32Array()
+	for damage: int in [0, 400]:
+		db.rules.magic.grenade_splash_damage = damage
+		db.rules.magic.grenade_splash_radius = 90.0
+		var state := _campaign()
+		state.roster.clear()
+		for i in 8:
+			state.reinforce(db.get_unit(&"grenadier"))
+			CampaignDeployment.post(
+				state,
+				db,
+				PackedInt32Array([DataConvert.to_int(state.roster[i]["id"])]),
+				Vector2.ZERO,
+				4 + i * 2
+			)
+		if not _begin(state):
+			fail("grenadiers on the wall were refused")
+			return
+		for turn in 12:
+			_play(100)
+		fallen.append(runner.world.supplies.kills)
+	assert_true(fallen[1] > fallen[0], "splash fells more: %s" % str(fallen))
+
+
+## The top of a general's career: quicker orders and a wider aura.
+func test_a_general_of_the_highest_level_fights_on() -> void:
+	if not NativeBridge.enabled:
+		return
+	var led := PackedInt32Array()
+	for xp: int in [0, HeroProgress.MAX_XP]:
+		var state := _campaign()
+		for row in state.roster:
+			if str(row["kind"]) == "captain":
+				row["xp"] = xp
+		assert_true(_begin(state), "a general with %d experience" % xp)
+		_play(40)
+		var hero: SimSquad
+		for squad in runner.world.squads:
+			if squad.def.id == &"captain":
+				hero = squad
+		assert_true(hero != null)
+		led.append(hero.hero_level)
+	assert_eq(led, PackedInt32Array([1, HeroProgress.MAX_LEVEL]))
+
+
 func test_quarry_workers_mend_the_walls_in_battle() -> void:
 	if not NativeBridge.enabled:
 		return
