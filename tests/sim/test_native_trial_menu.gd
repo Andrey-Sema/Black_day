@@ -63,8 +63,14 @@ func play(count: int) -> void:
 			sandbox.call("_on_frame_pre_draw")
 
 
+## The world is read only between the background ticks: a look while the worker writes it
+## crashed one run on Windows and lost an order in another.
 func play_until(done: Callable, limit: int = 120) -> void:
 	for i in limit:
+		var runner: SimRunner = sandbox.get("runner")
+		while not runner.is_ready():
+			await play(1)
+			runner = sandbox.get("runner")
 		if done.call():
 			return
 		await play(1)
