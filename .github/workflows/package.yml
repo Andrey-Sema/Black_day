@@ -35,6 +35,8 @@ jobs:
           tools/run_tests.sh
       - name: Build PC packages
         run: |
+          # F9 reports name the commit by this stamp (src/core/build_identity.gd).
+          python tools/release/release_check.py stamp --commit "$GITHUB_SHA"
           tools/release/build.sh desktop
           version="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)"
           echo "RELEASE_DIR=export/$version" >> "$GITHUB_ENV"
