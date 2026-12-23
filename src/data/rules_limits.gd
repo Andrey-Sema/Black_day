@@ -25,6 +25,8 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"act1_bot.ranged_weight_percent": Vector2(1, 500),
 	"act1_bot.threat_threshold_percent": Vector2(1, 1000),
 	"act1_bot.weak_wall_percent": Vector2(0, 100),
+	"act1_bot.gunner_powder": Vector2(1, 1000),
+	"act1_bot.melee_share_percent": Vector2(0, 100),
 	"act1_bot.assist_ranged_gold": Vector2(0, 30000),
 	"act1_bot.assist_melee_gold": Vector2(0, 30000),
 	"act1_bot.assist_towers": Vector2(0, 20),

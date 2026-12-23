@@ -107,6 +107,9 @@ static func fill_wall_posts(db: GameDB, state: CampaignState) -> int:
 class Approach:
 	var id := 0
 	var shooters := 0
+	## The smallest squad this side had no room for: the placement tries the whole side at once,
+	## so nobody as large looks for a post here again.
+	var refused := 1 << 30
 	var points: Array[SiegeSegment] = []
 
 
@@ -131,16 +134,15 @@ static func _spread_post(
 	)
 	var ids := PackedInt32Array([DataConvert.to_int(row["id"])])
 	for lane: Approach in order:
-		for segment: SiegeSegment in lane.points:
-			if not (
-				CampaignDeployment
-				. post(state, db, ids, wall.center(segment), segment.index)
-				. is_empty()
-			):
-				continue
+		if fit >= lane.refused:
+			continue
+		var segment := lane.points[0]
+		var notice := CampaignDeployment.post(state, db, ids, wall.center(segment), segment.index)
+		if notice.is_empty():
 			var held := wall.segment(CampaignDeployment.wall_of(row, wall, def))
 			wings[_approach(wall, held)].shooters += fit
 			return true
+		lane.refused = fit
 	return false
 
 

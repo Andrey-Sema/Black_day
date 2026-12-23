@@ -27,6 +27,8 @@ var tower_soldiers: int
 var ranged_weight_percent: int
 var threat_threshold_percent: int
 var weak_wall_percent: int
+var gunner_powder: int
+var melee_share_percent: int
 var assist_ranged_gold: int
 var assist_melee_gold: int
 var assist_towers: int

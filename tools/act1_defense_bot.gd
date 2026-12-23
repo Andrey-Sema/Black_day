@@ -5,6 +5,8 @@ const RESERVE_LIMIT: int = 2
 const CounterBattery = preload("res://tools/act1_counter_battery.gd")
 const HeroScreen = preload("res://tools/act1_hero_screen.gd")
 const BreachRepair = preload("res://tools/act1_breach_repair.gd")
+const Positions = preload("res://tools/act1_bot_positions.gd")
+const Garrison = preload("res://tools/act1_garrison.gd")
 
 var hero_screen: HeroScreen
 var accepted: int = 0
@@ -219,14 +221,18 @@ class CampaignDay:
 		var damage := exposed_sections(_morning(db, state))
 		StoryBot.prepare(db, state, true)
 		_repair(db, state, damage)
+		Garrison.rebuild(db, state, db.rules.act1_bot.reserve_gold)
+		Garrison.fill(state, db.rules.act1_bot.reserve_gold)
 		_fill_reserves(db, state)
 		var target := (
 			damage[0].index if not damage.is_empty() else DataConvert.to_int(assessment["lane"])
 		)
 		_fortify(db, state, target)
-		_hire(db, state, SHOOTERS)
+		Garrison.muster(db, state)
 		StoryBot.spend_rest(db, state)
+		Garrison.muster(db, state)
 		StoryBot.post_unassigned_shooters(db, state)
+		Positions.fill_wall_posts(db, state)
 
 	## Forecast one wave on a cloned campaign and the real C++ owner. A failed forecast does
 	static func _assess(db: GameDB, state: CampaignState) -> Dictionary:

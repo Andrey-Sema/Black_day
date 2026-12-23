@@ -21,6 +21,8 @@ func test_paid_wall_garrison_covers_independent_arcs_and_holds_on_cpp() -> void:
 		return
 	var ledger_first := state.ledger.entries.size()
 	var treasury := state.gold
+	# Squads of five share wall modules, archers fill theirs: this plan is about sharing.
+	db.rules.act1_bot.gunner_powder = 1
 	DAY.prepare(db, state)
 	var paid := Assist.reinforce_tactical(db, state, 0)
 	assert_false(paid.is_empty(), "the lawful plan is admitted to the real owner")

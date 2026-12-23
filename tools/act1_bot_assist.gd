@@ -4,6 +4,7 @@ extends RefCounted
 
 const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const Positions = preload("res://tools/act1_bot_positions.gd")
+const Garrison = preload("res://tools/act1_garrison.gd")
 const HEAVY_TOWERS: Array[StringName] = [&"catapult", &"mortar"]
 ## Ledger reason of the reinforcement gold (CampaignLedger bounds it); a reinforced tool
 ## campaign is marked unverified.
@@ -89,6 +90,9 @@ static func _reinforce(
 	if state.gate_broken and state.event_rules != null:
 		_grant(state, state.event_rules.gate_repair_cost, report)
 		CampaignEvents.repair_gate(state)
+	if not tactical and state.building_count("warehouse") == 0:
+		_grant(state, state.building_price("warehouse"), report)
+		Garrison.rebuild(db, state, 0)
 	if tactical:
 		_refill_owned_magazine(db, state, rules.assist_elite_gold, report)
 	_assist_smithy(db, state, report)
@@ -122,7 +126,13 @@ static func _reinforce(
 	if not tactical:
 		report["walls"] = _assist_walls(db, state, report)
 	report["castle"] = maxi(DataConvert.to_int(report["castle"]), _assist_keep(db, state, report))
+	if not tactical:
+		report["powder"] = Garrison.fill(
+			state, 0, func(price: int) -> void: _grant(state, price, report)
+		)
 	StoryBot.post_unassigned_shooters(db, state)
+	if not tactical:
+		Positions.fill_wall_posts(db, state)
 	if tactical:
 		report["wall_posts"] = Positions.fill_wall_posts(db, state)
 		report["protected_general"] = Positions.protect_general(db, state)
@@ -219,6 +229,8 @@ static func _assist_hire(
 			if spent[k] >= budgets[k]:
 				continue
 			var choices: Array[StringName] = kinds[k]
+			if choices == DefenseBot.CampaignDay.SHOOTERS:
+				choices = Garrison.shooters(db, state)
 			var price := _assist_squad(db, state, choices, report)
 			if price < 0 and _assist_room(db, state, barracks, report):
 				price = _assist_squad(db, state, choices, report)
