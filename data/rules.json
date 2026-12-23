@@ -28,7 +28,7 @@
     "threat_threshold_percent": 100,
     "weak_wall_percent": 50,
     "_garrison": "The bot counts on gunner_powder of a full magazine for every arquebusier and hires archers beyond that; melee_share_percent of its squads are infantry for the courtyard.",
-    "gunner_powder": 15,
+    "gunner_powder": 8,
     "melee_share_percent": 25,
     "_assist_comment": "Tool-only: after a lost day the bot replays the morning with this many gold of shooters and infantry and this many towers, dismisses squads with nobody fit, staffs the smithy and buys the towers' metal at the market (author, 20-21.12.2026: no limits on the tool, balance later).",
     "assist_ranged_gold": 2500,
