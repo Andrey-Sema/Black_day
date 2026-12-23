@@ -150,15 +150,17 @@ bool NativeSiegeSession::keep_relief(int64_t generation, const F &data) {
 	return c.configure_relief(data);
 }
 
-// [how far the reserve comes from, reach round the keep, retry ticks, answering kinds...].
+// [how far the reserve comes from, reach round the keep, retry ticks, percent of the reserve that
+// goes to a breached side, answering kinds...].
 bool NativeSiegeSession::Core::configure_relief(const F &data) {
-	if (data.size() < 3 || !(data[0] >= 0 && data[0] <= 2000) || !(data[1] > 0 && data[1] <= 2000) ||
-			!integral(data[2], 1, 1000)) return false;
+	if (data.size() < 4 || !(data[0] >= 0 && data[0] <= 2000) || !(data[1] > 0 && data[1] <= 2000) ||
+			!integral(data[2], 1, 1000) || !integral(data[3], 0, 100)) return false;
 	keep_aid.range = data[0];
 	keep_aid.reach = data[1];
 	keep_aid.retry = int64_t(data[2]);
+	keep_aid.breach = int64_t(data[3]);
 	keep_aid.answers.assign(roster.size(), false);
-	for (int64_t i = 3; i < data.size(); ++i) {
+	for (int64_t i = 4; i < data.size(); ++i) {
 		if (!integral(data[i], 0, double(roster.size()) - 1)) return false;
 		keep_aid.answers[size_t(data[i])] = true;
 	}
@@ -166,8 +168,43 @@ bool NativeSiegeSession::Core::configure_relief(const F &data) {
 	return true;
 }
 
-// KeepRelief.lead: an idle squad of the reserve fights the intruders at the keep, then walks
-// back to its post. True when it led the squad this tick.
+// A squad of the reserve: foot soldiers on the ground by the keep, without an order.
+bool NativeSiegeSession::Core::idle_reserve(size_t i) const {
+	const auto &s = w.squads[i];
+	const auto &o = orders[i];
+	if (s.team != 0 || s.members.empty() || s.routed || o.active() || !o.next.empty() || s.wall_section >= 0 ||
+			o.task > 0 || o.mount >= 0 || o.defender_engine >= 0 || o.tar_job >= 0 || o.repair_job >= 0) return false;
+	const auto kind = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
+	return o.relieving || (o.stance && !o.patrol && kind < keep_aid.answers.size() && keep_aid.answers[kind] &&
+			s.anchor.distance_squared_to(keep) <= keep_aid.range * keep_aid.range);
+}
+
+// The nearest attackers who got into the castle over or through any of its four walls, while
+// that part of the reserve which may leave the keep is not all away yet. -1: stay.
+int64_t NativeSiegeSession::Core::breach_intruder(size_t index) const {
+	if (!keep_aid.breach) return -1;
+	int64_t reserve = 0, away = 0;
+	for (size_t j = 0; j < w.squads.size(); ++j) {
+		if (!idle_reserve(j)) continue;
+		++reserve;
+		if (j != index && orders[j].relieving && orders[j].at_breach) ++away;
+	}
+	if (away >= (reserve * keep_aid.breach + 99) / 100) return -1;
+	int64_t best = -1;
+	double nearest = siege_shadow::inf;
+	const auto &from = w.squads[index].anchor;
+	for (const auto &foe : w.squads) {
+		if (foe.wall_section >= 0 || !intruder(foe, siege_shadow::inf) || foe.anchor.x >= map.x) continue;
+		const double d = from.distance_squared_to(foe.anchor);
+		if (d >= nearest) continue;
+		nearest = d;
+		best = foe.key.id;
+	}
+	return best;
+}
+
+// KeepRelief.lead: an idle squad of the reserve fights the intruders at the keep, or, where the
+// rules allow it, those who broke in at one of the walls, then walks back to its post. True when it led the squad this tick.
 bool NativeSiegeSession::Core::relieve_keep(size_t i) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
@@ -176,7 +213,7 @@ bool NativeSiegeSession::Core::relieve_keep(size_t i) {
 			o.defender_engine < 0 && o.tar_job < 0 && o.repair_job < 0;
 	const auto dismiss = [&] {
 		o.stance = o.relief_stance;
-		o.relieving = false;
+		o.relieving = o.at_breach = false;
 		s.think_now = true;
 	};
 	if (o.relieving && !free) {
@@ -188,7 +225,12 @@ bool NativeSiegeSession::Core::relieve_keep(size_t i) {
 	if (!o.relieving && (!look || !free || !o.stance || o.patrol ||
 			kind >= keep_aid.answers.size() || !keep_aid.answers[kind] ||
 			s.anchor.distance_squared_to(keep) > keep_aid.range * keep_aid.range)) return false;
-	const auto best = nearest_intruder(s, o.target, keep_aid.reach, look);
+	const auto chased = o.relieving && o.at_breach ? o.target : -1;
+	auto best = nearest_intruder(s, o.target, keep_aid.reach, look);
+	const bool afield = best <= 0;
+	if (afield && look) best = breach_intruder(i);
+	else if (afield && chased > 0 && size_t(chased) <= w.squads.size() &&
+			intruder(w.squads[size_t(chased - 1)], siege_shadow::inf)) best = chased;
 	if (best <= 0 && !o.relieving) return false;
 	if (!o.relieving) {
 		o.relieving = true;
@@ -197,6 +239,7 @@ bool NativeSiegeSession::Core::relieve_keep(size_t i) {
 		o.stance = 1;
 	}
 	o.target = best;
+	o.at_breach = afield && best > 0;
 	s.think_now = false;
 	s.thought_pass = s.thought_tick = w.tick;
 	if (best > 0) {

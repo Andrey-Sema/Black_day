@@ -36,6 +36,8 @@
     "keep_guard_range": 230,
     "_keep_relief": "keep_relief_range: foot soldiers who hold ground without an order this near the keep (px) go for enemies who reach it (within keep_guard_range) and return to their post after. 0: they stand and watch.",
     "keep_relief_range": 480,
+    "_breach_relief": "breach_relief_percent (the C++ owner only, days with columns against the northern and the southern wall): so much of that reserve, rounded up, also goes for enemies who got in over or through any of the four walls; the rest stays by the keep. Enemies at the keep come first. 0: nobody leaves the keep.",
+    "breach_relief_percent": 50,
     "_corner_archers": "corner_archers (0.26.0): archers in each corner tower of the castle ring (CornerWatch). They fire actual archer shots at an archer's own reach (no wall or tower bonus) out of the tower's windows, corner_window_reach px from its middle toward the target and about corner_archer_height px up, while a curtain beside the corner stands and is not captured. 0 turns the corner towers silent.",
     "corner_archers": 3,
     "ring_corner_hp": 420,

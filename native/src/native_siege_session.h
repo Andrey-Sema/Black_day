@@ -88,7 +88,7 @@ private:
 		int64_t engine_mode = 0, engine_due = 0;
 		int layout = 0;
 		// KeepRelief: away at the keep, the post to return to and its stance.
-		bool relieving = false;
+		bool relieving = false, at_breach = false;
 		int relief_stance = 2;
 		godot::Vector2 relief_post;
 		bool patrol = false;
@@ -252,10 +252,13 @@ private:
 			bool enabled = false;
 			double range = 0, reach = 0;
 			int64_t retry = 1;
+			int64_t breach = 0; // percent of the reserve that leaves the keep for a breach
 			std::vector<bool> answers;
 		} keep_aid;
 		bool configure_relief(const F &data);
 		bool relieve_keep(size_t index);
+		bool idle_reserve(size_t index) const;
+		int64_t breach_intruder(size_t index) const;
 		bool intruder(const BattleSquad &squad, double reach) const;
 		int64_t nearest_intruder(const BattleSquad &squad, int64_t best, double reach, bool look);
 		bool keep_guard(int64_t id) const { return battlements.guard > 0 && id == battlements.guard; }
