@@ -109,9 +109,10 @@ Vec NativeSiegeSession::Core::sally_way(Vec from, Vec goal, double body) const {
 	if (!here && (home || there) && corner && corner != there && from.x > west + 16)
 		return siege_shadow::vec(west,from.y);
 	if (!here && !there) {
-		// Home: line up with the gate first. Its opening is hardly wider than a rider.
+		// Home: line up with a gate first, its opening is hardly wider than a rider. A breach is
+		// wide enough for the map's own way.
 		const auto *gate = home ? passage(goal.y) : nullptr;
-		if (!gate || !gate->open || from.x >= gate->line - map.half - body || std::abs(from.y - gate->middle()) <= 4)
+		if (!gate || !gate->open || !gate->gate || !gate->standing || from.x >= gate->line - map.half - body || std::abs(from.y - gate->middle()) <= 4)
 			return goal;
 		return siege_shadow::vec(gate->line - map.half - body - 18,gate->middle());
 	}
@@ -138,6 +139,8 @@ bool NativeSiegeSession::Core::sally_march(const siege_shadow::Map &geometry, Ve
 	if (!defense.sides.enabled || from.x >= geometry.x || to.x >= geometry.x) return false;
 	const bool out = curtain::outside(geometry,to), away = curtain::outside(geometry,from);
 	if (!away && !geometry.beside(to)) return false;
+	// A squad in a breach of the western wall holds it: it is not out in the field.
+	if (away && !geometry.beside(from) && from.x > geometry.rear - geometry.half - body) return false;
 	return geometry.available(to,body) && ((out && away) || sally_open(geometry,out ? to : from,body));
 }
 
