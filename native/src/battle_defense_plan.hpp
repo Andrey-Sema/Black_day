@@ -36,6 +36,7 @@ struct DefensePlan {
 	int64_t weakest(const NativeDefense &,const BattleState &,const siege_shadow::Map &,bool,
 			int64_t = -1,bool watch_crossfire = false) const;
 	size_t east = 0;
+	int64_t musters = 0; // squads in the battle when the wave was planned: crew numbers count on from it
 	std::pair<int64_t,int64_t> raid_threat(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t lane) const;
 	int64_t raid_lane(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t excluded = -1) const;
 	bool faction(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t limit,int64_t &squads,int placed);

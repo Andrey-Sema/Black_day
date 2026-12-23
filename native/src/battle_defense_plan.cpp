@@ -701,7 +701,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		entries.push_back({true,tent ? TENT : BUILDING,lane,at,0,hp,-1});
 	}
 	auto limit = spent + (budget-spent)/(d.wave_count-d.waves);
-	auto squads = int64_t(w.squads.size());
+	auto squads = musters = int64_t(w.squads.size());
 	const auto first = map.x+map.half;
 	if (d.ram_objective && !d.waves) {
 		// Draw from the full purse, on the lane selected before the first

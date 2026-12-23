@@ -1061,6 +1061,10 @@ bool NativeSiegeSession::Core::deploy_opening() {
 		BattleStructures(events).side_assault(e.lane);
 		break;
 	}
+	// The plan is made before the tick's orders and arrivals. A reserve, an aid column or a
+	// hired squad of the same tick takes the numbers the ladder crews and escorts were given.
+	if (const auto late = int64_t(w.squads.size()) - plan.musters; late > 0)
+		for (auto &e : d.wave.entries) if (e.crew > 0) e.crew += late;
 	return deploy_groups(plan.entries,true);
 }
 

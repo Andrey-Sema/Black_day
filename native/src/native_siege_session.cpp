@@ -329,7 +329,12 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 			pos = pos.clamp(map.bounds.position + margin, map.bounds.get_end() - margin);
 			if (!map.bounds.has_point(pos)) return false;
 		}
-		if (std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
+		if (const auto wall = map.half + d.radius; std::abs(double(pos.x) - map.x) < wall) {
+			// A column at a side wall gathers on open ground past the corner, where the front's
+			// line has no masonry: its files close up on the squad's side of that line.
+			if (facing.y == 0) return false;
+			pos.x = real_t(map.x + (anchor.x < map.x ? -wall : wall));
+		}
 		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
 		max_body_radius = std::max(max_body_radius, d.radius);
 		bodies.insert_team(pos, w.actors.size(), d.team);

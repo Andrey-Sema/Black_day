@@ -50,7 +50,9 @@ class Battle:
 
 
 ## The second morning of [param scene] on the C++ owner.
-func _second_day(scene: String, change: Callable = Callable()) -> Battle:
+func _second_day(
+	scene: String, change: Callable = Callable(), wear: Callable = Callable()
+) -> Battle:
 	var mornings := Mornings.new()
 	var story: StoryProfile = mornings._second_morning(Lean.load_db(), scene)
 	assert_true(story != null)
@@ -58,6 +60,8 @@ func _second_day(scene: String, change: Callable = Callable()) -> Battle:
 	if change.is_valid():
 		change.call(db)
 	StoryBot.prepare(db, story.battle)
+	if wear.is_valid():
+		wear.call(db, story.battle)
 	assert_true(CampaignBattle.begin(story.battle, false))
 	var battle := Battle.new()
 	battle.world = BattleSetup.from_replay(db, CampaignBattle.scenario(story.battle, db))
@@ -91,6 +95,35 @@ func test_a_column_comes_at_a_side_wall_and_gets_into_the_castle() -> void:
 		if not squad.members.is_empty() and ring.yard.has_point(squad.anchor):
 			inside += 1
 	assert_true(inside > 0, "nobody of the column got in")
+
+
+## The last piece of both side walls before the eastern corner is worn down, so the column
+## gathers right across from that corner: half of a squad stands east of the wall's line, on
+## open ground. The core took that for masonry and stopped the battle.
+func test_a_column_gathers_at_the_eastern_corner() -> void:
+	var wear := func(db: GameDB, state: CampaignState) -> void:
+		var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+		var ring := world.siege.fortress.ring
+		var health: Array = state.fort["perimeter"]
+		for run: int in [SiegeRing.TOP, SiegeRing.BOTTOM]:
+			var last := -1
+			for i in ring.pieces.size():
+				var piece := ring.pieces[i]
+				if ring.run_of(piece) != run or piece.gate or piece.closed:
+					continue
+				if last < 0 or piece.center() > ring.pieces[last].center():
+					last = i
+			health[last] = 1
+	var battle := _second_day("cinder_yard", Callable(), wear)
+	battle.run(1000)
+	assert_eq(battle.runner.live.stopped, "")
+	assert_true(battle.arrived > 0)
+	var ladder := battle.ladder()
+	assert_true(ladder != null)
+	if ladder == null:
+		return
+	var aim := battle.world.siege.fortress.segment(ladder.target_section)
+	assert_true(aim.center() > 1000.0, "the ladder goes to %f" % aim.center())
 
 
 func test_the_director_sends_the_column_away_from_a_wall_that_fills_up() -> void:
