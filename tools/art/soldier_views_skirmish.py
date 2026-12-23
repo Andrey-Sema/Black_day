@@ -144,7 +144,7 @@ def finish(tile,u,view,root):
     # subdued beside the original brigandine, half-cloak, or wool vest.
     w=tweed(root,u,view)
     hem=(y>=95)&((raw[...,2].astype(float)-raw[...,0])>37)
-    if u=="swordmaster":
+    if u in ("swordmaster","slinger"):
         # The mantle has no screen-space horizontal seam: the fine weave fades
         # into the overlapping cuirass rather than changing abruptly at row 95.
         weight=np.clip((y-86.)/24.,0.,1.)*(raw[...,2].astype(float)-raw[...,0]>37)
@@ -193,6 +193,18 @@ def wool(dst,u,st,f):
         for x in (-8,7):
             polygon([(x-6,91),(x+6,92),(x+7,103),(x+2,107),(x-5,106)],'#314b94')
             edge([(x,93),(x+2,104)],'#4260a6',.86)
+    elif u=='slinger':
+        # The skirt grows from beneath the leather belt, not the old y=89
+        # straight line. Overlapping, curved panels leave the hip sash opaque.
+        for e in (-1,1):
+            polygon([(2.4*e,97.0),(9.0*e,94.2),(12.4*e,93.9),
+                     (15.0*e,101.8),(16.1*e,108.5),(13.6*e,110.1),
+                     (8.7*e,111.8),(3.2*e,110.6),(1.15*e,108.1)],'#263c78')
+            for x,yy in ((4,97.7),(8.4,96.5),(12.3,95.7)):
+                polygon([(x*e,yy),((x+1.2)*e,yy-.2),((x+3.0)*e,108.8),
+                         ((x+1.25)*e,110.3)],'#344d87')
+                edge([((x-.35)*e,yy+1),((x+.1)*e,102.8),((x+1.45)*e,109.8)],'#213469',.55)
+            edge([(15.5*e,108.8),(12.1*e,110.2),(8.6*e,111.1),(4.3*e,110.4)],'#465e8d',.62)
     else:
         width=16.4 if u=='rondashier' else 15.5
         bottom=108. if u=='rondashier' else 111.6
