@@ -248,7 +248,10 @@ static func _assist_hire(
 static func _assist_squad(
 	db: GameDB, state: CampaignState, choices: Array[StringName], report: Dictionary
 ) -> int:
-	if state.roster.size() >= StoryBot.room(state):
+	# The ordinary morning fills the keep to its real limit (Garrison.muster): held to the
+	# scripted bot's smaller one, the reinforcement hired nobody. The tactical plans keep it.
+	var tactical := report.has("grant_limit")
+	if state.roster.size() >= (StoryBot.room(state) if tactical else state.squad_cap()):
 		return -1
 	for kind: StringName in choices:
 		if not db.has_unit(kind):
