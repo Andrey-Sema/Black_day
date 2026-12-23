@@ -56,6 +56,8 @@ static func glide(
 			return false
 		batch.count = placed
 		batch.buffer = output
+		if SoldierViews.climb_records(batch, tick):
+			changed = true
 		if path.gpu_motion:
 			var material := batch.node.material as ShaderMaterial
 			material.set_shader_parameter("motion_alpha", alpha)

@@ -65,6 +65,7 @@ var _color_safe: bool = false
 var _light := Color.WHITE
 ## Who stands behind the northern wall (frame.b = 2, drawn faint).
 var _veil := WallVeil.new()
+var _views := SoldierViews.new()  ## front and back views, where their art exists
 ## Atlas batch per unit type (null for flyers, drawn elsewhere) and sprite size per type.
 var _def_batch: Dictionary[UnitDef, Batch] = {}
 var _def_size: Dictionary[UnitDef, float] = {}
@@ -96,6 +97,8 @@ class Batch:
 	var body_count: int = 0
 	var attack2_row := -1
 	var officer := false
+	var view_rows := ArmySpriteCatalog.NO_VIEWS  ## first atlas rows: front, back
+	var views := PackedByteArray()  ## SoldierViews.View per unit, empty without views
 	var refresh: bool = true
 	## Instance data for MultiMesh: 8 floats of 2D transform, 4 of custom data, per sprite.
 	## Filled per frame and handed to the renderer in one call.
@@ -144,6 +147,7 @@ func reset() -> void:
 	strikes.clear()
 	_alt_strikes.clear()
 	_attack_art = SoldierAttackArt.new()
+	_views = SoldierViews.new()
 	crossing.reset()
 	drawn.clear()
 	_drawn_before.clear()
@@ -193,6 +197,7 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 	if world != _grouped_world or world.tick != _grouped_tick or cull != _grouped_cull:
 		_regroup(world, cull)
 		_attack_art.style(_batch_list, _alt_strikes, world.db.rules.morale.wound_percent)
+		_views.style(world, _batch_list)
 		_moving.clear()
 		for batch in _batch_list:
 			# The death frame and the visible bodies only change on a tick or camera regroup.
@@ -250,7 +255,8 @@ func glide(alpha: float, delta: float = 0.0) -> void:
 			var frame := batch.frames[i]
 			var climbing := crossing.climbing(id)
 			if climbing:
-				var walk := _frame(SliceRig.Pose.WALK, (tick / 2) % SliceRig.FRAMES, batch.teams[i])
+				var row := SoldierViews.climb_row(batch, i)
+				var walk := _frame(row, (tick / 2) % SliceRig.FRAMES, batch.teams[i])
 				frame = Color(walk.r, walk.g, frame.b, frame.a)
 			var target := BattleSpace.project(
 				batch.starts[i].lerp(batch.ends[i], alpha), batch.heights[i]
@@ -489,6 +495,7 @@ func _batch(kind: StringName) -> Batch:
 		return cached
 	var batch := Batch.new()
 	batch.attack2_row = ArmySpriteCatalog.attack2_row(kind)
+	batch.view_rows = ArmySpriteCatalog.view_rows(kind)
 	batch.officer = String(kind).begins_with(ArmySpriteCatalog.OFFICER_PREFIX)
 	var node := MultiMeshInstance2D.new()
 	batch.node = node
@@ -512,7 +519,7 @@ func _batch(kind: StringName) -> Batch:
 		foot = Vector2(150.0, 237.0 if gun else 365.0)
 		scale = LEGACY_SCALE
 	material.set_shader_parameter(
-		"atlas_grid", Vector2(SliceRig.FRAMES, ArmySpriteCatalog.render_row_count(kind))
+		"atlas_grid", Vector2(SliceRig.FRAMES, ArmySpriteCatalog.atlas_row_count(kind))
 	)
 	material.set_shader_parameter("foot_uv", foot / cell)
 	material.set_shader_parameter("quad_size", cell * scale)

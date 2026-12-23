@@ -28,6 +28,12 @@ const CELL := Vector2(192.0, 144.0)
 const FOOT := Vector2(64.0, 121.0)
 const SCALE: float = 0.49
 const GALLOP_ROW: int = 7
+## A front or back view atlas (docs/art/SOLDIER_VIEWS_TRIAL.md): idle, walk, ready, attack,
+## reload and climb, in cells and with the foot point of the side atlas.
+const VIEW_ROWS: int = 6
+const VIEW_SUFFIXES: Array[String] = ["_front", "_back"]
+## view_rows() of a type with neither view.
+const NO_VIEWS := Vector2i(-1, -1)
 const CAVALRY: Array[StringName] = [
 	&"scout_rider", &"gendarme", &"winged_hussar", &"dragoon", &"reiter", &"captain_mounted"
 ]
@@ -125,6 +131,9 @@ const LOOK_SUFFIX: Array[String] = ["", "_empire", "_horde", "_undead", "_beasts
 static var _pairs: Dictionary[String, bool] = {}
 static var _portraits: Dictionary[String, Texture2D] = {}
 static var _troop_variants := -1
+## Tests point this at generated atlases (set_view_root).
+static var _view_root := "res://assets/art/units/army/views/unit_"
+static var _view_found: Dictionary[String, bool] = {}
 
 
 static func officer_model(kind: StringName, episcopal: bool) -> StringName:
@@ -221,6 +230,58 @@ static func painted(kind: StringName) -> bool:
 	return KINDS.has(kind) or LOOKS.has(kind) or _officer_painted(kind)
 
 
+## Where view atlases are looked for; "" restores the shipped place. Tests only.
+static func set_view_root(root: String) -> void:
+	_view_root = root if root != "" else "res://assets/art/units/army/views/unit_"
+	_view_found.clear()
+
+
+## The first row of render_texture() holding the front (x) and back (y) view of [param kind],
+## -1 for a view without both its atlas and mask of the right size.
+static func view_rows(kind: StringName) -> Vector2i:
+	var rows := NO_VIEWS
+	if not painted(kind):
+		return rows
+	var next := render_row_count(kind)
+	for view in VIEW_SUFFIXES.size():
+		if _has_view(kind + VIEW_SUFFIXES[view]):
+			rows[view] = next
+			next += VIEW_ROWS
+	return rows
+
+
+## All rows of render_texture(): render_row_count() and then the views.
+static func atlas_row_count(kind: StringName) -> int:
+	var rows := view_rows(kind)
+	return render_row_count(kind) + VIEW_ROWS * (int(rows.x >= 0) + int(rows.y >= 0))
+
+
+static func _has_view(view_name: String) -> bool:
+	if not _view_found.has(view_name):
+		var size := Vector2i(CELL) * Vector2i(SliceRig.FRAMES, VIEW_ROWS)
+		var path := _view_root + view_name
+		var atlas := _view_image(path + "_atlas.png")
+		var mask := _view_image(path + "_mask.png") if atlas != null else null
+		_view_found[view_name] = (
+			mask != null and atlas.get_size() == size and mask.get_size() == size
+		)
+	return _view_found[view_name]
+
+
+## The RGBA8 pixels of a view file, or null without it. Outside res:// (tests) it is a plain
+## PNG, not an imported resource.
+static func _view_image(path: String) -> Image:
+	var image: Image = null
+	if path.begins_with("res://"):
+		if ResourceLoader.exists(path):
+			image = (load(path) as Texture2D).get_image()
+	elif FileAccess.file_exists(path):
+		image = Image.load_from_file(path)
+	if image != null:
+		image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
 ## The base art remains unchanged, including the first strike and the mounted gallop.
 static func row_count(kind: StringName) -> int:
 	return GALLOP_ROW + 1 if kind in CAVALRY else SliceRig.Pose.size()
@@ -252,6 +313,8 @@ static func render_texture(kind: StringName) -> ImageTexture:
 	var size := body.get_size()
 	var extra := attack2_row(kind)
 	var height := size.y + int(CELL.y) if extra >= 0 else size.y
+	var views := view_rows(kind)
+	height += int(CELL.y) * (atlas_row_count(kind) - render_row_count(kind))
 	var joined := Image.create_empty(size.x * 2, height, false, Image.FORMAT_RGBA8)
 	var full := Rect2i(Vector2i.ZERO, size)
 	joined.blit_rect(body, full, Vector2i.ZERO)
@@ -260,6 +323,12 @@ static func render_texture(kind: StringName) -> ImageTexture:
 		var root := OFFICER_ROOT if _officer_painted(kind) else TROOP_ATTACK_ROOT
 		_append_attack_row(joined, root + kind + "_attack2_atlas.png", Vector2i(0, size.y))
 		_append_attack_row(joined, root + kind + "_attack2_mask.png", Vector2i(size.x, size.y))
+	for view in VIEW_SUFFIXES.size():
+		if views[view] >= 0:
+			var path := _view_root + kind + VIEW_SUFFIXES[view]
+			var top := views[view] * int(CELL.y)
+			_append(joined, _view_image(path + "_atlas.png"), Vector2i(0, top))
+			_append(joined, _view_image(path + "_mask.png"), Vector2i(size.x, top))
 	return ImageTexture.create_from_image(joined)
 
 
@@ -267,4 +336,8 @@ static func _append_attack_row(atlas: Image, path: String, at: Vector2i) -> void
 	var texture_row := load(path) as Texture2D
 	var pixels := texture_row.get_image()
 	pixels.convert(Image.FORMAT_RGBA8)
+	_append(atlas, pixels, at)
+
+
+static func _append(atlas: Image, pixels: Image, at: Vector2i) -> void:
 	atlas.blit_rect(pixels, Rect2i(Vector2i.ZERO, pixels.get_size()), at)

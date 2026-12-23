@@ -33,7 +33,7 @@ func test_render_texture_pairs_every_pose_with_its_exact_team_mask() -> void:
 		mask.convert(Image.FORMAT_RGBA8)
 		var atlas := ArmySpriteCatalog.render_texture(kind).get_image()
 		var size := body.get_size()
-		var height := int(ArmySpriteCatalog.CELL.y) * ArmySpriteCatalog.render_row_count(kind)
+		var height := int(ArmySpriteCatalog.CELL.y) * ArmySpriteCatalog.atlas_row_count(kind)
 		assert_eq(atlas.get_size(), Vector2i(size.x * 2, height), str(kind))
 		var actual_body := atlas.get_region(Rect2i(Vector2i.ZERO, size))
 		var actual_mask := atlas.get_region(Rect2i(Vector2i(size.x, 0), size))
