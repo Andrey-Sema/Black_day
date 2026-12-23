@@ -316,7 +316,7 @@ Vec NativeSiegeSession::Core::front_of(const BattleSquad &s) const {
 		// A column that comes at the rear wall faces east, and runs back west.
 		const auto lane = orders[size_t(&s - w.squads.data())].wave.lane;
 		const bool west = defense.active && lane >= 0 && curtain::run(map,size_t(lane)) == curtain::WEST;
-		return Vec(west ? 1 : -1,0);
+		return Vec(real_t(west ? 1 : -1),0);
 	}
 	const auto id = s.spirit.post >= 0 ? s.spirit.post : s.wall_section;
 	if (map.west && (!curtain::on_ring(map,id) ? s.anchor.x < keep.x : curtain::run(map,size_t(id)) == curtain::WEST)) return Vec(-1,0);
