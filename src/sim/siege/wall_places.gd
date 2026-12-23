@@ -309,7 +309,7 @@ static func _corner_overlaps(
 ) -> bool:
 	var center := wall.center(section)
 	var span := section.band.y - section.band.x
-	for id in taken:
+	for id in wall.corners.crowding(wall, section.index, taken):
 		var other := wall.segment(id)
 		if other == null or wall.same_run(section, other):
 			continue

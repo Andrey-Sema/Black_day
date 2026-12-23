@@ -76,9 +76,7 @@ static func section_of(seats: PackedInt32Array, wanted: int) -> int:
 
 
 static func position(wall: SiegeFortress, seat: int) -> Vector2:
-	return WallPlaces.module_slot(
-		wall, wall.segment(module_of(seat)), seat % WallPlaces.MODULE_POSITIONS
-	)
+	return wall.corners.place(wall, seat)
 
 
 static func world_reservations(world: SimWorld, squad: SimSquad) -> Dictionary[int, int]:
@@ -88,11 +86,13 @@ static func world_reservations(world: SimWorld, squad: SimSquad) -> Dictionary[i
 		if other == squad or not other.is_alive() or other.wall_section < 0:
 			continue
 		if other.shares_wall_slots and other.wall_walk_path.is_empty():
+			var stood: Dictionary[Vector2, bool] = {}
+			for member in other.members:
+				stood[member.rampart_slot] = true
 			for id in other.wall_modules:
 				for i in WallPlaces.MODULE_POSITIONS:
 					var seat := id * WallPlaces.MODULE_POSITIONS + i
-					var point := position(wall, seat)
-					if other.members.any(func(u: SimUnit) -> bool: return u.rampart_slot == point):
+					if stood.has(position(wall, seat)):
 						mask[id] = mask.get(id, 0) | (1 << i)
 			continue
 		mask[other.wall_section] = FULL
@@ -248,7 +248,7 @@ static func _free(wall: SiegeFortress, seat: int, mask: Dictionary[int, int]) ->
 		return false
 	var piece := wall.segment(id)
 	var point := position(wall, seat)
-	for used in mask:
+	for used in wall.corners.crowding(wall, id, mask):
 		var other := wall.segment(used)
 		if other == null or wall.same_run(piece, other):
 			continue

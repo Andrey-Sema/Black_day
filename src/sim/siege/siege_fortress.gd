@@ -38,6 +38,13 @@ var ring: SiegeRing
 var field_walks: FieldRamparts
 var west_field: bool
 var west_march: bool
+## Modules in each other's way round a corner (made when first asked for: see WallCorners).
+var corners: WallCorners:
+	get:
+		if _corners == null:
+			_corners = WallCorners.new(self)
+		return _corners
+var _corners: WallCorners
 var _front_passages := WallPassageIndex.new()
 
 
@@ -90,6 +97,7 @@ func reshape(catalog: SiegeCatalog, act: int) -> void:
 		return
 	var shape := catalog.castle(act) if act > 0 else null
 	ring.reshape(shape, act, catalog)
+	_corners = null
 	gates.clear()
 	side_gates.clear()
 	for piece in ring.pieces:
