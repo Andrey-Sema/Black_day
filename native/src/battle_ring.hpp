@@ -154,9 +154,17 @@ inline bool on_ring(const Map &map, int64_t section) {
 
 // A tower of the castle takes the whole walk of this module: nobody can be posted there.
 constexpr double CLOSED = -999;
-inline bool closed(const Map &map, size_t id) {
+inline bool bare(const Map &map, size_t id) {
 	return id >= map.front.size() && id < map.pieces() && !map.seats.empty() &&
 			map.seats[(id - map.front.size()) * 4] == CLOSED;
+}
+// The tower stands at the parapet, the garrison, if any, behind it: no ladder reaches the walk
+// (CastleShape.behind_a_tower).
+inline bool closed(const Map &map, size_t id) {
+	if (id < map.front.size() || id >= map.pieces() || map.seats.empty()) return false;
+	const size_t first = (id - map.front.size()) * 4;
+	for (size_t i = first; i < first + 4; ++i) if (map.seats[i] >= 0) return false;
+	return true;
 }
 
 inline Rect area(const Map &map, const BattleSection &s) {

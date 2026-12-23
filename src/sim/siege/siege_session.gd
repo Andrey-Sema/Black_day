@@ -78,7 +78,16 @@ const ADMITTED: Array[StringName] = [
 	&"billman",
 	&"guard_pike",
 	&"slinger",
-	&"musketeer"
+	&"musketeer",
+	&"routier",
+	&"hobelar",
+	&"longbowman",
+	&"gallowglass",
+	&"arbalester",
+	&"stradiot",
+	&"landsknecht",
+	&"janissary",
+	&"cuirassier"
 ]
 # Bits 0–10 are BattleEvents::Tags; 11–16 encode specialty tags, not the internal mask.
 const TAGS: Array[StringName] = [
@@ -140,6 +149,8 @@ static func _definition(
 			continue
 		if d.id == &"drill_captain" and tag in [&"captain", &"drill", &"enemy_only"]:
 			continue
+		if tag == &"mercenary" and squad.team == 0:
+			continue  # Town.configure_work: when a hired company has had enough
 		if d.id == &"pavise" and tag == &"pavise":
 			continue
 		if d.id == &"risen" and tag in [&"raised", &"enemy_only"]:
@@ -429,6 +440,7 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 		or not preload("res://src/sim/siege/siege_session_sides.gd").configure(
 			kernel, generation, source
 		)
+		or not Defense.Town.configure_work(kernel, generation, source)
 		or not preload("res://src/sim/siege/siege_session_escort.gd").configure(
 			kernel, generation, source
 		)

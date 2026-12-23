@@ -15,15 +15,19 @@ const SITES := [
 	"guild",
 	"school",
 	"armory",
+	"tiltyard",
+	"mercenary_camp",
+	"quarry",
 ]
 ## Battle buildings (BattleSupplies.BATTLE_BUILDINGS) the owner plays. The sanctuary's whole
 ## battle effect is the garrison's drill at deployment (TownDrill: resolve, undead ward); the
 ## guild's is the shaved ill omen, sent with the morale rules (SiegeSession.Care). The armory
-## and the school stand in the yard only: their kits and drill travel with the roster.
+## and the school stand in the yard only: their kits and drill travel with the roster, like the
+## tiltyard's; the quarry and the hired companies go in work().
 const STOCK := ["barracks", "infirmary", "warehouse", "war_school", "cathedral", "chapel", "guild"]
 ## Added to the ordinary defense mode in the native header (NativeDefense::YARD_MODE).
 const YARD_MODE := 64
-const NAMED := 4
+const NAMED := 8
 ## Most buildings a yard projects: several of a kind (barracks) count each (MAX_YARD_SITES).
 const MAX_SITES := 32
 
@@ -124,13 +128,11 @@ static func fits(w: SimWorld) -> bool:
 		if kind in named or kind not in kinds:
 			return false
 		named.append(kind)
-	var seen := PackedStringArray()
 	var boxes: Array[Rect2] = []
 	for b in rows:
 		var rect := SiegeBuilding.footprint(b.point)
 		if (
 			b.kind not in SITES
-			or (b.kind in seen and b.kind in s.incidents.buildings)
 			or b.hp <= 0
 			or b.hp > b.max_hp
 			or not b.point.is_finite()
@@ -140,9 +142,42 @@ static func fits(w: SimWorld) -> bool:
 		for other in boxes:
 			if rect.intersects(other):
 				return false
-		seen.append(b.kind)
 		boxes.append(rect)
 	return true
+
+
+## The town at work in the battle (native/src/battle_quarry.cpp): the quarry's crew
+## (SiegeQuarry), the mercenaries (TownDrill.mercenaries_quit), who does not fear the undead
+## (Tiltyard) and whose blows on engines are heavier (BowSchool.engine_damage).
+static func configure_work(kernel: Object, generation: int, w: SimWorld) -> bool:
+	var siege := w.siege
+	var trained := PackedFloat64Array()
+	for squad in w.squads:
+		var hired := squad.team == 0 and squad.def.has_tag(&"mercenary")
+		var drill := squad.drill if squad.team == 0 else null
+		var fearless := drill != null and drill.fearless
+		var engines := drill.engine_percent if drill != null else 0
+		if hired or fearless or engines > 0:
+			trained.append_array(PackedFloat64Array([squad.id, int(hired), int(fearless), engines]))
+	if siege.quarry_workers <= 0 and trained.is_empty():
+		return true
+	var rules := w.db.rules.settlement
+	var share := SiegeQuarry.PERIOD / (60.0 * SimWorld.TICK_RATE)
+	var data := PackedFloat64Array(
+		[
+			siege.quarry_workers,
+			rules.quarry_fire_ticks,
+			maxi(1, roundi(rules.quarry_wall_per_minute * share)),
+			maxi(1, roundi(rules.quarry_building_per_minute * share)),
+			int(w.supplies.town_forge_rules and not w.supplies.smithy_working),
+			w.db.rules.town.mercenary_flee_percent
+		]
+	)
+	for site in siege.works.buildings:
+		data.append(site.max_hp)
+		data.append(int(w.supplies.town_forge_rules and site.kind in ["smithy", "market"]))
+	data.append_array(trained)
+	return DataConvert.to_bool(kernel.call(&"town_work", generation, data))
 
 
 static func append_sites(w: SimWorld, out: PackedFloat64Array) -> void:
@@ -270,7 +305,7 @@ static func project(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 			return false
 		seen.append(inc.buildings[index])
 	for i in hp.size():
-		if hp[i] < 0 or hp[i] > yard[i].hp:
+		if hp[i] < 0 or hp[i] > yard[i].max_hp:
 			return false
 	for i in hp.size():
 		if yard[i].hp and not hp[i]:

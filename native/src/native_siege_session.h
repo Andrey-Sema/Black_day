@@ -48,6 +48,7 @@ public:
 	bool keep_defense(int64_t generation, const F &data);
 	bool keep_relief(int64_t generation, const F &data);
 	bool side_fronts(int64_t generation, const F &data);
+	bool town_work(int64_t generation, const F &data);
 	bool castle_events(int64_t generation, const F &definitions, const F &data);
 	bool escort_opening(int64_t generation, const F &data);
 
@@ -125,6 +126,11 @@ private:
 		void move_column(size_t i, bool decide);
 		// battle_sides.cpp: columns against the northern and the southern wall.
 		bool configure_sides(const F &data);
+		// battle_quarry.cpp: the quarry's crew and hired companies.
+		void quarry();
+		int64_t douse(int64_t workers);
+		void mend();
+		bool mercenaries_quit(size_t squad, int64_t initial) const;
 		bool awaits_ram(size_t index) const;
 		void direct_sides();
 		godot::Vector2 flank_way(godot::Vector2 from, int wall, godot::Vector2 goal) const;

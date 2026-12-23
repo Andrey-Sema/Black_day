@@ -183,6 +183,10 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 			[WallNames.of(w.siege.fortress, object_id)],
 			object_id
 		)
+	elif kind == SiegeDisplayEvent.QUARRY_FIRES:
+		w.siege.message("Quarry workers put out %d fires", [object_id])
+	elif kind == SiegeDisplayEvent.MERCENARIES_LEFT:
+		w.siege.message("Mercenaries have had enough and leave the field")
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:

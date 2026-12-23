@@ -53,7 +53,7 @@ const M *NativeSiegeSession::Core::entrance(size_t index, Vec point) const {
 	for (const auto &m : w.machines) {
 		if (m.phase != M::ACCESS) continue;
 		const auto &section = w.sections[size_t(m.target_section)];
-		if (section.hp <= 0 || section.built_over()) continue;
+		if (section.hp <= 0 || section.no_ladder()) continue;
 		const auto run = curtain::run(map,size_t(m.target_section));
 		// Without side columns every wall but the rear one is served from the front.
 		if (map.sides ? run != wall : (run == curtain::WEST) != (wall == curtain::WEST)) continue;

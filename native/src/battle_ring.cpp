@@ -38,6 +38,7 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		s.deep = m.deep;
 		s.flammable_gate = m.gate;
 		s.closed = curtain::closed(map, i);
+		s.bare = curtain::bare(map, i);
 		if (sortie_gate || left_open) s.open_gate = latches[i].leaves = true;
 		s.front = side == curtain::EAST;
 		s.horizontal = side == curtain::NORTH || side == curtain::SOUTH;

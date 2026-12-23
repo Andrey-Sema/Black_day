@@ -264,7 +264,7 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(menu)
 	menu.visible = false
 	menu.chosen.connect(_on_menu)
-	squad_tray.attach(overlay, bar, touch, menu)
+	squad_tray.attach(overlay, bar, touch)
 	add_child(sounds)
 	sounds.watch(self)
 

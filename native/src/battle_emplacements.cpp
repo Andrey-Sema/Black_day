@@ -217,6 +217,7 @@ void NativeSiegeSession::Core::shoot_engine(size_t i, const BattleMachine *targe
 		int64_t damage = std::max<int64_t>(1, int64_t(std::round(double(d.damage) * factor)));
 		// BowSchool.engine_damage: the school's shot bonus counts against engines too.
 		if (s.drill.shot_percent) damage = int64_t(std::round(double(damage * (100 + s.drill.shot_percent)) / 100.0));
+		if (s.drill.engine_percent) damage = int64_t(std::round(double(damage * (100 + s.drill.engine_percent)) / 100.0));
 		if (s.officer_engine) damage = int64_t(std::round(double(damage)*(1.0+double(s.officer_engine)/100.0)));
 		shot.damage = std::max<int64_t>(1, damage);
 		shot.arrow = d.projectile == 1;

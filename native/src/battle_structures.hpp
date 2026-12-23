@@ -49,6 +49,8 @@ public:
 	void field_rams(int64_t count) { notice(BattleNotice::FIELD_RAMS,count); }
 	void side_assault(int64_t lane) { notice(BattleNotice::SIDE_ASSAULT,lane); }
 	void side_turn(int64_t lane) { notice(BattleNotice::SIDE_TURN,lane); }
+	void quarry_fires(int64_t count) { notice(BattleNotice::QUARRY_FIRES,count); }
+	void mercenaries_left() { notice(BattleNotice::MERCENARIES_LEFT); }
 	void shield_break(int64_t lane) { notice(BattleNotice::SHIELD_BREAK,lane); }
 	void tunnel_detected(int64_t section) { notice(BattleNotice::TUNNEL,section); }
 	void defender_rallied(int64_t id) { notice(BattleNotice::DEFENDER_RALLIED,id); }

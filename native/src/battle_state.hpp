@@ -86,6 +86,7 @@ struct BattleDrill {
 	int64_t extra_reach = 0, undead_ward = 0;
 	// A book of the art of war: the morale blows are this many percent weaker (TownDrill).
 	int64_t steady = 0;
+	int64_t engine_percent = 0; // blows and shots at engines (BowSchool.engine_damage)
 };
 
 struct BattleActor {
@@ -119,8 +120,10 @@ struct BattleSection {
 	bool captured = false, horizontal = false, field = false;
 	int64_t tower_bonus = 0, heat_until = 0;
 	bool flammable_gate = false, front = true, open_gate = false;
-	bool closed = false; // the castle's own tower stands on the whole walk
-	bool built_over() const { return tower_bonus || closed; }
+	bool closed = false; // the castle's own tower stands at the parapet: no ladder reaches the walk
+	bool bare = false; // the tower takes the whole walk: no places either
+	bool no_ladder() const { return tower_bonus || closed; }
+	bool built_over() const { return tower_bonus || bare; }
 };
 
 struct BattleSquad {
@@ -225,7 +228,8 @@ struct BattleNotice {
 		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST, COUNTERMINE,
 		TUNNEL, RAISED, GATE_OCCUPIED, DEFENDER_RALLIED,
 		CASTLE_VASSAL, CASTLE_GOLD, CASTLE_CAVALRY, CASTLE_GUARD, NO_WALL_ROOM,
-		FIELD_WALL_FELL, FIELD_RAMS, SHIELD_BREAK, SIDE_ASSAULT, SIDE_TURN };
+		FIELD_WALL_FELL, FIELD_RAMS, SHIELD_BREAK, SIDE_ASSAULT, SIDE_TURN,
+		QUARRY_FIRES, MERCENARIES_LEFT };
 	Kind kind;
 	int64_t section;
 };

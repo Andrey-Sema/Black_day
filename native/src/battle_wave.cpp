@@ -183,7 +183,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (sites) {
 			if (d.town) {
 				// Named sabotage targets are SiegeIncidents.buildings, sent in full.
-				d.named_sites = count(4);
+				d.named_sites = count(8);
 				// The store keeps the health it carried in: whole, damaged in an earlier
 				// battle, or blown up. A second morning without the structure may
 				// still have ordinary powder in reserve but must not list a warehouse.
@@ -204,9 +204,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.half_size = vec(half_width,half_height);
 			for (int64_t j = 0; j < sites; ++j) {
 				// The site's index among the named targets; houses and other
-				// unnamed buildings are physical targets, never sabotage tickets.
+				// unnamed buildings are physical targets, never sabotage tickets. A trade
+				// can hold several houses in the town: they share its one ticket.
 				const auto name = d.town ? count(d.named_sites-1,-1) : count(1,-1);
-				if (!ok || ((!d.town || name >= 0) && (seen & (1 << (name+1))))) return false;
+				if (!ok || (!d.town && (seen & (1 << (name+1))))) return false;
 				seen |= 1 << (name+1);
 				const double x = read(100000,-100000), y = read(100000,-100000);
 				const auto hp = count(100000,1);

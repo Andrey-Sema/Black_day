@@ -255,6 +255,7 @@ const TABS: Dictionary[StringName, String] = {
 	(
 		"Hire squads, dismiss them and equip heroes."
 		+ " Select squads and right-click the wall or the yard to post them there."
+		+ " Hold the right button and drag to line several squads up."
 	),
 	&"keep": "Buildings of the keep, supplies and your banner.",
 }

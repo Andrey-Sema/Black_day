@@ -295,7 +295,7 @@ static func eligible(section: SiegeSegment, allow_retake: bool = false) -> bool:
 		and section.hp > 0
 		and not section.gate
 		and section.tower_profile == &""
-		and not section.closed
+		and not section.bare
 		and (not section.captured or allow_retake)
 	)
 

@@ -114,7 +114,7 @@ std::vector<int64_t> NativeSiegeSession::Core::fill_seats(size_t index, int64_t 
 		if (!t && target == first + 1) std::swap(pair[0], pair[1]);
 		for (int rank = 0; rank < 2; ++rank) {
 			for (auto id : pair) {
-				if (id < left || id > right || w.sections[size_t(id)].closed) continue;
+				if (id < left || id > right || w.sections[size_t(id)].bare) continue;
 				for (int file = 0; file < 2; ++file) {
 					const auto local = 2 * rank + file;
 					if (!free(id, local)) continue;

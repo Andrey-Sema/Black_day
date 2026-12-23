@@ -184,6 +184,15 @@ func _take_places(raw: Variant, path: String, errors: PackedStringArray) -> bool
 	return true
 
 
+## Whether nobody of [param module] stands at the parapet: a tower of the castle is in his way,
+## and in the way of a ladder. [param places_of]: as seats() returns them.
+static func behind_a_tower(places_of: PackedFloat32Array, module: int) -> bool:
+	for i in 4:
+		if places_of[module * 4 + i] >= 0.0:
+			return false
+	return true
+
+
 ## Every ring module's places in the order of SiegeRing.pieces: how far out each of the four
 ## stands, all modules, then how far along his module.
 func seats(side: int, rear: int) -> PackedFloat32Array:

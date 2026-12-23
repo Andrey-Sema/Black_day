@@ -240,7 +240,7 @@ func test_a_big_shooter_squad_finds_places_on_every_wall() -> void:
 			assert_eq(seats.size(), 16, name)
 			assert_true(RangedWallSlots.valid(wall, seats, empty), name)
 			for seat in seats:
-				assert_false(wall.segment(RangedWallSlots.module_of(seat)).closed, name)
+				assert_false(wall.segment(RangedWallSlots.module_of(seat)).bare, name)
 
 
 func test_the_campaign_fort_keeps_its_castle() -> void:
@@ -298,7 +298,24 @@ func test_a_squad_of_foot_finds_places_near_the_module_it_was_sent_to() -> void:
 					assert_true(absi(found[0] - piece.index) <= 15, name)
 
 
-## Nobody can stand where a tower of the castle takes the whole walk, so no ladder goes there.
+## The walk goes on behind the towers of the rear wall, yet nobody could be posted there
+## (playtest 0.34.0): a squad sent behind the great western tower stands on that very stretch.
+func test_a_squad_stands_behind_the_great_tower_of_the_rear_wall() -> void:
+	var siege := SiegeBattle.new(_db.siege, _db.siege.march_field(true, true))
+	siege.fortress.reshape(_db.siege, 1)
+	var wall := siege.fortress
+	var empty: Dictionary[int, int] = {}
+	for module: int in [11, 13, 14]:
+		var section := wall.ring.rear_sections()[module]
+		assert_true(section.closed and not section.bare, "a ladder still finds the tower")
+		var seats := RangedWallSlots.plan(wall, section.index, 8, empty)
+		assert_true(section.index in RangedWallSlots.modules_of(seats), "module %d" % module)
+		for place in 4:
+			var at := wall.ring.seat(section, place)
+			assert_true(at.x > wall.ring.rear_x and at.x < wall.ring.rear_x + wall.half_width)
+
+
+## No ladder goes where a tower of the castle stands at the parapet.
 func test_no_ladder_is_sent_against_a_tower_of_the_castle() -> void:
 	var closed := 0
 	for id in range(1, 8):
@@ -356,7 +373,7 @@ func test_a_squad_climbs_at_the_corners_of_the_castle_and_comes_down_again() -> 
 			var foot := WallGarrison.foot(wall, section, 15.0)
 			var name := "castle %d, module %d" % [id, index]
 			assert_true(wall.ring.holds(Rect2(foot, Vector2.ZERO).grow(10.0)), name)
-			if section.closed:
+			if section.bare:
 				continue
 			var squad := world.spawn_squad(&"archer", 0, foot, Vector2.RIGHT, 8)
 			SiegeCommand.create(1, SiegeCommand.Action.MOUNT, index, [squad.id]).apply(world)

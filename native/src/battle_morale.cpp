@@ -1,3 +1,4 @@
+#include "battle_structures.hpp"
 #include "native_siege_session.h"
 #include "battle_fire.hpp"
 #include "battle_ring.hpp"
@@ -206,7 +207,8 @@ bool NativeSiegeSession::Core::assess_morale() {
 				// FactionDoctrine replaces fear for all threatening attackers,
 				// including undead hired at the Wild Host's monster tents.
 				const auto enemy_aura = other.team == 1 && defense.evacuation.beasts ? defense.evacuation.terror : r.fear_pressure;
-				if ((tags & BattleEvents::UNDEAD) && !roster[self_type].steadfast) {
+				const bool calm = i < defense.work.fearless.size() && defense.work.fearless[i];
+				if ((tags & BattleEvents::UNDEAD) && !roster[self_type].steadfast && !calm) {
 					const auto fear = tags & BattleEvents::FEAR ? enemy_aura : r.undead_fear_pressure;
 					pressure += fear - fear * s.drill.undead_ward / 100;
 				} else if ((tags & BattleEvents::FEAR) && !(tags & BattleEvents::UNDEAD)) {
@@ -267,10 +269,15 @@ bool NativeSiegeSession::Core::assess_morale() {
 		if (s.drill.steady > 0) blows -= blows * s.drill.steady / 100; // a book of the art of war
 		m.resolve = steady - blows + std::min(support,r.support_cap) + bonus;
 		s.shock = std::max<int64_t>(0, s.shock - r.shock_decay);
-		if (m.resolve > r.rout_resolve || roster[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].steadfast) continue;
+		const bool quits = mercenaries_quit(i,m.initial);
+		if ((m.resolve > r.rout_resolve && !quits) || roster[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].steadfast) continue;
 		s.routed = true;
 		m.alarm = m.routed_at = w.tick;
-		m.broken = m.resolve <= r.broken_resolve;
+		m.broken = quits || m.resolve <= r.broken_resolve;
+		if (quits) {
+			BattleEvents events(w);
+			BattleStructures(events).mercenaries_left();
+		}
 		m.calm = 0;
 		m.returning = false;
 		m.post = s.wall_section;

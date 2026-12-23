@@ -333,7 +333,7 @@ void NativeSiegeSession::Core::defense_engine(size_t i) {
 		u.cooldown_ticks = ranged ? 20 : d.attack_interval;
 		if (m.phase >= BattleMachine::SPENT) continue;
 		const auto base = ranged ? d.melee_damage : d.damage;
-		const auto damage = std::max<int64_t>(1,int64_t(std::round(double(base)*defense.melee_factor*(1.0+double(s.officer_engine)/100.0))));
+		const auto damage = std::max<int64_t>(1,int64_t(std::round(double(base)*defense.melee_factor*(1.0+double(s.drill.engine_percent)/100.0)*(1.0+double(s.officer_engine)/100.0))));
 		if (structures.hit_machine(m.key,damage,false) == BattleEvents::INVALID) { w.aborted = true; return; }
 		blow(u,m.position);
 		auto &swing = w.events.back();

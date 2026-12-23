@@ -98,12 +98,14 @@ func _init() -> void:
 	visibility_changed.connect(_visibility)
 
 
-func attach(overlay: Control, bar: CommandBar, touch: TouchBar, menu: GameMenu) -> void:
+## Lies over the bars and the field, under every window (hints, popups, the menu): the tray
+## covered the lower half of a building's window (playtest 0.34.0).
+func attach(overlay: Control, bar: CommandBar, touch: TouchBar) -> void:
 	_overlay = overlay
 	_bar = bar
 	_touch = touch
 	overlay.add_child(self)
-	overlay.move_child(self, menu.get_index())
+	overlay.move_child(self, touch.get_index() + 1)
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	offset_left = 12
 	offset_right = -12

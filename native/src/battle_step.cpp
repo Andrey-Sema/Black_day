@@ -1042,6 +1042,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		}
 	}
 	if (expedition.enabled) support_camp();
+	quarry();
 	if (defense.active) incidents();
 	if (!trial_wonders()) w.aborted = true;
 	if (w.aborted) return false;

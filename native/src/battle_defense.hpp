@@ -77,6 +77,19 @@ struct NativeDefense {
 	// EnemyAdaptation.breakers: rams a wave may hire against field walls, walls per ram.
 	int64_t breaker_engines = 0, walls_per_breaker = 1;
 	std::vector<Outbuilding> yard;
+	// The town at work in the battle (battle_quarry.cpp): the quarry's crew, hired companies.
+	struct Work {
+		struct Site {
+			int64_t full = 0;
+			bool forge = false; // no gate is mended once the smithy or the market has fallen
+		};
+		bool enabled = false;
+		int64_t workers = 0, fire_ticks = 1, stone = 0, timber = 0, flee_percent = 100;
+		bool smithy_idle = false;
+		std::vector<Site> sites; // beside yard
+		// Per squad: a mercenary company; it does not fear the undead; its blows on engines.
+		std::vector<uint8_t> hired, fearless;
+	} work;
 	static constexpr double YARD_MODE = 64;
 	static constexpr double HUNGRY_RAID_MODE = 128;
 	bool town = false, hungry_raid = false;

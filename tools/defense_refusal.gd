@@ -49,6 +49,11 @@ static func first(state: CampaignState, db: GameDB, generation: int) -> String:
 	if Town.first(w) and not Town.campaign(state, w):
 		var bought := town_campaign(state, w)
 		return "SiegeSessionDay.begin: Town.campaign: " + bought
+	return stage(w, generation)
+
+
+## The same for a battle rebuilt from a report (its replay's setup), without the campaign.
+static func stage(w: SimWorld, generation: int) -> String:
 	var kernel := SiegeSession._open()
 	if kernel == null:
 		return "core: no library of this owner version"
@@ -56,7 +61,7 @@ static func first(state: CampaignState, db: GameDB, generation: int) -> String:
 	if works.is_empty():
 		var term := configuration(w)
 		return "configuration: " + (term if not term.is_empty() else "unnamed term")
-	var templates := SiegeSession.Ring.fresh(db, w.rng_seed, w.army_balance, works)
+	var templates := SiegeSession.Ring.fresh(w.db, w.rng_seed, w.army_balance, works)
 	if templates == null:
 		return "Ring.fresh"
 	templates.attacker_controlled = false
@@ -82,6 +87,8 @@ static func first(state: CampaignState, db: GameDB, generation: int) -> String:
 		return "core: keep defense"
 	if not Castle.configure(s, w, templates, captured.roster as Array):
 		return "castle events configure (rank 2)"
+	if not Town.configure_work(kernel, generation, w):
+		return "core: the quarry's crew or the mercenaries"
 	if not preload("res://src/sim/siege/siege_session_escort.gd").configure(kernel, generation, w):
 		return "core: escort opening"
 	if not s._quotes.is_empty() or w.siege.castle_events != null:
@@ -183,7 +190,6 @@ static func configuration(w: SimWorld) -> String:
 				"doctrine durability is not applied to the fort",
 				not Defense.Doctrines.fortification_fits(w)
 			],
-			["s.tower_rate", s.tower_rate != 0],
 			["s.engine_rate", s.engine_rate != 0],
 			["s.powder_heat", s.powder_heat != 0],
 			["Keep.fits (castle rank %d)" % s.keep.level, not Keep.fits(w)],

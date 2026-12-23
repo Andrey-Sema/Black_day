@@ -284,10 +284,10 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false, hel
 		or s.veteran_grade not in [0, 1, 2, 3]
 	):
 		return false
-	var d := s.drill
 	# drill.resolve travels in the VETERAN column (BattleMorale adds it to the bonus either way);
-	# a book's steadiness travels in its own column.
-	return d == null or not (d.fearless or d.engine_percent)
+	# a book's steadiness travels in its own column. Town.configure_work sends what makes the
+	# garrison fearless and its blows on engines heavier.
+	return s.team == 0 or s.drill == null or not (s.drill.fearless or s.drill.engine_percent)
 
 
 static func _ready_actor(u: SimUnit, s: SimSquad, id: int) -> bool:

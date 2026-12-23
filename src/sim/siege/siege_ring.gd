@@ -98,7 +98,8 @@ func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
 	bastion_blocks.clear()
 	seats = shape.seats(side_pieces, _rear_count) if shape != null else PackedFloat32Array()
 	for local in pieces.size():
-		pieces[local].closed = shape != null and seats[local * 4] == CastleShape.CLOSED
+		pieces[local].bare = shape != null and seats[local * 4] == CastleShape.CLOSED
+		pieces[local].closed = shape != null and CastleShape.behind_a_tower(seats, local)
 	for local in side_pieces if shape == null else 0:
 		pieces[local].make_gate(false, catalog)
 		pieces[side_pieces + _rear_count + local].make_gate(false, catalog)

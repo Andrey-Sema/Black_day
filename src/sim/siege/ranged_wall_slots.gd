@@ -173,7 +173,7 @@ static func fill(
 			files.reverse()
 		for rank in 2:
 			for id in files:
-				if id < left or id > right or wall.segment(id).closed:
+				if id < left or id > right or wall.segment(id).bare:
 					continue
 				for file in WallPlaces.MODULE_FILES:
 					var seat := (
@@ -264,11 +264,11 @@ static func _free(wall: SiegeFortress, seat: int, mask: Dictionary[int, int]) ->
 	return true
 
 
-## A stretch of the walk goes on past [param id]: a tower of the castle itself (closed) has no
+## A stretch of the walk goes on past [param id]: a tower of the castle itself (bare) has no
 ## places on it, yet the squad stands on both its sides.
 static func _joins(wall: SiegeFortress, from: SiegeSegment, id: int) -> bool:
 	var to := wall.segment(id)
-	if to == null or not to.closed:
+	if to == null or not to.bare:
 		return _contiguous(wall, from, id)
 	return to.hp > 0 and not to.captured and not to.gate and wall.same_run(from, to)
 

@@ -19,6 +19,10 @@ func test_title_menu_then_pause_on_escape_stops_the_battle() -> void:
 	flow.profile.battle = null
 	var menu := hud.menu
 	assert_true(menu.visible, "the game opens on the title menu")
+	for window: Control in [hud.building_popup, hud.wall_popup, hud.tower_popup, hud.journal]:
+		assert_true(
+			hud.squad_tray.get_index() < window.get_index(), "the squads' strip lies under windows"
+		)
 	assert_eq(menu.mode, GameMenu.Mode.MAIN)
 	assert_false(
 		DataConvert.to_bool(sandbox.call("_battle_active")), "nothing runs under the title menu"

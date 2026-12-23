@@ -48,6 +48,7 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("raid_matchups", "generation", "factors"), &NativeSiegeSession::raid_matchups);
 	ClassDB::bind_method(D_METHOD("keep_relief", "generation", "data"), &NativeSiegeSession::keep_relief);
 	ClassDB::bind_method(D_METHOD("side_fronts", "generation", "data"), &NativeSiegeSession::side_fronts);
+	ClassDB::bind_method(D_METHOD("town_work", "generation", "data"), &NativeSiegeSession::town_work);
 	ClassDB::bind_method(D_METHOD("keep_defense", "generation", "data"), &NativeSiegeSession::keep_defense);
 	ClassDB::bind_method(D_METHOD("castle_events", "generation", "definitions", "data"), &NativeSiegeSession::castle_events);
 	ClassDB::bind_method(D_METHOD("escort_opening", "generation", "data"), &NativeSiegeSession::escort_opening);

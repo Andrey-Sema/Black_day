@@ -2118,8 +2118,8 @@ msgstr "Ловушки перед стеной."
 msgid "Enemy siege engines on the field and how to deal with them."
 msgstr "Осадные машины врага на поле и что с ними делать."
 
-msgid "Hire squads, dismiss them and equip heroes. Select squads and right-click the wall or the yard to post them there."
-msgstr "Найм и роспуск отрядов, снаряжение героев. Выберите отряды и щёлкните правой кнопкой по стене или двору, чтобы поставить их туда."
+msgid "Hire squads, dismiss them and equip heroes. Select squads and right-click the wall or the yard to post them there. Hold the right button and drag to line several squads up."
+msgstr "Найм и роспуск отрядов, снаряжение героев. Выберите отряды и щёлкните правой кнопкой по стене или двору, чтобы поставить их туда. Чтобы выстроить несколько отрядов линией, тяните правой кнопкой."
 
 msgid "Buildings of the keep, supplies and your banner."
 msgstr "Здания крепости, припасы и ваше знамя."
