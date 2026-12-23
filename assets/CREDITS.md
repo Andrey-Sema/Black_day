@@ -719,3 +719,20 @@
 | `assets/art/units/painted/views/pikeman_front.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
 | `assets/art/units/painted/views/swordsman_back.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
 | `assets/art/units/painted/views/swordsman_front.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
+
+### Два направления пехоты: атласы движения
+
+| Файл | Источник | Лицензия | Дата |
+|---|---|---|---|
+| `assets/art/units/army/views/unit_archer_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_archer_back_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_archer_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_archer_front_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_back_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_front_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordsman_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordsman_back_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordsman_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordsman_front_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |

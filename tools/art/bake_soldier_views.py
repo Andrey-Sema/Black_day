@@ -1,19 +1,20 @@
-"""Bake the six approved stage-one infantry *idle* views. Never writes runtime atlases.
+"""Bake the two directional infantry trials from painted articulated parts.
 
-Run with Pillow: python3 tools/art/bake_soldier_views.py [--check].
-Parts and their front-to-back draw order live beside the painted torsos in views/.
-The same palette transform is used for source atlas frames and the new poses.
+Python with Pillow and NumPy. Use --check for a read-only deterministic rebake.
+Stage-one approvals, legacy atlases, shaders and game rules are never overwritten.
 """
+
 
 import argparse
 import io
-import json
 import re
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 import build_army as rig
+from soldier_views_archer import render_pair as render_archer
+from soldier_views_melee import render_pair as render_melee
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEWS = ROOT / "assets/art/units/painted/views"
@@ -72,78 +73,6 @@ def colorize(body, mask, colors):
     return out
 
 
-def pose(unit, view, colors):
-    name = f"{unit}_{view}"
-    manifest = json.loads((VIEWS / "parts" / f"{name}.json").read_text(encoding="utf-8"))
-    layers = manifest["layers"]
-    ids = [piece["id"] for piece in layers]
-    require(len(set(ids)) == len(ids), f"{name}: duplicate layer id")
-    for token in ("torso", "arm", "leg", "weapon"):
-        require(any(token in ident for ident in ids), f"{name}: missing {token} layer")
-    color = Image.new("RGBA", SIZE)
-    mask = Image.new("RGBA", SIZE)
-    legs = Image.new("RGBA", SIZE)
-    points = {}
-    for entry in layers:
-        ident = entry["id"]
-        path = (VIEWS / entry["path"]).resolve()
-        require(path.is_relative_to(VIEWS.resolve()), f"Non-local layer: {path}")
-        x, y, w, h = entry["box"]
-        require(0 <= x and 0 <= y and w > 0 and h > 0 and x + w <= SIZE[0] and y + h <= SIZE[1],
-                f"{name}: {ident} placed outside frame")
-        art = rgba(path)
-        if ident == "torso":
-            require(path == VIEWS / f"{name}.png" and art.height == 360, f"{name}: torso contract")
-        require(art.getchannel("A").getbbox() is not None, f"Empty {ident}")
-        neutral, material = rig.cloth_split(art)
-        neutral = neutral.resize((w, h), Image.Resampling.LANCZOS)
-        material = material.resize((w, h), Image.Resampling.LANCZOS)
-        material.putalpha(neutral.getchannel("A"))
-        layer = Image.new("RGBA", SIZE)
-        layer.alpha_composite(neutral, (x, y))
-        color.alpha_composite(layer)
-        mask.alpha_composite(material, (x, y))
-        if "leg" in ident:
-            legs.alpha_composite(layer)
-        if ident in ("torso", "weapon"):
-            bounds = layer.getchannel("A").point(lambda a: 255 if a >= 64 else 0).getbbox()
-            points[ident] = bounds
-    require(color.getchannel("A").getbbox() is not None, f"{name}: empty frame")
-    x0, y0, x1, y1 = color.getchannel("A").getbbox()
-    require(x0 >= 2 and y0 >= 2 and x1 <= SIZE[0]-2 and y1 <= SIZE[1]-2,
-            f"{name}: cut-off artwork")
-    mask.putalpha(color.getchannel("A"))
-    ac = color.getchannel("A")
-    solid = [r for r, a in zip(mask.getchannel("R").tobytes(), ac.tobytes()) if a >= 128]
-    fraction = sum(solid) / (255 * len(solid))
-    strong = sum(v >= 128 for v in solid) / len(solid)
-    require(0.25 <= fraction <= 0.50 and 0.25 <= strong <= 0.50,
-            f"{name}: team cloth weighted={fraction:.1%} solid={strong:.1%}")
-    crown = points["torso"][1]
-    require(abs(crown - (47 if unit == "archer" else 45)) <= 2, f"{name}: crown at {crown}")
-    # Exclude weapons from support measurement. With alpha AA, only solid pixels locate the soles.
-    support = legs.getchannel("A").point(lambda a: 255 if a >= 64 else 0)
-    sole = support.getbbox()[3] - 1
-    require(sole == rig.FOOT[1], f"{name}: sole y={sole}")
-    for half in ((0,sole-1,rig.FOOT[0],sole+1),(rig.FOOT[0]+1,sole-1,SIZE[0],sole+1)):
-        require(support.crop(half).getbbox(), f"{name}: foot missing next to the anchor")
-    if unit == "pikeman":
-        require(points["weapon"][1] <= crown-10, f"{name}: pike not held upright")
-    if unit == "swordsman":
-        require(points["weapon"][1] < crown + 13, f"{name}: sword not raised")
-    print(f"{name}: crown={crown}, sole={sole}, weapon_top={points['weapon'][1]}, "
-          f"team={fraction:.1%} (solid threshold={strong:.1%})")
-    return colorize(color, mask, colors)
-
-
-def side(unit, colors):
-    prefix = ROOT / f"assets/art/units/army/unit_{unit}"
-    bounds = (0, 0, SIZE[0], SIZE[1])
-    art = rgba(f"{prefix}_atlas.png").crop(bounds)
-    mask = rgba(f"{prefix}_mask.png").crop(bounds)
-    return colorize(art, mask, colors)
-
-
 # Compact original grid lettering keeps sheets byte-identical without system fonts or locale.
 GLYPHS = {
  "А":"0e11111f111111","Б":"1f10101e11111e","В":"1e11111e11111e","Г":"1f101010101010",
@@ -175,60 +104,204 @@ def glyph_text(draw, pos, value, color, zoom=1, middle=False):
         x += 6*zoom
 
 
-def sheet(views):
-    image = Image.new("RGB", (572,638), BG)
-    draw = ImageDraw.Draw(image)
-    text = lambda pos, value, zoom=1, middle=False: glyph_text(draw,pos,value,"#faf0d9",zoom,middle)
-    draw.rectangle((0,0,571,45),fill="#263127")
-    text((18,15),"BLACK DAY",2)
-    text((161,18),"ПЕХОТА / ПРОБА РАКУРСОВ")
-    text((483,18),"ЭТАП 01")
-    xx = (193,349,491)
-    labels = ("МЕЧНИК","ЛУЧНИК","ПИКИНЁР")
-    def section(y, title, scale, feet):
-        draw.rectangle((0,y,571,y+25),fill="#485442")
-        text((18,y+9),title)
-        for center,title in zip(xx,("СБОКУ","СПЕРЕДИ","СО СПИНЫ")):
-            text((center,y+9),title,middle=True)
-        for idx,(unit,foot) in enumerate(zip(UNITS,feet)):
-            text((18,foot-round(36*scale)),labels[idx])
-            for key,center in zip(("side","front","back"),xx):
-                art = views[(unit,key)]
-                if scale != 1:
-                    art = art.resize(tuple(round(n*scale) for n in SIZE),Image.Resampling.LANCZOS)
-                image.paste(art,(center-round(rig.FOOT[0]*scale),foot-round(rig.FOOT[1]*scale)),art)
-            if idx<2:
-                draw.line((18,foot+11,552,foot+11),fill="#929a82")
-    section(46,"КАДР 1:1",1,(171,277,383))
-    section(402,"В ИГРЕ 0,49×",.49,(478,540,602))
-    draw.line((18,615,552,615),fill="#929a82")
-    text((18,624),"СЛЕВА КАДР ИЗ АТЛАСА. ОКРАСКА КОМАНДЫ ОДНА ДЛЯ ВСЕХ ВИДОВ.")
+# Six source-facing animations; hit and death are not part of this directional trial.
+DIRECTIONS = ("front","back")
+ROW_NAMES = ("СТОЙКА","ШАГ","ГОТОВНОСТЬ","УДАР","ПЕРЕЗАРЯДКА","ПОДЪЁМ")
+UNIT_NAMES = dict(zip(UNITS,("МЕЧНИК","ЛУЧНИК","ПИКИНЁР")))
+GLYPHS.update({"3":"1e01010e01011e","5":"1f10101e01011e","6":"0e10101e11110e",
+               "7":"1f010204080808","8":"0e11110e11110e","–":"0000001f000000",
+               "—":"0000001f000000","Ъ":"1810101e11111e","П":"1f111111111111",
+               "Ь":"1010101e11111e","/":"01010204081010"})
+BEATS = (100,100,50,100,100,50)  # 2, 2, 1, 2, 2, 1 ticks at 20 Hz.
+
+
+def coloured_label(draw,xy,string,scale=1,middle=False,ink="#efe7cc"):
+    glyph_text(draw,xy,string,ink,scale,middle)
+
+
+def visible_floor_and_head(unit,body):
+    # Narrow centre strip covers the actual head (not an upright blade/pike).
+    # Each sole is measured independently, not the lowest decoration/weapon.
+    alpha=body.getchannel("A").point(lambda a: 255 if a>=64 else 0)
+    head=alpha.crop((58,30,71,68)).getbbox()
+    require(head is not None,f"{unit}: missing crown")
+    sections=((47,112,64,132),(65,112,81,132))
+    soles=[]
+    for box in sections:
+        foot=alpha.crop(box).getbbox()
+        require(foot is not None,f"{unit}: missing foot in {box}")
+        soles.append(box[1]+foot[3]-1)
+    return 30+head[1],soles
+
+
+def validate_frame(unit,view,row,col,body,mask):
+    name=f"{unit}/{view}/{row}:{col}"
+    require(body.mode==mask.mode=="RGBA" and body.size==mask.size==SIZE,name+": wrong frame format")
+    alpha=body.getchannel("A")
+    rect=alpha.getbbox()
+    require(rect and rect[0]>=2 and rect[1]>=2 and rect[2]<=SIZE[0]-2 and rect[3]<=SIZE[1]-2,
+            f"{name}: empty or cuts frame edge: {rect}")
+    require(mask.getchannel("A").tobytes()==alpha.tobytes(),name+": alpha mismatch")
+    require(mask.getchannel("B").getextrema()==(0,0),name+": unexpected blue mask")
+    if row!=0:
+        return
+    crown,soles=visible_floor_and_head(unit,body)
+    require(abs(crown-(47 if unit=="archer" else 45))<=2,f"{name}: crown {crown}")
+    require(soles==[121,121],f"{name}: soles at {soles}; support is (64,121)")
+    r=mask.getchannel("R").tobytes()
+    solid=[v for v,a in zip(r,alpha.tobytes()) if a>=128]
+    weighted=sum(solid)/(len(solid)*255)
+    hard=sum(v>=128 for v in solid)/len(solid)
+    require(.25<=weighted<=.5 and .25<=hard<=.5,
+            f"{name}: team cloth weighted={weighted:.2%}, hard={hard:.2%}")
+    return crown,weighted,hard
+
+
+def assemble(unit,view,colors):
+    render=render_archer if unit=="archer" else render_melee
+    painted, rows, raw = [], [], []
+    output=[Image.new("RGBA",(SIZE[0]*6,SIZE[1]*6)) for _ in range(2)]
+    idle=[]
+    for row in range(6):
+        pieces=[]
+        rehearsal=[]
+        for col in range(6):
+            body,mask=render(unit,view,row,col,root=ROOT)
+            result=validate_frame(unit,view,row,col,body,mask)
+            if row==0:
+                idle.append(result)
+            for atlas,cell in zip(output,(body,mask)):
+                atlas.paste(cell,(col*SIZE[0],row*SIZE[1]))
+            pieces.append(colorize(body,mask,colors))
+            rehearsal.append((body.tobytes(),mask.tobytes()))
+        if row in (1,3,5):
+            require(len({c[0] for c in rehearsal})==6,f"{unit}/{view}/{row}: duplicate phase")
+        if row==4 and unit!="archer":
+            require(rehearsal==raw[0],f"{unit}/{view}: foot soldier reload is not idle")
+        raw.append(rehearsal)
+        rows.append(pieces)
+    print(f"{unit}/{view}: 36 RGBA poses, crowns {min(x[0] for x in idle)}–{max(x[0] for x in idle)}, "
+          f"feet 121, weighted cloth {min(x[1] for x in idle):.1%}–{max(x[1] for x in idle):.1%}, "
+          f"solid {min(x[2] for x in idle):.1%}–{max(x[2] for x in idle):.1%}, 3 × 6 unique moving frames")
+    require(all(a.size==(1152,864) for a in output),"Atlas geometry mismatch")
+    return output,rows
+
+
+def comparison_sheet(actions):
+    w,h=1250,2785
+    image=Image.new("RGB",(w,h),BG);d=ImageDraw.Draw(image)
+    d.rectangle((0,0,w,42),fill="#263127")
+    coloured_label(d,(18,15),"BLACK DAY",2)
+    coloured_label(d,(156,18),"ПЕХОТА / ДВИЖЕНИЕ В ДВУХ РАКУРСАХ")
+    coloured_label(d,(w-167,18),"ЭТАП 02 / КАДР 1:1")
+    for j,unit in enumerate(UNITS):
+        top=49+j*911
+        d.rectangle((0,top,w,top+32),fill="#384638")
+        coloured_label(d,(13,top+9),UNIT_NAMES[unit],2)
+        for k,title in enumerate(("СПЕРЕДИ","СО СПИНЫ")):
+            coloured_label(d,(395+k*570,top+9),title,2,True)
+        for row in range(6):
+            y=top+35+row*145
+            if row:
+                d.line((13,y-1,w-13,y-1),fill="#869179")
+            title="ВЫСТРЕЛ" if unit=="archer" and row==3 else ROW_NAMES[row]
+            coloured_label(d,(12,y+70),title)
+            for k,view in enumerate(DIRECTIONS):
+                for f,im in enumerate(actions[unit,view][row]):
+                    x=146+k*570+f*91
+                    bounds=im.getbbox()
+                    require(x+bounds[0]-64 >= x-47 and x+bounds[2]-64 < x+49,
+                            f"{unit}/{view}: sheet column would clip/overlap: {bounds}")
+                    image.paste(im,(x-64,y),im)
+                    if row==0:coloured_label(d,(x,y+132),str(f),middle=True,ink="#e0ddc8")
+            d.line((672,y,672,y+141),fill="#64705a")
     return image
 
 
+def sprite_frames(side_unit,colors):
+    prefix=ROOT/"assets/art/units/army"/f"unit_{side_unit}"
+    atlas,mask=rgba(f"{prefix}_atlas.png"),rgba(f"{prefix}_mask.png")
+    return [[colorize(atlas.crop((f*192,r*144,(f+1)*192,(r+1)*144)),
+                      mask.crop((f*192,r*144,(f+1)*192,(r+1)*144)),colors)
+             for f in range(6)] for r in range(5)]
+
+
+def clip(actions,row):
+    filename,title={1:("walk.gif","ШАГ"),3:("attack.gif","УДАР И ВЫСТРЕЛ"),
+                    5:("climb.gif","ПОДЪЁМ")}[row]
+    # Show wind-up separately. Only the six subsequent strike frames count
+    # towards the half-second action; the initial/closing holds are labelled.
+    cues=([(2,0,250)]+[(row,f,t) for f,t in enumerate(BEATS)]+[(0,0,250)]
+          if row==3 else [(row,f,100) for f in range(6)])
+    clips=[]
+    cols=(("side",157,"СБОКУ"),("front",287,"СПЕРЕДИ"),("back",417,"СО СПИНЫ"))
+    if row==5:
+        cols=(("front",206,"СПЕРЕДИ"),("back",376,"СО СПИНЫ"))
+    for actual,f,t in cues:
+        page=Image.new("RGB",(510,443),BG);d=ImageDraw.Draw(page)
+        d.rectangle((0,0,510,33),fill="#263127")
+        coloured_label(d,(13,10),"BLACK DAY",2);coloured_label(d,(152,13),title)
+        phase=ROW_NAMES[actual] if actual!=3 else "УДАР"
+        coloured_label(d,(342,13),phase+" / "+str(f))
+        d.rectangle((0,34,510,56),fill="#485442")
+        for _,x,label in cols:coloured_label(d,(x,41),label,middle=True)
+        for i,unit in enumerate(UNITS):
+            y=56+i*124
+            coloured_label(d,(9,y+55),UNIT_NAMES[unit])
+            for view,x,_ in cols:
+                sprite=actions[unit,view][actual][f]
+                page.paste(sprite,(x-64,y-15),sprite)
+            if i<2:d.line((11,y+122,498,y+122),fill="#929a82")
+        if row==5:coloured_label(d,(12,430),"БОКОВОГО КАДРА ДЛЯ ПОДЪЁМА НЕТ.")
+        else:coloured_label(d,(12,430),"СБОКУ — ШТАТНЫЙ АТЛАС. ОКРАСКА ОДНА ДЛЯ ВСЕХ ВИДОВ.")
+        clips.append(page)
+    # Train one palette on all the frames; independently selected palettes
+    # would shimmer on cloth and steel despite a perfectly static material.
+    board=Image.new("RGB",(510,len(clips)*443))
+    for i,img in enumerate(clips):board.paste(img,(0,443*i))
+    palette=board.quantize(256,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE)
+    clip_frames=[a.quantize(palette=palette,dither=Image.Dither.NONE) for a in clips]
+    stream=io.BytesIO()
+    clip_frames[0].save(stream,"GIF",save_all=True,append_images=clip_frames[1:],loop=0,
+                        duration=[q[2] for q in cues],optimize=False,disposal=1)
+    stream.seek(0)
+    with Image.open(stream) as decoded:
+        require(decoded.n_frames==len(cues),f"{filename}: GIF coalesced frames")
+        for i,(_,_,dt) in enumerate(cues):
+            decoded.seek(i)
+            require(decoded.info["duration"]==dt,f"{filename}: incorrect frame duration")
+    return filename,stream.getvalue()
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check",action="store_true",help="Compare with the checked-in PNGs; do not write")
-    args = parser.parse_args()
-    views, outputs, colors = {}, {}, player_colors()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check",action="store_true",help="Reproduce and compare without writing")
+    args=parser.parse_args()
+    colors=player_colors()
+    actions,files={},{}
     for unit in UNITS:
-        views[unit,"side"] = side(unit,colors)
-        for direction in ("front","back"):
-            art = pose(unit,direction,colors)
-            views[unit,direction] = art
-            outputs[f"{unit}_{direction}.png"] = art
-    outputs["stage1.png"] = sheet(views)
-    for filename,image in outputs.items():
-        dest = DOCS / filename
-        encoded = io.BytesIO()
-        image.save(encoded,format="PNG",optimize=True)
-        blob = encoded.getvalue()
+        actions[unit,"side"]=sprite_frames(unit,colors)
+        for view in DIRECTIONS:
+            atlas,actions[unit,view]=assemble(unit,view,colors)
+            for suffix,bitmap in zip(("atlas","mask"),atlas):
+                stream=io.BytesIO()
+                bitmap.save(stream,"PNG",optimize=True)
+                files[ROOT/"assets/art/units/army/views"/f"unit_{unit}_{view}_{suffix}.png"]=stream.getvalue()
+    stream=io.BytesIO()
+    comparison_sheet(actions).save(stream,"PNG",optimize=True)
+    files[DOCS/"sheet.png"]=stream.getvalue()
+    for row in (1,3,5):
+        filename,blob=clip(actions,row)
+        files[DOCS/filename]=blob
+    for path,data in files.items():
         if args.check:
-            require(dest.is_file() and dest.read_bytes()==blob, f"{dest}: differs from the deterministic bake")
+            require(path.is_file() and path.read_bytes()==data,f"{path}: differs from repeat bake")
         else:
-            dest.parent.mkdir(parents=True,exist_ok=True)
-            dest.write_bytes(blob)
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes(data)
+    print(f"{len(files)} outputs {'matched byte-for-byte' if args.check else 'written'}; "
+          "12 atlases/masks, 1 review sheet and 3 clips; archived stage 1 was not re-baked.")
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     main()
