@@ -1213,6 +1213,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		if (w.definitions[size_t(type.type)].tags & BattleEvents::FLYER) orders.back().stance = 0;
 		auto &march = orders.back().wave;
 		march.lane = e.lane;
+		march.arrived = w.tick;
 		march.ordered = w.tick;
 		march.rally = e.rally;
 		march.pace = type.pace;
@@ -1497,6 +1498,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		}
 		if (d.tags & BattleEvents::RANGED) point += front*real_t(d.reach*0.60);
 		else if (d.tags & BattleEvents::CAVALRY) point += front*real_t(160);
+		else if (awaits_ram(i)) point = w.sections[size_t(march.lane)].center + front*real_t(defense.wait);
 		point = formation::line_up(*this,i,point,front.y,true,true);
 		if (dist(s.anchor,point) <= 5) {
 			o.mode = 2;

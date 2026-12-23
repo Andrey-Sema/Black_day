@@ -220,6 +220,67 @@ func test_a_ram_of_the_column_batters_the_side_wall() -> void:
 	_engine_strikes("side_front_rams", &"ram")
 
 
+## The foot squads of a side column with a ram 16 seconds after its arrival, well before its
+## ladder stands: how many go on to the wall (x) and how many out of the towers' reach (y).
+func _column_with_ram(battle: Battle) -> Vector2i:
+	while battle.arrived < 0 and battle.world.tick < 1200 and not battle.over():
+		battle.run(20)
+	battle.run(320)
+	var fortress := battle.world.siege.fortress
+	var count := Vector2i.ZERO
+	for squad in battle.world.squads:
+		var side := CastleSides.of_field(fortress, squad.anchor)
+		if squad.team != 1 or side not in [CastleSides.NORTH, CastleSides.SOUTH]:
+			continue
+		if squad.def.is_ranged() or squad.members.is_empty() or squad.routed:
+			continue
+		var ladder := battle.ladder()
+		if ladder == null or squad.anchor.distance_to(ladder.pos) < 1.0:
+			continue  # its bearers
+		var gap := absf(
+			(
+				squad.anchor.y
+				- fortress.center(CastleSides.section_near(fortress, side, squad.anchor)).y
+			)
+		)
+		if gap > 400.0:
+			count.y += 1
+		elif gap < 370.0:
+			count.x += 1
+	return count
+
+
+## [param share] percent of the column waits for its ram, for [param patience] ticks at most.
+func _with_ram(share: int, patience: int) -> Battle:
+	var arm := func(db: GameDB) -> void:
+		db.rules.director.side_front_rams = 1
+		db.rules.director.side_front_wait_percent = share
+		db.rules.director.side_front_wait_ticks = patience
+	return _second_day("cinder_yard", arm)
+
+
+func test_a_part_of_the_column_waits_for_its_ram_out_of_reach() -> void:
+	var battle := _with_ram(60, 1500)
+	var count := _column_with_ram(battle)
+	assert_true(count.x >= 1 and count.y >= 2, "gone on and waiting: %s" % count)
+	battle.run(1600)
+	assert_eq(battle.runner.live.stopped, "")
+	var yard := battle.world.siege.fortress.ring.yard
+	assert_true(
+		battle.world.squads.any(
+			func(s: SimSquad) -> bool: return s.team == 1 and yard.has_point(s.anchor)
+		),
+		"nobody went in"
+	)
+
+
+func test_nobody_waits_for_the_ram_longer_than_the_rules_say() -> void:
+	var patient := _column_with_ram(_with_ram(100, 1500))
+	assert_eq(patient.x, 0, "all wait: %s" % patient)
+	var hasty := _column_with_ram(_with_ram(100, 40))
+	assert_true(hasty.x >= 3 and hasty.y <= 1, "the patience is over: %s" % hasty)
+
+
 func test_a_catapult_of_the_column_shoots_at_its_own_side() -> void:
 	_engine_strikes("side_front_catapults", &"catapult")
 

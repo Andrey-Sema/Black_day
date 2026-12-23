@@ -12,3 +12,5 @@ var side_front_gain_percent: int
 var side_front_turns: int
 var side_front_catapults: int
 var side_front_rams: int
+var side_front_wait_percent: int
+var side_front_wait_ticks: int

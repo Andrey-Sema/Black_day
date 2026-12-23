@@ -26,12 +26,16 @@ struct NativeDefense {
 		int64_t period = 40, hold = 240, turns = 1; // the director's look, how long an order stands, changes per column
 		int64_t catapults = 0, rams = 0; // engines a column may bring besides its ladder
 		double gain = 0.8; // another place must cost at most this share of the present one
+		// While its ram is on the way or at work, so many percent of the foot soldiers wait out of
+		// the towers' reach, at most so many ticks after they entered the field.
+		int64_t waiting = 0, patience = 0;
 		std::vector<int64_t> manned; // per squad of the garrison on its walls, or ordered there: the section
 		bool due(int64_t wave) const { return enabled && wave >= first && (wave - first) % every == 0; }
 	} sides;
 	struct Order {
 		int64_t lane = -1;
-		int64_t ordered = 0, turned = 0; // a side column: when it got its lane, how often it changed
+		int64_t arrived = 0; // the tick it entered the field
+		int64_t ordered = 0, turned = 0; // a side column: its last change of lane, how many of them
 		double rally = 0, pace = 1;
 		godot::Vector2 marker;
 		bool formed = false, royal = false;

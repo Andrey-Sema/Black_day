@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 72;
+	static constexpr int64_t OWNER_VERSION = 73;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -88,7 +88,7 @@ private:
 		int64_t engine_mode = 0, engine_due = 0;
 		int layout = 0;
 		// KeepRelief: away at the keep, the post to return to and its stance.
-		bool relieving = false;
+		bool relieving = false, at_breach = false;
 		int relief_stance = 2;
 		godot::Vector2 relief_post;
 		bool patrol = false;
@@ -125,6 +125,7 @@ private:
 		void move_column(size_t i, bool decide);
 		// battle_sides.cpp: columns against the northern and the southern wall.
 		bool configure_sides(const F &data);
+		bool awaits_ram(size_t index) const;
 		void direct_sides();
 		godot::Vector2 flank_way(godot::Vector2 from, int wall, godot::Vector2 goal) const;
 		godot::Vector2 sally_way(godot::Vector2 from, godot::Vector2 goal, double body) const;
@@ -251,10 +252,13 @@ private:
 			bool enabled = false;
 			double range = 0, reach = 0;
 			int64_t retry = 1;
+			int64_t breach = 0; // percent of the reserve that leaves the keep for a breach
 			std::vector<bool> answers;
 		} keep_aid;
 		bool configure_relief(const F &data);
 		bool relieve_keep(size_t index);
+		bool idle_reserve(size_t index) const;
+		int64_t breach_intruder(size_t index) const;
 		bool intruder(const BattleSquad &squad, double reach) const;
 		int64_t nearest_intruder(const BattleSquad &squad, int64_t best, double reach, bool look);
 		bool keep_guard(int64_t id) const { return battlements.guard > 0 && id == battlements.guard; }

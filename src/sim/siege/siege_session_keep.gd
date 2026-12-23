@@ -5,6 +5,7 @@ extends RefCounted
 ## rank 1 are not admitted yet.
 
 const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
+const Sides = preload("res://src/sim/siege/siege_session_sides.gd")
 
 
 ## Whether the keep's level is one the owner runs: none, or rank 1 or 2 with KeepDefense on
@@ -52,7 +53,9 @@ static func configure(
 
 
 ## The idle reserve that goes to the keep's aid (KeepRelief): how far it comes from, the reach
-## round the keep it clears, how often it looks, then the kinds of [param types] that answer.
+## round the keep it clears, how often it looks, how much of it goes to a breached wall (on the
+## days with side columns, which the GDScript simulator does not play), then the kinds of
+## [param types] that answer.
 static func _relieve(
 	kernel: Object, generation: int, w: SimWorld, types: Array[StringName]
 ) -> bool:
@@ -63,7 +66,8 @@ static func _relieve(
 		[
 			catalog.number("keep_relief_range"),
 			catalog.number("keep_guard_range"),
-			SquadAI.RETARGET_PERIOD
+			SquadAI.RETARGET_PERIOD,
+			catalog.number("breach_relief_percent") if Sides.due(w) else 0.0
 		]
 	)
 	for index in types.size():
