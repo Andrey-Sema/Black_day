@@ -10211,10 +10211,13 @@ msgstr "Северная стена"
 msgid "South wall"
 msgstr "Южная стена"
 
+msgid "Test"
+msgstr "Тест"
+
 msgid "Test mode"
 msgstr "Режим тестирования"
 
-msgid "Any chapter, any gold for you and the enemy. Kept apart from your campaigns."
+msgid "Any chapter, any gold for you and the enemy."
 msgstr "Любая глава, любое золото вам и врагу. Ваши кампании не затрагивает."
 
 msgid "Chapters, gold and powers of the test mode (F10)."

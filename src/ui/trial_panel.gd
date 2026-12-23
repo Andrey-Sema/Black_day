@@ -49,6 +49,7 @@ var _morning: Array[Button] = []
 
 func _init() -> void:
 	hide()
+	position = Vector2(16, 96)
 	custom_minimum_size.x = 430.0
 	add_theme_stylebox_override("panel", UiTheme.panel_style(10.0, 0.97, true))
 	var body := VBoxContainer.new()

@@ -9,6 +9,7 @@ const Walk = preload("res://src/core/siege_walk_route.gd")
 const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
 const EFFECTS := [&"", &"tar", &"frost", &"fire"]
 var _seen := 0
+var _gift := 0  ## gold of the test mode already passed on to the world
 var _full_yard := false
 var _royal: Array[StringName] = [&"guard_pike", &"guard_pike", &"winged_hussar"]
 var _profiles: Dictionary[int,StringName] = {}
@@ -299,10 +300,10 @@ static func _arrows(w: SimWorld, types: Array[StringName], r: PackedFloat64Array
 			arrow.shooter_def = w.db.get_unit(types[type])
 
 
-static func _resources(w: SimWorld, p: Dictionary) -> void:
-	var gift := DataConvert.to_int(p.get("trial_purse")) - w.trial_purse
+func _resources(w: SimWorld, p: Dictionary) -> void:
+	var gift := DataConvert.to_int(p.get("trial_purse")) - _gift
 	if gift > 0:
-		w.trial_purse += gift
+		_gift += gift
 		if w.assault_player != null:
 			w.assault_player.starting_gold += gift
 		elif w.supplies != null:

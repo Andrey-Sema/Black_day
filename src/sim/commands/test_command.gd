@@ -34,12 +34,8 @@ func get_kind() -> String:
 
 
 func validate(world: SimWorld) -> String:
-	if not world.trial:
-		return "only in the test mode"
-	if world.cpp_generation == 0:
-		return "needs a C++ battle"
-	if order < 0 or order >= Kind.size() or side < 0 or side >= Front.size():
-		return "unknown test order"
+	if not world.trial or world.cpp_generation == 0:
+		return "only in a C++ battle of the test mode"
 	if amount < 0 or amount > MOST_GOLD:
 		return "amount outside 0..%d" % MOST_GOLD
 	if world.assault_player != null and order in DEFENSE_ONLY:
