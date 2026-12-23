@@ -24,7 +24,7 @@ const CELLS: Dictionary[StringName, Array] = {
 	&"catapult": [Vector3(128, 108, 32), Vector3(84, 126, 40)],
 	&"trebuchet": [Vector3(164, 146, 34), Vector3(92, 158, 44)],
 	&"ballista": [Vector3(116, 92, 30), Vector3(100, 100, 36)],
-	&"bombard": [Vector3(128, 86, 32), Vector3(84, 104, 42)],
+	&"bombard": [Vector3(128, 86, 32), Vector3(84, 118, 42)],
 	&"siege_tower": [Vector3(120, 148, 32), Vector3(90, 156, 38)],
 	&"great_tower": [Vector3(160, 196, 42), Vector3(120, 206, 50)],
 	&"wreck": [Vector3(150, 100, 32), Vector3(84, 126, 48)],

@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy  # noqa: E402,F401  (first: it brings bmesh)
-from bd import build as B, look, paint, stage  # noqa: E402
+from bd import look, real, stage  # noqa: E402
 
 GUTTER = 40  # game px
 DENSITY = 2.5  # sheet px per game px
@@ -29,44 +29,79 @@ ARMS = [-.22 - 1.97 * i / (SWING - 1) for i in range(SWING)]
 
 
 def materials():
-    wood = dict(vary=.18, grain=(.3, .3, 3.0), cavity=.6, wear=.4, scan="planks", scan_size=16)
     return {
-        "oak": paint.material("engine oak", "8f5a30", **wood),
-        "dark": paint.material("engine dark", "633d24", **wood),
-        "roof": paint.material("engine roof", "77512f", **dict(wood, vary=.26)),
-        "log": paint.material("engine log", "87603a", vary=.05, grain=(.4, 3, 3), cavity=.5,
-                              wear=.2, scan="logs", scan_size=16),
-        "hide": paint.material("engine hide", "8c7a5a", vary=.14, mottle=(.7, 1.12),
-                               cavity=.7, wear=.15),
-        "iron": paint.material("engine iron", "55524d", vary=.1, cavity=.5, wear=.5, rough=.55),
-        "rope": paint.material("engine rope", "b59a63", vary=.12, cavity=.7, wear=.2),
-        "void": paint.material("engine void", "1e1813", vary=0, cavity=.2, wear=0),
-        "planks": paint.material("engine floor", "7d5a38", **wood),
-        "stone": paint.material("engine stone", "9b9484", vary=.1, cavity=.6, wear=.4, bump=.5),
-        "bone": paint.material("engine bone", "cbbd98", vary=.08, cavity=.5, wear=.3),
-        "bronze": paint.material("engine bronze", "8a6a35", vary=.06, mottle=(.72, 1.1), cavity=.5,
-                                 wear=.5, rough=.5, metal=.25),
-        "red": paint.material("engine red", "8e2f25", vary=.05, cavity=.5, wear=.15),
+        "oak": real.wood("oak", "35281c", "7c6347", .45),
+        "dark": real.wood("dark", "241b14", "54402d", .25),
+        "roof": real.wood("roof", "2f251b", "6f5a42", .6, 1.2),
+        "planks": real.wood("planks", "3a2c1f", "7a6248", .4),
+        "log": real.wood("log", "2c2118", "66503a", .3, 1.3),
+        "cut": real.wood("cut", "6b5135", "b08e60", .1, .6),
+        "char": real.wood("char", "231a13", "55412f", .2, 1.3, 1.0, 1.0),
+        "hide": real.hide("hide", "33241a", "8a7356"),
+        "iron": real.iron("iron"),
+        "gun": real.iron("gun", "3d3b39", .22, .22, .2),
+        "bronze": real.iron("bronze", "6d5530", .1, .6, .3),
+        "rope": real.rope("rope"),
+        "stone": real.stone("stone"),
+        "bone": real.stone("bone", "7b6b50", "cdbf9f"),
+        "void": real.plain("void", "0b0908"),
+        "red": real.hide("cloth", "4a1512", "842a20", 0.0),
+        "feather": real.plain("feather", "b9b09c"),
     }
 
 
+def ball(b, mat, center, r):
+    """A rough stone or shot: never a perfect ball."""
+    lump = .05 if mat.name in ("iron", "gun") else .2
+    import bmesh
+    from mathutils import Vector, noise
+    bm, layer, _ = b._bm(mat)
+    made = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=r)["verts"]
+    seed = Vector([b.rng.uniform(0, 90) for _ in range(3)])
+    for v in made:
+        n = v.co.normalized()
+        v.co = v.co * (1 + lump * noise.noise(seed + n * 1.3)) + Vector(center)
+    b._tag(made, layer, None)
+
+
 def wheel(b, m, x, y, r, roll, width=3.6):
-    """A spoked wheel in the plane of travel, its axle along y."""
+    """A cart wheel in the plane of travel: elm rim, iron tyre with nails, turned hub."""
     face = 1 if y > 0 else -1
-    rim = 16
-    for i in range(rim):
-        a = 2 * math.pi * (i + .5) / rim + roll
-        c, s = math.cos(a), math.sin(a)
-        B._oriented(b, m["dark"], (x + c * (r - 1.1), y, r + s * (r - 1.1)),
-                    (2 * math.pi * r / rim * 1.04, width, 2.2), (-s, 0, c), (0, 1, 0),
-                    .35 + .3 * (i % 2))
-        B._oriented(b, m["iron"], (x + c * (r + .1), y, r + s * (r + .1)),
-                    (2 * math.pi * r / rim * 1.06, width * .8, .7), (-s, 0, c), (0, 1, 0), .5)
+    at = (x, y, r)
+    deep = max(2.4, r * .2)
+    b.hoop(m["oak"], at, r - deep - .5, r - .5, width, roll)
+    b.hoop(m["iron"], at, r - .7, r + .1, width * 1.02, roll)
     for i in range(8):
         a = 2 * math.pi * i / 8 + roll
         c, s = math.cos(a), math.sin(a)
-        b.beam(m["oak"], (x, y, r), (x + c * (r - 1.6), y, r + s * (r - 1.6)), 1.5, 1.5, .55)
-    b.log(m["iron"], (x, y - face * .5, r), (x, y + face * (width * .5 + 1.4), r), 2.3, 10, .4)
+        b.beam(m["oak"], (x + c * r * .16, y, r + s * r * .16),
+               (x + c * (r - deep), y, r + s * (r - deep)), max(1.3, r * .13), max(1.5, r * .16))
+        a += math.pi / 8  # where two felloes meet: a strap and two nails
+        c, s = math.cos(a), math.sin(a)
+        for side in (-1, 1):
+            mid = (x + c * (r - deep / 2 - .5), y + side * (width / 2), r + s * (r - deep / 2 - .5))
+            b.plate(m["iron"], mid, (deep * .8, r * .2), (c, 0, s), (-s * -side, 0, c * -side), 2,
+                    .35)
+    hub = max(2.2, r * .24)
+    out = width * .5 + 1.8
+    b.turned_piece(m["dark"], (x, y - face * width * .7, r), (x, y + face * out, r),
+                   [(0, hub), (width * .9, hub * 1.08), (width * .7 + out - .4, hub * .8),
+                    (width * .7 + out, hub * .55)], 20)
+    for d in (.35, 1.0):
+        near = y + face * (out * d - .9)
+        b.log(m["iron"], (x, near, r), (x, near + face * .8, r), hub * (1.12 - .22 * d), 20)
+    b.log(m["iron"], (x, y + face * out, r), (x, y + face * (out + 1.1), r), hub * .4, 10)
+
+
+def arrow(b, m, at, out, length=11.0):
+    """A shaft that stuck in the engine on its way."""
+    from mathutils import Vector
+    a, d = Vector(at), Vector(out).normalized()
+    end = a + d * length
+    b.log(m["cut"], a, end, .28, 6)
+    for k in (0, 1):
+        side = d.cross(Vector((k, 1 - k, .3))).normalized()
+        b.block(m["feather"], end - d * 1.6, (2.8, 1.5, .12), d, side)
 
 
 def straps(b, m, x, y, z, count=2):
@@ -75,58 +110,83 @@ def straps(b, m, x, y, z, count=2):
 
 
 def ram(b, m, roll, shift, strike):
+    """A covered ram: a wheeled frame, a roof of split boards under wet hides, a tree trunk
+    with a forged head that swings on ropes."""
     hx, hy = 38, 13
     for y in (-hy, hy):
-        b.beam(m["oak"], (-hx - 3, y, 10), (hx + 3, y, 10), 4.4, 4.4)
-        for x in (-hx + 3, 0, hx - 3):
-            b.beam(m["oak"], (x, y, 11), (x, y, 27), 3.8, 3.8)
-            b.box(m["iron"], (x, y + math.copysign(2.1, y), 12), (5, .8, 5), variation=.5)
-        for x, lean in ((-hx + 5, 12), (2, 12)):
-            b.beam(m["dark"], (x, y, 13), (x + lean, y, 26), 2.4, 2.4)
+        out = math.copysign(1, y)
+        b.beam(m["oak"], (-hx - 4, y, 10.5), (hx + 5, y, 10.5), 5.2, 5.6)
+        for x in (-hx + 4, 0, hx - 4):
+            b.beam(m["oak"], (x, y, 12), (x, y * .96, 28), 4.2, 4.2)
+            b.plate(m["iron"], (x, y + out * 2.8, 11), (5.6, 5.2), (-out, 0, 0), (0, 0, 1), 3)
+        for x, lean in ((-hx + 7, 12), (4, 12)):
+            b.beam(m["dark"], (x, y, 13), (x + lean, y, 27), 2.6, 2.6)
         for x in (-25, 25):
-            wheel(b, m, x, y + math.copysign(6.4, y), 10.0, roll)
+            wheel(b, m, x, y + out * 6.6, 10.4, roll, 4.0)
     for x in (-hx, 0, hx):
-        b.beam(m["dark"], (x, -hy, 9), (x, hy, 9), 3.6, 3.6)
-        b.beam(m["oak"], (x, -hy - 3, 27), (x, hy + 3, 27), 3.2, 3.2)
-    # The roof: boards from eave to ridge, hides nailed over the front half, an iron ridge.
-    eave, top, out, ends = 24.0, 44.0, hy + 4.5, hx + 7.0
+        b.beam(m["dark"], (x, -hy - 1, 9.5), (x, hy + 1, 9.5), 4.2, 4.2)
+        b.beam(m["oak"], (x, -hy - 4, 28), (x, hy + 4, 28), 3.8, 3.8)
+    west, east = -37.0, 45.0
+    eave, top, out = 25.0, 45.0, hy + 5.0
     slope = math.hypot(out, top - eave)
     for face in (-1, 1):
-        up = (0, -face * out, top - eave)
-        count = 17
-        step = 2 * ends / count
-        for i in range(count):
-            x = -ends + step * (i + .5)
-            short = b.rng.uniform(-1.6, 1.0)
-            mid = .5 - short / slope / 2
-            at = (x, face * out * (1 - mid), eave + (top - eave) * mid)
-            B._oriented(b, m["roof"], at, (step * .95, slope + short, 1.7), (1, 0, 0), up)
-        for share in (.22, .74):
-            at = (0, face * (out * (1 - share) + .8), eave + (top - eave) * share + 1.0)
-            B._oriented(b, m["dark"], at, (2 * ends + 1, 2.2, 1.5), (1, 0, 0), up)
-        for x, wide, share, tall in ((-30, 17, .5, .82), (-3, 15, .42, .66), (27, 13, .56, .6)):
-            at = (x, face * (out * (1 - share) + 1.3), eave + (top - eave) * share + 1.5)
-            B._oriented(b, m["hide"], at, (wide, slope * tall, .9), (1, face * .04, 0), up)
-    b.beam(m["iron"], (-ends - 1, 0, top + .8), (ends + 1, 0, top + .8), 3.0, 2.0)
-    for x in (-ends, ends):
+        up = (0, -face * out / slope, (top - eave) / slope)
+        normal = (0, face * (top - eave) / slope, out / slope)
+        on = lambda x, s, lift=0.0: (x, face * out * (1 - s) + normal[1] * lift,  # noqa: E731,B023
+                                     eave + (top - eave) * s + normal[2] * lift)  # noqa: B023
+        x = west
+        while x < east - 1:  # split boards, two courses, some sprung or short
+            wide = b.rng.uniform(4.0, 6.4)
+            wide = min(wide, east - x)
+            for low, high, lift in ((-.06, .56, 1.6), (.46, 1.02, .5)):
+                low += b.rng.uniform(-.07, .03)
+                mid = (low + high) / 2
+                turn = b.rng.uniform(-.035, .035)
+                b.block(m["roof"], on(x + wide / 2, mid, lift + b.rng.uniform(-.25, .5)),
+                        (wide * .95, slope * (high - low), 1.2),
+                        (1, up[1] * turn, up[2] * turn), up)
+            x += wide
+        for x, s, wide, tall in ((-26, .46, 24, .98), (18, .52, 27, 1.02), (-3, .36, 20, .74),
+                                 (37, .32, 15, .6)):
+            b.hide(m["hide"], on(x, s, 2.2), (face * -1, 0, 0), up, normal, wide, slope * tall)
+        for x, s in ((-20, .3), (12, .62), (24, .4), (-31, .7)):
+            tilt = b.rng.uniform(-.5, .1)
+            arrow(b, m, on(x, s, 1.5), (tilt - .5, normal[1] * .8, normal[2] * 1.1),
+                  b.rng.uniform(8, 11))
+        for x in (west + 1, 4, east - 12):  # battens and the ropes that hold the hides
+            b.rope(m["rope"], on(x + 6, -.02, 3.2), on(x + 7, 1.0, 3.0), .5)
+    b.trunk(m["dark"], (west - 3, 0, top + 1.6), (east + 3, 0, top + 1.6), 2.5, 2.2, 12, .1)
+    for x in (west + 4, -8, 18, east - 4):
+        b.coil(m["rope"], (x - 1.5, 0, top + 1.6), (x + 1.5, 0, top + 1.6), 2.9, 4, .55)
+    for x in (west, east):
         for face in (-1, 1):
-            b.beam(m["oak"], (x, face * (out + 1), eave - .8), (x, 0, top + .4), 3.0, 3.0)
-        b.beam(m["dark"], (x, -hy - 3, 29), (x, hy + 3, 29), 2.4, 2.4)
-    b.box(m["red"], (-ends - 1.7, 0, 33), (.7, 9, 9), (math.pi / 4, 0, 0), .6)
+            b.beam(m["oak"], (x, face * (out + 1), eave - 1), (x, 0, top + 1), 3.4, 3.4)
     # The log under it, hung on ropes from the ridge.
-    z = 18.0
-    b.log(m["log"], (-46 + shift, 0, z), (36 + shift, 0, z), 5.4, 14, .5)
-    for x in (-40, -31, 28):
-        b.log(m["iron"], (x + shift, 0, z), (x + 2.6 + shift, 0, z), 5.9, 14, .5)
-    b.log(m["iron"], (-51 + shift, 0, z), (-44 + shift, 0, z), 6.4, 12, .7)
-    b.solid(m["iron"], [(-51 + shift, 5.6, z + 5.6), (-51 + shift, -5.6, z + 5.6),
-                        (-51 + shift, -5.6, z - 5.6), (-51 + shift, 5.6, z - 5.6),
-                        (-60 + shift, 0, z)],
-            [(0, 1, 2, 3), (0, 4, 1), (1, 4, 2), (2, 4, 3), (3, 4, 0)], .8)
-    for x in (-26, 0, 24):
+    z = 18.5
+    b.trunk(m["log"], (-50 + shift, 0, z), (40 + shift, 0, z), 6.0, 5.0, 24, .09)
+    b.log(m["cut"], (39.6 + shift, 0, z), (40.6 + shift, 0, z), 4.6, 20)
+    for x in (-46, -40, -33, 32):
+        b.log(m["iron"], (x + shift, 0, z), (x + 2.4 + shift, 0, z), 6.7 if x < 0 else 5.8, 26)
+    ram_head(b, m, -49 + shift, z)
+    for x in (-24, 0, 24):
         for face in (-1, 1):
-            b.log(m["rope"], (x, face * 1.5, top - 4), (x + shift, face * 5.3, z), .8, 6)
-        b.log(m["rope"], (x - 1.4 + shift, 0, z), (x + 1.4 + shift, 0, z), 6.0, 12)
+            b.rope(m["rope"], (x, face * 2, top - 3), (x + shift, face * 5.6, z), .85, .3)
+        b.coil(m["rope"], (x - 2.4 + shift, 0, z), (x + 2.4 + shift, 0, z), 6.2, 4, .85)
+
+
+def ram_head(b, m, x, z):
+    """Forged in one piece on the end of the trunk: a blunt brow and two curled horns."""
+    b.turned_piece(m["iron"], (x + 2, 0, z), (x - 12, 0, z),
+                   [(0, 6.9), (4, 7.1), (6, 6.4), (9.5, 5.6), (12.5, 4.4), (14, 2.6)], 30)
+    for face in (-1, 1):
+        points, radii = [], []
+        for i in range(12):
+            a = 2.0 - i * .47
+            r = 5.2 - i * .3
+            points.append((x + 1 - math.cos(a) * r, face * (5.4 + i * .24), z + 1 + math.sin(a) * r))
+            radii.append(2.0 - i * .14)
+        b.path(m["iron"], points, radii)
+        b.rivet(m["iron"], (x - 8.5, face * 4.6, z + 2.6), .8)
 
 
 def wreck(b, m):
@@ -139,7 +199,7 @@ def wreck(b, m):
     for i in range(15):
         x, y = rng.uniform(-40, 40), rng.uniform(-18, 16)
         turn = rng.uniform(-.9, .9)
-        B._oriented(b, m["roof"] if i % 3 else m["dark"], (x, y, rng.uniform(4, 13)),
+        b.block(m["roof"] if i % 3 else m["dark"], (x, y, rng.uniform(4, 13)),
                     (4.6, rng.uniform(13, 25), 1.6), (math.cos(turn), math.sin(turn), .2),
                     (-math.sin(turn), math.cos(turn), rng.uniform(-.3, .5)), rng.uniform(0, .4))
     b.beam(m["dark"], (14, 11, 2), (20, 8, 24), 3.6, 3.6, .1)
@@ -184,7 +244,7 @@ def catapult(b, m, roll, arm, thrown):
         b.beam(m["rope"], at(r), at(r + 2.4), 5.4, 5.4)
     b.log(m["iron"], at(39), at(45), 6.4, 12, .5)
     if not thrown:
-        B.ball(b, m["hide"], at(47), 5.0)
+        ball(b, m["stone"], at(47), 5.0)
         b.log(m["rope"], at(36), (15, 0, 21), .8, 6)
 
 
@@ -230,7 +290,7 @@ def trebuchet(b, m, roll, arm, thrown):
         for dx in (-7, 7):
             b.box(m["iron"], (x + dx, y, z - 17), (2.2, .8, 15.6), variation=.6)
     for i in range(7):
-        B.ball(b, m["stone"], (x + b.rng.uniform(-6, 6), b.rng.uniform(-6, 6), z - 9), 3.4)
+        ball(b, m["stone"], (x + b.rng.uniform(-6, 6), b.rng.uniform(-6, 6), z - 9), 3.4)
     tip = at(60)
     if thrown:
         b.log(m["rope"], tip, (tip[0] - 9, 0, tip[2] + 9), .8, 6)
@@ -239,7 +299,7 @@ def trebuchet(b, m, roll, arm, thrown):
             tip[0] + 15 * math.cos(arm + .9), 0, tip[2] - 15 * math.sin(arm + .9))
         b.log(m["rope"], tip, (pouch[0], -2, pouch[2]), .7, 6)
         b.log(m["rope"], tip, (pouch[0], 2, pouch[2]), .7, 6)
-        B.ball(b, m["stone"], pouch, 5.6)
+        ball(b, m["stone"], pouch, 5.6)
 
 
 def ballista(b, m, roll, draw, loosed):
@@ -306,36 +366,60 @@ def spear(b, mat, x, z, length, half, y=0.0):
 
 
 def bombard(b, m, roll, recoil, fired):
-    """A hooped bronze gun in a timber cradle; `recoil` px throws the piece back."""
-    hx, hy = 28, 12
+    """A wrought-iron bombard: staves under shrunk hoops, a narrow powder chamber, lashed
+    into a two-wheeled oak carriage; `recoil` px throws the piece back."""
+    hy = 11.5
     for y in (-hy, hy):
         out = math.copysign(1, y)
-        b.beam(m["oak"], (-hx, y, 13), (hx + 12, y, 9), 6.4, 8.0)
-        b.beam(m["dark"], (-20, y, 18), (16, y, 17), 5.0, 6.0)
-        for x in (-24, -4, 16, 34):
-            b.box(m["iron"], (x, y + out * 3.4, 13 - max(0, x) * .1), (3, .9, 9), variation=.6)
-        wheel(b, m, -9, y + out * 7.4, 14.0, roll, 4.6)
-        wheel(b, m, 25, y + out * 6.6, 8.5, roll * 1.6, 3.8)
-    for x in (-hx + 2, 6, hx + 9):
-        b.beam(m["dark"], (x, -hy, 12), (x, hy, 12), 5.0, 5.0)
-    tilt = .16 - .05 * recoil / 9
+        # A cheek of two planks on edge, stepped down to the trail.
+        b.block(m["oak"], (-4, y, 17), (50, 4.6, 8.4), (1, 0, .02))
+        b.block(m["oak"], (15, y, 11), (58, 4.8, 7.0), (1, 0, -.17))
+        for x, z, tall in ((-26, 17, 10), (-10, 17, 10), (8, 15, 15), (24, 10, 9), (38, 7.5, 8)):
+            b.plate(m["iron"], (x, y + out * 2.5, z), (3.4, tall), (-out, 0, 0), (0, 0, 1), 3)
+        wheel(b, m, -9, y + out * 8.2, 15.0, roll, 5.0)
+    b.beam(m["dark"], (-9, -hy - 6, 15), (-9, hy + 6, 15), 6.0, 6.0)
+    for x, z in ((-25, 14), (10, 11), (28, 8.5), (42, 6)):
+        b.beam(m["dark"], (x, -hy, z), (x, hy, z), 5.0, 4.4)
+    b.hoop(m["iron"], (47, 0, 6), 2.0, 3.1, 1.0)
+    tilt = .17 - .05 * recoil / 9
     d = (-math.cos(tilt), 0, math.sin(tilt))
-    base = (22 + recoil, 0, 21)
-    at = lambda r: tuple(j + k * r for j, k in zip(base, d))  # noqa: E731
-    b.log(m["bronze"], at(0), at(22), 8.8, 18, .4)
-    b.log(m["bronze"], at(21), at(66), 7.2, 18, .55)
-    b.log(m["bronze"], at(64), at(72), 9.4, 18, .7)
-    b.log(m["void"], at(71.6), at(72.3), 6.2, 16, .5)
-    B.ball(b, m["bronze"], at(-2), 6.4)
-    B.ball(b, m["bronze"], at(-9), 2.8)
-    for r in (2, 20, 34, 48, 62):
-        b.log(m["iron"], at(r), at(r + 3), 10.0 if r < 21 else 8.6, 18, .6)
-    b.log(m["iron"], (0 + recoil, -hy - 1, 23), (0 + recoil, hy + 1, 23), 3.0, 10, .5)
-    for i, x in enumerate((36, 41, 46)):
-        B.ball(b, m["iron"], (x - 2, (-5, 5, 0)[i], 16), 3.6)
-    if not fired:
-        x, _, z = at(4)
-        b.log(m["rope"], (x, 0, z + 8), (x + 3, -3, z + 13), .8, 6)
+    base = (25 + recoil, 0, 22)
+    at = lambda r, y=0.0, up=0.0: (base[0] + d[0] * r + d[2] * up, y,  # noqa: E731
+                                   base[2] + d[2] * r - d[0] * up)
+    chamber = [(0, 4.6), (.8, 6.4), (3.6, 6.8), (4.4, 5.9), (20, 5.9)]
+    for r in (7.5, 11.5, 15.5):
+        b.log(m["iron"], at(r), at(r + 2.0), 6.7, 36)
+    tube = [(20, 7.0), (21, 8.4), (67, 8.6), (69, 9.4), (73, 9.9), (74, 9.4), (74.1, 6.0),
+            (58, 5.8)]
+    b.turned_piece(m["gun"], at(0), at(1), chamber + tube, 48, .5)
+    b.log(m["void"], at(58), at(59.5), 5.9, 30)
+    for i in range(20):  # the staves show between the hoops
+        g = 2 * math.pi * i / 20
+        y, up = math.cos(g) * 8.3, math.sin(g) * 8.3
+        b.beam(m["gun"], at(21.5, y, up), at(67.5, y, up), 2.3, .9, .5)
+    for i, r in enumerate((21, 26, 31.5, 37, 42.5, 48, 53.5, 59, 64)):
+        thick = 9.9 if i in (0, 4, 8) else 9.4
+        b.turned_piece(m["iron"], at(r), at(r + 2.6), [(0, thick - .5), (.4, thick),
+                                                       (2.2, thick), (2.6, thick - .5)], 44)
+    for r in (31, 53):  # lifting rings
+        x, _, z = at(r + 1.3, 0, 10.6)
+        b.hoop(m["iron"], (x, 0, z), 1.0, 1.7, .7, 0, 16)
+    for r in (13, 39):
+        x, _, z = at(r)
+        for k in range(3):
+            for y in (-1, 1):
+                b.rope(m["rope"], (x + k * 1.7, 0, z + 10.4 if r > 20 else z + 7.6),
+                       (x + k * 1.7 + 1, y * (hy + 1), 20 if x < 8 else 14), .75, -1.6)
+    b.block(m["cut"], (at(4)[0], 0, 13.5), (11, 9, 5), (1, 0, .2))
+    x, _, z = at(3, 0, 7)
+    b.log(m["void"], (x, 0, z - .4), (x, 0, z + .5), .9, 10)
+    # The crew's things: a rammer and a sponge on the cheek, a bucket under the trail, shot.
+    b.log(m["cut"], (-24, -hy - 3.4, 22), (34, -hy - 3.4, 16), .8, 8)
+    b.log(m["dark"], (34, -hy - 3.4, 16), (39, -hy - 3.4, 15.5), 2.2, 12)
+    b.turned_piece(m["dark"], (37, -hy - 4, 0), (37, -hy - 4, 7), [(0, 2.8), (7, 3.5)], 16)
+    b.log(m["iron"], (37, -hy - 4, 4.5), (37, -hy - 4, 5.3), 3.5, 16)
+    for x, y, z in ((44, -8, 3.4), (50, -5, 3.4), (47, -1, 3.4), (47, -5, 8)):
+        ball(b, m["stone"], (x, y + 14 if y > 0 else y, z), 3.7)
 
 
 def tower(b, m, roll, bridge, great):
@@ -397,7 +481,7 @@ def tower(b, m, roll, bridge, great):
     size = 27.0
     for i in range(6):
         y = -w + 2 * w * (i + .5) / 6
-        B._oriented(b, m["roof"], (hinge[0] + d[0] * size / 2, y, hinge[2] + d[2] * size / 2),
+        b.block(m["roof"], (hinge[0] + d[0] * size / 2, y, hinge[2] + d[2] * size / 2),
                     (size, 2 * w / 6 * .96, 2.0), d, (0, 1, 0))
     for r in (5, 21):
         mid = [h + k * r for h, k in zip(hinge, d)]
@@ -439,7 +523,7 @@ ENGINES = {
     "catapult": (catapult, ARMS, (128, 108, 32), (84, 126, 40), 1.0),
     "trebuchet": (trebuchet, [.95 - 2.75 * s for s in STEP], (164, 146, 34), (92, 158, 44), 1.0),
     "ballista": (ballista, [i / 6 for i in range(7)] + [0.0], (116, 92, 30), (100, 100, 36), 1.0),
-    "bombard": (bombard, [0, 9, 8, 6.5, 5, 3.4, 1.8, .6], (128, 86, 32), (84, 104, 42), 1.0),
+    "bombard": (bombard, [0, 9, 8, 6.5, 5, 3.4, 1.8, .6], (128, 86, 32), (84, 118, 42), 1.0),
     "siege_tower": (partial(tower, great=False), STEP, (120, 148, 32), (90, 156, 38), 1.0),
     "great_tower": (partial(tower, great=True), STEP, (160, 196, 42), (120, 206, 50), 1.33),
 }
@@ -474,10 +558,9 @@ def bake(name, view, out, samples, draft):
     # Cells are baked apart, so that no engine throws its shadow into the next picture.
     apart = width + 2 * GUTTER
     st = stage.Stage(len(poses), 1, apart, height, foot, density=DENSITY, samples=samples)
-    paint._cache.clear()
     m = materials()
     for i, (roll, pose, late) in enumerate(poses):
-        b = B.Builder(seed=11, offset=st.cell(i))
+        b = real.Builder(seed=11, offset=st.cell(i))
         scale = 1.0 if name == "wreck" else ENGINES[name][4]
         with b.scaled((0, 0, 0), scale), b.turned((0, 0, 0), VIEWS[view]):
             if name == "wreck":
@@ -488,11 +571,31 @@ def bake(name, view, out, samples, draft):
                 ENGINES[name][0](b, m, roll, pose, late)
         b.finish(st.inked, soft=st.soft)
     raw = out / f"{name}_{view}_raw.png"
-    st.bake(raw)
+    light(st)
+    st.bake(raw, ink=False, shadow=.72)
     sheet = out / f"{name}_{view}.png"
-    look.finish(raw, sheet, (round(apart * DENSITY), round(height * DENSITY)), 1.25, 1.12)
+    look.finish(raw, sheet, (round(apart * DENSITY), round(height * DENSITY)), 1.12, 1.0)
     raw.unlink()
     crop(sheet, len(poses), round(width * DENSITY), round(GUTTER * DENSITY))
+
+
+def light(st):
+    """The sun of the battle camera, and a sky for the iron to mirror."""
+    plain = st.sheet.camera_and_light
+
+    def lit(scene, **kw):
+        plain(scene, **kw)
+        real.sky(scene)
+
+    st.sheet.camera_and_light = lit
+    render = st.sheet.render
+
+    def quick(scene, path):
+        if str(path).endswith(".shadow.png"):  # only its alpha is used
+            scene.cycles.samples = 6
+        render(scene, path)
+
+    st.sheet.render = quick
 
 
 def crop(path, count, width, gutter, fade=24):
@@ -516,11 +619,10 @@ def shots(out, samples):
     """Missiles of the engines, eight steps of a turn each: rows stone, boulder, ball, bolt."""
     size, count = 32, 8
     st = stage.Stage(count, 4, size, size, size / 2, density=4, samples=samples)
-    paint._cache.clear()
     m = materials()
     for row in range(4):
         for i in range(count):
-            b = B.Builder(seed=5 + row, offset=st.cell(row * count + i), bevel=0 if row == 2 else .5)
+            b = real.Builder(seed=5 + row, offset=st.cell(row * count + i), bevel=0 if row == 2 else .5)
             a = 2 * math.pi * i / count
             if row < 2:
                 boulder(b, m, a, 9.0 if row == 0 else 12.0, row == 1)
@@ -590,9 +692,8 @@ def cannonball(b, m, spin, r):
 def ladder(out, samples):
     """The scaling ladder, upright: the game leans it (SiegeView._ladder)."""
     st = stage.Stage(1, 1, 26, 100, 4, density=4, samples=samples)
-    paint._cache.clear()
     m = materials()
-    b = B.Builder(seed=3, offset=st.cell(0))
+    b = real.Builder(seed=3, offset=st.cell(0))
     tall = 122.0
     for x in (-7, 7):
         b.beam(m["oak"], (x, 0, 0), (x * .9, 0, tall), 2.6, 2.6)

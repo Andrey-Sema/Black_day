@@ -27,6 +27,8 @@ var _build: PackedStringArray = []
 ## --man=archer:16: squads of this unit and size on every stretch of wall that takes them, to
 ## check how a garrison stands along the bows, the points and the salients of the castle.
 var _man: String = ""
+## --engines=ram:-90,40;bombard:220,-60: enemy engines at work, world px from the eastern gate.
+var _engines: String = ""
 var _sandbox: Node2D
 
 
@@ -50,6 +52,8 @@ func _initialize() -> void:
 			_build = arg.trim_prefix("--build=").split(",", false)
 		elif arg.begins_with("--man="):
 			_man = arg.trim_prefix("--man=")
+		elif arg.begins_with("--engines="):
+			_engines = arg.trim_prefix("--engines=")
 		elif arg == "--raided":
 			_raided = true
 		elif arg.begins_with("--wait="):
@@ -170,6 +174,26 @@ func _aim() -> void:
 		" camera ",
 		camera.field
 	)
+	_place_engines(world)
 	camera.zoom = Vector2.ONE * _zoom
 	camera.center_on(BattleSpace.project(wall.center(wall.segments[wall.gate_index])) + _view)
 	(_sandbox.get("_landscape") as CanvasItem).queue_redraw()
+	# Layers that redraw once a tick stand still in a paused battle.
+	for layer: Node in _sandbox.find_children("*", "Node2D", true, false):
+		(layer as Node2D).queue_redraw()
+
+
+func _place_engines(world: SimWorld) -> void:
+	var siege := world.siege
+	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	for entry in _engines.split(";", false):
+		var kind := StringName(entry.get_slice(":", 0))
+		var at := entry.get_slice(":", 1).split_floats(",")
+		var profile: SiegeProfile = siege.catalog.machines[kind]
+		var place := siege.fortress.center(gate) + Vector2(at[0], at[1])
+		var id := 900 + siege.machines.size()
+		var machine := SiegeMachine.new(id, profile, gate.index, place)
+		machine.state = SiegeMachine.State.WORK
+		machine.shots = 1
+		machine.ready_at = world.tick + profile.period
+		siege.machines.append(machine)
