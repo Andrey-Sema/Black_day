@@ -152,6 +152,26 @@ focus_selection={
 "events": [Object(InputEventKey,"physical_keycode":70)
 ]
 }
+side_north={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194335)
+]
+}
+side_east={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194336)
+]
+}
+side_south={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194337)
+]
+}
+side_west={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194338)
+]
+}
 formation_line={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":90)

@@ -71,6 +71,13 @@ func select_ids(squad_ids: PackedInt32Array) -> void:
 	_replace_or_toggle(squad_ids, false)
 
 
+## Adds [param squad_ids] to the selection.
+func add_ids(squad_ids: PackedInt32Array) -> void:
+	_last_group = 0
+	for id in squad_ids:
+		_set_selected(id, true)
+
+
 func assign_group(group: int) -> void:
 	_layout.set_group(group, ids())
 	_last_group = 0
