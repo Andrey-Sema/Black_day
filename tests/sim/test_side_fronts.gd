@@ -127,7 +127,9 @@ func test_a_column_gathers_at_the_eastern_corner() -> void:
 
 
 func test_the_director_sends_the_column_away_from_a_wall_that_fills_up() -> void:
-	var battle := _second_day("raven_keep")
+	# A column that brings a ram stays on its side of the castle.
+	var light := func(db: GameDB) -> void: db.rules.director.side_front_rams = 0
+	var battle := _second_day("raven_keep", light)
 	while battle.arrived < 0 and battle.world.tick < 1200 and not battle.over():
 		battle.run(20)
 	var ladder := battle.ladder()
@@ -174,6 +176,7 @@ func _heavy(battle: Battle) -> Array[SiegeMachine]:
 ## Runs until the column's engine has struck the side wall; the health the wall lost.
 func _engine_strikes(field: String, kind: StringName) -> void:
 	var arm := func(db: GameDB) -> void:
+		db.rules.director.side_front_rams = 0
 		db.rules.director.set(field, 1)
 		db.rules.director.side_front_wave = 2
 		# The act's one catapult comes with the opening wave: leave room for the column's.
@@ -532,11 +535,13 @@ func test_the_side_gate_serves_without_side_columns() -> void:
 	_comes_home(battle, captain, home)
 
 
-func test_the_shipped_rules_bring_no_heavy_engines_to_the_side_walls() -> void:
+func test_the_shipped_rules_bring_one_ram_and_no_catapult_to_the_side_walls() -> void:
 	var battle := _second_day("cinder_yard")
 	battle.run(1000)
 	assert_true(battle.arrived > 0)
-	assert_eq(_heavy(battle).size(), 0)
+	var engines := _heavy(battle)
+	assert_eq(engines.size(), 1)
+	assert_true(engines.is_empty() or engines[0].profile.id == &"ram")
 
 
 func test_day_zero_in_the_rules_keeps_the_side_walls_quiet() -> void:

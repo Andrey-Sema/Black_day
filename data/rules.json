@@ -585,7 +585,7 @@
     "side_front_gain_percent": 80,
     "side_front_turns": 1,
     "side_front_catapults": 0,
-    "side_front_rams": 0,
+    "side_front_rams": 1,
     "side_front_wait_percent": 60,
     "side_front_wait_seconds": 75,
     "story_first_day_gold": [9350, 13600, 13940, 14280, 14620, 14960, 15300],
