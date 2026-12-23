@@ -15,6 +15,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import build_army as army
 import soldier_views_fieldarms as field
 import soldier_views_melee as j
+import soldier_views_clotharm as tailoring
 
 
 SUITS = {
@@ -42,6 +43,15 @@ CAPS={
 @lru_cache(maxsize=32)
 def layers(root,unit,view):
     im=j.rgba(root/"assets/art/units/painted/views"/f"{unit}_{view}.png")
+    if unit=="billman":
+        # Both views are actual armless sources trimmed to the cuirass armhole.
+        # A quilted shoulder is an independent patch, never a hanging upper arm.
+        shoulders=[]
+        for side in ("left","right"):
+            patch=j.rgba(root/"assets/art/units/painted/views/parts"/f"{unit}_{view}_shoulder_{side}.png")
+            box=patch.getchannel("A").getbbox()
+            shoulders.append((box,patch.crop(box)))
+        return im,shoulders
     w,h=im.size;parts=[];base=im.copy()
     for left in (True,False):
         outline=[((x if left else 1-x)*w,y*h) for x,y in CAPS[unit]]
@@ -59,6 +69,18 @@ def layers(root,unit,view):
 def cap(dst,root,u,v,st,part):
     s=SUITS[u];front=v=="front";screen_left=(part=="r")==front
     body,parts=layers(root,u,v);box,tex=parts[0 if screen_left else 1]
+    if u=="billman":
+        # This cap is the shoulder of the moving upper arm. Keeping it on the
+        # neutral torso creates two downward "arms" while his hands climb.
+        sh,el=st["s"+part],st["e"+part];d=j.unit(j.sub(el,sh));normal=j.perp(d)
+        # Preserve the painted anatomical side when the bone is pointing up.
+        if normal[0]<0:normal=j.mul(normal,-1)
+        along=j.mul(d,.96);ww=8.6;hh=11.1
+        pivot=j.mix(sh,el,.31)
+        a=j.mul(normal,ww/tex.width);b=j.mul(along,hh/tex.height)
+        origin=j.sub(j.sub(pivot,j.mul(a,tex.width*.5)),j.mul(b,tex.height*.50))
+        j.stamp(dst,tex,origin,a,b)
+        return
     w,h=body.size; sx=s.width/w;sy=(s.waist-s.crown)/h
     x0=64-s.width*.5;y0=s.crown
     sign=-1 if screen_left else 1
@@ -98,8 +120,16 @@ def pose(u,v,row,frame):
             st['theta']=(99,103,117,145,-117,-105)[f] if front else (-83,-80,-74,-60,-62,-75)[f]
             st['reach']=(.74,.69,.54,.42,.69,.95)[f]
             st['hr']=j.mix(st['hr'],field.moved(sr,-2.1*g,20. if front else -3.),CONTACT[f])
+        if row in (0,1):
+            # Slide the lower hand toward the belly. The opposite forearm now
+            # crosses diagonally up to the upper grip with a real bent elbow.
+            st['hr']=field.moved(st['hr'],6.7*g,-1.75)
         d=(cos(radians(st['theta'])),sin(radians(st['theta'])))
-        st['hl']=j.add(st['hr'],j.mul(d,11.2*st['reach']))
+        if row in (2,3):st['hr']=field.moved(st['hr'],4.0*g,-.8)
+        along=-10.8 if d[1]>.20 else 13.4
+        st['hl']=j.add(st['hr'],j.mul(d,along*st['reach']))
+        st['er']=tailoring.two_link(sr,st['hr'],-g,13.2,14.1)
+        st['el']=tailoring.two_link(sl,st['hl'],g,14.0,14.7)
     else:
         if row in (0,1):
             st['hr']=j.add(st['hr'],(-1.1*g,-3.1));st['theta']=(-113. if front else -67.)+1.1*sin(p)
@@ -164,8 +194,15 @@ def render_pair(unit,view,row,frame,*,root):
         # Underlying socket stays inside the painted cap even with raised hands.
         field.arm_layer(dst,root,unit,s,st,z,low=False)
         cap(dst,root,unit,view,st,z)
-    def lower(z):field.arm_layer(dst,root,unit,s,st,z,upper=False)
-    def hand(z):field.arm_layer(dst,root,unit,s,st,z,hand=True)
+    def lower(z):
+        if unit=="billman":
+            tailoring.cloth(dst,st["e"+z],st["h"+z],palette="#3a4c6c",weight=1.00,heading=-1 if z=="r" else 1)
+        else:field.arm_layer(dst,root,unit,s,st,z,upper=False)
+    def hand(z):
+        if unit=="billman" and st['row']!=5:
+            axis=(cos(radians(st['theta'])),sin(radians(st['theta'])))
+            tailoring.gauntlet(dst,st["h"+z],axis,right=z=="r",front=front)
+        else:field.arm_layer(dst,root,unit,s,st,z,hand=True)
     def carried():
         theta=-104. if front else -76.
         field.prop(dst,s,st["trunk"]((64,85)),theta,(.77 if unit=="billman" else .88))

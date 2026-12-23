@@ -15,6 +15,7 @@ import build_army as army
 import soldier_views_melee as j
 from soldier_views_fieldarms import Suit, draw_leg, arm_layer, line, poly, moved
 from soldier_views_marksmen import ellipse
+from soldier_views_clotharm import cloth, gauntlet
 
 SUITS={
     "rondashier":Suit(45,99,40,21,14.,.86,"arming","buckler","#31406e","#5c5957","#684b35",False),
@@ -33,7 +34,7 @@ def pose(u,view,row,f):
     if row==3: k=SETTLE[f];bx=.9*g*k;by=1.25*g*k;roll=.042*g*k
     if row==4: by=(.35,.82,.95,.72,.3,0.)[f];bx=.58*g*sin(t)
     if row==5: bx=1.05*cos(t);by=-2.2-1.49*abs(sin(t));roll=.039*cos(t)
-    if row==6: k=j.RECOIL[f];bx=1.28*g*k;by=-5.33*g*k;roll=.057*g*k
+    if row==6: k=j.RECOIL[f];bx=1.28*g*k;by=j.front_hit_drop(f) if view=="front" else -5.33*g*k;roll=.057*g*k
     c=(64.,89.)
     def tr(a):return j.add(j.add(c,(bx,by)),j.turn(j.sub(a,c),roll))
     sr=tr((64-g*s.shoulders,s.crown+s.crest_to_shoulder));sl=tr((64+g*s.shoulders,s.crown+s.crest_to_shoulder))
@@ -74,7 +75,7 @@ def pose(u,view,row,f):
     if row==6:
         k=j.RECOIL[f];hr=moved(hr,-2.65*g*k,2.55*g*k);hl=moved(hl,2.8*g*k,2.65*g*k)
         er=moved(er,-2.05*g*k,-1.1*g*k);el=moved(el,2.4*g*k,-.8*g*k);angle+=11.4*g*k
-    return dict(g=g,row=row,trunk=tr,shift=(bx,by),centre=c,roll=roll,sr=sr,er=er,hr=hr,sl=sl,el=el,hl=hl,angle=angle,reach=reach)
+    return dict(front_hit_crouch=view=="front" and row==6,g=g,row=row,trunk=tr,shift=(bx,by),centre=c,roll=roll,sr=sr,er=er,hr=hr,sl=sl,el=el,hl=hl,angle=angle,reach=reach)
 
 
 def blade(dst,u,st,f,slung=False):
@@ -143,7 +144,13 @@ def finish(tile,u,view,root):
     # subdued beside the original brigandine, half-cloak, or wool vest.
     w=tweed(root,u,view)
     hem=(y>=95)&((raw[...,2].astype(float)-raw[...,0])>37)
-    lum=np.where(hem,np.maximum(7.,lum*.65+w[y%17,x%13]),lum)
+    if u=="swordmaster":
+        # The mantle has no screen-space horizontal seam: the fine weave fades
+        # into the overlapping cuirass rather than changing abruptly at row 95.
+        weight=np.clip((y-86.)/24.,0.,1.)*(raw[...,2].astype(float)-raw[...,0]>37)
+        lum=lum*(1-.16*weight)+weight*w[y%17,x%13]*.32
+    else:
+        lum=np.where(hem,np.maximum(7.,lum*.65+w[y%17,x%13]),lum)
     val=np.clip(np.rint(33+1.28*lum),39,189).astype('uint8');gray=Image.fromarray(val)
     return Image.composite(Image.merge('RGBA',(gray,gray,gray,tile.getchannel('A'))),color,m.getchannel('R')),m
 
@@ -205,6 +212,77 @@ def wool(dst,u,st,f):
                         ellipse(d,v(e*l,y),.46,.42,'#a99769')
 
 
+# Midpoints on the original shoulder and lower pauldron seam, mapped independently
+# for the two paintings. The source torso contains neither of these arms.
+SLEEVE_SEAMS={
+"rondashier_front":((.204,.473,.127,.818),(.850,.476,.889,.830)),
+"rondashier_back":((.195,.466,.139,.810),(.824,.476,.863,.820)),
+"swordmaster_front":((.224,.513,.172,.830),(.831,.520,.912,.814)),
+"swordmaster_back":((.103,.545,.065,.750),(.803,.504,.877,.818)),
+"slinger_front":((.166,.527,.131,.860),(.883,.555,.884,.865)),
+"slinger_back":((.157,.535,.132,.855),(.873,.536,.880,.865))}
+
+
+def sleeve(dst,root,u,v,s,st,z):
+    # Screen-left PAINT is distinct from screen-right PAINT, including the
+    # single clasp, the pauldron lames and the worn hem of the slinger's shirt.
+    i=0 if (z=="r")==(v=="front") else 1;key=u+"_"+v
+    im=painted_torso(root/"assets/art/units/painted/views/parts"/
+                     (key+"_upper_"+("left","right")[i]+".png"))
+    aa,ab,ba,bb=SLEEVE_SEAMS[key][i]
+    w=s.width;h=s.waist-s.crown;box=(64.-w/2,s.crown,w,h)
+    def orig(x,y):return (box[0]+x*w,box[1]+y*h)
+    sh,el=st['s'+z],st['e'+z]
+    # The sleeve floats if its former painted armpit is simply cut away.
+    # Seat the shoulder socket *inside* the brigandine, with a soft woven
+    # gusset under the pauldron. Its edge is only exposed as the arm flexes.
+    inward=1 if sh[0]<64 else -1
+    socket=j.add(sh,(3.55*inward,1.25))
+    cloth(dst,socket,el,palette=("#675741" if u=="slinger" else "#655c55"),
+          weight=1.43 if u!="slinger" else 1.37,heading=inward)
+    ellipse(ImageDraw.Draw(dst),el,2.45,2.25,"#695e51" if u=="slinger" else "#6c7069")
+    j.mapped_bone(dst,im,box,orig(aa,ab),orig(ba,bb),sh,el,1.0)
+
+
+def vambrace(dst,u,el,wrist,z):
+    if u=="slinger":
+        cloth(dst,el,wrist,palette="#74604d",weight=1.15,heading=1 if z=="l" else -1);return
+    # Three articulated steel lames sit OVER a brown/black arming sleeve.
+    # Facets are painted from the elbow/socket to the actual wrist, not a tube
+    # scaled to bridge a missing arm. Thin warm rims match this unit's chest.
+    cloth(dst,el,wrist,palette="#665d53",weight=1.28)
+    dr=ImageDraw.Draw(dst);v=j.unit(j.sub(wrist,el));n=j.perp(v)
+    if n[0]>.12:n=j.mul(n,-1)
+    def q(t,o):return j.add(j.mix(el,wrist,t),j.mul(n,o))
+    for x,beg,end in ((2.8,.1,.38),(2.5,.31,.61),(2.1,.55,.87)):
+        poly(dr,[q(beg,-x),q(beg-.035,x*.26),q(beg,x),q(end,x*.85),
+                 q(end+.07,.12),q(end-.03,-x*.83)],"#676d69" if u=="swordmaster" else "#6a665e")
+        line(dr,[q(beg,.48),q(beg+.012,x*.72),q(end-.05,x*.53)],"#c2bbae",.87)
+        line(dr,[q(end,-x*.7),q(end+.05,-.07),q(end,.73*x)],
+             "#ab956d" if u=="swordmaster" else "#8c8171",.61)
+
+
+@lru_cache(None)
+def master_train(root,view):
+    im=j.rgba(root/"assets/art/units/painted/views"/("swordmaster_"+view+".png"))
+    a=np.asarray(im);H,W=a.shape[:2]
+    region=(.53,.62,.69,.71) if view=="front" else (.31,.54,.49,.69)
+    x,y,xx,yy=region;patch=a[int(y*H):int(yy*H),int(x*W):int(xx*W),:3]
+    lum=(patch[...,0]*.58+patch[...,1]*.42)
+    lum=Image.fromarray(np.clip(lum,0,255).astype("uint8")).resize((102,84),Image.Resampling.BICUBIC)
+    y,x=np.mgrid[:84,:102];v=x/101.;q=y/83.;w=.62+.38*q;side=np.abs((v-.51)/(.47*w))
+    # Soft, non-horizontal overlap under the belt, and natural scallops at the hem.
+    bot=.91-.045*np.sin(3.2*np.pi*v)-.035*np.sin(6*np.pi*v)
+    alpha=np.clip((1.-side)*19,0,1)*np.clip((bot-q)*28,0,1)*np.clip((q-.025*np.cos(v*9))*12,0,1)
+    val=np.asarray(lum).astype(float)*.60+11-stripe(v,q)
+    rgb=np.stack([val*.68+7,val*.88+12,val*1.48+35,alpha*255],axis=-1)
+    return Image.fromarray(np.clip(rgb,0,255).astype("uint8"))
+
+
+def stripe(v,q):
+    return 7*np.sin((v*3.3+.22*q)*2*pi)+3*np.sin((v*8.1-.21*q)*2*pi)
+
+
 def render_pair(unit,view,row,frame,*,root):
     if row==6 and frame==5:
         row,frame=0,0
@@ -212,12 +290,33 @@ def render_pair(unit,view,row,frame,*,root):
     dst=Image.new('RGBA',(192*j.S,144*j.S));f=frame
     for i in (0,1):draw_leg(dst,s,st,front,f,i)
     wool(dst,unit,st,f)
-    def upper(z):arm_layer(dst,root,unit,s,st,z,low=False)
-    def fore(z):arm_layer(dst,root,unit,s,st,z,upper=False)
-    def fist(z):arm_layer(dst,root,unit,s,st,z,hand=True)
+    if unit=="swordmaster":
+        robe=master_train(root,view)
+        j.rect(dst,robe,(46 if front else 48,88.5,33 if front else 32,23.8),
+               st["centre"],st["shift"],st["roll"])
+    def upper(z):sleeve(dst,root,unit,view,s,st,z)
+    def fore(z):vambrace(dst,unit,st['e'+z],st['h'+z],z)
+    def fist(z):
+        v=(1.,0.) if row==5 else j.sub(st["h"+z],st["e"+z])
+        gauntlet(dst,st["h"+z],v,right=z=="r",front=front,
+                 light="#80654c" if unit=="slinger" else "#948776")
     def body():
-        im=j.rgba(root/'assets/art/units/painted/views'/f'{unit}_{view}.png')
+        im=painted_torso(root/'assets/art/units/painted/views'/f'{unit}_{view}.png')
         j.rect(dst,im,(64-s.width*.5,s.crown,s.width,s.waist-s.crown),st["centre"],st["shift"],st["roll"])
+        if unit=="swordmaster":
+            # The cuirass ends in a rolled leather waistbelt, not the upper edge
+            # of a blue rectangle. Its lower gilded rim continues into the
+            # pleated overcoat; the long side-fold crosses and hides the seam.
+            tr=st['trunk'];dr=ImageDraw.Draw(dst)
+            def P(x,y):return tr((x,y))
+            side=1 if front else -1
+            def L(pts,clr,sz):line(dr,[P(*v) for v in pts],clr,sz)
+            L([(54,96.3),(60,97.2),(67,97.5),(73.6,95.9)],'#4c4335',2.0)
+            L([(55,95.7),(61,96.6),(67,96.7),(73.1,95.3)],'#927952',.68)
+            if front:
+                L([(66.,95.7),(69.4,95.4),(69.5,97.6),(66.,97.9),(66.,95.7)],'#b29b6e',.62)
+            seam=[(64+side*a,b) for a,b in ((-9,88),(-10.4,91),(-12.6,96),(-14.2,100.5),(-14.9,105.9))]
+            L(seam,'#263c72',2.0);L([(a+.75*side,b+.35) for a,b in seam],'#485985',.69)
     def held(slung=False):
         if unit=='slinger':sling(dst,st,f,slung)
         else:blade(dst,unit,st,f,slung)

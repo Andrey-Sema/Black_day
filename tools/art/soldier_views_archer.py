@@ -140,7 +140,7 @@ def motion(view,row,f):
         # The impact is at frame zero. Weight yields away from the viewer
         # in the front view, towards the viewer in the rear. Feet stay planted.
         recoil=(2.0,1.48,.55,.24,.09,0.0)[f]
-        bob=-4.5*s*recoil
+        bob=(-4.5*s*recoil if back else 3.4*recoil)
         sway=-.75*s*recoil
     torso=(sway,bob)
     p={}
@@ -173,11 +173,23 @@ def motion(view,row,f):
         for n,(hip,knee,foot) in tuple(p.items()):
             if n.startswith("leg"):
                 edge=-1 if n.endswith("left") else 1
-                p[n]=(hip,shift(knee,edge*2.12*recoil,-.78*recoil*s),foot)
+                if back:
+                    p[n]=(hip,shift(knee,edge*2.12*recoil,-.78*recoil*s),foot)
+                else:
+                    base=lookup[n][1]
+                    p[n]=(hip,shift(base,edge*(3.15 if edge<0 else 2.10)*recoil,.65*recoil),foot)
             else:
                 a,b,c=p[n];edge=(1 if n==bow else -1)*s
-                p[n]=(shift(a,-2.5*s*recoil,0),shift(b,edge*1.65*recoil,-.9*s*recoil),
-                      shift(c,edge*1.85*recoil,2.2*s*recoil))
+                # Both shoulder sockets belong to the tilted thorax. Match the
+                # identical signed rotation used by the original body layer;
+                # this matters especially when the bow hand is occluded behind
+                # the BACK and the draw elbow is silhouetted against the ground.
+                sx,sy=lookup[n][0];t=.072*recoil*s;rx,ry=sx-64.,sy-99.
+                shoulder=(64.+sway+rx*cos(t)-ry*sin(t),99.+bob+rx*sin(t)+ry*cos(t))
+                elbow=shift(b,(shoulder[0]-a[0])*.67+edge*.72*recoil,
+                            (shoulder[1]-a[1])*.44-.18*s*recoil)
+                wrist=shift(c,edge*.82*recoil,1.28*s*recoil)
+                p[n]=(shoulder,elbow,wrist)
     idle_bow,idle_draw=p[bow],p[draw]
     def target(name, elbow, hand):
         return (p[name][0],elbow,hand)
@@ -285,7 +297,24 @@ def render_pair(unit, view, row, frame, *, root):
     kit=wardrobe(Path(root),view)
     pose,torso,(bow,draw),level,tension,arrow=motion(view,row,frame)
     canvas=Image.new("RGBA",CANVAS)
-    def limb(n): jointed(canvas,kit[n],ANCHORS[view][n],pose[n])
+    def limb(n):
+        if view!="front" or row!=6 or frame==5 or not n.startswith("leg"):
+            jointed(canvas,kit[n],ANCHORS[view][n],pose[n]);return
+        # The original trial binds a whole boot to the shin. Under deep
+        # compression this rotates the toe beneath the ground even when the
+        # ankle is planted. Separate the SHOE, bending only the lower shank.
+        entry=kit[n];box=entry["box"];aa,bb,cc=ANCHORS[view][n];A,B,C=pose[n]
+        hi,lo=entry["segments"]
+        bone(canvas,hi,box,aa,bb,A,B)
+        ankle=mix(bb,cc,.53);actual=ankle
+        alpha=np.asarray(lo.getchannel("A"))
+        yy=(np.arange(lo.height)+.5)*box[3]/lo.height+box[1]
+        fade=np.clip((yy-ankle[1]+.75)/1.5,0,1)[:,None]
+        shin=lo.copy();sole=lo.copy()
+        shin.putalpha(Image.fromarray(np.rint(alpha*(1-fade)).astype("uint8")))
+        sole.putalpha(Image.fromarray(np.rint(alpha*fade).astype("uint8")))
+        bone(canvas,shin,box,bb,ankle,B,actual)
+        bone(canvas,sole,box,ankle,cc,actual,cc)
     def body_layer():
         if row!=6 or frame==5:
             part(canvas,kit["torso"],*torso)

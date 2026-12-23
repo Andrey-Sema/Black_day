@@ -13,6 +13,7 @@ from PIL import Image, ImageColor, ImageDraw, ImageChops
 
 import build_army as rig
 import soldier_views_melee as joints
+import soldier_views_clotharm as tailoring
 
 
 @dataclass(frozen=True)
@@ -123,7 +124,7 @@ def socket_pose(s, front, row, f):
     elif logical==5:
         by=-2.0-1.45*abs(sin(p));bx=1.1*cos(p);roll=.038*cos(p)
     elif logical==6:
-        k=joints.RECOIL[f];by=-5.4*k*sign;bx=1.25*k*sign;roll=.057*k*sign
+        k=joints.RECOIL[f];by=joints.front_hit_drop(f) if front else -5.4*k*sign;bx=1.25*k*sign;roll=.057*k*sign
     centre=(64.,s.waist-8.5)
     def trunk(pt):return joints.add(joints.add(centre,(bx,by)),joints.turn(joints.sub(pt,centre),roll))
     sr=trunk((64.-sign*w,s.crown+s.crest_to_shoulder));sl=trunk((64.+sign*w,s.crown+s.crest_to_shoulder))
@@ -178,9 +179,23 @@ def socket_pose(s, front, row, f):
         k=joints.RECOIL[f];er=moved(er,-2.6*sign*k,-.8*k)
         hr=moved(hr,-2.4*sign*k,2.1*k*sign);el=moved(el,2.5*k*sign,-.9*k)
         hl=moved(hl,2.6*k*sign,2.1*k*sign);theta+=8.5*k*sign
+        if front and s.weapon in ("spear","bill"):
+            # Keep the tail behind the hip while the body sits into its knees.
+            theta-=13.*k;reach*=1.-.15*k
     if s.motion!="club":
         d=(cos(radians(theta)),sin(radians(theta)))
         hl=joints.add(hr,joints.mul(d,10.8*reach));el=moved(sl,-2.2*sign,13.7)
+    if front and s.weapon=="halberd" and logical!=5:
+        # Bringing the grip toward the sternum lets both anatomical elbows
+        # flex: the far forearm was a 25 px flat bar crossing the breastplate.
+        shift=6.5 if logical in (0,1) else 4.2 if logical in (2,3) else 5.4
+        hr=moved(hr,shift,0)
+        shaft=(cos(radians(theta)),sin(radians(theta)))
+        # In a descending blow the support palm is on the heel of the shaft.
+        along=-9.0 if shaft[1]>.20 else 11.3
+        hl=joints.add(hr,joints.mul(shaft,along*reach))
+        er=tailoring.two_link(sr,hr,-1,14.4,14.2)
+        el=tailoring.two_link(sl,hl,1,15.2,15.6)
     if logical==5:
         for j,sh in enumerate((sr,sl)):
             q=(f+3*j)%6;lateral=-sign if j==0 else sign
@@ -188,7 +203,7 @@ def socket_pose(s, front, row, f):
             elbow=(sh[0]+lateral*6.4,sh[1]-.5+(hand[1]-sh[1])*.53)
             if not j:hr,er=hand,elbow
             else:hl,el=hand,elbow
-    return dict(trunk=trunk,shift=(bx,by),centre=centre,roll=roll,row=logical,
+    return dict(front_view=front,trunk=trunk,shift=(bx,by),centre=centre,roll=roll,row=logical,front_hit_crouch=front and row==6,
                 sr=sr,er=er,hr=hr,sl=sl,el=el,hl=hl,theta=theta,reach=reach)
 
 
@@ -213,7 +228,11 @@ def draw_leg(dst,s,st,front,f,i):
         knee=moved(knee,edge*(1.95+2.5*sign)*k,-3.75*k)
     elif st["row"]==6:
         k=joints.RECOIL[f];lead=i==(0 if front else 1)
-        knee=moved(knee,edge*(2.4 if lead else 1.5)*k,-(1.65 if lead else .70)*k*sign)
+        if st.get("front_hit_crouch"):
+            bend=joints.front_hit_knee(f,edge,lead)
+            knee=(64+edge*pos*.9+bend[0],108.5+bend[1])
+        else:
+            knee=moved(knee,edge*(2.4 if lead else 1.5)*k,-(1.65 if lead else .70)*k*sign)
     draw=ImageDraw.Draw(dst);foreleg(draw,hip,knee,toe,front,s);boot(draw,toe,edge,front,s)
 
 
@@ -221,12 +240,22 @@ def arm_layer(dst,root,unit,s,st,side,hand=False,low=True,upper=True):
     sh,el,hr=(st[k+side] for k in ('s','e','h'))
     style=rig.ARMS[unit]; tint_=s.sleeve
     if upper and not hand:joints.segment(dst,joints.limb(root,'upper_'+style[0],tint_), joints.mix(sh,el,-.08),el,1.00)
-    if low and not hand:joints.segment(dst,joints.limb(root,'fore_'+style[1],tint_),joints.mix(el,hr,-.1),hr,.91)
+    if low and not hand:
+        if unit=="halberdier" and st.get("front_view"):
+            # The above-hand cuff is wrinkled blue wool; keep the steel cuirass
+            # and the original plate/puff above the elbow, not a flat blue bar.
+            tailoring.cloth(dst,el,hr,palette="#3b5283",weight=1.11,heading=-1 if side=="r" else 1)
+        else:
+            joints.segment(dst,joints.limb(root,'fore_'+style[1],tint_),joints.mix(el,hr,-.1),hr,.91)
     if low and not hand and unit=="spearman":
         # Rolled linen above a dark navy cuff; the cream upper shirtsleeve is
         # the spearman's distinguishing costume and must remain untouched.
         cuff=joints.limb(root,'fore_'+style[1],"#253e68")
         joints.segment(dst,cuff,joints.mix(el,hr,.11),hr,.96)
+    if hand and unit=="halberdier" and st.get("front_view") and st['row']!=5:
+        axis=(cos(radians(st["theta"])),sin(radians(st["theta"])))
+        tailoring.gauntlet(dst,hr,axis,right=side=="r",front=True,light="#90734c")
+        return
     if hand:
         d=joints.unit(joints.sub(hr,el));c=moved(hr,d[0]*1.7,d[1]*1.7)
         joints.segment(dst,joints.limb(root,'fist_'+style[2],rig.HUMAN_SKIN),joints.sub(c,joints.mul(d,7)),joints.add(c,joints.mul(d,7)),1,14.,0.,7.)
@@ -245,6 +274,8 @@ def prop(dst,s,grip,theta,reach):
 def render_pair(unit,view,row,frame,*,root):
     if unit not in SUITS or view not in ('front','back') or row not in range(7) or frame not in range(6):
         raise ValueError((unit,view,row,frame))
+    if view=='front' and row==6 and frame==5:
+        return render_pair(unit,view,0,0,root=root)
     root=Path(root);s=SUITS[unit];front=view=='front'
     st=socket_pose(s,front,row,frame);dst=Image.new('RGBA',(192*joints.S,144*joints.S))
     for i in (0,1):draw_leg(dst,s,st,front,frame,i)
