@@ -10211,9 +10211,6 @@ msgstr "Северная стена"
 msgid "South wall"
 msgstr "Южная стена"
 
-msgid "North"
-msgstr "Север"
-
 msgid "Test"
 msgstr "Тест"
 
@@ -10261,9 +10258,6 @@ msgstr "Атака прямо сейчас на эту сумму, сторон�
 
 msgid "East"
 msgstr "Восток"
-
-msgid "South"
-msgstr "Юг"
 
 msgid "North"
 msgstr "Север"
