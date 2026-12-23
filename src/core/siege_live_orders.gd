@@ -10,6 +10,7 @@ const SAPPER_REPAIR := MOUNT_COMPANY + 1
 const RAID_HIRE := SAPPER_REPAIR + 1
 const FOCUS_BATTERY := RAID_HIRE + 1
 const COMPACT_POST := FOCUS_BATTERY + 1
+const TRIAL := COMPACT_POST + 1
 const PAIR_CONTROLS := [C.OPEN, C.CLOSE, C.HOLD_FIRE]
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
@@ -181,6 +182,9 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 	var p := PackedInt64Array()
 	if cmd == null or cmd.tick != world.tick + 1 or not cmd.validate(world).is_empty():
 		return p
+	if cmd is TestCommand:
+		var test := cmd as TestCommand
+		return PackedInt64Array([TRIAL, test.order, test.amount, test.side])
 	if world.assault_player == null:
 		if cmd is RaidHireCommand:
 			var offer: int = owner._quotes.get((cmd as RaidHireCommand).profile, -1)
@@ -251,6 +255,8 @@ static func _join(
 ) -> PackedInt64Array:
 	if first.is_empty():
 		return second
+	if first[0] == TRIAL or second[0] == TRIAL:
+		return first + second if first[0] == second[0] else PackedInt64Array()
 	var a := first
 	var b := second
 	if world.assault_player == null:

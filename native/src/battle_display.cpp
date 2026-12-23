@@ -118,6 +118,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["crystals"] = w.crystals;
 	out["shooter_gold"] = w.shooter_gold;
 	out["defender_powder"] = w.defender_powder;
+	if (c.trial.used) out["trial_purse"] = c.trial.purse;
 	if (c.defense.active) {
 		const auto &d = c.defense;
 		if (d.town) {

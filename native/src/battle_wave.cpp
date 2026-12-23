@@ -1843,7 +1843,7 @@ void NativeSiegeSession::Core::incidents() {
 			if (std::find(targets.begin(),targets.end(),name) == targets.end()) targets.push_back(name);
 		}
 	};
-	if (w.tick%q.sabotage_period == 0 && roll(q.sabotage)) sabotage();
+	if (w.tick%q.sabotage_period == 0 && roll(q.sabotage) && !w.combat.guarded) sabotage();
 	if (q.arrived || !q.king_at || w.tick < q.king_at) return;
 	q.king_at += q.interval;
 	const auto extra = std::max<int64_t>(0,q.lost-q.threshold-1);

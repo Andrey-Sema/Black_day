@@ -58,6 +58,8 @@ var _pending_reinforcements: Array[Array] = []
 var _pending_engine_orders: Array[Vector2i] = []
 var _pending_engine_purchases: Array[StringName] = []
 var _pending_camp_builds: Array[Array] = []
+## Orders of the test mode, given at any moment: they wait for a running battle.
+var _pending_trials: Array[TestCommand] = []
 
 
 func _make_runner() -> SimRunner:
@@ -180,6 +182,10 @@ func _init() -> void:
 	_campaign.gameplay_recording = GameplayRecording.from_arguments(OS.get_cmdline_user_args())
 	_story.test_daily_gold = test_gold
 	_hud.first_sight.pause_requested.connect(_pause_for_hint)
+	_hud.trial.battle_requested.connect(_on_trial_order)
+	_hud.trial.campaign_requested.connect(_on_trial_request)
+	_hud.trial.scene_requested.connect(_on_trial_scene)
+	_hud.trial.speed_requested.connect(func(speed: float) -> void: ticker.time_scale = speed)
 	_hud.menu.standalone_available = _has_standalone_save
 	_hud.menu.campaign_available = func() -> bool: return not _story.unfinished().is_empty()
 
@@ -310,6 +316,79 @@ func _flush_support_orders() -> void:
 		else:
 			_submit(AssaultPlayerCommand.build_camp(world.tick + 1, kind, point))
 	_pending_camp_builds.clear()
+	_flush_trials()
+
+
+## The test mode has its own profile, saves and checkpoint. Leaving it reopens the player's.
+func set_trial(on: bool) -> void:
+	_campaign.trial = on
+	_story.set_trial(on)
+	_pending_trials.clear()
+	_hud.actions.trial = on
+	_hud.trial.visible = _hud.trial.visible and on
+	if on:
+		_hud.trial.bind(db.story, _story.unfinished())
+		_hud.trial.say("")
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if _campaign.trial and key != null and key.pressed and not key.echo:
+		if key.keycode == TrialPanel.KEY:
+			_hud.trial.toggle()
+			get_viewport().set_input_as_handled()
+
+
+func _on_trial_scene(id: String) -> void:
+	_pending_trials.clear()
+	_story.request("trial_scene", id)
+
+
+## Gold in a battle is spent there (a raid's hires, an expedition); the campaign gets it when
+## the battle is over. Everything else belongs to the preparations.
+func _on_trial_request(action: String, amount: int) -> void:
+	if not _campaign.trial or scenario != 0 or _story.open:
+		_hud.trial.say(UiText.t("Enter a chapter first."))
+	elif not _in_battle():
+		_campaign.receive(action, str(amount))
+	elif action == "trial_gold":
+		_on_trial_order(TestCommand.Kind.PURSE, amount, TestCommand.Front.EAST)
+
+
+func _on_trial_order(kind: TestCommand.Kind, amount: int, side: TestCommand.Front) -> void:
+	if not _campaign.trial or scenario != 0 or _story.open:
+		_hud.trial.say(UiText.t("Enter a chapter first."))
+		return
+	_pending_trials.append(TestCommand.create(0, kind, amount, side))
+	if not _in_battle():
+		_hud.trial.say(UiText.t("It will happen as soon as the battle starts."))
+	elif ticker.paused:
+		_hud.trial.say(UiText.t("It will happen when the battle resumes."))
+	else:
+		_hud.trial.say("")
+
+
+## A test order travels alone: it waits for a tick without other orders and for the resume.
+func _flush_trials() -> void:
+	if not _campaign.trial:
+		return
+	var fighting := scenario == 0 and _in_battle()
+	_hud.trial.refresh(fighting, world.assault_player != null)
+	if _pending_trials.is_empty() or not fighting or not _battle_active() or ticker.paused:
+		return
+	if runner.live == null:
+		_pending_trials.clear()
+		_hud.trial.say(UiText.t("This battle does not run on the C++ core."))
+		return
+	if not world._pending.is_empty() or world.get_winner() != SimWorld.NO_WINNER:
+		return
+	for order in _pending_trials:
+		order.tick = world.tick + 1
+		var problem := order.validate(world)
+		if problem.is_empty() and not runner.queue_command(order):
+			problem = "not possible now"
+		_hud.trial.say(UiText.t("Refused: %s") % UiText.t(problem) if problem else UiText.t("Done."))
+	_pending_trials.clear()
 
 
 func _preparing_expedition() -> bool:
@@ -338,10 +417,14 @@ func _menu_action(action: StringName) -> void:
 				_continue_standalone()
 		&"continue_standalone":
 			_continue_standalone()
+		&"trial":
+			set_trial(true)
 		&"save", &"main", &"quit":
 			_save_battle()
 			if action != &"save":
 				_finish_gameplay_recording("left_scene")
+			if action == &"main":
+				set_trial(false)
 		&"commander":
 			_story.open = false
 			scenario = 1
@@ -387,10 +470,14 @@ func _can_continue() -> bool:
 
 
 func _standalone_battle_path() -> String:
+	if _campaign.trial:
+		return "user://trial-battle.json"
 	return "user://test-daily-gold-battle.json" if _campaign.test_daily_gold else BattleSave.PATH
 
 
 func _story_battle_path(profile: String) -> String:
+	if _campaign.trial:
+		return "user://trial-battle-story-%s.json" % profile
 	if _campaign.test_daily_gold:
 		return "user://test-daily-gold-battle-story-%s.json" % profile
 	return BattleSave.story_path(profile)
@@ -417,6 +504,7 @@ func _continue_standalone() -> void:
 ## The map and title both resume the active story. Starting a fresh mission remains a deploy.
 func _request_story(action: String, value: String) -> void:
 	if action == "menu":
+		set_trial(false)
 		_hud.menu.open(GameMenu.Mode.MAIN, _can_continue())
 	elif action == "deploy" and value == _story.unfinished() and not value.is_empty():
 		_continue_story()
@@ -528,6 +616,9 @@ func _review_battle() -> void:
 ## Saves the battle in progress (pause menu, leaving for the menu, closing the window).
 func _save_battle() -> void:
 	if not _in_battle():
+		return
+	# The title menu has left the test mode, but its battle still stands behind the menu.
+	if scenario == 0 and _campaign.state.ledger.is_trial() != _campaign.trial:
 		return
 	runner.collect()
 	if runner.live != null and not runner.live.stopped.is_empty():

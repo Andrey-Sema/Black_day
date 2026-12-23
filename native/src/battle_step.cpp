@@ -426,7 +426,7 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 			}
 			return true;
 		}
-		if (keep_hp > 0 && dist(a.position, keep) <= d.reach + a.radius + radius + 6.0) {
+		if (keep_hp > 0 && !(w.combat.guarded && a.team != w.combat.player_team) && dist(a.position, keep) <= d.reach + a.radius + radius + 6.0) {
 			motion[i].attacking = true;
 			if (!a.cooldown_ticks) {
 				a.cooldown_ticks = d.attack_interval;
@@ -630,6 +630,7 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
+	if (!commands.is_empty() && commands[0] == TRIAL) return trial_allowed(commands);
 	const auto support = expedition_support_count(commands, w.tick + 1);
 	if (support) return support > 0 && expedition_support(commands, false);
 	if (!commands.is_empty() && commands[0] == DEFENSE_PAIR) return defense_pair(commands);
@@ -683,6 +684,10 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 }
 
 bool NativeSiegeSession::Core::apply_orders(const I &commands) {
+	if (!commands.is_empty() && commands[0] == TRIAL) {
+		trial_orders(commands);
+		return !w.aborted;
+	}
 	const auto support = expedition_support_count(commands, w.tick);
 	if (support) {
 		if (support > 0 && expedition_support(commands, true)) return true;
@@ -919,6 +924,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			w.aborted = true;
 			return false;
 		}
+		if (!trial_strikes()) { w.aborted = true; return false; }
 		direct_sides();
 		if (defense.waves && !shield_break()) { w.aborted = true; return false; }
 	}
@@ -1037,6 +1043,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	}
 	if (expedition.enabled) support_camp();
 	if (defense.active) incidents();
+	if (!trial_wonders()) w.aborted = true;
 	if (w.aborted) return false;
 	leader_losses();
 	if (talk.active()) {
@@ -1098,7 +1105,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	// the objective before ordinary keep progress, even if waves remain.
 	// A boss is a required kill at settlement, not a sudden-death objective.
 	const bool early = slain && !defense.baron_boss;
-	if (!early && !defense.general_fell && !defense.well.lost()) held = holding == 2 ? held + 1 : 0;
+	if (!early && !defense.general_fell && !defense.well.lost()) held = holding == 2 && !w.combat.guarded ? held + 1 : 0;
 	const bool pending = defense.active && defense.waves < defense.wave_count;
 	if (defense.general_fell || defense.well.lost()) winner = 1;
 	else if (early) winner = 0;

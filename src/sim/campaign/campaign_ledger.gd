@@ -56,6 +56,9 @@ const MAX_ENTRIES: int = 4096
 const MAX_TREASURY: int = 20000
 const TEST_DAILY_GOLD: int = 5000
 const TEST_DAILY_REASON: String = "test_daily_gold"
+## Gold of the author's test mode (docs/TEST_MODE.md). Its first entry, of nothing, marks the
+## campaign as a trial; such a campaign is never verified.
+const TRIAL_REASON: String = "test_gift"
 
 var entries: Array[Dictionary] = []
 
@@ -179,6 +182,8 @@ static func _check(
 			limit = Vector2i(0, 20000)  # bounded by EventRules and global treasury cap
 		TEST_DAILY_REASON:
 			limit = Vector2i(0, TEST_DAILY_GOLD)
+		TRIAL_REASON:
+			limit = Vector2i(0, maxi(economy.gold_limit, expedition_limit))
 		"bot_assist":  # tools/act1_bot_assist.gd: the test bot's visible grant (unverified)
 			limit = Vector2i(0, economy.gold_limit)
 		"demolish":  # CampaignDemolition: part of a tower's or building's price
@@ -216,6 +221,17 @@ static func grant_test_dawn(state: CampaignState) -> int:
 		return -1
 	state.verified = false
 	return state.earn(TEST_DAILY_REASON, TEST_DAILY_GOLD)
+
+
+func is_trial() -> bool:
+	return entries.any(func(row: Dictionary) -> bool: return row["reason"] == TRIAL_REASON)
+
+
+## Opens the test mode's powers for [param state]. Repeating it changes nothing.
+static func mark_trial(state: CampaignState) -> void:
+	state.verified = false
+	if not state.ledger.is_trial():
+		state.earn(TRIAL_REASON, 0)
 
 
 func to_array() -> Array:

@@ -24,6 +24,8 @@ var attacker_controlled: bool = false
 var assault_player: StoryAssault
 var opening: StoryOpening
 var allied_walkaround: bool = true
+var trial: bool = false  ## the author's test mode (TestCommand), fixed by the replay setup
+var trial_purse: int = 0  ## gold TestCommand has given the player in this battle
 var side_defs: Dictionary[String, UnitDef] = {}  ## SideStats.def_for, by id/side
 var front: Battlefront
 var water: FrontWater

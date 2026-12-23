@@ -129,7 +129,7 @@ public:
 	Result damage_wall(BattleKey key, int64_t damage, Passage open, Dismount dismount, bool guarded = true) {
 		auto *s = events.lookup(w.sections, key.id);
 		if (!events.writable() || !s || s->key != key) return BattleEvents::INVALID;
-		if (s->hp <= 0 || damage <= 0) return BattleEvents::IGNORED;
+		if (s->hp <= 0 || damage <= 0 || (w.combat.guarded && !w.combat.player_team)) return BattleEvents::IGNORED;
 		if (guarded && w.combat.wall_guard > 0) {
 			damage = events.positive(damage * (100 - w.combat.wall_guard) / 100);
 		}
@@ -180,7 +180,7 @@ public:
 			if (tower.key != key) continue;
 			auto *s = events.lookup(w.sections, tower.section);
 			if (!s) return BattleEvents::INVALID;
-			if (tower.hp <= 0 || (!tower.on_field && s->captured)) return BattleEvents::IGNORED;
+			if (tower.hp <= 0 || (!tower.on_field && s->captured) || (w.combat.guarded && !w.combat.player_team)) return BattleEvents::IGNORED;
 			tower.struck_until = w.tick + w.combat.tower_repair_lock;
 			tower.hp = std::max<int64_t>(0, tower.hp - damage);
 			if (!tower.hp) {

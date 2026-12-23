@@ -6,7 +6,12 @@ const PHASE := CampaignState.Phase
 const DIRECTORY: String = "user://black-day-profile-%s.json"
 const TEST_DIRECTORY: String = "user://test-daily-gold-profile-%s.json"
 
+const TRIAL_DIRECTORY: String = "user://trial-profile-%s.json"
+## The test mode's own profile (docs/TEST_MODE.md): never one of the player's campaigns.
+const TRIAL_PROFILE: String = "test_mode"
+
 var test_daily_gold: bool = false
+var trial: bool = false
 
 var demo: bool = OS.has_feature("demo")
 var profile := StoryProfile.new()
@@ -23,6 +28,19 @@ var _requests: Array[PackedStringArray] = []
 func bind(db: GameDB) -> void:
 	_db = db
 	_open_profile(options.story_profile if options != null else "default")
+
+
+## Enters or leaves the test mode: another profile in its own file.
+func set_trial(on: bool) -> void:
+	if trial == on:
+		return
+	trial = on
+	_requests.clear()
+	if on:
+		_open_profile(TRIAL_PROFILE)
+	else:
+		_open_profile(options.story_profile if options != null else "default")
+	dirty = true
 
 
 func request(action: String, value: String) -> void:
@@ -44,9 +62,12 @@ func process(campaign: CampaignFlow) -> bool:
 			"close":
 				open = false
 			"profile":
-				_open_profile(value)
+				if not trial:
+					_open_profile(value)
 			"deploy":
 				rebuilt = _deploy(campaign, value) or rebuilt
+			"trial_scene":
+				rebuilt = _open_trial(campaign, value) or rebuilt
 			"research", "relic", "specialty", "keep":
 				_upgrade(action, value)
 		dirty = true
@@ -153,22 +174,44 @@ func _deploy(campaign: CampaignFlow, id: String) -> bool:
 		if profile.prepare(_db, id) == null:
 			notice = "Choose an available route."
 			return false
-		if options != null:
-			profile.battle.challenge = options.challenge
-			profile.battle.enemy_tactics = options.enemy_tactics
-			profile.battle.oaths |= options.oaths
-			if profile.battle.story_assault:
-				StoryAssault.fund(profile.battle, _db)
-		campaign.fund_test_dawn(profile.battle)
-		if campaign.test_daily_gold:
-			profile.verified = false
-		_save("Route selected and saved.")
+		_equip(campaign)
+	_enter(campaign)
+	return true
+
+
+## Any scene at once, on a fresh test profile.
+func _open_trial(campaign: CampaignFlow, id: String) -> bool:
+	if not trial or demo:
+		return false
+	var opened := TrialPowers.open_scene(_db, id, TRIAL_PROFILE)
+	if opened == null:
+		notice = "Choose an available route."
+		return false
+	profile = opened
+	_equip(campaign)
+	_enter(campaign)
+	return true
+
+
+func _equip(campaign: CampaignFlow) -> void:
+	if options != null:
+		profile.battle.challenge = options.challenge
+		profile.battle.enemy_tactics = options.enemy_tactics
+		profile.battle.oaths |= options.oaths
+		if profile.battle.story_assault:
+			StoryAssault.fund(profile.battle, _db)
+	campaign.fund_test_dawn(profile.battle)
+	if campaign.test_daily_gold or campaign.trial:
+		profile.verified = false
+	_save("Route selected and saved.")
+
+
+func _enter(campaign: CampaignFlow) -> void:
 	_active_profile = profile
 	campaign.state = profile.battle
 	campaign.notice = ""
 	campaign.retry = ""
 	open = false
-	return true
 
 
 func _upgrade(action: String, value: String) -> void:
@@ -215,12 +258,14 @@ func _open_profile(raw_name: String) -> void:
 		profile = StoryProfile.new()
 		profile.name = label
 		_save("Profile created.")
-	if not test_daily_gold and options != null and options.story_profile != profile.name:
+	if not test_daily_gold and not trial and options != null and options.story_profile != profile.name:
 		options.story_profile = profile.name
 		options.save_local()
 
 
 func _profile_path(label: String) -> String:
+	if trial:
+		return TRIAL_DIRECTORY % label
 	return (TEST_DIRECTORY if test_daily_gold else DIRECTORY) % label
 
 

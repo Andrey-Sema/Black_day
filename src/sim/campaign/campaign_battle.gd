@@ -119,6 +119,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	elif state.building_count("castle") >= 2:
 		works[CastleEventRecord.KEY] = state.castle_event_record.write()
 		works["vassal_room"] = maxi(0, state.squad_cap() - state.roster.size())
+	if state.ledger.is_trial() and not state.verified:
+		replay.setup[BattleSetup.TRIAL] = true
 	return replay
 
 

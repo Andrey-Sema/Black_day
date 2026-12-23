@@ -316,6 +316,74 @@ std::pair<int64_t,double> DefensePlan::side_order(const NativeDefense &d, const 
 	return {lane < 0 ? lane : lane+int64_t(curtain::base(map,curtain::Run(wall))),price};
 }
 
+// The test mode's detachment: engines first, then up to twelve squads, all from [gold].
+int64_t DefensePlan::strike(const NativeDefense &d, const BattleState &w, const Map &map, int side, int64_t gold) {
+	const auto &r = d.rules;
+	const auto wall = curtain::Run(side);
+	const auto &modules = curtain::row(map,wall);
+	const auto base = int64_t(curtain::base(map,wall));
+	const auto count = int64_t(modules.size());
+	if (count < 1 || size_t(base+count) > w.sections.size()) return 0;
+	const bool east = wall == curtain::EAST;
+	const auto lane = east ? std::clamp<int64_t>(weakest(d,w,map,true),0,count-1) : column_lane(d,w,map,wall).first;
+	if (lane < 0) return 0;
+	const auto edge = map.bounds.get_end().x-60.0;
+	const auto front = map.x+map.half;
+	auto entry = [&](int64_t index, double row, double file) {
+		const auto middle = modules[size_t(index)].middle();
+		if (!east) return column_entry(map,wall,middle,row,file);
+		return vec(edge-80.0*row,middle+file).clamp(map.bounds.position,map.bounds.get_end());
+	};
+	auto rally = [&](int64_t index, double ahead) {
+		if (east) return front+ahead;
+		return double(real_t(modules[size_t(index)].line+(wall == curtain::SOUTH ? 1.0 : -1.0)*(map.half+ahead)));
+	};
+	int64_t paid = 0, squads = int64_t(w.squads.size());
+	const auto &f = d.sortie;
+	const int64_t field[] = {f.line,f.special,f.screen >= 0 ? f.screen : f.line};
+	const int64_t ordinary[] = {SWORD,ARCHER,MILITIA};
+	std::vector<std::pair<int64_t,int64_t>> kinds;
+	for (const auto k : d.faction_wave() ? field : ordinary) {
+		if (k < 0 || d.troops[size_t(k)].type < 0) continue;
+		const auto price = d.faction_wave() ? f.cost[size_t(k)] : r.troops[size_t(k)];
+		if (price > 0) kinds.push_back({k,price});
+	}
+	if (kinds.empty()) return 0;
+	const auto least = std::min_element(kinds.begin(),kinds.end(),[](auto &a, auto &b) { return a.second < b.second; })->second;
+	auto engine = [&](Machine kind, int64_t index, double file) {
+		const auto price = r.cost[kind];
+		if (index < 0 || index >= count || price <= 0 || r.hp[kind] <= 0 || paid+price+least > gold) return;
+		const auto &row = modules[size_t(index)];
+		if (!row.standing || row.open || (kind == LADDER && (row.gate || w.sections[size_t(base+index)].closed))) return;
+		paid += price;
+		const auto point = entry(index,2,file);
+		const auto at = rally(index,kind == CATAPULT ? 420 : 175);
+		const auto crew = kind == LADDER ? ++squads : -1;
+		entries.push_back({true,kind,base+index,point,at,(r.hp[kind]*d.hp_percent+50)/100,crew});
+		if (crew > 0) entries.push_back({false,CREW,base+index,point,at,0,-1});
+	};
+	const bool gate = modules[size_t(lane)].gate;
+	engine(gate ? RAM : LADDER,lane,0);
+	engine(LADDER,lane+1,65);
+	if (gold >= 10*least) {
+		engine(LADDER,lane-1,-65);
+		engine(CATAPULT,lane,130);
+	}
+	const double slots[] = {-1,1,-2,2,-3,3};
+	for (int i = 0; i < 12; ++i) {
+		size_t pick = kinds.size();
+		for (size_t j = 0; j < kinds.size() && pick == kinds.size(); ++j) {
+			const auto k = (size_t(i)+j)%kinds.size();
+			if (paid+kinds[k].second <= gold) pick = k;
+		}
+		if (pick == kinds.size()) break;
+		paid += kinds[pick].second;
+		const auto point = entry(lane,i/7,i%7 ? 65.0*slots[i%7-1] : 0);
+		entries.push_back({false,kinds[pick].first,base+lane,point,rally(lane,160),0,-1});
+	}
+	return paid;
+}
+
 bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	if (p.size()<28+64) return false;
 	int64_t i = 28;

@@ -374,33 +374,43 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	// latch transition on the planning map; a refused plan must not consume
 	// the command, mutate the live gate or increment the passage revision.
 	const auto gate = d.active ? Core::gate_packet(commands) : I{};
-	if (d.active && (d.waves || !gate.is_empty()) && d.waves < d.wave_count && d.next == tick) {
+	// Gold given to the enemy counts from this very tick: also in the wave it plans now.
+	const auto gift = d.active ? Core::trial_gift(commands) : 0;
+	d.budget += gift;
+	d.ceiling += gift;
+	const auto refuse = [&]() {
+		d.budget -= gift;
+		d.ceiling -= gift;
+		++rejected_;
+		return false;
+	};
+	if (d.active && (d.waves || !gate.is_empty() || gift) && d.waves < d.wave_count && d.next == tick) {
 		DefensePlan plan;
 		if (!gate.is_empty()) {
 			auto preview = core_.map;
 			core_.preview_gate(gate,preview);
-			if (!plan.make(d,w,preview)) { ++rejected_; return false; }
-		} else if (!plan.make(d,w,core_.map)) { ++rejected_; return false; }
+			if (!plan.make(d,w,preview)) return refuse();
+		} else if (!plan.make(d,w,core_.map)) return refuse();
+		if (core_.trial.used || gift) Core::trial_trim(d,core_.roster,plan,MAX_ACTORS-Core::TRIAL_ROOM-int64_t(w.actors.size()));
 		size_t count = w.actors.size();
 		for (const auto &e : plan.entries) {
 			if (e.engine) continue;
 			const auto type = d.troops[size_t(e.kind)].type;
-			if (type < 0) { ++rejected_; return false; }
+			if (type < 0) return refuse();
 			count += size_t(core_.roster[size_t(type)].size);
 		}
-		if (count>MAX_ACTORS) { ++rejected_; return false; }
+		if (count>MAX_ACTORS) return refuse();
 		d.wave = std::move(plan);
 	}
 	if (!(core_.winner == 0 ? core_.night_step(commands) : core_.advance(commands))) {
-		++rejected_;
-		return false;
+		return refuse();
 	}
 	if (!commands.is_empty()) {
 		const auto op = commands[0];
 		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP || op == MOUNT;
 		const auto support = core_.expedition_support_count(commands, tick);
 		committed_commands_ += support > 0 ? support : (op == SQUAD_BATCH ? commands[1] :
-				(op == DEFENSE_PAIR ? 2 : (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2))));
+				(op == TRIAL ? commands.size() / 4 : op == DEFENSE_PAIR ? 2 : (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2))));
 	}
 	if (w.publish) publish_events();
 	event_count_ += int64_t(w.events.size());

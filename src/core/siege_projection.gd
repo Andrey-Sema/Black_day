@@ -300,6 +300,13 @@ static func _arrows(w: SimWorld, types: Array[StringName], r: PackedFloat64Array
 
 
 static func _resources(w: SimWorld, p: Dictionary) -> void:
+	var gift := DataConvert.to_int(p.get("trial_purse")) - w.trial_purse
+	if gift > 0:
+		w.trial_purse += gift
+		if w.assault_player != null:
+			w.assault_player.starting_gold += gift
+		elif w.supplies != null:
+			w.supplies.starting_gold += gift
 	if w.supplies != null:
 		w.supplies.powder = p.powder
 		w.supplies.powder_spent = p.powder_spent

@@ -48,6 +48,8 @@ var stats_panel := StatsPanel.new()
 var endless := EndlessPanel.new()
 var reinforce := ReinforcePanel.new()
 var engines := AssaultEnginePanel.new()
+## The author's test mode (docs/TEST_MODE.md): over the battle and the map.
+var trial := TrialPanel.new()
 var sounds := UiSounds.new()
 var guide := Tutorial.new()
 var menu := GameMenu.new()
@@ -157,6 +159,9 @@ func build(input_config: InputConfig) -> void:
 	bindings.visibility_changed.connect(panel.refresh_shortcuts)
 	add_child(bindings)
 	add_child(credits)
+	add_child(trial)
+	trial.position = Vector2(16, 96)
+	trial.map_requested.connect(func() -> void: story.requested.emit("open", ""))
 	add_child(options_popup)
 	add_child(report_dialog)
 	options_popup.build(options)
@@ -373,6 +378,8 @@ func _on_toolbar(action: StringName) -> void:
 			story.requested.emit("open", "")
 		&"open_options":
 			options_popup.open()
+		&"open_trial":
+			trial.toggle()
 		_:
 			action_requested.emit(action)
 
@@ -399,6 +406,10 @@ func _on_menu(action: StringName) -> void:
 			story.endless_requested.emit()
 		&"assault":
 			story.requested.emit("assault", "")
+		&"trial":
+			menu_requested.emit(action)
+			story.requested.emit("open", "")
+			trial.show()
 		&"main":
 			menu_requested.emit(action)  # the battle saves itself first
 			menu.open(GameMenu.Mode.MAIN, true)
