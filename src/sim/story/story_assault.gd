@@ -172,6 +172,8 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	# Only the explicit replay of a funded test dawn receives this allowance.
 	var test_gold := DataConvert.to_int(configuration.get(CampaignLedger.TEST_DAILY_REASON))
 	limit += clampi(test_gold, 0, CampaignLedger.TEST_DAILY_GOLD)
+	if DataConvert.to_bool(replay.setup.get(BattleSetup.TRIAL)):
+		limit = maxi(limit, db.rules.economy.gold_limit)
 	assault.starting_gold = clampi(DataConvert.to_int(configuration.get("gold")), 0, limit)
 	assault.room = clampi(DataConvert.to_int(configuration.get("expedition_room")), 0, 100)
 	assault.vigor = clampi(DataConvert.to_int(configuration.get("challenge")), -1, 1) + 1

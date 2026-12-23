@@ -12,6 +12,8 @@ const RAID_SECONDS: int = 84
 const PATRIARCH_BALANCE: String = "patriarch_balance_v1"
 const FROST_RETIRED: String = "frost_retirement_v1"
 const CASTLE_BALANCE: String = "castle_balance_v1"
+## The author's test mode: TestCommand is accepted (SimWorld.trial).
+const TRIAL: String = "trial_mode"
 const TOUGHER_ENGINES: String = "enemy_engine_durability_v1"
 
 const ARMY_BLUE: Dictionary = {
@@ -104,6 +106,12 @@ static func open_field(
 
 ## Rebuilds the battle a replay was recorded in (setup = {"left", "right", "left_holds"}).
 static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
+	var world := _from_replay(db, replay)
+	world.trial = DataConvert.to_bool(replay.setup.get(TRIAL))
+	return world
+
+
+static func _from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	if not DataConvert.to_bool(replay.setup.get(PATRIARCH_BALANCE)):
 		db = db.for_legacy_patriarch()
 	if not DataConvert.to_bool(replay.setup.get(FROST_RETIRED)):

@@ -42,6 +42,9 @@ struct DefensePlan {
 	bool faction(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t limit,int64_t &squads,int placed);
 	// The cheapest module of the northern or southern wall for a side column, and its price.
 	static std::pair<int64_t,double> side_order(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int wall,int64_t only = -1);
+	// A column bought for [gold] at the wall of [side] (curtain::Run), from the field edge.
+	// Returns the gold spent: 0 when nothing can march there.
+	int64_t strike(const NativeDefense &, const BattleState &, const siege_shadow::Map &, int side, int64_t gold);
 	bool make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
 	godot::PackedInt64Array trace() const;
 };

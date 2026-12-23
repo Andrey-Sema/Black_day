@@ -110,8 +110,9 @@ def combined(check):
 
 def main():
     args=argparse.ArgumentParser(description=__doc__);args.add_argument("--check",action="store_true")
-    read_only=args.parse_args().check
-    for n in (0,1,2):
+    args.add_argument("--wave",type=int,choices=range(4),help="review only the specified wave")
+    options=args.parse_args();read_only=options.check
+    for n in ((options.wave,) if options.wave is not None else (0,1,2,3)):
         for mag,tag in ((3,"3x"),(.49,"049")):
             path=DEST/f"review_w{n}_{tag}.png";sheet=make_board(n,mag)
             if read_only:
@@ -121,7 +122,7 @@ def main():
             else:sheet.save(path,optimize=True)
             print(f"{path.name} {sheet.size[0]} x {sheet.size[1]}")
 
-    combined(read_only)
+    if options.wave is None:combined(read_only)
 
 
 if __name__=="__main__":

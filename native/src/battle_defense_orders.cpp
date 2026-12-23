@@ -52,6 +52,7 @@ NativeSiegeSession::I NativeSiegeSession::Core::gate_packet(const I &p) {
 bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shadow::Map *preview) {
 	if (commands.is_empty()) return true;
 	const auto op = commands[0];
+	if (op == TRIAL) return trial_allowed(commands);
 	if (op == DEFENSE_PAIR) return defense_pair(commands);
 	if (op == MOUNT_COMPANY) return mount_company(commands,false);
 	const auto &geometry = preview ? *preview : map;

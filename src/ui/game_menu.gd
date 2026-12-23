@@ -45,6 +45,7 @@ const MAIN_PAGES: Dictionary[StringName, Array] = {
 			""
 		],
 		[&"assault", "Attack the keep", "Play the attacker: take the fortress by storm.", ""],
+		[&"trial", "Test mode", "Any chapter, any gold for you and the enemy.", ""],
 		[&"settings", "Settings", "Options and key bindings.", ""],
 		[&"credits", "Credits", "The authors of the music and sounds, and their licenses.", ""],
 		[&"quit", "Quit", "Close the game. Campaign progress is saved every morning.", ""],
@@ -97,6 +98,7 @@ const CLOSING: Array[StringName] = [
 	&"endless",
 	&"assault",
 	&"story",
+	&"trial",
 ]
 ## What the chronicle's scribes say when the title is clicked again and again (the fifth
 ## click on): the game's own two scribes, with a nod to the assistants that helped write it.
@@ -487,7 +489,11 @@ func _offered(action: StringName) -> bool:
 
 static func _demo_hidden(action: StringName) -> bool:
 	return (
-		action in [&"continue_standalone", &"commander", &"endless", &"assault", &"update_windows"]
+		action == &"trial"
+		or (
+			action
+			in [&"continue_standalone", &"commander", &"endless", &"assault", &"update_windows"]
+		)
 	)
 
 

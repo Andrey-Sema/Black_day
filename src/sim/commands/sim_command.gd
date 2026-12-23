@@ -65,4 +65,6 @@ static func from_dict(data: Dictionary) -> SimCommand:
 			command = RaidHireCommand.from_dict(data)
 		"battery_focus":
 			command = BatteryFocusCommand.from_dict(data)
+		"trial":
+			command = TestCommand.from_dict(data)
 	return command

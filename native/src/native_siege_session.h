@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 71;
+	static constexpr int64_t OWNER_VERSION = 72;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -64,7 +64,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY, SAPPER_REPAIR, RAID_HIRE, FOCUS_BATTERY, COMPACT_POST };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY, SAPPER_REPAIR, RAID_HIRE, FOCUS_BATTERY, COMPACT_POST, TRIAL };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -137,6 +137,20 @@ private:
 		void escort();
 		void incidents();
 		bool visit_barn();
+		// battle_trial.cpp: the author's test mode. Orders [TRIAL, kind, amount, side].
+		enum TrialKind { TRY_ENEMY_GOLD, TRY_STRIKE, TRY_PURSE, TRY_POWDER, TRY_REPAIR, TRY_HEAL, TRY_GUARD, TRY_SLAY, TRY_WIN, TRY_LOSE, TRIAL_KINDS };
+		struct Trial {
+			struct Strike { int64_t gold, side, due; };
+			bool used = false, slay = false, win = false, lose = false;
+			int64_t purse = 0; // gold given to the player in this battle, settled with it
+			std::vector<Strike> strikes; // paid columns still to march in, a detachment at a time
+		} trial;
+		static constexpr int64_t TRIAL_ROOM = 200; // actors kept free for aid and relief squads
+		bool trial_allowed(const I &commands) const;
+		static int64_t trial_gift(const I &commands);
+		void trial_orders(const I &commands);
+		bool trial_strikes();
+		bool trial_wonders();
 		bool royal_aid();
 		// Night-raid reinforcements (RaidHireCommand): offers, purse and muster points
 		// arrive once at tick 0; each order lands one fresh squad by the well.
@@ -203,6 +217,7 @@ private:
 		int64_t weighted_target(size_t index, double reach, bool ranged, bool lost);
 		bool airborne(const BattleActor &a) const;
 		std::vector<Definition> roster;
+		static void trial_trim(const NativeDefense &d, const std::vector<Definition> &roster, DefensePlan &plan, int64_t room);
 		std::vector<Orders> orders;
 		std::vector<Motion> motion;
 		int64_t end = 0, night = 0, night_end = 0, winner = -1, gate = -1;

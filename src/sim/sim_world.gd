@@ -24,6 +24,7 @@ var attacker_controlled: bool = false
 var assault_player: StoryAssault
 var opening: StoryOpening
 var allied_walkaround: bool = true
+var trial: bool = false  ## the author's test mode (TestCommand), fixed by the replay setup
 var side_defs: Dictionary[String, UnitDef] = {}  ## SideStats.def_for, by id/side
 var front: Battlefront
 var water: FrontWater
@@ -48,7 +49,6 @@ var siege_soldiers: SiegeSoldiers
 var siege_squads: SiegeSquads
 var soldier_batch: SoldierBatch  ## squads' soldiers in C++ (null: UnitAI for every soldier)
 var diagnostics: PackedStringArray = []  ## recoverable problems drained by the view
-
 var captain_squads: Array[SimSquad] = []
 var player_captain_fell: bool = false
 var leader_squads: Array[SimSquad] = []

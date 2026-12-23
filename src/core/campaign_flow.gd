@@ -18,6 +18,7 @@ const WORKSHOP_ACTIONS: Array[String] = [
 ]
 
 var test_daily_gold: bool = false
+var trial: bool = false  ## the author's test mode (docs/TEST_MODE.md)
 var gameplay_recording: GameplayRecording
 
 var state: CampaignState
@@ -43,9 +44,13 @@ func reset(database: GameDB, seed_id: int, menu: CommanderMenu) -> void:
 func fund_test_dawn(campaign: CampaignState) -> void:
 	if test_daily_gold:
 		CampaignLedger.grant_test_dawn(campaign)
+	if trial:
+		CampaignLedger.mark_trial(campaign)
 
 
 func checkpoint_path() -> String:
+	if trial:
+		return "user://trial-checkpoint.json"
 	return "user://test-daily-gold-checkpoint.json" if test_daily_gold else CampaignFile.PATH
 
 
@@ -115,6 +120,9 @@ func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) 
 				applied = _expedition_stage(request[1])
 			"build_expedition":
 				applied = _expedition_build(world, request[1])
+			"trial_gold", "trial_stocks", "trial_heal", "trial_skip":
+				notice = TrialPowers.apply(state, request[0], request[1].to_int())
+				applied = not notice.is_empty()
 			"refund_expedition":
 				notice = ExpeditionPlan.refund(state, world, StringName(request[1]))
 				applied = notice.is_empty()

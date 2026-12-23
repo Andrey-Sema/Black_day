@@ -527,6 +527,10 @@ func _input_action(event: InputEvent) -> StringName:
 
 
 func _handle_shortcut(action: StringName, input: BattleInput) -> void:
+	var side := SideButtons.ACTIONS.find(action)
+	if side >= 0:
+		_pick_side(side, input.toggle_selection)
+		return
 	var speed := SPEED_ACTIONS.find(action)
 	if speed >= 0:
 		_battle.ticker.time_scale = float(speed + 1)
@@ -762,6 +766,23 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 	)
 	if command != null:
 		_battle._submit(command)
+
+
+## A side button or key: the squads that guard that side of the castle (more of them with the
+## selection modifier or while several squads are being picked by touch), and the camera there.
+func _pick_side(side: int, add: bool) -> void:
+	var world := _battle.world
+	if not CastleSides.known(world) or world.attacker_controlled:
+		return
+	var hud := _battle._hud
+	var ids := SideButtons.squads_of(world, side)
+	if add or (hud.mobile_controls and hud.touch.mode == TouchBar.Mode.SELECT):
+		_battle.selection.add_ids(ids)
+	elif not ids.is_empty():
+		_battle.selection.select_ids(ids)
+	_preset = -1
+	hud.squad_tray.say(tr("No free squads on this side.") if ids.is_empty() else "")
+	_battle._camera.center_on(BattleSpace.project(SideButtons.focus_of(world, side)))
 
 
 func _focus_selection() -> void:

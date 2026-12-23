@@ -31,6 +31,7 @@ var _screenshot_path: String = ""
 var _screenshot_view := Vector3.ZERO
 var _pending_hero: bool = false
 var _siege_requests := SiegeRequests.new()
+var _sides := SideButtons.new()
 var _battle_input := BattleSandboxInput.new(self, _orders, _siege_requests)
 var _seen_group_revision: int = 0
 var _orders_given: int = 0
@@ -76,6 +77,8 @@ func _ready() -> void:
 	_hud.map_centered.connect(_center_map)
 	_hud.menu_requested.connect(_menu_action)
 	_hud.build(input_config)
+	_sides.attach(_hud.minimap.get_parent() as Control, _hud.minimap, _hud.mobile_controls)
+	_sides.action.connect(_request_action)
 	_hud.squad_tray.squad_selected.connect(_battle_input.select_tray_squad)
 	_hud.squad_tray.group_selected.connect(_battle_input.select_tray_group)
 	_hud.squad_tray.grouping_changed.connect(_battle_input.group_tray_squad)
@@ -771,3 +774,4 @@ func _update_hud() -> void:
 	_hud.squad_tray.sync(
 		world, selection, roster_visible, _hud.mobile_controls, _preparing_expedition()
 	)
+	_sides.sync(world, roster_visible)

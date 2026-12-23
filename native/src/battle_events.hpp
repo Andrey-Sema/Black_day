@@ -57,6 +57,9 @@ public:
 		return writable();
 	}
 
+	// The test mode: a mortal blow from nowhere (battle_trial.cpp).
+	void fell(BattleActor &b, BattleSquad &squad) { hurt(b,squad,b.max_hp*10000,b.position,0); }
+
 private:
 	bool writable() const {
 		return !w.aborted && w.mode != BattleState::Mode::PROPOSAL;
@@ -505,6 +508,7 @@ private:
 	void hurt(BattleActor &b, BattleSquad &bs, int64_t amount, Vec from, int64_t bounty) {
 		if (!b.alive) return;
 		const auto &rules = w.combat;
+		if (rules.guarded && b.team == rules.player_team) return;
 		if (b.team == rules.player_team && rules.rewards) amount = positive(amount - rules.supply_armor);
 		if (bs.carried_engine >= 0) {
 			const auto armored = positive(amount-rules.bearer_armor);

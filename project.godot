@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Black Day"
-config/version="0.32.0"
+config/version="0.34.0"
 config/description="2D siege strategy: hold the fortress, day after day."
 run/main_scene="res://scenes/sandbox/battle_sandbox.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -150,6 +150,26 @@ speed_3={
 focus_selection={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":70)
+]
+}
+side_north={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194335)
+]
+}
+side_east={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194336)
+]
+}
+side_south={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194337)
+]
+}
+side_west={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194338)
 ]
 }
 formation_line={

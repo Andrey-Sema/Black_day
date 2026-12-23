@@ -26,6 +26,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 	out["bounty"] = w.bounty;
 	out["crystals"] = w.crystals;
 	out["shooter_gold"] = w.shooter_gold;
+	if (c.trial.used) out["trial_purse"] = c.trial.purse;
 	out["spent"] = c.expedition.spent;
 	out["camp_spent"] = c.camp_works.spent;
 	out["engines"] = c.expedition.bought;
