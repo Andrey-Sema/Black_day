@@ -126,10 +126,19 @@ def pose(u,v,row,frame):
             st['hr']=field.moved(st['hr'],6.7*g,-1.75)
         d=(cos(radians(st['theta'])),sin(radians(st['theta'])))
         if row in (2,3):st['hr']=field.moved(st['hr'],4.0*g,-.8)
+        if not front:
+            # Show the shaft beside the right hip; both grips are forward of
+            # the body, not resting on the centre of its back.
+            st['hr']=field.moved(st['hr'],3.0 if row in (0,1) else 3.4,0.)
         along=-10.8 if d[1]>.20 else 13.4
         st['hl']=j.add(st['hr'],j.mul(d,along*st['reach']))
         st['er']=tailoring.two_link(sr,st['hr'],-g,13.2,14.1)
         st['el']=tailoring.two_link(sl,st['hl'],g,14.0,14.7)
+        if not front:
+            # His left hand grips in front of the coat. Foreshorten the near
+            # edge of the upper arm as it turns away from this camera.
+            st['el']=j.mix(sl,st['hl'],.25)
+            st['el']=field.moved(st['el'],-8.5,7.6)
     else:
         if row in (0,1):
             st['hr']=j.add(st['hr'],(-1.1*g,-3.1));st['theta']=(-113. if front else -67.)+1.1*sin(p)
@@ -217,9 +226,16 @@ def render_pair(unit,view,row,frame,*,root):
         for z in "lr":upper(z);lower(z)
         held();hand("l");hand("r")
     else:
-        lower("l");hand("l");held()
-        torso();upper("l");upper("r");lower("r");hand("r")
-        if unit=="sapper":lower("l");hand("l")
+        if unit=="billman":
+            for z in "lr":upper(z);lower(z)
+            held();hand("l");hand("r");torso()
+            # The rear shoulder rolls overlap the cuirass. Forearms are visible
+            # around its edge only; neither cuff is drawn across the back.
+            for z in "lr":cap(dst,root,unit,view,st,z)
+        else:
+            lower("l");hand("l");held();torso();upper("l")
+            upper("r");lower("r");hand("r")
+            if unit=="sapper":lower("l");hand("l")
     out=dst.resize(j.SIZE,Image.Resampling.LANCZOS)
     out=Image.composite(out,Image.new("RGBA",out.size),out.getchannel('A').point(lambda a:255 if a else 0))
     raw=np.asarray(out);lum=raw[...,1]*.59+raw[...,0]*.41

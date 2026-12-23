@@ -110,6 +110,15 @@ def pose(u,v,row,f):
             axis=(-.64,-.61) if aim<.6 else (-.32,-.33)
             hr=moved(hl,-axis[0]*15.5,-axis[1]*15.5)
             el=two_link(sl,hl,-1,12.7,12.5);er=moved(sr,2.1,13.8)
+    if u=="arquebusier" and not front and row!=5:
+        # From the rear, the left elbow bends forward across the near side of
+        # the stock. The tunic hides the inner forearm, not an empty sleeve cap.
+        # Keep the right hand at the lock, on screen-right. The forward
+        # left palm supports the fore-end past the sternum (hidden by his
+        # back); a round bent elbow stays visible just below the left puff.
+        dist=(7.,11.,17.,20.,15.,9.)[f] if row==4 else 13.7
+        hl=moved(hr,axis[0]*dist,axis[1]*dist+1.3)
+        el=moved(sl,-1.25,11.4+.72*sin(p))
     return dict(front_hit_crouch=front and row==6,trunk=tr,centre=c,shift=(dx,dy),roll=roll,row=row,sr=sr,er=er,hr=hr,sl=sl,el=el,hl=hl,
                 axis=axis,cross=cross,g=g)
 
@@ -219,7 +228,8 @@ def render_pair(unit,view,row,frame,*,root):
                     a=j.add(c,j.mul(n,off+.35*(h%2)))
                     line(dr,[moved(a,-.5,0),moved(a,0,.55),moved(a,.46,-.15)],"#9c9d93",.47)
     def arms(z):
-        if not tailored():arm_layer(dst,root,unit,s,st,z);return
+        if not tailored() and not (unit=="arquebusier" and not front and z=="l"):
+            arm_layer(dst,root,unit,s,st,z);return
         a,e=st['s'+z],st['e'+z]
         # Cloth originally ends a little below the shoulder. Continue the
         # soft puff in a curved elbow segment; never paste a box/rigid grey tube.
@@ -227,7 +237,8 @@ def render_pair(unit,view,row,frame,*,root):
                 weight=1.37,heading=-1 if z=="r" else 1)
         fore(z)
     def hand(z):
-        if not tailored():arm_layer(dst,root,unit,s,st,z,hand=True);return
+        if not tailored() and not (unit=="arquebusier" and not front and z=="l"):
+            arm_layer(dst,root,unit,s,st,z,hand=True);return
         gauntlet(dst,st["h"+z],st["axis"] if row!=5 else (1.,0.),right=z=="r",front=front,
                  light="#9f805f" if unit=="arquebusier" else "#927350")
     def held():
@@ -260,7 +271,9 @@ def render_pair(unit,view,row,frame,*,root):
         arms("l");arms("r");held();hand("l");hand("r");body()
         if unit!="crossbowman":
             arm_layer(dst,root,unit,s,st,"r",low=False)
-            arm_layer(dst,root,unit,s,st,"l",low=False)
+            if unit!="arquebusier":arm_layer(dst,root,unit,s,st,"l",low=False)
+            # His bent left forearm is on the far side of the torso; do
+            # not repaint a second loose sleeve on top of his leather straps.
         if unit=="crossbowman":
             bolts(dst,st)
             if row!=5:
