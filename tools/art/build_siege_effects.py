@@ -56,29 +56,6 @@ def muzzle(draw, index):
                      fill=(223, 218, 201, opacity))
 
 
-def crew(draw, index):
-    for position, center in enumerate((34, 95, 155, 217)):
-        for far in (True, False):
-            phase = math.tau * index / FRAMES + position * 0.62 + (math.pi if far else 0.0)
-            lift = max(0, math.sin(phase))
-            heel = center + math.cos(phase) * 14
-            floor = (49 if far else 57) - lift * 12
-            hip = center + (6 if far else 0)
-            knee = (hip + heel) / 2 + lift * -5
-            ink = "#282424"
-            cloth = "#6b524a" if far else "#957a61"
-            sock = "#504939" if far else "#6d6452"
-            draw.line((hip, 0, knee, 22), fill=ink, width=15)
-            draw.line((knee, 21, heel, floor - 5), fill=ink, width=11)
-            draw.line((hip - 1, 0, knee - 1, 22), fill=cloth, width=10)
-            draw.line((knee - 1, 23, heel - 1, floor - 4), fill=sock, width=7)
-            draw.polygon(
-                [(heel - 3, floor - 6), (heel - 11, floor - 3),
-                 (heel - 14, floor + 1), (heel + 5, floor + 1), (heel + 4, floor - 5)],
-                fill="#52362c" if far else "#684632", outline=ink,
-            )
-
-
 def flame(draw, index):
     sway = math.sin(math.tau * index / FRAMES)
     for x, bottom, height in ((38, 112, 56), (63, 114, 80), (85, 115, 58)):
@@ -110,5 +87,4 @@ def flame(draw, index):
 
 if __name__ == "__main__":
     build_atlas((128, 128), "vfx/fx_arquebus_muzzle.png", muzzle)
-    build_atlas((256, 64), "fortress/siege_ram_crew.png", crew)
     build_atlas((128, 128), "vfx/fx_siege_ram_flame.png", flame)

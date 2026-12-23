@@ -4,6 +4,11 @@ extends RefCounted
 
 const THREAT := Color("e6a961")
 const DUST := Color("5d5040")
+const GRIT := Color("a3927a")
+const SMOKE := Color("b8b0a4")
+const SHARD := Color("6f6656")
+const TRAIL: int = 7
+const SPLINTERS: int = 10
 
 
 static func flight(shot: SiegeShot, time: float, muzzle := Vector2.ZERO) -> Vector2:
@@ -21,8 +26,10 @@ static func flight(shot: SiegeShot, time: float, muzzle := Vector2.ZERO) -> Vect
 ## A west and an east gun can share the same y. Identify the curtain from the actual
 ## trajectory origin, then match the type, not a y-only key or the last selected tower.
 static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
-	if shot.team != 0 or shot.kind == SiegeShot.Target.RICOCHET:
+	if shot.kind == SiegeShot.Target.RICOCHET:
 		return Vector2.ZERO
+	if shot.team != 0:
+		return _engine_muzzle(siege, shot)
 	var kind := TowerArt.kind_for(shot.look)
 	if kind not in [TowerArt.Kind.GUN, TowerArt.Kind.BOLT]:
 		return Vector2.ZERO
@@ -65,6 +72,27 @@ static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
 	return mouth - flight(shot, shot.start_tick)
 
 
+## An enemy engine's missile leaves its arm or barrel, on the side it is drawn from.
+static func _engine_muzzle(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
+	if not SiegeEngineArt.MUZZLES.has(shot.look):
+		return Vector2.ZERO
+	var section := siege.fortress.segment(shot.section)
+	var view := SiegeEngineArt.view_of(siege.fortress, section)
+	var bearing := SiegeView.machine_bearing(siege.fortress, section)
+	var mouth := BattleSpace.project(shot.origin)
+	mouth += SiegeEngineArt.muzzle(shot.look, view, bearing)
+	return mouth - flight(shot, shot.start_tick)
+
+
+## An enemy gun that flashes and smokes when it fires.
+static func flashes(shot: SiegeShot) -> bool:
+	return shot.look == &"bombard" and shot.kind != SiegeShot.Target.RICOCHET
+
+
+static func launch_point(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
+	return flight(shot, shot.start_tick, muzzle_offset(siege, shot))
+
+
 static func launch_bearing(siege: SiegeBattle, shot: SiegeShot) -> float:
 	if shot.weapon_side != 0.0:
 		return shot.weapon_side
@@ -104,9 +132,7 @@ static func paint(
 			var direction := point - flight(shot, time - 0.5, muzzle)
 			if not muzzle.is_zero_approx() and direction.is_zero_approx():
 				direction = flight(shot, time + 0.5, muzzle) - point
-			if look == &"stone":
-				direction = direction.rotated((time - shot.start_tick) * 0.47)
-			ProjectileArt.draw(canvas, look, point, direction)
+			ProjectileArt.draw(canvas, look, point, direction, Color.WHITE, time - shot.start_tick)
 		elif shot.lob or shot.bounces:
 			canvas.draw_circle(point, 4.6, Color("342d26"), true, -1, true)
 			canvas.draw_circle(point + Vector2(-1, -1), 2.5, THREAT, true, -1, true)
@@ -134,29 +160,55 @@ static func _cue(canvas: Node2D, shot: SiegeShot, opacity: float) -> void:
 	canvas.draw_line(point + Vector2(0, -6), point + Vector2(0, 6), ink, 1.5, true)
 
 
+## Powder smoke hangs behind a ball, grit and dust stream off a stone.
 static func _trail(canvas: Node2D, shot: SiegeShot, time: float, muzzle: Vector2) -> void:
-	var point := flight(shot, time, muzzle)
-	for i in range(1, 6):
-		var sample := time - i * 0.67
+	var smoke := shot.bounces
+	for i in range(TRAIL, 0, -1):
+		var sample := time - i * (0.8 if smoke else 0.55)
 		if sample < shot.start_tick:
-			break
-		var next := flight(shot, sample, muzzle)
-		canvas.draw_line(point, next, Color(THREAT, .40 - i * .055), 4.0 - i * .45, true)
-		point = next
+			continue
+		var age := float(i) / TRAIL
+		var at := flight(shot, sample, muzzle)
+		var sway := Vector2(sin(sample * 2.7), cos(sample * 3.9)) * age
+		if smoke:
+			at += sway * 2.0 - Vector2(0, 3.0 * age)
+			canvas.draw_circle(
+				at, 2.2 + 4.2 * age, Color(SMOKE, 0.34 * (1.0 - age)), true, -1, true
+			)
+			if i <= 2:
+				canvas.draw_circle(at, 2.0, Color(THREAT, 0.5), true, -1, true)
+		else:
+			at += sway * 3.2 + Vector2(0, 3.0 * age)
+			canvas.draw_circle(at, 2.6 + 1.8 * age, Color(GRIT, 0.26 * (1.0 - age)), true, -1, true)
+			canvas.draw_circle(at + sway * 3.0, 0.9, Color(DUST, 0.8 * (1.0 - age)))
 
 
+## A blow of stone or iron: a flash, a ring of dust along the ground, splinters that fly out
+## and fall, and a column of dust that thins as it rises.
 static func impact(canvas: Node2D, point: Vector2, progress: float) -> void:
 	var flare := 1.0 - smoothstep(0.0, 0.20, progress)
 	if flare > 0.0:
-		canvas.draw_circle(point, 10.0, Color(THREAT, flare * .76), true, -1, true)
-	for i in 9:
-		var direction := Vector2.from_angle(i * 2.39)
-		var rise := (12.0 + float(i % 4) * 6.0) * progress
-		var drop := 19.0 * progress * progress
-		var at := point + direction * Vector2(27, 12) * progress + Vector2(0, drop - rise)
-		var age := (1.0 - progress) * (0.38 + 0.20 * sin(i * 9.1))
-		canvas.draw_circle(at, 3.4 + 7.0 * progress, Color(0.57, 0.50, 0.41, age), true, -1, true)
-		if progress < .65:
-			canvas.draw_line(
-				at, at - direction * 4.0, Color(THREAT, .74 * (1.0 - progress)), 1.7, true
-			)
+		canvas.draw_circle(point, 7.0 + 6.0 * flare, Color(THREAT, flare * .76), true, -1, true)
+		canvas.draw_circle(point, 4.0 * flare, Color(1, .95, .8, flare), true, -1, true)
+	var fade := 1.0 - progress
+	var spread := 1.0 - pow(fade, 2.4)
+	canvas.draw_set_transform(point, 0.0, Vector2(1.0, BattleSpace.DEPTH * 0.7))
+	canvas.draw_arc(
+		Vector2.ZERO, 6.0 + 30.0 * spread, 0.0, TAU, 28, Color(GRIT, fade * .34), 7.0 * fade, true
+	)
+	canvas.draw_set_transform(Vector2.ZERO)
+	for i in 7:
+		var out := Vector2.from_angle(i * 2.39)
+		var rise := (10.0 + float(i % 4) * 8.0) * spread
+		var at := point + out * Vector2(18, 8) * spread - Vector2(0, rise)
+		var age := fade * (0.30 + 0.12 * sin(i * 9.1))
+		canvas.draw_circle(at, 3.0 + 8.0 * spread, Color(GRIT, age), true, -1, true)
+	if progress >= .8:
+		return
+	for i in SPLINTERS:
+		var out := Vector2.from_angle(i * 1.93 + 0.4) * Vector2(26.0 + i % 3 * 9.0, 11.0)
+		var leap := (30.0 + float(i % 4) * 9.0) * progress - 62.0 * progress * progress
+		var at := point + out * progress - Vector2(0, leap)
+		var turn := Vector2.from_angle(i * 1.3 + progress * 14.0) * (1.6 + float(i % 3) * 0.9)
+		var shard := PackedVector2Array([at + turn, at + turn.orthogonal() * 0.7, at - turn])
+		canvas.draw_colored_polygon(shard, Color(SHARD, 1.0 - progress / .8))

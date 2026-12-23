@@ -7,8 +7,7 @@ func test_fortress_dimensions_and_anchor_metadata() -> void:
 	_family("bld_wall_segment", 4, Vector2i(256, 640))
 	_family("bld_gate", 5, Vector2i(384, 640))
 	_family("bld_tower", 4, Vector2i(320, 900))
-	_family("siege_ram", 4, Vector2i(480, 300))
-	for id: String in ["bld_wall", "bld_gate", "bld_tower", "siege_ram"]:
+	for id: String in ["bld_wall", "bld_gate", "bld_tower"]:
 		var data := _json(ART + "fortress/" + id + ".json")
 		var size := SliceRig.point(data["size"])
 		var foot := SliceRig.point(data["foot"])
@@ -70,7 +69,6 @@ static func _json(path: String) -> Dictionary:
 func test_new_sprite_atlases_have_eight_distinct_transparent_frames() -> void:
 	_strip(ART + "vfx/fx_arquebus_muzzle.png", Vector2i(128, 128))
 	_strip(ART + "vfx/fx_siege_ram_flame.png", Vector2i(128, 128))
-	_strip(ART + "fortress/siege_ram_crew.png", Vector2i(256, 64))
 	assert_eq(SiegeEffects.muzzle_index(0.0), 0)
 	assert_eq(SiegeEffects.muzzle_index(0.06), 1)
 	assert_eq(SiegeEffects.muzzle_index(SiegeEffects.FLASH_TIME), 2)

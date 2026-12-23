@@ -275,10 +275,11 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	shot.pierce = tower.profile.pierce
 	shot.bonus_vs = tower.profile.bonus_vs
 	shot.shock = tower.profile.shock
-	if machine != null and mode in ENGINE_FACTORS:
-		shot.damage = roundi(damage * siege.catalog.number(ENGINE_FACTORS[mode]))
-	elif machine != null and tower.profile.bonus_vs.has(&"engine"):
-		shot.damage = roundi(damage * tower.profile.bonus_vs[&"engine"])
+	if machine != null:
+		var factor: float = tower.profile.bonus_vs.get(&"engine", 1.0)
+		if mode in ENGINE_FACTORS:
+			factor = siege.catalog.number(ENGINE_FACTORS[mode])
+		shot.damage = roundi(damage * engine_factor(siege, machine, factor))
 	if unit != null and machine == null:
 		var miss := Combat.miss_offset(
 			world, roundi(siege.catalog.number("tower_miss_percent")), unit
@@ -292,6 +293,13 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 		shot.radius = tower.profile.splash
 	siege.shots.append(shot)
 	tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
+
+
+## A tower's damage factor against [param engine]: a ram's roof takes part of the extra damage.
+static func engine_factor(siege: SiegeBattle, engine: SiegeMachine, factor: float) -> float:
+	if engine.profile.mode != &"ram" or factor <= 1.0:
+		return factor
+	return 1.0 + (factor - 1.0) * siege.catalog.number("ram_bonus_percent") / 100.0
 
 
 ## Where [param engine] will be in [param ticks]: still rolling towards the wall, or where it

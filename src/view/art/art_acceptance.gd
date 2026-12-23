@@ -56,7 +56,6 @@ func _draw() -> void:
 	draw_rect(Rect2(950, 85, 750, 450), Color("b92b71"))
 	for i in FortressArt.WALL.size():
 		draw_texture_rect(FortressArt.WALL[i], Rect2(35 + i * 177, 100, 160, 375), false)
-		draw_texture_rect(FortressArt.RAM[i], Rect2(35 + i * 177, 584, 160, 110), false)
 	for i in FortressArt.GATE.size():
 		draw_texture_rect(FortressArt.GATE[i], Rect2(35 + i * 156, 725, 145, 250), false)
 	for i in SliceRig.KINDS.size():
@@ -99,12 +98,11 @@ func _draw_sprite_pack() -> void:
 		draw_texture_rect_region(
 			SiegeEffects.MUZZLE, Rect2(x, 866, 112, 112), SiegeEffects.frame_rect(i)
 		)
-	_label(Vector2(1114, 808), "Ram crew and burning roof")
+	_label(Vector2(1114, 808), "The ram from three sides")
 	draw_rect(Rect2(1116, 836, 740, 182), Color("3b463d"))
-	_ram.heat_until = 0
-	FortressArt.ram(self, _ram, Vector2(1242, 958), _pose)
-	_ram.heat_until = 99
-	FortressArt.ram(self, _ram, Vector2(1510, 958), _pose)
+	SiegeEngineArt.paint(self, _ram, Vector2(1242, 978), _pose)
+	SiegeEngineArt.paint(self, _ram, Vector2(1510, 978), _pose, SiegeEngineArt.View.FRONT)
+	SiegeEngineArt.paint(self, _ram, Vector2(1690, 978), _pose, SiegeEngineArt.View.BACK)
 
 
 func _label(at: Vector2, title: String) -> void:

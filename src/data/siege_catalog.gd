@@ -80,6 +80,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"skewer_width": Vector2(1, 80),
 	"skewer_engine_factor": Vector2(0.1, 5),
 	"catapult_engine_factor": Vector2(0.1, 5),
+	"ram_bonus_percent": Vector2(0, 100),
 	## Enemy stone- and bolt-throwers (EngineAim): they pick towers within their reach times
 	## engine_aim_reach, and move at most engine_aim_moves times to bring one into reach.
 	"engine_aim_reach": Vector2(1, 3),

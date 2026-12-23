@@ -203,47 +203,6 @@ def fortress(stone):
     save(flag, "fortress/bld_tower_flag")
 
 
-def ram():
-    for state in range(4):
-        img=image((480,300))
-        d=ImageDraw.Draw(img)
-        if state != 3:
-            polygon(d,[(88,114),(431,114),(451,204),(102,217)],WOOD[0])
-            polygon(d,[(65,142),(154,49),(382,61),(462,153),(418,168),(109,161)],
-                    "#78654c" if state<2 else "#514038")
-            polygon(d,[(65,142),(154,49),(211,77),(109,161)],"#a28561")
-            for x in range(147,401,43):
-                d.line((x,88,x-33,156),fill="#544536",width=5)
-                d.line((x+4,91,x-29,157),fill="#a4865e",width=3)
-            if state in (1,2):
-                polygon(d,[(227,74),(310,77),(282,126),(208,130)],"#352c27")
-            for x in (135,387):
-                d.line((x,147,x,224),fill=WOOD[3],width=12)
-            polygon(d,[(101,163),(144,168),(129,206),(105,200)],"#a44235")
-            d.line((106,170,130,174),fill="#d8aa51",width=6)
-        else:
-            for i in range(13):
-                x=RNG.randrange(72,411)
-                y=RNG.randrange(178,254)
-                polygon(d,[(x,y),(x+48,y-12),(x+62,y+1),(x+10,y+12)],RNG.choice(WOOD))
-        save(img,f"fortress/siege_ram_{state}")
-    wheel=image((78,78))
-    d=ImageDraw.Draw(wheel)
-    d.ellipse((1,1,76,76),fill=WOOD[1],outline=INK,width=4)
-    for angle in range(0,360,45):
-        a=math.radians(angle)
-        d.line((39,39,39+33*math.cos(a),39+33*math.sin(a)),fill=WOOD[3],width=5)
-    d.ellipse((28,28,51,51),fill=STEEL[0],outline=INK,width=3)
-    save(wheel,"fortress/siege_ram_wheel")
-    log=image((362,56))
-    d=ImageDraw.Draw(log)
-    polygon(d,[(13,9),(350,9),(358,39),(17,44)],WOOD[3])
-    polygon(d,[(1,27),(30,4),(74,4),(74,48),(28,48)],STEEL[1])
-    d.line((79,16,343,16),fill=WOOD[4],width=4)
-    save(log,"fortress/siege_ram_log")
-    meta("fortress/siege_ram",{"size":[480,300],"foot":[240,292],"pivot":[253,143],"wheels":[[131,237],[377,237],[173,248],[405,248]],"strike":[14,213]})
-
-
 def unit(kind):
     size=(320,384 if kind=="pikeman" else 256)
     # (piece, parent, joint in reference space, local image size, pivot).
@@ -365,7 +324,6 @@ if __name__=="__main__":
     ground(True)
     background()
     fortress(masonry())
-    ram()
     unit("pikeman")
     unit("arquebusier")
     audio()

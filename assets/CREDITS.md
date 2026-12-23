@@ -29,13 +29,6 @@
 | `assets/art/fortress/bld_wall_segment_2.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/fortress/bld_wall_segment_3.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/fortress/prop_siege_ladder.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/art/fortress/siege_ram.json` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/art/fortress/siege_ram_0.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/art/fortress/siege_ram_1.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/art/fortress/siege_ram_2.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/art/fortress/siege_ram_3.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/art/fortress/siege_ram_log.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/art/fortress/siege_ram_wheel.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/terrain/churned.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/terrain/earth.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/terrain/far.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
@@ -122,7 +115,6 @@
 | `assets/art/units/unit_harpy_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
 | `assets/art/units/unit_wyvern_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
 | `assets/art/units/unit_dragon_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
-| `assets/art/fortress/siege_ram_crew.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_arquebus_muzzle.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_siege_ram_flame.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_militia_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
@@ -244,7 +236,6 @@
 | `assets/art/fortress/march/ditch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/magazine.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/pitch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
-| `assets/art/fortress/march/ram_roof.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/ramparts.png` | оригинальные модели и процедурные материалы Black Day, запекание в `tools/art/bake_gatehouse.py` (каменный ход стены) | ассет проекта | 2026-12-06 |
 | `assets/art/fortress/march/field_walls.png` | оригинальные модели и процедурные материалы Black Day, запекание в `tools/art/bake_gatehouse.py --field` | ассет проекта | 2026-12-06 |
 | `assets/art/fortress/march/overgrowth/*.png` (34 слоя: облики 1 и 2; у 4 атласов длинных участков по три модуля полосы `*.png`, `*b.png`, `*c.png`) | оригинальные модели Black Day: плющ, лоза и мох из `tools/art/bd/overgrowth.py`, запекание `tools/art/bake_gatehouse.py --overgrowth=N` | ассет проекта | 2026-12-06 |
@@ -300,10 +291,7 @@
 | `assets/art/units/painted/spearman.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/painted/musketeer.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/painted/saboteur.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/engines/ballista.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/engines/bombard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка спрайта Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/engines/catapult.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка спрайта Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/engines/siege_tower.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/painted/horse_bay.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/painted/horse_chestnut.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/painted/horse_dun.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
@@ -866,3 +854,32 @@
 | `assets/art/units/painted/views/warden_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_warden_back_atlas.png` | Black Day, семирядная суставная выпечка «warden», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_warden_back_mask.png` | Black Day, семирядная суставная выпечка «warden», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ram_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ram_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ram_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ogre_ram_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ogre_ram_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ogre_ram_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/catapult_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/catapult_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/catapult_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/trebuchet_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/trebuchet_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/trebuchet_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ballista_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ballista_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ballista_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/bombard_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/bombard_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/bombard_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/siege_tower_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/siege_tower_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/siege_tower_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/great_tower_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/great_tower_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/great_tower_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/wreck_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/wreck_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/wreck_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ladder.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/vfx/projectiles/siege_shots.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |

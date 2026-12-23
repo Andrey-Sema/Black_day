@@ -93,6 +93,17 @@ func _check_painted_launch(siege: SiegeBattle, shot: SiegeShot) -> void:
 	assert_true(ProjectileArt.sprite(ProjectileArt.siege_look(shot.look)) != null)
 
 
+func test_a_ram_takes_less_of_the_extra_damage_of_towers() -> void:
+	var world := _world(3)
+	world.siege = SiegeBattle.new(db.siege, world.bounds)
+	var siege := world.siege
+	var ram := SiegeMachine.new(1, db.siege.machines[&"ram"], 0, Vector2.ZERO)
+	var catapult := SiegeMachine.new(2, db.siege.machines[&"catapult"], 0, Vector2.ZERO)
+	assert_eq(SiegeWarfare.engine_factor(siege, catapult, 2.6), 2.6)
+	assert_near(SiegeWarfare.engine_factor(siege, ram, 2.6), 2.12)
+	assert_eq(SiegeWarfare.engine_factor(siege, ram, 1.0), 1.0, "no bonus, nothing to lose")
+
+
 func test_every_missile_has_a_look() -> void:
 	for id: StringName in db.units:
 		var def := db.get_unit(id)

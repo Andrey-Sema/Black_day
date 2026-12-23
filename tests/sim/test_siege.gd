@@ -338,7 +338,7 @@ func test_soldiers_hit_siege_engines_ten_percent_harder() -> void:
 	var dragoon := _db.get_unit(&"dragoon")
 	assert_eq(SiegeOrders.troop_damage(_siege, dragoon, 20, true), 12, "riders -40%")
 	var ram := _db.siege.machines[&"ram"]
-	assert_eq(ram.hp, 405, "ram health")
+	assert_eq(ram.hp, 810, "ram health")
 	assert_eq(ram.damage, 108, "ram damage -10%")
 
 

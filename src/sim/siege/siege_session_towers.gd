@@ -97,6 +97,7 @@ static func _batteries(world: SimWorld, orders: Array, existing := false) -> Pac
 			c.number("watch_damage"),
 			c.number("watch_reach"),
 			roundi(c.number("engine_hit_repair_lock") * SimWorld.TICK_RATE),
+			c.number("ram_bonus_percent") / 100.0,
 			siege.towers.size() if existing else orders.size()
 		]
 	)

@@ -56,7 +56,7 @@ func test_artillery_warning_is_hostile_and_only_exists_during_flight() -> void:
 	assert_true(SiegeFlightArt.flight(shot, 30).y < BattleSpace.project(shot.point).y)
 
 
-func test_catapult_arm_and_bombard_recoil_follow_the_firing_tick() -> void:
+func test_catapult_arm_follows_the_firing_tick() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var catapult := SiegeMachine.new(5, db.siege.machines[&"catapult"], 0, Vector2.ZERO)
 	assert_eq(SiegeEngineArt.arm_angle(catapult, 21), -0.50)
@@ -67,5 +67,3 @@ func test_catapult_arm_and_bombard_recoil_follow_the_firing_tick() -> void:
 	catapult.ready_at = 42 + catapult.profile.period
 	assert_eq(SiegeEngineArt.arm_angle(catapult, 42), -2.19)
 	assert_true(SiegeEngineArt.arm_angle(catapult, 48) > SiegeEngineArt.arm_angle(catapult, 42))
-	assert_eq(SiegeEngineArt.recoil(catapult, 42), 1.0)
-	assert_eq(SiegeEngineArt.recoil(catapult, 49), 0.0)

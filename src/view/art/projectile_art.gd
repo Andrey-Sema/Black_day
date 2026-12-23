@@ -23,6 +23,20 @@ const ATLAS_TILES: Dictionary[StringName, int] = {
 	&"sling_stone": 12,
 	&"arcane_orb": 13,
 }
+## The engines' and the great towers' missiles turn in flight: eight pictures of each in a row
+## (tools/art/bake_siege_engines.py), a cell of SPIN_CELL px drawn at SPIN_SCALE.
+const SPIN := preload("res://assets/art/vfx/projectiles/siege_shots.png")
+const SPIN_ROWS: Dictionary[StringName, int] = {
+	&"stone": 0, &"boulder": 1, &"cannonball": 2, &"ballista_bolt": 3
+}
+const SPIN_CELL: float = 128.0
+const SPIN_FRAMES: int = 8
+const SPIN_SCALE: Dictionary[StringName, float] = {
+	&"stone": 0.21, &"boulder": 0.25, &"cannonball": 0.145, &"ballista_bolt": 0.30
+}
+## Ticks for one turn, and how far the head of the bolt stands from the middle of its cell.
+const SPIN_TICKS: float = 11.0
+const BOLT_TIP: float = 50.0
 const CENTERED: Array[StringName] = [
 	&"bullet", &"sling_stone", &"grenade", &"cannonball", &"shell", &"stone", &"boulder", &"tar_pot"
 ]
@@ -127,9 +141,17 @@ static func _atlas_sprite(index: int) -> Texture2D:
 
 ## Draws [param look] along [param direction]. Rounded missiles are centred on [param head].
 static func draw(
-	canvas: Node2D, look: StringName, head: Vector2, direction: Vector2, tint := Color.WHITE
+	canvas: Node2D,
+	look: StringName,
+	head: Vector2,
+	direction: Vector2,
+	tint := Color.WHITE,
+	age: float = 0.0
 ) -> void:
 	var along := direction.normalized() if direction.length_squared() > 0.0001 else Vector2.RIGHT
+	if SPIN_ROWS.has(look):
+		_spinning(canvas, look, head, along, tint, age)
+		return
 	var length: float = LENGTH.get(look, 12.0)
 	var texture := sprite(look)
 	if texture != null:
@@ -153,6 +175,29 @@ static func draw(
 		_pot(canvas, head, length)
 	else:
 		_shaft(canvas, look, head, along, length)
+
+
+## A stone rolls over in the air the way it flies; a bolt turns about its own shaft.
+static func _spinning(
+	canvas: Node2D, look: StringName, head: Vector2, along: Vector2, tint: Color, age: float
+) -> void:
+	var bolt := look == &"ballista_bolt"
+	var turn := spin_frame(age) if bolt or along.x >= 0.0 else SPIN_FRAMES - 1 - spin_frame(age)
+	var scale: float = SPIN_SCALE[look]
+	var size := Vector2.ONE * SPIN_CELL * scale
+	var anchor := Vector2(size.x * 0.5 + (BOLT_TIP * scale if bolt else 0.0), size.y * 0.5)
+	canvas.draw_set_transform(head, along.angle() if bolt else 0.0)
+	canvas.draw_texture_rect_region(
+		SPIN,
+		Rect2(-anchor, size),
+		Rect2(Vector2(turn, SPIN_ROWS[look]) * SPIN_CELL, Vector2.ONE * SPIN_CELL),
+		tint
+	)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+static func spin_frame(age: float) -> int:
+	return posmod(floori(age * SPIN_FRAMES / SPIN_TICKS), SPIN_FRAMES)
 
 
 static func _shaft(

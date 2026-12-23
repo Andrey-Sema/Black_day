@@ -20,4 +20,9 @@ static func thin(db: GameDB) -> GameDB:
 			purses[i] = roundi(purses[i] / SCALE)
 	director.raid_budget = roundi(director.raid_budget / SCALE)
 	director.side_front_day = 0
+	# The ram of 0.35.0: the orders these tests give are timed by when it reaches the wall.
+	var ram := db.siege.machines[&"ram"]
+	ram.hp = 405
+	ram.speed = 37.0
+	db.siege.rules["ram_bonus_percent"] = 100.0
 	return db

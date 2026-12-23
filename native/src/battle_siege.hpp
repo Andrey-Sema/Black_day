@@ -393,7 +393,8 @@ public:
 		if (target.engine) {
 			p.target = target.engine->key;
 			p.point = lead(*target.engine, delay);
-			const auto factor = t.mode == Tower::SKEWER || t.mode == Tower::CATAPULT ? t.engine_factor : t.engine_bonus;
+			auto factor = t.mode == Tower::SKEWER || t.mode == Tower::CATAPULT ? t.engine_factor : t.engine_bonus;
+			if (target.engine->action == Machine::RAM && factor > 1) factor = 1.0 + (factor - 1.0) * w.siege_rules.ram_bonus;
 			p.damage = e.rounded(double(p.damage) * factor);
 			if (t.splash > 0) p.radius = t.splash;
 		} else {

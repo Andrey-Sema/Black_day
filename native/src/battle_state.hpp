@@ -75,6 +75,7 @@ struct BattleSiegeRules {
 	int64_t tower_miss = 0, frost_ticks = 0;
 	double fire_reach = 0, powder_reach = 0, spark_reach = 0, spark_chance = 0;
 	double arcane_ward = 1, warehouse_factor = 1, crack_chance = 0, crack_share = 0, jam_chance = 0;
+	double ram_bonus = 1; // the share of a tower's extra damage to engines that a ram takes
 	double frost_slow = 1, frost_shatter = 1, skewer_length = 0, skewer_width = 0;
 	double engine_pace = 1, engine_aim_reach = 1;
 	int64_t engine_aim_moves = 0;

@@ -15,11 +15,11 @@ bool index_in(double v, size_t count) {
 } // namespace
 
 bool NativeSiegeSession::Core::emplacements(const F &data) {
-	if (data.size() < 19 || data.size() > 19 + 10 + 12 * 17 + 86 * int64_t(w.sections.size())) return false;
+	if (data.size() < 20 || data.size() > 20 + 10 + 12 * 17 + 86 * int64_t(w.sections.size())) return false;
 	for (int64_t i = 0; i < data.size(); ++i) {
 		if (!(std::abs(data[i]) <= 4294967295.0)) return false;
 	}
-	for (int i = 0; i < 19; ++i) if (std::abs(data[i]) > 100000) return false;
+	for (int i = 0; i < 20; ++i) if (std::abs(data[i]) > 100000) return false;
 	auto &r = w.siege_rules;
 	r.arcane_ward = data[0];
 	r.crack_chance = data[1];
@@ -38,12 +38,13 @@ bool NativeSiegeSession::Core::emplacements(const F &data) {
 	watch_aura = data[14];
 	watch = vec(data[15], data[16]);
 	w.combat.tower_repair_lock = int64_t(data[17]);
-	if (!index_in(data[18], w.sections.size() + 1) || r.tower_rate <= -100 || r.tower_boost < -100 ||
+	r.ram_bonus = data[18];
+	if (!index_in(data[19], w.sections.size() + 1) || r.ram_bonus < 0 || r.ram_bonus > 1 || r.tower_rate <= -100 || r.tower_boost < -100 ||
 			r.tower_boost > 1000 || r.crack_share < 0 || r.crack_share > 10 || r.frost_shatter < 0 ||
 			r.frost_shatter > 10 || countermine < 0 || countermine > 100 || watch.x < 0 || watch.x > 10 ||
 			watch.y < 0 || watch.y > 10 || r.engine_pace <= 0 || r.engine_pace > 10) return false;
-	int64_t cursor = 19;
-	for (int64_t i = 0; i < int64_t(data[18]); ++i) {
+	int64_t cursor = 20;
+	for (int64_t i = 0; i < int64_t(data[19]); ++i) {
 		if (cursor + ROW > data.size()) return false;
 		const auto *p = data.ptr() + cursor;
 		for (int j = 0; j < ROW; ++j) if (j != LOOK && std::abs(p[j]) > 100000) return false;

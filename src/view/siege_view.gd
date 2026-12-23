@@ -398,8 +398,12 @@ static func _machine(
 	var wall := siege.fortress
 	var section := wall.segment(machine.target_section)
 	var bearing := machine_bearing(wall, section)
+	var view := SiegeEngineArt.view_of(wall, section)
+	var foot := BattleSpace.project(machine.pos)
 	if machine.profile.mode == &"ram":
-		FortressArt.ram(canvas, machine, point, tick, bearing)
+		SiegeEngineArt.paint(canvas, machine, foot, tick, view, bearing)
+		if machine.active() and machine.heat_until > tick:
+			SiegeEffects.flame(canvas, foot - Vector2(0, 30), tick + machine.id)
 		if section != null:
 			var contact := wall.face(section, 1, 0)
 			MarchFortress.stone_chips(
@@ -419,11 +423,11 @@ static func _machine(
 		return
 	elif machine.profile.mode == &"access":
 		if machine.profile.id == &"ladder":
-			_ladder(canvas, wall, machine, section, point, bearing)
+			SiegeEngineArt.ladder(canvas, wall, machine, section, point, bearing)
 		else:
-			SiegeEngineArt.tower(canvas, siege, machine, point, bearing)
+			SiegeEngineArt.paint(canvas, machine, foot, tick, view, bearing)
 	elif machine.profile.mode in [&"lob", &"bolt", &"ball"]:
-		SiegeEngineArt.engine(canvas, machine, point, tick, bearing)
+		SiegeEngineArt.paint(canvas, machine, foot, tick, view, bearing)
 	else:
 		_silhouette(canvas, machine, point)
 	if not machine.active():
@@ -513,33 +517,6 @@ static func _silhouette(canvas: Node2D, machine: SiegeMachine, point: Vector2) -
 			canvas.draw_circle(point, 10, Color("ab6645"))
 			canvas.draw_arc(point, 10, 0, TAU, 16, shade, 2)
 			canvas.draw_circle(point + Vector2(5, -8), 3, Color("ffcf77"))
-
-
-static func _ladder(
-	canvas: Node2D,
-	wall: SiegeFortress,
-	machine: SiegeMachine,
-	section: SiegeSegment,
-	point: Vector2,
-	bearing: float
-) -> void:
-	var top := point + Vector2(-20.0 * bearing, -17.0)
-	var active := machine.state == SiegeMachine.State.ACCESS
-	if machine.carried():
-		# Shouldered by its crew: level, at shoulder height, from the front rank backwards.
-		point += Vector2(-22.0 * bearing, -30.0)
-		top = point + Vector2(66.0 * bearing, -6.0)
-	elif active and section != null:
-		top = BattleSpace.project(wall.center(section), wall.height)
-	var direction := top - point
-	var width := 10.0
-	canvas.draw_set_transform(point, direction.angle() + PI * 0.5)
-	canvas.draw_texture_rect(
-		FortressArt.LADDER,
-		Rect2(-width * 0.5, -direction.length(), width, direction.length()),
-		false
-	)
-	canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool, light: Color) -> void:

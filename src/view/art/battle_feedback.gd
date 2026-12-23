@@ -259,6 +259,10 @@ func _launches(world: SimWorld, camera: BattleCamera) -> void:
 					_effects.append(
 						Effect.new(SimEvent.Type.FIRE, at, SiegeEffects.MUZZLE_LIFETIME, direction)
 					)
+		elif shot.team == 1 and SiegeFlightArt.flashes(shot) and flashes.has_point(point):
+			var at := SiegeFlightArt.launch_point(siege, shot)
+			var side := -1.0 if shot.point.x < shot.origin.x else 1.0
+			_effects.append(Effect.new(SimEvent.Type.FIRE, at, SiegeEffects.MUZZLE_LIFETIME, side))
 		if _audible and played < 3:
 			var sound := BattleSounds.sound_of_launch(shot)
 			if BattleSounds.heard(sound, point, shown, camera.zoom.x):
@@ -407,7 +411,7 @@ func _warn(siege: SiegeBattle) -> void:
 		if machine.profile.mode != &"ram" or not machine.active() or machine.id <= _alarm_machine:
 			continue
 		var gate := _alarm_gate(wall, machine.target_section)
-		if gate == null or absf(machine.pos.x - wall.center(gate).x) >= 147.0:
+		if gate == null or SiegeEngineArt.off_wall(wall, gate, machine) >= 147.0:
 			continue
 		_alarm_machine = machine.id
 		_play("alarm", BattleSpace.project(machine.pos))
