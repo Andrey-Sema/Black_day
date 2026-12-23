@@ -13,6 +13,7 @@ const CPP: String = "cpp_core"
 const FLAG: String = "--experimental-native-assault"
 const DEFENSE_FLAG: String = "--experimental-native-defense"
 const SESSION_CLASS: StringName = &"NativeSiegeSession"
+const WAITS: String = "Battle: C++ starts with the battle"
 const OWNER_FAILED: String = "a previous C++ attempt failed on this world"
 
 ## Whether this run asked for the C++ core of an assault / of a defense. Tests override them.
@@ -140,6 +141,8 @@ static func owner_label(world: SimWorld) -> String:
 	var admitted := world.cpp_owner != null
 	if admitted and not world.cpp_failed:
 		return "Battle: C++"
+	if not admitted and DataConvert.to_bool(world.get_meta(&"native_waits", false)):
+		return WAITS
 	var required := DataConvert.to_bool(world.get_meta(&"require_native_act1", false))
 	var reason := str(world.get_meta(&"native_refusal", ""))
 	if reason.is_empty():

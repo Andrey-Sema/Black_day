@@ -9472,6 +9472,9 @@ msgstr "Донжон: %d/%d ОЗ · штурмов осталось: %d"
 msgid "OPEN"
 msgstr "ОТКРЫТО"
 
+msgid "Battle: C++ starts with the battle"
+msgstr "Бой: C++ включится с началом боя"
+
 msgid "Battle: C++"
 msgstr "Бой: C++"
 

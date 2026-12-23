@@ -98,6 +98,7 @@ func _make_runner() -> SimRunner:
 	elif not simulation.live.stopped.is_empty():
 		reason = simulation.live.stopped
 	world.set_meta(&"native_refusal", reason)
+	world.set_meta(&"native_waits", scenario == 0 and enabled and _preparing(_campaign.state))
 	if required and not reason.is_empty():
 		_set_native_error(reason)
 	return simulation
@@ -115,6 +116,12 @@ static func launch_requires_native(
 			if script_path.simplify_path() == "res://tests/run_tests.gd":
 				return false
 	return true
+
+
+## Before the battle the owner has nothing to take: that is no refusal.
+static func _preparing(state: CampaignState) -> bool:
+	var fights := [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+	return state != null and state.phase not in fights
 
 
 func _requires_native(state: CampaignState) -> bool:

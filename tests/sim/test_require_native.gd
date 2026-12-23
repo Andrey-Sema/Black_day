@@ -98,6 +98,8 @@ func test_without_requirement_existing_script_fallback_still_ticks() -> void:
 	assert_eq(scene._native_error, "")
 	assert_true(scene._native_error_label == null or not scene._native_error_label.visible)
 	assert_true(SimRoute.owner_label(scene.world).begins_with("Battle: GDScript ("))
+	scene.world.set_meta(&"native_waits", true)
+	assert_eq(SimRoute.owner_label(scene.world), SimRoute.WAITS, "a morning is no refusal")
 	scene.runner.start(1)
 	scene.runner.collect()
 	NativeBridge.enabled = was_enabled
