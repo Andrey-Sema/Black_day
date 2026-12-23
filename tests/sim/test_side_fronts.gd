@@ -195,8 +195,10 @@ func _engine_strikes(field: String, kind: StringName) -> void:
 		battle.run(20)
 		if battle.over() or not engine.active() or engine.shots >= 3:
 			break
-		var out := engine.pos.y < ring.yard.position.y if run == SiegeRing.TOP else (
-			engine.pos.y > ring.yard.end.y
+		var out := (
+			engine.pos.y < ring.yard.position.y
+			if run == SiegeRing.TOP
+			else (engine.pos.y > ring.yard.end.y)
 		)
 		assert_true(out, "the engine is at %s" % engine.pos)
 	battle.run(60)
