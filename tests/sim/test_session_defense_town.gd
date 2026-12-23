@@ -144,9 +144,7 @@ func _defend(mixed: bool, ordered := false) -> void:
 		assert_eq(sim.supplies.kills, 132)
 	var receipt: Dictionary = day.session._native.call(&"receipt", generation, sim.tick)
 	# The breach reaches the smithy in every variant; the market stands.
-	assert_true(
-		(receipt.yard as PackedInt64Array) == PackedInt64Array([-1, 0, 1, 0, 0, 160])
-	)
+	assert_true((receipt.yard as PackedInt64Array) == PackedInt64Array([-1, 0, 1, 0, 0, 160]))
 	assert_eq(receipt.kills, sim.supplies.kills)
 	assert_eq(sim.siege.works.buildings[1].hp, 0)
 	assert_eq(sim.siege.works.buildings[2].hp, 160)
