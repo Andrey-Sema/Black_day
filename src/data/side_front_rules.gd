@@ -10,3 +10,5 @@ var side_front_think_ticks: int
 var side_front_hold_ticks: int
 var side_front_gain_percent: int
 var side_front_turns: int
+var side_front_catapults: int
+var side_front_rams: int

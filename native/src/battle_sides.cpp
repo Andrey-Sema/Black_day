@@ -18,7 +18,7 @@ constexpr double CONTACT = 40; // a man this near the masonry is at the wall
 } // namespace
 
 // [first wave, every so many, the director's period, ticks an order stands, share of the
-// present price another side must beat, changes per column].
+// present price another side must beat, changes per column, catapults and rams per column].
 bool NativeSiegeSession::side_fronts(int64_t generation, const F &data) {
 	auto &c = core_;
 	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
@@ -28,9 +28,11 @@ bool NativeSiegeSession::side_fronts(int64_t generation, const F &data) {
 }
 
 bool NativeSiegeSession::Core::configure_sides(const F &data) {
-	if (data.size() != 6 || !map.west || map.top.empty() || !whole(data[0],1,20) || !whole(data[1],1,20) ||
-			!whole(data[2],1,1000) || !whole(data[3],0,10000) || !(data[4] > 0 && data[4] <= 1) || !whole(data[5],0,10)) return false;
-	defense.sides = {true,int64_t(data[0]),int64_t(data[1]),int64_t(data[2]),int64_t(data[3]),int64_t(data[5]),data[4],{}};
+	if (data.size() != 8 || !map.west || map.top.empty() || !whole(data[0],1,20) || !whole(data[1],1,20) ||
+			!whole(data[2],1,1000) || !whole(data[3],0,10000) || !(data[4] > 0 && data[4] <= 1) || !whole(data[5],0,10) ||
+			!whole(data[6],0,2) || !whole(data[7],0,2)) return false;
+	defense.sides = {true,int64_t(data[0]),int64_t(data[1]),int64_t(data[2]),int64_t(data[3]),int64_t(data[5]),
+			int64_t(data[6]),int64_t(data[7]),data[4],{}};
 	map.sides = true;
 	return true;
 }
@@ -96,11 +98,17 @@ void NativeSiegeSession::Core::direct_sides() {
 		for (const auto &m : w.machines)
 			free &= m.hp <= 0 || m.target_section != lane || m.phase == M::APPROACH;
 		if (!free || column.empty()) continue;
+		// A catapult or a ram does not go round the castle: the column that brought it stays on
+		// its side, though it may still choose another module there.
+		const bool heavy = std::any_of(w.machines.begin(),w.machines.end(),[&](const auto &m) {
+			return m.bearers < 0 && m.action != M::CAMP && m.hp > 0 && m.phase < M::SPENT &&
+					curtain::lane_run(map,m.target_section) == side;
+		});
 		const auto other = side == curtain::NORTH ? curtain::SOUTH : curtain::NORTH;
 		const auto now = DefensePlan::side_order(defense,w,map,side,lane);
 		const auto along = DefensePlan::side_order(defense,w,map,side);
 		const auto round = DefensePlan::side_order(defense,w,map,other);
-		const bool turn = round.second + FAR_SIDE < along.second;
+		const bool turn = !heavy && round.second + FAR_SIDE < along.second;
 		const auto next = turn ? round : along;
 		if (next.first < 0 || next.first == lane || now.first < 0 || next.second + (turn ? FAR_SIDE : 0) > now.second * rule.gain) continue;
 		const auto &module = w.sections[size_t(next.first)];

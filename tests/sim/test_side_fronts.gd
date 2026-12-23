@@ -161,6 +161,74 @@ func test_the_director_sends_the_column_away_from_a_wall_that_fills_up() -> void
 	assert_true(across, "the ladder is at %s" % ladder.pos)
 
 
+## The heavy engines of the side column (every one but its ladder).
+func _heavy(battle: Battle) -> Array[SiegeMachine]:
+	var found: Array[SiegeMachine] = []
+	for machine in battle.world.siege.machines:
+		var piece := battle.world.siege.fortress.segment(machine.target_section)
+		if piece != null and battle.beside(piece) and machine.profile.id != &"ladder":
+			found.append(machine)
+	return found
+
+
+## Runs until the column's engine has struck the side wall; the health the wall lost.
+func _engine_strikes(field: String, kind: StringName) -> void:
+	var arm := func(db: GameDB) -> void:
+		db.rules.director.set(field, 1)
+		db.rules.director.side_front_wave = 2
+		# The act's one catapult comes with the opening wave: leave room for the column's.
+		db.rules.director.story_catapult_cap[0] = 4
+	var battle := _second_day("cinder_yard", arm)
+	while battle.arrived < 0 and battle.world.tick < 1200 and not battle.over():
+		battle.run(20)
+	var engines := _heavy(battle)
+	assert_eq(engines.size(), 1)
+	if engines.is_empty():
+		return
+	var engine := engines[0]
+	assert_eq(engine.profile.id, kind)
+	var ring := battle.world.siege.fortress.ring
+	var run := ring.run_of(battle.world.siege.fortress.segment(engine.target_section))
+	var before := _run_health(ring, run)
+	var from := engine.pos
+	for i in 150:
+		battle.run(20)
+		if battle.over() or not engine.active() or engine.shots >= 3:
+			break
+		var out := engine.pos.y < ring.yard.position.y if run == SiegeRing.TOP else (
+			engine.pos.y > ring.yard.end.y
+		)
+		assert_true(out, "the engine is at %s" % engine.pos)
+	battle.run(60)
+	assert_eq(battle.runner.live.stopped, "")
+	assert_true(engine.pos.distance_to(from) > 100.0, "it never set out")
+	assert_true(engine.shots >= 3, "%d strikes, at %s" % [engine.shots, engine.pos])
+	assert_true(_run_health(ring, run) < before, "the wall is whole")
+
+
+func _run_health(ring: SiegeRing, run: int) -> int:
+	var sum := 0
+	for piece in ring.pieces:
+		if ring.run_of(piece) == run:
+			sum += piece.hp
+	return sum
+
+
+func test_a_ram_of_the_column_batters_the_side_wall() -> void:
+	_engine_strikes("side_front_rams", &"ram")
+
+
+func test_a_catapult_of_the_column_shoots_at_its_own_side() -> void:
+	_engine_strikes("side_front_catapults", &"catapult")
+
+
+func test_the_shipped_rules_bring_no_heavy_engines_to_the_side_walls() -> void:
+	var battle := _second_day("cinder_yard")
+	battle.run(1000)
+	assert_true(battle.arrived > 0)
+	assert_eq(_heavy(battle).size(), 0)
+
+
 func test_day_zero_in_the_rules_keeps_the_side_walls_quiet() -> void:
 	var off := func(db: GameDB) -> void: db.rules.director.side_front_day = 0
 	var battle := _second_day("cinder_yard", off)

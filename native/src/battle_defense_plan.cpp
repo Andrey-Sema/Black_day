@@ -240,7 +240,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 	auto engine = [&](DefensePlan::Machine kind, int64_t index, int64_t maximum) {
 		if (spent+r.cost[kind] > maximum) return false;
 		spent += r.cost[kind];
-		const auto point = entry(index,2,kind == DefensePlan::CATAPULT ? 65 : -65);
+		const auto point = entry(index,2,kind == DefensePlan::CATAPULT ? 65 : aside && kind == DefensePlan::RAM ? 0 : -65);
 		const auto crew = kind == DefensePlan::LADDER ? ++squads : -1;
 		plan.entries.push_back({true,kind,base+index,point,rally(index),(r.hp[kind]*d.hp_percent+50)/100,crew});
 		if (crew > 0) plan.entries.push_back({false,DefensePlan::CREW,base+index,point,rally(index),0,-1});
@@ -281,6 +281,15 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 				if (engine(DefensePlan::LADDER,index,d.west_budget-support*(d.wave_count-d.waves))) limit = std::max(limit,spent+support);
 				break;
 			}
+		}
+		// Heavy engines of a side column come after its ladder and never at the cost of the men
+		// who are to climb: three squads' pay stays in the purse.
+		if (aside) {
+			auto lobs = used+paid;
+			for (int64_t k = 0; k < d.sides.catapults && (r.catapults < 0 || lobs < r.catapults); ++k, ++lobs)
+				if (!engine(DefensePlan::CATAPULT,lane,limit-3*support)) break;
+			for (int64_t k = 0; k < d.sides.rams; ++k)
+				if (!engine(DefensePlan::RAM,lane,limit-3*support)) break;
 		}
 	}
 	const double slots[] = {-1,1,-2,2,-3,3};

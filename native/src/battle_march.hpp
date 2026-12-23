@@ -2,6 +2,7 @@
 
 #include "battle_siege.hpp"
 #include "battle_danger.hpp"
+#include "battle_ring.hpp"
 
 #include <functional>
 
@@ -79,16 +80,30 @@ class BattleMarch {
 
 	bool western(const BattleSection &s) const { return map.west && !s.front && !s.horizontal && !s.field; }
 
+	// A module of the northern or the southern wall, when columns come at those.
+	bool aside(const BattleSection &s) const { return map.sides && s.horizontal && !s.field; }
+	curtain::Run run(const BattleSection &s) const { return curtain::run(map, size_t(s.key.id)); }
+
 	bool same_front(const M &m, const BattleTower &t) {
 		if (!map.west) return true;
 		const auto *s = section(m.target_section);
 		const auto *lane = section(t.section);
+		if (s && aside(*s)) {
+			const auto out = curtain::outward(map, run(*s));
+			return t.on_field ? t.outward.y * out.y > 0 : lane && !lane->field && run(*lane) == run(*s);
+		}
 		// Ring turrets on the horizontal walls use their facing, not lane.
 		const bool west = t.on_field ? (t.outward.x < 0) : (lane && western(*lane));
 		return s && western(*s) == west;
 	}
 
-	BattleSection *lane_at(const BattleSection &s, double y) {
+	BattleSection *lane_at(const BattleSection &s, Vec at) {
+		if (aside(s)) {
+			const auto side = run(s);
+			const auto &row = curtain::row(map, side);
+			return section(int64_t(curtain::base(map, side)) + (&map.side_at(at.x, side == curtain::NORTH) - row.data()));
+		}
+		const double y = at.y;
 		const bool rear = western(s);
 		BattleSection *last = nullptr;
 		for (auto &lane : w.sections) {
@@ -135,8 +150,10 @@ class BattleMarch {
 			const auto end = s.center.x-float(map.half+m.reach);
 			return Vec(std::max(map.bounds.position.x+18.0f,end),s.center.y);
 		}
-		if (map.sides && s.horizontal && !s.field)
-			return s.center + Vec(0, float(map.half + m.reach) * (s.center.y < map.y_middle() ? -1.0f : 1.0f));
+		if (aside(s)) {
+			const auto far = s.center + curtain::outward(map, run(s)) * float(map.half + m.reach);
+			return Vec(far.x, std::clamp(far.y, map.bounds.position.y + 18.0f, map.bounds.get_end().y - 18.0f));
+		}
 		return s.center + Vec(float(map.half + m.reach), 0);
 	}
 
@@ -152,7 +169,7 @@ class BattleMarch {
 					target = &t;
 				}
 			}
-			const auto *lane = !target ? nullptr : (target->on_field ? lane_at(s,target->position.y) : section(target->section));
+			const auto *lane = !target ? nullptr : (target->on_field ? lane_at(s,target->position) : section(target->section));
 			if (lane && lane->key.id != s.key.id && lane->hp > 0) {
 				m.target_section = lane->key.id;
 				m.goal = goal(m, *section(m.target_section));
@@ -182,11 +199,16 @@ class BattleMarch {
 				return true;
 			}
 			double nearest = std::numeric_limits<double>::infinity();
-			const bool rear = western(*s);
+			const bool rear = western(*s), beside = aside(*s);
+			const auto side = run(*s);
 			s = nullptr;
 			for (auto &lane : w.sections) {
-				const double cost = std::abs(double(m.position.y) - lane.center.y);
-				if ((rear ? western(lane) : lane.front) && lane.hp > 0 && cost < nearest) {
+				// Along the northern and the southern wall the next module lies to the east or the
+				// west; the castle's own towers there leave no plain wall to work at.
+				const double cost = beside ? std::abs(double(m.position.x) - lane.center.x) :
+						std::abs(double(m.position.y) - lane.center.y);
+				const bool same = beside ? run(lane) == side && !lane.closed : rear ? western(lane) : lane.front;
+				if (same && lane.hp > 0 && cost < nearest) {
 					s = &lane;
 					nearest = cost;
 				}
@@ -212,7 +234,10 @@ class BattleMarch {
 				}
 			}
 			const bool west = map.west && !s->front && !s->horizontal;
-			if (west ? m.position.x >= m.march_x : m.position.x <= m.march_x) m.march_speed = 1;
+			if (aside(*s)) {
+				const auto side = run(*s);
+				if (curtain::depth(side, m.position) <= curtain::depth(side, Vec(0, float(m.march_x)))) m.march_speed = 1;
+			} else if (west ? m.position.x >= m.march_x : m.position.x <= m.march_x) m.march_speed = 1;
 			const double slow = (m.slow_until > w.tick ? 0.55 : 1.0) * (m.march_speed * w.siege_rules.engine_pace);
 			if (!roll(m,float(m.speed * slow / 20.0))) return true;
 			if (m.position.is_equal_approx(m.goal)) {

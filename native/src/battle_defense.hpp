@@ -24,6 +24,7 @@ struct NativeDefense {
 		bool enabled = false;
 		int64_t first = 1, every = 2; // the first such wave (0 is the opening one), then every so many
 		int64_t period = 40, hold = 240, turns = 1; // the director's look, how long an order stands, changes per column
+		int64_t catapults = 0, rams = 0; // engines a column may bring besides its ladder
 		double gain = 0.8; // another place must cost at most this share of the present one
 		std::vector<int64_t> manned; // per squad of the garrison on its walls, or ordered there: the section
 		bool due(int64_t wave) const { return enabled && wave >= first && (wave - first) % every == 0; }

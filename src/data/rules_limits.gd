@@ -360,6 +360,8 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.side_front_hold_seconds": Vector2(0, 500),
 	"director.side_front_gain_percent": Vector2(1, 100),
 	"director.side_front_turns": Vector2(0, 10),
+	"director.side_front_catapults": Vector2(0, 2),
+	"director.side_front_rams": Vector2(0, 2),
 	"director.story_first_day_gold": Vector2(100, 140000),
 	"director.story_last_day_gold": Vector2(100, 140000),
 	"director.raid_percent": Vector2(10, 300),
