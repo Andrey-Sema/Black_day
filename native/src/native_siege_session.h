@@ -26,7 +26,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 72;
+	static constexpr int64_t OWNER_VERSION = 73;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -125,6 +125,7 @@ private:
 		void move_column(size_t i, bool decide);
 		// battle_sides.cpp: columns against the northern and the southern wall.
 		bool configure_sides(const F &data);
+		bool awaits_ram(size_t index) const;
 		void direct_sides();
 		godot::Vector2 flank_way(godot::Vector2 from, int wall, godot::Vector2 goal) const;
 		godot::Vector2 sally_way(godot::Vector2 from, godot::Vector2 goal, double body) const;

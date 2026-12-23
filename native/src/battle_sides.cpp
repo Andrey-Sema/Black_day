@@ -26,7 +26,8 @@ constexpr double CONTACT = 40; // a man this near the masonry is at the wall
 } // namespace
 
 // [first wave, every so many, the director's period, ticks an order stands, share of the
-// present price another side must beat, changes per column, catapults and rams per column].
+// present price another side must beat, changes per column, catapults and rams per column, the
+// percent of the foot soldiers that wait for the ram, ticks they wait at most].
 bool NativeSiegeSession::side_fronts(int64_t generation, const F &data) {
 	auto &c = core_;
 	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
@@ -36,11 +37,11 @@ bool NativeSiegeSession::side_fronts(int64_t generation, const F &data) {
 }
 
 bool NativeSiegeSession::Core::configure_sides(const F &data) {
-	if (data.size() != 8 || !map.west || map.top.empty() || !whole(data[0],1,20) || !whole(data[1],1,20) ||
+	if (data.size() != 10 || !map.west || map.top.empty() || !whole(data[0],1,20) || !whole(data[1],1,20) ||
 			!whole(data[2],1,1000) || !whole(data[3],0,10000) || !(data[4] > 0 && data[4] <= 1) || !whole(data[5],0,10) ||
-			!whole(data[6],0,2) || !whole(data[7],0,2)) return false;
+			!whole(data[6],0,2) || !whole(data[7],0,2) || !whole(data[8],0,100) || !whole(data[9],0,10000)) return false;
 	defense.sides = {true,int64_t(data[0]),int64_t(data[1]),int64_t(data[2]),int64_t(data[3]),int64_t(data[5]),
-			int64_t(data[6]),int64_t(data[7]),data[4],{}};
+			int64_t(data[6]),int64_t(data[7]),data[4],int64_t(data[8]),int64_t(data[9]),{}};
 	map.sides = true;
 	return true;
 }
@@ -151,6 +152,34 @@ bool NativeSiegeSession::Core::sally_march(const siege_shadow::Map &geometry, Ve
 		if (!s.standing && from.x > s.line - geometry.half - SALLY_BERTH && from.y > s.lo - body && from.y < s.hi + body)
 			return false;
 	return geometry.available(to,body) && ((out && away) || sally_open(geometry,out ? to : from,body));
+}
+
+// Whether a squad of a side column stands back for the column's ram instead of waiting under the
+// wall. The first squads of the column go on with the ladder and guard the ram; the others are
+// free as soon as the ram is lost, stuck or has broken its module, a ladder stands (move_column
+// looks for an entrance first), or the column's patience is over.
+bool NativeSiegeSession::Core::awaits_ram(size_t index) const {
+	const auto &rule = defense.sides;
+	const auto &own = orders[index].wave;
+	if (!rule.enabled || !rule.waiting || w.tick - own.arrived >= rule.patience) return false;
+	const auto side = curtain::lane_run(map,own.lane);
+	constexpr int64_t STUCK = 6 * 20;
+	if (std::none_of(w.machines.begin(),w.machines.end(),[&](const auto &m) {
+			return m.action == M::RAM && m.hp > 0 && m.phase < M::SPENT && curtain::lane_run(map,m.target_section) == side &&
+					w.sections[size_t(m.target_section)].hp > 0 &&
+					!(m.phase == M::APPROACH && m.moved_at && w.tick - m.moved_at > STUCK);
+		})) return false;
+	int64_t foot = 0, place = 0;
+	for (size_t j = 0; j < w.squads.size(); ++j) {
+		const auto &s = w.squads[j];
+		if (s.team != 1 || s.members.empty() || s.routed || s.carried_engine > 0 || s.wall_section >= 0 ||
+				orders[j].wave.lane != own.lane) continue;
+		const auto tags = w.definitions[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].tags;
+		if (tags & (BattleEvents::RANGED | BattleEvents::CAVALRY | BattleEvents::FLYER)) continue;
+		if (j == index) place = foot;
+		++foot;
+	}
+	return place >= foot - foot * rule.waiting / 100;
 }
 
 // The siege director. It gives a side column its wall and its module. Until the column's ladder

@@ -31,7 +31,9 @@ static func configure(kernel: Object, generation: int, w: SimWorld) -> bool:
 			float(rule.side_front_gain_percent) / 100.0,
 			rule.side_front_turns,
 			rule.side_front_catapults,
-			rule.side_front_rams
+			rule.side_front_rams,
+			rule.side_front_wait_percent,
+			rule.side_front_wait_ticks
 		]
 	)
 	return DataConvert.to_bool(kernel.call(&"side_fronts", generation, data))
