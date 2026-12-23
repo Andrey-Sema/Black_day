@@ -6,11 +6,16 @@ extends SceneTree
 ## scene's victory on C++ and on which day the others stop.
 ## Usage: godot --headless --path . -s res://tools/act1_spread.gd -- --scenes=white_mill
 ##   [--seeds=20] (starts 1..N; --base adds the unchanged start 0) [--jobs=4] [--no-prep]
-##   [--no-assist] [--why] (print tools/act1_loss_probe.gd lines for each lost day)
+##   [--no-assist] [--nudge] (move the battle, not the purse: start K scales every unit's speed by
+##   +1, -1, +2, -2... hundredths of a percent. Nearby purses mostly buy the same morning and
+##   replay the same battle, so without --nudge a high share may be one lucky trajectory.)
+##   [--why] (print tools/act1_loss_probe.gd lines for each lost day)
 
 const Play = preload("res://tools/act1_play.gd")
 const Probe = preload("res://tools/act1_loss_probe.gd")
 const ONE: String = "--one="
+const NUDGE: String = "--nudge"
+const NUDGE_STEP: float = 0.0001
 
 
 ## tools/act1_play.gd with a changed opening balance and an optional loss probe.
@@ -80,11 +85,14 @@ func _run() -> void:
 func _one(spec: String, args: PackedStringArray) -> void:
 	var parts := spec.split(":")
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var nudged := NUDGE in args
+	if nudged:
+		nudge(db, step(parts[1].to_int()))
 	var player := Spread.new(db)
 	player.prep = "--no-prep" not in args
 	player.assist = "--no-assist" not in args
 	player.scene_id = parts[0]
-	player.gold_offset = offset_gold(parts[1].to_int())
+	player.gold_offset = 0 if nudged else 25 * step(parts[1].to_int())
 	if "--why" in args:
 		player.probe = Probe.new()
 	var probe := player.probe if player.probe != null else Probe.new()
@@ -99,15 +107,21 @@ func _one(spec: String, args: PackedStringArray) -> void:
 	)
 
 
-## Start K's change of the opening gold: 0, +25, -25, +50, -50, ...
-static func offset_gold(k: int) -> int:
-	return (1 if k % 2 == 1 else -1) * 25 * ((k + 1) / 2) if k > 0 else 0
+## Start K's step from the authored start: 0, +1, -1, +2, -2, ...
+static func step(k: int) -> int:
+	return (1 if k % 2 == 1 else -1) * ((k + 1) / 2) if k > 0 else 0
+
+
+## A change no player would notice that still sends every battle its own way.
+static func nudge(db: GameDB, steps: int) -> void:
+	for unit: UnitDef in db.units.values():
+		unit.speed *= 1.0 + steps * NUDGE_STEP
 
 
 func _parallel(work: Array[String], jobs: int, args: PackedStringArray) -> Array[String]:
 	var passthrough := PackedStringArray()
 	for arg in args:
-		if arg in ["--no-prep", "--no-assist", "--why"]:
+		if arg in ["--no-prep", "--no-assist", "--why", NUDGE]:
 			passthrough.append(arg)
 	var shared := {"next": 0, "rows": [] as Array[String]}
 	var lock := Mutex.new()
