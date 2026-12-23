@@ -148,7 +148,7 @@ PackedFloat64Array NativeBattle::squad_anchor(const PackedInt64Array &key, const
 			factor *= p[Wild];
 		} else {
 			gate = !p[Bypass] && scatter >= ease_ && formation::narrow_gate(*map, anchor, waypoint,
-					p[Radius], double(files) * p[Spacing], [&](bool side, double line) {
+					p[Radius], double(files) * p[Spacing], [&](bool side, double line, bool) {
 						for (int64_t i = Header; i < packet.size(); i += Stride) {
 							if (!p[i + Withdrawing] && (p[i + PosX] < line) != side) return true;
 						}

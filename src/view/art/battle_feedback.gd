@@ -377,7 +377,7 @@ static func pick_music(world: SimWorld) -> AudioStream:
 ## A ram is battering the gate, or the gate has a third of its strength left.
 static func gate_in_danger(siege: SiegeBattle) -> bool:
 	var wall := siege.fortress
-	for gate in wall.gates:
+	for gate in wall.all_gates:
 		if (wall.west_field or gate.index == wall.gate_index) and gate.hp > 0:
 			if gate.hp * 3 <= gate.max_hp:
 				return true

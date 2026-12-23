@@ -343,6 +343,30 @@ func test_gate_picker_matches_map_corners_and_highlights_only_the_chosen_gate() 
 	picker.free()
 
 
+func test_the_side_gates_of_a_castle_are_picked_and_named() -> void:
+	var world := SimWorld.new(_db, 1, _db.siege.march_field(true, true))
+	world.siege = SiegeBattle.new(_db.siege, world.bounds)
+	var wall := world.siege.fortress
+	assert_eq(wall.side_gates.size(), 0, "a castle without an outline")
+	wall.reshape(_db.siege, 1)
+	assert_eq(wall.side_gates.size(), 2)
+	assert_eq(wall.gates.size(), 4, "the side gates have no towers that shoot")
+	assert_eq(wall.all_gates.size(), 6)
+	var picker := SiegeGatePicker.new()
+	picker.bind_wall(wall)
+	assert_eq(picker.get_child_count(), 6)
+	var names: Array[String] = []
+	for gate in wall.side_gates:
+		assert_true(picker.has_gate(gate.index))
+		assert_eq(gate.max_hp, roundi(_db.siege.number("gate_hp")))
+		assert_false(gate.passable())
+		var point := BattleSpace.project(wall.center(gate), wall.height)
+		assert_eq(SiegeView.pick_wall(world.siege, point), gate.index)
+		names.append(WallNames.of(wall, gate.index))
+	assert_eq(names, ["north gate", "south gate"])
+	picker.free()
+
+
 func test_gate_positions_have_clear_russian_labels() -> void:
 	var world := SimWorld.new(_db, 9, _db.siege.march_field(true))
 	world.siege = SiegeBattle.new(_db.siege, world.bounds)

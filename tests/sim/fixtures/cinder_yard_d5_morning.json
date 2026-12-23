@@ -1,5 +1,5 @@
 {
-  "signature": "c7d89fa83da91cbadb2d05d3b9479930cdc29cdc3883b54f04421a18c2e5b313",
+  "signature": "1d14d1c31b62c7b817959f3eccdcb00d36c649912a118ecc1f0469b383747039",
   "state": {
     "assault_intel": {
       "cavalry": 0.0,
@@ -96,6 +96,7 @@
         }
       ]
     },
+    "enemy_tactics": 0.0,
     "expedition": false,
     "fort": {
       "buildings": [
@@ -163,7 +164,7 @@
         850.0,
         850.0,
         850.0,
-        850.0,
+        1190.0,
         850.0,
         850.0,
         850.0,
@@ -214,7 +215,7 @@
         850.0,
         850.0,
         850.0,
-        850.0,
+        1190.0,
         850.0,
         850.0,
         850.0,
@@ -2450,6 +2451,7 @@
     "oaths": 0.0,
     "phase": 0.0,
     "plan": {
+      "castle": 0.0,
       "towers": {
         "10096": {
           "branch": 1.0,

@@ -10198,3 +10198,15 @@ msgstr "%s · отрядов: %d\n%d бойцов · %d%% здоровья\nНа
 
 msgid "%s ×%d · %d fit"
 msgstr "%s ×%d · %d в строю"
+
+msgid "north gate"
+msgstr "северные ворота"
+
+msgid "south gate"
+msgstr "южные ворота"
+
+msgid "North wall"
+msgstr "Северная стена"
+
+msgid "South wall"
+msgstr "Южная стена"

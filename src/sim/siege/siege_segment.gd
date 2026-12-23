@@ -85,6 +85,16 @@ func state() -> State:
 	return State.INTACT
 
 
+## A module that changes between wall and gate starts whole.
+func make_gate(on: bool, catalog: SiegeCatalog) -> void:
+	if gate == on:
+		return
+	reset_gate()
+	max_hp = roundi(catalog.number("gate_hp" if on else "wall_hp"))
+	hp = max_hp
+	gate = on
+
+
 func gate_state() -> GateState:
 	if hp == 0:
 		return GateState.BROKEN

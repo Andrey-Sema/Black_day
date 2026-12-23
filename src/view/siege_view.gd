@@ -127,7 +127,8 @@ static func _ring_piece(
 	var ground := wall.center(section)
 	if whole != null:
 		whole.module(canvas, wall, section, light)
-		if doors_open and ground in doors and not CastleArt.ruined(section):
+		var ajar := (doors_open and ground in doors) or (section.gate and section.passable())
+		if ajar and wall.ring.run_of(section) != SiegeRing.REAR and not CastleArt.ruined(section):
 			CastleArt.open_door(canvas, ground, light)
 	elif ground in doors and section.hp > 0 and not section.dismantled:
 		CastlePosternArt.gate(canvas, BattleSpace.project(ground), doors_open, light)
@@ -237,8 +238,7 @@ static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
 
 
 ## East and west wall walks use the same projection and cursor height. The west run is
-## parallel to the east, so the longitudinal (y) coordinate identifies its module; a bastion's
-## module covers the bastion's whole body, out to its salient.
+## parallel to the east, so the y coordinate identifies its module; a bastion's covers it all.
 static func curtain_at(wall: SiegeFortress, at: Vector2, margin: float = 0.0) -> SiegeSegment:
 	if at.y < wall.bounds.position.y or at.y > wall.bounds.end.y:
 		return null
@@ -259,6 +259,9 @@ static func pick_wall(siege: SiegeBattle, point: Vector2) -> int:
 		if attached != null and attached.hp > 0:
 			return attached.index
 	var section := curtain_at(wall, ground, 8.0)
+	for gate in wall.side_gates:
+		if gate.hp > 0 and wall.ring.rect(gate).grow(8.0).has_point(ground):
+			return gate.index
 	if (
 		section != null
 		and (wall.outward(section).x > 0.0 or wall.west_field)

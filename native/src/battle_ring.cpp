@@ -30,7 +30,7 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 			if (side == curtain::EAST) {
 				if (front_gates++ == 0) gate = int64_t(i);
 			} else if (side == curtain::WEST) ++rear_gates;
-			else return false;
+			else if (!map.west) return false; // CastleShape.side_gate: no towers of its own
 		}
 		auto &s = w.sections.emplace_back();
 		s.key = {int64_t(i), w.generation};

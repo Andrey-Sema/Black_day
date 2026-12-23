@@ -14,7 +14,16 @@ var bounds: Rect2
 var field: Rect2
 var segments: Array[SiegeSegment] = []
 ## Gate iteration has stable section order and needs no array allocation per pulse.
+## The gates of the front and of the rear, each between two towers that shoot (RingTurrets).
 var gates: Array[SiegeSegment] = []
+## The gates of the north and the south wall (CastleShape.side_gate).
+var side_gates: Array[SiegeSegment] = []
+## Every gate in the order of the sections.
+var all_gates: Array[SiegeSegment]:
+	get:
+		var all := gates + side_gates
+		all.sort_custom(func(a: SiegeSegment, b: SiegeSegment) -> bool: return a.index < b.index)
+		return all
 var x: float
 var half_width: float
 var height: float
@@ -82,6 +91,10 @@ func reshape(catalog: SiegeCatalog, act: int) -> void:
 	var shape := catalog.castle(act) if act > 0 else null
 	ring.reshape(shape, act, catalog)
 	gates.clear()
+	side_gates.clear()
+	for piece in ring.pieces:
+		if piece.gate and ring.run_of(piece) != SiegeRing.REAR:
+			side_gates.append(piece)
 	for section in segments:
 		if section.gate:
 			gates.append(section)

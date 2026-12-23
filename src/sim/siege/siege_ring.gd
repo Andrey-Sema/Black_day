@@ -99,21 +99,21 @@ func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
 	seats = shape.seats(side_pieces, _rear_count) if shape != null else PackedFloat32Array()
 	for local in pieces.size():
 		pieces[local].closed = shape != null and seats[local * 4] == CastleShape.CLOSED
+	for local in side_pieces if shape == null else 0:
+		pieces[local].make_gate(false, catalog)
+		pieces[side_pieces + _rear_count + local].make_gate(false, catalog)
 	for local in side_pieces if shape != null else 0:
 		var south := side_pieces + _rear_count + local
 		swell[local] = shape.swell("north", local)
 		swell[south] = shape.swell("south", local)
 		_swollen = _swollen or swell[local] != Vector2.ZERO or swell[south] != Vector2.ZERO
+		pieces[local].make_gate(local == shape.side_gate, catalog)
+		pieces[south].make_gate(local == shape.side_gate, catalog)
 		var band := ground_band_of(local)
 		yard = yard.merge(Rect2(yard.position.x, band.x, yard.size.x, band.y - band.x))
 	for local in _rear_count:
 		var piece := pieces[side_pieces + local]
-		var gate := local in gates
-		if piece.gate != gate:
-			piece.reset_gate()
-			piece.max_hp = roundi(catalog.number("gate_hp" if gate else "wall_hp"))
-			piece.hp = piece.max_hp
-			piece.gate = gate
+		piece.make_gate(local in gates, catalog)
 		salient[local] = shape.reach(local) if shape != null else 0.0
 		swell[side_pieces + local].y = salient[local]
 		_deepest = maxf(_deepest, salient[local])

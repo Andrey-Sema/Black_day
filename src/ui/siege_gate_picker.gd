@@ -58,8 +58,11 @@ func mark(wall: SiegeFortress, active: int) -> void:
 		button.tooltip_text = describe(wall, gate)
 
 
-## Row-major like the battlefield: top-left, top-right, bottom-left, bottom-right.
+## Row-major like the battlefield: top-left, top-right, bottom-left, bottom-right; then the
+## gates of the north and the south wall.
 static func map_slot(wall: SiegeFortress, gate: SiegeSegment) -> int:
+	if gate in wall.side_gates:
+		return 4 if wall.ring.run_of(gate) == SiegeRing.TOP else 5
 	var center := wall.courtyard_bounds().get_center()
 	var pos := wall.center(gate)
 	return (0 if pos.y < center.y else 2) + (0 if pos.x < center.x else 1)
@@ -69,6 +72,7 @@ static func label(wall: SiegeFortress, gate: SiegeSegment) -> String:
 	if not wall.west_field:
 		return UiText.place(wall, gate.index)
 	var labels: Array[StringName] = [&"Upper left", &"Upper right", &"Lower left", &"Lower right"]
+	labels.append_array([&"North wall", &"South wall"])
 	return str(TranslationServer.translate(labels[map_slot(wall, gate)]))
 
 

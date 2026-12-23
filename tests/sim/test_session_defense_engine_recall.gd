@@ -132,9 +132,14 @@ func _reopen(
 	outside: Vector2
 ) -> bool:
 	var now := runner.world.tick + 1
-	assert_false(
+	# Core 71: with real side gates the garrison rides out on any day (FOUR_SIDES.md).
+	assert_true(
 		_accepts(runner, MoveCommand.create(now, ids, outside + Vector2(-200, 0))),
-		"do not allow an exterior destination"
+		"the western field is open to a sally"
+	)
+	assert_false(
+		_accepts(runner, MoveCommand.create(now, ids, Vector2(-5000, outside.y))),
+		"but not a place off the field"
 	)
 	if not _step(runner, replay, SiegeCommand.create(now, A.CLOSE_GATE, gate.index)):
 		return false

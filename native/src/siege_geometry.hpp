@@ -89,7 +89,8 @@ struct Map {
 	// The band of the field the front wall closes; side walls may swell out of it.
 	Rect band;
 	bool swollen = false;
-	// The attackers also come from the north and the south (battle_sides.cpp).
+	// Somebody walks on the fields north and south of the castle: the attackers' side columns
+	// (battle_sides.cpp) or the garrison through the gates of those walls.
 	bool sides = false;
 	std::vector<Segment> front, back, top, bottom;
 	std::vector<Rect> ring, bastions, walls, solids, blocks;
@@ -303,7 +304,7 @@ struct Map {
 		if (p.x < rear || p.x >= x || !outside(p)) return 0;
 		return p.y < y_middle() ? -1 : 1;
 	}
-	// Through a fallen piece of a side wall, straight across its band; not finite when the
+	// Through an open gate or a fallen piece of a side wall, straight across its band; not finite when the
 	// walker needs none.
 	V side_goal(V a, V b, double r) const {
 		const V none = vec(inf, inf);
@@ -313,7 +314,7 @@ struct Map {
 			const double out = upper ? -1 : 1;
 			const auto &s = side_at(a.x, upper);
 			const double off = (a.y - s.line) * out, outer = half + r + 4, inner = -(half + s.deep + r + 4);
-			if (!s.open || off >= outer - 1 || off <= inner + 1 || abs(a.x - s.middle()) > (s.hi - s.lo) * 0.5 - r) continue;
+			if (!s.open || off >= outer - 1 || off <= inner + 1 || abs(a.x - s.middle()) > s.gap(opening) - r) continue;
 			if (first_contact(a, b, r) >= 1) return none;
 			return vec(s.middle(), s.line + out * (to == int(out) ? outer : inner));
 		}
@@ -324,7 +325,7 @@ struct Map {
 		double best = inf;
 		V waypoint = none;
 		for (const auto &s : upper ? top : bottom) {
-			if (!s.open || s.hi - s.lo <= 2 * r) continue;
+			if (!s.open || s.gap(opening) <= r) continue;
 			const double outer = s.line + out * (half + r + 4), inner = s.line - out * (half + s.deep + r + 4);
 			const V entry = vec(s.middle(), from ? outer : inner), exit = vec(s.middle(), from ? inner : outer);
 			V via = dist(a, entry) <= 6 ? exit : entry;
