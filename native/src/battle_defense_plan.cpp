@@ -324,19 +324,19 @@ int64_t DefensePlan::strike(const NativeDefense &d, const BattleState &w, const 
 	const auto base = int64_t(curtain::base(map,wall));
 	const auto count = int64_t(modules.size());
 	if (count < 1 || size_t(base+count) > w.sections.size()) return 0;
-	const bool east = wall == curtain::EAST;
+	const bool eastern = wall == curtain::EAST;
 	observed.assign(map.front.size(),0); // no wave of its own to learn from
-	const auto lane = east ? std::clamp<int64_t>(weakest(d,w,map,true),0,count-1) : column_lane(d,w,map,wall).first;
+	const auto lane = eastern ? std::clamp<int64_t>(weakest(d,w,map,true),0,count-1) : column_lane(d,w,map,wall).first;
 	if (lane < 0) return 0;
 	const auto edge = map.bounds.get_end().x-60.0;
 	const auto front = map.x+map.half;
 	auto entry = [&](int64_t index, double row, double file) {
 		const auto middle = modules[size_t(index)].middle();
-		if (!east) return column_entry(map,wall,middle,row,file);
+		if (!eastern) return column_entry(map,wall,middle,row,file);
 		return vec(edge-80.0*row,middle+file).clamp(map.bounds.position,map.bounds.get_end());
 	};
 	auto rally = [&](int64_t index, double ahead) {
-		if (east) return front+ahead;
+		if (eastern) return front+ahead;
 		return double(real_t(modules[size_t(index)].line+(wall == curtain::SOUTH ? 1.0 : -1.0)*(map.half+ahead)));
 	};
 	int64_t paid = 0, squads = int64_t(w.squads.size());
