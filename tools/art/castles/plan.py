@@ -676,7 +676,7 @@ def rules(castle):
             if not same(row, PLAIN):  # compared with the wall's own line below
                 rows[str(k)] = row or []
         places[run] = rows
-    out = {"rear_gates": list(GATES), "bastions": bastions}
+    out = {"rear_gates": list(GATES), "side_gate": SIDE // 2, "bastions": bastions}
     for run in ("north", "south"):
         swells = [swell(castle.curtain, run, k) for k in range(SIDE)]
         out[run] = {"out": [a for a, _ in swells], "deep": [b for _, b in swells]}

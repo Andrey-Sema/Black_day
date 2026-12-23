@@ -71,9 +71,10 @@ inline bool Map::load(const Array &data) {
 	if (back.empty()) return !west && top.empty() && bottom.empty();
 	if (span <= 0 || top.empty() || top.size() != bottom.size()) return false;
 	for (const auto *row : {&top, &bottom})
-		for (const auto &s : *row)
-			if (s.gate) return false;
-			else swollen = swollen || s.deep != 0 || s.line != (row == &top ? north : south);
+		for (const auto &s : *row) {
+			sides = sides || s.gate; // the garrison may ride out north and south
+			swollen = swollen || s.deep != 0 || s.line != (row == &top ? north : south);
+		}
 	rebuild_ring();
 	return true;
 }
@@ -83,7 +84,16 @@ inline void Map::rebuild_ring() {
 	ring.clear();
 	for (const auto *row : {&top, &bottom}) {
 		for (const auto &s : *row) {
-			if (s.standing) ring.push_back(rect(s.lo, s.line - half - (row == &top ? 0 : s.deep), s.hi - s.lo, 2 * half + s.deep));
+			if (!s.standing) continue;
+			auto add = [&](double lo, double hi) {
+				ring.push_back(rect(lo, s.line - half - (row == &top ? 0 : s.deep), hi - lo, 2 * half + s.deep));
+			};
+			if (s.open && s.gate) {
+				V doorway = s.band(opening);
+				add(s.lo, doorway.x);
+				add(doorway.y, s.hi);
+			} else
+				add(s.lo, s.hi);
 		}
 	}
 	for (const auto &s : back) {

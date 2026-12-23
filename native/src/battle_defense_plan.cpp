@@ -212,7 +212,9 @@ std::pair<int64_t,double> column_lane(const NativeDefense &d, const BattleState 
 			const auto face = s.center - vec(map.half+160,0);
 			price += d.west_losses.price(origin,face,origin.distance_to(face));
 		}
-		if (row.gate) price = price*0.55 + 20.0*double((base+i+d.waves+1)%2);
+		// Seen from the side fields a gate is one of the likely places, not the only one.
+		if (row.gate && aside) price *= 0.95;
+		else if (row.gate) price = price*0.55 + 20.0*double((base+i+d.waves+1)%2);
 		if (row.open || !row.standing) price *= 0.25;
 		if (price < best) { best = price; lane = i; }
 	}

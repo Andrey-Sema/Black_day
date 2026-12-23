@@ -17,6 +17,18 @@ template <class Split>
 bool narrow_gate(const siege_shadow::Map &map, const Vector2 &anchor, const Vector2 &goal,
 		double radius, double width, Split split) {
 	const double clearance = map.half + radius + 10;
+	// A gate or a breach of a side wall: the same rule across the other axis.
+	if (map.sides && !map.top.empty() && anchor.x > map.rear + map.half && anchor.x < map.x - map.half) {
+		const bool upper = anchor.y < map.y_middle();
+		const auto &section = map.side_at(anchor.x, upper);
+		if (section.open && std::abs(anchor.y - section.line) <= clearance * 3 &&
+				std::abs(anchor.x - section.middle()) <= section.gap(map.opening) - radius &&
+				(section.standing || section.hi - section.lo < width)) {
+			const bool before = anchor.y < section.line;
+			if (before != (goal.y < section.line) || std::abs(goal.y - section.line) <= clearance) return true;
+			return split(before, section.line, true);
+		}
+	}
 	const bool rear = map.west && std::abs(anchor.x - map.rear) <= clearance * 3;
 	const double line = rear ? map.rear : map.x;
 	if (std::abs(anchor.x - line) > clearance * 3) return false;
@@ -31,7 +43,7 @@ bool narrow_gate(const siege_shadow::Map &map, const Vector2 &anchor, const Vect
 			(rear && !section.standing && section.hi - section.lo < width);
 	if (!narrow || !section.admits(map.opening, y, radius)) return false;
 	if (crossing || approaching) return true;
-	return split(side, line);
+	return split(side, line, false);
 }
 
 // Keep the two vector additions separate: the reference rounds the world-space

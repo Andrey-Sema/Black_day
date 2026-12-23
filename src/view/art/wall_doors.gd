@@ -2,8 +2,9 @@ class_name WallDoors
 extends RefCounted
 ## The doors in the keep's north and south walls (0.26.0): small posterns the townsfolk use
 ## to go out to the village and the hamlets and back, open while the town is at peace and
-## shut when the enemy comes. Pictures only: the masonry stays solid to soldiers and shot
-## (the north one is also the relief convoy's postern, CastleSiegeEvents).
+## shut when the enemy comes. In a castle
+## with side gates (CastleShape.side_gate) they are those gates; elsewhere pictures only, and the
+## masonry stays solid. The north one is also the relief convoy's postern (CastleSiegeEvents).
 
 ## Set around a draw by LandscapeLayer: whether the doors stand open (the town at peace).
 static var open: bool = false
@@ -23,7 +24,7 @@ static func points(wall: SiegeFortress) -> PackedVector2Array:
 	var ring := wall.ring
 	for piece in ring.pieces:
 		if ring.run_of(piece) == SiegeRing.BOTTOM and piece.contains(north.x):
-			if not piece.dismantled and piece.tower_profile == &"" and not piece.gate:
+			if not piece.dismantled and piece.tower_profile == &"":
 				doors.append(ring.center(piece))
 			break
 	return doors

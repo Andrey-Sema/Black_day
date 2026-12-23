@@ -20,7 +20,8 @@ static func of(wall: SiegeFortress, index: int) -> String:
 		return "the walls"
 	var run := wall.ring.run_of(section) if index >= wall.segments.size() else -1
 	if run == SiegeRing.TOP or run == SiegeRing.BOTTOM:
-		return _across(wall, section, "north" if run == SiegeRing.TOP else "south")
+		var across := "north" if run == SiegeRing.TOP else "south"
+		return "%s gate" % across if section.gate else _across(wall, section, across)
 	var side := "west" if run == SiegeRing.REAR else "east"
 	var share := inverse_lerp(wall.bounds.position.y, wall.bounds.end.y, section.center())
 	if section.gate:

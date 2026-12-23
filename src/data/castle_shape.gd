@@ -25,6 +25,8 @@ const PLAIN: Array[float] = [16.0, 16.0, -16.0, -16.0, 16.0, 48.0, 16.0, 48.0]
 const RUNS: Array[String] = ["north", "rear", "south"]
 
 var rear_gates := PackedInt32Array()
+## The module of the north and of the south wall that is a gate, counted from the west; -1: none.
+var side_gate: int = -1
 ## The garrison's places by run and module where they differ from the plain curtain's.
 var places: Dictionary[String, Dictionary] = {}
 ## The drawn towers that shoot (RingTurrets) beside those of the corners and the gates.
@@ -64,6 +66,10 @@ static func parse(
 			return null
 		shape.rear_gates.append(module)
 	shape.rear_gates.sort()
+	shape.side_gate = DataConvert.to_int(data.get("side_gate", -1), -2)
+	if shape.side_gate < -1 or (shape.side_gate >= 0 and shape.side_gate < CORNER_GAP):
+		errors.append("%s.side_gate: bad module" % path)
+		return null
 	var rows: Variant = data.get("bastions", [])
 	if not rows is Array:
 		errors.append("%s.bastions must be an array" % path)

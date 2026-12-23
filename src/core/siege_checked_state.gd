@@ -230,7 +230,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		for i in 4:
 			out.append(watch._ready[i] if watch != null else 0)
 			out.append(watch.fired_at[i] if watch != null else -1)
-		for part in f.gates:
+		for part in f.all_gates:
 			out.append(part.index)
 			out.append(int(part.leaves_open))
 			out.append(int(part.grate_raised))

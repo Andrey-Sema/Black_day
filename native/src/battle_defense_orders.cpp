@@ -239,7 +239,7 @@ bool NativeSiegeSession::Core::defense_engine_allowed(size_t i, int64_t target) 
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
 		// An engine at the northern or the southern wall: the squad rides out to it.
 		if (curtain::across(curtain::run(map,size_t(m.target_section))))
-			return defense.sides.enabled && s.anchor.x < map.x && map.beside(m.position) &&
+			return map.sides && s.anchor.x < map.x && map.beside(m.position) &&
 					(curtain::outside(map,s.anchor) || sally_open(map,m.position,a.radius));
 		const bool rear = curtain::run(map,size_t(m.target_section)) == curtain::WEST;
 		const double x = rear ? map.rear : map.x;

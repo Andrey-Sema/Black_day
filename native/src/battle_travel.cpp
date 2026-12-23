@@ -227,7 +227,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	if (checks_water && orders[i].direct && water.active()) point = water.dry(point, a.radius);
 	// Only an order takes the garrison round the castle; on its own a squad stays where it is.
 	const auto &order = orders[i];
-	const bool sally = defense.sides.enabled && s.team == 0 && !bypass_wall && s.wall_section < 0 &&
+	const bool sally = map.sides && s.team == 0 && !bypass_wall && s.wall_section < 0 &&
 			(order.direct || order.focus > 0 || order.defender_engine > 0);
 	auto via = bypass_wall ? point : map.goal(s.anchor, sally ? sally_way(s.anchor,point,a.radius) : point, a.radius);
 	if (defense.active && !bypass_wall && s.team == 1) {
@@ -296,12 +296,12 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	const double scatter = total / double(std::max<size_t>(active, 1));
 	const bool transit = scatter >= 15.0 && ((checks_water && water.blocked(s.anchor, point, a.radius)) ||
 			(!bypass_wall && formation::narrow_gate(map, s.anchor, via,
-			a.radius, double(files) * formation_spacing(i,d), [&](bool side, double line_x) {
+			a.radius, double(files) * formation_spacing(i,d), [&](bool side, double line_at, bool across) {
 				for (const auto &key : s.members) {
 					// SquadRouting._through_gate ignores a withdrawing
 					// straggler when deciding if a file still spans the gate.
 					const auto &member = w.actors[size_t(key.id - 1)];
-					if (!member.withdrawing && (member.position.x < line_x) != side) return true;
+					if (!member.withdrawing && ((across ? member.position.y : member.position.x) < line_at) != side) return true;
 				}
 				return false;
 			})));

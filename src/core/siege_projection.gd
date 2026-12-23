@@ -380,11 +380,11 @@ static func _defense(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 		m.max_hp = caps[i]
 		w.siege.catapult_quota.count(m.profile.id)
 	var gates: PackedInt64Array = p.gates
-	if gates.size() != 3 * w.siege.fortress.gates.size():
+	if gates.size() != 3 * w.siege.fortress.all_gates.size():
 		return false
 	for at in range(0, gates.size(), 3):
 		var gate := w.siege.fortress.segment(gates[at])
-		if gate == null or gate not in w.siege.fortress.gates:
+		if gate == null or not gate.gate:
 			return false
 		gate.leaves_open = bool(gates[at + 1])
 		gate.grate_raised = bool(gates[at + 2])

@@ -224,18 +224,22 @@ func test_a_catapult_of_the_column_shoots_at_its_own_side() -> void:
 	_engine_strikes("side_front_catapults", &"catapult")
 
 
+func _hardy(db: GameDB) -> void:
+	var captain: UnitDef = db.units[&"captain"]
+	captain.max_hp = 60000
+	captain.speed *= 2.0
+
+
 ## A morning with the western gates open; its captain outlives any fight and rides fast.
 func _sally(scene: String) -> Battle:
 	var arm := func(db: GameDB) -> void:
 		db.rules.director.side_front_rams = 1
-		var captain: UnitDef = db.units[&"captain"]
-		captain.max_hp = 60000
-		captain.speed *= 2.0
+		_hardy(db)
 	var battle := _second_day(scene, arm)
 	battle.run(20)
 	var wall := battle.world.siege.fortress
 	for piece in wall.ring.pieces:
-		if piece.gate and piece.hp > 0 and piece.index >= wall.segments.size():
+		if piece.gate and piece.hp > 0 and wall.west_section(piece.index):
 			var open := SiegeCommand.create(
 				battle.world.tick + 1, SiegeCommand.Action.OPEN_GATE, piece.index
 			)
@@ -312,6 +316,118 @@ func test_a_squad_before_a_breach_of_the_west_wall_is_not_on_a_sally() -> void:
 	assert_false(_send(battle, captain, home))
 
 
+func _side_gate(battle: Battle, north: bool) -> SiegeSegment:
+	var ring := battle.world.siege.fortress.ring
+	for gate in battle.world.siege.fortress.side_gates:
+		if (ring.run_of(gate) == SiegeRing.TOP) == north:
+			return gate
+	return null
+
+
+func _order_gate(battle: Battle, gate: SiegeSegment, action: SiegeCommand.Action) -> bool:
+	var order := SiegeCommand.create(battle.world.tick + 1, action, gate.index)
+	var taken := battle.runner.queue_command(order)
+	battle.run(20)
+	return taken
+
+
+## Every castle has a gate in the middle of its northern and of its southern wall, shut at first.
+func test_the_castles_have_gates_north_and_south() -> void:
+	for scene: String in ["raven_keep", "salt_road", "white_mill", "linden_gate", "cinder_yard"]:
+		var battle := _second_day(scene)
+		for north: bool in [true, false]:
+			var gate := _side_gate(battle, north)
+			assert_true(gate != null and gate.gate and not gate.passable(), scene)
+
+
+## With the western gates shut the way out is the gate of that very wall, and nobody rides round
+## the castle.
+func test_a_squad_rides_through_the_side_gate() -> void:
+	for north: bool in [true, false]:
+		var battle := _second_day("raven_keep", _hardy)
+		battle.run(20)
+		var gate := _side_gate(battle, north)
+		var ring := battle.world.siege.fortress.ring
+		var out := ring.center(gate) + ring.outward(gate) * 150.0
+		var captain := _captain(battle)
+		var home := captain.anchor.round()
+		assert_true(_order_gate(battle, gate, SiegeCommand.Action.OPEN_GATE))
+		assert_true(gate.passable())
+		var west := captain.anchor.x
+		assert_true(_send(battle, captain, out.round()))
+		for i in 40:
+			battle.run(20)
+			west = minf(west, captain.anchor.x)
+			if captain.anchor.distance_to(out) < 8.0:
+				break
+		assert_true(captain.anchor.distance_to(out) < 8.0, "stopped at %s" % captain.anchor)
+		assert_true(west > ring.rear_x, "went round the castle")
+		_comes_home(battle, captain, home)
+		assert_true(_order_gate(battle, gate, SiegeCommand.Action.CLOSE_GATE))
+		assert_false(gate.passable())
+
+
+## A weak side gate draws the column's ram, and the men come in through the broken gate.
+func test_the_column_rams_a_side_gate_and_storms_in() -> void:
+	var soon := func(db: GameDB) -> void: db.rules.director.side_front_wave = 2
+	# The middle modules of the northern and of the southern wall (25, 26 and 25 modules a wall).
+	var wear := func(_db: GameDB, state: CampaignState) -> void:
+		var health: Array = state.fort["perimeter"]
+		health[12] = 300
+		health[25 + 26 + 12] = 300
+	var battle := _second_day("cinder_yard", soon, wear)
+	var target: SiegeSegment
+	while target == null and battle.world.tick < 1200 and not battle.over():
+		battle.run(20)
+		for engine in _heavy(battle):
+			target = battle.world.siege.fortress.segment(engine.target_section)
+			assert_eq(engine.profile.id, &"ram")
+	assert_true(target in battle.world.siege.fortress.side_gates, "the ram goes elsewhere")
+	if target == null:
+		return
+	_enemy_comes_in(battle, target)
+	assert_eq(target.hp, 0, "the gate stands")
+
+
+func _enemy_comes_in(battle: Battle, gate: SiegeSegment) -> void:
+	var yard := battle.world.siege.fortress.ring.yard
+	var ring := battle.world.siege.fortress.ring
+	var inside := false
+	for i in 200:
+		battle.run(20)
+		for squad in battle.world.squads:
+			if squad.team == 1 and squad.is_alive() and yard.has_point(squad.anchor):
+				inside = inside or squad.anchor.distance_to(ring.center(gate)) < 320.0
+		if inside or battle.over():
+			break
+	assert_eq(battle.runner.live.stopped, "")
+	assert_true(inside, "nobody came in")
+
+
+## A side gate left open needs no ram: the column walks in.
+func test_the_column_walks_in_by_an_open_side_gate() -> void:
+	var soon := func(db: GameDB) -> void: db.rules.director.side_front_wave = 2
+	var battle := _second_day("cinder_yard", soon)
+	battle.run(20)
+	for north: bool in [true, false]:
+		assert_true(_order_gate(battle, _side_gate(battle, north), SiegeCommand.Action.OPEN_GATE))
+	while battle.arrived < 0 and battle.world.tick < 1200 and not battle.over():
+		battle.run(20)
+	assert_true(battle.arrived >= 0)
+	var ring := battle.world.siege.fortress.ring
+	var inside := false
+	for i in 150:
+		battle.run(20)
+		for squad in battle.world.squads:
+			if squad.team == 1 and squad.is_alive() and ring.yard.has_point(squad.anchor):
+				for gate in battle.world.siege.fortress.side_gates:
+					inside = inside or squad.anchor.distance_to(ring.center(gate)) < 320.0
+		if inside or battle.over():
+			break
+	assert_eq(battle.runner.live.stopped, "")
+	assert_true(inside, "nobody came in")
+
+
 func test_a_sortie_breaks_the_ram_of_the_side_column_and_returns() -> void:
 	var battle := _sally("cinder_yard")
 	while _heavy(battle).is_empty() and battle.world.tick < 1200 and not battle.over():
@@ -339,12 +455,20 @@ func test_a_sortie_breaks_the_ram_of_the_side_column_and_returns() -> void:
 	_comes_home(battle, captain, home)
 
 
-func test_without_side_columns_nobody_rides_to_the_side_field() -> void:
-	var off := func(db: GameDB) -> void: db.rules.director.side_front_day = 0
-	var battle := _second_day("raven_keep", off)
+## On a day without side columns the gates serve the garrison all the same.
+func test_the_side_gate_serves_without_side_columns() -> void:
+	var calm := func(db: GameDB) -> void:
+		db.rules.director.side_front_day = 0
+		_hardy(db)
+	var battle := _second_day("raven_keep", calm)
 	battle.run(20)
-	var north := battle.world.siege.fortress.ring.yard.position.y - 200
-	assert_false(_send(battle, _captain(battle), Vector2(400, north).round()))
+	var gate := _side_gate(battle, true)
+	assert_true(_order_gate(battle, gate, SiegeCommand.Action.OPEN_GATE))
+	var ring := battle.world.siege.fortress.ring
+	var captain := _captain(battle)
+	var home := captain.anchor.round()
+	_rides(battle, captain, (ring.center(gate) + Vector2(0, -150)).round())
+	_comes_home(battle, captain, home)
 
 
 func test_the_shipped_rules_bring_no_heavy_engines_to_the_side_walls() -> void:

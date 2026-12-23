@@ -3,7 +3,7 @@ class_name CampaignCodec
 extends RefCounted
 ## A save of another format version does not open: the game is in development (AGENTS.md).
 
-const VERSION: int = 15
+const VERSION: int = 16
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
 
