@@ -91,6 +91,8 @@ func _ready() -> void:
 	_dawn.tooltip_text = "What the next dawn brings: income, then the garrison's upkeep and food."
 	_dawn.mouse_filter = Control.MOUSE_FILTER_PASS
 	body.add_child(_stocks)
+	_preview.tooltip_text = SideText.PLAN_HINT
+	_preview.mouse_filter = Control.MOUSE_FILTER_PASS
 	body.add_child(_preview)
 	var actions := UiTiles.add_row(body)
 	_advance = _button(actions, "Start assault", "advance")
