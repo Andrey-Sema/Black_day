@@ -80,6 +80,7 @@ func _make_runner() -> SimRunner:
 	var enabled := (
 		(experimental_defense if defense else experimental_assault)
 		or _hud.options.native_battles
+		or _campaign.trial  # its orders exist only there
 		or required
 	)
 	world.set_meta(&"native_requested", enabled)

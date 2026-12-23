@@ -13,6 +13,8 @@ func test_the_menu_opens_a_chapter_fights_it_and_leaves_no_trace() -> void:
 	sandbox = (load(SCENE) as PackedScene).instantiate()
 	var hud: BattleHud = sandbox.get("_hud")
 	hud.menu.allow_quit = false
+	# The test mode needs the C++ battle whatever the player chose for his own campaigns.
+	hud.options.native_battles = false
 	tree.root.add_child(sandbox)
 	await play(3)
 	var flow: StoryFlow = sandbox.get("_story")
