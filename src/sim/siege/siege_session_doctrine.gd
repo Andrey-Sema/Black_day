@@ -19,6 +19,10 @@ const LIST: Array[String] = [
 	"enemy_morale",
 	# The director reduces only its cap for buying new camp tents.
 	"camp_tents",
+	# Its cap for raising camp buildings is cut the same way (SiegeSessionDirector.inputs).
+	"camp_buildings",
+	# Already taken off the director's extra ladders (DoctrineDrill.deceive).
+	"enemy_ladders",
 	# Heroes' drill, set before the roster is captured (DoctrineDrill.equip).
 	"hero_damage",
 	"hero_armor",

@@ -201,7 +201,7 @@ static func inputs(world: SimWorld) -> PackedFloat64Array:
 			world.siege.fortress.gate_index,
 			keep_mask,
 			c.free_buildings,
-			c.max_buildings,
+			maxi(0, c.max_buildings - DoctrineDrill.camp_cut(world, "camp_buildings")),
 			c.market_gold_percent,
 			c.camp_budget_percent[level],
 			# Bribed carpenters limit new purchases, not the tents already standing.

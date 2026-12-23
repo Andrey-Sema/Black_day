@@ -6,22 +6,26 @@ const Proof = preload("res://tools/act1_defense_replay.gd")
 const WHITE := "res://tests/sim/fixtures/white_mill_d4_morning.json"
 const TENT_CAP := 7
 
+const BUILDING_CAP := 4
 
-func _paid_doctrine(db: GameDB) -> CampaignState:
+
+func _paid_doctrine(db: GameDB, ranks: int = 5) -> CampaignState:
 	var state := CampaignCodec.decode(FileAccess.get_file_as_string(WHITE), db, false, true)
 	if state == null or state.day != 4 or Doctrine.rank(state.doctrine, "lies") != 3:
 		fail("The White Mill fourth morning must reopen with its actual camp and doctrines")
 		return null
-	for _step in 2:
+	if ranks > 5:
+		state.mana = 100  # more crystals than one market day sells; the ranks are under test
+	for _step in ranks - 3:
 		var cost := Doctrine.next_cost(db.rules.doctrine, state.doctrine, "lies")
 		while state.mana < cost:
 			if not state.stock("mana").is_empty():
 				fail("Pay for the remaining crystals through the actual market")
 				return null
 		if not Doctrine.buy(state, db, "lies").is_empty():
-			fail("Buy the authored Bribed carpenters rank")
+			fail("Buy the authored ranks of the Science of Lies")
 			return null
-	assert_eq(Doctrine.rank(state.doctrine, "lies"), 5)
+	assert_eq(Doctrine.rank(state.doctrine, "lies"), ranks)
 	assert_empty(state.audit())
 	StoryBot.prepare(db, state, true)
 	if not CampaignBattle.begin(state, false):
@@ -80,3 +84,34 @@ func test_camp_cap_only_limits_new_tents_and_keeps_inherited_layout() -> void:
 	assert_true(replay_error.is_empty(), replay_error)
 	assert_true(runner.live.settle(state, world))
 	assert_empty(state.audit())
+
+
+## "Traitor in the camp": one camp building and one ladder fewer. Bellfoundry's tenth morning
+## was refused with it (p.doctrine camp_buildings).
+func test_the_traitor_in_the_camp_is_admitted_with_a_smaller_building_cap() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := _paid_doctrine(db, 7)
+	if state == null:
+		return
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var standing := world.camp.buildings.size()
+	assert_eq(int(Director.inputs(world)[BUILDING_CAP]), db.rules.camp.max_buildings - 1)
+	# The director's row carries extra_ladders already cut (DoctrineDrill.deceive is the last step).
+	var plain := CampaignBattle.scenario(state, db)
+	(plain.setup["campaign"] as Dictionary)["doctrine"] = {}
+	assert_eq(
+		world.commander.extra_ladders,
+		BattleSetup.from_replay(db, plain).commander.extra_ladders - 1,
+		"the rank takes one ladder"
+	)
+	var runner := SimRunner.new(world, false)
+	if not runner.begin_defense(state, 45359):
+		fail("The seventh rank of the Science of Lies must admit on C++")
+		return
+	runner.start(1)
+	runner.collect()
+	assert_eq(world.cpp_ticks, 1)
+	assert_empty(world.validate())
+	assert_true(world.camp.buildings.size() <= maxi(standing, db.rules.camp.max_buildings - 1))
