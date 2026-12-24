@@ -12,6 +12,10 @@ const SUFFIXES: Array[String] = ["", "_light.png", "_heavy.png", "_ruin.png"]
 ## a fresh cache, so visiting another castle does not retain the old damage atlases.
 class Cache:
 	var textures: Dictionary[String, Texture2D] = {}
+	var gate_images: Dictionary[String, Image] = {}
+	var gate_valid: Dictionary[String, bool] = {}
+	var gate_cells: Dictionary[String, int] = {}
+	var gate_patches: Dictionary[String, Texture2D] = {}
 
 
 static var active: Cache

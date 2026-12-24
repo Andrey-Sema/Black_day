@@ -1116,3 +1116,11 @@
 | `assets/art/damage/buildings/barracks_light.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/barracks_heavy.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/barracks_ruin.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/castle_1_light.png` | Black Day, Crown, оригинальный Blender-рецепт внешней кладки и низких проломов | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/castle_1_heavy.png` | Black Day, Crown, оригинальный Blender-рецепт внешней кладки и низких проломов | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/1_even.webp` | Black Day, Crown, оригинальный Blender-рецепт внешней кладки и низких проломов | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/1_odd.webp` | Black Day, Crown, оригинальный Blender-рецепт внешней кладки и низких проломов | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/1_all.webp` | Black Day, Crown, оригинальный Blender-рецепт внешней кладки и низких проломов | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_gate_pairs.png` | Black Day, Crown, оригинальный Blender-рецепт независимых пар ворот и сглаженной маски глубины | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_gate_pairs_underlay.png` | Black Day, Crown, оригинальный Blender-рецепт независимых пар ворот и сглаженной маски глубины | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_gate_pairs.json` | Black Day, Crown, оригинальный Blender-рецепт независимых пар ворот и сглаженной маски глубины | собственность проекта | 2026-12-24 |
