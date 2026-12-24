@@ -761,7 +761,7 @@ func _update_hud() -> void:
 	var queued := _scheduled_count if _scheduled_tick > world.tick else 0
 	# One write per frame: every Label.text change lays the label out again.
 	var title: String = "expedition" if world.assault_player != null else BattleHud.TITLES[scenario]
-	var text := BattleHud.heading(
+	var text := UiText.heading(
 		title, world, ticker, queued, last_tick_usec, _battle_input.show_debug, _in_battle()
 	)
 	if _story.demo and _in_battle() and not _battle_input.show_debug:

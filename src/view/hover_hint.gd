@@ -97,7 +97,7 @@ static func describe(
 			var title := UiText.unit(squad.def.id)
 			var line := UiText.t("%s · %d soldiers") % [title, squad.members.size()]
 			if squad.team == team:
-				if SiegeIncidents.is_guard(squad):
+				if squad.autonomous_guard:
 					return line + "\n" + UiText.t("Castle guard: defends on its own")
 				return line + "\n" + UiText.t("Click: select · double-click: all alike")
 			var enemy := UiText.t("Enemy: %s") % line

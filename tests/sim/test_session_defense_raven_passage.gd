@@ -26,21 +26,25 @@ func _crossing(native: bool) -> Array[PackedInt64Array]:
 	await _advance_to(1)
 	scene.call("_submit", SiegeCommand.create(2, A.OPEN_GATE, 60))
 	await _advance_to(2)
-	await _advance_to(780)
 	var gate := w.siege.fortress.segment(60)
+	# Whenever the wave comes to the gate: the tick moves with the balance.
+	await _advance_to(600)
+	while w.tick < 2400 and not w.siege.fortress.occupied(gate, w.units):
+		await _advance_to(w.tick + 20)
+	var met := w.tick
 	assert_true(gate.passable())
 	assert_true(w.siege.fortress.occupied(gate, w.units))
 	assert_true(MSG not in w.siege.warning_log)
-	scene.call("_submit", SiegeCommand.create(781, A.CLOSE_GATE, 60))
+	scene.call("_submit", SiegeCommand.create(met + 1, A.CLOSE_GATE, 60))
 	assert_eq(scene.replay.commands.size(), count + 3)
 	var recorder := Recorder.new()
 	var rows: Array[PackedInt64Array] = []
-	for at: int in [781, 784, 788, 789, 824]:
-		if at == 789:
+	for at: int in [met + 1, met + 4, met + 8, met + 9, met + 44]:
+		if at == met + 9:
 			scene.call("_submit", SiegeCommand.create(at, A.OPEN_GATE, 60))
 		await _advance_to(at)
 		assert_true(gate.passable())
-		if at == 781:
+		if at == met + 1:
 			assert_eq(w.siege.warning_log.count(MSG), 1)
 			await _frames(3)
 			assert_eq(w.siege.warning_log.count(MSG), 1)
@@ -65,7 +69,7 @@ func _crossing(native: bool) -> Array[PackedInt64Array]:
 				fail("occupied gate replay refused")
 			else:
 				var orders := BattleWitness.taken_orders(save.replay)
-				assert_true(next.live.restore(rebuilt, 824, orders, save.checksum))
+				assert_true(next.live.restore(rebuilt, met + 44, orders, save.checksum))
 				assert_true(next.live.enable_display(rebuilt))
 				assert_true(next.live.take_display(rebuilt).is_empty())
 				assert_true(MSG not in rebuilt.siege.warning_log)

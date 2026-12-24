@@ -231,8 +231,6 @@ static func _slot(
 	if s == null or s.id != id:
 		return null
 	if world.assault_player == null:
-		if team == 0:
-			SiegeIncidents.post_guard(s)
 		return s
 	if team == 0:
 		world.assault_player.director.enlisted[id] = true

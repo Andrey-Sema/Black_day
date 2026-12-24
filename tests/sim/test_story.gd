@@ -268,6 +268,31 @@ func test_a_scene_can_hire_like_the_previous_one() -> void:
 	assert_true(next.roster.size() > squads, "the hires are repeated")
 
 
+## Playtest 24.12.2026: one planned tower without metal stopped everything behind it.
+func test_fortify_as_before_skips_a_tower_it_cannot_afford_to_forge() -> void:
+	var action := SiegeCommand.Action
+	var profile := StoryProfile.new()
+	var first := profile.prepare(db, profile.unlocked(db.story)[0])
+	var gate := (first.fort["walls"] as Array).size() / 2
+	while (first.fort["traps"] as Dictionary).has(str(gate)):
+		gate += 1
+	CampaignSupplyFixture.commission(db, first)
+	CampaignSupplyFixture.stock(db, first)
+	assert_eq(CampaignFort.change(first, db, action.BUILD_TOWER, gate + 1, &"mortar"), "")
+	assert_eq(CampaignFort.change(first, db, action.BUILD_TRAP, gate, &"caltrops"), "")
+	assert_true(CampaignBattle.begin(first, false))
+	var next := CampaignState.start(db, 5, 0, 0)
+	profile._carry(next, db)
+	next.metal = 0
+	var refusal := CampaignSmithy.tower_refusal(next, &"mortar")
+	assert_false(refusal.is_empty())
+	var price := db.siege.traps[&"caltrops"].cost
+	assert_eq(
+		CampaignFort.rebuild(next, db), "Partially fortified for %d gold. %s" % [price, refusal]
+	)
+	assert_eq(str((next.fort["traps"] as Dictionary)[str(gate)]), "caltrops")
+
+
 ## Every story scene opens with the keep's three stock towers and traps only. "Fortify as
 ## before" buys the last battle's towers, upgrades and traps again, as far as gold allows,
 ## and the plan is saved.

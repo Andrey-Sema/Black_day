@@ -31,6 +31,7 @@ var doctrines := DoctrineWindow.new()
 var army_page := VBoxContainer.new()
 var action_buttons: Dictionary[String, Button] = {}
 var keep_page := VBoxContainer.new()
+var enemy_gift: int = 0  ## test mode: gold promised to the enemy, not in his purse yet
 var _captain_window: CaptainRosterWindow
 var _header := Label.new()
 var _stocks := Label.new()
@@ -39,7 +40,6 @@ var _gold := Label.new()
 var _dawn := Label.new()
 var _powder_forecast := PowderOutlook.new()
 var _preview := Label.new()
-var enemy_gift: int = 0  ## test mode: gold promised to the enemy, not in his purse yet
 var _details: FoldableContainer
 var _was_fighting: bool = false
 var _notice := Label.new()
@@ -369,7 +369,8 @@ func _bind_buildings(state: CampaignState, choices: CampaignChoices) -> void:
 	_fixed_tiles[FIX_DEMOLISH].text = tr("Demolish") + "\n" + tr("wall, tower or building")
 	for tile in _fixed_tiles:
 		UiTiles.fit(tile)
-	if _described_keep != null and _described_keep in _building_tiles:
+	var kept := _building_tiles + _fixed_tiles + [_gate_tile]  # stall tiles are made anew
+	if is_instance_valid(_described_keep) and _described_keep in kept:
 		_describe_tile(_described_keep)
 	elif not _building_tiles.is_empty():
 		_describe_tile(_building_tiles[0])

@@ -264,3 +264,13 @@ func test_sanctuary_tiles_buy_and_select_their_distinct_sprites() -> void:
 			assert_eq(plot.foot, BattleSpace.project(hit.point))
 			assert_eq(BuildingPopup.building_at(built, plot.body().get_center(), plots), hit)
 	panel.free()
+
+
+## Playtest 24.12.2026: after a click on "Fortify as before" the card jumped to the first
+## building, a castle already upgraded to the full, and its refusal read as the button's.
+func test_the_keep_card_stays_on_a_fixed_tile_after_a_refresh() -> void:
+	var tile := panel._fixed_tiles[CampaignPanel.FIX_FORTIFY]
+	tile.mouse_entered.emit()
+	panel.bind(db, state)
+	assert_eq(panel._described_keep, tile)
+	panel.free()

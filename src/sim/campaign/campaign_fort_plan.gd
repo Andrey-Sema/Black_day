@@ -2,8 +2,11 @@ class_name CampaignFortPlan
 extends RefCounted
 ## Rebuilds the paid fortifications from the last battle.
 
+const NO_GOLD: String = "Not enough gold."
 
-## Buys missing works from the saved plan in wall order until gold runs out.
+
+## Buys missing works from the saved plan in wall order until gold runs out. A tower that needs
+## something else (metal, a guild) is skipped and named at the end; the rest is still built.
 static func rebuild(state: CampaignState, db: GameDB) -> String:
 	var towers: Dictionary = state.fort_plan.get("towers", {})
 	var traps: Dictionary = state.fort_plan.get("traps", {})
@@ -17,25 +20,29 @@ static func rebuild(state: CampaignState, db: GameDB) -> String:
 	keys.sort_custom(func(a: String, b: String) -> bool: return a.to_int() < b.to_int())
 	var refusal := ""
 	for key: String in keys:
-		refusal = _rebuild_tower(state, db, towers[key] as Dictionary)
-		if not refusal.is_empty():
+		var issue := _rebuild_tower(state, db, towers[key] as Dictionary)
+		if not issue.is_empty():
+			refusal = issue
+		if issue == NO_GOLD:
 			break
 	keys = traps.keys()
 	keys.sort_custom(func(a: String, b: String) -> bool: return a.to_int() < b.to_int())
 	var existing_traps: Dictionary = state.fort.get("traps", {})
 	for key: String in keys:
-		if not refusal.is_empty():
+		if refusal == NO_GOLD:
 			break
 		if existing_traps.has(key):
 			continue
 		var kind := CampaignFort.trap_kind(traps[key])
 		var action := SiegeCommand.Action.BUILD_TRAP
 		if state.gold < WorkPermit.fortification_cost(state, db.siege, action, kind):
-			refusal = "Not enough gold."
+			refusal = NO_GOLD
 			break
 		CampaignFort.change(state, db, action, key.to_int(), kind)
-	if refusal.is_empty():
-		refusal = _rebuild_works(state, db, works)
+	if refusal != NO_GOLD:
+		var issue := _rebuild_works(state, db, works)
+		if not issue.is_empty():
+			refusal = issue
 	var spent := before - state.gold
 	if spent == 0:
 		return refusal if not refusal.is_empty() else "The keep already stands as before."
@@ -44,7 +51,7 @@ static func rebuild(state: CampaignState, db: GameDB) -> String:
 	return "Fortified as before for %d gold." % spent
 
 
-## Rebuilds planned field works, skipping occupied sites; returns a shortage if blocked.
+## Rebuilds planned field works, skipping occupied sites; returns the last shortage met.
 static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) -> String:
 	var orders: Array[Array] = []
 	var foreign := _foreign_court(state, db)
@@ -73,6 +80,7 @@ static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) 
 			[SiegeCommand.Action.BUILD_TRAP, kind, CampaignBuildings.point_of(row as Dictionary)]
 		)
 	var present := _existing_field_towers(state)
+	var shortage := ""
 	for order in orders:
 		var action: SiegeCommand.Action = order[0]
 		var kind: StringName = order[1]
@@ -91,23 +99,24 @@ static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) 
 							state, db, SiegeCommand.Action.REPAIR_TOWER, -1, &"", -1, at
 						)
 						if not issue.is_empty():
-							return issue
+							shortage = issue
 				continue
 			var refusal := CampaignSmithy.tower_refusal(state, kind)
 			if not refusal.is_empty():
-				return refusal
+				shortage = refusal
+				continue
 		var price := (
 			state.economy.wall_upgrade_cost
 			if action == SiegeCommand.Action.UPGRADE_WALL
 			else WorkPermit.fortification_cost(state, db.siege, action, kind)
 		)
 		if state.gold < price:
-			return "Not enough gold."
+			return NO_GOLD
 		var issue := CampaignFort.change(state, db, action, -1, kind, -1, at)
 		if action == SiegeCommand.Action.BUILD_TOWER and issue.is_empty():
 			present[at] = true
 	CampaignTowerAim.rebuild_field(state, db, works)
-	return ""
+	return shortage
 
 
 ## The court walls of the castle the plan was drawn in, when the fort is another castle now:
@@ -157,7 +166,7 @@ static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) ->
 		if not smithy.is_empty():
 			return smithy
 		if state.gold < WorkPermit.fortification_cost(state, db.siege, action, kind):
-			return "Not enough gold."
+			return NO_GOLD
 		if not CampaignFort.change(state, db, action, section, kind, site).is_empty():
 			return ""  # the spot is taken or the wall is down: skip this tower
 		built = (state.fort["towers"] as Dictionary).get(str(site), {})
@@ -175,7 +184,7 @@ static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) ->
 	var level := DataConvert.to_int(built.get("level"), 1)
 	while level < DataConvert.to_int(row.get("level"), 1):
 		if state.gold < WorkPermit.fortification_cost(state, db.siege, upgrade, &""):
-			return "Not enough gold."
+			return NO_GOLD
 		if not CampaignFort.change(state, db, upgrade, section, &"", site).is_empty():
 			return ""
 		level += 1

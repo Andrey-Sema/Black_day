@@ -350,3 +350,45 @@ static func opening_operation(world: SimWorld) -> String:
 			var seconds := ceili(float(maxi(0, task.deadline - world.tick)) / SimWorld.TICK_RATE)
 			return UiText.t("Enemy relief in %d s") % seconds
 	return ""
+
+
+## The line above the field: the sides, the pause, the winner, with [param debug] the numbers.
+static func heading(
+	title: String,
+	world: SimWorld,
+	ticker: FixedTicker,
+	queued: int,
+	tick_usec: int,
+	debug: bool,
+	fighting: bool = true
+) -> String:
+	var text := (
+		t("BLACK DAY · %s   blue %d  vs  red %d")
+		% [t(title), world.alive_count(0), world.alive_count(1)]
+	)
+	if ticker.paused and fighting:  # the preparations have no clock to stop
+		text += (t("   [PAUSE]") if queued == 0 else t("   [PAUSE · %d orders ready]") % queued)
+	var winner := world.get_winner()
+	if winner != SimWorld.NO_WINNER:
+		text += (
+			t("   %s · restart [%s]")
+			% [
+				t("DRAW") if winner == SimWorld.DRAW else t("WINNER: team %d") % winner,
+				InputConfig.shortcut(&"restart_battle")
+			]
+		)
+	if debug:
+		text += (
+			"\ntick %d  x%.0f  sim %.2f ms/tick  fps %d  seed %d  squads %d  arrows %d"
+			% [
+				world.tick,
+				ticker.time_scale,
+				tick_usec / 1000.0,
+				Engine.get_frames_per_second(),
+				world.rng_seed,
+				world.squads.size(),
+				world.projectiles.active.size()
+			]
+		)
+		text += "\n" + t(SimRoute.owner_label(world))
+	return text
