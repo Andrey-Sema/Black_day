@@ -155,7 +155,9 @@ inline bool on_ring(const Map &map, int64_t section) {
 // A tower of the castle takes the whole walk of this module: nobody can be posted there.
 constexpr double CLOSED = -999;
 inline bool bare(const Map &map, size_t id) {
-	return id >= map.front.size() && id < map.pieces() && !map.seats.empty() &&
+	// Its corner towers stand on the ends of the front wall (SiegeFortress.reshape).
+	if (id < map.front.size()) return !map.seats.empty() && (id == 0 || id + 1 == map.front.size());
+	return id < map.pieces() && !map.seats.empty() &&
 			map.seats[(id - map.front.size()) * 4] == CLOSED;
 }
 // The tower stands at the parapet, the garrison, if any, behind it: no ladder reaches the walk

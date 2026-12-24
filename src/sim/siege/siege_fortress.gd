@@ -97,6 +97,9 @@ func reshape(catalog: SiegeCatalog, act: int) -> void:
 		return
 	var shape := catalog.castle(act) if act > 0 else null
 	ring.reshape(shape, act, catalog)
+	# The corner towers of a drawn castle stand on the ends of the front wall.
+	segments[0].bare = shape != null
+	segments[-1].bare = shape != null
 	_corners = null
 	gates.clear()
 	side_gates.clear()

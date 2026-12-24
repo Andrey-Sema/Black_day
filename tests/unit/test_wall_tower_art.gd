@@ -29,6 +29,11 @@ func test_the_art_covers_what_a_wall_may_take_and_nothing_else() -> void:
 	assert_true(field != null)
 	if field != null:
 		assert_false(WallTowerArt.shows(siege, field), "a tower on the ground keeps its own art")
+	var gun := siege.works.build_tower(Vector2(900, 1000), &"cannon")
+	assert_true(gun != null)
+	if gun != null:
+		assert_true(WallTowerArt.shows(siege, gun), "but a cannon stands on the castle's tower")
+		assert_false(TowerArt.has_weapon(gun))
 
 
 func test_shots_leave_the_gun_on_its_deck_on_either_side() -> void:
