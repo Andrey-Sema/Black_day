@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
+#include "battle_ring.hpp"
 
 namespace blackday {
 // Formation settings are immutable parameters, not client-provided damage bonuses.
@@ -21,7 +22,6 @@ bool NativeSiegeSession::Core::configure_formations(const F &rules) {
 bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Orders> *plan) {
 	if ((!expedition.imported && !defense.commanded) || p.size() < 4 || (p.size() & 1)) return BD_NO;
 	const auto team = defense.commanded ? 0 : 1;
-	const auto &intents = plan ? *plan : orders;
 	const auto arg = p[1];
 	const bool attack = p[0] == SELECT_TARGET || p[0] == NEXT_TARGET;
 	if (attack) {
@@ -40,9 +40,11 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Ord
 		if (selected[i] || !a || s.team != team) return BD_NO;
 		selected[i] = true;
 		// A squad of the group that cannot obey now is left out; the rest carry the order.
-		if (a->campaign_officer || s.routed || s.wall_section >= 0 || keep_guard(id) ||
+		// The garrison on its way to a wall still hears its captain, and on the wall it can be
+		// told how boldly to fight.
+		const bool manned = s.wall_section >= 0 && !(defense.commanded && p[0] == SET_STANCE);
+		if (a->campaign_officer || s.routed || manned || keep_guard(id) ||
 				s.climb_machine >= 0 || (attack && airborne(*a)) ||
-				(defense.commanded && (intents[i].mount >= 0 || intents[i].task > 0)) ||
 				(p[0] == SET_RANKS && arg == 2 && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::SHIELD)))
 			continue;
 		able.push_back(i);
@@ -153,7 +155,18 @@ bool NativeSiegeSession::Core::queue_intent(Orders &order, const Intent &next, b
 // Only SquadAI._decide may take the next item, never the arrival itself.
 void NativeSiegeSession::Core::start_order(size_t i, const Intent &next) {
 	prepare_intent(orders[i],next,w.squads[i].members.size());
-	w.squads[i].think_now = true;
+	auto &s = w.squads[i];
+	s.think_now = true;
+	// The first of the garrison that is told to march round the castle opens the fields beside
+	// it (Map::sides). A walk through a gate in line with it needs none of that.
+	if (defense.commanded && s.team == 0) orders[i].task = -1;
+	if (!map.sides && defense.commanded && s.team == 0 && orders[i].direct &&
+			!s.members.empty() && map.west && !map.top.empty()) {
+		const double body = w.actors[size_t(s.members.front().id-1)].radius;
+		const auto out = [&](godot::Vector2 p) { return p.x >= map.x || curtain::outside(map,p); };
+		const bool climbs_down = s.wall_section >= 0;
+		if (climbs_down ? out(next.point) : (out(s.anchor) || out(next.point)) && !curtain::gate_crossing(map,s.anchor,next.point,body)) map.sides = true;
+	}
 }
 
 void NativeSiegeSession::Core::prepare_intent(Orders &o, const Intent &next, size_t members) {

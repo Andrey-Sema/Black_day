@@ -182,6 +182,11 @@ void NativeSiegeSession::Core::march(size_t i, bool decide) {
 			o.progress.ticks = 0;
 			return;
 		}
+		if (awaits_gate(i)) {
+			o.mode = 2;
+			o.progress.ticks = 0;
+			return;
+		}
 		o.mode = o.retreat ? 4 : 0;
 		if (move_anchor(i, o.destination, 0.0)) {
 			s.think_now = true;
@@ -194,7 +199,11 @@ void NativeSiegeSession::Core::march(size_t i, bool decide) {
 		} else if (decide) {
 			bool engaged = false;
 			for (const auto &key : s.members) engaged |= w.actors[size_t(key.id - 1)].engaged_ticks > 0;
-			if (o.progress.stalled(s.anchor, s.previous, o.destination, elapsed, engaged)) {
+			// Out of the castle squads queue at the gate: an order given up there leaves a cork
+			// in the gateway, so the garrison keeps trying for a good while.
+			constexpr int64_t PATIENCE = 80, QUEUE = 1200;
+			const bool queues = defense.commanded && map.sides && s.team == 0;
+			if (o.progress.stalled(s.anchor, s.previous, o.destination, elapsed, engaged, queues ? QUEUE : PATIENCE)) {
 				o.next.clear();
 				o.hold_point = true;
 				s.think_now = true;
@@ -227,8 +236,9 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	if (checks_water && orders[i].direct && water.active()) point = water.dry(point, a.radius);
 	// Only an order takes the garrison round the castle; on its own a squad stays where it is.
 	const auto &order = orders[i];
+	const bool east = s.anchor.x >= map.x || point.x >= map.x;
 	const bool sally = map.sides && s.team == 0 && !bypass_wall && s.wall_section < 0 &&
-			(order.direct || order.focus > 0 || order.defender_engine > 0);
+			(order.direct || (!east && (order.focus > 0 || order.defender_engine > 0)));
 	auto via = bypass_wall ? point : map.goal(s.anchor, sally ? sally_way(s.anchor,point,a.radius) : point, a.radius);
 	if (defense.active && !bypass_wall && s.team == 1) {
 		const bool west = s.anchor.x < map.rear && point.x >= map.rear;

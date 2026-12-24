@@ -5,6 +5,9 @@ extends RefCounted
 const KEY := "officer_deployment"
 const UNIT := &"field_officer"
 const GEAR := "equipment"
+## World meta: the owner could not fight this battle and the script simulation did. It does not
+## know the officers, so they come home unharmed instead of holding up the campaign.
+const RESERVE := &"reserve_engine"
 
 
 static func requires_owner(state: CampaignState) -> bool:
@@ -185,6 +188,8 @@ static func _effect(
 
 
 static func settle(state: CampaignState, world: SimWorld, owner_receipt: bool) -> bool:
+	if not owner_receipt and DataConvert.to_bool(world.get_meta(RESERVE, false)):
+		return true
 	if world.supplies == null or world.supplies.officer_matches.is_empty():
 		return not requires_owner(state)
 	if not owner_receipt:

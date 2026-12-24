@@ -130,6 +130,15 @@ jobs:
           tools/run_tests.sh --require-native --filter=test_native
           tools/run_tests.sh --no-native --filter=test_motion
 
+      # docs/CORE_STABILITY.md: an order refused without a reason, or a squad that never gets
+      # where it was sent, in any castle of Act 1.
+      - name: Census of orders and marches
+        run: |
+          set -euo pipefail
+          godot --headless --path . --import > /dev/null 2>&1
+          godot --headless --path . -s res://tools/order_census.gd | tee census.log
+          godot --headless --path . -s res://tools/order_census.gd -- --march | tee -a census.log
+
       - name: Check native kernels with AddressSanitizer and UndefinedBehaviorSanitizer
         run: |
           scons -C native platform=linux target=template_debug blackday_sanitize=yes -j4

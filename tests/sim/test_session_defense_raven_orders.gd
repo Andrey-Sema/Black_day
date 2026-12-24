@@ -71,7 +71,6 @@ func _sweep(native: bool, verb: String, expected: Array[Dictionary]) -> Array[Di
 	scene.call("_submit", cmd)
 	assert_eq(scene.replay.commands.size(), accepted + 1, verb)
 	assert_eq(scene._campaign.notice, "", "valid order had no refusal")
-	assert_false(scene._campaign.notice == "Order unavailable in this simulation.", verb)
 	var gen := 17403
 	if native and runner.live != null:
 		gen = runner.live.owner._generation

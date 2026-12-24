@@ -1,4 +1,5 @@
 extends "res://tests/sim/defense_scene_case.gd"
+const Orders = preload("res://src/core/siege_live_orders.gd")
 const SIX := ["market", "smithy", "house", "tenement", "barracks", "infirmary"]
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 
@@ -41,7 +42,7 @@ func _travel(
 	if native:
 		_mouse(outside)
 		assert_eq(scene.replay.commands.size(), expected_orders, "closed gate fails closed")
-		assert_true(scene._campaign.notice == "Order unavailable in this simulation.")
+		assert_eq(scene._campaign.notice, OrderReasons.SHUT)
 		scene._campaign.notice = ""
 	scene.call("_submit", SiegeCommand.create(1, A.OPEN_GATE, gate))
 	expected_orders += 1
@@ -49,11 +50,12 @@ func _travel(
 		if t == 2:
 			assert_true(wall.segment(gate).passable())
 			if native:
-				_mouse(outside + Vector2(0, 152.25))
-				assert_eq(
-					scene.replay.commands.size(), expected_orders, "must use this real aperture"
+				# Through the open gate to a place that is not in line with it (0.37.8).
+				var aside := MoveCommand.create(
+					t, PackedInt32Array([10]), outside + Vector2(sign * 100.0, 152.25)
 				)
-				scene._campaign.notice = ""
+				var owner := scene.runner.live.owner
+				assert_true(Orders._accepted(w, owner, Orders.encode(w, owner, aside)), "aside")
 			_mouse(outside)
 			expected_orders += 1
 		if t == crossed + 1 and crossed > 0:

@@ -136,7 +136,9 @@ func test_strict_refusal_and_overlay_use_the_russian_translation() -> void:
 	scene.free()
 
 
-func test_an_admitted_owner_that_stops_does_not_look_like_a_fallback() -> void:
+## Without the strict flag the battle goes on without the owner, and the overlay says why
+## (docs/CORE_STABILITY.md; how it goes on is in test_reserve_engine.gd).
+func test_an_owner_that_stops_hands_the_battle_over_and_says_so() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var locale := TranslationServer.get_locale()
@@ -152,7 +154,7 @@ func test_an_admitted_owner_that_stops_does_not_look_like_a_fallback() -> void:
 		scene._review_battle()
 		assert_eq(
 			UiText.t(SimRoute.owner_label(scene.world)),
-			"Бой: остановлен (бой C++ остановился на тике 0: не удалось открыть отображение боя)"
+			"Бой: GDScript (бой C++ остановился на тике 0: не удалось открыть отображение боя)"
 		)
 	TranslationServer.set_locale(locale)
 	scene.free()

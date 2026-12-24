@@ -170,7 +170,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	const auto &intent = orders[size_t(id-1)];
 	const bool recall = (op == MOVE || op == RETREAT) &&
 			cancel_engine_sortie(size_t(id-1),intent,geometry,s.anchor,destination,a->radius);
-	const bool sally = defense.commanded && !descent && (op == MOVE || op == RETREAT) && intent.mount<0 &&
+	const bool sally = !descent && intent.mount<0 &&
 			sally_march(geometry,s.anchor,destination,a->radius);
 	const bool crossing = recall || sally || (defense.commanded && !descent && intent.task<=0 && intent.defender_engine<0 &&
 			intent.tar_job<0 && intent.repair_job<0 && intent.mount<0 &&
@@ -894,7 +894,9 @@ V NativeSiegeSession::Core::around(size_t i, V goal, V geometric) {
 	if (!blocked) return geometric;
 	const auto clear = [&](V from, V to) {
 		return to.clamp(map.bounds.position,map.bounds.get_end()).is_equal_approx(to) &&
-				map.step(from,to,a.radius).is_equal_approx(to) && map.slide(from,to,a.radius).is_equal_approx(to);
+				map.step(from,to,a.radius).is_equal_approx(to) && map.slide(from,to,a.radius).is_equal_approx(to) &&
+				// Before a gate the way aside can lead behind its tower.
+				(!map.sides || map.detour(from,to,a.radius).is_equal_approx(to));
 	};
 	const auto next = std::min(length,far+half+12);
 	double best = siege_shadow::inf;

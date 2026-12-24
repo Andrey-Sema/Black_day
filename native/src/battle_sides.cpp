@@ -20,6 +20,26 @@ bool sally_breach(const siege_shadow::Map &map, godot::Vector2 beside, double bo
 	const auto &row = field < 0 ? map.top : map.bottom;
 	return std::any_of(row.begin(),row.end(),[&](const auto &s) { return s.open && s.gap(map.opening) > body; });
 }
+// An open gate or a breach of the front wall, wide enough for that body.
+bool front_way(const siege_shadow::Map &map, double body) {
+	return std::any_of(map.front.begin(),map.front.end(),[&](const auto &s) {
+		const auto band = s.band(map.opening);
+		return s.open && double(band.y) - band.x > 2 * body;
+	});
+}
+bool back_way(const siege_shadow::Map &map, double body) {
+	return std::any_of(map.back.begin(),map.back.end(),[&](const auto &s) { return s.open && s.gap(map.opening) > body; });
+}
+// The front gate nearest to that height of the field, for those who wait before a shut one.
+double gate_height(const siege_shadow::Map &map, double y) {
+	double best = siege_shadow::inf, at = y;
+	for (const auto &s : map.front)
+		if (s.gate && s.standing && std::abs(s.middle() - y) < best) {
+			best = std::abs(s.middle() - y);
+			at = s.middle();
+		}
+	return at;
+}
 constexpr double RALLY = 160;
 constexpr double FAR_SIDE = 60; // the price of the way round the castle
 constexpr double CONTACT = 40; // a man this near the masonry is at the wall
@@ -67,21 +87,72 @@ Vec NativeSiegeSession::Core::flank_way(Vec from, int wall, Vec goal) const {
 	return vec(west,from.y < map.y_middle() ? north : south);
 }
 
+// The garrison's way when it begins or ends before the front wall, or when only that wall has a
+// way through: straight over the eastern field, by the open gate, or round a corner tower,
+// clear of the walls. No value: the way lies wholly on the other sides (sally_way).
+std::optional<Vec> NativeSiegeSession::Core::east_way(Vec from, Vec goal, double body) const {
+	const bool east = from.x >= map.x, far = goal.x >= map.x;
+	const int here = map.beside(from), there = map.beside(goal);
+	const bool inside = !east && from.x >= map.rear && !here, home = !far && goal.x >= map.rear && !there;
+	const bool front = front_way(map,body), back = map.west && back_way(map,body);
+	if (inside && home) return goal;
+	if (!east && !far) {
+		if (!inside && !home) return std::nullopt;
+		if (!front || ((here || there) && sally_breach(map,here ? from : goal,body))) return std::nullopt;
+		// With both walls open, round the nearer end of the castle. Both places count: judged by
+		// one of them alone the choice turned over halfway along the wall.
+		if (back && (!(here || there) || double(from.x) + goal.x < map.x + map.rear)) return std::nullopt;
+	}
+	if (inside && far) return goal;
+	const double corner = map.x + map.half + SALLY_BERTH, strip = map.half + body + 4;
+	const double north = map.road(-1), south = map.road(1);
+	const auto rim = [&](int side) { return side < 0 ? north : south; };
+	const auto beyond = [&](int side) { return side < 0 ? from.y <= north + 8 : from.y >= south - 8; };
+	const int nearer = from.y < map.y_middle() ? -1 : 1;
+	if (inside) return vec(corner,rim(there ? there : nearer));
+	if (east) {
+		// Level with the end of the wall: off its line before turning along it.
+		const bool lip = from.x < map.x + strip && (from.y < map.north - strip || from.y > map.south + strip);
+		if (far) {
+			// Along the wall a squad keeps clear of the gate towers: out, along, and in again.
+			const double rise = std::abs(double(goal.y) - from.y);
+			const bool level = goal.y > map.north - strip && goal.y < map.south + strip;
+			if ((lip && level) || (from.x < corner - 4 && rise > 200 && rise > std::abs(double(goal.x) - from.x)))
+				return vec(corner,from.y);
+			return goal.x < corner - 4 && rise > 200 ? vec(corner,goal.y) : goal;
+		}
+		if (home && front) return lip ? vec(corner,from.y) : goal;
+		int side = there ? there : nearer;
+		if (home) {
+			if (sally_breach(map,vec((map.x + map.rear) * 0.5,north),body)) side = -1;
+			else if (sally_breach(map,vec((map.x + map.rear) * 0.5,south),body)) side = 1;
+			else if (!back) return vec(map.x + map.half + body + 24,gate_height(map,goal.y));
+		}
+		if (!beyond(side)) return vec(corner,rim(side));
+		return there ? goal : vec(map.x - strip - 30,rim(side));
+	}
+	if (here) return vec(corner,rim(here));
+	// From the western field round one of the far corners.
+	double west = map.rear - map.half;
+	for (const auto &box : map.bastions) west = std::min(west,double(box.position.x));
+	west = std::max(west - SALLY_BERTH,double(map.bounds.position.x) + 30);
+	return beyond(nearer) ? vec(corner,rim(nearer)) : vec(std::min(west,double(from.x)),rim(nearer));
+}
+
 // The garrison's way to the field north or south of the castle and back: the open gate of that
 // wall or a breach in it, which the map finds itself. Past the eastern corner the line of the
 // front wall goes on, so when that wall is shut a squad leaves by an open western gate and
 // rides round the corner tower.
 Vec NativeSiegeSession::Core::sally_way(Vec from, Vec goal, double body) const {
-	if (from.x >= map.x || goal.x >= map.x) return goal;
+	if (const auto way = east_way(from,goal,body)) return *way;
 	const int here = map.beside(from), there = map.beside(goal);
 	const bool inside = from.x >= map.rear && !here, home = goal.x >= map.rear && !there;
 	if (here ? here == there : (inside && !there)) return goal;
 	if ((inside || home) && (here || there) && sally_breach(map,here ? from : goal,body)) return goal;
-	const auto yard = map.yard();
 	double west = map.rear - map.half;
 	for (const auto &box : map.bastions) west = std::min(west,double(box.position.x));
 	west = std::max(west - SALLY_BERTH,double(map.bounds.position.x) + 30);
-	const double north = yard.position.y - SALLY_BERTH, south = double(yard.get_end().y) + SALLY_BERTH;
+	const double north = map.road(-1), south = map.road(1);
 	// The way through the western wall that costs the least between a place and that height of
 	// the field; a closed gate only when nothing is open.
 	const auto passage = [&](double y) {
@@ -141,17 +212,38 @@ bool NativeSiegeSession::Core::sally_open(const siege_shadow::Map &geometry, Vec
 			});
 }
 
-// A march of the garrison that begins or ends north, south or west of the castle.
+// A march of the garrison that begins or ends outside the castle, on whichever side. Out in the
+// field a squad goes where it is told; home it comes by any way in, and before shut gates it
+// waits (awaits_gate). From the yard it needs a way out that is open now.
 bool NativeSiegeSession::Core::sally_march(const siege_shadow::Map &geometry, Vec from, Vec to, double body) const {
-	if (!geometry.sides || from.x >= geometry.x || to.x >= geometry.x) return BD_NO;
-	const bool out = curtain::outside(geometry,to), away = curtain::outside(geometry,from);
-	if (!away && !geometry.beside(to)) return BD_NO;
+	if (!defense.commanded || !geometry.available(to,body)) return BD_NO;
+	const bool east = from.x >= geometry.x, far = to.x >= geometry.x;
+	if (east && far) return true;
+	if (!geometry.west || geometry.top.empty()) return BD_NO;
+	const bool out = far || curtain::outside(geometry,to), away = east || curtain::outside(geometry,from);
+	if (!out && !away) return BD_NO;
 	// A squad in a breach of the western wall, or fighting right before one, holds it: it is not
 	// on a sally, whose way round the castle keeps SALLY_BERTH from the wall.
-	if (away && !geometry.beside(from)) for (const auto &s : geometry.back)
+	if (away && !out && !east && !geometry.beside(from)) for (const auto &s : geometry.back)
 		if (!s.standing && from.x > s.line - geometry.half - SALLY_BERTH && from.y > s.lo - body && from.y < s.hi + body)
 			return BD_NO;
-	return geometry.available(to,body) && ((out && away) || sally_open(geometry,out ? to : from,body));
+	return away || front_way(geometry,body) || back_way(geometry,body) || sally_breach(geometry,to,body);
+}
+
+// Whether that squad, told to come home from the eastern field, stands before the shut gate with
+// no other way in: it keeps its order until somebody opens.
+bool NativeSiegeSession::Core::awaits_gate(size_t i) const {
+	const auto &s = w.squads[i];
+	const auto &o = orders[i];
+	if (!defense.commanded || !map.sides || s.team != 0 || s.anchor.x < map.x || o.destination.x >= map.x ||
+			curtain::outside(map,o.destination)) return BD_NO;
+	const double body = w.actors[size_t(s.members.front().id-1)].radius;
+	const auto post = vec(map.x + map.half + body + 24,gate_height(map,o.destination.y));
+	if (s.anchor.distance_squared_to(post) > 40 * 40 || front_way(map,body) || back_way(map,body)) return BD_NO;
+	const double middle = (map.x + map.rear) * 0.5;
+	const auto yard = map.yard();
+	return !sally_breach(map,vec(middle,yard.position.y - SALLY_BERTH),body) &&
+			!sally_breach(map,vec(middle,double(yard.get_end().y) + SALLY_BERTH),body);
 }
 
 // Whether a squad of a side column stands back for the column's ram instead of waiting under the

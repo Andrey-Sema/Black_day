@@ -176,8 +176,22 @@ static func _beside(ring: SiegeRing, section: SiegeSegment, step: int) -> SiegeS
 
 
 ## The southern foot of a side module, from west to east (field px). A slanting wall's modules
-## share their ends, so its shadow is one band and not a stair of wedges.
+## share their corners, so its shadow is one band and not a stair of wedges with bright rays
+## between them: each one's own slope puts the common corner a few pixels apart.
 static func side_foot(ring: SiegeRing, section: SiegeSegment) -> PackedVector2Array:
+	var foot := _own_foot(ring, section)
+	for side: int in [0, 1]:
+		var other := _beside(ring, section, side * 2 - 1)
+		if other == null:
+			continue
+		var corner := _own_foot(ring, other)[1 - side]
+		if absf(corner.x - foot[side].x) < 1.0 and _joins(ring, corner.y - foot[side].y):
+			foot[side] = (foot[side] + corner) * 0.5
+	return foot
+
+
+## The same for the module by itself.
+static func _own_foot(ring: SiegeRing, section: SiegeSegment) -> PackedVector2Array:
 	var area := ring.rect(section)
 	var from := _joint(ring, section, -1)
 	var to := _joint(ring, section, 1)
@@ -212,7 +226,12 @@ static func _joint(ring: SiegeRing, section: SiegeSegment, step: int) -> float:
 
 
 static func _slants(ring: SiegeRing, a: SiegeSegment, b: SiegeSegment) -> bool:
-	return absf(ring.wall_line(a) - ring.wall_line(b)) <= ring.module_span * SLANT
+	return _joins(ring, ring.wall_line(a) - ring.wall_line(b))
+
+
+## Whether [param step] (field y) between two modules is a slope of one wall, not a corner.
+static func _joins(ring: SiegeRing, step: float) -> bool:
+	return absf(step) <= ring.module_span * SLANT
 
 
 ## The shadow of a wall's broken end, thrown across the breach beside it. Without it the

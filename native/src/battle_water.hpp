@@ -201,7 +201,7 @@ struct BattleTravelProgress {
 	double best = siege_shadow::inf;
 	int64_t ticks = 0;
 
-	bool stalled(Vec anchor, Vec previous, Vec goal, int64_t elapsed, bool engaged) {
+	bool stalled(Vec anchor, Vec previous, Vec goal, int64_t elapsed, bool engaged, int64_t patience = 80) {
 		const double distance = anchor.distance_to(goal);
 		if (distance < best - 6 || engaged) {
 			best = std::min(distance, best);
@@ -225,7 +225,7 @@ struct BattleTravelProgress {
 			}
 		}
 		ticks += elapsed;
-		return ticks >= 80;
+		return ticks >= patience;
 	}
 };
 

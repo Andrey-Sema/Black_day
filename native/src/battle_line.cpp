@@ -33,6 +33,27 @@ bool coordinate(int64_t raw, real_t &value) {
 	return true;
 }
 
+// The free ground nearest to a place taken by masonry or a building, on the same side of the
+// castle's walls as the player pointed. ok says whether the squad can take that place.
+template <class Ok>
+bool near_ground(const siege_shadow::Map &map, Vec &place, const Ok &ok) {
+	constexpr int RING = 16, RINGS = 44;
+	const auto side = [&](Vec p) { return p.x >= map.x ? 2 : int(curtain::outside(map,p)); };
+	const Vec centre = place;
+	const int own = side(centre);
+	// Square rings: whole offsets come out the same on every platform, cosines need not.
+	for (int ring = 1; ring <= RINGS; ++ring)
+		for (int k = -ring; k < ring; k += std::max(1,ring / 4))
+			for (const auto &[x, y] : {std::pair{k,-ring}, {ring,k}, {-k,ring}, {-ring,-k}}) {
+				const auto at = centre + vec(x * RING,y * RING);
+				if (side(at) != own || !map.bounds.has_point(at)) continue;
+				place = at;
+				if (ok()) return true;
+			}
+	place = centre;
+	return false;
+}
+
 double fit(double low, double high, double start, double finish) {
 	if (high - low > finish - start) return (start + finish - low - high) * 0.5;
 	return std::clamp(0.0, start - low, finish - high);
@@ -195,6 +216,10 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 	std::vector<Rank> ranks;
 	std::vector<bool> picked(w.squads.size());
 	Vec origin, direction;
+	// Squads on the wall come down when nobody else is called; in a mixed group they keep it.
+	const auto manned = [&](int64_t id) { return id > 0 && size_t(id) <= w.squads.size() && w.squads[size_t(id-1)].wall_section >= 0; };
+	bool all_up = defense.commanded;
+	for (int64_t j = 4; j < p.size(); j += 2) all_up = all_up && manned(p[j]);
 	for (int64_t j = 4; j < p.size(); j += 2) {
 		const int64_t id = p[j];
 		if (id <= 0 || size_t(id) > w.squads.size() || p[j+1] != p[5]) return BD_NO;
@@ -202,14 +227,14 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const auto &s = w.squads[i];
 		const auto *a = first(id);
 		const auto files = orders[i].files;
-		const bool descent = defense.commanded && p[0] == LINE_MOVE && p[1] == 1 && p[5] == LINE && s.wall_section >= 0;
+		const bool descent = all_up;
 		if (picked[i] || !a || s.team != (defense.commanded ? 0 : 1)) return BD_NO;
 		picked[i] = true;
 		// A squad of the group that cannot march now stays where it is; the rest go.
 		if (a->campaign_officer || !files || s.routed || keep_guard(id) ||
 				(s.wall_section >= 0 && !descent) || s.climb_machine >= 0 ||
 				(p[5] == WEDGE && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::CAVALRY)) ||
-				(defense.commanded && (airborne(*a) || intents[i].mount >= 0 || intents[i].task > 0))) {
+				(defense.commanded && airborne(*a))) {
 			if (p[1] > 1) continue;
 			return BD_NO;
 		}
@@ -241,9 +266,10 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const auto &s = w.squads[r.index];
 		const bool descent = s.wall_section >= 0;
 		const auto &intent = intents[r.index];
+		if (descent && sally_march(geometry,curtain::inner_foot(map,w.sections[size_t(s.wall_section)],r.body+4),r.point,r.body))
+			return true;
 		// Queue intake uses the previous planned position, not the soldier's
-		// current side. Every slot must resolve through a real open aperture;
-		// no arbitrary exterior-to-exterior march is accepted here.
+		// current side. Outside the castle a slot must be one sally_march accepts.
 		const bool gate_move = (p[0]==LINE_MOVE || p[0]==NEXT_LINE) && 
 				(p[5]==LINE || p[5]==COLUMN) && intent.defender_engine<0 && intent.tar_job<0 && intent.repair_job<0 &&
 				curtain::gate_crossing(geometry,r.anchor,r.point,r.body);
@@ -254,8 +280,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const bool recall = p[1] == 1 && (p[5] == LINE || p[5] == COLUMN) &&
 				(p[0] == LINE_MOVE || p[0] == LINE_RETREAT) &&
 				cancel_engine_sortie(r.index,intent,geometry,r.anchor,r.point,r.body);
-		const bool sally = (p[0]==LINE_MOVE || p[0]==NEXT_LINE || p[0]==LINE_RETREAT) &&
-				(p[5]==LINE || p[5]==COLUMN) && intent.tar_job<0 && intent.repair_job<0 &&
+		const bool sally = intent.tar_job<0 && intent.repair_job<0 &&
 				sally_march(geometry,r.anchor,r.point,r.body);
 		const bool crossing = !descent && (sally || gate_move || captain_advance || recall);
 		return crossing || !((!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,r.anchor))) ||
@@ -273,7 +298,8 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 				r.point = point + (place-point)*real_t(double(step)/CLOSE_UP);
 				if (reaches(r)) return true;
 			}
-			return false;
+			r.point = place;
+			return near_ground(map,r.point,[&] { return reaches(r); });
 		};
 		const auto kept = std::stable_partition(ranks.begin(),ranks.end(),settles);
 		if (kept == ranks.begin()) return BD_NO;
@@ -310,6 +336,9 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 	std::vector<bool> seen(w.squads.size());
 	Vec origin;
 	size_t bodies_in_line = 0;
+	bool all_up = true; // as in line_move
+	for (int64_t at=8;at<p.size();at+=2)
+		all_up = all_up && p[at]>0 && size_t(p[at])<=w.squads.size() && w.squads[size_t(p[at]-1)].wall_section>=0;
 	for (int64_t at=8;at<p.size();at+=2) {
 		const auto id = p[at];
 		const auto *u = first(id);
@@ -322,14 +351,15 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 		const auto from = queued && !o.next.empty() ? o.next.back().point :
 				(queued && o.active() ? o.destination : s.anchor);
 		// As in line_move: whoever cannot take a place in the line stays, the rest form it.
-		if (u->campaign_officer || airborne(*u) || keep_guard(id) || s.routed || s.wall_section>=0 ||
-				s.climb_machine>=0 || o.mount>=0 || o.task>0 || curtain::outside(map,s.anchor) ||
-				s.anchor.x>=map.x || curtain::outside(map,from) || from.x>=map.x) continue;
+		if (u->campaign_officer || airborne(*u) || keep_guard(id) || s.routed || (s.wall_section>=0 && !all_up) ||
+				s.climb_machine>=0) continue;
 		origin += from;
 		bodies_in_line += s.members.size();
 		const auto &d = roster[size_t(u->def_id)];
 		const auto spacing = std::max(d.spacing*layouts[o.layout].spacing,d.radius*2);
-		ranks.push_back({i,s.members.size(),0,from,{},u->radius,spacing});
+		const auto start = s.wall_section<0 || !from.is_equal_approx(s.anchor) ? from :
+				curtain::inner_foot(map,w.sections[size_t(s.wall_section)],u->radius+4);
+		ranks.push_back({i,s.members.size(),0,start,{},u->radius,spacing});
 	}
 	if (ranks.empty()) return BD_NO;
 	auto facing = Vec(lateral.y,-lateral.x);
@@ -388,6 +418,8 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 	const auto lo=map.bounds.position, hi=map.bounds.get_end();
 	const auto shift=vec(fit(low.x,high.x,lo.x,hi.x),fit(low.y,high.y,lo.y,hi.y));
 	const auto reaches = [&](const FrontRank &r) {
+		if (sally_march(map,r.from,r.at,r.body)) return true;
+		if (curtain::outside(map,r.from) || r.from.x>=map.x) return false;
 		return map.bounds.has_point(r.at) && !curtain::outside(map,r.at) && r.at.x<map.x &&
 				map.step(r.from,r.at,r.body).is_equal_approx(r.at);
 	};
@@ -399,7 +431,8 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 			r.at=center+(place-center)*real_t(double(step)/CLOSE_UP);
 			if (reaches(r)) return true;
 		}
-		return false;
+		r.at=place;
+		return near_ground(map,r.at,[&] { return reaches(r); });
 	};
 	const auto kept=std::stable_partition(ranks.begin(),ranks.end(),settles);
 	if (kept==ranks.begin()) return BD_NO;

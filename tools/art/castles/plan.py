@@ -1039,15 +1039,25 @@ def flags(p, walk, h, w=11.0, d=9.0):
             row += 1
 
 
+CORNER_BEND = 25.0  # degrees: a gentler joint belongs to a curved wall and is no corner
+
+
+def bend(a, c, b):
+    """How far the outline a-c-b turns at c, in degrees."""
+    turn = math.atan2(b[1] - c[1], b[0] - c[0]) - math.atan2(c[1] - a[1], c[0] - a[0])
+    return abs(math.degrees((turn + math.pi) % math.tau - math.pi))
+
+
 def quoins(p, whole, gone, h):
-    """Dressed stones, long and short in turn, on every corner of the outline."""
+    """Dressed stones, long and short in turn, on every corner of the outline. The joints of a
+    curve get none: there they stood as ladders of ribs all along the wall."""
     for poly in polygons(whole):
         poly = orient(poly)
         for r in [poly.exterior] + list(poly.interiors):
             pts = list(r.coords)[:-1]
             for i, c in enumerate(pts):
                 a, b = pts[i - 1], pts[(i + 1) % len(pts)]
-                if gone.contains(Point(c)):
+                if gone.contains(Point(c)) or bend(a, c, b) < CORNER_BEND:
                     continue
                 for q, sign in ((a, 1), (b, -1)):
                     length = math.dist(q, c)

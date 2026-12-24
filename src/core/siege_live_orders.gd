@@ -239,24 +239,61 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 static func queue(
 	world: SimWorld, owner: SiegeSession, cmd: SimCommand, packet: PackedInt64Array
 ) -> bool:
-	var part := encode(world, owner, cmd)
-	if part.is_empty():
-		part = _shared_task(world, owner, cmd)
-	if part.is_empty():
+	var ways := _ways(world, owner, cmd)
+	if ways.is_empty():
 		return _refused(cmd, world, "the C++ battle has no such order for this selection")
-	var candidate := PackedInt64Array()
-	if packet.is_empty() or ORDER_LIST not in [packet[0], part[0]]:
-		candidate = _join(world, packet, part, cmd)
-	if not _accepted(world, owner, candidate):
-		candidate = _list(world, packet, part)
-		if not _accepted(world, owner, candidate):
-			return _refused(cmd, world, "C++ refused it: %s" % SiegeRefusal.native())
+	var candidate := _admitted(world, owner, cmd, packet, ways)
+	if candidate.is_empty():
+		return _refused(cmd, world, "C++ refused it: %s" % SiegeRefusal.native())
 	if not world.queue_command(cmd):
 		return _refused(cmd, world, "the world refused it")
 	refusal = ""
 	packet.clear()
 	packet.append_array(candidate)
 	return true
+
+
+## Whether the owner would take [param cmd] now; nothing is given.
+static func takes(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> bool:
+	var ways := _ways(world, owner, cmd)
+	return not _admitted(world, owner, cmd, PackedInt64Array(), ways).is_empty()
+
+
+## The packets that carry [param cmd], the usual one first. A lone squad's march has a second:
+## the group's, which finds the nearest free ground when the exact place is taken.
+static func _ways(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Array[PackedInt64Array]:
+	var ways: Array[PackedInt64Array] = []
+	var part := encode(world, owner, cmd)
+	if part.is_empty():
+		part = _shared_task(world, owner, cmd)
+	if part.is_empty():
+		return ways
+	ways.append(part)
+	if cmd is MoveCommand and part[0] in [C.MOVE, C.ATTACK_MOVE, C.RETREAT]:
+		ways.append(_formation_travel(cmd as MoveCommand))
+	elif part[0] == C.ATTACK:
+		ways.append(PackedInt64Array([C.SELECT_TARGET, part[2], part[1], 0]))
+	return ways
+
+
+## [param packet] with the first of [param ways] the owner takes, or an empty packet.
+static func _admitted(
+	world: SimWorld,
+	owner: SiegeSession,
+	cmd: SimCommand,
+	packet: PackedInt64Array,
+	ways: Array[PackedInt64Array]
+) -> PackedInt64Array:
+	for part in ways:
+		var candidate := PackedInt64Array()
+		if packet.is_empty() or ORDER_LIST not in [packet[0], part[0]]:
+			candidate = _join(world, packet, part, cmd)
+		if _accepted(world, owner, candidate):
+			return candidate
+		candidate = _list(world, packet, part)
+		if _accepted(world, owner, candidate):
+			return candidate
+	return PackedInt64Array()
 
 
 ## Always false. The rule the order breaks says more than where the owner stopped.

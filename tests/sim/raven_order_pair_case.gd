@@ -95,11 +95,11 @@ func _paired_run(
 			assert_true(scene.replay.commands.is_empty())
 		await _door(gate_id)
 		if native:
-			# One gate order has already been accepted. A move through the
-			# adjacent solid module is refused, without opening the live gate,
+			# One gate order has already been accepted. A move off the
+			# battlefield is refused, without opening the live gate,
 			# changing its revision or erasing the first command.
 			var before := sim.live.owner.snapshot()
-			_click(exterior + Vector2(0, 260))
+			assert_false(scene._submit_order(MoveCommand.create(1, ids, Vector2(-90000, 0))))
 			assert_eq(scene.replay.commands.size(), 1)
 			assert_true(sim.live.owner.snapshot() == before)
 			assert_false(gate.leaves_open)

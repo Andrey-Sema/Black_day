@@ -187,7 +187,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		to_wall(i);
 		return;
 	}
-	if (defense.commanded && s.team == 0 && s.wall_section >= 0 && o.direct && o.marching && !o.retreat) {
+	if (defense.commanded && s.team == 0 && s.wall_section >= 0 && o.direct) {
 		// Keep the order alive if the defender's landing is full. This
 		// action runs in the squad decision phase, not at input acceptance.
 		if (!decide) return;

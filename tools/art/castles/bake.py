@@ -2,6 +2,7 @@
 
     blender -b -t 4 -P tools/art/castles/bake.py -- --plan=/tmp/star.json --out=/tmp/star.png
         [--density=2] [--samples=24] [--fallen=1]
+        [--crop=x0,y0,x1,y1]
 
 fallen: the castle's towers that can be brought down are ruins. The picture is
 WIDTH x HEIGHT world px (plan.py's origin at ORIGIN from the top left).
@@ -160,8 +161,9 @@ def masonry():
         if kind == "prism":
             prism(b, op)
         elif kind == "box":
-            B._oriented(b, M[op["mat"]], Vector(op["at"]), op["size"], Vector((*op["t"], 0)),
-                        (0, 0, 1), op["v"])
+            along, across, tall = op["size"]  # _oriented wants the height before the depth
+            B._oriented(b, M[op["mat"]], Vector(op["at"]), (along, tall, across),
+                        Vector((*op["t"], 0)), (0, 0, 1), op["v"])
         elif kind == "face":
             long = (1.9, 2.6) if LOOK.get("brick") else (1.2, 2.3)
             course = 4.6 if LOOK.get("brick") else op["course"]
@@ -367,6 +369,12 @@ ivy()
 for catcher in stage.catchers:
     catcher.hide_render = True
 stage.sheet.camera_and_light(stage.scene, samples=stage.samples)
+if "crop" in ARGS:  # x0,y0,x1,y1 of the canvas, world px: a quick look at one place
+    x0, y0, x1, y1 = (float(v) for v in ARGS["crop"].split(","))
+    render = stage.scene.render
+    render.use_border = render.use_crop_to_border = True
+    render.border_min_x, render.border_max_x = x0 / WIDTH, x1 / WIDTH
+    render.border_min_y, render.border_max_y = 1 - y1 / HEIGHT, 1 - y0 / HEIGHT
 out = Path(ARGS["out"])
 stage.sheet.render(stage.scene, str(out))
 if ARGS.get("grade", "1") == "1":
