@@ -58,3 +58,19 @@ func test_forty_squads_go_by_kind_and_the_chosen_squad_stays_chosen() -> void:
 	UiTiles.picker_select(_picker, last)
 	UiTiles.fill_roster(_picker, db, state.roster)
 	assert_eq(UiTiles.picker_value(_picker), last)
+
+
+func test_a_changed_squad_refills_the_list() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := _state(3)
+	_picker = OptionButton.new()
+	UiTiles.fill_roster(_picker, db, state.roster)
+	_picker.select(1)
+	var text := _picker.get_item_text(0)
+	UiTiles.fill_roster(_picker, db, state.roster)
+	assert_eq(_picker.get_item_text(0), text)
+	assert_eq(_picker.selected, 1, "the same roster leaves the list alone")
+	state.roster[0]["fit"] = 1
+	UiTiles.fill_roster(_picker, db, state.roster)
+	assert_true(_picker.get_item_text(0) != text, "a loss shows")
+	assert_eq(_picker.selected, 1, "and the chosen squad stays chosen")

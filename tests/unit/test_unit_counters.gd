@@ -47,6 +47,24 @@ func test_the_card_names_who_beats_a_unit() -> void:
 	card.free()
 
 
+## The card skips a unit it already shows; anything shown in between brings it back.
+func test_the_card_returns_to_a_unit_after_another_entry() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var card := StatCard.new()
+	var archer := db.get_unit(&"archer")
+	card.show_unit(archer, 60, db)
+	var title := card._title.text
+	card.show_blocker("Not enough gold.")
+	card.show_unit(archer, 60, db)
+	assert_false(card._blocker.visible, "a new look clears the old blocker")
+	card.show_unit(archer, 75, db)
+	assert_true(card._price.text.contains("75"), "a new price shows")
+	card.show_entry("Arrow tower", "130 g", &"build", "Tower", [["Damage", "17"]], "Short.")
+	card.show_unit(archer, 75, db)
+	assert_eq(card._title.text, title)
+	card.free()
+
+
 ## Hovering a tile with a longer description (the catapult tower) grew the card, the tiles
 ## moved under the cursor and the page shook: the card keeps one height whatever it shows.
 func test_the_card_keeps_its_height_whatever_it_shows() -> void:

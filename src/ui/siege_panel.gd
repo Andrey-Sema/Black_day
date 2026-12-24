@@ -18,6 +18,7 @@ var _tower_buttons: Dictionary[StringName, Button] = {}
 var _trap_buttons: Dictionary[StringName, Button] = {}
 var _section_rows: Array[HBoxContainer] = []
 var _section_buttons: Array[Button] = []
+var _section_plan: Array = []
 var _section_info: Array[Label] = []
 var _tower_row := UiTiles.flow()
 var _trap_row := UiTiles.flow()
@@ -135,23 +136,7 @@ func bind_scenario(siege: SiegeBattle) -> void:
 		_sources = siege.catalog
 		_profile_buttons(_tower_row, _sources.towers, _tower_buttons, ACTION.BUILD_TOWER)
 		_profile_buttons(_trap_row, _sources.traps, _trap_buttons, ACTION.BUILD_TRAP)
-	_section_buttons.clear()
-	for row in _section_rows:
-		for child in row.get_children():
-			if child is Button:
-				row.remove_child(child)
-				child.queue_free()
-		for segment in siege.fortress.segments:
-			var button := Button.new()
-			button.text = "⌂" if segment.gate else ""
-			button.tooltip_text = UiText.place(siege.fortress, segment.index)
-			button.custom_minimum_size = Vector2(34, 28)
-			UiTiles.paint(button, &"gate" if segment.gate else &"neutral")
-			button.toggle_mode = true
-			button.focus_mode = Control.FOCUS_NONE
-			button.pressed.connect(_choose_section.bind(segment.index))
-			row.add_child(button)
-			_section_buttons.append(button)
+	_bind_sections(siege.fortress)
 	if _section_id >= siege.fortress.segments.size():
 		_section_id = siege.fortress.gate_index
 	_gates.bind_wall(siege.fortress)
@@ -159,6 +144,13 @@ func bind_scenario(siege: SiegeBattle) -> void:
 		_gate_choice = -1
 	if siege.fortress.segment(_repair_choice) == null:
 		_repair_choice = -1
+
+
+func _bind_sections(wall: SiegeFortress) -> void:
+	var plan := SiegeSectionRow.plan(wall)
+	if plan != _section_plan:
+		_section_plan = plan
+		_section_buttons = SiegeSectionRow.fill(_section_rows, wall, _choose_section)
 
 
 func _profile_buttons(

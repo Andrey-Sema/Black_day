@@ -42,6 +42,8 @@ var _grid := GridContainer.new()
 var _note := Label.new()
 var _blocker := Label.new()
 var _style := StyleBoxFlat.new()
+## What show_unit() last drew: every fortification order asks for the same unit again.
+var _unit_key: Array = []
 
 
 ## Built in _init: a card on a page that never enters the tree still owns (and frees) its parts.
@@ -102,6 +104,7 @@ func show_entry(
 	note: String,
 	picture: Texture2D = null
 ) -> void:
+	_unit_key = []
 	var accent := UiTiles.color(kind)
 	_picture.texture = picture
 	_picture.visible = picture != null
@@ -137,6 +140,10 @@ func show_blocker(reason: String) -> void:
 ## The squad of [param def] for [param price] gold; with [param db] it also names the
 ## units that beat it.
 func show_unit(def: UnitDef, price: int, db: GameDB = null) -> void:
+	var key: Array = [def, price, db, rules_db, TranslationServer.get_locale()]
+	if key == _unit_key:
+		show_blocker("")
+		return
 	var kind := UiTiles.troop_class(def)
 	var reload := float(def.attack_interval_ticks) / SimWorld.TICK_RATE
 	var subtitle := (
@@ -176,6 +183,7 @@ func show_unit(def: UnitDef, price: int, db: GameDB = null) -> void:
 	var title := UiText.unit(def.id)
 	var cost := tr("%d g") % price if price > 0 else ""
 	show_entry(title, cost, kind, subtitle, rows, note, UiIcons.unit(def))
+	_unit_key = key
 
 
 func _traits(def: UnitDef, db: GameDB, role_shown := false) -> String:

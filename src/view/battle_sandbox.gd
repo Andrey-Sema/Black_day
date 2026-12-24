@@ -692,7 +692,7 @@ func _submit(command: SimCommand) -> void:
 	var recording := _campaign.gameplay_recording
 	if recording != null and scenario == 0:
 		var status := "queued" if accepted else ("rejected" if active else "not_in_battle")
-		recording.order(_campaign.state, command, status)
+		recording.order(_campaign.state, command, status, runner.refusal if active else "")
 	var history := _review.frame_history
 	if history != null and history.flight != null:
 		(
@@ -704,6 +704,7 @@ func _submit(command: SimCommand) -> void:
 					"queued": accepted,
 					"result":
 					"queued" if accepted else ("rejected" if active else "battle_inactive"),
+					"reason": runner.refusal if active and not accepted else "",
 					"requested_tick": command.tick,
 					"order": command.to_dict(),
 				}

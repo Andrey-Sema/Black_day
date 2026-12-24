@@ -115,3 +115,23 @@ static func _ids(units: Array[SimUnit]) -> PackedInt32Array:
 	for unit in units:
 		ids.append(unit.id)
 	return ids
+
+
+## Empty cells share one bucket until their first body.
+func test_a_body_shows_only_in_its_own_cell_and_grid() -> void:
+	var area := Rect2(0, 0, 640, 640)
+	var grid := SpatialHash.new(64.0, area)
+	var other := SpatialHash.new(64.0, area)
+	var a := _unit(1, Vector2(10, 10))
+	grid.insert(a)
+	var found: Array[SimUnit] = []
+	grid.query_radius(Vector2(500, 500), 20.0, found)
+	other.query_radius(Vector2(10, 10), 20.0, found)
+	assert_true(found.is_empty(), "no other cell and no other grid has it")
+	a.pos = Vector2(500, 500)
+	grid.move(a)
+	grid.query_radius(Vector2(500, 500), 20.0, found)
+	assert_eq(found.size(), 1)
+	found.clear()
+	grid.query_opponents(Vector2(500, 500), 20.0, 1, found)
+	assert_eq(found.size(), 1, "and its team's layer follows")

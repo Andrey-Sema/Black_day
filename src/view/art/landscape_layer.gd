@@ -13,6 +13,9 @@ extends Node2D
 ## The townsfolk walking the courtyard are a child layer of their own (TownsfolkLayer), redrawn
 ## every frame.
 
+## Canvases of an unchanged look redrawn per frame after a fortification order (_late).
+const LATE_PER_FRAME: int = 12
+
 
 ## The landscape's labels (engine names, breaches), drawn over it and clear of its cover.
 class Labels:
@@ -108,6 +111,9 @@ var _damage := StructureDamageArt.Cache.new()
 var _ruins := FieldDamageRuins.new()
 var _plot_life: int = 0
 var _chunks: Array[Chunk] = []
+## Canvases that show the last battle's fortress, waiting for their turn: a fortification order
+## rebuilds the battle, and drawing the whole castle in that frame froze the game.
+var _late: Array[Chunk] = []
 var _masonry_key: int = 0
 var _live_labels: Array[Array] = []
 var _capped := "summer"
@@ -139,7 +145,8 @@ func render(
 	campaign: CampaignState = null,
 	mission: String = ""
 ) -> void:
-	var context_changed := world != _world or mission != _camp_mission
+	var same_scene := mission == _camp_mission
+	var context_changed := world != _world or not same_scene
 	if context_changed:
 		_camp_mission = mission
 		camp_kit = CampFactionArt.scene_kit(mission, world)
@@ -176,6 +183,18 @@ func render(
 		or castle != _castle
 		or peaceful != _doors_open
 	)
+	# Steps whose key stands look the same in the rebuilt battle: they may wait a few frames.
+	var orderly := (
+		peaceful
+		and _doors_open
+		and same_scene
+		and palette == _palette
+		and weather == _weather
+		and masonry == _masonry
+		and season == _capped
+		and castle == _castle
+	)
+	_draw_late()
 	var ticked := world.tick != _tick
 	var changed := rebuilt or key != _masonry_key or (redraw_every_tick and ticked)
 	if not changed and not ticked and not moved and not context_changed:
@@ -196,7 +215,7 @@ func render(
 	_masonry_key = key
 	galleries.sync(world)
 	if changed:
-		_sort_chunks(rebuilt or redraw_every_tick)
+		_sort_chunks(rebuilt or redraw_every_tick, orderly and not redraw_every_tick)
 	_ground.queue_redraw()
 	_live.queue_redraw()
 
@@ -211,8 +230,11 @@ static func masonry_key(world: SimWorld) -> int:
 
 
 ## Gives each step of the fortress a canvas, in depth order, and redraws those whose step
-## changed (all of them when [param all]).
-func _sort_chunks(all: bool) -> void:
+## changed (all of them when [param all]; with [param late] the unchanged ones over the next
+## frames, see _late).
+func _sort_chunks(all: bool, late: bool = false) -> void:
+	if all:
+		_late.clear()
 	_set_state()
 	var light := BattleLight.at(_world.front)
 	var frozen := _weather == "winter"
@@ -232,17 +254,33 @@ func _sort_chunks(all: bool) -> void:
 			_chunks.append(made)
 		var chunk := _chunks[i]
 		var old := chunk.step
-		if all or old == null or old.name != step.name or old.key != step.key:
+		var stale := old == null or old.name != step.name or old.key != step.key
+		if stale or (all and not late):
 			chunk.queue_redraw()
+			_late.erase(chunk)
 			queued += 1
+		elif all:
+			_late.append(chunk)
 		chunk.step = step
 	while _chunks.size() > steps.size():
 		var spare: Chunk = _chunks.pop_back()
+		_late.erase(spare)
 		remove_child(spare)
 		spare.queue_free()
 	if queued > 0:
 		redraws += 1
 		chunk_redraws += queued
+
+
+## The next few canvases of _late; the bars and labels they hold back follow them.
+func _draw_late() -> void:
+	if _late.is_empty():
+		return
+	for i in mini(LATE_PER_FRAME, _late.size()):
+		var chunk: Chunk = _late.pop_back()
+		chunk.queue_redraw()
+		chunk_redraws += 1
+	_live.queue_redraw()
 
 
 func _draw_chunk(chunk: Chunk) -> void:

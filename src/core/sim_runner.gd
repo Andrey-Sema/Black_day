@@ -23,6 +23,7 @@ var world: SimWorld
 var last_job_usec: int = 0  ## wall time of the last background job
 var last_tick_count: int = 0
 var jobs: int = 0  ## background jobs finished so far (read after collect())
+var refusal: String = ""  ## why queue_command() last said no (for the reports)
 var held_frames: int = 0  ## frames that skipped the world because a job was still running
 ## Called on the worker with the world after the job's last tick (not counted in
 ## last_job_usec). It may only read the world: the view packs its next frame's input here.
@@ -112,12 +113,19 @@ func drop_backlog() -> void:
 
 ## Returns false if the world rejected it (reason is in the world's diagnostics).
 func queue_command(cmd: SimCommand) -> bool:
+	refusal = ""
 	if live != null:
-		return not is_running() and live.queue(world, cmd)
+		var taken := not is_running() and live.queue(world, cmd)
+		if not taken:
+			refusal = "ticks are running" if is_running() else Live.refusal()
+		return taken
 	if is_running():
 		_pending.append(cmd)  # handed over in start(), validated there
 		return true
-	return world.queue_command(cmd)
+	if world.queue_command(cmd):
+		return true
+	refusal = cmd.validate(world) if cmd != null else "no command"
+	return false
 
 
 ## Orders accumulated on the main thread while a job was outstanding.

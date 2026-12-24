@@ -20,6 +20,9 @@ const ENGINE_WORK: Array[SiegeCommand.Action] = [
 	SiegeCommand.Action.PUSH, SiegeCommand.Action.IGNITE_ENGINE, SiegeCommand.Action.COUNTERMINE
 ]
 
+## Why queue() last said no: a note for the reports, nothing reads it to decide.
+static var refusal := ""
+
 
 static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedInt64Array:
 	match cmd.action:
@@ -240,19 +243,27 @@ static func queue(
 	if part.is_empty():
 		part = _shared_task(world, owner, cmd)
 	if part.is_empty():
-		return false
+		return _refused(cmd, world, "the C++ battle has no such order for this selection")
 	var candidate := PackedInt64Array()
 	if packet.is_empty() or ORDER_LIST not in [packet[0], part[0]]:
 		candidate = _join(world, packet, part, cmd)
 	if not _accepted(world, owner, candidate):
 		candidate = _list(world, packet, part)
 		if not _accepted(world, owner, candidate):
-			return false
+			return _refused(cmd, world, "C++ refused it: %s" % SiegeRefusal.native())
 	if not world.queue_command(cmd):
-		return false
+		return _refused(cmd, world, "the world refused it")
+	refusal = ""
 	packet.clear()
 	packet.append_array(candidate)
 	return true
+
+
+## Always false. The rule the order breaks says more than where the owner stopped.
+static func _refused(cmd: SimCommand, world: SimWorld, why: String) -> bool:
+	var problem := cmd.validate(world) if cmd != null else "no command"
+	refusal = problem if not problem.is_empty() else why
+	return false
 
 
 static func _accepted(world: SimWorld, owner: SiegeSession, packet: PackedInt64Array) -> bool:

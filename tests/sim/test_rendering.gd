@@ -62,6 +62,42 @@ func test_landscape_redraws_only_when_the_battle_changes() -> void:
 	await frames(1)
 
 
+## A fortification order rebuilds the battle: what looks new is drawn at once, the rest of the
+## castle over the next frames, and every canvas ends up showing the new battle.
+func test_a_fortification_order_redraws_the_castle_over_several_frames() -> void:
+	var state := CampaignState.start(db, 72, 0, 0)
+	var layer := LandscapeLayer.new()
+	tree.root.add_child(layer)
+	var view := Rect2(0, 0, 1600, 900)
+	var before := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	layer.render(before, view, Vector2i(0, 1), {}, 0, state)
+	await frames(1)
+	var steps := layer._chunks.size()
+	assert_true(steps > LandscapeLayer.LATE_PER_FRAME, "a castle of many canvases")
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var section := world.siege.fortress.segments[0]
+	section.hp = section.max_hp / 4
+	layer.render(world, view, Vector2i(0, 1), {}, 0, state)
+	await frames(1)
+	var fresh := 0
+	for chunk in layer._chunks:
+		fresh += int(chunk.drawn == 2)
+		if chunk.step.name == "wall %d" % section.index:
+			assert_eq(chunk.drawn, 2, "the changed section shows at once")
+	assert_true(fresh < steps, "not the whole castle in one frame: %d of %d" % [fresh, steps])
+	for i in ceili(float(steps) / LandscapeLayer.LATE_PER_FRAME):
+		layer.render(world, view, Vector2i(0, 1), {}, 0, state)
+		await frames(1)
+	for chunk in layer._chunks:
+		assert_eq(chunk.drawn, 2, "%s shows the new battle" % chunk.step.name)
+	layer.render(world, view, Vector2i(2, 1), {}, 0, state)
+	await frames(1)
+	for chunk in layer._chunks:
+		assert_eq(chunk.drawn, 3, "a palette redraws %s at once" % chunk.step.name)
+	layer.queue_free()
+	await frames(1)
+
+
 ## The fortress lies on a canvas per step (FortressChunks): a crack in one section redraws
 ## that section, not the castle.
 func test_a_damaged_section_redraws_only_its_own_canvas() -> void:

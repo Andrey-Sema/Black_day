@@ -110,13 +110,16 @@ func prepared(state: CampaignState, action: String, argument: Variant, before: D
 		_payload["start_battle"] = after
 
 
-func order(state: CampaignState, command: SimCommand, status: String) -> void:
+func order(state: CampaignState, command: SimCommand, status: String, why: String = "") -> void:
 	if not tracks(state) or state.phase != PHASE.ASSAULT or not _payload.has("start_battle"):
 		return
 	if _orders.size() >= MAX_ITEMS:
 		_truncated = true
 		return
-	_orders.append({"queued_at": command.queued_at, "status": status, "command": command.to_dict()})
+	var row := {"queued_at": command.queued_at, "status": status, "command": command.to_dict()}
+	if status == "rejected" and not why.is_empty():
+		row["reason"] = why
+	_orders.append(row)
 
 
 ## Finish only after the runner has joined. A terminal hash uses the authoritative owner, not

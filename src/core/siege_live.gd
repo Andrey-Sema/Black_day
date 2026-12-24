@@ -238,8 +238,14 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:
 	if not stopped.is_empty() or winner != SimWorld.NO_WINNER or _identity != w.get_instance_id():
+		Orders.refusal = "the battle is over or stopped"
 		return false
 	return Orders.queue(w, owner, cmd, _packet)
+
+
+## Why queue() last said no (for the reports).
+static func refusal() -> String:
+	return Orders.refusal
 
 
 func _halt(w: SimWorld, reason: String) -> bool:

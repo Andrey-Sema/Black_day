@@ -56,9 +56,7 @@ func _init(p_cell_size: float, area: Rect2 = Rect2()) -> void:
 	_rows = rows
 	for layer: Array[Array] in [_all, _blue, _red]:
 		layer.resize(columns * rows)
-		for i in layer.size():
-			var bucket: Array[SimUnit] = []
-			layer[i] = bucket
+		layer.fill(_EMPTY)  # a cell gets a bucket of its own with its first body (_fill)
 
 
 func cell_for(pos: Vector2) -> Vector2i:
@@ -183,11 +181,11 @@ func _index(cell: Vector2i) -> int:
 func _add(unit: SimUnit, cell: Vector2i) -> void:
 	var index := _index(cell)
 	if index >= 0:
-		_all[index].append(unit)
+		_fill(_all, index, unit)
 		if unit.team == 0:
-			_blue[index].append(unit)
+			_fill(_blue, index, unit)
 		elif unit.team == 1:
-			_red[index].append(unit)
+			_fill(_red, index, unit)
 		return
 	_outside += 1
 	_bucket(_all_out, cell).append(unit)
@@ -195,6 +193,17 @@ func _add(unit: SimUnit, cell: Vector2i) -> void:
 		_bucket(_blue_out, cell).append(unit)
 	elif unit.team == 1:
 		_bucket(_red_out, cell).append(unit)
+
+
+## A new battle opens with every cell on the shared empty bucket: making thousands of arrays
+## was most of the cost of a new world, and every fortification order makes one.
+static func _fill(layer: Array[Array], index: int, unit: SimUnit) -> void:
+	var bucket: Array = layer[index]
+	if bucket.is_read_only():
+		var first: Array[SimUnit] = [unit]
+		layer[index] = first
+	else:
+		bucket.append(unit)
 
 
 func _take(unit: SimUnit, cell: Vector2i) -> void:

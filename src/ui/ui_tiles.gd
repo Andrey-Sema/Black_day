@@ -31,6 +31,7 @@ const SMALL_SIZE := Vector2(110, 46)
 const GAP: int = 8
 ## Roster rows from which the squad picker lists them by kind, under a heading per kind
 ## (a big garrison: 40 squads and more in one long list).
+const ROSTER_KEY: StringName = &"roster_key"
 const ROSTER_GROUP_FROM: int = 24
 const MIN_FONT: int = 12
 const BACKGROUND := Color("1c252d")
@@ -219,6 +220,11 @@ static func picker_item(picker: OptionButton, label: String, value: String) -> v
 ## sorted by kind (the roster's order within a kind) under a heading with the kind's squads
 ## and fit soldiers.
 static func fill_roster(picker: OptionButton, db: GameDB, roster: Array[Dictionary]) -> void:
+	# A fortification order binds the same roster again.
+	var filled := hash([db.get_instance_id(), TranslationServer.get_locale(), roster])
+	if picker.item_count > 0 and picker.get_meta(ROSTER_KEY, 0) == filled:
+		return
+	picker.set_meta(ROSTER_KEY, filled)
 	var chosen := picker_value(picker)
 	picker.clear()
 	var rows := roster

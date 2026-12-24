@@ -37,3 +37,25 @@ func test_combat_fortification_tiles_refresh_on_phase_and_shop_changes() -> void
 	panel.update_scenario(world, empty)
 	assert_eq(panel._tower_buttons[&"catapult"].tooltip_text, assault_tip)
 	panel.free()
+
+
+func test_a_rebuilt_battle_keeps_the_section_buttons_of_the_same_wall() -> void:
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	var state := CampaignState.start(db, 72, 0, 0)
+	var first := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	panel.bind_scenario(first.siege)
+	var kept := panel._section_buttons.duplicate()
+	assert_true(kept.size() >= first.siege.fortress.segments.size())
+	var again := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	panel.bind_scenario(again.siege)
+	assert_true(panel._section_buttons == kept, "the same buttons")
+	var other := BattleSetup.from_replay(db, BattleSetup.commander_replay(17, 1, 0, false))
+	if other.siege.fortress.segments.size() != first.siege.fortress.segments.size():
+		panel.bind_scenario(other.siege)
+		assert_true(panel._section_buttons != kept, "another wall has its own")
+		assert_eq(
+			panel._section_buttons.size(),
+			other.siege.fortress.segments.size() * panel._section_rows.size()
+		)
+	panel.free()
