@@ -46,7 +46,7 @@ bool NativeSiegeSession::Core::load_field_walls(const F &data) {
 	for (int64_t i = 0; i < data.size(); ++i)
 		if (!(std::abs(p[i]) <= 1e6)) return BD_NO;
 	const auto count = size_t((data.size() - HEADER) / ROW);
-	if (count != map.walls.size() || count > 256 || p[1] <= 0 || p[2] <= 0 || p[3] < 0 || p[3] > 10 ||
+	if (count != map.walls.size() || count > size_t(MAX_WALLS) || p[1] <= 0 || p[2] <= 0 || p[3] < 0 || p[3] > 10 ||
 			p[4] < 0 || p[4] > 6 || p[5] < 1 || (p[6] != 0 && p[6] != 1)) return BD_NO;
 	for (int i : {4, 5}) if (p[i] != std::floor(p[i])) return BD_NO;
 	map.field_height = p[1];

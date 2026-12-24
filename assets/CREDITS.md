@@ -883,3 +883,6 @@
 | `assets/art/fortress/engines/wreck_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
 | `assets/art/fortress/engines/ladder.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
 | `assets/art/vfx/projectiles/siege_shots.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/crew_side.png` | фигура рондашера из набора армии Black Day, `tools/art/bake_engine_crew.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/crew_front.png` | фигура рондашера из набора армии Black Day, `tools/art/bake_engine_crew.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/crew_back.png` | фигура рондашера из набора армии Black Day, `tools/art/bake_engine_crew.py` | ассет проекта | 2026-12-23 |

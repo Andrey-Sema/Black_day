@@ -173,6 +173,8 @@ static func refusal(world: SimWorld, asked: bool) -> String:
 		return "not a campaign siege: only a fresh story assault or defense runs in C++"
 	if world.tick != 0:
 		return "resumed at tick %d: a battle in progress continues on GDScript" % world.tick
+	if world.squads.is_empty():
+		return "nobody stands in the battle: %s" % " · ".join(world.diagnostics.slice(-2))
 	if world.cpp_failed:
 		return OWNER_FAILED
 	return "the owner's admission checks refused this battle: %s" % SiegeRefusal.text()

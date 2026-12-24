@@ -203,6 +203,8 @@ static func _from_replay(db: GameDB, replay: Replay) -> SimWorld:
 				CatapultQuota.configure(world, mission)
 				if DataConvert.to_bool(replay.setup.get(EnemyNecronomicon.LIMIT_V1)):
 					EnemyNecronomicon.configure(world, mission)
+			elif campaign is Dictionary:
+				world.report("the campaign's battle was not set up: %s" % CampaignCodec.trouble)
 			# Waves march in from the field edge: the clock covers that walk. The enemy marches
 			# slower than its unit rows say (SideStats): the whole assault takes longer.
 			world.siege.assault_end = SideStats.slow_clock(

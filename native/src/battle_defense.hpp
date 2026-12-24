@@ -93,6 +93,8 @@ struct NativeDefense {
 	static constexpr double YARD_MODE = 64;
 	static constexpr double HUNGRY_RAID_MODE = 128;
 	bool town = false, hungry_raid = false;
+	// The player commands a defense: every order he has, with a courtyard or without one.
+	bool commanded = false;
 	int64_t named_sites = 0, extra_rallies = 0, infirmary_heal = 0, infirmary_return = 0;
 	int64_t decoy_ticks = 0;
 	double decoy_distance = 0, decoy_sweep = 0;

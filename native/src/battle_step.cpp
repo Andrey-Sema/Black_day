@@ -47,7 +47,7 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	const bool high = s.wall_section >= 0;
 	// SiegeBattle.unit_goal/unit_step: a ring rampart position is a
 	// fixed seat, even while an adjacent elevated enemy is targeted.
-	if (defense.town && high && !s.wall_modules.empty()) return true;
+	if (defense.commanded && high && !s.wall_modules.empty()) return true;
 	const auto goal = high ? map.walk(a.position,point,a.radius) : (bypass_wall ? point : map.detour(a.position, map.goal(a.position, point, a.radius), a.radius));
 	auto waypoint = goal;
 	if (checks_water && water.active()) waypoint = water.goal(a.position, waypoint.clamp(w.combat.field_min, w.combat.field_max), a.radius);
@@ -127,7 +127,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		return;
 	}
 	if (follow_player_company(i)) return;
-	if (defense.town && !s.wall_walk_path.empty() && !o.marching && !o.seeking) {
+	if (defense.commanded && !s.wall_walk_path.empty() && !o.marching && !o.seeking) {
 		o.mode = 2;
 		wall_walk_step(i);
 		// SquadCadence.skip_thinking: advance decision time without
@@ -170,15 +170,15 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		move_column(i,decide);
 		return;
 	}
-	if (defense.town && o.repair_job >= 0) {
+	if (defense.commanded && o.repair_job >= 0) {
 		repair_stone(i);
 		return;
 	}
-	if (defense.town && o.tar_job >= 0) {
+	if (defense.commanded && o.tar_job >= 0) {
 		light_tar(i);
 		return;
 	}
-	if (defense.town && o.defender_engine > 0) {
+	if (defense.commanded && o.defender_engine > 0) {
 		if (o.engine_mode) engine_work(i);
 		else defense_engine(i);
 		return;
@@ -187,7 +187,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		to_wall(i);
 		return;
 	}
-	if (defense.town && s.team == 0 && s.wall_section >= 0 && o.direct && o.marching && !o.retreat) {
+	if (defense.commanded && s.team == 0 && s.wall_section >= 0 && o.direct && o.marching && !o.retreat) {
 		// Keep the order alive if the defender's landing is full. This
 		// action runs in the squad decision phase, not at input acceptance.
 		if (!decide) return;
@@ -628,7 +628,8 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
-	if (commands.size() > 8192 || commands.size() % 2) return BD_NO;
+	if (commands.size() > MAX_ORDER || commands.size() % 2) return BD_NO;
+	if (!commands.is_empty() && commands[0] == ORDER_LIST) return order_list(commands);
 	if (!commands.is_empty() && commands[0] == TRIAL) return trial_allowed(commands);
 	const auto support = expedition_support_count(commands, w.tick + 1);
 	if (support) return support > 0 && expedition_support(commands, false);
@@ -685,6 +686,13 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 	if (!commands.is_empty() && commands[0] == TRIAL) {
 		trial_orders(commands);
+		return !w.aborted;
+	}
+	if (!commands.is_empty() && commands[0] == ORDER_LIST) {
+		// An order the ones before it made impossible is dropped, never the battle.
+		each_order(commands,[&](const I &order) {
+			return !(defense_order(order) && validate_orders(order)) || apply_orders(order);
+		});
 		return !w.aborted;
 	}
 	const auto support = expedition_support_count(commands, w.tick);
@@ -840,6 +848,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			const auto fire = commands[1];
 			for (int64_t at=2; at<commands.size(); at+=2) {
 				const auto squad = size_t(commands[at]-1);
+				if (first(commands[at])->campaign_officer || keep_guard(commands[at]) || w.squads[squad].routed) continue;
 				if (talk.active()) TalkTurn(talk,w,bodies).heard(squad,false);
 				auto *soldier = first(commands[at]);
 				if (w.definitions[size_t(soldier->def_id)].tags & BattleEvents::RANGED) {
@@ -936,8 +945,8 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			const auto &def = roster[size_t(evac.type)];
 			for (const int offset : {-1,1}) {
 				const auto y = map.front[size_t(defense.rules.gate+offset)].middle();
-				if (w.actors.size()+size_t(def.size)>MAX_ACTORS ||
-						!enlist(size_t(evac.type),vec(map.x-map.half-165,y),def.size,vec(-1,0)) ||
+				if (w.actors.size()+size_t(def.size)>MAX_ACTORS) continue; // a full field
+				if (!enlist(size_t(evac.type),vec(map.x-map.half-165,y),def.size,vec(-1,0)) ||
 						!talk.enlist(w,size_t(evac.type))) {
 					w.aborted = true;
 					return BD_NO;

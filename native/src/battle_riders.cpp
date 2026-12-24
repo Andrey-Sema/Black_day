@@ -104,7 +104,7 @@ bool NativeSiegeSession::Core::rider_order(size_t index, godot::Vector2 point) c
 bool NativeSiegeSession::Core::approach_wall(size_t index) {
 	auto &s = w.squads[index];
 	auto &o = orders[index];
-	if (!o.direct || o.retreat || !rider_order(index, o.destination)) return BD_NO;
+	if (!o.direct || o.retreat || !rider_order(index, o.destination)) return false;
 	const auto &segment = map.at(o.destination.y);
 	const auto slot_index = size_t(&segment - map.front.data());
 	o.every_tick = true;

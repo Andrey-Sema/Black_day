@@ -9,7 +9,7 @@ using siege_shadow::vec;
 
 bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 	const size_t count = map.front.size() + map.top.size() + map.back.size() + map.bottom.size();
-	if (count > 2048 || size_t(hp.size()) != count * (inherited ? 2 : 1) || (map.west && map.back.empty())) return BD_NO;
+	if (count > size_t(MAX_WALLS) || size_t(hp.size()) != count * (inherited ? 2 : 1) || (map.west && map.back.empty())) return BD_NO;
 	if (!map.back.empty() && (map.x - map.rear <= 2 * map.half || map.south - map.north <= 2 * map.half ||
 			map.back.size() != map.front.size() || map.top.size() != map.bottom.size())) return BD_NO;
 	int front_gates = 0, rear_gates = 0;
@@ -168,7 +168,7 @@ bool NativeSiegeSession::Core::wall_reservation_free(size_t slot, const BattleSq
 		if (std::any_of(other.wall_modules.begin(),other.wall_modules.end(),overlaps)) return BD_NO;
 		// Only Raven owns live transfers. Existing static reservations
 		// and non-Raven admission retain their old behavior.
-		if ((defense.town || shared_posts) && !map.back.empty() && (overlaps(other.wall_section) ||
+		if ((defense.commanded || shared_posts) && !map.back.empty() && (overlaps(other.wall_section) ||
 				std::any_of(other.wall_walk_path.begin(),other.wall_walk_path.end(),overlaps))) return BD_NO;
 	}
 	return true;

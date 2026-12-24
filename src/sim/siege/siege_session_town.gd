@@ -34,13 +34,23 @@ const MAX_SITES := CampaignBuildings.MAX_SITES
 
 ## A full courtyard, including a later defense after the physical magazine was lost.
 ## Leave a valid old three-site second morning on its original packet.
+## A campaign's castle with nothing built yet is a courtyard too: its owner takes every order
+## and the enemy answers its defenders (before 0.36 group orders were refused there).
 static func first(w: SimWorld) -> bool:
-	if w.siege.works.buildings.is_empty():
+	if w.siege.works.buildings.is_empty() and not _campaign_castle(w):
 		return false
 	return (
 		w.commander.camp_day == 1
 		or w.siege.powder_hp != 0
 		or (no_store(w) and not _legacy_courtyard(w))
+	)
+
+
+static func _campaign_castle(w: SimWorld) -> bool:
+	return (
+		w.siege.ring_turrets != null
+		and w.supplies.town_forge_rules
+		and ("warehouse" in w.supplies.buildings or no_store(w))
 	)
 
 
@@ -199,7 +209,7 @@ static func append_sites(w: SimWorld, out: PackedFloat64Array) -> void:
 		out.append(rules.infirmary_return_percent if infirmary else 0)
 		_append_rally(w, out)
 	out.append(yard.size())
-	if yard.is_empty():
+	if yard.is_empty() and not first_day:
 		return
 	if first_day:
 		out.append(inc.buildings.size())

@@ -12,6 +12,7 @@
 #include "siege_geometry.hpp"
 
 #include <array>
+#include <functional>
 #include <optional>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
@@ -66,7 +67,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY, SAPPER_REPAIR, RAID_HIRE, FOCUS_BATTERY, COMPACT_POST, TRIAL };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY, SAPPER_REPAIR, RAID_HIRE, FOCUS_BATTERY, COMPACT_POST, TRIAL, ORDER_LIST };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -137,6 +138,8 @@ private:
 		godot::Vector2 flank_way(godot::Vector2 from, int wall, godot::Vector2 goal) const;
 		godot::Vector2 sally_way(godot::Vector2 from, godot::Vector2 goal, double body) const;
 		bool sally_open(const siege_shadow::Map &geometry, godot::Vector2 beside, double body) const;
+		static bool each_order(const I &p, const std::function<bool(const I &)> &body);
+		bool order_list(const I &p);
 		bool sally_march(const siege_shadow::Map &geometry, godot::Vector2 from, godot::Vector2 to, double body) const;
 		// What a storming squad outside measures its ways in by.
 		godot::Vector2 hold_point(godot::Vector2 from) const;

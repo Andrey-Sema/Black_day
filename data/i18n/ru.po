@@ -6721,6 +6721,12 @@ msgstr "На стене не хватает мест для этого отря�
 msgid "The field wall limit is reached."
 msgstr "Достигнут предел числа полевых стен."
 
+msgid "The field tower limit is reached."
+msgstr "Достигнут предел числа полевых башен."
+
+msgid "The field trap limit is reached."
+msgstr "Достигнут предел числа полевых ловушек."
+
 msgid "This wall cannot be reinforced."
 msgstr "Этот участок стены нельзя усилить."
 

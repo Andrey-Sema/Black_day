@@ -458,6 +458,11 @@ static func build_on_field(
 	siege: SiegeBattle, action: Action, kind: StringName, at: Vector2
 ) -> String:
 	var works := siege.works
+	# A saved fort holds no more of each: beyond that the save would not open again.
+	if action == Action.BUILD_TOWER and works.towers.size() >= CampaignFort.MAX_WORKS:
+		return "The field tower limit is reached."
+	if action == Action.BUILD_TRAP and works.traps.size() >= CampaignFort.MAX_WORKS:
+		return "The field trap limit is reached."
 	match action:
 		Action.BUILD_WALL:
 			var across := kind == WALL_ACROSS

@@ -138,7 +138,7 @@ bool NativeSiegeSession::Core::hardware(const F &data, int64_t cursor) {
 	arrow_travel = data[cursor++];
 	if (troop_factor <= 0 || troop_factor > 10 || arrow_travel < 1 || arrow_travel > 100000 ||
 			r.engine_rate <= -100 || r.engine_rate > 1000 || r.engine_aim_reach <= 0 ||
-			r.engine_aim_reach > 10 || !index_in(data[cursor], 13)) return BD_NO;
+			r.engine_aim_reach > 10 || !index_in(data[cursor], MAX_MACHINES + 1)) return BD_NO;
 	const auto n = int64_t(data[cursor++]);
 	if (cursor + n * 17 + 4 > data.size()) return BD_NO;
 	for (int64_t i = 0; i < n; ++i, cursor += 17) {

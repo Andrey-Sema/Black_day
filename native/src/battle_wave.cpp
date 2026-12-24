@@ -179,8 +179,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 						leader.members.size()!=1 || leader.spirit.role!=BattleSpirit::CAPTAIN) return BD_NO;
 			} else if (ability.cooldown || ability.duration || ability.reach) return BD_NO;
 		}
-		const auto sites = count(d.town ? MAX_YARD_SITES : 3, d.town ? 1 : 0);
-		if (sites) {
+		const auto sites = count(d.town ? MAX_YARD_SITES : 3);
+		if (sites || d.town) {
 			if (d.town) {
 				// Named sabotage targets are SiegeIncidents.buildings, sent in full.
 				d.named_sites = count(8);
@@ -1026,7 +1026,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	const bool inspect = d.reserve_task || d.raid;
 	// Ordinary defenses must not advertise an active owner if the first
 	// real wave is outside the supported doctrine. Legacy inspectors differ.
-	if (!d.wave.make(d,w,map)) return inspect;
+	if (!d.wave.make(d,w,map)) {
+		if (!d.town) return inspect;
+		d.wave = {};
+		d.wave.plain = true;
+		if (!d.wave.make(d,w,map)) return inspect;
+	}
 	size_t population = w.actors.size();
 	for (const auto &e : d.wave.entries) {
 		if (e.engine) continue;
@@ -1194,7 +1199,8 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			const auto tags = w.definitions[size_t(type.type)].tags;
 			layout = (tags & BattleEvents::SHIELD) ? 2 : (tags & BattleEvents::RANGED) ? 1 : 0;
 		}
-		if (w.actors.size()+size_t(stats.size)>MAX_ACTORS || !enlist(size_t(type.type),e.point,stats.size,heading,layout) ||
+		if (w.actors.size()+size_t(stats.size)>MAX_ACTORS) continue; // a full field
+		if (!enlist(size_t(type.type),e.point,stats.size,heading,layout) ||
 				!talk.enlist(w,size_t(type.type))) return BD_NO;
 		auto &s = w.squads.back();
 		if (tracked) d.split.soldiers.push_back(w.squads.size()-1);
@@ -1781,7 +1787,8 @@ bool NativeSiegeSession::Core::visit_barn() {
 	const auto type = size_t(kind.type);
 	const auto size = roster[type].size;
 	const auto facing = toward == godot::Vector2() ? vec(-1,0) : toward;
-	if (w.actors.size()+size_t(size)>MAX_ACTORS || !enlist(type,spawn,size,facing) || !talk.enlist(w,type)) return BD_NO;
+	if (w.actors.size()+size_t(size)>MAX_ACTORS) return true; // a full field: the bandits stay away
+	if (!enlist(type,spawn,size,facing) || !talk.enlist(w,type)) return BD_NO;
 	auto &s = w.squads.back();
 	s.spirit.initial = size;
 	s.spirit.baseline = kind.morale;

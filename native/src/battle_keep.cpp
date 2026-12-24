@@ -208,7 +208,7 @@ int64_t NativeSiegeSession::Core::breach_intruder(size_t index) const {
 bool NativeSiegeSession::Core::relieve_keep(size_t i) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
-	if (!keep_aid.enabled || s.team != 0) return BD_NO;
+	if (!keep_aid.enabled || s.team != 0) return false;
 	const bool free = !o.active() && o.next.empty() && s.wall_section < 0 && o.task <= 0 && o.mount < 0 &&
 			o.defender_engine < 0 && o.tar_job < 0 && o.repair_job < 0;
 	const auto dismiss = [&] {
@@ -224,7 +224,7 @@ bool NativeSiegeSession::Core::relieve_keep(size_t i) {
 	const auto kind = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
 	if (!o.relieving && (!look || !free || !o.stance || o.patrol ||
 			kind >= keep_aid.answers.size() || !keep_aid.answers[kind] ||
-			s.anchor.distance_squared_to(keep) > keep_aid.range * keep_aid.range)) return BD_NO;
+			s.anchor.distance_squared_to(keep) > keep_aid.range * keep_aid.range)) return false;
 	const auto chased = o.relieving && o.at_breach ? o.target : -1;
 	auto best = nearest_intruder(s, o.target, keep_aid.reach, look);
 	const bool afield = best <= 0;

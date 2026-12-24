@@ -221,7 +221,7 @@ bool NativeSiegeSession::Core::castle_muster(const CastleEvents::Spawn &spawn, g
 		godot::Rect2 keep_clear, godot::Vector2 facing, bool &landed) {
 	landed = false;
 	const auto &def = roster[spawn.type];
-	if (int64_t(w.actors.size()) + def.size > MAX_ACTORS) return BD_NO;
+	if (int64_t(w.actors.size()) + def.size > MAX_ACTORS) return true; // a full field: they wait
 	formation::Landing q;
 	q.courtyard = castle.courtyard;
 	q.inside = map.west;

@@ -47,14 +47,28 @@ static func find(
 				if _fits(world, squad, at, near, keep_clear, area, solids):
 					return at
 	# A crowded rampart still needs a safe landing. Try the whole courtyard in fixed order.
+	# While an army musters the court only fills up: what was full for the last squad of this
+	# kind is full for the next one, so its search goes on from there (3000 men in seconds).
+	var mustering := world.tick == 0 and not area.has_area()
+	var kind := [squad.def.id, squad.members.size(), squad.formation, squad.facing, keep_clear]
+	var key := str(kind) if mustering else ""
+	var full: int = world.siege.full_ground.get(key, 0)
+	var spot := -1
 	var inner := courtyard.end.x - STEP
 	var rows := floori(courtyard.size.y / STEP)
 	var columns := floori((inner - courtyard.position.x) / STEP)
 	for x in columns:
 		for y in rows:
+			spot += 1
+			if spot < full:
+				continue
 			var at := Vector2(inner - x * STEP, courtyard.position.y + (y + 0.5) * STEP)
 			if _fits(world, squad, at, near, keep_clear, area, solids):
+				if mustering:
+					world.siege.full_ground[key] = spot
 				return at
+	if mustering:
+		world.siege.full_ground[key] = spot + 1
 	return Vector2.INF
 
 

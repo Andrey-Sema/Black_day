@@ -15,6 +15,10 @@ namespace blackday {
 // MAX_ACTORS counts everyone who ever took the field, the fallen included: 3000 men who
 // fight at once and the waves of a long day.
 constexpr int64_t MAX_ACTORS = 16000;
+// Far above what a battle needs: they only stop a broken packet (docs/CORE_SANDBOX.md).
+constexpr int64_t MAX_MACHINES = 64; // at the start; SiegeSession.MAX_MACHINES
+constexpr int64_t MAX_WALLS = 2048;
+constexpr int64_t MAX_ORDER = 4 * MAX_ACTORS; // numbers in one order
 constexpr int64_t MAX_YARD_SITES = 128;
 
 // Where the owner last said no: every `return BD_NO;` leaves its place here, so the last ones

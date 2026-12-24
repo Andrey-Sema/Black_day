@@ -137,7 +137,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 	auto &o = orders[index];
 	if (s.team == 0) {
 		if (s.wall_section < 0 || o.patrol || o.direct || o.focus > 0 || o.task >= 0 ||
-				s.engine_ready > w.tick || (w.tick+s.key.id) % ladder.response) return BD_NO;
+				s.engine_ready > w.tick || (w.tick+s.key.id) % ladder.response) return false;
 		for (auto &m : w.machines) {
 			const bool occupied = m.target_section == s.wall_section ||
 					std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) != s.wall_modules.end();

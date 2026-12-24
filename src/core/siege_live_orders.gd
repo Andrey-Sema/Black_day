@@ -11,6 +11,7 @@ const RAID_HIRE := SAPPER_REPAIR + 1
 const FOCUS_BATTERY := RAID_HIRE + 1
 const COMPACT_POST := FOCUS_BATTERY + 1
 const TRIAL := COMPACT_POST + 1
+const ORDER_LIST := TRIAL + 1
 const PAIR_CONTROLS := [C.OPEN, C.CLOSE, C.HOLD_FIRE]
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
@@ -238,16 +239,37 @@ static func queue(
 	var part := encode(world, owner, cmd)
 	if part.is_empty():
 		return false
-	var candidate := _join(world, packet, part, cmd)
-	if candidate.is_empty():
-		return false
-	if not owner._native.call(&"accepts", owner._generation, world.tick + 1, candidate):
-		return false
+	var candidate := PackedInt64Array()
+	if packet.is_empty() or packet[0] != ORDER_LIST:
+		candidate = _join(world, packet, part, cmd)
+	if not _accepted(world, owner, candidate):
+		candidate = _list(world, packet, part)
+		if not _accepted(world, owner, candidate):
+			return false
 	if not world.queue_command(cmd):
 		return false
 	packet.clear()
 	packet.append_array(candidate)
 	return true
+
+
+static func _accepted(world: SimWorld, owner: SiegeSession, packet: PackedInt64Array) -> bool:
+	if packet.is_empty():
+		return false
+	return owner._native.call(&"accepts", owner._generation, world.tick + 1, packet)
+
+
+## Orders of any kinds given in one pause, for the owner to carry out one by one.
+static func _list(
+	world: SimWorld, first: PackedInt64Array, second: PackedInt64Array
+) -> PackedInt64Array:
+	if world.assault_player != null or first.is_empty() or TRIAL in [first[0], second[0]]:
+		return PackedInt64Array()
+	var out := first.duplicate()
+	if first[0] != ORDER_LIST:
+		out = PackedInt64Array([ORDER_LIST, 1, first.size(), 0]) + first
+	out[1] += 1
+	return out + PackedInt64Array([second.size(), 0]) + second
 
 
 static func _join(

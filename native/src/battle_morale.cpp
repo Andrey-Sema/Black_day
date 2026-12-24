@@ -12,7 +12,7 @@ constexpr uint64_t SPECIALIST = BattleEvents::SPECIALIST;
 
 bool NativeSiegeSession::Core::configure_morale(const F &data) {
 	if (data.size() == 1 && data[0] == 0) return true;
-	if (data.size() < 46 || data[0] != 1 || data.size() > 30000) return BD_NO;
+	if (data.size() < 46 || data[0] != 1 || data.size() > 1000000) return BD_NO;
 	for (int64_t i = 0; i < data.size(); ++i) if (!(std::abs(data[i]) <= 100000)) return BD_NO;
 	auto &r = morale;
 	r.check_ticks = int64_t(data[1]);

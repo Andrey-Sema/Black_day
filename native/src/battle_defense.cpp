@@ -118,6 +118,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	mana = int64_t(p[22]);
 	gold = int64_t(p[26]);
 	active = true;
+	commanded = true;
 	return true;
 }
 

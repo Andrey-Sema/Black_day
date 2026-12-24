@@ -408,11 +408,17 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	};
 	if (d.active && (d.waves || !gate.is_empty() || gift) && d.waves < d.wave_count && d.next == tick) {
 		DefensePlan plan;
+		const auto wave = [&](const siege_shadow::Map &ground) {
+			if (plan.make(d,w,ground)) return true;
+			plan = {};
+			plan.plain = true;
+			return plan.make(d,w,ground);
+		};
 		if (!gate.is_empty()) {
 			auto preview = core_.map;
-			core_.preview_gate(gate,preview);
-			if (!plan.make(d,w,preview)) return refuse();
-		} else if (!plan.make(d,w,core_.map)) return refuse();
+			for (int64_t i=0;i<gate.size();i+=2) core_.preview_gate(gate.slice(i,i+2),preview);
+			if (!wave(preview)) return refuse();
+		} else if (!wave(core_.map)) return refuse();
 		// A field that is full takes fewer newcomers: it never ends the battle.
 		Core::trial_trim(d,core_.roster,plan,MAX_ACTORS-Core::TRIAL_ROOM-int64_t(w.actors.size()));
 		size_t count = w.actors.size();
@@ -433,7 +439,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP || op == MOUNT;
 		const auto support = core_.expedition_support_count(commands, tick);
 		committed_commands_ += support > 0 ? support : (op == SQUAD_BATCH ? commands[1] :
-				(op == TRIAL ? commands.size() / 4 : op == DEFENSE_PAIR ? 2 : (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2))));
+				(op == TRIAL ? commands.size() / 4 : op == DEFENSE_PAIR ? 2 : op == ORDER_LIST ? commands[1] : (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2))));
 	}
 	if (w.publish) publish_events();
 	event_count_ += int64_t(w.events.size());

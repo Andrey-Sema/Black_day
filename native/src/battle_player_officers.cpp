@@ -14,7 +14,7 @@ bool NativeSiegeSession::player_officers(int64_t generation, const I &links) {
 bool NativeSiegeSession::Core::configure_player_officers(const I &links) {
 	constexpr int64_t stride = 16;
 	if (!player_officer_links.empty() || links.is_empty() || links.size() % stride ||
-			links.size() > 100 * stride) return BD_NO;
+			size_t(links.size()) > w.squads.size() * stride) return BD_NO;
 	std::vector<bool> linked(w.squads.size());
 	std::vector<PlayerOfficer> candidate;
 	int64_t identity = 0;
@@ -82,7 +82,7 @@ void NativeSiegeSession::Core::player_officer_phase() {
 
 bool NativeSiegeSession::Core::follow_player_company(size_t index) {
 	if (player_officer_links.empty() ||
-			!w.actors[size_t(w.squads[index].members.front().id-1)].campaign_officer) return BD_NO;
+			!w.actors[size_t(w.squads[index].members.front().id-1)].campaign_officer) return false;
 	for (const auto &link : player_officer_links) {
 		if (link.figure != index) continue;
 		const auto &company = w.squads[link.company];

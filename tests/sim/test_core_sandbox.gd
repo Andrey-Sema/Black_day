@@ -166,3 +166,79 @@ func test_a_refusal_names_its_reason() -> void:
 	assert_false(runner.begin_defense(state, GEN))
 	var said := SimRoute.refusal(world, true)
 	assert_true(said.length() > 60, "the report says where it was refused: %s" % said)
+
+
+func test_an_order_to_a_whole_army_is_carried_out() -> void:
+	# An order to more than 64 squads at once used to stop the battle's core.
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	db.rules.economy.max_barracks = 90
+	var state := _rich()
+	for i in 100:
+		state.reinforce(db.get_unit(&"archer" if i % 2 else &"pikeman"))
+	var runner := _admit(state, "a hundred squads more")
+	if runner == null:
+		return
+	var world := runner.world
+	var all := PackedInt32Array()
+	var bows := PackedInt32Array()
+	for squad in world.squads:
+		if squad.team == 0 and squad.is_alive() and squad.def.id in [&"archer", &"pikeman"]:
+			all.append(squad.id)
+			if squad.def.id == &"archer":
+				bows.append(squad.id)
+	assert_true(all.size() >= 100 and bows.size() >= 50)
+	var at := world.siege.court
+	var orders: Array[SimCommand] = [
+		SetFireModeCommand.create(0, all, SimSquad.FireMode.HOLD_FIRE),
+		SetFireModeCommand.create(0, bows, SimSquad.FireMode.AT_WILL),
+		SetFormationCommand.create(0, all, FormationDef.Kind.LOOSE),
+		SetStanceCommand.create(0, all, SimSquad.Stance.HOLD_GROUND),
+		MoveCommand.create(0, all, at),
+		AttackMoveCommand.create(0, all, at + Vector2(60, 0)),
+		RetreatCommand.create(0, all, at),
+		FormLineCommand.create(0, all, at - Vector2(0, 200), at + Vector2(0, 200), false, true),
+	]
+	for order in orders:
+		order.tick = world.tick + 1
+		var heard := runner.queue_command(order)
+		assert_true(heard, "%s: %s" % [order.get_kind(), SiegeRefusal.native()])
+		_run(runner, 4)
+		assert_eq(runner.live.stopped, "", order.get_kind())
+	assert_eq(world.validate().size(), 0)
+
+
+func test_orders_of_every_kind_fit_in_one_pause() -> void:
+	# Before 0.36 the second unlike order of a pause was "unavailable in this simulation".
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var state := _rich()
+	for i in 6:
+		state.reinforce(db.get_unit(&"archer" if i % 2 else &"pikeman"))
+	var runner := _admit(state, "a mixed pause")
+	if runner == null:
+		return
+	var world := runner.world
+	var all := PackedInt32Array()
+	for squad in world.squads:
+		if squad.team == 0 and squad.is_alive() and squad.def.id in [&"archer", &"pikeman"]:
+			all.append(squad.id)
+	var at := world.siege.court
+	var gate := world.siege.fortress.gate_index
+	for order: SimCommand in [
+		SetFireModeCommand.create(0, all, SimSquad.FireMode.HOLD_FIRE),
+		SetFormationCommand.create(0, all, FormationDef.Kind.LOOSE),
+		SiegeCommand.create(0, SiegeCommand.Action.OPEN_GATE, gate),
+		MoveCommand.create(0, all, at),
+		SetStanceCommand.create(0, all, SimSquad.Stance.DEFENSIVE),
+		SiegeCommand.create(0, SiegeCommand.Action.CLOSE_GATE, gate),
+	]:
+		order.tick = world.tick + 1
+		var heard := runner.queue_command(order)
+		assert_true(heard, "%s: %s" % [order.get_kind(), SiegeRefusal.native()])
+	_run(runner, 4)
+	assert_eq(runner.live.stopped, "")
+	for id in all:
+		var squad := world.get_squad(id)
+		assert_eq(squad.formation, FormationDef.Kind.LOOSE)
+		assert_eq(squad.stance, SimSquad.Stance.DEFENSIVE)

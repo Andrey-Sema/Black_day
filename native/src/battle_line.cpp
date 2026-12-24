@@ -11,6 +11,7 @@ namespace {
 using Vec = godot::Vector2;
 using siege_shadow::vec;
 constexpr double GAP = 10.0;
+constexpr int CLOSE_UP = 12; // tries on the way from a blocked place to the middle of the line
 constexpr double PI = 3.141592653589793238462643383279502884;
 enum Layout { LINE, COLUMN, WEDGE, SQUARE };
 
@@ -183,7 +184,7 @@ void arrange(std::vector<Rank> &line, Vec center, Vec origin, Vec facing, Vec lo
 bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Orders> *plan, bool sortie,
 		const siege_shadow::Map *preview) {
 	const auto &geometry = preview ? *preview : map;
-	if ((!expedition.imported && !defense.town) || p.size() < 6 || p[1] <= 0 || p[1] > 4094 ||
+	if ((!expedition.imported && !defense.commanded) || p.size() < 6 || p[1] <= 0 || p[1] > 4094 ||
 			p.size() != 4 + 2 * p[1] || p[5] < LINE || p[5] > SQUARE) return BD_NO;
 	const auto &intents = plan ? *plan : orders;
 	const bool queued = p[0] == NEXT_LINE || p[0] == NEXT_ASSAULT || p[0] == NEXT_RETREAT;
@@ -201,11 +202,17 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const auto &s = w.squads[i];
 		const auto *a = first(id);
 		const auto files = orders[i].files;
-		const bool descent = defense.town && p[0] == LINE_MOVE && p[1] == 1 && p[5] == LINE && s.wall_section >= 0;
-		if (picked[i] || !a || a->campaign_officer || !files || s.team != (defense.town ? 0 : 1) || s.routed || keep_guard(id) ||
-				(s.wall_section >= 0 && !descent) || s.climb_machine >= 0) return BD_NO;
-		if (p[5] == WEDGE && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::CAVALRY)) return BD_NO;
+		const bool descent = defense.commanded && p[0] == LINE_MOVE && p[1] == 1 && p[5] == LINE && s.wall_section >= 0;
+		if (picked[i] || !a || s.team != (defense.commanded ? 0 : 1)) return BD_NO;
 		picked[i] = true;
+		// A squad of the group that cannot march now stays where it is; the rest go.
+		if (a->campaign_officer || !files || s.routed || keep_guard(id) ||
+				(s.wall_section >= 0 && !descent) || s.climb_machine >= 0 ||
+				(p[5] == WEDGE && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::CAVALRY)) ||
+				(defense.commanded && (airborne(*a) || intents[i].mount >= 0 || intents[i].task > 0))) {
+			if (p[1] > 1) continue;
+			return BD_NO;
+		}
 		const auto spacing = formation_spacing(i, roster[size_t(a->def_id)]);
 		const auto &o = intents[i];
 		const bool has_order = queued && o.active();
@@ -213,11 +220,11 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const auto from = tail ? tail->point : (has_order ? o.destination : s.anchor);
 		origin += from;
 		direction += tail ? tail->facing : (has_order ? o.facing : s.facing);
-		if (defense.town && (airborne(*a) || o.mount >= 0 || o.task > 0)) return BD_NO;
 		ranks.push_back({i, from, double(files)*spacing,
 				double((s.members.size()-1)/files)*spacing + a->radius, a->radius, {}, {}});
 	}
-	if (!apply && !defense.town) return true;
+	if (ranks.empty()) return BD_NO;
+	if (!apply && !defense.commanded) return true;
 	if (apply && !sortie && talk.active()) {
 		for (const auto &r : ranks) TalkTurn(talk,w,bodies).heard(r.index,false);
 		// SimWorld._heard_order: all hear the command, only the first
@@ -230,15 +237,14 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 	const Vec facing = center.distance_squared_to(origin) > 1.0 ? (center-origin).normalized() :
 			(direction.is_zero_approx() ? w.squads[ranks.front().index].facing : direction.normalized());
 	arrange(ranks,center,origin,facing,lo,hi,p[5]);
-	for (const auto &r : ranks) {
-		if (!defense.town) continue;
+	const auto reaches = [&](const Rank &r) {
 		const auto &s = w.squads[r.index];
 		const bool descent = s.wall_section >= 0;
 		const auto &intent = intents[r.index];
 		// Queue intake uses the previous planned position, not the soldier's
 		// current side. Every slot must resolve through a real open aperture;
 		// no arbitrary exterior-to-exterior march is accepted here.
-		const bool gate_move = (p[0]==LINE_MOVE || p[0]==NEXT_LINE) && p[1]<=8 &&
+		const bool gate_move = (p[0]==LINE_MOVE || p[0]==NEXT_LINE) && 
 				(p[5]==LINE || p[5]==COLUMN) && intent.defender_engine<0 && intent.tar_job<0 && intent.repair_job<0 &&
 				curtain::gate_crossing(geometry,r.anchor,r.point,r.body);
 		const bool captain_advance = p[1]==1 && p[5]==LINE && (!plan || sortie) &&
@@ -248,19 +254,35 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const bool recall = p[1] == 1 && (p[5] == LINE || p[5] == COLUMN) &&
 				(p[0] == LINE_MOVE || p[0] == LINE_RETREAT) &&
 				cancel_engine_sortie(r.index,intent,geometry,r.anchor,r.point,r.body);
-		const bool sally = p[1]<=8 && (p[0]==LINE_MOVE || p[0]==NEXT_LINE || p[0]==LINE_RETREAT) &&
+		const bool sally = (p[0]==LINE_MOVE || p[0]==NEXT_LINE || p[0]==LINE_RETREAT) &&
 				(p[5]==LINE || p[5]==COLUMN) && intent.tar_job<0 && intent.repair_job<0 &&
 				sally_march(geometry,r.anchor,r.point,r.body);
 		const bool crossing = !descent && (sally || gate_move || captain_advance || recall);
-		if (!crossing && ((!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,r.anchor))) ||
+		return crossing || !((!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,r.anchor))) ||
 				curtain::outside(map,r.point) || r.point.x >= map.x ||
 				(descent ? r.point.x > map.x-map.half-r.body :
-					!geometry.step(r.anchor,r.point,r.body).is_equal_approx(r.point)))) return BD_NO;
+					!geometry.step(r.anchor,r.point,r.body).is_equal_approx(r.point)));
+	};
+	if (defense.commanded) {
+		// A long line does not fit every yard: a squad whose place is behind a wall or a house
+		// closes up to the middle of the line; one with no way there at all keeps its post.
+		const auto settles = [&](Rank &r) {
+			if (reaches(r)) return true;
+			const auto place = r.point;
+			for (int step = CLOSE_UP-1; ranks.size() > 1 && step >= 0; --step) {
+				r.point = point + (place-point)*real_t(double(step)/CLOSE_UP);
+				if (reaches(r)) return true;
+			}
+			return false;
+		};
+		const auto kept = std::stable_partition(ranks.begin(),ranks.end(),settles);
+		if (kept == ranks.begin()) return BD_NO;
+		ranks.erase(kept,ranks.end());
 	}
 	if (!apply && !plan) return true;
 	for (const auto &r : ranks) {
 		const Intent next{r.point,r.facing,-1,seeking,retreat,
-				!defense.town && seeking && point.distance_squared_to(keep) <= radius*radius};
+				!defense.commanded && seeking && point.distance_squared_to(keep) <= radius*radius};
 		if (plan) {
 			auto &order = (*plan)[r.index];
 			if (!queue_intent(order,next,queued)) prepare_intent(order,next,w.squads[r.index].members.size());
@@ -273,7 +295,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 // right-button drag. Endpoints, orientation and the selected ids are
 // input; the player does not supply widths, ranks or per-squad positions.
 bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Orders> *plan) {
-	if (!defense.town || defense.raid || p.size()<10 || p[1]<1 || p[1]>64 ||
+	if (!defense.commanded || p.size()<10 || p[1]<1 || p[1]>4094 ||
 			p.size()!=8+2*p[1] || p[2]<0 || p[2]>1 || p[3]) return BD_NO;
 	const bool queued = p[2]!=0;
 	Vec start, stop;
@@ -291,22 +313,25 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 	for (int64_t at=8;at<p.size();at+=2) {
 		const auto id = p[at];
 		const auto *u = first(id);
-		if (!u || u->campaign_officer || u->team!=0 || p[at+1] || airborne(*u) || keep_guard(id)) return BD_NO;
+		if (!u || u->team!=0 || p[at+1]) return BD_NO;
 		const auto i = size_t(id-1);
 		const auto &s = w.squads[i];
 		const auto &o = intent[i];
-		if (seen[i] || s.routed || s.wall_section>=0 || s.climb_machine>=0 ||
-				o.mount>=0 || o.task>0 || curtain::outside(map,s.anchor) || s.anchor.x>=map.x) return BD_NO;
+		if (seen[i]) return BD_NO;
 		seen[i] = true;
 		const auto from = queued && !o.next.empty() ? o.next.back().point :
 				(queued && o.active() ? o.destination : s.anchor);
-		if (curtain::outside(map,from) || from.x>=map.x) return BD_NO;
+		// As in line_move: whoever cannot take a place in the line stays, the rest form it.
+		if (u->campaign_officer || airborne(*u) || keep_guard(id) || s.routed || s.wall_section>=0 ||
+				s.climb_machine>=0 || o.mount>=0 || o.task>0 || curtain::outside(map,s.anchor) ||
+				s.anchor.x>=map.x || curtain::outside(map,from) || from.x>=map.x) continue;
 		origin += from;
 		bodies_in_line += s.members.size();
 		const auto &d = roster[size_t(u->def_id)];
 		const auto spacing = std::max(d.spacing*layouts[o.layout].spacing,d.radius*2);
 		ranks.push_back({i,s.members.size(),0,from,{},u->radius,spacing});
 	}
+	if (ranks.empty()) return BD_NO;
 	auto facing = Vec(lateral.y,-lateral.x);
 	if (facing.dot(center-origin/real_t(ranks.size())) < -0.001) facing = -facing;
 	const Vec right(-facing.y,facing.x);
@@ -358,14 +383,27 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 		}
 	}
 	const auto extent=high-low;
-	if (extent.x>map.bounds.size.x || extent.y>map.bounds.size.y) return BD_NO;
+	const bool crowded = extent.x>map.bounds.size.x || extent.y>map.bounds.size.y;
+	if (crowded && ranks.size()==1) return BD_NO;
 	const auto lo=map.bounds.position, hi=map.bounds.get_end();
 	const auto shift=vec(fit(low.x,high.x,lo.x,hi.x),fit(low.y,high.y,lo.y,hi.y));
-	for (auto &r:ranks) {
+	const auto reaches = [&](const FrontRank &r) {
+		return map.bounds.has_point(r.at) && !curtain::outside(map,r.at) && r.at.x<map.x &&
+				map.step(r.from,r.at,r.body).is_equal_approx(r.at);
+	};
+	const auto settles = [&](FrontRank &r) {
 		r.at+=shift;
-		if (!map.bounds.has_point(r.at) || curtain::outside(map,r.at) || r.at.x>=map.x ||
-				!map.step(r.from,r.at,r.body).is_equal_approx(r.at)) return BD_NO;
-	}
+		if (reaches(r)) return true;
+		const auto place=r.at;
+		for (int step=CLOSE_UP-1; ranks.size()>1 && step>=0; --step) {
+			r.at=center+(place-center)*real_t(double(step)/CLOSE_UP);
+			if (reaches(r)) return true;
+		}
+		return false;
+	};
+	const auto kept=std::stable_partition(ranks.begin(),ranks.end(),settles);
+	if (kept==ranks.begin()) return BD_NO;
+	ranks.erase(kept,ranks.end());
 	if (apply && talk.active())
 		for (int64_t at=8;at<p.size();at+=2) TalkTurn(talk,w,bodies).heard(size_t(p[at]-1),false);
 	if (apply || plan) {

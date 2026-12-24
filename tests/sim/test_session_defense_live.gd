@@ -47,7 +47,7 @@ func _exercise() -> void:
 			sim.collect()
 			var cmd := SiegeCommand.create(t, actions[j], id)
 			scene.call("_submit", cmd)
-			assert_false(scene._submit_order(SiegeCommand.create(t, A.OPEN_GATE, east)))
+			assert_false(scene._submit_order(SiegeCommand.create(t, A.OPEN_GATE, 999)))
 			sim.start(1)
 			sim.collect()
 			await _frames(1)

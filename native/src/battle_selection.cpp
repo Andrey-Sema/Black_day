@@ -19,34 +19,38 @@ bool NativeSiegeSession::Core::configure_formations(const F &rules) {
 // [SELECT_TARGET | SET_RANKS, target id | formation kind, (squad id, reserved=0)...].
 // Membership validation is atomic. Never issue a partial command on a mixed selection.
 bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Orders> *plan) {
-	if ((!expedition.imported && !defense.town) || p.size() < 4 || (p.size() & 1)) return BD_NO;
-	const auto team = defense.town ? 0 : 1;
+	if ((!expedition.imported && !defense.commanded) || p.size() < 4 || (p.size() & 1)) return BD_NO;
+	const auto team = defense.commanded ? 0 : 1;
 	const auto &intents = plan ? *plan : orders;
 	const auto arg = p[1];
 	const bool attack = p[0] == SELECT_TARGET || p[0] == NEXT_TARGET;
 	if (attack) {
 		const auto *opponent = first(arg);
 		if (!opponent || opponent->team != 1-team || airborne(*opponent) ||
-				(defense.town && w.squads[size_t(arg-1)].wall_section >= 0)) return BD_NO;
+				(defense.commanded && w.squads[size_t(arg-1)].wall_section >= 0)) return BD_NO;
 	} else if ((p[0] != SET_RANKS && p[0] != SET_STANCE) || arg < 0 || arg >= 3) return BD_NO;
 	std::vector<bool> selected(w.squads.size());
+	std::vector<size_t> able;
 	for (int64_t j=2; j<p.size(); j+=2) {
 		const auto id = p[j];
 		if (id < 1 || size_t(id) > selected.size() || p[j+1] != 0) return BD_NO;
 		const size_t i = size_t(id-1);
 		const auto &s = w.squads[i];
 		const auto *a = first(id);
-		if (selected[i] || !a || a->campaign_officer || s.team != team || s.routed || s.wall_section >= 0 || keep_guard(id) ||
-				s.climb_machine >= 0 || (attack && airborne(*a)) ||
-				(defense.town && (intents[i].mount >= 0 || intents[i].task > 0))) return BD_NO;
-		if (p[0] == SET_RANKS && arg == 2 && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::SHIELD))
-			return BD_NO;
+		if (selected[i] || !a || s.team != team) return BD_NO;
 		selected[i] = true;
+		// A squad of the group that cannot obey now is left out; the rest carry the order.
+		if (a->campaign_officer || s.routed || s.wall_section >= 0 || keep_guard(id) ||
+				s.climb_machine >= 0 || (attack && airborne(*a)) ||
+				(defense.commanded && (intents[i].mount >= 0 || intents[i].task > 0)) ||
+				(p[0] == SET_RANKS && arg == 2 && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::SHIELD)))
+			continue;
+		able.push_back(i);
 	}
+	if (able.empty()) return BD_NO;
 	if (plan) {
 		if (!attack) return BD_NO;
-		for (int64_t j=2; j<p.size(); j+=2) {
-			const auto i = size_t(p[j]-1);
+		for (const auto i : able) {
 			auto &order = (*plan)[i];
 			const Intent next{w.squads[size_t(arg-1)].anchor,w.squads[i].facing,arg};
 			if (!queue_intent(order,next,p[0] == NEXT_TARGET)) prepare_intent(order,next,w.squads[i].members.size());
@@ -54,8 +58,7 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Ord
 		return true;
 	}
 	if (!apply) return true;
-	for (int64_t j=2; j<p.size(); j+=2) {
-		const auto i = size_t(p[j]-1);
+	for (const auto i : able) {
 		auto &o = orders[i];
 		auto &s = w.squads[i];
 		if (p[0] == SET_STANCE) {
@@ -72,7 +75,7 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Ord
 		issue(i,{w.squads[size_t(arg-1)].anchor,s.facing,arg},p[0] == NEXT_TARGET);
 	}
 	if (talk.active()) {
-		for (int64_t j=2; j<p.size(); j+=2) TalkTurn(talk,w,bodies).heard(size_t(p[j]-1),false);
+		for (const auto i : able) TalkTurn(talk,w,bodies).heard(i,false);
 	}
 	return true;
 }
@@ -81,16 +84,16 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Ord
 // trailing words, changes to membership, purchases, or effects at preflight.
 // Plans are computed only once the prior click has been applied.
 bool NativeSiegeSession::Core::squad_batch(const I &p, bool apply) {
-	if ((!expedition.imported && !defense.town) || p.size() < 2 || p[1] < 2 ||
-			p[1] > (defense.town ? 16 : 1024)) return BD_NO;
+	if ((!expedition.imported && !defense.commanded) || p.size() < 2 || p[1] < 2 ||
+			p[1] > 1024) return BD_NO;
 	const bool sortie = p[0] == SORTIE_PLAN;
-	if (sortie && (!defense.town || p[1] != 2)) return BD_NO;
+	if (sortie && (!defense.commanded || p[1] != 2)) return BD_NO;
 	std::vector<int64_t> sortie_ids;
 	// Formation placement for a Shift click uses the *planned* destination
 	// of the immediately preceding order. Dry-run only a separate order
 	// ledger: never advance the tick, move a unit or publish any speech.
 	std::vector<Orders> plan;
-	if (defense.town && !apply) plan = orders;
+	if (defense.commanded && !apply) plan = orders;
 	auto *preview = plan.empty() ? nullptr : &plan;
 	int64_t at = 2;
 	for (int64_t j = 0; j < p[1]; ++j) {
@@ -115,7 +118,7 @@ bool NativeSiegeSession::Core::squad_batch(const I &p, bool apply) {
 			}
 		}
 		if (op == SELECT_TARGET || op == SET_RANKS || op == SET_STANCE || op == NEXT_TARGET) {
-			if (defense.town && op != SELECT_TARGET && op != NEXT_TARGET) return BD_NO;
+			if (defense.commanded && op != SELECT_TARGET && op != NEXT_TARGET) return BD_NO;
 			if (!selection(cmd,apply,preview)) return BD_NO;
 		} else if (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
 				(op >= NEXT_LINE && op <= NEXT_RETREAT)) {

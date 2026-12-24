@@ -48,6 +48,8 @@ const MACHINES: Array[StringName] = [
 ]
 ## Ids of the traps out in the field start here: those before a wall section use its number.
 const FIELD_TRAP: int = 100000
+## Most engines a battle starts with (the owner MAX_MACHINES).
+const MAX_MACHINES: int = 64
 const TRAPS: Array[StringName] = [&"stakes", &"tar", &"moat", &"mine", &"ward", &"caltrops"]
 
 
@@ -193,7 +195,7 @@ static func _hardware(
 			count = 0  # Sleeping camp or validated sortie objective travels with the director.
 		if world.assault_player != null:
 			count -= world.assault_player.field_camp.entries.size()
-	if count < 0 or count > 12:
+	if count < 0 or count > MAX_MACHINES:
 		return false
 	data.append_array(
 		PackedFloat64Array(

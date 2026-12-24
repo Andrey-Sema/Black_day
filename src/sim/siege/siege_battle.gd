@@ -23,6 +23,7 @@ const POWDER_SIDE: float = 170.0
 const WEST_SUPPORT_V2: String = "west_support_v2"
 const AUTO_GUNS: String = "tower_auto_guns_v1"
 
+var full_ground: Dictionary[String, int] = {}  ## DefenderGround: how far the court is full
 var catalog: SiegeCatalog
 var fortress: SiegeFortress
 ## Direction-neutral support and gate hazards. Versioned so old western replays stay valid.

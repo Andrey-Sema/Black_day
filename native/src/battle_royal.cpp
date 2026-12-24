@@ -61,8 +61,8 @@ bool NativeSiegeSession::Core::royal_aid() {
 			};
 			if (!formation::landing(q,map,clear,landing)) continue;
 		}
-		if (w.actors.size() + size_t(def.size) > MAX_ACTORS ||
-				!enlist(type,landing,def.size) || !talk.enlist(w,type)) return BD_NO;
+		if (w.actors.size() + size_t(def.size) > MAX_ACTORS) continue; // a full field
+		if (!enlist(type,landing,def.size) || !talk.enlist(w,type)) return BD_NO;
 		auto &s = w.squads.back();
 		s.spirit.initial = def.size;
 		s.spirit.baseline = unit.morale;

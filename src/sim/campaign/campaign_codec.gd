@@ -554,12 +554,14 @@ static func _range(raw: Variant, low: int, high: int) -> int:
 
 
 static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
+	trouble = "the fort"
 	var fort: Variant = configuration.get("fort")
 	if not fort is Dictionary:
 		return false
 	var warehouse := DataConvert.to_int((fort as Dictionary).get("warehouse")) > 0
 	if not _valid_fort(fort as Dictionary, db, warehouse):
 		return false
+	trouble = "the roster"
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
@@ -572,7 +574,10 @@ static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
 	state.keep = {"garrison": KeepWorks.MAX_RANK}  # the largest roster a keep can field
 	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	state.next_id = 10000
-	return (
-		_read_roster(configuration.get("roster"), state, db)
-		and PlayerCaptainDeployment.valid(configuration, db, state)
-	)
+	if not _read_roster(configuration.get("roster"), state, db):
+		return false
+	trouble = "the captains"
+	if not PlayerCaptainDeployment.valid(configuration, db, state):
+		return false
+	trouble = ""
+	return true
