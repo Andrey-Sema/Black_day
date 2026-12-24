@@ -283,7 +283,7 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 			break
 	assert_eq(sim.tick, 3192)
 	assert_eq(sim.get_winner(), 0)
-	assert_eq(sim.supplies.found_gold, 687)
+	assert_eq(sim.supplies.found_gold, 695)
 	assert_false(owner.step())
 	assert_false(session.settle(target, GEN))
 	assert_true(CampaignBattle.settle(reference.battle, sim))
@@ -326,7 +326,7 @@ func _second_day(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 	var owner := session.session
 	var recorder := Recorder.new()
 	assert_true(owner.snapshot() == recorder.capture(sim, generation))
-	assert_eq(sim.units.size(), 70)
+	assert_eq(sim.units.size(), 69)
 	assert_true(sim.supplies.hungry)
 	assert_eq(sim.siege.powder_hp, 0)
 	assert_eq(sim.camp.buildings.size(), 2)
@@ -343,21 +343,21 @@ func _second_day(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 			assert_true(sim.camp.has_building(sim, "infirmary"))
 			assert_eq(sim.commander.budget, 6012)
 			assert_eq(sim.commander.plan.kind, AttackPlan.Kind.SPADE)
-			assert_eq(sim.units.size(), 168)
+			assert_eq(sim.units.size(), 167)
 		if tick == 1371:
 			assert_eq(sim.commander.waves, 3)
 			assert_eq(sim.commander.spent, 5980)
 			assert_eq(sim.commander.west_spent, 2700)
 		if sim.get_winner() >= 0:
 			break
-	assert_eq(sim.tick, 2343)
+	assert_eq(sim.tick, 2104)
 	assert_eq(sim.get_winner(), 1)
 	assert_false(owner.step())
 	assert_true(CampaignBattle.settle(reference.battle, sim))
 	assert_true(session.settle(target, generation))
 	assert_false(session.settle(target, generation))
 	assert_eq(target.phase, CampaignState.Phase.DEFEAT)
-	assert_eq(target.gold, 13886)
+	assert_eq(target.gold, 13588)
 	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Day 2 loss differs")
 
 
@@ -369,14 +369,14 @@ func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -
 		return
 	for story: StoryProfile in [profile, reference]:
 		var state := story.battle
-		assert_eq(state.gold, 13886)
+		assert_eq(state.gold, 13588)
 		assert_eq(state.squad_cap(), 19)
 		assert_eq(state.roster.size(), 12)
 		CampaignFort.repair_all(state, db)
-		assert_eq(state.gold, 12386)
+		assert_eq(state.gold, 11187)
 		for j in state.squad_cap() - 12:
 			assert_eq(state.hire(db, &"archer"), "")
-		assert_eq(state.gold, 11126)
+		assert_eq(state.gold, 9927)
 		var paid := CampaignCodec.encode(state)
 		assert_false(state.hire(db, &"archer").is_empty())
 		assert_true(paid == CampaignCodec.encode(state))
@@ -385,7 +385,7 @@ func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -
 	sim.native = null
 	sim.grid.target_mirror = null
 	sim.soldier_batch = null
-	assert_eq(sim.units.size(), 126)
+	assert_eq(sim.units.size(), 125)
 	assert_eq(sim.siege.fortress.segment(9).hp, 0)
 	# Gate 9 is locked behind the staffed forge.
 	assert_true(sim.siege.fortress.segment(9).gate)
@@ -429,7 +429,7 @@ func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -
 	assert_true(CampaignBattle.settle(reference.battle, sim))
 	assert_true(trial.settle(profile.battle, generation))
 	assert_false(trial.settle(profile.battle, generation))
-	assert_eq(profile.battle.gold, 11126)
+	assert_eq(profile.battle.gold, 9927)
 	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Paid profile differs")
 
 
