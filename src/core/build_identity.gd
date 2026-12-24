@@ -14,6 +14,8 @@ extends RefCounted
 const STAMP_PATH: String = "res://data/build_stamp.json"
 ## The key in the stamp file; the release check also finds it in the exported executable.
 const STAMP_KEY: String = "blackday_build_commit"
+## Fingerprints of the native libraries the package was exported with, by file name.
+const LIBRARIES_KEY: String = "blackday_libraries"
 const DEV: String = "dev"
 
 static var _native: Dictionary = {}
@@ -33,6 +35,23 @@ static func parse_stamp(text: String) -> String:
 		return DEV
 	var sha := str((data as Dictionary).get(STAMP_KEY, ""))
 	return sha if is_full_sha(sha) else DEV
+
+
+## The fingerprint (IntegrityProbes.library_digest) of this platform's library as exported;
+## "" in a development build.
+static func library_stamp() -> String:
+	var text := FileAccess.get_file_as_string(STAMP_PATH)
+	if text.is_empty():
+		return ""
+	var data: Variant = DataConvert.parse_json(text)
+	return parse_library_stamp(data, library_path().get_file())
+
+
+static func parse_library_stamp(data: Variant, file: String) -> String:
+	if not data is Dictionary:
+		return ""
+	var libraries: Variant = (data as Dictionary).get(LIBRARIES_KEY)
+	return str((libraries as Dictionary).get(file, "")) if libraries is Dictionary else ""
 
 
 static func is_full_sha(text: String) -> bool:

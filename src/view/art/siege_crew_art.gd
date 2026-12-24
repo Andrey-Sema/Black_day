@@ -56,8 +56,8 @@ const PARTS: Dictionary[StringName, Array] = {
 		[
 			[0.0, Act.STAND, 4, -24, 1],
 			[0.06, Act.WALK, 4, -24, 1],
-			[0.24, Act.RAM, -146, -4, -1],
-			[0.7, Act.WALK, -146, -4, -1],
+			[0.24, Act.RAM, -137, -4, -1],
+			[0.7, Act.WALK, -137, -4, -1],
 			[0.88, Act.STAND, 4, -24, 1]
 		],
 		[

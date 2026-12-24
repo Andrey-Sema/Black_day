@@ -32,7 +32,7 @@ const CELLS: Dictionary[StringName, Array] = {
 ## Field px an engine rolls from one picture of its wheels to the next (they repeat after an
 ## eighth of a turn), by the radius of its wheels.
 const WHEELS: Dictionary[StringName, float] = {
-	&"trebuchet": 7.5, &"ballista": 9.5, &"bombard": 14.0, &"catapult": 9.0, &"great_tower": 14.0
+	&"trebuchet": 7.5, &"ballista": 9.5, &"bombard": 15.0, &"catapult": 9.0, &"great_tower": 14.0
 }
 ## Where a missile leaves its engine: field px ahead of its middle, height.
 const MUZZLES: Dictionary[StringName, Vector2] = {

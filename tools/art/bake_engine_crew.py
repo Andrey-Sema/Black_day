@@ -238,13 +238,19 @@ def across(act, view, frame):
     return views.finish(dst.resize(views.j.SIZE, Image.Resampling.LANCZOS), UNIT, view, ROOT)
 
 
-def cloth_of(color, mask):
-    """The dyed parts of a frame: their light, white, cut out by the red of the team mask."""
+def cloth_of(color, mask, view):
+    """The dyed parts of a frame: their light, white, cut out by the red of the team mask.
+    From the side the coat is painted blue and left out of the mask: here it is dyed too."""
     art = np.asarray(color, dtype=np.float32) / 255
     dye = np.asarray(mask.convert("RGBA"), dtype=np.float32) / 255
     light = art[..., :3] @ np.array([.3, .55, .15], dtype=np.float32)
     share = dye[..., 0] * dye[..., 3] * (art[..., 3] > 0)
     tone = np.clip(light * 1.9 + .08, 0, 1)
+    if view == "side":
+        blue = np.clip((art[..., 2] - art[..., 0]) * 255 / 8, 0, 1) * (light < .33)
+        coat = blue * (1 - share) * (art[..., 3] > .5)
+        tone = np.where(coat > share, np.clip(light * 2.9 + .06, 0, 1), tone)
+        share = np.maximum(share, coat)
     out = np.dstack([tone, tone, tone, np.clip(share * art[..., 3], 0, 1)])
     return Image.fromarray((out * 255 + .5).astype(np.uint8), "RGBA")
 
@@ -259,7 +265,7 @@ def main():
             for frame in range(FRAMES):
                 color, mask = side(act, frame) if view == "side" else across(act, view, frame)
                 sheet.paste(color, (frame * WIDTH, row * HEIGHT))
-                sheet.paste(cloth_of(color, mask), (frame * WIDTH, (row + len(ACTS)) * HEIGHT))
+                sheet.paste(cloth_of(color, mask, view), (frame * WIDTH, (row + len(ACTS)) * HEIGHT))
         sheet.save(out / f"crew_{view}.png", optimize=True)
 
 

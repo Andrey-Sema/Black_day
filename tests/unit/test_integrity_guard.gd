@@ -155,9 +155,86 @@ func test_guard_reports_each_finding_once() -> void:
 	assert_true(Integrity.is_clean())
 
 
-func test_seal_key_is_unchanged() -> void:
-	# The HMAC of "probe" under the key of 0.25: older signed files must stay valid.
+func test_the_seal_is_an_hmac_and_its_key_stays() -> void:
+	if not ClassDB.class_exists(Seal.CLASS):
+		return  # --no-native: signed with the open key
+	# RFC 4231, cases 1 and 6 (a key longer than a block), then against the engine's own.
+	var native: Object = ClassDB.instantiate(Seal.CLASS)
+	var key := PackedByteArray()
+	key.resize(20)
+	key.fill(0x0b)
 	assert_eq(
-		Seal.signature_of("probe"),
-		"1a4810c118497559f19bf95123010ca7a3282f2d85e4c4a3d2bf9ca76cb7f744"
+		str(native.call(&"hmac", key, "Hi There".to_utf8_buffer())),
+		"b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
 	)
+	key.resize(131)
+	key.fill(0xaa)
+	assert_eq(
+		str(
+			native.call(
+				&"hmac",
+				key,
+				"Test Using Larger Than Block-Size Key - Hash Key First".to_utf8_buffer()
+			)
+		),
+		"60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"
+	)
+	for length: int in [0, 1, 55, 56, 63, 64, 65, 1000]:
+		var text := "я".repeat(length).to_utf8_buffer()
+		var other := Crypto.new().hmac_digest(HashingContext.HASH_SHA256, key.slice(0, 48), text)
+		assert_eq(str(native.call(&"hmac", key.slice(0, 48), text)), other.hex_encode())
+	# Another key would make every signed file of the players unreadable.
+	assert_eq(Seal.signature_of("probe"), "b053247b3f98049e17fad64c1558337a838070b113cfe60ea1fe4fc59eb69e89")
+
+
+func test_no_script_reads_the_key() -> void:
+	assert_false(FileAccess.get_file_as_string("res://src/data/seal.gd").contains("_MASK"))
+
+
+func test_project_overrides_are_off() -> void:
+	# With them, an override.cfg beside the game loads any script into it.
+	var setting := "application/config/disable_project_settings_override.template"
+	assert_eq(str(ProjectSettings.get_setting(setting, false)), "true")
+
+
+func test_libraries_planted_beside_the_game_are_named() -> void:
+	var beside := PackedStringArray(
+		["libblackday.windows.template_release.x86_64.dll", "Version.dll", "steam_api64.dll"]
+	)
+	assert_eq(IntegrityProbes.planted(beside), PackedStringArray(["version.dll"]))
+
+
+func test_a_replaced_battle_library_is_found_and_a_signed_one_is_not() -> void:
+	# The same bytes and the same digest as in tests/tools/test_release_check.py.
+	var built := PackedByteArray()
+	built.resize(600)
+	var header := 0x80 + 24
+	built[0] = 0x4d
+	built[1] = 0x5a
+	built[0x3c] = 0x80
+	built[header] = 0x0b
+	built[header + 1] = 0x02
+	built[500] = 7
+	var stamp := "595f8194a784a2e1f753dac5195d349deda357b9160871bb4f0b1c4d44f70e85"
+	assert_eq(IntegrityProbes.library_digest(built), stamp)
+	var signed := built + "certificate12345".to_utf8_buffer()
+	signed.encode_u32(header + 64, 0x04030201)
+	signed.encode_u32(header + 144, 600)
+	signed.encode_u32(header + 148, 16)
+	var path := "user://test_library.bin"
+	for replaced: bool in [false, true]:
+		if replaced:
+			signed[500] = 8
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_buffer(signed)
+		file.close()
+		var guard := IntegrityGuard.new()
+		guard._check_library(path, "")
+		assert_true(guard.is_clean(), "a development build has no stamp")
+		guard._check_library(path, stamp)
+		assert_eq(guard.is_clean(), not replaced)
+		guard.free()
+	DirAccess.remove_absolute(path)
+	var data := {BuildIdentity.LIBRARIES_KEY: {"a.dll": stamp}}
+	assert_eq(BuildIdentity.parse_library_stamp(data, "a.dll"), stamp)
+	assert_eq(BuildIdentity.parse_library_stamp(data, "b.dll"), "")

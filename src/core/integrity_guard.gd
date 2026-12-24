@@ -13,6 +13,7 @@ extends Node
 const FIRST_CHECK_SEC: float = 5.0
 const CHECK_PERIOD_SEC: float = 45.0
 const PACKAGE_SETTING: String = "black_day/integrity/android_package"
+const DIAGNOSTICS: StringName = &"NativeDiagnostics"
 const SIGNERS_SETTING: String = "black_day/integrity/android_signers"
 
 var findings: PackedStringArray = []
@@ -24,11 +25,17 @@ var _task: int = -1
 var _next_check_usec: int = 0
 var _speed := IntegrityProbes.SpeedProbe.new()
 var _signer_checked: bool = false
+var _library_checked: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_next_check_usec = Time.get_ticks_usec() + int(FIRST_CHECK_SEC * 1000000.0)
+	# Said in headless runs too: the packaging check reads it (package.yml).
+	if OS.get_name() == "Windows" and ClassDB.class_has_method(DIAGNOSTICS, &"shielded"):
+		var native: Object = ClassDB.instantiate(DIAGNOSTICS)
+		var closed: bool = native.call(&"shielded")
+		_note("process memory is %s to other programs" % ("closed" if closed else "open"))
 
 
 func _exit_tree() -> void:
@@ -87,6 +94,9 @@ func _note(text: String) -> void:
 
 
 func _scan() -> void:
+	if not _library_checked:
+		_library_checked = true
+		_check_library(BuildIdentity.library_path(), BuildIdentity.library_stamp())
 	match OS.get_name():
 		"Android":
 			_scan_process()
@@ -134,6 +144,15 @@ func _scan_android() -> void:
 			break
 
 
+## The battle runs in the library beside the game: one with other rules in it is found by the
+## fingerprint the export wrote into the package. Development builds have none.
+func _check_library(path: String, stamp: String) -> void:
+	if path.is_empty() or stamp.is_empty() or not FileAccess.file_exists(path):
+		return
+	if IntegrityProbes.library_digest(FileAccess.get_file_as_bytes(path)) != stamp:
+		report("the battle library is not the one of this build (%s)" % path.get_file())
+
+
 ## A repackaged APK carries another signing certificate. Off until the release fingerprints are
 ## listed in the project setting (docs/ANTICHEAT.md tells where to find them).
 func _check_signer(apk: String) -> void:
@@ -153,10 +172,9 @@ func _scan_tools(processes: PackedStringArray) -> void:
 
 
 func _scan_windows() -> void:
-	var diagnostics := &"NativeDiagnostics"
-	if not ClassDB.class_has_method(diagnostics, &"environment"):
+	if not ClassDB.class_has_method(DIAGNOSTICS, &"environment"):
 		return  # a library from before 0.26 (or none): nothing to ask
-	var native: Object = ClassDB.instantiate(diagnostics)
+	var native: Object = ClassDB.instantiate(DIAGNOSTICS)
 	var seen: Dictionary = native.call(&"environment")
 	var debugger: bool = seen.get("debugger", false)
 	if debugger:
@@ -164,6 +182,9 @@ func _scan_windows() -> void:
 	var modules: PackedStringArray = seen.get("modules", PackedStringArray())
 	for marker in IntegrityProbes.hooks("\n".join(modules)):
 		report("hooking library loaded (%s)" % marker)
+	var beside: PackedStringArray = seen.get("beside", PackedStringArray())
+	for file in IntegrityProbes.planted(beside):
+		report("unknown library loaded from the game's folder (%s)" % file)
 	var processes: PackedStringArray = seen.get("processes", PackedStringArray())
 	_scan_tools(processes)
 

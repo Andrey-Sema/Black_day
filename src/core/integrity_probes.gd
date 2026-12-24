@@ -36,6 +36,16 @@ const TOOL_MARKERS: PackedStringArray = [
 	"ollydbg",
 	"ida64",
 	"windbg",
+	"reclass",
+	"squalr",
+	"tsearch",
+	"plitch",
+	"extreme injector",
+]
+## What may lie beside the game and be loaded from there (Windows): its own library, Steam's
+## and the graphics libraries an engine build may bring.
+const OWN_MODULES: PackedStringArray = [
+	"libblackday.", "~libblackday.", "steam_api", "d3d12", "dxil", "libegl", "libglesv2"
 ]
 ## Files that a rooted Android leaves where an app can see them.
 const ROOT_FILES: PackedStringArray = [
@@ -81,6 +91,42 @@ static func threads(names: PackedStringArray) -> PackedStringArray:
 ## Memory editors and debuggers among running process names.
 static func tools(processes: PackedStringArray) -> PackedStringArray:
 	return _matches("\n".join(processes).to_lower(), TOOL_MARKERS)
+
+
+## Libraries loaded from the game's own folder that do not belong to it: a version.dll or a
+## dinput8.dll put there is loaded in place of the system's one and brings the cheat with it.
+static func planted(beside: PackedStringArray) -> PackedStringArray:
+	var found := PackedStringArray()
+	for file in beside:
+		var name := file.to_lower()
+		var own := false
+		for start in OWN_MODULES:
+			own = own or name.begins_with(start)
+		if not own:
+			found.append(name)
+	return found
+
+
+## The SHA-256 of a library as it was built: a Windows file is read without its Authenticode
+## signature (the checksum, the entry that points to it and the certificate at the end), which
+## a release may get after the export. tools/release/release_check.py computes the same.
+static func library_digest(bytes: PackedByteArray) -> String:
+	var data := bytes
+	if data.size() > 0x40 and data[0] == 0x4d and data[1] == 0x5a:
+		var header := data.decode_u32(0x3c) + 24
+		var wide := header + 152 <= data.size() and data.decode_u16(header) == 0x20b
+		if wide:
+			var entry := header + 112 + 4 * 8
+			var signature := data.decode_u32(entry)
+			data = data.duplicate()
+			data.encode_u32(header + 64, 0)
+			data.encode_u64(entry, 0)
+			if signature > 0 and signature < data.size():
+				data.resize(signature)
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(data)
+	return hash.finish().hex_encode()
 
 
 ## True when the game's data folder is not its own: it runs inside another app (a "virtual

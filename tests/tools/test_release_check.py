@@ -181,14 +181,32 @@ class StampTest(unittest.TestCase):
         with self.assertRaises(rc.CheckError):
             rc.stamp_text(SHA.upper())
 
+    def test_a_library_keeps_its_fingerprint_when_it_is_signed(self):
+        # The same bytes and the same digest as in tests/unit/test_integrity_guard.gd.
+        data = bytearray(600)
+        header = 0x80 + 24
+        data[:2], data[0x3C], data[header:header + 2], data[500] = b"MZ", 0x80, b"\x0b\x02", 7
+        self.assertEqual(rc.library_digest(data), "595f8194a784a2e1f753dac5195d349deda357b9160871bb4f0b1c4d44f70e85")
+        signed = bytearray(data) + b"certificate12345"
+        signed[header + 64:header + 68] = b"\1\2\3\4"
+        signed[header + 144:header + 148] = (600).to_bytes(4, "little")
+        signed[header + 148] = 16
+        self.assertEqual(rc.library_digest(signed), rc.library_digest(data))
+        signed[500] = 8
+        self.assertNotEqual(rc.library_digest(signed), rc.library_digest(data))
+
     def test_stamp_command_writes_the_file_the_game_reads(self):
         folder = Path(tempfile.mkdtemp())
         try:
             (folder / "data").mkdir()
+            (folder / "bin").mkdir()
+            (folder / "bin/libblackday.x.dll").write_bytes(b"library")
             self.assertEqual(rc.main(["stamp", "--commit", SHA, "--project", str(folder)]), 0)
             text = (folder / rc.STAMP_FILE).read_text()
             self.assertEqual(json.loads(text)[rc.STAMP_KEY], SHA)
             self.assertEqual(rc.exe_stamps(text.encode()), [SHA])
+            libraries = json.loads(text)[rc.LIBRARIES_KEY]
+            self.assertEqual(libraries, {"libblackday.x.dll": rc.library_digest(b"library")})
         finally:
             shutil.rmtree(folder)
 

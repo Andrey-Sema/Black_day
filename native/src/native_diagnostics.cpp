@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <psapi.h>
 #include <tlhelp32.h>
+#include "process_shield.hpp"
 #endif
 
 namespace blackday {
@@ -18,6 +19,15 @@ void NativeDiagnostics::_bind_methods() {
 			&NativeDiagnostics::process_memory);
 	godot::ClassDB::bind_method(godot::D_METHOD("environment"),
 			&NativeDiagnostics::environment);
+	godot::ClassDB::bind_method(godot::D_METHOD("shielded"), &NativeDiagnostics::shielded);
+}
+
+bool NativeDiagnostics::shielded() const {
+#ifdef _WIN32
+	return process_shield::held();
+#else
+	return false;
+#endif
 }
 
 godot::Dictionary NativeDiagnostics::process_memory() const {
@@ -45,6 +55,13 @@ godot::Dictionary NativeDiagnostics::environment() const {
 	CheckRemoteDebuggerPresent(self, &remote);
 	result["debugger"] = IsDebuggerPresent() != 0 || remote != 0;
 
+	// Libraries that lie beside the game: only its own belong there (IntegrityProbes.planted).
+	godot::PackedStringArray beside;
+	wchar_t home[MAX_PATH];
+	const DWORD length = GetModuleFileNameW(nullptr, home, MAX_PATH);
+	const godot::String folder = length > 0 && length < MAX_PATH ?
+			godot::String(home).get_base_dir().to_lower() : godot::String();
+
 	godot::PackedStringArray modules;
 	HMODULE handles[1024];
 	DWORD needed = 0;
@@ -58,9 +75,16 @@ godot::Dictionary NativeDiagnostics::environment() const {
 			if (K32GetModuleBaseNameW(self, handles[i], name, MAX_PATH) > 0) {
 				modules.push_back(godot::String(name).to_lower());
 			}
+			wchar_t path[MAX_PATH];
+			const DWORD size = i > 0 ? GetModuleFileNameW(handles[i], path, MAX_PATH) : 0;
+			if (size > 0 && size < MAX_PATH && !folder.is_empty() &&
+					godot::String(path).get_base_dir().to_lower() == folder) {
+				beside.push_back(godot::String(path).get_file().to_lower());
+			}
 		}
 	}
 	result["modules"] = modules;
+	result["beside"] = beside;
 
 	godot::PackedStringArray processes;
 	HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);

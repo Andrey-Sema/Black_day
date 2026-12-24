@@ -70,7 +70,10 @@ func test_frames_follow_the_machine() -> void:
 		assert_true(worked.size() >= 6, "%s works in %d frames" % [kind, worked.size()])
 		if machine.profile.mode != &"access":
 			assert_true(
-				SiegeEngineArt.frame(machine, 100) != SiegeEngineArt.frame(machine, 99 + period),
+				(
+					SiegeEngineArt.frame(machine, 100)
+					!= SiegeEngineArt.frame(machine, 100 + period * 3 / 5)
+				),
 				"%s strikes" % kind
 			)
 	var tower := SiegeMachine.new(1, db.siege.machines[&"siege_tower"], 0, Vector2.ZERO)
@@ -86,3 +89,35 @@ func test_missiles_turn_in_flight() -> void:
 	var size := ProjectileArt.SPIN.get_size()
 	var cells := Vector2(ProjectileArt.SPIN_FRAMES, ProjectileArt.SPIN_ROWS.size())
 	assert_eq(size, cells * ProjectileArt.SPIN_CELL)
+
+
+func test_the_crew_serves_its_engine_and_never_jumps() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for view: SiegeEngineArt.View in SiegeEngineArt.View.values():
+		var size := SiegeCrewArt.sheet(view).get_size()
+		var cells := Vector2(SliceRig.FRAMES, SiegeCrewArt.Act.size() * 2)
+		assert_eq(size, cells * ArmySpriteCatalog.CELL, "crew sheet %s" % view)
+	for kind in KINDS:
+		var machine := SiegeMachine.new(1, db.siege.machines[kind], 0, Vector2(900, 400))
+		assert_true(SiegeCrewArt.men(machine, 5, SiegeEngineArt.View.SIDE, 1.0).size() >= 2, kind)
+		machine.state = SiegeMachine.State.WORK
+		machine.shots = 1
+		var period := machine.profile.period
+		var seen: Dictionary[int, bool] = {}
+		var last: Array[SiegeCrewArt.Man] = []
+		for tick in range(100, 100 + period * 2):
+			machine.ready_at = 100 + period * (1 + (tick - 100) / period)
+			var crew := SiegeCrewArt.men(machine, tick, SiegeEngineArt.View.SIDE, 1.0)
+			assert_true(crew.size() >= 2, "%s is served" % kind)
+			for i in mini(crew.size(), last.size()):
+				var step := crew[i].at.distance_to(last[i].at)
+				if step > 12.0:
+					fail("%s: man %d jumps %.0f px at tick %d" % [kind, i, step, tick])
+			for man in crew:
+				seen[man.act] = true
+			last = crew
+		if SiegeCrewArt.PARTS.has(machine.profile.mode):
+			assert_true(seen.size() >= 2, "%s has work for its crew" % kind)
+	var tower := SiegeMachine.new(1, db.siege.machines[&"siege_tower"], 0, Vector2.ZERO)
+	tower.state = SiegeMachine.State.ACCESS
+	assert_eq(SiegeCrewArt.men(tower, 5, SiegeEngineArt.View.SIDE, 1.0).size(), 0)

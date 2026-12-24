@@ -39,6 +39,7 @@ UPDATER = "BlackDayUpdater.exe"
 FILES = (EXE, DLL, UPDATER)
 STAMP_FILE = "data/build_stamp.json"
 STAMP_KEY = "blackday_build_commit"
+LIBRARIES_KEY = "blackday_libraries"
 EXE_STAMP = re.compile(rb'"' + STAMP_KEY.encode() + rb'"\s*:\s*"([0-9a-f]{40})"')
 DLL_MARK_PREFIX = b"blackday-build-commit:"
 DLL_MARK = re.compile(re.escape(DLL_MARK_PREFIX) + rb"([0-9a-f]{40})?\x00")
@@ -65,8 +66,33 @@ def full_sha(text):
 # --- Stamps -------------------------------------------------------------------------------
 
 
-def stamp_text(commit):
-    return json.dumps({"schema": 1, STAMP_KEY: full_sha(commit)}, indent=2) + "\n"
+def library_digest(data):
+    """SHA-256 of a native library without its Authenticode signature: what IntegrityProbes.library_digest
+    of the running game computes for the file beside it."""
+    data = bytearray(data)
+    if len(data) > 0x40 and data[:2] == b"MZ":
+        header = int.from_bytes(data[0x3C:0x40], "little") + 24
+        if header + 152 <= len(data) and data[header:header + 2] == b"\x0b\x02":
+            entry = header + 112 + 4 * 8
+            signature = int.from_bytes(data[entry:entry + 4], "little")
+            data[header + 64:header + 68] = bytes(4)
+            data[entry:entry + 8] = bytes(8)
+            if 0 < signature < len(data):
+                del data[signature:]
+    return hashlib.sha256(bytes(data)).hexdigest()
+
+
+def library_stamps(project):
+    """Fingerprints of the release libraries an export of this project takes along."""
+    return {path.name: library_digest(path.read_bytes())
+            for path in sorted(Path(project, "bin").glob("libblackday.*")) if path.suffix in (".dll", ".so")}
+
+
+def stamp_text(commit, libraries=None):
+    stamp = {"schema": 1, STAMP_KEY: full_sha(commit)}
+    if libraries:
+        stamp[LIBRARIES_KEY] = libraries
+    return json.dumps(stamp, indent=2) + "\n"
 
 
 def exe_stamps(data):
@@ -558,7 +584,7 @@ def main(argv=None):
     try:
         if options.command == "stamp":
             path = Path(options.project, STAMP_FILE)
-            path.write_text(stamp_text(options.commit), encoding="utf-8")
+            path.write_text(stamp_text(options.commit, library_stamps(options.project)), encoding="utf-8")
             print(path)
             return 0
         if options.command == "inspect":

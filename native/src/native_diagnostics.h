@@ -11,6 +11,8 @@ class NativeDiagnostics : public godot::RefCounted {
 public:
 	godot::Dictionary process_memory() const;
 	godot::Dictionary environment() const;
+	// Whether other programs are kept out of this process (process_shield.hpp).
+	bool shielded() const;
 
 protected:
 	static void _bind_methods();
