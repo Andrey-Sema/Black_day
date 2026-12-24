@@ -238,9 +238,11 @@ static func queue(
 ) -> bool:
 	var part := encode(world, owner, cmd)
 	if part.is_empty():
+		part = _shared_task(world, owner, cmd)
+	if part.is_empty():
 		return false
 	var candidate := PackedInt64Array()
-	if packet.is_empty() or packet[0] != ORDER_LIST:
+	if packet.is_empty() or ORDER_LIST not in [packet[0], part[0]]:
 		candidate = _join(world, packet, part, cmd)
 	if not _accepted(world, owner, candidate):
 		candidate = _list(world, packet, part)
@@ -259,6 +261,33 @@ static func _accepted(world: SimWorld, owner: SiegeSession, packet: PackedInt64A
 	return owner._native.call(&"accepts", owner._generation, world.tick + 1, packet)
 
 
+## One siege task for a whole selection: the owner's packets name one squad each, so the group
+## goes as a list of them. Squads that cannot take the task stay out of it, as in SiegeOrders.
+static func _shared_task(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> PackedInt64Array:
+	var action := cmd as SiegeCommand
+	var out := PackedInt64Array()
+	if (
+		action == null
+		or world.assault_player != null
+		or action.operation not in SiegeCommand.SQUAD_ACTIONS
+		or action.squad_ids.size() < 2
+		or cmd.tick != world.tick + 1
+		or not cmd.validate(world).is_empty()
+	):
+		return out
+	for id in action.squad_ids:
+		var one := SiegeCommand.create(cmd.tick, action.operation, action.target, [id])
+		var part := _defense(world, one)
+		if not _accepted(world, owner, part):
+			continue
+		if out.is_empty():
+			out = PackedInt64Array([ORDER_LIST, 0])
+		out[1] += 1
+		out.append_array(PackedInt64Array([part.size(), 0]))
+		out.append_array(part)
+	return out
+
+
 ## Orders of any kinds given in one pause, for the owner to carry out one by one.
 static func _list(
 	world: SimWorld, first: PackedInt64Array, second: PackedInt64Array
@@ -268,6 +297,9 @@ static func _list(
 	var out := first.duplicate()
 	if first[0] != ORDER_LIST:
 		out = PackedInt64Array([ORDER_LIST, 1, first.size(), 0]) + first
+	if second[0] == ORDER_LIST:
+		out[1] += second[1]
+		return out + second.slice(2)
 	out[1] += 1
 	return out + PackedInt64Array([second.size(), 0]) + second
 

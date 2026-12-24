@@ -205,7 +205,8 @@ static func _aura(world: SimWorld, s: SimSquad) -> int:
 	if not s.def.has_tag(&"hero"):
 		return 0
 	var paragon := HeroProgress.aura_bonus(world.db.rules.progress, s.hero_level)
-	return Leadership.aura_of(world.db.rules.heroes, s) + paragon
+	var taught := DoctrineDrill.aura(world, s)
+	return Leadership.aura_of(world.db.rules.heroes, s) + paragon + taught
 
 
 ## Its reach, in percent of the common one.

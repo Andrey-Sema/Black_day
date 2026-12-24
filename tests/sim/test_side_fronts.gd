@@ -376,7 +376,8 @@ func test_a_squad_before_a_breach_of_the_west_wall_is_not_on_a_sally() -> void:
 	var captain := _captain(battle)
 	var home := captain.anchor.round()
 	_rides(battle, captain, Vector2(400, ring.yard.position.y - 200).round())
-	_rides(battle, captain, (ring.center(fallen) + Vector2(-60, 0)).round())
+	# South of its middle: beside a corner module the corner's own stonework is in the way.
+	_rides(battle, captain, (ring.center(fallen) + Vector2(-60, 28)).round())
 	assert_false(_send(battle, captain, home))
 
 

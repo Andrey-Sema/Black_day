@@ -40,6 +40,14 @@ class Probe:
 		reached = true
 		return kernel.callv(&"bootstrap", args)
 
+	@warning_ignore("unsafe_method_access")
+	func field_walls(data: PackedFloat64Array) -> bool:
+		return kernel.call(&"field_walls", data)
+
+	@warning_ignore("unsafe_method_access")
+	func player_officers(generation: int, packet: PackedFloat64Array) -> bool:
+		return kernel.call(&"player_officers", generation, packet)
+
 
 ## Empty when the day is admitted; otherwise the first refusing stage and term.
 static func first(state: CampaignState, db: GameDB, generation: int) -> String:

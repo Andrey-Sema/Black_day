@@ -8,6 +8,7 @@ extends SceneTree
 ##   whole bot morning: buildings, StoryBot.post_unassigned_shooters, _basic, spend_rest, a crew)
 ##   a path to a signed morning (tests/sim/fixtures/*.json) instead of a scene plays that one
 ##   [--watch=SQUAD --at=TICK] (print that squad's soldiers on the ticks before TICK)
+##   [--doctrines] (every doctrine learnt to its last rank)
 ##   [--completed=white_mill,...] (won scenes before it, instead of the whole route: as a test)
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
@@ -119,6 +120,10 @@ func _scene(
 func _compare(
 	db: GameDB, id: String, state: CampaignState, other: CampaignState, watch: int, at_tick: int
 ) -> void:
+	if "--doctrines" in OS.get_cmdline_user_args():
+		for branch: String in db.doctrine.ranks:
+			state.doctrine[branch] = db.doctrine.ranks[branch].size()
+			other.doctrine[branch] = db.doctrine.ranks[branch].size()
 	CampaignBattle.begin(state, false)
 	CampaignBattle.begin(other, false)
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(other, db))

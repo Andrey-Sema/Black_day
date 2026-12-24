@@ -11,7 +11,8 @@ static func encode(
 	works: Dictionary,
 	leader_chain := false,
 	dark := false,
-	omen_factor := 1.0
+	omen_factor := 1.0,
+	taught := 0
 ) -> PackedFloat64Array:
 	var enabled: Variant = works.get("morale", false)
 	var injuries: Variant = works.get("wounds", [])
@@ -87,6 +88,7 @@ static func encode(
 	values.append(r.heroes.champion_cleave_targets)
 	values.append(r.heroes.champion_cleave_percent)
 	values.append(r.heroes.champion_cleave_reach)
+	values.append(taught)  # the doctrine's wider sweep (Noble House)
 	# The keep's guild shaves the defenders' ill omen (Misfortune.chance).
 	values.append(
 		(r.misfortune.omen_dark_chance if dark else r.misfortune.omen_chance) * omen_factor

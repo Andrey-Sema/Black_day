@@ -1,10 +1,10 @@
 class_name GroundPosts
 extends RefCounted
-## Where several squads posted together stand (CampaignDeployment): a column along the front
-## that keeps to the free ground round the click, or a line the player draws any way.
+## The free ground round a click in the court: squads posted together (PostBlocks) stay on
+## their side of the walls that stand within the castle.
 
-## A squad's middle keeps this far from a wall within the court (px): half its files fit.
-const WALL_ROOM: float = 64.0
+## A squad's front keeps this far from such a wall (px).
+const WALL_ROOM: float = 30.0
 
 
 ## The grounds of the walls that stand within the castle.
@@ -21,7 +21,7 @@ static func walls_of(works: FieldWorks) -> Array[Rect2]:
 static func lane(field: Rect2, point: Vector2, walls: Array[Rect2]) -> Rect2:
 	var top := field.position.y
 	var bottom := field.end.y
-	var reach := CampaignDeployment.SPACING * 0.5
+	var reach := WALL_ROOM
 	for wall in walls:
 		if point.x < wall.position.x - reach or point.x > wall.end.x + reach:
 			continue
@@ -34,16 +34,3 @@ static func lane(field: Rect2, point: Vector2, walls: Array[Rect2]) -> Rect2:
 		top = middle
 		bottom = middle
 	return Rect2(field.position.x, top, field.size.x, bottom - top)
-
-
-## [param count] posts along the line drawn from [param from] to [param to]; a line too short
-## for them grows both ways from its middle.
-static func line(wall: SiegeFortress, from: Vector2, to: Vector2, count: int) -> PackedVector2Array:
-	var posts := PackedVector2Array()
-	var middle := (from + to) * 0.5
-	var along := from.direction_to(to) if not from.is_equal_approx(to) else Vector2.DOWN
-	var length := maxf(from.distance_to(to), CampaignDeployment.SPACING * (count - 1))
-	for index in count:
-		var share := float(index) / (count - 1) - 0.5 if count > 1 else 0.0
-		posts.append(CampaignDeployment.clamp_spot(wall, middle + along * length * share))
-	return posts

@@ -29,10 +29,11 @@ const KEEP_COVER := Vector2(232.0, 60.0)
 ## A click this close to the wall's outer edge (px) still picks the wall walk.
 const WALL_PICK: float = 30.0
 ## Field posts keep this far from the masonry (px) so a squad never stands inside it.
-const WALL_CLEARANCE: float = 70.0
-## Squads posted together on the field stand this far apart along the wall (px).
-const SPACING: float = 118.0
-const EDGE_MARGIN: float = 40.0
+const WALL_CLEARANCE: float = 44.0
+## Men posted behind the north wall keep clear of its picture, which hides the ground there (px).
+const NORTH_COVER: float = 150.0
+## A squad's front rank keeps this far from the other edges of its ground (px).
+const EDGE_MARGIN: float = 20.0
 
 
 ## Physical centre of the north reinforcement-only passage. Its underlying solid module
@@ -130,9 +131,9 @@ static func post(
 	if section >= 0:
 		return _post_on_wall(state, db, wall, rows, section, compact)
 	CampaignFort.restore(siege, state.fort)
-	var walls := GroundPosts.walls_of(siege.works)
+	var posts := PostBlocks.plan(state, db, siege, rows, point)
 	for index in rows.size():
-		_stand(rows[index], field_post(wall, point, index, rows.size(), walls))
+		_stand(rows[index], posts[index])
 	return ""
 
 
@@ -145,9 +146,9 @@ static func post_line(
 	var rows := _rows(state, ids)
 	if rows.is_empty():
 		return post(state, db, ids, to)
-	var posts := GroundPosts.line(
-		CampaignFort.saved_battle(db, state.fort).fortress, from, to, rows.size()
-	)
+	var siege := CampaignFort.saved_battle(db, state.fort)
+	CampaignFort.restore(siege, state.fort)
+	var posts := PostBlocks.plan_line(state, db, siege, rows, from, to)
 	for index in rows.size():
 		_stand(rows[index], posts[index])
 	return ""
@@ -158,25 +159,6 @@ static func _stand(row: Dictionary, spot: Vector2) -> void:
 	row.erase(MODULES)
 	row.erase(SEATS)
 	row[SPOT] = [spot.x, spot.y]
-
-
-## Position for one of several squads posted together in the courtyard or before the walls;
-## [param walls]: the grounds of the castle's inner walls, which the column keeps clear of.
-static func field_post(
-	wall: SiegeFortress, point: Vector2, index: int, count: int, walls: Array[Rect2] = []
-) -> Vector2:
-	var field := GroundPosts.lane(deployment_space(wall, point), point, walls)
-	var height := field.size.y
-	var rows := maxi(1, floori(height / SPACING) + 1)
-	var columns := ceili(float(count) / rows)
-	var lane := index / rows
-	var row_size := mini(rows, count - lane * rows)
-	var column_start := clampf(
-		point.x, minf(field.position.x + SPACING * (columns - 1), field.end.x), field.end.x
-	)
-	var half_span := (row_size - 1) * SPACING * 0.5
-	var y := clampf(point.y, field.position.y + half_span, field.end.y - half_span)
-	return Vector2(column_start - lane * SPACING, y - half_span + (index % rows) * SPACING)
 
 
 ## [param point] moved onto the defenders' ground on its side of the walls, clear of them.
@@ -198,18 +180,34 @@ static func muster(
 		DefenderGround.place(world, squad, home)
 
 
-## Whether [param point] lies beyond the front curtain or, with a west field, the rear one.
+## Whether [param point] lies beyond the front curtain or, with a west field, beyond any of the
+## other three walls.
 static func outside(wall: SiegeFortress, point: Vector2) -> bool:
-	return point.x > wall.x or (wall.west_field and point.x < wall.ring.rear_x)
+	if point.x > wall.x:
+		return true
+	return wall.west_field and (point.x < wall.ring.rear_x or beside(wall, point))
+
+
+## Whether [param point] lies on the meadow north or south of the castle's long walls.
+static func beside(wall: SiegeFortress, point: Vector2) -> bool:
+	return (
+		wall.west_field
+		and point.x >= wall.ring.rear_x
+		and point.x <= wall.x
+		and wall.ring.outside(point)
+	)
 
 
 ## The ground squads may be posted on around [param point]: the courtyard, or the strip
 ## before the curtain it lies beyond (outside_post_reach deep).
 static func deployment_space(wall: SiegeFortress, point: Vector2) -> Rect2:
+	if beside(wall, point):
+		return _meadow(wall, point)
 	if outside(wall, point):
 		var near := wall.half_width + WALL_CLEARANCE
-		var top := wall.bounds.position.y + EDGE_MARGIN
-		var size := Vector2(wall.outside_reach, wall.bounds.size.y - EDGE_MARGIN * 2.0)
+		var ground := wall.field if wall.west_field else wall.bounds
+		var top := ground.position.y + EDGE_MARGIN
+		var size := Vector2(wall.outside_reach, ground.size.y - EDGE_MARGIN * 2.0)
 		var left := wall.x + near
 		if point.x <= wall.x:
 			left = wall.ring.rear_x - near - size.x
@@ -218,6 +216,41 @@ static func deployment_space(wall: SiegeFortress, point: Vector2) -> Rect2:
 	var minimum := inside.position + Vector2(EDGE_MARGIN, EDGE_MARGIN)
 	var maximum := inside.end - Vector2(WALL_CLEARANCE, EDGE_MARGIN)
 	return Rect2(minimum, maximum - minimum)
+
+
+## The widest strip of the meadow round [param point] behind the north or the south wall, from
+## the wall's foot (which steps with the castle's outline) to the edge of the field.
+static func _meadow(wall: SiegeFortress, point: Vector2) -> Rect2:
+	var ring := wall.ring
+	var north := ring.side_section_at(point.x, true)
+	var up := point.y < ring.wall_line(north)
+	var first := north.index - ring.pieces[0].index
+	var foot := _foot(ring, first, up)
+	var reach := minf(point.y, foot) if up else maxf(point.y, foot)
+	var last := first
+	while first > 0 and _clears(ring, first - 1, reach, up):
+		first -= 1
+	while last < ring.side_pieces - 1 and _clears(ring, last + 1, reach, up):
+		last += 1
+	for module in range(first, last + 1):
+		var other := _foot(ring, module, up)
+		foot = minf(foot, other) if up else maxf(foot, other)
+	var left := ring.pieces[first].band.x + EDGE_MARGIN
+	var right := ring.pieces[last].band.y - EDGE_MARGIN
+	var edge := wall.field.position.y + EDGE_MARGIN if up else wall.field.end.y - EDGE_MARGIN
+	return Rect2(left, minf(edge, foot), right - left, absf(foot - edge))
+
+
+## Where the ground outside side module [param module] begins for a squad's front rank.
+static func _foot(ring: SiegeRing, module: int, up: bool) -> float:
+	var x := (ring.pieces[module].band.x + ring.pieces[module].band.y) * 0.5
+	var near := NORTH_COVER if up else ring.half_width + WALL_CLEARANCE
+	var line := ring.wall_line(ring.side_section_at(x, up))
+	return line - near if up else line + near
+
+
+static func _clears(ring: SiegeRing, module: int, y: float, up: bool) -> bool:
+	return y <= _foot(ring, module, up) if up else y >= _foot(ring, module, up)
 
 
 ## The widest upright strip of the castle's ground that holds [param point]: the courtyard, or
@@ -272,14 +305,18 @@ static func ground_facing(
 ) -> Vector2:
 	if west_reserve:
 		return Vector2.LEFT
-	if (
-		wall.west_field
-		and spot.is_finite()
-		and DataConvert.to_bool(setup.get(MANUAL_GROUND_FACING))
-		and spot.x < wall.courtyard_bounds().get_center().x
-	):
-		return Vector2.LEFT
+	if spot.is_finite() and DataConvert.to_bool(setup.get(MANUAL_GROUND_FACING)):
+		return facing_at(wall, spot)
 	return Vector2.RIGHT
+
+
+## The way a squad posted at [param spot] looks: out of the castle, over the nearer curtain.
+static func facing_at(wall: SiegeFortress, spot: Vector2) -> Vector2:
+	if not wall.west_field:
+		return Vector2.RIGHT
+	if beside(wall, spot):
+		return Vector2.UP if spot.y < wall.courtyard_bounds().get_center().y else Vector2.DOWN
+	return Vector2.LEFT if spot.x < wall.courtyard_bounds().get_center().x else Vector2.RIGHT
 
 
 ## Field post of [param row] on [param wall], or Vector2.INF without one.

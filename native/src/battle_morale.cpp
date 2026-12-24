@@ -97,14 +97,16 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 		}
 	}
 	const bool chain = defense.company.enabled || defense.oathbound();
-	if (data.size() < at + 10 + int(chain) || (data.size() - at - int(chain)) % 2) return BD_NO;
-	for (int offset : {0,1,2}) if (data[at+offset] != std::floor(data[at+offset])) return BD_NO;
+	if (data.size() < at + 11 + int(chain) || (data.size() - at - int(chain)) % 2 != 1) return BD_NO;
+	for (int offset : {0,1,2,4}) if (data[at+offset] != std::floor(data[at+offset])) return BD_NO;
 	auto &hero = w.combat;
 	hero.hero_ward = int64_t(data[at++]);
 	hero.hero_targets = int64_t(data[at++]);
 	hero.hero_cleave = int64_t(data[at++]);
 	hero.hero_reach = data[at++];
+	hero.hero_targets_taught = int64_t(data[at++]);
 	if (hero.hero_ward <= 0 || hero.hero_ward > 100 || hero.hero_targets < 0 || hero.hero_targets > 128 ||
+			hero.hero_targets_taught < 0 || hero.hero_targets_taught > 16 ||
 			hero.hero_cleave < 0 || hero.hero_cleave > 100 || hero.hero_reach < 0) return BD_NO;
 	r.omen_chance = data[at++];
 	if (r.omen_chance < 0 || r.omen_chance > 1 || data[at] < 0 || std::floor(data[at]) != data[at]) return BD_NO;

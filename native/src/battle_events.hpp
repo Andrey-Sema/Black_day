@@ -182,7 +182,7 @@ private:
 		between(HIT, *a, *b, damage).critical = crit;
 		if (crit) shock(bs, w.combat.crit_shock_cap, w.combat.crit_shock);
 		hurt(*b, bs, damage, a->position, 0);
-		if (layout && nearby && as.spirit.role == BattleSpirit::CAPTAIN && w.combat.hero_targets && w.combat.hero_cleave)
+		if (layout && nearby && as.spirit.role == BattleSpirit::CAPTAIN && swept(*a) && w.combat.hero_cleave)
 			sweep(*a,*b,damage,*layout,*nearby);
 		return APPLIED;
 	}
@@ -482,6 +482,10 @@ private:
 		return positive(damage * (100 - bs.drill.undead_ward) / 100);
 	}
 
+	int64_t swept(const BattleActor &a) const {
+		return w.combat.hero_targets + (a.team == w.combat.player_team ? w.combat.hero_targets_taught : 0);
+	}
+
 	// Champion.cleave is a stable tie-break by gap then actor id. Additional
 	// hits don't trigger charge, contact, another critical or another sweep.
 	void sweep(const BattleActor &a, const BattleActor &b, int64_t damage,
@@ -495,7 +499,7 @@ private:
 			if (gap > r.hero_reach + b.radius || layout.blocked(a.position, other.position, a.z)) continue;
 			const auto entry = std::make_pair(gap,index);
 			order.insert(std::lower_bound(order.begin(),order.end(),entry),entry);
-			if (order.size() > size_t(r.hero_targets)) order.pop_back();
+			if (order.size() > size_t(swept(a))) order.pop_back();
 		}
 		const auto share = positive(damage * r.hero_cleave / 100);
 		for (const auto &entry : order) {

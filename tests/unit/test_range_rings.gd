@@ -15,9 +15,8 @@ func test_selected_shooters_and_towers_near_the_pointer_show_their_reach() -> vo
 	selection.select_ids(PackedInt32Array([archers.id, pikes.id]))
 	var far := Vector2(-5000, -5000)
 	var rings := RangeRings.rings(world, selection, far, false, &"")
-	assert_eq(rings.size(), 2, "shooters and melee squads show their own reach")
+	assert_eq(rings.size(), 1, "only the shooters: a swordsman's ring was noise (0.37.3)")
 	assert_eq(rings[0][1], archers.def.attack_range + archers.def.radius)
-	assert_eq(rings[1][1], pikes.def.attack_range + pikes.def.radius)
 	var section := siege.fortress.segments[1]
 	var site := roundi(section.center())
 	var command := SiegeCommand.create(1, ACTION.BUILD_TOWER, 1, PackedInt32Array(), &"arrow")

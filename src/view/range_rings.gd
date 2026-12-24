@@ -2,11 +2,11 @@ class_name RangeRings
 extends RefCounted
 ## Hollow rings on the ground that show how far selected soldiers and towers reach
 ## (0.18.0, a playtest: the player could not tell where the army and the towers shoot to).
-## Selected shooters show theirs; a tower shows its ring under the pointer, every tower while
-## the player builds, and a tower about to be placed shows the ring it will have.
+## Selected shooters show theirs (a swordsman's ring round every squad was only noise); a tower
+## shows its ring under the pointer, every tower while the player builds, and a tower about to
+## be placed shows the ring it will have.
 
 const SHOOTERS := Color("9fd3ff")
-const MELEE := Color("d0e5fa")
 const PREVIEW := Color("b3ddff")
 const TOWERS := Color("f2c94c")
 const SHADOW := Color(0, 0, 0, 0.35)
@@ -51,9 +51,8 @@ static func rings(
 	var found: Array[Array] = []
 	for id in selection.ids():
 		var squad := world.get_squad(id)
-		if squad != null and squad.is_alive() and attack_reach(squad) > 0.0:
-			var color := SHOOTERS if squad.def.is_ranged() else MELEE
-			found.append([center(squad), attack_reach(squad), color])
+		if squad != null and squad.is_alive() and squad.def.is_ranged():
+			found.append([center(squad), attack_reach(squad), SHOOTERS])
 	var siege := world.siege
 	if siege == null:
 		return found
@@ -97,14 +96,20 @@ static func attack_reach(squad: SimSquad) -> float:
 
 static func preview(canvas: CanvasItem, squad: SimSquad, point: Vector2) -> void:
 	var reach := attack_reach(squad)
-	if reach > 0.0:
+	if squad.def.is_ranged():
 		ring(canvas, point, reach, PREVIEW)
 
 
-## Ground posting preview uses the same offsets, clearance and edges as the campaign order;
-## [param from]: the other end of a line being drawn (INF: a plain click).
+## Where the selected squads will stand: the men's places and the block's outline, on the very
+## posts the order gives them (PostBlocks); [param from]: the other end of a line being drawn
+## (INF: a plain click).
 static func draw_posts(
-	canvas: CanvasItem, world: SimWorld, selection: Selection, point: Vector2, from: Vector2
+	canvas: Node2D,
+	world: SimWorld,
+	state: CampaignState,
+	selection: Selection,
+	point: Vector2,
+	from: Vector2
 ) -> void:
 	if world.siege == null or world.supplies == null or not world.bounds.has_point(point):
 		return
@@ -114,29 +119,57 @@ static func draw_posts(
 		not drawn
 		and (
 			absf(point.x - wall.x) <= wall.half_width + CampaignDeployment.WALL_PICK
-			or (wall.west_field and wall.ring.rear_piece_at(point) != null)
+			or (wall.west_field and _over_masonry(wall.ring, point))
 		)
 	):
 		return
-	var ids := selection.ids()
-	if ids.is_empty():
+	var rows := _selected_rows(world, state, selection.ids())
+	if rows.is_empty():
 		return
-	var squads: Array[SimSquad] = []
-	for id: int in world.supplies.deployment.values():
-		if id in ids:
-			var squad := world.get_squad(id)
-			if squad != null and squad.is_alive():
-				squads.append(squad)
-	var posts := PackedVector2Array()
+	var posts := (
+		PostBlocks.plan_line(state, world.db, world.siege, rows, from, point)
+		if drawn
+		else PostBlocks.plan(state, world.db, world.siege, rows, point)
+	)
 	if drawn:
-		posts = GroundPosts.line(wall, from, point, squads.size())
 		canvas.draw_line(BattleSpace.project(from), BattleSpace.project(point), PREVIEW, 2.0)
-	else:
-		var walls := GroundPosts.walls_of(world.siege.works)
-		for index in squads.size():
-			posts.append(CampaignDeployment.field_post(wall, point, index, squads.size(), walls))
-	for index in squads.size():
-		preview(canvas, squads[index], posts[index])
+	for index in rows.size():
+		_block(canvas, world.db, wall, rows[index], posts[index])
+
+
+static func _over_masonry(walls: SiegeRing, point: Vector2) -> bool:
+	for piece in walls.pieces:
+		if walls.rect(piece).has_point(point):
+			return true
+	return false
+
+
+static func _selected_rows(
+	world: SimWorld, state: CampaignState, ids: PackedInt32Array
+) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for row in state.roster:
+		var squad: int = world.supplies.deployment.get(DataConvert.to_int(row["id"]), -1)
+		if squad in ids:
+			rows.append(row)
+	return rows
+
+
+static func _block(
+	canvas: Node2D, db: GameDB, wall: SiegeFortress, row: Dictionary, post: Vector2
+) -> void:
+	var def := db.get_unit(StringName(str(row["kind"])))
+	var fit := maxi(1, DataConvert.to_int(row.get("fit")))
+	var facing := CampaignDeployment.facing_at(wall, post)
+	var area := PostBlocks.box(db, def, fit, facing)
+	var corner := BattleSpace.project(area.position + post)
+	var tile := Rect2(corner, BattleSpace.project(area.end + post) - corner)
+	canvas.draw_rect(tile, Color(PREVIEW, 0.22))
+	canvas.draw_rect(tile, PREVIEW, false, 2.0)
+	var shape := PostBlocks.shape_of(db, def, fit, facing)
+	for index in shape.members.size():
+		var foot := BattleSpace.project(post + shape.slot_position(index))
+		canvas.draw_circle(foot, 3.0, PREVIEW)
 
 
 ## Middle of the squad's soldiers on the field (its anchor is the front rank).

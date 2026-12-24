@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 16000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 78
+const VERSION: int = 79
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -506,7 +506,7 @@ static func _launch(
 	var db := world.db
 	var shop := source.assault_player if not initial.is_empty() else null
 	var campaign := _expedition(world, roster, works, shop)
-	if campaign.is_empty():
+	if SiegeRefusal.hit(campaign.is_empty(), "the campaign's packet (_expedition)"):
 		return null
 	var parameters := preload("res://src/sim/siege/siege_session_rules.gd").encode(source)
 	for formation in FormationDef.IDS.size():
@@ -586,7 +586,8 @@ static func _launch(
 		and Misfortune.has_building(source, "guild")
 	)
 	var omen := source.db.rules.buildings.guild_omen_factor if guild else 1.0
-	var care := Care.encode(world, spawns, works, leader_chain, dark, omen)
+	var taught := DoctrineDrill.cleave(source, 0)
+	var care := Care.encode(world, spawns, works, leader_chain, dark, omen, taught)
 	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
 	var bare := source.siege.fortress.west_field or world.water != null or world.front != null
 	var batteries := works.duplicate()
@@ -602,11 +603,11 @@ static func _launch(
 		else Towers.capture(source)
 	)
 	if (
-		guards.is_empty()
-		or care.is_empty()
-		or spellbook.is_empty()
-		or artillery.is_empty()
-		or not Field.offer(kernel, source)
+		SiegeRefusal.hit(guards.is_empty(), "the garrison (Garrison.encode)")
+		or SiegeRefusal.hit(care.is_empty(), "the morale rules (Care.encode)")
+		or SiegeRefusal.hit(spellbook.is_empty(), "the spells (Magic.encode)")
+		or SiegeRefusal.hit(artillery.is_empty(), "the towers and engines (Towers)")
+		or SiegeRefusal.hit(not Field.offer(kernel, source), "the field works (Field.offer)")
 		or not kernel.call(
 			&"bootstrap",
 			header,

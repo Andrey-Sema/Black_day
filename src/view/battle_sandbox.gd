@@ -578,6 +578,7 @@ func _draw() -> void:
 		RangeRings.draw_posts(
 			self,
 			world,
+			_campaign.state,
 			selection,
 			BuildPlacement.field_point(pointer),
 			_battle_input.post_line_start()

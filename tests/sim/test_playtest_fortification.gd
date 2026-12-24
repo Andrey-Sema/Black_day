@@ -125,13 +125,19 @@ func test_packed_posts_on_twelve_and_thirteen_do_not_stack_at_map_edge() -> void
 	for label: int in [12, 13]:
 		var index := label * SiegeFortress.FRONT_MODULES_PER_LANE - 1
 		var point := wall.face(wall.segments[index], 0, 170.0)
-		var used := PackedVector2Array()
+		var boxes: Array[Rect2] = []
 		for i in 25:
-			var destination := CampaignDeployment.field_post(wall, point, i, 25)
-			assert_false(used.has(destination), "duplicate muster post on section %d" % label)
-			assert_true(wall.bounds.has_point(destination))
-			assert_true(destination.x < wall.x - wall.half_width)
-			used.append(destination)
+			boxes.append(Rect2(-60.0, -40.0, 70.0, 80.0))
+		var field := CampaignDeployment.deployment_space(wall, point)
+		var posts := PostBlocks.arrange(field, boxes, [], point, Vector2.RIGHT)
+		var used: Array[Rect2] = []
+		for post in posts:
+			var block := Rect2(boxes[0].position + post, boxes[0].size)
+			for other in used:
+				assert_false(other.intersects(block), "stacked posts on section %d" % label)
+			assert_true(wall.bounds.encloses(block))
+			assert_true(block.end.x < wall.x - wall.half_width)
+			used.append(block)
 
 
 func test_gate_opening_matches_the_arch_but_a_destroyed_gate_opens_the_section() -> void:

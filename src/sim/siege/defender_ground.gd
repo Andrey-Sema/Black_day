@@ -34,7 +34,9 @@ static func find(
 	var courtyard := area if area.has_area() else wall.yard
 	var origin := desired.clamp(
 		courtyard.position + Vector2.ONE * squad.def.radius,
-		Vector2(courtyard.end.x - STEP, courtyard.end.y - squad.def.radius)
+		Vector2(
+			courtyard.end.x - (0.0 if area.has_area() else STEP), courtyard.end.y - squad.def.radius
+		)
 	)
 	if _fits(world, squad, origin, near, keep_clear, area, solids):
 		return origin
@@ -86,7 +88,8 @@ static func _fits(
 	var radius := squad.def.radius
 	var outside := area.has_area()
 	# The formation may trail behind the strip, never into the masonry or off the field.
-	var safe := (wall.bounds if outside else wall.yard).grow(-radius)
+	var ground := wall.field if wall.west_field else wall.bounds
+	var safe := (ground if outside else wall.yard).grow(-radius)
 	for member in squad.members:
 		var point := at + squad.slot_position(member.slot_index) - squad.anchor
 		if (
@@ -116,10 +119,16 @@ static func _in_masonry(wall: SiegeFortress, point: Vector2, radius: float) -> b
 	for block in wall.ring.bastion_blocks:
 		if block.grow(radius).has_point(point):
 			return true
-	return (
-		point.x > wall.ring.rear_x - wall.half_width - radius
-		and point.x < wall.x + wall.half_width + radius
-	)
+	if (
+		point.x <= wall.ring.rear_x - wall.half_width - radius
+		or point.x >= wall.x + wall.half_width + radius
+	):
+		return false
+	# Between the front and the rear only the meadows outside the long walls are open ground.
+	var north := wall.ring.side_section_at(point.x, true)
+	var up := point.y < wall.ring.wall_line(north)
+	var foot := wall.ring.wall_line(wall.ring.side_section_at(point.x, up))
+	return absf(point.y - foot) < wall.half_width + radius or not wall.ring.outside(point)
 
 
 ## Works and standing buildings, grown by the body that must not touch them: read once for a

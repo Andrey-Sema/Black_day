@@ -94,6 +94,7 @@ struct BattleCombatRules {
 	bool siege = false;
 	bool aim_lead = true, morale = false, rewards = false;
 	int64_t hero_ward = 100, hero_cleave = 0, hero_targets = 0;
+	int64_t hero_targets_taught = 0; // the doctrine's extra foes in our champions' sweep
 	double hero_reach = 0;
 };
 

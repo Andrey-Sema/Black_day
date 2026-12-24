@@ -3,9 +3,9 @@ extends "res://tests/sim/defense_scene_case.gd"
 
 const Proof = preload("res://tools/act1_defense_replay.gd")
 const SHA = preload("res://src/core/siege_proof.gd")
-const REQUEST_TICK := 2150
-const FIRING_LIMIT := 2300  # one reload later
-const ENGINE := 15
+const REQUEST_TICK := 1500
+const FIRING_LIMIT := 1650  # one reload later
+const ENGINE := 11
 
 
 func after_each() -> void:

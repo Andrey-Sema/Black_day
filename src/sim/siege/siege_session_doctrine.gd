@@ -29,9 +29,16 @@ const LIST: Array[String] = [
 	"hero_morale",
 	"hero_crit",
 	"hero_health",
+	# The rally's cooldown is sent with the general, the aura with every hero's row and the
+	# wider sweep with the champions' numbers.
+	"hero_cooldown",
+	"hero_aura",
+	"hero_cleave",
 	# Shooters' drill, set the same way (DoctrineDrill.equip).
 	"ranged_aim",
 	"ranged_damage_percent",
+	# The riders' drill too: the third day of the author's White Mill was refused for it.
+	"cavalry_damage_percent",
 	# Every tower row carries its reach with this bonus (TowerLines.reach).
 	"tower_reach",
 	# The combined damage bonus already travels in the emplacements header.
@@ -45,7 +52,7 @@ const LIST: Array[String] = [
 static func fits(effects: Dictionary[String, int]) -> bool:
 	for key: String in effects:
 		if key not in LIST or effects[key] < 0 or effects[key] > 100:
-			return false
+			return SiegeRefusal.no("doctrine %s +%d" % [key, effects[key]])
 	return true
 
 
