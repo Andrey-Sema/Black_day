@@ -54,7 +54,6 @@ static func bank(w: SimWorld) -> bool:
 		or w.morale == null
 		or not w.morale.wounded_routes
 		or not s.machines.is_empty()
-		or not s.works.towers.is_empty()
 		or s.incidents == null
 		or s.incidents.barn_gold
 		or s.incidents.barn_bandits

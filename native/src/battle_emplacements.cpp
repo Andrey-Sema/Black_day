@@ -7,7 +7,10 @@ using siege_shadow::vec;
 using Tower = BattleTower;
 enum Field { SITE, SECTION, HEALTH, X, Y, WOOD, MODE, ROTATE, GUN, SECTOR, BASE_DAMAGE,
 	DAMAGE, PERIOD, POWDER, SHOCK, LOOK, AIM, REACH, SPLASH, PIERCE, ARC, OUT_X, OUT_Y,
-	FACE_X, FACE_Y, FACTOR, MAX_HP, BONUSES, ROW };
+	FACE_X, FACE_Y, FACTOR, MAX_HP, FOOTING, BONUSES, ROW };
+constexpr int64_t TRAP_ROW = 11;
+constexpr size_t MAX_TOWERS = 1024, MAX_TRAPS = 1024;
+constexpr int64_t FIELD_TRAP = 100000;
 
 bool index_in(double v, size_t count) {
 	return v >= 0 && v < double(count) && v == std::floor(v);
@@ -15,7 +18,7 @@ bool index_in(double v, size_t count) {
 } // namespace
 
 bool NativeSiegeSession::Core::emplacements(const F &data) {
-	if (data.size() < 20 || data.size() > 20 + 10 + 12 * 17 + 86 * int64_t(w.sections.size())) return BD_NO;
+	if (data.size() < 20 || data.size() > 1000000) return BD_NO;
 	for (int64_t i = 0; i < data.size(); ++i) {
 		if (!(std::abs(data[i]) <= 4294967295.0)) return BD_NO;
 	}
@@ -39,7 +42,7 @@ bool NativeSiegeSession::Core::emplacements(const F &data) {
 	watch = vec(data[15], data[16]);
 	w.combat.tower_repair_lock = int64_t(data[17]);
 	r.ram_bonus = data[18];
-	if (!index_in(data[19], w.sections.size() + 1) || r.ram_bonus < 0 || r.ram_bonus > 1 || r.tower_rate <= -100 || r.tower_boost < -100 ||
+	if (!index_in(data[19], MAX_TOWERS + 1) || r.ram_bonus < 0 || r.ram_bonus > 1 || r.tower_rate <= -100 || r.tower_boost < -100 ||
 			r.tower_boost > 1000 || r.crack_share < 0 || r.crack_share > 10 || r.frost_shatter < 0 ||
 			r.frost_shatter > 10 || countermine < 0 || countermine > 100 || watch.x < 0 || watch.x > 10 ||
 			watch.y < 0 || watch.y > 10 || r.engine_pace <= 0 || r.engine_pace > 10) return BD_NO;
@@ -48,7 +51,10 @@ bool NativeSiegeSession::Core::emplacements(const F &data) {
 		if (cursor + ROW > data.size()) return BD_NO;
 		const auto *p = data.ptr() + cursor;
 		for (int j = 0; j < ROW; ++j) if (j != LOOK && std::abs(p[j]) > 100000) return BD_NO;
-		if (!index_in(p[SECTION], w.sections.size()) || !index_in(p[SITE], 100001) ||
+		// A tower on open ground has a negative site and a footing instead of a wall.
+		const bool built = p[SITE] < 0;
+		if (!index_in(p[SECTION], w.sections.size()) || !index_in(std::abs(p[SITE]), 100001) ||
+				built != (p[FOOTING] > 0) || p[FOOTING] < 0 || p[FOOTING] > 400 ||
 				!index_in(p[MODE], Tower::REPAIR + 1) || int(p[MODE]) == Tower::SUPPORT ||
 				p[HEALTH] < 1 || p[MAX_HP] < p[HEALTH] || p[PERIOD] < 1 || p[POWDER] < 0 ||
 				p[FACTOR] < 0 || p[FACTOR] > 10 || p[PIERCE] < 0 || p[PIERCE] > 1 ||
@@ -60,6 +66,9 @@ bool NativeSiegeSession::Core::emplacements(const F &data) {
 		t.section = int64_t(p[SECTION]);
 		t.hp = int64_t(p[HEALTH]);
 		t.position = vec(p[X], p[Y]);
+		t.on_field = t.built = built;
+		t.footing = p[FOOTING];
+		if (built && !map.bounds.encloses(t.ground())) return BD_NO;
 		t.wood = p[WOOD] != 0;
 		t.mode = Tower::Mode(int(p[MODE]));
 		t.rotating = p[ROTATE] != 0;
@@ -138,18 +147,22 @@ bool NativeSiegeSession::Core::hardware(const F &data, int64_t cursor) {
 	w.combat.sapper_factor = data[cursor++];
 	w.combat.mine_crowd = data[cursor++];
 	w.combat.mine_cost = int64_t(data[cursor++]);
-	if (!index_in(data[cursor], w.sections.size() + 1)) return BD_NO;
+	if (!index_in(data[cursor], MAX_TRAPS + 1)) return BD_NO;
 	const auto count = int64_t(data[cursor++]);
-	if (cursor + count * 10 != data.size()) return BD_NO;
-	for (int64_t i = 0; i < count; ++i, cursor += 10) {
+	if (cursor + count * TRAP_ROW != data.size()) return BD_NO;
+	for (int64_t i = 0; i < count; ++i, cursor += TRAP_ROW) {
 		const auto *p = data.ptr() + cursor;
-		for (int j = 0; j < 10; ++j) if (std::abs(p[j]) > 100000) return BD_NO;
-		if (!index_in(p[0], w.sections.size()) || !index_in(p[2], BattleTrap::CALTROPS + 1) ||
+		for (int j = 0; j < TRAP_ROW; ++j) if (std::abs(p[j]) > 200000) return BD_NO;
+		const bool field = p[0] >= FIELD_TRAP;
+		if (!index_in(field ? p[0] - FIELD_TRAP : p[0], field ? MAX_TRAPS : w.sections.size()) ||
+				!index_in(p[10], w.sections.size()) || (!field && p[10] != p[0]) || !index_in(p[2], BattleTrap::CALTROPS + 1) ||
 				p[1] < 1 || p[5] <= 0 || p[6] < 0 || p[7] < 0 || p[8] < 0) return BD_NO;
 		for (const auto &other : w.traps) if (other.key.id == int64_t(p[0])) return BD_NO;
 		auto &t = w.traps.emplace_back();
 		t.key = {int64_t(p[0]), w.generation};
 		t.hp = int64_t(p[1]);
+		t.field = field;
+		t.section = int64_t(p[10]);
 		t.mode = BattleTrap::Mode(int(p[2]));
 		t.position = vec(p[3], p[4]);
 		t.reach = p[5];
@@ -247,12 +260,13 @@ bool NativeSiegeSession::Core::warfare() {
 	}
 	const auto cap = [](const Tower &t) { return t.max_hp; };
 	for (auto &t : w.towers) {
-		if (t.on_field || t.hp <= 0 || w.sections[size_t(t.section)].captured) continue;
+		if (t.hp <= 0 || (t.on_field ? !t.built : w.sections[size_t(t.section)].captured)) continue;
 		t.spotting_power = t.spotting_reach = 0;
 		for (const auto &other : w.towers) {
-			if (&t == &other || other.hp <= 0 || other.mode != Tower::WATCH ||
+			if (&t == &other || other.on_field || other.hp <= 0 || other.mode != Tower::WATCH ||
 					w.sections[size_t(other.section)].captured) continue;
-			if (double(std::abs(other.key.id - t.key.id)) > watch_aura) continue;
+			if (t.built ? double(other.position.distance_to(t.position)) > watch_aura :
+					double(std::abs(other.key.id - t.key.id)) > watch_aura) continue;
 			t.spotting_power = watch.x;
 			t.spotting_reach = watch.y;
 			break;
@@ -274,7 +288,7 @@ bool NativeSiegeSession::Core::warfare() {
 		return false;
 	};
 	if (!siege.resolve(map, damage, screen)) return BD_NO;
-	if (turrets.count && (!turret_obstacles(false) || !turret_fire())) return BD_NO;
+	if (turrets.count ? (!turret_obstacles(false) || !turret_fire()) : !map.solids.empty() && !turret_obstacles(false)) return BD_NO;
 	auto ignite = [&](BattleState &, godot::Vector2 point, double reach) { return fire.ignite(point, reach); };
 	for (auto &t : w.traps) {
 		const auto &nearby = bodies.query(t.position, t.reach);

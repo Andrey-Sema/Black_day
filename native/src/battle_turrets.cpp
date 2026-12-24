@@ -52,6 +52,7 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 		t.masked = row[7] != 0;
 		t.look = int64_t(p[11])*65536 + int64_t(p[12]);
 		t.on_field = t.sector = true;
+		t.footing = row[8];
 		t.base_damage = t.damage = d.damage;
 		t.arc_cos = -0.0001;
 		t.period = d.attack_interval;
@@ -74,21 +75,23 @@ bool NativeSiegeSession::Core::load_turrets(const F &initial, int64_t at) {
 	return turret_obstacles(true);
 }
 
-// Standing field walls in the order they were built, then the castle's turrets. The import
+// Standing field walls and towers in the order they were built, then the castle's turrets. The import
 // must hold exactly these; later losses rebuild them.
 bool NativeSiegeSession::Core::turret_obstacles(bool verify) {
 	const size_t first_fixed = w.towers.size() - size_t(turrets.count);
 	std::vector<godot::Rect2> walls, solids;
 	for (const auto &wall : ramparts.walls) if (w.sections[wall.section].hp > 0) walls.push_back(wall.box);
 	solids = walls;
+	for (size_t i = 0; i < first_fixed; ++i)
+		if (w.towers[i].built && w.towers[i].hp > 0) solids.push_back(w.towers[i].ground());
 	for (size_t i = first_fixed; i < w.towers.size(); ++i) {
 		auto &t = w.towers[i];
-		const double size = i - first_fixed < 4 ? 56 : 28;
-		const auto box = rect(t.position.x - size/2,t.position.y - size/2,size,size);
+		const auto box = t.ground();
 		bool hidden = false;
 		for (size_t j = 0; j < first_fixed; ++j) {
 			const auto &other = w.towers[j];
-			if (other.hp && box.grow(18).has_point(other.position)) hidden = true;
+			if (other.hp > 0 && (other.built ? box.intersects(other.ground()) :
+					box.grow(18).has_point(other.position))) hidden = true;
 		}
 		if (verify && hidden != t.masked) return BD_NO;
 		t.masked = hidden;

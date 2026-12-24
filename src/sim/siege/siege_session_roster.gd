@@ -350,8 +350,6 @@ static func _turrets(
 	indexes: Dictionary
 ) -> bool:
 	var works := w.siege.works
-	if not works.towers.is_empty() or not works.traps.is_empty():
-		return false
 	var turrets := w.siege.ring_turrets
 	if turrets == null:
 		out.append(0)

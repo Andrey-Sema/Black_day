@@ -487,7 +487,7 @@ void NativeSiegeSession::Core::turn_battery(BattleTower &t, int64_t direction) {
 BattleTrap *NativeSiegeSession::Core::tar_at(int64_t section) {
 	if (section < 0 || size_t(section) >= w.sections.size()) return nullptr;
 	for (auto &t : w.traps) {
-		if (t.key.id != section) continue;
+		if (t.field || t.key.id != section) continue;
 		return !t.field && t.hp > 0 && t.wood && t.mode == BattleTrap::TAR ? &t : nullptr;
 	}
 	return nullptr;
@@ -557,7 +557,7 @@ bool NativeSiegeSession::Core::repair_allowed(size_t i, int64_t section) {
 			s.climb_machine>=0 || orders[i].wave.royal || curtain::outside(map,s.anchor) ||
 			s.anchor.x>=map.x || part.flammable_gate || part.captured || part.hp<=0 ||
 			part.hp>=part.max_hp || part.heat_until>w.tick || part.tower_bonus ||
-			std::any_of(w.towers.begin(),w.towers.end(),[&](const auto &t) { return t.section==section; }))
+			std::any_of(w.towers.begin(),w.towers.end(),[&](const auto &t) { return !t.on_field && t.section==section; }))
 		return BD_NO;
 	const auto site = repair_point(section,a);
 	return s.anchor.distance_to(site)<=100 &&

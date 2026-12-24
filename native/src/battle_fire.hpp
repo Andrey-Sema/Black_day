@@ -56,7 +56,7 @@ public:
 			const auto d = t.position - at;
 			if (t.field ? events.dot(d, d) > radius * radius : events.length(d) > radius) continue;
 			t.heat_until = until;
-			if (t.mode == BattleTrap::TAR) structures.notice(BattleNotice::IGNITED, t.key.id);
+			if (t.mode == BattleTrap::TAR) structures.notice(BattleNotice::IGNITED, t.section);
 		}
 		for (auto &tower : w.towers) {
 			if (tower.on_field || !tower.hp || !tower.wood || tower.heat_until > w.tick) continue;

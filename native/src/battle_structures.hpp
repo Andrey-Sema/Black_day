@@ -45,6 +45,27 @@ class BattleStructures {
 public:
 	explicit BattleStructures(BattleEvents &owner) : events(owner), w(owner.w) {}
 	void wall_full(int64_t section) { notice(BattleNotice::NO_WALL_ROOM,section); }
+	// Which word the fall of a tower gets: on a wall, raised in the field, or the castle's own.
+	void tower_fell(const BattleTower &t) {
+		notice(t.built ? BattleNotice::FIELD_TOWER_FELL : t.on_field ? BattleNotice::TURRET_FELL :
+				BattleNotice::TOWER_FELL, t.section);
+	}
+	// BattleRoster's saboteurs; the number is the damage or the ticks of silence.
+	void sabotaged(BattleTower *tower, int64_t damage, int64_t silence) {
+		if (!tower) {
+			notice(BattleNotice::CASTLE_BLASTED, damage);
+		} else if (silence > 0) {
+			tower->ready_at = std::max(tower->ready_at, w.tick + silence);
+			notice(BattleNotice::TOWER_SILENCED, silence);
+		} else {
+			tower->hp = std::max<int64_t>(0, tower->hp - damage);
+			if (!tower->hp && tower->inset) {
+				auto *s = events.lookup(w.sections, tower->section);
+				if (s) clear_inset(*s);
+			}
+			notice(BattleNotice::TOWER_BLASTED, damage);
+		}
+	}
 	void field_wall_fell(int64_t section) { notice(BattleNotice::FIELD_WALL_FELL,section); }
 	void field_rams(int64_t count) { notice(BattleNotice::FIELD_RAMS,count); }
 	void side_assault(int64_t lane) { notice(BattleNotice::SIDE_ASSAULT,lane); }
@@ -187,7 +208,7 @@ public:
 			tower.hp = std::max<int64_t>(0, tower.hp - damage);
 			if (!tower.hp) {
 				if (tower.inset) clear_inset(*s);
-				notice(BattleNotice::TOWER_FELL, tower.section);
+				tower_fell(tower);
 			}
 			return BattleEvents::APPLIED;
 		}
@@ -230,7 +251,7 @@ public:
 			if (gap > (b.radius + d.reach) * (b.radius + d.reach)) continue;
 			if (sapper && t.wood && t.heat_until <= w.tick) {
 				t.heat_until = w.tick + w.combat.fire_ticks;
-				if (t.mode == BattleTrap::TAR) notice(BattleNotice::IGNITED, t.key.id);
+				if (t.mode == BattleTrap::TAR) notice(BattleNotice::IGNITED, t.section);
 			}
 			b.cooldown_ticks = d.attack_interval;
 			damage_trap(t, events.positive(events.rounded(double(d.damage) * (sapper ? w.combat.sapper_factor : 1.0))));
@@ -257,7 +278,7 @@ public:
 				}
 			}
 			if (!ignite(w, t.position, t.reach)) return stop();
-			notice(BattleNotice::EXPLODED, t.key.id);
+			notice(BattleNotice::EXPLODED, t.section);
 			return BattleEvents::APPLIED;
 		}
 		bool triggered = false;

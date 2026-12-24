@@ -82,25 +82,36 @@ static func encode(state: CampaignState) -> String:
 
 
 ## A checkpoint holds preparations or victory; [param in_battle] also allows active battles.
+## Why the last text did not open ("" when it did): for the log and the reports.
+static var trouble: String = ""
+
+
+static func _unread(why: String) -> CampaignState:
+	if trouble.is_empty():
+		trouble = why
+	return null
+
+
 static func decode(
 	content: String, db: GameDB, in_battle: bool = false, story_checkpoint: bool = false
 ) -> CampaignState:
+	trouble = ""
 	var parsed: Variant = DataConvert.parse_json(content)
 	if not parsed is Dictionary:
-		return null
+		return _unread("not JSON")
 	var root: Dictionary = parsed
 	var version := DataConvert.to_int(root.get("version"))
 	var raw: Variant = root.get("state")
 	if version != VERSION or not raw is Dictionary:
-		return null
+		return _unread("another format version")
 	var data: Dictionary = raw
 	if not Seal.verify(JSON.stringify(data), root.get("signature")):
-		return null
+		return _unread("the signature does not match")
 	var state := _decode_state(data, db, in_battle, story_checkpoint)
 	if state == null or not state.ledger.read(data.get("ledger")):
-		return null
+		return _unread("the ledger or a part of the state")
 	if not state.audit().is_empty():
-		return null
+		return _unread("the gold does not add up")
 	state.verified = DataConvert.to_bool(data.get("verified"))
 	return state
 
@@ -160,68 +171,69 @@ static func _decode_state(
 			phase in [0, CampaignState.Phase.VICTORY] or night or (in_battle and phase in BATTLES)
 		)
 	):
-		return null
+		return _unread("a basic number or the phase is out of range")
 	state.trials = DataConvert.to_int(data.get("trials")) & CampaignState.ALL_TRIALS
 	var keep: Variant = KeepWorks.read(data.get("keep"))
 	if keep == null:
-		return null
+		return _unread("the keep")
 	state.keep = keep
 	var doctrine: Variant = Doctrine.read(data.get("doctrine"))
 	if doctrine == null:
-		return null
+		return _unread("the doctrine")
 	state.doctrine = doctrine
 	var boons: Variant = StoryBoons.read(data.get("boons"))  # none in saves before 0.14.0
 	if boons == null:
-		return null
+		return _unread("the boons")
 	state.boons = boons
 	state.hires_today = _read_hires(data.get("hires_today"), db)
 	state.hires_yesterday = _read_hires(data.get("hires_yesterday"), db)
 	state.challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	state.enemy_tactics = clampi(DataConvert.to_int(data.get("enemy_tactics")), 0, 2)
 	if not _read_duration(state, db):
-		return null
+		return _unread("the length of the campaign")
 	var early := state.day != state.duration and not state.story_assault
 	if phase == CampaignState.Phase.VICTORY and early:
-		return null
+		return _unread("a victory before the last day")
 	state.phase = phase as CampaignState.Phase
 	if not CastleEventRecord.restore(state, data):
-		return null
+		return _unread("the castle events")
 	state.opening_support = DataConvert.to_int(data.get("opening_support"), 0)
 	state.opening_convoy_saved = DataConvert.to_bool(data.get("opening_convoy_saved"))
 	if state.opening_support not in [0, StoryOpening.SUPPLY, StoryOpening.PASS]:
-		return null
+		return _unread("the opening support")
 	if state.story_id.is_empty() and state.opening_support != 0:
-		return null
+		return _unread("support outside the story")
 	if state.opening_support == StoryOpening.SUPPLY and not state.story_assault:
-		return null
+		return _unread("a supply opening outside an assault")
 	if state.opening_support == StoryOpening.PASS and state.story_assault:
-		return null
+		return _unread("a pass opening in an assault")
 	if state.opening_convoy_saved and state.story_id != StoryOpening.SALT:
-		return null
+		return _unread("the convoy outside its chapter")
 	if not ExpeditionFront.read(state, data, db):
-		return null
+		return _unread("the expedition")
 	if not _read_buildings(data.get("buildings"), state) or not BarracksUpgrade.read(state, data):
-		return null
+		return _unread("the buildings")
 	if data.has(BattleSupplies.SANCTUARY_LEVEL):
 		var level := _read_range(data, BattleSupplies.SANCTUARY_LEVEL, 0, 2)
 		if phase not in BATTLES or level != TownLife.sanctuary(state):
-			return null
+			return _unread("the sanctuary level")
 		state.battle_sanctuary = level
-	state.powder = _read_range(data, "powder", 0, state.powder_cap())
-	state.mana = _read_range(data, "mana", 0, state.mana_cap())
+	# Stocks over a cap that has shrunk (a store burnt down) are trimmed, the save still opens.
+	state.powder = mini(_read_range(data, "powder", 0, 100000), state.powder_cap())
+	state.mana = mini(_read_range(data, "mana", 0, 100000), state.mana_cap())
 	state.crystal_buys = clampi(DataConvert.to_int(data.get("crystal_buys")), 0, 10)
 	if state.powder < 0 or state.mana < 0:
-		return null
+		return _unread("powder or mana")
 	if not _read_roster(data.get("roster"), state, db):
-		return null
+		return _unread("the roster")
 	if not state.captains.restore_optional(data, db, state):
-		return null
+		return _unread("the captains")
 	var fort: Variant = data.get("fort")
 	if (
 		not fort is Dictionary
 		or not _valid_fort(fort as Dictionary, db, state.buildings.has("warehouse"))
 	):
-		return null
+		return _unread("the fort")
 	state.fort = fort
 	var sections: Array = state.fort["walls"]
 	if data.has("assault_intel") and data["assault_intel"] is Dictionary:
@@ -230,9 +242,9 @@ static func _decode_state(
 			state.assault_intel = intel.write()
 	state.fort_plan = _read_plan(data.get("plan"), db, state.fort)
 	if not _read_settlement(data, state):
-		return null
+		return _unread("the settlement")
 	if data.has("town") and not TownLife.read(state, data["town"]):
-		return null
+		return _unread("the town")
 	if state.day == 1 and not state.story_id.is_empty():
 		state.hungry = false  # applies to already-started story stages saved before rations
 	if state.story_assault and not DataConvert.to_bool(data.get("expedition")):

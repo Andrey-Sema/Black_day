@@ -226,20 +226,20 @@ static func _fort(s: SiegeBattle, p: Dictionary) -> bool:
 	var towers: PackedFloat64Array = p.towers
 	for at in range(0, towers.size(), 10):
 		var site := int(towers[at])
-		var tower: SiegeTower = s.towers.get(site)
+		var tower := SiegeSession.Towers.tower_of(s, site)
 		if tower == null:
-			var index := RingTurrets.FIRST_SITE - site
-			if index < 0 or s.ring_turrets == null or index >= s.ring_turrets.towers.size():
-				return false
-			tower = s.ring_turrets.towers[index]
+			if towers[at + 2] == 0.0 and site < 0 and site > RingTurrets.FIRST_SITE:
+				continue  # a field tower that fell on an earlier tick
+			return false
 		tower.hp = int(towers[at + 2])
 		tower.ready_at = int(towers[at + 3])
 		tower.heat_until = int(towers[at + 4])
 		tower.struck_until = int(towers[at + 5])
 		tower.aim = int(towers[at + 6])
+	SiegeSession.Towers.clear_fallen(s.works)
 	var traps: PackedFloat64Array = p.traps
 	for at in range(0, traps.size(), 4):
-		var trap: SiegeTrap = s.traps.get(int(traps[at]))
+		var trap := SiegeSession.Towers.trap_of(s, int(traps[at]))
 		if trap == null:
 			return false
 		trap.hp = int(traps[at + 1])

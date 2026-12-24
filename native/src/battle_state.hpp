@@ -1,6 +1,7 @@
 #pragma once
 #include "battle_morale.hpp"
 #include <godot_cpp/variant/vector2.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -222,6 +223,13 @@ struct BattleTower {
 	godot::Vector2 facing, outward;
 	std::vector<BattleDefinition::Bonus> bonus_vs;
 	int64_t max_hp = 0;
+	double footing = 0; // side of the ground a free-standing tower takes, 0 on a wall
+	bool built = false; // a free-standing tower the player raised, not one of the castle's
+
+	godot::Rect2 ground() const {
+		const auto half = godot::real_t(footing / 2);
+		return {position - godot::Vector2(half, half), godot::Vector2(half * 2, half * 2)};
+	}
 };
 
 struct BattleTrap {
@@ -229,6 +237,7 @@ struct BattleTrap {
 	BattleKey key;
 	Mode mode = STAKES;
 	int64_t hp = 0, ready_at = 0, heat_until = 0, period = 0, damage = 0;
+	int64_t section = 0; // the wall section it lies before, for messages
 	godot::Vector2 position;
 	double reach = 0, speed = 1;
 	bool wood = false, field = false;
@@ -253,7 +262,8 @@ struct BattleNotice {
 		TUNNEL, RAISED, GATE_OCCUPIED, DEFENDER_RALLIED,
 		CASTLE_VASSAL, CASTLE_GOLD, CASTLE_CAVALRY, CASTLE_GUARD, NO_WALL_ROOM,
 		FIELD_WALL_FELL, FIELD_RAMS, SHIELD_BREAK, SIDE_ASSAULT, SIDE_TURN,
-		QUARRY_FIRES, MERCENARIES_LEFT };
+		QUARRY_FIRES, MERCENARIES_LEFT, FIELD_TOWER_FELL, TURRET_FELL,
+		TOWER_BLASTED, TOWER_SILENCED, CASTLE_BLASTED };
 	Kind kind;
 	int64_t section;
 };

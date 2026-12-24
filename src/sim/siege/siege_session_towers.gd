@@ -46,6 +46,8 @@ const TAGS: Array[StringName] = [
 const MACHINES: Array[StringName] = [
 	&"access", &"ram", &"dig", &"blast", &"gate_blast", &"lob", &"bolt", &"ball"
 ]
+## Ids of the traps out in the field start here: those before a wall section use its number.
+const FIELD_TRAP: int = 100000
 const TRAPS: Array[StringName] = [&"stakes", &"tar", &"moat", &"mine", &"ward", &"caltrops"]
 
 
@@ -98,7 +100,7 @@ static func _batteries(world: SimWorld, orders: Array, existing := false) -> Pac
 			c.number("watch_reach"),
 			roundi(c.number("engine_hit_repair_lock") * SimWorld.TICK_RATE),
 			c.number("ram_bonus_percent") / 100.0,
-			siege.towers.size() if existing else orders.size()
+			siege.towers.size() + siege.works.towers.size() if existing else orders.size()
 		]
 	)
 	if orders.size() > siege.fortress.segments.size():
@@ -120,6 +122,9 @@ static func _batteries(world: SimWorld, orders: Array, existing := false) -> Pac
 		return PackedFloat64Array()
 	for t: SiegeTower in siege.towers.values():
 		data.append_array(_tower(world, t))
+	if existing:
+		for t in siege.works.towers:
+			data.append_array(_tower(world, t))
 	return data
 
 
@@ -135,7 +140,7 @@ static func _tower(world: SimWorld, t: SiegeTower) -> PackedFloat64Array:
 	var row := PackedFloat64Array(
 		[
 			t.site,
-			t.section,
+			siege.fortress.section_at(p.y).index if t.on_field() else t.section,
 			t.hp,
 			p.x,
 			p.y,
@@ -161,6 +166,7 @@ static func _tower(world: SimWorld, t: SiegeTower) -> PackedFloat64Array:
 			facing.y,
 			factor,
 			t.max_hp(c),
+			c.number("field_tower_size") if t.on_field() else 0.0,
 			d.bonus_vs.size()
 		]
 	)
@@ -263,7 +269,7 @@ static func _ground(
 				c.number("sapper_trap_damage"),
 				c.number("mine_crowd"),
 				world.db.rules.economy.powder_per_mine,
-				siege.traps.size() if existing else orders.size()
+				siege.traps.size() + siege.works.traps.size() if existing else orders.size()
 			]
 		)
 	)
@@ -283,21 +289,55 @@ static func _ground(
 	if not existing and siege.traps.size() != orders.size():
 		return false
 	for t: SiegeTrap in siege.traps.values():
-		var d := t.profile
-		data.append_array(
-			PackedFloat64Array(
-				[
-					t.section,
-					t.hp,
-					TRAPS.find(d.mode),
-					t.position.x,
-					t.position.y,
-					d.reach,
-					d.speed,
-					d.period,
-					d.damage,
-					int(d.wood)
-				]
-			)
-		)
+		data.append_array(_trap(t, t.section))
+	if existing:
+		for i in siege.works.traps.size():
+			data.append_array(_trap(siege.works.traps[i], FIELD_TRAP + i))
 	return true
+
+
+## The field trap or the wall trap the owner knows as [param id], or null.
+static func trap_of(siege: SiegeBattle, id: int) -> SiegeTrap:
+	if id < FIELD_TRAP:
+		return siege.traps.get(id)
+	var index := id - FIELD_TRAP
+	return siege.works.traps[index] if index < siege.works.traps.size() else null
+
+
+## The tower the owner knows as [param site]: on the wall, raised in the field, or the castle's.
+static func tower_of(siege: SiegeBattle, site: int) -> SiegeTower:
+	if site >= 0:
+		return siege.towers.get(site)
+	if site <= RingTurrets.FIRST_SITE:
+		return siege.ring_turrets.by_site(site) if siege.ring_turrets != null else null
+	for tower in siege.works.towers:
+		if tower.site == site:
+			return tower
+	return null
+
+
+## Clears away the field towers that fell, as FieldWorks does.
+static func clear_fallen(works: FieldWorks) -> void:
+	for i in range(works.towers.size() - 1, -1, -1):
+		if works.towers[i].hp <= 0:
+			works.towers.remove_at(i)
+			works.revision += 1
+
+
+static func _trap(t: SiegeTrap, id: int) -> PackedFloat64Array:
+	var d := t.profile
+	return PackedFloat64Array(
+		[
+			id,
+			t.hp,
+			TRAPS.find(d.mode),
+			t.position.x,
+			t.position.y,
+			d.reach,
+			d.speed,
+			d.period,
+			d.damage,
+			int(d.wood),
+			t.section
+		]
+	)

@@ -159,7 +159,6 @@ static func _empire_marshal(w: SimWorld) -> bool:
 		or d.intel != null
 		or d.wave_count != 3
 		or not s.machines.is_empty()
-		or not s.works.towers.is_empty()
 		or s.incidents == null
 		or not s.incidents.barn_gold
 		or not s.incidents.barn_bandits
@@ -218,7 +217,6 @@ static func _empire_sortie(w: SimWorld) -> bool:
 		or s.machines.size() != 1
 		or s.incidents == null
 		or s.incidents.barn_gold
-		or not s.works.towers.is_empty()
 		or f.faction["line"] != "imperial_guard"
 		or f.faction["screen"] != "imperial_guard"
 		or f.faction["special"] != "musketeer"
@@ -283,7 +281,6 @@ static func _veteran(w: SimWorld) -> bool:
 				else s.incidents.barn_gold == 0
 			)
 		)
-		and s.works.towers.is_empty()
 		and w.morale.wounded_routes
 	)
 
@@ -353,7 +350,6 @@ static func _night(w: SimWorld) -> bool:
 		or (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) != 0  # the oath only schedules raids
 		# A veteran raid adds a second front (NightRaid._second_front); oathbound is not ported.
 		or (d.difficulty and (d.hard or d.difficulty != AssaultDirector.Difficulty.VETERAN))
-		or not w.siege.works.towers.is_empty()
 		or w.siege.machines.size() != camp.tents.size() + camp.buildings.size()
 	):
 		return false
@@ -518,7 +514,6 @@ static func _evacuation(w: SimWorld) -> bool:
 		and not d.raid
 		and d.intel == null
 		and s.machines.is_empty()
-		and s.works.towers.is_empty()
 		and s.incidents != null
 		and s.incidents.barn_gold > 0
 		and not s.incidents.barn_bandits

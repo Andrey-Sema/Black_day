@@ -48,7 +48,8 @@ int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const M
 		for (size_t j=0;j+d.fixed_towers<w.towers.size();++j) {
 			const auto &tower = w.towers[j];
 			if (!tactics::tower_threat(d.tactics_level, tower)) continue;
-			if (tower.section == int64_t(i)) weight += 150;
+			if (tower.built && tower.position.x < map.x) continue; // hidden behind the curtain
+			if (!tower.on_field && tower.section == int64_t(i)) weight += 150;
 			else if ((watch_crossfire || d.difficulty || !d.intel.empty()) && tower.base_damage > 0 && tower.reach > 0) {
 				const auto delta = vec(map.x+map.half+180,y)-tower.position;
 				if (tower.sector && delta.length_squared() >= 1 && delta.normalized().dot(tower.facing) < tower.arc_cos) continue;

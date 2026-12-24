@@ -1823,6 +1823,8 @@ void NativeSiegeSession::Core::incidents() {
 		operate_gate(gate,true,true);
 		operate_gate(gate,false,true);
 	}
+	BattleEvents events(w);
+	BattleStructures structures(events);
 	auto sabotage = [&]() {
 		// Draw order: standing towers, castle, then named targets. Ring
 		// turrets never participate; a destroyed building remains named.
@@ -1834,12 +1836,14 @@ void NativeSiegeSession::Core::incidents() {
 		for (size_t i = 0; i < fixed; ++i) {
 			auto &t = w.towers[i];
 			if (t.hp <= 0 || picked-- > 0) continue;
-			if (blast) t.hp = std::max<int64_t>(0,t.hp-dice.surge_wait(q.low,q.high));
-			else t.ready_at = std::max(t.ready_at,w.tick+q.silence);
+			const auto damage = blast ? dice.surge_wait(q.low,q.high) : 0;
+			structures.sabotaged(&t,damage,blast ? 0 : q.silence);
 			return;
 		}
 		if (picked == 0) {
-			keep_hp = std::max<int64_t>(0,keep_hp-dice.surge_wait(q.low,q.high));
+			const auto damage = dice.surge_wait(q.low,q.high);
+			keep_hp = std::max<int64_t>(0,keep_hp-damage);
+			structures.sabotaged(nullptr,damage,0);
 		} else {
 			const auto name = picked - 1;
 			auto &targets = d.sabotaged;

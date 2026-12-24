@@ -6,6 +6,19 @@ const Mirror = preload("res://src/core/siege_projection.gd")
 const Orders = preload("res://src/core/siege_live_orders.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 
+## Messages of the owner without a place of their own.
+const LOSSES: Dictionary[int, String] = {
+	SiegeDisplayEvent.FIELD_TOWER_FELL: "A field tower fell",
+	SiegeDisplayEvent.TURRET_FELL: "A castle turret fell",
+	SiegeDisplayEvent.STORE_FIRE: "Powder store is burning",
+	SiegeDisplayEvent.STORE_SPARK: "A stray spark: the powder store is burning",
+	SiegeDisplayEvent.STORE_EXPLODED: "Powder store exploded",
+}
+const SABOTAGE: Dictionary[int, String] = {
+	SiegeDisplayEvent.TOWER_BLASTED: "Saboteurs! A tower was blown up (%d damage)",
+	SiegeDisplayEvent.TOWER_SILENCED: "Saboteurs! A tower is out of action for %d s",
+	SiegeDisplayEvent.CASTLE_BLASTED: "Saboteurs! A blast at the castle (%d damage)",
+}
 var transaction := Day.new()
 var owner: SiegeSession
 var stopped: String = ""
@@ -174,6 +187,15 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 		w.siege.message("No free wall positions for this squad.")
 	elif kind == SiegeDisplayEvent.FIELD_WALL_FELL:
 		w.siege.message("A field wall was torn down")
+	elif object_id >= 0 and kind == SiegeDisplayEvent.TOWER_FELL:
+		w.siege.message("A tower fell: %s", [WallNames.of(w.siege.fortress, object_id)])
+	elif object_id >= 0 and kind in SABOTAGE:
+		var amount := object_id
+		if kind == SiegeDisplayEvent.TOWER_SILENCED:
+			amount = ceili(float(object_id) / SimWorld.TICK_RATE)
+		w.siege.message(SABOTAGE[kind], [amount])
+	elif LOSSES.has(kind):
+		w.siege.message(LOSSES[kind])
 	elif kind == SiegeDisplayEvent.FIELD_RAMS:
 		w.siege.message("Enemy rams roll against your field walls (%d)", [object_id])
 	elif kind == SiegeDisplayEvent.SHIELD_BREAK:

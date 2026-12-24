@@ -6,13 +6,12 @@ extends RefCounted
 enum Status { UNKNOWN, SAFE, TIGHT, LOW, CRITICAL }
 
 
+## Powder a store of [param rank] holds; ranks past the second go on by the same step.
 static func capacity(rules: RulesCatalog.Economy, rank: int) -> int:
-	match rank:
-		1:
-			return rules.keep_powder_rank_one
-		2:
-			return rules.keep_powder_rank_two
-	return rules.base_powder
+	if rank <= 0:
+		return rules.base_powder
+	var step := rules.keep_powder_rank_two - rules.keep_powder_rank_one
+	return rules.keep_powder_rank_one + step * (rank - 1)
 
 
 static func measure(world: SimWorld) -> Vector2i:

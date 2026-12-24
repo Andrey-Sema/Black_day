@@ -13,7 +13,7 @@ const KINDS: Array[StringName] = [&"dragoon", &"greatsword", &"swordsman"]
 
 
 ## Whether the owner can run the castle's events of [param w]: none, or a rank-2 castle whose
-## watched towers are all fortress towers (field works stay on the reference).
+## watched towers stand on the wall or in the field.
 static func fits(w: SimWorld) -> bool:
 	var e := w.siege.castle_events
 	if e == null:
@@ -21,7 +21,6 @@ static func fits(w: SimWorld) -> bool:
 	return (
 		w.siege.keep.level == 2
 		and w.siege.keep.defense != null
-		and w.siege.works.towers.is_empty()
 		and w.supplies != null
 		and CastleSiegeEvents.CAVALRY == KINDS[0]
 		and CastleSiegeEvents.GUARD == KINDS.slice(1)
@@ -163,11 +162,14 @@ static func _walls(w: SimWorld) -> PackedFloat64Array:
 	return out
 
 
-## [owner index, site, start HP, guard target] of every standing fortress tower.
+## [owner index, site, start HP, guard target] of every standing tower the player raised, in the owner's order.
 static func _towers(w: SimWorld) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
 	var index := 0
-	for tower: SiegeTower in w.siege.towers.values():
+	var towers: Array[SiegeTower] = []
+	towers.assign(w.siege.towers.values())
+	towers.append_array(w.siege.works.towers)
+	for tower in towers:
 		if tower.hp > 0:
 			var target := tower.point(w.siege.fortress)
 			out.append_array(PackedFloat64Array([index, tower.site, tower.hp, target.x, target.y]))

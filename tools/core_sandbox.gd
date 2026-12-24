@@ -163,7 +163,7 @@ func _rich(id: String) -> CampaignState:
 	for kind: String in ["market", "smithy"]:
 		state.build(db, kind)
 	state.smithy_crew = 1
-	state.metal = 100000
+	state.metal = db.rules.town.metal_cap
 	return state
 
 

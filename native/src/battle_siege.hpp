@@ -8,7 +8,7 @@ namespace blackday {
 // and single PCG stream live in the same BattleState as melee and regular missiles.
 class BattleSiege {
 	friend class BattleMarch;
-	void turret_fell(int64_t lane) { structures.notice(BattleNotice::TOWER_FELL, lane); }
+	void turret_fell(const BattleTower &t) { structures.tower_fell(t); }
 	void dust(int64_t lane) { structures.notice(BattleNotice::DUST, lane); }
 	using Vec = godot::Vector2;
 	using Shot = BattleSalvo;
@@ -117,9 +117,8 @@ class BattleSiege {
 			for (auto &tower : w.towers) {
 				if (tower.key != shot.target || !tower.hp || tower.masked) continue;
 				auto *anchor = e.lookup(w.sections, tower.section);
-				// Only authored ring turrets can enter the owner as field works.
-				// Core refreshes their footprints after resolving all salvos.
-				if (!anchor || (tower.on_field && tower.key.id > -200000)) return false;
+				// Core refreshes the footprints of free-standing towers after all salvos.
+				if (!anchor) return false;
 				if (!tower.on_field && anchor->captured) break;
 				// A guarded tower (the test mode) shrugs the shot off.
 				if (structures.hit_tower(tower.key, shot.damage) == e.INVALID) return false;

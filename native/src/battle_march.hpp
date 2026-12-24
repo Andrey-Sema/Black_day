@@ -54,7 +54,7 @@ class BattleMarch {
 				if (!map.solids[slot++].grow(18+12).has_point(m.position)) continue;
 				t.hp = std::max<int64_t>(0,t.hp-std::max<int64_t>(40,m.damage));
 				if (!t.hp) {
-					siege.turret_fell(t.section);
+					siege.turret_fell(t);
 					removed = true;
 				}
 				break;
@@ -90,10 +90,11 @@ class BattleMarch {
 		const auto *lane = section(t.section);
 		if (s && aside(*s)) {
 			const auto out = curtain::outward(map, run(*s));
+			if (t.built) return curtain::outside(map, t.position) && (t.position - s->center).dot(out) > 0;
 			return t.on_field ? t.outward.y * out.y > 0 : lane && !lane->field && run(*lane) == run(*s);
 		}
 		// Ring turrets on the horizontal walls use their facing, not lane.
-		const bool west = t.on_field ? (t.outward.x < 0) : (lane && western(*lane));
+		const bool west = t.built ? t.position.x < map.rear : t.on_field ? (t.outward.x < 0) : (lane && western(*lane));
 		return s && western(*s) == west;
 	}
 

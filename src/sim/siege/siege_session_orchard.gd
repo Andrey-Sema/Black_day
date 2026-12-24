@@ -229,7 +229,6 @@ static func fits(w: SimWorld) -> bool:
 		and d.oaths == AssaultDirector.HARD_OATHS
 		and not d.raid
 		and d.intel == null
-		and s.works.towers.is_empty()
 		and s.incidents != null
 		and (
 			s.incidents.barn_gold == 0

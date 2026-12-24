@@ -133,6 +133,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			)
 		)
 	var towers := w.siege.towers.values()
+	towers.append_array(w.siege.works.towers)
 	if w.siege.ring_turrets != null:
 		towers.append_array(w.siege.works.ring_towers)
 	out.append(towers.size())
@@ -141,7 +142,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			PackedInt64Array(
 				[
 					t.site,
-					t.section,
+					w.siege.fortress.section_at(t.ground.y).index if t.section < 0 else t.section,
 					t.profile.id.hash(),
 					t.hp,
 					t.struck_until,
@@ -178,11 +179,16 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
-	out.append(w.siege.traps.size())
+	var field := w.siege.works.traps
+	out.append(w.siege.traps.size() + field.size())
 	for t: SiegeTrap in w.siege.traps.values():
 		out.append_array(
 			PackedInt64Array([t.section, t.hp, t.ready_at, t.heat_until, int(t.spent)])
 		)
+	for i in field.size():
+		var t := field[i]
+		var id := SiegeSession.Towers.FIELD_TRAP + i
+		out.append_array(PackedInt64Array([id, t.hp, t.ready_at, t.heat_until, int(t.spent)]))
 	out.append(w.siege.shots.size())
 	for p in w.siege.shots:
 		out.append_array(

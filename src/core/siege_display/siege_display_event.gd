@@ -29,6 +29,15 @@ const SIDE_ASSAULT: int = 30
 const SIDE_TURN: int = 31
 const QUARRY_FIRES: int = 32
 const MERCENARIES_LEFT: int = 33
+const FIELD_TOWER_FELL: int = 34
+const TURRET_FELL: int = 35
+## Saboteurs: the object is the damage done or the ticks a tower stays silent.
+const TOWER_BLASTED: int = 36
+const TOWER_SILENCED: int = 37
+const CASTLE_BLASTED: int = 38
+const STORE_FIRE: int = 9
+const STORE_SPARK: int = 10
+const STORE_EXPLODED: int = 11
 
 var kind: Kind = Kind.COMBAT
 var generation: int = 0

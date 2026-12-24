@@ -289,25 +289,26 @@ static func _fort(world: SimWorld, r: Dictionary) -> bool:
 	var towers: PackedInt64Array = r.towers
 	var fixed := siege.ring_turrets
 	var count := fixed.towers.size() if fixed != null else 0
-	if towers.size() != 3 * (count + siege.towers.size()):
+	if towers.size() != 3 * (count + siege.towers.size() + siege.works.towers.size()):
 		return false
 	for i in range(0, towers.size(), 3):
 		var site := towers[i]
-		var t: SiegeTower = siege.towers.get(site)
-		if t == null:
-			var index := RingTurrets.FIRST_SITE - site
-			if index < 0 or index >= count:
-				return false
-			t = fixed.towers[index]
-		if t.site != site or towers[i + 1] < 0 or towers[i + 1] > t.max_hp(siege.catalog):
+		var t := SiegeSession.Towers.tower_of(siege, site)
+		if (
+			t == null
+			or t.site != site
+			or towers[i + 1] < 0
+			or towers[i + 1] > t.max_hp(siege.catalog)
+		):
 			return false
 		t.hp = towers[i + 1]
 		t.aim = towers[i + 2]
+	SiegeSession.Towers.clear_fallen(siege.works)
 	var traps: PackedInt64Array = r.traps
-	if traps.size() != 2 * siege.traps.size():
+	if traps.size() != 2 * (siege.traps.size() + siege.works.traps.size()):
 		return false
 	for i in range(0, traps.size(), 2):
-		var trap: SiegeTrap = siege.traps.get(traps[i])
+		var trap := SiegeSession.Towers.trap_of(siege, traps[i])
 		if trap == null or traps[i + 1] < 0 or traps[i + 1] > trap.profile.hp:
 			return false
 		trap.hp = traps[i + 1]

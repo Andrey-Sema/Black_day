@@ -1,0 +1,168 @@
+extends TestCase
+## What the player may build and hire, the C++ battle owner takes: level-2 stores with other
+## houses, full courts, towers and traps in the open field, thousands of men (playtest 0.35.0:
+## "the battle was refused" after the second building).
+
+const Lean = preload("res://tests/sim/lean_enemy.gd")
+const TOWER := SiegeCommand.Action.BUILD_TOWER
+const TRAP := SiegeCommand.Action.BUILD_TRAP
+const FELL := "A field tower fell"
+const GEN := 7788
+
+var db: GameDB
+
+
+func before_each() -> void:
+	db = Lean.load_db()
+
+
+func _rich() -> CampaignState:
+	var state := TrialPowers.open_scene(db, "raven_keep", StoryFlow.TRIAL_PROFILE).battle
+	CampaignLedger.mark_trial(state)
+	state.earn(CampaignLedger.TRIAL_REASON, 900000)
+	state.metal = db.rules.town.metal_cap
+	return state
+
+
+func _admit(state: CampaignState, what: String, ticks: int = 8) -> SimRunner:
+	assert_true(CampaignBattle.begin(state, false), what)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var runner := SimRunner.new(world, false)
+	if not runner.begin_defense(state, GEN):
+		fail("%s: %s" % [what, SimRoute.refusal(world, true)])
+		return null
+	_run(runner, ticks)
+	assert_eq(runner.live.stopped, "", what)
+	assert_eq(world.validate().size(), 0, what)
+	return runner
+
+
+func _run(runner: SimRunner, ticks: int) -> void:
+	for i in ceili(ticks / 20.0):
+		runner.start(mini(20, ticks))
+		runner.collect()
+		if runner.live.winner != SimWorld.NO_WINNER or not runner.live.stopped.is_empty():
+			return
+
+
+func test_a_level_two_store_stands_beside_other_buildings() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var state := _rich()
+	while state.building_count("warehouse") < 2 and state.build(db, "warehouse") == "":
+		pass
+	assert_eq(state.building_count("warehouse"), 2)
+	assert_eq(state.build(db, "infirmary"), "")
+	_admit(state, "a level-2 store and an infirmary")
+
+
+func test_a_full_court_is_saved_reopened_and_defended() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	db.rules.economy.max_barracks = 90
+	db.rules.economy.max_building_level = 3
+	var state := _rich()
+	var kinds: Array[String] = ["warehouse", "castle"]
+	kinds.append_array(CampaignBuildings.DEFAULT_PLOTS.keys())
+	for turn in 60:
+		for kind in kinds:
+			state.build(db, kind)
+	var stands := (state.fort.get("buildings", []) as Array).size()
+	assert_true(stands > 28, "%d buildings stand" % stands)
+	assert_eq(state.building_count("market"), 3, "a third level is open to the rules")
+	var opened := CampaignCodec.decode(CampaignCodec.encode(state), db, false, true)
+	assert_true(opened != null, "the save opens again: %s" % CampaignCodec.trouble)
+	var runner := _admit(state, "a full court")
+	if runner != null:
+		var yard := runner.world.siege.works.buildings.size()
+		assert_eq(yard, stands, "no building is lost on the way to the battle")
+
+
+func test_every_tower_and_trap_may_stand_in_the_field() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var state := _rich()
+	state.build(db, "market")
+	state.build(db, "smithy")
+	state.smithy_crew = 1
+	var wall := SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
+	var at := Vector2(wall.x + 260.0, wall.work_bounds().position.y + 120.0)
+	var orders: Array[Array] = []
+	for kind: StringName in db.siege.towers:
+		if db.siege.can_build_tower(kind):
+			orders.append([TOWER, kind])
+	for kind: StringName in db.siege.traps:
+		orders.append([TRAP, kind])
+	var built := 0
+	var refused := {}
+	for order: Array in orders:
+		var kind: StringName = order[1]
+		var action: SiegeCommand.Action = order[0]
+		for turn in 60:
+			var refusal := CampaignFort.change(state, db, action, -1, kind, -1, at)
+			at.y += 150.0
+			if at.y > wall.work_bounds().end.y - 100.0:
+				at = Vector2(at.x + 170.0, wall.work_bounds().position.y + 120.0)
+			if refusal == "":
+				built += 1
+				refused.erase(kind)
+				break
+			refused[kind] = refusal
+	assert_eq(refused, {}, "every kind found its ground")
+	var runner := _admit(state, "one of each in the field", 400)
+	if runner == null:
+		return
+	var works := runner.world.siege.works
+	assert_eq(works.towers.size() + works.traps.size(), built)
+
+
+## A tower before the gate draws the enemy, falls, leaves the ground free, and stays down in the
+## campaign after the day.
+func test_a_field_tower_fights_falls_and_is_settled() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var state := _rich()
+	var wall := SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
+	var gate := wall.segments[wall.gate_index].center()
+	var near := Vector2(wall.x + 330.0, gate + 10.0)
+	var safe := Vector2(wall.x - 120.0, wall.yard.position.y + 90.0)
+	assert_eq(CampaignFort.change(state, db, TOWER, -1, &"arrow", -1, near), "")
+	assert_eq(CampaignFort.change(state, db, TRAP, -1, &"caltrops", -1, near + Vector2(230, 0)), "")
+	var stood := 1
+	if CampaignFort.change(state, db, TOWER, -1, &"arrow", -1, safe) == "":
+		stood = 2
+	var works: Dictionary = state.fort["works"]
+	((works["towers"] as Array)[0] as Dictionary)["hp"] = 60
+	var runner := _admit(state, "a tower before the gate", 20)
+	if runner == null:
+		return
+	var world := runner.world
+	var tower := world.siege.works.towers[0]
+	var shot := false
+	var said := ""
+	while runner.live.winner == SimWorld.NO_WINNER and world.tick < 20000:
+		_run(runner, 100)
+		shot = shot or tower.ready_at > 0
+		said += str(world.siege.warning_log)  # the log keeps only the last lines
+		if not runner.live.stopped.is_empty():
+			break
+	assert_eq(runner.live.stopped, "")
+	assert_true(shot, "the tower shot")
+	assert_true(FELL in said or "A tower was blown up" in said, said)
+	assert_eq(world.siege.works.towers.size(), stood - 1, "a fallen tower leaves the world")
+	assert_true(runner.live.transaction.settle(state, GEN), "the campaign takes the day")
+	var left: Array = (state.fort["works"] as Dictionary)["towers"]
+	assert_eq(left.size(), stood - 1, "and stays down in the campaign")
+
+
+func test_a_refusal_names_its_reason() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var state := _rich()
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	world.siege.keep.hp = 0
+	var runner := SimRunner.new(world, false)
+	assert_false(runner.begin_defense(state, GEN))
+	var said := SimRoute.refusal(world, true)
+	assert_true(said.length() > 60, "the report says where it was refused: %s" % said)

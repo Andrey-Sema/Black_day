@@ -361,7 +361,7 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	const bool ranged = d.tags & BattleEvents::RANGED;
 	// A stalled melee attacker first hits a visible original turret. Use
 	// the square footprint and authored order, not a nearest-centre circle.
-	if ((turrets.count || !ramparts.walls.empty()) && !ranged && !map.turrets.clear(a.position.x,a.position.x,a.radius+d.reach)) {
+	if (!map.solids.empty() && !ranged && !map.turrets.clear(a.position.x,a.position.x,a.radius+d.reach)) {
 		const auto &s = w.squads[size_t(a.squad_id-1)];
 		if (attacking || a.still_ticks >= 10 || s.anchor.distance_squared_to(s.previous) < 0.25) {
 			if (const auto hit = strike_field_wall(a.position,a.radius+d.reach,a.cooldown_ticks ? 0 : field_blow(d)); hit >= 0) {
@@ -369,20 +369,19 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 				if (hit) a.cooldown_ticks = d.attack_interval;
 				return !w.aborted;
 			}
-			const auto base = w.towers.size() - size_t(turrets.count);
-			for (size_t j = base; j < w.towers.size(); ++j) {
-				auto &t = w.towers[j];
-				if (t.hp <= 0 || t.masked) continue;
-				const double side = j - base < 4 ? 56 : 28;
-				const auto box = siege_shadow::rect(t.position.x-side/2,t.position.y-side/2,side,side);
-				if (!box.grow(real_t(a.radius+d.reach)).has_point(a.position)) continue;
+			for (auto &t : w.towers) {
+				if (!t.on_field || t.hp <= 0 || t.masked) continue;
+				if (!t.ground().grow(real_t(a.radius+d.reach)).has_point(a.position)) continue;
 				motion[i].attacking = true;
 				if (a.cooldown_ticks) return true;
 				a.cooldown_ticks = d.attack_interval;
 				const double factor = defense.active ? defense.melee_factor : expedition.melee_factor;
 				const auto damage = std::max<int64_t>(1,int64_t(std::round(double(d.damage) * factor)));
 				t.hp = std::max<int64_t>(0,t.hp-damage);
-				return t.hp || turret_obstacles(false);
+				if (t.hp) return true;
+				BattleEvents events(w);
+				BattleStructures(events).tower_fell(t);
+				return turret_obstacles(false);
 			}
 		}
 	}
@@ -1144,7 +1143,7 @@ bool NativeSiegeSession::Core::night_step(const I &commands) {
 		for (size_t i = 0; i < w.towers.size(); ++i) {
 			auto &t = w.towers[i];
 			if (t.hp <= 0 || t.heat_until > w.tick || t.struck_until > w.tick ||
-					w.sections[size_t(t.section)].captured) continue;
+					(!t.built && w.sections[size_t(t.section)].captured)) continue;
 			t.hp = std::min(t.max_hp, t.hp + repairs);
 		}
 		for (auto &section : w.sections) {
