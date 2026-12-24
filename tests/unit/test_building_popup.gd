@@ -307,7 +307,18 @@ func test_a_neighbour_never_resizes_a_building_and_placement_keeps_room() -> voi
 	market.hp = 0
 	_world.tick += 1
 	layer.render(_world, Rect2(), Vector2i.ZERO, {"market": 2})
-	assert_eq(_plot_for(layer.plots, market), null, "destroyed buildings release visual space")
+	var ruin := _plot_for(layer.plots, market)
+	assert_true(ruin != null, "a destroyed building stays on its plot as a ruin")
+	assert_eq(
+		BuildingPopup.building_at(_world, ruin.body().get_center(), layer.plots),
+		null,
+		"nobody opens the page of a ruin"
+	)
+	assert_eq(
+		_plot_for(CitadelBuildings.fit_plots(siege, ranks), market),
+		null,
+		"and the town's life leaves it"
+	)
 	var remaining := _plot_for(layer.plots, barracks)
 	assert_eq(
 		BuildingPopup.building_at(_world, remaining.body().get_center(), layer.plots), barracks
