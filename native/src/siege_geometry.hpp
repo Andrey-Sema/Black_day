@@ -94,6 +94,9 @@ struct Map {
 	bool sides = false;
 	std::vector<Segment> front, back, top, bottom;
 	std::vector<Rect> ring, bastions, walls, solids, blocks;
+	// The box round every GROUP neighbouring pieces of the ring (rebuild_ring).
+	static constexpr size_t GROUP = 8;
+	std::vector<Rect> ring_groups;
 	// Where the garrison of the ring's modules stands: four places a module, px outside the
 	// module's plain line (CastleShape.places). Empty: the plain curtain's two ranks.
 	std::vector<double> seats;
@@ -187,9 +190,21 @@ struct Map {
 		if (back.empty() || (min(a.x, b.x) > rear + (half + r) && min(a.y, b.y) > north + (half + r) &&
 		                     max(a.y, b.y) < south - (half + r)))
 			return 1;
+		// Almost every query is one step of one soldier: skip the masonry it cannot come near.
+		// Two pixels of slack leave every rounding decision to contact() itself.
+		const double pad = abs(r) + clearance + 2;
+		const double left = min(a.x, b.x) - pad, right = max(a.x, b.x) + pad;
+		const double high = min(a.y, b.y) - pad, low = max(a.y, b.y) + pad;
+		const auto far = [&](const Rect &box) {
+			return box.position.x > right || box.position.y > low ||
+					double(box.position.x) + box.size.x < left || double(box.position.y) + box.size.y < high;
+		};
 		double best = 1;
-		for (Rect box : ring)
-			best = min(best, contact(a, b, box.grow(real_t(r))));
+		for (size_t g = 0; g < ring_groups.size(); ++g) {
+			if (far(ring_groups[g])) continue;
+			for (size_t i = g * GROUP, end = min(ring.size(), i + GROUP); i < end; ++i)
+				if (!far(ring[i])) best = min(best, contact(a, b, ring[i].grow(real_t(r))));
+		}
 		return best;
 	}
 	// Combat.ground_line_clear: a shot along the ground stops at masonry and at field walls.

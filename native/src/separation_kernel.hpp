@@ -31,9 +31,20 @@ inline int64_t cell_coord(double value) {
 }
 
 
+// The living, copied side by side in cell order: neighbours are read from one stretch of
+// memory instead of the owner's large records.
+struct Body {
+	godot::Vector2 at;
+	double radius, height;
+	int64_t id;
+	int32_t index;
+	bool settled;
+};
+
 struct Scratch {
+	std::vector<Body> packed_;
 	std::vector<uint8_t> flags_;
-	std::vector<int32_t> cell_start_, cell_items_, cell_of_, touching_;
+	std::vector<int32_t> cell_start_, cell_of_, touching_;
 
 	template <class Pos, class Radius, class Height, class Id, class Flag, class Dispatch>
 	bool find(int64_t count, Pos pos, Radius radius, Height height, Id id, Flag flag,
@@ -98,19 +109,19 @@ struct Scratch {
 			cell_start_[c] += cell_start_[c - 1];
 		}
 		cell_start_[cells] = cell_start_[cells - 1];
-		cell_items_.resize(static_cast<size_t>(cell_start_[cells]));
+		packed_.resize(static_cast<size_t>(cell_start_[cells]));
 		// Each prefix sum is the cell's exclusive end. Fill backwards so it becomes the
 		// start of the cell without a second cursor array or a change to insertion order.
 		for (int64_t i = count; i-- > 0;) {
 			const int32_t cell = cell_of_[static_cast<size_t>(i)];
 			if (cell >= 0) {
-				cell_items_[static_cast<size_t>(--cell_start_[static_cast<size_t>(cell)])] =
-						static_cast<int32_t>(i);
+				packed_[static_cast<size_t>(--cell_start_[static_cast<size_t>(cell)])] = {pos(i), double(radius(i)),
+						double(height(i)), int64_t(id(i)), static_cast<int32_t>(i), (flags_[size_t(i)] & kSettled) != 0};
 			}
 		}
 
 		const size_t limit = static_cast<size_t>(std::min(max_pushes, count));
-		const auto by_id = [&id](int32_t a, int32_t b) { return id(a) < id(b); };
+		const auto by_id = [this](int32_t a, int32_t b) { return packed_[size_t(a)].id < packed_[size_t(b)].id; };
 		const auto solve = [&](int64_t begin, int64_t end, std::vector<int32_t> &touching) {
 			for (int64_t i = begin; i < end; ++i) {
 				if ((flags_[size_t(i)] & (kAlive | kLooks | kSlips)) != (kAlive | kLooks)) {
@@ -132,28 +143,26 @@ struct Scratch {
 					for (int64_t cx = x0; cx <= x1; ++cx) {
 						const size_t cell = static_cast<size_t>((cy - min_y) * columns + (cx - min_x));
 						for (int32_t k = cell_start_[cell]; k < cell_start_[cell + 1]; ++k) {
-							const int32_t j = cell_items_[static_cast<size_t>(k)];
-							if (j == i || (multiple_heights && z != height(j))) {
+							const Body &other = packed_[static_cast<size_t>(k)];
+							if (other.index == i || (multiple_heights && z != other.height)) {
 								continue;
 							}
-							// Higher ids can no longer affect the sum once the heap is full.
-							if (touching.size() == limit && !by_id(j, touching.front())) {
-								continue;
-							}
-							const godot::Vector2 offset = p - pos(j);
-							const double dist_sq = static_cast<double>(offset.length_squared());
+							const godot::Vector2 offset(p.x - other.at.x, p.y - other.at.y);
+							const double dist_sq = static_cast<double>(offset.x * offset.x + offset.y * offset.y);
 							if (dist_sq >= widest_sq) {
 								continue;
 							}
-							const double reach = r + radius(j) - overlap_tolerance;
+							const double reach = r + other.radius - overlap_tolerance;
 							if (dist_sq >= reach * reach) {
 								continue;
 							}
 							if (touching.size() == limit) {
+								// Higher ids can no longer affect the sum once the heap is full.
+								if (!by_id(k, touching.front())) continue;
 								std::pop_heap(touching.begin(), touching.end(), by_id);
-								touching.back() = j;
+								touching.back() = k;
 							} else {
-								touching.push_back(j);
+								touching.push_back(k);
 							}
 							std::push_heap(touching.begin(), touching.end(), by_id);
 						}
@@ -162,19 +171,20 @@ struct Scratch {
 				// The world assigns unique ids. Sum exactly the retained neighbors in id order.
 				std::sort_heap(touching.begin(), touching.end(), by_id);
 				godot::Vector2 push = out[i];
-				for (const int32_t j : touching) {
-					const godot::Vector2 offset = p - pos(j);
-					const double reach = r + radius(j) - overlap_tolerance;
+				for (const int32_t k : touching) {
+					const Body &other = packed_[size_t(k)];
+					const godot::Vector2 offset = p - other.at;
+					const double reach = r + other.radius - overlap_tolerance;
 					const double dist = std::sqrt(static_cast<double>(offset.length_squared()));
 					godot::Vector2 away;
 					if (dist > 0.001) {
 						away = offset / static_cast<real_t>(dist);
 					} else {
 						// Compare the ids directly: subtracting opposite signed extremes can overflow.
-						const int direction = static_cast<int>(id(i) > id(j)) - static_cast<int>(id(i) < id(j));
+						const int direction = static_cast<int>(id(i) > other.id) - static_cast<int>(id(i) < other.id);
 						away = godot::Vector2(static_cast<real_t>(direction), 0.0f);
 					}
-					const double share = (flags_[size_t(j)] & kSettled) != 0 ? 1.0 : 0.5;
+					const double share = other.settled ? 1.0 : 0.5;
 					push = push + (away * static_cast<real_t>(reach - dist)) * static_cast<real_t>(share);
 				}
 				out[i] = push;

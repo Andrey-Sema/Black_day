@@ -119,12 +119,12 @@ bool NativeSiegeSession::Core::squad_batch(const I &p, bool apply) {
 		}
 		if (op == SELECT_TARGET || op == SET_RANKS || op == SET_STANCE || op == NEXT_TARGET) {
 			if (defense.commanded && op != SELECT_TARGET && op != NEXT_TARGET) return BD_NO;
-			if (!selection(cmd,apply,preview)) return BD_NO;
+			if (!selection(cmd,apply,preview) && !(apply && defense.commanded)) return BD_NO;
 		} else if (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
 				(op >= NEXT_LINE && op <= NEXT_RETREAT)) {
-			if (!line_move(cmd,apply,preview,sortie)) return BD_NO;
+			if (!line_move(cmd,apply,preview,sortie) && !(apply && defense.commanded)) return BD_NO;
 		} else if (!sortie && op == DRAW_FRONT) {
-			if (!draw_front(cmd,apply,preview)) return BD_NO;
+			if (!draw_front(cmd,apply,preview) && !(apply && defense.commanded)) return BD_NO;
 		} else return BD_NO;
 		at += width;
 	}

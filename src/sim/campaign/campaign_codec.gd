@@ -3,6 +3,8 @@ class_name CampaignCodec
 extends RefCounted
 ## A save of another format version does not open: the game is in development (AGENTS.md).
 
+## Squads a save may hold above the hiring cap: the game gives some away for free.
+const GIFT_SQUADS: int = 256
 const VERSION: int = 15
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
@@ -342,7 +344,8 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 		var lost_levels := state.economy.max_barracks - BarracksUpgrade.raised(state)
 		limit += lost_barracks * state.economy.barracks_squads
 		limit += lost_levels * state.economy.barracks_upgrade_squads
-	if rows.size() > limit:
+	# Relief and gifts join a full keep too (CampaignEvents.arrive, CastleSiegeEvents.settle).
+	if rows.size() > limit + GIFT_SQUADS:
 		return false
 	var ids: Dictionary[int, bool] = {}
 	for value: Variant in rows:

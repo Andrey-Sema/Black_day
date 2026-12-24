@@ -177,50 +177,62 @@ func _capture_marks(world: SimWorld, cull: Rect2) -> void:
 	flyer_ends.resize(0)
 	flyer_heights.resize(0)
 	flyer_sides.resize(0)
+	var lift := BattleSpace.HEIGHT
+	var projection := BattleSpace.PROJECTION
+	var def: UnitDef
+	var flyer := false
+	var kind := 0
 	for unit in units:
-		var flyer := unit.def.flyer
+		# Soldiers of a squad stand together in the list and share all of this.
+		if last_squad == null or last_squad.id != unit.squad_id or def != unit.def:
+			last_squad = world.get_squad(unit.squad_id)
+			def = unit.def
+			flyer = def.flyer
+			kind = _kind_of(unit)
+		var pos := unit.pos
+		var height := unit.z
 		if flyer:
 			flyer_ids.append(unit.id)
-			flyer_kinds.append(unit.def.id)
+			flyer_kinds.append(def.id)
 			flyer_starts.append(unit.prev_pos)
-			flyer_ends.append(unit.pos)
-			flyer_heights.append(unit.z)
-			flyer_sides.append(world.get_squad(unit.squad_id).facing.x)
-		if not cull.has_point(BattleSpace.project(unit.pos, unit.z)):
+			flyer_ends.append(pos)
+			flyer_heights.append(height)
+			flyer_sides.append(last_squad.facing.x)
+		# BattleSpace.project, written out: this line runs for every soldier on every tick.
+		if not cull.has_point(projection * pos - Vector2(0.0, height * lift)):
 			continue
-		var kind := 0
-		if unit.def.has_tag(&"hero"):
-			kind |= HERO
-			if HeroMarker.is_hero(unit, team):
-				kind |= SHIELD
-		if flyer:
-			kind |= FLYER
-		if unit.def.has_tag(&"cavalry"):
-			kind |= CAVALRY
 		ids[count] = unit.id
 		squads[count] = unit.squad_id
 		kinds[count] = kind
-		radii[count] = unit.def.radius
+		radii[count] = def.radius
+		var hp := unit.hp
 		var whole := unit.max_hp
-		health[count] = float(unit.hp) / float(whole) if unit.hp < whole else 1.0
+		health[count] = float(hp) / float(whole) if hp < whole else 1.0
 		if indexed_marks:
 			# Read the stored float32 value just as the painter does, even for rounded HP.
 			if (kind & HERO) != 0 or health[count] < 1.0:
 				unselected_marks.append(count)
 			if (kind & SHIELD) != 0:
 				shield_marks.append(count)
-		if indexed_marks:
-			# The snapshot is taken between sim jobs; adjacent members share this facing.
-			if last_squad == null or last_squad.id != unit.squad_id:
-				last_squad = world.get_squad(unit.squad_id)
-			facings[count] = last_squad.facing
-		else:
-			facings[count] = world.get_squad(unit.squad_id).facing
+		facings[count] = last_squad.facing
 		starts[count] = unit.prev_pos
-		ends[count] = unit.pos
-		heights[count] = unit.z
+		ends[count] = pos
+		heights[count] = height
 		count += 1
 	_resize_marks(count)
+
+
+func _kind_of(unit: SimUnit) -> int:
+	var kind := 0
+	if unit.def.has_tag(&"hero"):
+		kind |= HERO
+		if HeroMarker.is_hero(unit, team):
+			kind |= SHIELD
+	if unit.def.flyer:
+		kind |= FLYER
+	if unit.def.has_tag(&"cavalry"):
+		kind |= CAVALRY
+	return kind
 
 
 func _resize_marks(count: int) -> void:

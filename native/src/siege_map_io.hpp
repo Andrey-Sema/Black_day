@@ -108,6 +108,11 @@ inline void Map::rebuild_ring() {
 		} else
 			add(s.lo, s.hi);
 	}
+	ring_groups.clear();
+	for (size_t i = 0; i < ring.size(); ++i) {
+		if (i % GROUP == 0) ring_groups.push_back(ring[i]);
+		else ring_groups.back() = ring_groups.back().merge(ring[i]);
+	}
 }
 
 } // namespace siege_shadow

@@ -683,6 +683,13 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	return true;
 }
 
+// Orders are accepted on the state before any of them is carried out. One that an earlier order
+// of the same pause made impossible is dropped in the player's castle; it never ends the battle.
+bool NativeSiegeSession::Core::drop_order() {
+	if (!defense.commanded) w.aborted = true;
+	return !w.aborted;
+}
+
 bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 	if (!commands.is_empty() && commands[0] == TRIAL) {
 		trial_orders(commands);
@@ -717,42 +724,40 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 		return apply_one(commands.slice(2,next)) && apply_one(commands.slice(next));
 	}
 	if (!commands.is_empty() && commands[0] == MOUNT_COMPANY) {
-		if (mount_company(commands,true)) return true;
-		w.aborted = true;
-		return BD_NO;
+		return mount_company(commands,true) || drop_order();
 	}
 	for (int64_t i = 0; i < commands.size(); i += 2) {
 		if (commands[i] == SQUAD_BATCH || commands[i] == SORTIE_PLAN) {
-			if (!squad_batch(commands,true)) { w.aborted = true; return BD_NO; }
+			if (!squad_batch(commands,true)) return drop_order();
 			break;
 		}
 		if (commands[i] == DRAW_FRONT) {
-			if (!draw_front(commands,true)) { w.aborted = true; return BD_NO; }
+			if (!draw_front(commands,true)) return drop_order();
 			break;
 		}
 		if (commands[i] == SELECT_TARGET || commands[i] == SET_RANKS ||
 				commands[i] == SET_STANCE || commands[i] == NEXT_TARGET) {
-			if (!selection(commands,true)) { w.aborted = true; return BD_NO; }
+			if (!selection(commands,true)) return drop_order();
 			break;
 		}
 		if (commands[i] == LINE_MOVE || commands[i] == LINE_ATTACK ||
 				commands[i] == LINE_RETREAT || (commands[i] >= NEXT_LINE && commands[i] <= NEXT_RETREAT)) {
-			if (!line_move(commands,true)) { w.aborted = true; return BD_NO; }
+			if (!line_move(commands,true)) return drop_order();
 			break;
 		}
 		if (commands[i] == FOCUS_BATTERY) {
 			auto *tower = focus_battery(commands[i+1]);
-			if (!tower) { w.aborted = true; return BD_NO; }
+			if (!tower) return drop_order();
 			tower->focus_engine = commands[i+2];
 			break;
 		}
 		if (commands[i] == COMPACT_POST) {
-			if (!compact_shared_wall(size_t(commands[i+1]-1))) { w.aborted = true; return BD_NO; }
+			if (!compact_shared_wall(size_t(commands[i+1]-1))) return drop_order();
 			break;
 		}
 		if (commands[i] == TURN_BATTERY) {
 			auto *t = manual_battery(commands[i+1],commands[i+2]);
-			if (!t) { w.aborted = true; return BD_NO; }
+			if (!t) return drop_order();
 			turn_battery(*t,commands[i+3]);
 			break;
 		}
@@ -859,7 +864,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			break;
 		}
 		if (op == HERO_RALLY) {
-			if (!hero_rally(id)) { w.aborted = true; return BD_NO; }
+			if (!hero_rally(id)) return drop_order();
 			break;
 		}
 		if (op >= FREE_FIRE) {

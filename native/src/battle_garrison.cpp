@@ -30,7 +30,7 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 	return true;
 }
 
-bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) {
+bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane, bool retake) {
 	constexpr int slots = 8;
 	const auto places = wall_places;
 	auto &sq = w.squads[index];
@@ -46,7 +46,7 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	std::vector<godot::Vector2> seats;
 	seats.reserve(sq.members.size());
 	if (!map.back.empty()) {
-		if (!reserve_modules(sq, actor, size_t(section), true, false, nullptr, s.captured)) return BD_NO;
+		if (!reserve_modules(sq, actor, size_t(section), true, false, nullptr, retake || s.captured)) return BD_NO;
 		o.wall_files = 4;
 		auto ordered = sq.wall_modules;
 		std::sort(ordered.begin(), ordered.end());
@@ -114,6 +114,16 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	return true;
 }
 
+// The place a search has just found, by the rule it searched with (retake: the wall asked for
+// was in enemy hands). Should it be gone all the same, the squad stays below; the player's
+// battle does not end over it.
+bool NativeSiegeSession::Core::take_post(size_t index, size_t section, bool retake) {
+	Lane lane;
+	if (occupy(index,section,lane,retake)) return true;
+	if (w.squads[index].wall_section < 0) w.squads[index].wall_modules.clear();
+	return defense.commanded;
+}
+
 // After a rout, walk to the inside face first. Rebuild the occupancy of the
 // requested section from surviving soldiers, not its opening roster.
 bool NativeSiegeSession::Core::return_to_post(size_t index) {
@@ -162,8 +172,7 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 				return true;
 			}
 			m.returning = false;
-			Lane lane;
-			return occupy(index,size_t(candidate),lane);
+			return take_post(index,size_t(candidate),section.captured);
 		}
 		// "No free wall positions": the task ends and the squad holds.
 		m.returning = false;

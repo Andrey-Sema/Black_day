@@ -66,13 +66,28 @@ func open(w: SimWorld, state: CampaignState, generation: int, defense := false) 
 	_identity = w.get_instance_id()
 	w.cpp_generation = generation
 	w.cpp_owner = owner
+	_drop_mirror(w)
 	return true
+
+
+## The native target mirror served the old GDScript battle. Under the C++ owner nobody asks it,
+## yet every step queued every soldier for it and wrote the lot out now and then (a hitch of
+## 25 ms in a battle of 4900).
+static func _drop_mirror(w: SimWorld) -> void:
+	w.siege_soldiers = null
+	w.grid.target_mirror = null
+	for unit in w.units:
+		unit.target_mirror = null
 
 
 ## Admit any authored story day whose rules the owner supports: the core and
 ## Defense.configuration decide by mechanics, not by scene name. Rebuild t0
 ## from the campaign instead of trusting an arbitrary scene with the same seed.
 func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
+	if SiegeRefusal.hit(
+		w.units.is_empty(), "nobody on the field: %s" % ", ".join(w.drain_diagnostics())
+	):
+		return false
 	if (
 		w.commander == null
 		or w.supplies == null

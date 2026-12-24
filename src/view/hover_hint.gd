@@ -6,6 +6,10 @@ extends Node2D
 
 enum Kind { NONE, SQUAD, ENGINE, SECTION }
 
+## The least time between two looks for what is under the mouse: a look goes through every
+## soldier, and at 200 frames a second nobody sees it happen more often than this.
+const LOOK_USEC: int = 50000
+
 const OWN := Color("f6f0dc")
 const FOE := Color("ff8f73")
 const WALL := Color("f2c94c")
@@ -19,6 +23,8 @@ var _label_box := Rect2()
 var _label_lines := PackedStringArray()
 var _world: SimWorld
 var _alpha: float = 0.0
+var _looked_usec: int = -LOOK_USEC
+var _was_active: bool = false
 var _point := Vector2.ZERO
 var _drawn: Dictionary[int, Vector2] = {}
 
@@ -53,10 +59,17 @@ func update(
 	active: bool,
 	has_selection: bool
 ) -> void:
+	var now := Time.get_ticks_usec()
+	var due := world != _world or active != _was_active or now - _looked_usec >= LOOK_USEC
 	_world = world
 	_alpha = alpha
 	_point = FramePointer.local(self)
 	_drawn = drawn
+	queue_redraw()
+	if not due:
+		return
+	_looked_usec = now
+	_was_active = active
 	var team := 1 if world.attacker_controlled else 0
 	var found: Array[int] = [Kind.NONE, -1]
 	if active:
@@ -70,7 +83,6 @@ func update(
 	var shape := Input.CURSOR_ARROW if kind == Kind.NONE else Input.CURSOR_POINTING_HAND
 	if Input.get_current_cursor_shape() != shape and DisplayServer.get_name() != "headless":
 		Input.set_default_cursor_shape(shape)
-	queue_redraw()
 
 
 ## The label for [param id] of [param what]: what it is, its state and what a click does.

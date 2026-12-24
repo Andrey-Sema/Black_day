@@ -37,7 +37,7 @@ public:
 	bool display_open(int64_t generation);
 	int64_t published_winner(int64_t generation) const;
 	bool accepts(int64_t generation,int64_t tick,const I &commands);
-	godot::Dictionary display_state(int64_t generation) const;
+	godot::Dictionary display_state(int64_t generation);
 	godot::Dictionary display_events(int64_t generation);
 	bool display_ack(int64_t generation, int64_t through);
 	godot::Dictionary frame() const;
@@ -343,6 +343,8 @@ private:
 		bool hero_rally(int64_t id);
 		void set_standing(BattleSection &s, bool standing);
 		bool at_keep(const BattleActor &a) const;
+		std::vector<godot::Rect2> wall_groups;
+		size_t wall_groups_of = 0;
 		BattleSection *near_wall(godot::Vector2 point, double reach, godot::Vector2 &face);
 		struct Relief { size_t type, lane; godot::Vector2 preferred; int64_t baseline; };
 		std::vector<Relief> relief;
@@ -366,7 +368,9 @@ private:
 		double wall_ratio = 1;
 		int wall_places = 1;
 		bool mount(const F &data);
-		bool occupy(size_t index, size_t section, Lane &lane);
+		// retake: captured lengths beside this one may be taken back too.
+		bool occupy(size_t index, size_t section, Lane &lane, bool retake = false);
+		bool take_post(size_t index, size_t section, bool retake);
 		bool return_to_post(size_t index);
 		bool dismount(BattleSquad &squad, BattleSection &section, bool inside = false);
 		struct Access {
@@ -460,6 +464,7 @@ private:
 		static bool gate_op(int64_t op) { return op >= OPEN && op <= LOWER; }
 		static I gate_packet(const I &commands);
 		void preview_gate(const I &gate, siege_shadow::Map &preview) const;
+		bool drop_order();
 		bool apply_orders(const I &commands);
 		void to_wall(size_t index);
 		int64_t wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path = nullptr,
@@ -550,6 +555,10 @@ private:
 	using DisplayEvent = std::array<int64_t, 21>;
 	std::vector<DisplayEvent> messages_;
 	int64_t acknowledged_ = 0, offered_ = 0;
+	// The rows of the last state handed out: the next one also says what changed since.
+	std::vector<double> shown_actors_, shown_squads_;
+	std::vector<std::vector<double>> shown_orders_;
+	int64_t shown_serial_ = 0;
 	bool connected(int64_t generation) const;
 	void publish_events();
 	int64_t committed_commands_ = 0, event_count_ = 0, rejected_ = 0;

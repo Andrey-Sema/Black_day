@@ -29,6 +29,7 @@ var _screenshot_path: String = ""
 ## Dev: --screenshot-view=dx,dy,zoom moves the screenshot camera from the gate view (projected
 ## px) and zooms it; --screenshot-clean hides the interface for art checks.
 var _screenshot_view := Vector3.ZERO
+var _squads: Array[SimSquad] = []  ## the selected ones, as of this tick
 var _pending_hero: bool = false
 var _siege_requests := SiegeRequests.new()
 var _sides := SideButtons.new()
@@ -338,7 +339,8 @@ func _process(delta: float) -> void:
 	_review_battle()
 	_mark_stage(FrameHistory.Stage.COLLECT_REVIEW)
 	_hud.siege_panel.endless_record = _records.endless_waves
-	selection.prune(world)
+	if _hud.refresh.due(&"prune", [world, world.tick]):
+		selection.prune(world)
 	_battle_input.flush()
 	_store_group_changes()
 	_flush_support_orders()
@@ -375,9 +377,11 @@ func _process(delta: float) -> void:
 	_pan_camera(delta)
 	var ids := selection.ids()
 	_orders.sync_selection(ids)
-	var squads := FormationPlan.collect(world, ids)
 	var rules := world.db.rules
-	_hud.panel.update_selection(squads, _orders, world.tick, rules.heroes, rules.progress)
+	if _hud.refresh.due(&"selection", [world, world.tick, ids]):
+		_squads = FormationPlan.collect(world, ids)
+		_hud.panel.update_selection(_squads, _orders, world.tick, rules.heroes, rules.progress)
+	var squads := _squads
 	if _pending_hero:
 		_pending_hero = false
 		if squads.size() == 1:
@@ -578,6 +582,8 @@ func _draw() -> void:
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		if is_instance_valid(_hud) and _bench == null:
+			_hud.options.watch_focus(what == NOTIFICATION_APPLICATION_FOCUS_IN)
 		if _review != null and _review.frame_history != null:
 			(
 				_review

@@ -10,6 +10,8 @@ extends PanelContainer
 signal pause_requested(paused: bool)
 
 ## [id, title, text]. The detector for each id is _present().
+## A hint may come a quarter of a second late: no need to look the field over on every tick.
+const EVERY_TICKS: int = 5
 const HINTS: Array[Array] = [
 	[
 		"ram",
@@ -119,7 +121,7 @@ var current: String = ""
 var _title := Label.new()
 var _text := Label.new()
 var _close := Button.new()
-var _last_tick: int = -1
+var _last_tick: int = -EVERY_TICKS
 var _world: SimWorld
 ## Screen point of what the hint on screen is about, or (-1, -1) (BattleHud sets it).
 var _target := Vector2(-1, -1)
@@ -158,7 +160,7 @@ func watch(world: SimWorld, active: bool) -> void:
 		_world = world
 	if world == null or not active or options == null or not options.battle_hints or headless:
 		return
-	if world.attacker_controlled or world.tick == _last_tick:
+	if world.attacker_controlled or absi(world.tick - _last_tick) < EVERY_TICKS:
 		return
 	_last_tick = world.tick
 	for entry: Array in HINTS:
@@ -218,7 +220,7 @@ func reset() -> void:
 		current = ""
 		visible = false
 		pause_requested.emit(false)
-	_last_tick = -1
+	_last_tick = -EVERY_TICKS
 
 
 static func text_of(id: String) -> Array[String]:
@@ -262,29 +264,27 @@ static func subject(world: SimWorld, id: String) -> Object:
 				if squad.team == 1 and not squad.members.is_empty():
 					return squad
 			return null
-	for unit in world.units:
-		if not unit.is_alive():
+	# By squads: everyone in one is of the same kind, and a battle has thousands of soldiers.
+	for squad in world.squads:
+		if squad.members.is_empty() or not _shows(squad, id):
 			continue
-		if id == "champion":
-			if unit.team == 0 and unit.def.champion:
+		for unit in squad.members:
+			if unit.is_alive():
 				return unit
-			continue
-		if unit.team != 1:
-			continue
-		match id:
-			"flyer":
-				if unit.def.flyer:
-					return unit
-			"mage":
-				if unit.def.has_tag(&"mage"):
-					return unit
-			"boss":
-				if unit.def.has_tag(&"boss"):
-					return unit
-			"undead":
-				if unit.def.has_tag(&"undead"):
-					return unit
 	return null
+
+
+static func _shows(squad: SimSquad, id: String) -> bool:
+	if id == "champion":
+		return squad.team == 0 and squad.def.champion
+	if squad.team != 1:
+		return false
+	match id:
+		"flyer":
+			return squad.def.flyer
+		"mage", "boss", "undead":
+			return squad.def.has_tag(StringName(id))
+	return false
 
 
 static func _machine(world: SimWorld, id: String) -> SiegeMachine:

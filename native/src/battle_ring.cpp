@@ -141,16 +141,34 @@ bool NativeSiegeSession::Core::at_keep(const BattleActor &a) const {
 BattleSection *NativeSiegeSession::Core::near_wall(godot::Vector2 point, double reach, godot::Vector2 &face) {
 	BattleSection *chosen = nullptr;
 	double best = reach * reach;
-	for (size_t i = map.front.size(); i < w.sections.size(); ++i) {
-		auto &s = w.sections[i];
-		if (s.field || s.hp <= 0 || s.captured || s.open_gate) continue;
-		const auto box = curtain::area(map, s);
-		const auto candidate = point.clamp(box.position, box.get_end());
-		const double d = candidate.distance_squared_to(point);
-		if (d <= best) {
-			best = d;
-			chosen = &s;
-			face = candidate;
+	// Two pixels of slack in both quick checks: the exact distance still decides near the edge.
+	const double far = std::abs(reach) + 2;
+	const size_t first = map.front.size(), count = w.sections.size();
+	if (wall_groups_of != count) { // the pieces stand where they were built; only their state changes
+		wall_groups.clear();
+		for (size_t i = first; i < count; ++i) {
+			const auto box = curtain::area(map, w.sections[i]);
+			if ((i - first) % siege_shadow::Map::GROUP == 0) wall_groups.push_back(box);
+			else wall_groups.back() = wall_groups.back().merge(box);
+		}
+		wall_groups_of = count;
+	}
+	for (size_t g = 0; g < wall_groups.size(); ++g) {
+		const auto &hull = wall_groups[g];
+		if (hull.position.x > point.x + far || hull.position.y > point.y + far ||
+				double(hull.position.x) + hull.size.x < point.x - far || double(hull.position.y) + hull.size.y < point.y - far) continue;
+		const size_t begin = first + g * siege_shadow::Map::GROUP;
+		for (size_t i = begin; i < std::min(count, begin + siege_shadow::Map::GROUP); ++i) {
+			auto &s = w.sections[i];
+			if (s.field || s.hp <= 0 || s.captured || s.open_gate) continue;
+			const auto box = curtain::area(map, s);
+			const auto candidate = point.clamp(box.position, box.get_end());
+			const double d = candidate.distance_squared_to(point);
+			if (d <= best) {
+				best = d;
+				chosen = &s;
+				face = candidate;
+			}
 		}
 	}
 	return chosen;

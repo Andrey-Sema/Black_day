@@ -12,6 +12,8 @@ const SCALES: Array[float] = [0.85, 1.0, 1.15, 1.30]
 ## light 2D scene renders hundreds of frames a second and keeps the CPU and GPU busy for
 ## nothing, so the default follows the monitor.
 const FRAME_LIMITS: Array[int] = [0, 60, 120, 144, 240, -1]
+## Frames a second while the game's window is not the active one (frame_ceiling).
+const BACKGROUND_FPS: int = 30
 ## Android keeps the native display policy: these are optional engine-side ceilings.
 const ANDROID_FRAME_LIMITS: Array[int] = [0, 30, 60, 90]
 ## Share of the screen's resolution the siege ground shader paints at
@@ -188,11 +190,30 @@ func apply_frame_limit() -> void:
 		return  # Leave Android's native presentation policy and refresh rate alone.
 	if OS.has_feature("mobile"):
 		return
-	var limit := FRAME_LIMITS[frame_limit]
 	DisplayServer.window_set_vsync_mode(
-		DisplayServer.VSYNC_ENABLED if limit == 0 else DisplayServer.VSYNC_DISABLED
+		(
+			DisplayServer.VSYNC_ENABLED
+			if FRAME_LIMITS[frame_limit] == 0
+			else DisplayServer.VSYNC_DISABLED
+		)
 	)
-	Engine.max_fps = maxi(0, limit)
+	Engine.max_fps = frame_ceiling(false)
+
+
+## The engine's frame cap on a computer (0: none). Behind another window or minimised the
+## battle goes on, but nobody watches it closely: V-Sync does not hold a minimised window
+## back, so without this cap the loop would spin as fast as the processor allows.
+func frame_ceiling(in_background: bool) -> int:
+	var limit := maxi(0, FRAME_LIMITS[frame_limit])
+	if not in_background:
+		return limit
+	return BACKGROUND_FPS if limit == 0 else mini(limit, BACKGROUND_FPS)
+
+
+func watch_focus(focused: bool) -> void:
+	if DisplayServer.get_name() == "headless" or OS.has_feature("mobile"):
+		return
+	Engine.max_fps = frame_ceiling(not focused)
 
 
 ## The ground shader's share of the screen's resolution ([constant GROUND_DETAILS]): the

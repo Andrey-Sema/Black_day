@@ -16,9 +16,81 @@ int64_t raw(double v) {
 
 // Separate, versioned presentation rows. Never serialize bit-exact replay
 // diagnostics here; entity ids and visual timers all fit exactly in 53 bits.
+// Gathered in plain memory and copied once: a packed array checks its owner on every push.
+struct Rows {
+	std::vector<double> values;
+	bool is_empty() const { return values.empty(); }
+	PackedFloat64Array packed() const {
+		PackedFloat64Array out;
+		out.resize(int64_t(values.size()));
+		if (!values.empty()) std::memcpy(out.ptrw(),values.data(),values.size() * sizeof(double));
+		return out;
+	}
+};
 template<class... T>
-void row(PackedFloat64Array &buffer, T... values) {
-	(buffer.push_back(static_cast<double>(values)), ...);
+void row(Rows &buffer, T... values) {
+	buffer.values.insert(buffer.values.end(),{static_cast<double>(values)...});
+}
+constexpr size_t ACTOR = 23, SQUAD = 26;
+
+template<class Out, class T>
+Out packed(const std::vector<T> &values) {
+	Out out;
+	out.resize(int64_t(values.size()));
+	if (!values.empty()) std::memcpy(out.ptrw(),values.data(),values.size() * sizeof(T));
+	return out;
+}
+
+bool differs(const double *a, const double *b, std::initializer_list<int> columns) {
+	for (const int i : columns) if (a[i] != b[i]) return true;
+	return false;
+}
+
+// What a reader holding the previous state must touch. Both lists of rows go up by id.
+void actor_changes(Dictionary &out, const std::vector<double> &before, const std::vector<double> &now) {
+	static const std::vector<double> nobody(ACTOR,-1.0);
+	std::vector<int32_t> gone, facts, moves, steps, guards;
+	std::vector<godot::Vector2> places;
+	size_t old = 0;
+	for (size_t at=0;at<now.size();at+=ACTOR) {
+		const double *r = &now[at];
+		while (old < before.size() && before[old] < r[0]) {
+			gone.push_back(int32_t(before[old]));
+			old += ACTOR;
+		}
+		const bool known = old < before.size() && before[old] == r[0];
+		const double *b = known ? &before[old] : nobody.data();
+		if (known) old += ACTOR;
+		const auto index = int32_t(at / ACTOR);
+		if (!known || differs(r,b,{1,2,3,4,5,8,11,12,14,15,16,17})) facts.push_back(index);
+		if (!known || differs(r,b,{6,7,9,10,21,22})) {
+			moves.push_back(index);
+			places.push_back({float(r[6]),float(r[7])});
+			places.push_back({float(r[21]),float(r[22])});
+			places.push_back({float(r[9]),float(r[10])});
+		}
+		if (!known || differs(r,b,{18,19})) steps.insert(steps.end(),{index,int32_t(r[18]),int32_t(r[19])});
+		if (!known || differs(r,b,{13,20})) guards.insert(guards.end(),{index,int32_t(r[13]),int32_t(r[20])});
+	}
+	for (;old < before.size();old+=ACTOR) gone.push_back(int32_t(before[old]));
+	using Ints = godot::PackedInt32Array;
+	out["actor_gone"] = packed<Ints>(gone);
+	out["actor_facts"] = packed<Ints>(facts);
+	out["actor_moves"] = packed<Ints>(moves);
+	out["actor_places"] = packed<godot::PackedVector2Array>(places);
+	out["actor_steps"] = packed<Ints>(steps);
+	out["actor_guards"] = packed<Ints>(guards);
+}
+
+godot::PackedInt32Array squad_changes(const std::vector<double> &before, const std::vector<double> &now) {
+	std::vector<int32_t> rows;
+	size_t old = 0;
+	for (size_t at=0;at<now.size();at+=SQUAD) {
+		while (old < before.size() && before[old] < now[at]) old += SQUAD;
+		const bool same = old < before.size() && std::equal(&now[at],&now[at]+SQUAD,&before[old]);
+		if (!same) rows.push_back(int32_t(at / SQUAD));
+	}
+	return packed<godot::PackedInt32Array>(rows);
 }
 } // namespace
 
@@ -96,7 +168,7 @@ bool NativeSiegeSession::display_ack(int64_t generation, int64_t through) {
 	return true;
 }
 
-Dictionary NativeSiegeSession::display_state(int64_t generation) const {
+Dictionary NativeSiegeSession::display_state(int64_t generation) {
 	Dictionary out;
 	if (!connected(generation)) return out;
 	const auto &c = core_;
@@ -247,7 +319,8 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		for (auto id : c.camp_works.ids) camp_ids.push_back(id);
 		out["camp_ids"] = camp_ids;
 	}
-	PackedFloat64Array actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path,intents,stances,postures,pending,frontages,wall_walks;
+	Rows actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path,intents,stances,postures,pending,frontages,wall_walks;
+	actors.values.reserve(w.actors.size() * 24);
 	for (size_t i=0;i<w.actors.size();++i) {
 		const auto &a = w.actors[i];
 		if (i==0 || w.actors[i-1].squad_id != a.squad_id) {
@@ -310,29 +383,40 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		row(salvos,p.kind,p.team,p.origin.x,p.origin.y,p.point.x,p.point.y,p.start,p.due,p.section.id,
 				p.target.id,p.radius,p.lob,p.arrow,p.effect,p.elevation,p.look,p.weapon_side,p.damage,p.bounces,p.skewer,p.skewer_from.x,p.skewer_from.y);
 	for (const auto &b : w.corpses) row(corpses,b.def_id,b.team,b.tick,b.position.x,b.position.y);
-	out["actors"] = actors;
-	out["roster"] = roster;
-	out["squads"] = squads;
-	out["intents"] = intents;
-	out["stances"] = stances;
-	out["postures"] = postures;
-	out["pending"] = pending;
-	out["frontages"] = frontages;
-	out["modules"] = modules;
-	out["path"] = path;
-	if (!wall_walks.is_empty()) out["wall_walks"] = wall_walks;
-	out["sections"] = sections;
+	out["actors"] = actors.packed();
+	out["roster"] = roster.packed();
+	out["squads"] = squads.packed();
+	out["intents"] = intents.packed();
+	out["stances"] = stances.packed();
+	out["postures"] = postures.packed();
+	out["pending"] = pending.packed();
+	out["frontages"] = frontages.packed();
+	out["modules"] = modules.packed();
+	out["path"] = path.packed();
+	if (!wall_walks.is_empty()) out["wall_walks"] = wall_walks.packed();
+	out["sections"] = sections.packed();
 	if (!c.ramparts.walls.empty()) {
-		PackedFloat64Array field;
+		Rows field;
 		for (const auto &wall : c.ramparts.walls) row(field,wall.id,w.sections[wall.section].hp);
-		out["field_walls"] = field;
+		out["field_walls"] = field.packed();
 	}
-	out["towers"] = towers;
-	out["machines"] = machines;
-	out["traps"] = traps;
-	out["projectiles"] = shots;
-	out["salvos"] = salvos;
-	out["corpses"] = corpses;
+	out["towers"] = towers.packed();
+	out["machines"] = machines.packed();
+	out["traps"] = traps.packed();
+	out["projectiles"] = shots.packed();
+	out["salvos"] = salvos.packed();
+	out["corpses"] = corpses.packed();
+	out["base"] = shown_serial_;
+	out["serial"] = ++shown_serial_;
+	actor_changes(out,shown_actors_,actors.values);
+	out["squad_changes"] = squad_changes(shown_squads_,squads.values);
+	std::vector<std::vector<double>> orders{std::move(postures.values),std::move(pending.values),
+			std::move(intents.values),std::move(stances.values),std::move(frontages.values),
+			std::move(modules.values),std::move(path.values),std::move(wall_walks.values)};
+	out["orders_same"] = orders == shown_orders_;
+	shown_orders_ = std::move(orders);
+	shown_actors_ = std::move(actors.values);
+	shown_squads_ = std::move(squads.values);
 	return out;
 }
 

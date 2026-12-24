@@ -242,3 +242,19 @@ func test_orders_of_every_kind_fit_in_one_pause() -> void:
 		var squad := world.get_squad(id)
 		assert_eq(squad.formation, FormationDef.Kind.LOOSE)
 		assert_eq(squad.stance, SimSquad.Stance.DEFENSIVE)
+
+
+## Relief cavalry and gifts come past the hiring cap: with every barracks full the campaign
+## must still open and fight (before 0.37.0 it was refused as a broken file).
+func test_gifts_past_a_full_keep_do_not_lose_the_campaign() -> void:
+	var state := _rich()
+	while state.can_build("barracks"):
+		assert_eq(state.build(db, "barracks"), "")
+	var def := db.get_unit(&"swordsman")
+	while state.roster.size() < state.squad_cap(false):
+		state.reinforce(def)
+	for gift in 12:
+		state.reinforce(def)
+	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(loaded != null, CampaignCodec.trouble)
+	_admit(state, "a keep fuller than full")

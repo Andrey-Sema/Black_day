@@ -842,8 +842,7 @@ void NativeSiegeSession::Core::to_wall(size_t index) {
 			o.mount = int64_t(primary);
 			move_anchor(index,point,work_reach*0.6);
 		} else {
-			Lane lane;
-			if (!occupy(index,size_t(candidate),lane)) w.aborted = true;
+			if (!take_post(index,size_t(candidate),w.sections[primary].captured)) w.aborted = true;
 		}
 		return;
 	}

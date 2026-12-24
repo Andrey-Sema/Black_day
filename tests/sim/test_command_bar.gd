@@ -277,6 +277,14 @@ func test_frame_limit_option_round_trips_and_clamps() -> void:
 	options.apply_frame_limit()
 
 
+func test_a_window_in_the_background_does_not_draw_at_full_speed() -> void:
+	var options := GameOptions.new()
+	for index in GameOptions.FRAME_LIMITS.size():
+		options.apply({"frame_limit": index})
+		assert_eq(options.frame_ceiling(false), maxi(0, GameOptions.FRAME_LIMITS[index]))
+		assert_eq(options.frame_ceiling(true), GameOptions.BACKGROUND_FPS)
+
+
 func test_android_frame_ceiling_is_independent_of_desktop() -> void:
 	var options := GameOptions.new()
 	assert_eq(GameOptions.ANDROID_FRAME_LIMITS[options.android_frame_limit], 0)

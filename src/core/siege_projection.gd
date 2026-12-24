@@ -5,12 +5,14 @@ extends RefCounted
 ## publication boundaries, not at each skipped simulation tick.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Director = preload("res://src/sim/siege/siege_session_director.gd")
-const Walk = preload("res://src/core/siege_walk_route.gd")
+const Squads = preload("res://src/core/siege_squad_rows.gd")
 const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
+const Changes = preload("res://src/core/siege_changes.gd")
 const EFFECTS := [&"", &"tar", &"frost", &"fire"]
 var _seen := 0
 var _gift := 0  ## gold of the test mode already passed on to the world
 var _full_yard := false
+var _changes := Changes.new()
 var _royal: Array[StringName] = [&"guard_pike", &"guard_pike", &"winged_hussar"]
 var _profiles: Dictionary[int,StringName] = {}
 
@@ -103,83 +105,10 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 	for s in w.squads:
 		if int(r[at]) != s.id:
 			return false
-		s.anchor = Vector2(r[at + 1], r[at + 2])
-		s.prev_anchor = Vector2(r[at + 3], r[at + 4])
-		s.facing = Vector2(r[at + 5], r[at + 6])
-		s.wall_section = int(r[at + 7])
-		s.mode = int(r[at + 8]) as SimSquad.Mode
-		s.target_squad_id = int(r[at + 9])
-		s.fire_mode = int(r[at + 10]) as SimSquad.FireMode
-		s.routed = r[at + 11] != 0
-		s.resolve = int(r[at + 12])
-		s.shock = int(r[at + 13])
-		s.guard_until = int(r[at + 14])
-		s.support_ready = int(r[at + 15])
-		s.surge_until = int(r[at + 16])
-		s.melee_ticks = int(r[at + 17])
-		s.recharge_until = int(r[at + 18])
-		s.climb_machine = int(r[at + 19])
-		s.climb_at = int(r[at + 20])
-		s.wall_since = int(r[at + 21])
-		s.engine_ready = int(r[at + 22])
-		s.rallies = int(r[at + 23])
-		s.rally_until = int(r[at + 24])
-		s.wall_place = int(r[at + 25])
-		s.order_queue.clear()
-		s.front_files = 0
-		s.order = SimSquad.Order.NONE
-		s.order_target_id = -1
-		if s.formation != FormationDef.Kind.TIGHT:
-			s.set_formation(FormationDef.Kind.TIGHT, w.db.formations[FormationDef.Kind.TIGHT])
-		s.order_prioritize_keep = false
+		Squads.place_squad(s, r, at)
+		Squads.forget_orders(w, s)
 		s.refresh_formation()
-		s.wall_modules.clear()
-		s.shares_wall_slots = false
-		WallPlaces.cancel_walk(s)
 		at += 26
-	return true
-
-
-static func _postures(
-	w: SimWorld, posture: PackedFloat64Array, pending: PackedFloat64Array
-) -> bool:
-	for at in range(0, posture.size(), 3):
-		var s := w.get_squad(int(posture[at]))
-		if s == null:
-			return false
-		s.stance = int(posture[at + 1]) as SimSquad.Stance
-		s.has_hold_point = posture[at + 2] != 0
-	for at in range(0, pending.size(), 8):
-		var s := w.get_squad(int(pending[at]))
-		if s == null:
-			return false
-		var order := SquadOrder.new(
-			int(pending[at + 1]) as SimSquad.Order,
-			Vector2(pending[at + 2], pending[at + 3]),
-			Vector2(pending[at + 4], pending[at + 5]),
-			int(pending[at + 6])
-		)
-		order.prioritize_keep = pending[at + 7] != 0
-		s.order_queue.append(order)
-	return true
-
-
-static func _orders(w: SimWorld, r: PackedFloat64Array, status: PackedFloat64Array) -> bool:
-	for at in range(0, status.size(), 3):
-		var squad := w.get_squad(int(status[at]))
-		var layout := int(status[at + 1]) as FormationDef.Kind
-		if squad == null or not w.db.formations.has(layout):
-			return false
-		squad.set_formation(layout, w.db.formations[layout])
-		squad.order_target_id = int(status[at + 2])
-	for at in range(0, r.size(), 7):
-		var s := w.get_squad(int(r[at]))
-		if s == null:
-			return false
-		s.order = int(r[at + 1]) as SimSquad.Order
-		s.order_point = Vector2(r[at + 2], r[at + 3])
-		s.order_facing = Vector2(r[at + 4], r[at + 5])
-		s.order_prioritize_keep = r[at + 6] != 0
 	return true
 
 
@@ -603,34 +532,23 @@ static func _defense(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 	return true
 
 
+## Every soldier and squad anew: the first state, and any the list of changes does not follow.
+static func _army(w: SimWorld, p: Dictionary) -> bool:
+	return (
+		_actors(w, p.actors as PackedFloat64Array)
+		and _squads(w, p.squads as PackedFloat64Array)
+		and Squads.tell(w, p)
+	)
+
+
 func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 	if p.is_empty() or not _joins(w, types, p):
 		return false
-	if (
-		not _actors(w, p.actors as PackedFloat64Array)
-		or not _squads(w, p.squads as PackedFloat64Array)
-		or not _postures(w, p.postures as PackedFloat64Array, p.pending as PackedFloat64Array)
-		or not _orders(w, p.intents as PackedFloat64Array, p.stances as PackedFloat64Array)
-		or (
-			p.has("frontages")
-			and not preload("res://src/core/siege_frontage.gd").apply(w, p.frontages)
-		)
-	):
-		return false
-	var modules: PackedFloat64Array = p.modules
-	for i in range(0, modules.size(), 2):
-		var s := w.get_squad(int(modules[i]))
-		var part := int(modules[i + 1])
-		s.shares_wall_slots = s.shares_wall_slots or part < 0
-		s.wall_modules.append(-part - 1 if part < 0 else part)
-	var paths: PackedFloat64Array = p.path
-	for i in range(0, paths.size(), 2):
-		w.get_squad(int(paths[i])).wall_walk_path.append(int(paths[i + 1]))
-	if (
-		(p.has("wall_walks") and not Walk.apply(w, p.wall_walks as PackedFloat64Array))
-		or not _assets(w.siege, p.machines as PackedFloat64Array)
-		or not _fort(w.siege, p)
-	):
+	if not _changes.apply(w, p):
+		if not _army(w, p):
+			return false
+		_changes.whole(p)
+	if not _assets(w.siege, p.machines as PackedFloat64Array) or not _fort(w.siege, p):
 		return false
 	if w.assault_player == null and not _defense(w, p, _full_yard):
 		return false
