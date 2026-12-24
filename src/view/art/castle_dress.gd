@@ -263,13 +263,7 @@ static func _health_bar(
 	var tower := siege.ring_turrets.towers[placed.phase]
 	var max_health := tower.max_hp(siege.catalog)
 	var at := origin + Vector2(size.x * 0.5 - 16.0, size.y * 0.22)
-	var bar := func(on: Node2D) -> void:
-		if tower.hp >= max_health:
-			return
-		on.draw_rect(Rect2(at - Vector2.ONE, Vector2(34.0, 5.0)), Color(0.12, 0.08, 0.05, 0.95))
-		on.draw_rect(
-			Rect2(at, Vector2(32.0 * tower.hp / float(max_health), 3.0)), Color(0.82, 0.64, 0.34)
-		)
+	var bar := func(on: Node2D) -> void: SiegeView.condition_bar(on, at, 32.0, tower.hp, max_health)
 	SiegeView.health_bar(canvas, bar)
 
 

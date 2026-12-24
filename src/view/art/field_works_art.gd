@@ -216,10 +216,7 @@ static func _court_wall(
 
 static func _health(canvas: Node2D, area: Rect2, wall: FieldWall) -> void:
 	var at := BattleSpace.project(area.get_center(), WALL_HEIGHT + 30.0) - Vector2(18.0, 0.0)
-	var bar := func(on: Node2D) -> void:
-		if wall.hp < wall.max_hp:
-			on.draw_rect(Rect2(at, Vector2(36, 3)), Color("352e28"))
-			on.draw_rect(Rect2(at, Vector2(36.0 * wall.hp / wall.max_hp, 3)), SiegeView.DAMAGE_BAR)
+	var bar := func(on: Node2D) -> void: SiegeView.condition_bar(on, at, 36.0, wall.hp, wall.max_hp)
 	SiegeView.health_bar(canvas, bar)
 
 
@@ -415,8 +412,5 @@ static func _tower(canvas: Node2D, siege: SiegeBattle, tower: SiegeTower, light:
 		return
 	var at := foot + Vector2(-18, -135)
 	var bar := func(on: Node2D) -> void:
-		var most := tower.max_hp(siege.catalog)
-		if tower.hp < most:
-			on.draw_rect(Rect2(at, Vector2(36, 3)), Color("352e28"))
-			on.draw_rect(Rect2(at, Vector2(36.0 * tower.hp / most, 3)), SiegeView.DAMAGE_BAR)
+		SiegeView.condition_bar(on, at, 36.0, tower.hp, tower.max_hp(siege.catalog))
 	SiegeView.health_bar(canvas, bar)

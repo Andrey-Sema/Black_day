@@ -51,10 +51,8 @@ static func paint(
 		if not previous.has_area():
 			var at := BattleSpace.project(turret.ground, 154.0) - Vector2(13, 4)
 			var bar := func(on: Node2D) -> void:
-				if turret.hp > 0 and turret.hp < maximum and not turret.ring_masked:
-					on.draw_rect(Rect2(at - Vector2.ONE, Vector2(28, 5)), Color(0.12, 0.08, 0.05))
-					var width := 26.0 * turret.hp / float(maximum)
-					on.draw_rect(Rect2(at, Vector2(width, 3)), Color(0.82, 0.64, 0.34))
+				if not turret.ring_masked:
+					SiegeView.condition_bar(on, at, 26.0, turret.hp, maximum)
 			SiegeView.health_bar(canvas, bar)
 	MarchFortress.clip = previous
 

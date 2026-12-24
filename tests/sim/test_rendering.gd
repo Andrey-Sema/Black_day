@@ -95,6 +95,34 @@ func test_a_damaged_section_redraws_only_its_own_canvas() -> void:
 	await frames(1)
 
 
+## The condition bars are for the preparations; a battle shows the damage by the art alone.
+func test_condition_bars_show_only_while_the_player_prepares() -> void:
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(4, 1, 0))
+	var layer := LandscapeLayer.new()
+	tree.root.add_child(layer)
+	var view := Rect2(0, 0, 1600, 900)
+	layer.render(world, view, Vector2i(0, 1))
+	await frames(1)
+	var held := 0
+	var painted: Array[int] = []
+	for chunk in layer._chunks:
+		held += chunk.bars.size()
+		chunk.bars.assign([func(_on: Node2D) -> void: painted.append(1)])
+	assert_true(held > 0, "the fortress holds its bars back")
+	layer._live.queue_redraw()
+	await frames(1)
+	assert_eq(painted.size(), 0, "none in a battle")
+	layer.conditions = true
+	await frames(1)
+	assert_eq(painted.size(), layer._chunks.size(), "all of them, at once, in the preparations")
+	painted.clear()
+	layer.conditions = false
+	await frames(2)
+	assert_eq(painted.size(), 0, "gone when the assault begins")
+	layer.queue_free()
+	await frames(1)
+
+
 ## The fortress's canvas follows the stages of damage its art shows, not every hit: the health
 ## bars are drawn over it on each tick.
 func test_fortress_key_follows_damage_stages_not_hit_points() -> void:
