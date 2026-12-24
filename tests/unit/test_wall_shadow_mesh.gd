@@ -133,3 +133,59 @@ func test_chunk_redraws_on_gate_and_breach_not_surface_damage() -> void:
 		assert_eq(shadow.drawn, first + 2, "breach redraws its shadow")
 	layer.queue_free()
 	await frames(1)
+
+
+## Star's side walls slant: their modules' shadows meet end to end, without wedges.
+func test_a_slanting_wall_casts_one_band() -> void:
+	_wall.reshape(_db.siege, 2)
+	var ring := _wall.ring
+	for run: int in [SiegeRing.TOP, SiegeRing.BOTTOM]:
+		var last := PackedVector2Array()
+		var slanted := 0
+		for section in ring.pieces:
+			if ring.run_of(section) != run:
+				continue
+			var foot := StonewatchStructures.side_foot(ring, section)
+			slanted += int(not is_equal_approx(foot[0].y, foot[1].y))
+			if not last.is_empty():
+				assert_true(absf(foot[0].y - last[1].y) < 12.0, "module %d" % section.index)
+			last = foot
+		assert_true(slanted > 15, "most of the run slants")
+
+
+func test_a_stepped_wall_keeps_its_straight_modules() -> void:
+	_wall.reshape(_db.siege, 1)
+	for section in _wall.ring.pieces:
+		if _wall.ring.run_of(section) != SiegeRing.REAR:
+			var foot := StonewatchStructures.side_foot(_wall.ring, section)
+			assert_eq(foot[1], _wall.ring.rect(section).end)
+			assert_eq(foot[0].y, foot[1].y)
+
+
+## The wall's broken end casts across the breach, from its inner corner to its outer one.
+func test_a_breach_lies_under_the_shadow_of_the_broken_end() -> void:
+	var before := StonewatchStructures._rampart_batch(_wall, Color.WHITE).points.size()
+	var block := _wall.segments[4]
+	block.hp = 0
+	var batch := StonewatchStructures._rampart_batch(_wall, Color.WHITE)
+	assert_eq(batch.points.size(), before, "one cast gone, the broken end's in its place")
+	var corner := BattleSpace.project(Vector2(_wall.x - _wall.half_width, block.band.x))
+	assert_true(corner in batch.points, "it starts at the inner corner")
+
+
+## A castle drawn whole shows its breach CastleArt.WALK_LIFT above the ground: the lit gap in
+## the shadow lies beside the hole in the picture, as wide as the module.
+func test_the_lit_gap_follows_the_hole_in_the_picture() -> void:
+	_wall.reshape(_db.siege, 2)
+	var block := _wall.segments[13]
+	block.hp = 0
+	var gaps := StonewatchStructures._gaps(_wall, _wall.segments)
+	assert_eq(gaps.size(), 1)
+	var lift := CastleArt.WALK_LIFT / BattleSpace.DEPTH
+	assert_true(is_equal_approx(gaps[0].x, block.band.x - lift))
+	assert_true(is_equal_approx(gaps[0].y, block.band.y - lift))
+	_wall.segments[14].hp = 0
+	assert_eq(StonewatchStructures._gaps(_wall, _wall.segments).size(), 1, "two make one hole")
+	_wall.segments[14].hp = 10
+	block.hp = 10
+	assert_true(StonewatchStructures._gaps(_wall, _wall.segments).is_empty(), "repaired")
