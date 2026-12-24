@@ -13,6 +13,10 @@ const OUTSKIRTS := Vector2(490.0, 462.0)
 const YARDS := Vector2(840.0, 1545.0)
 const ROAD: float = 20.0
 const BRIDGE: float = 1.2
+## Open ground between a field's far hedge and the woods (projected px).
+const FIELD_MARGIN: float = 46.0
+## The crowns of the southern woods rise toward the fields.
+const SOUTH_MARGIN: float = 104.0
 ## One tree a grove for this much ground (projected px squared).
 const TREE_ROOM: float = 2300.0
 const WOODS: Dictionary[String, Array] = {
@@ -62,6 +66,7 @@ func reserve(plan: CountrysideLayout.Plan) -> void:
 		var far := _middle.y + side * YARDS.y
 		var yard := Rect2(_middle.x - YARDS.x, minf(near, far), YARDS.x * 2.0, absf(far - near))
 		plan.reserved.append(BattleSpace.PROJECTION * yard)
+	_clear_fields(plan)
 	for line: Array in _row["roads"]:
 		for i in line.size() - 1:
 			plan.roads.append(CastleWays.Way.new(_point(line[i]), _point(line[i + 1]), ROAD, false))
@@ -72,6 +77,24 @@ func reserve(plan: CountrysideLayout.Plan) -> void:
 		var at := _point(pond)
 		var past := (_middle.y - _depth - at.y) * BattleSpace.DEPTH
 		plan.brook = Vector4(1.0, at.x, past, 15.0)
+
+
+## The woods' edge wavers: where one of its spurs would lie over a field, they stand back.
+func _clear_fields(plan: CountrysideLayout.Plan) -> void:
+	for field: Dictionary in _row["fields"]:
+		var centre := BattleSpace.project(_point(field["at"]))
+		var half := BattleSpace.project(_vector(field["size"])) * 0.5
+		var north := centre.y < plan.field.get_center().y
+		var y := centre.y + half.y * (-1.0 if north else 1.0)
+		var out := plan.field.position.y - y if north else y - plan.field.end.y
+		for share: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			var x := centre.x + half.x * share
+			var edge := CountrysideLayout.forest_edge(plan, x, 0 if north else 1)
+			var short := out + (FIELD_MARGIN if north else SOUTH_MARGIN) - edge
+			if short > 0.0 and north:
+				plan.forest_depth.x += short
+			elif short > 0.0:
+				plan.forest_depth.y += short
 
 
 func lay(

@@ -23,8 +23,12 @@ const WILD_DEPTH: float = 0.45
 const VERGE: float = 34.0
 ## Clear ground kept behind the field's northern edge (projected px).
 const RIM := 12.0
-## Half the width of the clearing the road cuts through the western and eastern woods.
-const ROAD_CLEARING: float = 90.0
+## Trees along the glade the road runs through reach this far into the side woods.
+const GLADE_TREES: float = 760.0
+## The side woods' edges run this far past the field's corners.
+const SIDE_REACH: float = 1500.0
+## No tree of a wood's edge stands deeper in it than this: the canopy there is painted.
+const TREE_INTO: float = 14.0
 ## Half the width a set piece keeps clear of fields (field px).
 const SET_CLEARANCE: float = 190.0
 const SEASON_TINT: Dictionary[String, Color] = {
@@ -86,8 +90,10 @@ class Plan:
 	var forest: String = "forest"
 	## The fortress layout's river or hill (FrontArt.moat_for): nothing stands in its water.
 	var moat := Vector4.ZERO
-	## The siege field (projected px).
+	## The siege field (projected px), its gate and terrain (FrontArt.layout_for).
 	var field: Rect2
+	var gate := Vector2.ZERO
+	var front := Vector4.ZERO
 	## Ankle-high ground detail (CountrysideDetails), drawn under the props; it may lie on the
 	## field.
 	var details: Array[Item] = []
@@ -96,6 +102,7 @@ class Plan:
 	## A castle's locality (Locality): its farm roads, how much farther out the village rows
 	## stand (projected px, north and south) and where each kind of set piece stands first.
 	var roads: Array[CastleWays.Way] = []
+	var lanes: Array[CountryGround.Lane] = []
 	var outskirts := Vector2.ZERO
 	var wild_depth: float = WILD_DEPTH
 	var anchors: Dictionary[String, Vector2] = {}
@@ -186,6 +193,8 @@ static func landscape(
 	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 	var front := FrontArt.layout_for(terrain, wall.bounds)
 	plan.field = field
+	plan.gate = gate
+	plan.front = front
 	plan.keep_span = keep_span(wall, gate)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(scene.id + terrain)
@@ -210,15 +219,21 @@ static func landscape(
 	if place != null:
 		place.lay(plan, rng, front, scene)
 	else:
+		# The streets of the side gates run out into the country: no field lies across them.
+		var street := CampaignDeployment.north_postern(wall).x
+		if is_finite(street):
+			taken.append_array([Vector2(street - gate.x, 1.0), Vector2(street - gate.x, -1.0)])
 		for north: bool in [true, false]:
 			_farm_band(plan, rng, field, gate, front, scene, north, taken)
+	plan.lanes = CountryGround.lanes_of(plan)
 	if not plan.keep_span.is_finite():  # a two-front field's woods reach its west edge
 		_west_farms(plan, rng, field, scene)
-	_tree_lines(plan, rng, field, gate, front, scene)
+	_tree_lines(plan, rng, field, front, scene)
 	for piece in scene.sets if place == null else []:
 		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
 	CountrysideProps.dress(plan, rng, gate, front, scene)
-	CountrysideDetails.scatter(plan, rng, gate, wall.x, front, scene)
+	CountryGround.clear(plan)
+	CountrysideDetails.scatter(plan, rng, wall.x, front, scene)
 	return plan
 
 
@@ -254,7 +269,10 @@ static func populate(
 	plan.moat = base.moat
 	plan.field = base.field
 	plan.keep_span = base.keep_span
+	plan.gate = base.gate
+	plan.front = base.front
 	plan.roads = base.roads
+	plan.lanes = base.lanes
 	plan.outskirts = base.outskirts
 	plan.wild_depth = base.wild_depth
 	plan.anchors = base.anchors
@@ -268,6 +286,7 @@ static func populate(
 	else:
 		plan.details = retained.details.duplicate()
 	plan.items.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
+	CountryGround.settle_herds(plan)
 	return plan
 
 
@@ -419,31 +438,58 @@ static func _fence_run(
 
 ## Two ragged rows of trees where the woods begin, in front of the painted forest.
 static func _tree_lines(
-	plan: Plan,
-	rng: RandomNumberGenerator,
-	field: Rect2,
-	gate: Vector2,
-	front: Vector4,
-	scene: CountryScene
+	plan: Plan, rng: RandomNumberGenerator, field: Rect2, front: Vector4, scene: CountryScene
 ) -> void:
 	for side in 4:
 		var horizontal := side < 2
-		var from := (field.position.x - 1400.0) if horizontal else (field.position.y - 600.0)
-		var to := (field.end.x + 1400.0) if horizontal else (field.end.y + 600.0)
+		var from := (field.position.x - 1400.0) if horizontal else (field.position.y - SIDE_REACH)
+		var to := (field.end.x + 1400.0) if horizontal else (field.end.y + SIDE_REACH)
 		var along := from
 		while along < to:
 			along += rng.randf_range(34.0, 62.0)
 			var depth := forest_edge(plan, along, side)
 			if horizontal:
 				depth *= wildness(plan, along)
-			elif absf(along - gate.y) < ROAD_CLEARING:
-				continue  # the road leaves the field through the woods
 			for row in 2:
 				var inset := rng.randf_range(4.0, 26.0) + row * 22.0
 				var spot := _edge_point(field, side, along, maxf(depth - inset, RIM + 1.0))
-				if in_water(plan, spot, front) or (row == 1 and rng.randf() < 0.4):
+				if row == 1 and rng.randf() < 0.4:
 					continue
-				tree(plan, rng, spot + Vector2(rng.randf_range(-10, 10), 0), scene, 1.0)
+				spot.x += rng.randf_range(-10, 10)
+				_edge_tree(plan, rng, spot, front, scene)
+	_glade_trees(plan, rng, front, scene)
+
+
+## Trees down both sides of the road's glade through the western and the eastern woods.
+static func _glade_trees(
+	plan: Plan, rng: RandomNumberGenerator, front: Vector4, scene: CountryScene
+) -> void:
+	for east: bool in [true, false]:
+		var from := plan.field.end.x if east else plan.field.position.x
+		var out := 0.0
+		while out < plan.forest_depth.w + GLADE_TREES:
+			out += rng.randf_range(26.0, 48.0)
+			var x := from + out if east else from - out
+			for side: float in [-1.0, 1.0]:
+				var road := CountryGround.road_y(plan, x)
+				var probe := Vector2(x, road + side * 80.0)
+				var into := CountryGround.into_side_woods(plan, probe)
+				if into > 0.0:
+					var reach := CountryGround.glade(plan, probe, into) + rng.randf_range(-6, 14)
+					_edge_tree(plan, rng, Vector2(x, road + side * reach), front, scene)
+
+
+## A tree of a wood's edge, unless the spot is out on open ground, deep in another wood, on a
+## road or in water.
+static func _edge_tree(
+	plan: Plan, rng: RandomNumberGenerator, spot: Vector2, front: Vector4, scene: CountryScene
+) -> void:
+	var depth := CountryGround.woods_at(plan, spot)
+	if depth > TREE_INTO or depth < -70.0 or in_water(plan, spot, front):
+		return
+	if plan.field.grow(RIM).has_point(spot) or CountryGround.road_gap(plan, spot) < 12.0:
+		return
+	tree(plan, rng, spot, scene, 1.0)
 
 
 ## A tree that suits the scene's woods and season.
@@ -496,7 +542,9 @@ static func _clear_west_woods(plan: Plan, field: Rect2) -> void:
 		var edge := field.position.x - forest_edge(plan, item.foot.y, 2)
 		if item.sheet == "trees":
 			return item.foot.x >= edge - VERGE * 2.0
-		return item.foot.x >= edge + VERGE or absf(item.foot.y - plan.keep_span.z) < ROAD_CLEARING
+		if CountryGround.woods_at(plan, item.foot) < -VERGE:
+			return true
+		return item.foot.x >= edge + VERGE
 	plan.items.assign(plan.items.filter(open))
 	plan.details.assign(plan.details.filter(open))
 

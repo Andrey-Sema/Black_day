@@ -111,6 +111,7 @@ const SEASON_COVER: Dictionary[String, Color] = {
 }
 
 var _patches: Array[Patch] = []
+var _plan: CountrysideLayout.Plan
 var _season := ShaderMaterial.new()
 
 
@@ -134,8 +135,17 @@ func set_layout(wall: SiegeFortress, terrain: String, seed: int = 0) -> void:
 	queue_redraw()
 
 
+## The countryside whose roads run across the field: no patch lies on one.
+func keep_off(plan: CountrysideLayout.Plan) -> void:
+	_plan = plan
+	queue_redraw()
+
+
 func _draw() -> void:
 	for patch in _patches:
+		var reach := patch.rect.size.y * 0.5
+		if _plan != null and CountryGround.road_gap(_plan, patch.rect.get_center()) < reach:
+			continue
 		draw_texture_rect(TEXTURES[patch.kind], patch.rect, false, TINTS[patch.kind])
 
 

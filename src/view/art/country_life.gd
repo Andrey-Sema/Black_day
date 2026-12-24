@@ -162,7 +162,7 @@ func poke(point: Vector2) -> bool:
 		var at := _animal_at(i)
 		var away := at - point
 		if away.length() < FRIGHT_RADIUS:
-			_flight[i] = away.normalized() * (110.0 - away.length() * 0.35)
+			_flight[i] = _way_out(i, away.normalized() * (110.0 - away.length() * 0.35))
 			_calm_at[i] = seconds + FRIGHT_SECONDS
 			_fright_length[i] = FRIGHT_SECONDS
 			startled = true
@@ -194,12 +194,29 @@ func watch(troops: PackedVector2Array) -> bool:
 		var away := at - nearest
 		if away.length() < FLEE_RADIUS:
 			var turn := Vector2(away.x, away.y * 0.5).normalized()
-			_flight[i] = (turn if not turn.is_zero_approx() else Vector2.LEFT) * FLEE_REACH
+			_flight[i] = _way_out(
+				i, (turn if not turn.is_zero_approx() else Vector2.LEFT) * FLEE_REACH
+			)
 			_calm_at[i] = seconds + FLEE_SECONDS
 			_fright_length[i] = FLEE_SECONDS
 			fled = true
 	_stale = _stale or fled
 	return fled
+
+
+## The flight of animal [param i], turned aside where it would end among the trees or in the
+## water.
+func _way_out(i: int, flight: Vector2) -> Vector2:
+	var home := Vector2(_plan.herds[i].x, _plan.herds[i].y)
+	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4, PI]:
+		var way := flight.rotated(turn)
+		var end := home + way
+		if (
+			CountryGround.woods_at(_plan, end) < -CountryGround.RAGGED
+			and not CountrysideLayout.in_water(_plan, end, _plan.front)
+		):
+			return way
+	return Vector2.ZERO
 
 
 ## Whether animal [param i] is running from a fright now.

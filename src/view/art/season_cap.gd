@@ -20,7 +20,10 @@ uniform vec4 cap = vec4(1.0, 1.0, 1.0, 0.0);
 uniform float reach = 20.0;
 
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+	uvec2 q = uvec2(ivec2(floor(p))) * uvec2(1597334673u, 3812015801u);
+	uint n = (q.x ^ q.y) * 1597334673u;
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	return float((n ^ (n >> 13u)) >> 8u) / 16777216.0;
 }
 
 float grain(vec2 p) {

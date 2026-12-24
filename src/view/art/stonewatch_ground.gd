@@ -1,9 +1,10 @@
 class_name StonewatchGround
 extends Node2D
-## Gate-centred illustrated valley, and the countryside round it (Countryside): crop parcels,
-## woods and a haze closing the map, all at 1:1 scale. Wind follows the same clock as the
-## troops.
+## The meadow, roads and court of a siege field, and the countryside round it (Countryside):
+## crop parcels, woods and a haze closing the map, all at 1:1 scale. Wind follows the same
+## clock as the troops.
 
+## The field as the minimap shows it (the shader paints its own meadow).
 const VALLEY := preload("res://assets/art/terrain/march/valley.png")
 const SURFACE := preload("res://src/view/art/stonewatch_ground.gdshader")
 const SCREE := preload("res://assets/art/terrain/landscape/scree.png")
@@ -57,7 +58,6 @@ func _ready() -> void:
 	process_priority = 100
 	hide()
 	_surface.shader = SURFACE
-	_surface.set_shader_parameter("valley", VALLEY)
 	_surface.set_shader_parameter("water", WATER)
 	_surface.set_shader_parameter("track", TRACK)
 	_surface.set_shader_parameter("grass", GRASS)
@@ -145,6 +145,7 @@ func render(
 	if _country.set_scene(wall, terrain, scene_id, _moat, court, _village, field) or rebuild:
 		_scene = scene_id
 		_take_countryside(layout)
+		_dressing.keep_off(_country.plan)
 		_take_streets(siege)
 	var seconds := time / SimWorld.TICK_RATE
 	_surface.set_shader_parameter("battle_seconds", seconds)
@@ -229,6 +230,16 @@ func _take_countryside(layout: Vector4) -> void:
 	_dressing.set_season(CountryScene.named(_scene).season, grade)
 	_surface.set_shader_parameter("field_grade", Vector4(grade.r, grade.g, grade.b, grade.a))
 	_surface.set_shader_parameter("brook", plan.brook)
+	var ends := PackedVector4Array()
+	var bends := PackedVector2Array()
+	for lane in plan.lanes:
+		ends.append(Vector4(lane.from.x, lane.from.y, lane.to.x, lane.to.y))
+		bends.append(Vector2(lane.bow, lane.fade))
+	_surface.set_shader_parameter("lane_count", ends.size())
+	ends.resize(CountryGround.MOST_LANES)
+	bends.resize(CountryGround.MOST_LANES)
+	_surface.set_shader_parameter("side_lanes", ends)
+	_surface.set_shader_parameter("lane_bends", bends)
 	var scene := CountryScene.named(_scene)
 	_surface.set_shader_parameter("hay_meadow", scene.hay_meadow)
 	var cliffs := scene.cliffs

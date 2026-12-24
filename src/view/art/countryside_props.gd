@@ -164,7 +164,9 @@ static func _woods_edge(
 			if rng.randi() % DEER_EVERY == 0 and scene.season != "ash":
 				var away := -1.0 if side == 0 else 1.0
 				for i in rng.randi_range(2, 3):
-					var deer := spot + Vector2(i * 24.0 - 20.0, away * (18.0 + i * 9.0))
+					# Out on the grass before the trees; from the south their crowns hide more.
+					var out := (34.0 if side == 0 else 130.0) + i * 11.0
+					var deer := spot + Vector2(i * 30.0 - 20.0, -away * out)
 					plan.herds.append(Vector3(deer.x, deer.y, CountrysideSets.DEER))
 			var prop: String = EDGE_PROPS[rng.randi() % EDGE_PROPS.size()]
 			if prop == "charcoal_mound" and scene.season == "winter":
@@ -181,9 +183,10 @@ static func _wayside(
 ) -> void:
 	var field := plan.field
 	var exits: Array[Vector2] = [
-		Vector2(field.position.x - 70.0, gate.y), Vector2(field.end.x + 90.0, gate.y)
+		Vector2(field.position.x - 70.0, 0.0), Vector2(field.end.x + 90.0, 0.0)
 	]
 	for exit in exits:
+		exit.y = CountryGround.road_y(plan, exit.x)
 		var north := exit + Vector2(rng.randf_range(-20.0, 20.0), -48.0)
 		var south := exit + Vector2(rng.randf_range(-20.0, 20.0), 52.0)
 		if _free(plan, north, front):

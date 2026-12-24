@@ -29,6 +29,9 @@ var _build: PackedStringArray = []
 var _man: String = ""
 ## --engines=ram:-90,40;bombard:220,-60: enemy engines at work, world px from the eastern gate.
 var _engines: String = ""
+## --shots=zoom,dx,dy,path;...: more pictures of the same battle after the first.
+var _more: PackedStringArray = []
+var _next_at: int = -1
 var _sandbox: Node2D
 
 
@@ -54,6 +57,8 @@ func _initialize() -> void:
 			_man = arg.trim_prefix("--man=")
 		elif arg.begins_with("--engines="):
 			_engines = arg.trim_prefix("--engines=")
+		elif arg.begins_with("--shots="):
+			_more = arg.trim_prefix("--shots=").split(";", false)
 		elif arg == "--raided":
 			_raided = true
 		elif arg.begins_with("--wait="):
@@ -85,10 +90,18 @@ func _process(_delta: float) -> bool:
 	if _frames == 40 + _ticks / 4 + 10:
 		(_sandbox.get("ticker") as FixedTicker).paused = true
 		_aim()
-	if _frames == 40 + _ticks / 4 + 30 + _wait:
+	if _frames == 40 + _ticks / 4 + 30 + _wait or _frames == _next_at:
 		root.get_texture().get_image().save_png(_out)
 		print("saved ", _out)
-		return true
+		if _more.is_empty():
+			return true
+		var shot := _more[0].split(",")
+		_more.remove_at(0)
+		_zoom = shot[0].to_float()
+		_view = Vector2(shot[1].to_float(), shot[2].to_float())
+		_out = shot[3]
+		_aim()
+		_next_at = _frames + 8
 	return false
 
 

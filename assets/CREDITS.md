@@ -247,7 +247,7 @@
 | `assets/art/fortress/march/stakes.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/watch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/watch_broken.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
-| `assets/art/terrain/march/valley.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/terrain/march/valley.png` | луг для мини-карты: собственная картинка, `tools/art/paint_minimap_valley.py` | ассет проекта | 2026-12-24 |
 | `assets/art/fortress/march/wall_walk.png` | оригинальная иллюстрация ImageGen для Black Day, четыре участка парапета | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/citadel/barracks.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/guild.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
@@ -391,15 +391,15 @@
 | `assets/art/terrain/landscape/mill_sails.png` | оригинальный рисунок лопастей ImageGen для долины Stonewatch, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/terrain/landscape/cider_barn.png` | оригинальная иллюстрация ImageGen для долины Stonewatch, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/terrain/landscape/furrows.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/terrain/landscape/hedgerow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/terrain/landscape/limestone.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/terrain/landscape/meadow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/hedgerow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex; зелень приведена к летней, `tools/art/grade_field_decals.py` | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/limestone.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex; зелень приведена к летней, `tools/art/grade_field_decals.py` | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/meadow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex; зелень приведена к летней, `tools/art/grade_field_decals.py` | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/oak_grove.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/poplars.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/terrain/landscape/reeds.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/reeds.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex; зелень приведена к летней, `tools/art/grade_field_decals.py` | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/ruined_shed.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/fallow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/terrain/landscape/ferns.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/ferns.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex; зелень приведена к летней, `tools/art/grade_field_decals.py` | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/garden.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/scree.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/wet_grass.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |

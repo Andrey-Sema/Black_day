@@ -511,8 +511,8 @@ static func _reserve_quarters(
 	var east := lots[lots.size() - 2] + LOT
 	for north: bool in [true, false]:
 		var row := quarter_row(plan, north)
-		var top := row - 150.0 if north else row - 110.0
-		plan.reserved.append(Rect2(west, top - (90.0 if north else 0.0), east - west, 300.0))
+		var top := row - (240.0 if north else 110.0)
+		plan.reserved.append(Rect2(west, top, east - west, 300.0 if north else 350.0))
 		for x in lots:
 			taken.append(Vector2(x - gate.x, 1.0 if north else -1.0))
 	plan.forest_depth.z = WEST_FRONT_WOODS  # the second column's way in: woods to the edge

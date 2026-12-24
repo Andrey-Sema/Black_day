@@ -204,7 +204,6 @@ func test_countryside_is_the_same_every_time() -> void:
 func test_ground_details_are_ankle_high_repeatable_and_off_the_road() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var wall := SiegeFortress.new(db.siege, db.siege.march_field())
-	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 	var scene := CountryScene.named("white_mill")
 	var first := CountrysideLayout.compose(wall, "plain", scene)
 	var again := CountrysideLayout.compose(wall, "plain", scene)
@@ -217,11 +216,8 @@ func test_ground_details_are_ankle_high_repeatable_and_off_the_road() -> void:
 		assert_eq(detail.foot, again.details[i].foot)
 		if first.field.has_point(detail.foot):
 			inside += 1
-			var local := detail.foot.x - gate.x
-			var road := gate.y + 32.0 * smoothstep(22.0, 387.0, local)
-			assert_true(
-				absf(detail.foot.y - road) >= CountrysideDetails.ROAD_CLEAR, str(detail.foot)
-			)
+			var gap := CountryGround.road_gap(first, detail.foot)
+			assert_true(gap >= CountrysideDetails.VERGE_CLEAR, str(detail.foot))
 	assert_true(inside > 100, "the field has its own grass and flowers")
 
 
@@ -302,7 +298,9 @@ func test_countryside_follows_the_battle_clock_and_startles() -> void:
 	assert_true(is_equal_approx(life.seconds, 3.0))
 	ground.render(field, siege, 3.0 * SimWorld.TICK_RATE, "plain")
 	assert_true(is_equal_approx(life.seconds, 3.0))
-	# A click among the sheep scares them off; a click on empty woods does not.
+	# A click among the sheep scares them off; a click on empty woods does not. (The plan is
+	# the one drawn now: another terrain name lays the country out anew.)
+	plan = ground._country.plan
 	assert_true(not plan.herds.is_empty())
 	var herd := Vector2(plan.herds[0].x, plan.herds[0].y)
 	assert_true(life.poke(herd))
