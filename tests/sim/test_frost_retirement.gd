@@ -51,7 +51,10 @@ func test_signed_checkpoint_restores_owned_frost_but_cannot_add_more() -> void:
 	state.earn("assault", 8000)
 	CampaignSupplyFixture.stock(db, state, 3)
 	assert_eq(state.hire(archive, FROST_MAGE), "")
-	assert_eq(CampaignFort.change(state, archive, ACTION.BUILD_WALL_TOWER, 2, FROST), "")
+	var siege := SiegeBattle.new(archive.siege, CampaignFort.field_for(archive, state.fort))
+	CampaignFort.restore(siege, state.fort)
+	assert_true(WallTowerWorks.build(siege, 2, FROST))
+	CampaignFort.store(state, siege)
 	var decoded := CampaignCodec.decode(CampaignCodec.encode(state), db)
 	assert_true(decoded != null)
 	if decoded == null:

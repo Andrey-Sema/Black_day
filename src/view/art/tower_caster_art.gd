@@ -6,7 +6,6 @@ extends RefCounted
 const DECKS := preload("res://assets/art/fortress/grounded/elemental_tower_decks.png")
 const SHADOWS := preload("res://assets/art/fortress/grounded/elemental_tower_shadows.png")
 const PRIESTS: Array[StringName] = [&"curse_mage", &"frost_mage", &"fire_mage"]
-const KINDS: Array[StringName] = [&"arcane", &"frost", &"flame"]
 const CAST_TICKS := 11
 const SIZE := 0.34
 ## Source elevation pixels, shared by every elemental deck.
@@ -25,9 +24,6 @@ class Deck:
 	var phase: int
 	var fired_at: int = -1
 	var side: float = 1.0
-	## On a tower in its castle's stone (WallTowerArt): its foot and its castle's sheet.
-	var foot: Vector2
-	var castle: Texture2D
 
 	func _init(p_kind: int, bounds: Rect2, light: Color, seed: int) -> void:
 		kind = p_kind
@@ -84,14 +80,9 @@ static func side_of(shot: SiegeShot) -> float:
 
 
 static func caster_foot(deck: Deck, person: int, time: float) -> Vector2:
+	var foot := DECK_FEET[person]
 	var age := time - float(deck.fired_at)
 	var phase := (time + deck.phase + person * 19.0) * 0.11
-	if deck.castle != null:
-		var at := deck.foot + WallTowerArt.CREW[person]
-		if deck.fired_at >= 0 and age >= 0.0 and age < CAST_TICKS:
-			return at + Vector2(deck.side * 2.0 * sin(PI * age / CAST_TICKS), 0.0)
-		return at + WallTowerArt.CREW_SWAY * Vector2(sin(phase), cos(phase))
-	var foot := DECK_FEET[person]
 	if deck.fired_at >= 0 and age >= 0.0 and age < CAST_TICKS:
 		# A short step into the cast; the deck positions themselves never cross.
 		foot.x += deck.side * 3.0 * sin(PI * age / CAST_TICKS)
@@ -155,9 +146,6 @@ static func paint(canvas: Node2D, deck: Deck, time: float) -> void:
 		)
 		canvas.draw_set_transform(Vector2.ZERO)
 
-	if deck.castle != null:
-		WallTowerArt.paint(canvas, deck.foot, KINDS[deck.kind], deck.castle, deck.tone, true)
-		return
 	# Restore the near parapet in front of the casters' feet.
 	var rail := Rect2(0.0, RAIL_TOP, TowerArt.CELL.x, RAIL_HEIGHT)
 	var scale_xy := deck.body.size / TowerArt.CELL

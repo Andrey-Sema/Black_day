@@ -1116,3 +1116,11 @@
 | `assets/art/damage/buildings/barracks_light.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/barracks_heavy.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/barracks_ruin.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/1_wall_towers.webp` | Black Day, башни игрока в стене замка crown, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/2_wall_towers.webp` | Black Day, башни игрока в стене замка star, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/3_wall_towers.webp` | Black Day, башни игрока в стене замка wards, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/4_wall_towers.webp` | Black Day, башни игрока в стене замка river, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/5_wall_towers.webp` | Black Day, башни игрока в стене замка forge, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/6_wall_towers.webp` | Black Day, башни игрока в стене замка bridge, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/7_wall_towers.webp` | Black Day, башни игрока в стене замка bells, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/wall_tower_weapons.webp` | Black Day, пушка и баллиста на башнях в стене, выпечка Blender `tools/art/castles/wall_towers.py --weapons=1` | собственность проекта | 2026-12-24 |

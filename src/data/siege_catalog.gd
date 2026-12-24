@@ -339,6 +339,10 @@ func _profile(section: String, id: String, row: Dictionary, tick_rate: int) -> S
 	if section == "towers":
 		profile.splash = _number(row, "splash", Vector2(0, 300), path)
 		profile.pierce = _number(row, "pierce", Vector2(0, 1), path)
+		if row.has("in_wall"):
+			if not row["in_wall"] is bool:
+				errors.append("%s: %s.in_wall must be a boolean" % [_source, path])
+			profile.in_wall = DataConvert.to_bool(row["in_wall"])
 		if row.has("shock"):
 			profile.shock = roundi(_number(row, "shock", Vector2(0, 60), path))
 		if row.has("arc"):

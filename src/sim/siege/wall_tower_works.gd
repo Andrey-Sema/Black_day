@@ -32,15 +32,17 @@ static func section_for(wall: SiegeFortress, site: int) -> SiegeSegment:
 	return wall.section_at(float(site))
 
 
+## What the player may build into a wall (siege.json, "in_wall"). A bastion that already stands
+## in a saved castle stays whatever its kind.
 static func allows(catalog: SiegeCatalog, kind: StringName) -> bool:
-	return catalog.towers.has(kind) and kind not in [&"catapult", &"ballista"]
+	return catalog.towers.has(kind) and catalog.towers[kind].in_wall
 
 
 static func blocker(
 	siege: SiegeBattle, index: int, kind: StringName, world: SimWorld = null
 ) -> String:
 	if not siege.catalog.can_build_tower(kind) or not allows(siege.catalog, kind):
-		return "This tower cannot be built into the wall."
+		return "This tower stands only on the ground."
 	var wall := siege.fortress
 	var section := wall.segment(index)
 	if section == null or (index >= wall.segments.size() and not wall.west_section(index)):

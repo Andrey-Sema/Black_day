@@ -6876,8 +6876,8 @@ msgid "Click a wall, tower or building to remove · right-click to stop"
 msgstr "Выберите стену, башню или здание для сноса · ПКМ для выхода"
 
 
-msgid "This tower cannot be built into the wall."
-msgstr "Эту башню нельзя встроить в стену."
+msgid "This tower stands only on the ground."
+msgstr "Эта башня ставится только на землю."
 
 
 msgid "A wall tower needs an intact section without a gate."
@@ -10474,3 +10474,12 @@ msgstr "Разобрать руины · %d з."
 
 msgid "Clear the ruins without a refund."
 msgstr "Разобрать руины без возврата золота."
+
+msgid "Stands"
+msgstr "Место"
+
+msgid "ground or wall"
+msgstr "земля или стена"
+
+msgid "ground only"
+msgstr "только земля"

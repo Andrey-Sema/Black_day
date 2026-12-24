@@ -82,7 +82,6 @@ static func restore_marker(
 		and not section.gate
 		and section.hp > 0
 		and tower.site == saved_center(siege, section)
-		and WallTowerWorks.allows(siege.catalog, tower.profile.id)
 	):
 		WallTowerWorks.install(siege, section, tower.profile.id)
 		section.hp = clampi(wall_hp, 0, section.max_hp)

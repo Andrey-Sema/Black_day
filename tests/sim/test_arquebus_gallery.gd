@@ -147,11 +147,9 @@ func _check_checkpoint() -> void:
 			west = piece
 			if piece.band.x > siege.fortress.bounds.position.y + SiegeBattle.TOWER_MARGIN:
 				break
-	var action := SiegeCommand.Action.BUILD_WALL_TOWER
-	var placed := CampaignFort.change(state, db, action, west.index, &"arquebus")
-	assert_eq(placed, "")
-	if not placed.is_empty():
-		return
+	# Not sold for a wall any more: an older castle may still have one.
+	assert_true(WallTowerWorks.build(siege, west.index, &"arquebus"))
+	CampaignFort.store(state, siege)
 	var saved := CampaignCodec.encode(state)
 	var loaded := CampaignCodec.decode(saved, db)
 	assert_true(loaded != null)

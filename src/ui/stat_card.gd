@@ -223,6 +223,8 @@ func show_fortification(profile: SiegeProfile, tower: bool, price: String) -> vo
 		rows.append([tr("Armour pierce"), "%d%%" % roundi(profile.pierce * 100.0)])
 	if tower and profile.arc > 0.0:
 		rows.append([tr("Field of fire"), "%d°" % roundi(profile.arc)])
+	if tower:
+		rows.append([tr("Stands"), tr("ground or wall") if profile.in_wall else tr("ground only")])
 	var hints := UiHints.TOWERS if tower else UiHints.TRAPS
 	var hint: String = hints.get(profile.mode, "")
 	if tower:

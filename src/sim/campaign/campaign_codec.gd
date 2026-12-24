@@ -495,7 +495,7 @@ static func _wall_tower_bonus(siege: SiegeBattle, section: SiegeSegment, towers:
 		if (
 			DataConvert.to_bool(row.get("in_wall"))
 			and DataConvert.to_int(row.get("hp")) > 0
-			and WallTowerWorks.allows(catalog, kind)
+			and catalog.towers.has(kind)
 		):
 			return catalog.towers[kind].hp
 	return 0
@@ -533,7 +533,7 @@ static func _valid_wall_tower(row: Dictionary, siege: SiegeBattle, site: int) ->
 		and section != null
 		and not section.gate
 		and site == CampaignWallTower.saved_center(siege, section)
-		and WallTowerWorks.allows(siege.catalog, kind)
+		and siege.catalog.towers.has(kind)
 	)
 
 

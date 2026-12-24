@@ -23,6 +23,8 @@ var pierce: float = 1.0
 var bonus_vs: Dictionary[StringName, float] = {}
 ## Towers: shock a hit adds to the victim's squad (gunfire breaks nerves), 0 for most.
 var shock: int = 0
+## Towers: whether the player may build it into a castle wall; the rest stand on the ground.
+var in_wall: bool = false
 ## Engines: damage of a shot that hits a tower (machines' "tower_damage", else damage).
 var tower_damage: int = 0
 ## Towers: width of the field of fire in degrees (0.21.0, a playtest: ballista, catapult and

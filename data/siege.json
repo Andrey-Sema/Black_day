@@ -260,7 +260,8 @@
       "splash": 0,
       "pierce": 0.15,
       "bonus": {"flyer": 1.3},
-      "wood": true
+      "wood": true,
+      "in_wall": true
     },
     "crossbow": {
       "name": "Crossbow tower",
@@ -273,7 +274,8 @@
       "splash": 0,
       "pierce": 0.75,
       "bonus": {"armored": 1.6},
-      "wood": false
+      "wood": false,
+      "in_wall": true
     },
     "arquebus": {
       "name": "Arquebus bastion",
@@ -301,7 +303,8 @@
       "splash": 0,
       "pierce": 0.8,
       "bonus": {"engine": 2.6},
-      "wood": false
+      "wood": false,
+      "in_wall": true
     },
     "mortar": {
       "name": "Mortar tower",
@@ -328,7 +331,8 @@
       "splash": 0,
       "pierce": 0.6,
       "bonus": {"fear": 1.7},
-      "wood": true
+      "wood": true,
+      "in_wall": true
     },
     "catapult": {
       "name": "Catapult tower",

@@ -49,11 +49,13 @@ static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
 		if entry.on_field()
 		else MarchFortress.tower_foot(siege, entry.site)
 	)
-	var width := WallTowerArt.weapon_width(siege, entry)
+	var width := TowerArt.module_width(siege, entry)
 	var model := TowerArt.own_picture(shot.look)
 	var layered := FortressArtillery.index(entry)
 	var mouth: Vector2
-	if layered >= 0:
+	if WallTowerArt.shows(siege, entry) and WallTowerArt.EXITS.has(shot.look):
+		mouth = WallTowerArt.launch(foot, shot.look, direction)
+	elif layered >= 0:
 		if entry.profile.id == &"mortar" and not entry.sector():
 			direction = TowerArt.bearing(wall, entry)
 		mouth = FortressArtillery.launch(foot, layered, width, direction)

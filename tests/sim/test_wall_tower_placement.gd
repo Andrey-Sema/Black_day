@@ -66,13 +66,41 @@ func test_wall_tower_cannot_replace_gate_heavy_tower_or_a_posted_squad() -> void
 	var before := state.gold
 	var action := SiegeCommand.Action.BUILD_WALL_TOWER
 	assert_false(CampaignFort.change(state, db, action, gate, &"arrow").is_empty())
-	assert_false(CampaignFort.change(state, db, action, 1, &"ballista").is_empty())
+	assert_false(CampaignFort.change(state, db, action, 1, &"catapult").is_empty())
 	for row in state.roster:
 		if db.get_unit(StringName(str(row["kind"]))).has_tag(&"infantry"):
 			row[CampaignDeployment.WALL] = 1
 			break
 	assert_false(CampaignFort.change(state, db, action, 1, &"arrow").is_empty())
 	assert_eq(state.gold, before)
+
+
+## The user's rule (24.12.2026): bows, crossbows, the cannon and the ballista go into a wall,
+## every other tower stands on the ground.
+func test_only_four_kinds_of_tower_go_into_a_wall() -> void:
+	var fixture := _ready_case()
+	var db: GameDB = fixture[0]
+	var siege := (fixture[2] as SimWorld).siege
+	var allowed: Array[StringName] = []
+	for kind: StringName in db.siege.towers:
+		if WallTowerWorks.blocker(siege, 1, kind).is_empty():
+			allowed.append(kind)
+		elif kind != SiegeCatalog.RETIRED_FROST_TOWER:
+			assert_eq(
+				WallTowerWorks.blocker(siege, 1, kind), "This tower stands only on the ground."
+			)
+	allowed.sort_custom(func(a: StringName, b: StringName) -> bool: return str(a) < str(b))
+	assert_eq(allowed, [&"arrow", &"ballista", &"cannon", &"crossbow"] as Array[StringName])
+	var state: CampaignState = fixture[1]
+	state.earn("assault", 2000)
+	var action := SiegeCommand.Action.BUILD_WALL_TOWER
+	assert_eq(CampaignFort.change(state, db, action, 1, &"ballista"), "")
+	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(loaded != null)
+	if loaded == null:
+		return
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(loaded, db))
+	assert_eq(world.siege.fortress.segments[1].tower_profile, &"ballista")
 
 
 func test_integrated_tower_fires_from_masonry_and_redirects_a_ladder() -> void:
