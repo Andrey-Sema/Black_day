@@ -1,6 +1,6 @@
 # F9: White Mill, 24.12.2026 — Windows Release 0.37.2
 
-Четыре свежих отчёта пользователя с домашнего ПК, время Киев (UTC+02). Исходные файлы не изменены; для публичной копии заменён только абсолютный префикс домашнего каталога на `<USER_HOME>`. Gzip/base64 flight payload и полное replay совпадают точно; sidecar TXT сохранён побайтно. Это диагностика, не исправление и не замер 0.37.3.
+Пять свежих отчётов пользователя с домашнего ПК, время Киев (UTC+02). Исходные файлы не изменены; для публичной копии заменён только абсолютный префикс домашнего каталога на `<USER_HOME>`. Gzip/base64 flight payload и полное replay совпадают точно; sidecar TXT сохранён побайтно. Это диагностика, не исправление и не замер 0.37.3.
 
 ## Сборка и условия
 
@@ -76,3 +76,24 @@ Same PC and release before 0.37.3 installation. Compare only matching conditions
 **Приоритет исправления:** в phase MORNING/NIGHT обновлять изменившиеся записи CampaignFort/постройки/башни/HP/деньги и соответствующие визуальные объекты инкрементально, сохранять камеру, выделение и группы; без пересоздания SimWorld/runner и без сброса старых спрайтов на каждый клик. Не делать лишнее преобразование на отклонённых действиях; при большом изменении/действительном переходе фазы оставить полный rebuild. Предварительно замерить `_bind_campaign`, BattleSetup.from_replay, HUD/caches отдельно; тест паритета экономического результата и расположения при серии 79 действий, тест генерации и отсутствие ненужного rebuild; повторить реальные F9 на том же ПК и зуме. Код не исправлялся в диагностическом PR.
 
 Исходный JSON 49865027558825c58029161abd515f8e199ad4f27ab1339965769decaee5c4d0 → публичная копия 3f5da88b6b795f9c17a8815c6d39e8401f29966ed642addad061e9c640a7ae00; payload/replay exact, только локальный путь обезличен.
+
+## Дополнение 18:57:45 — реальный отказ C++ на третьем дне
+
+Пятый F9, White Mill day 3 seed 2233, build 0.37.2 / ABI77. После подготовки: 351 наш боец, 66 отрядов, 21 здание, 3 wall towers, 38 field towers, 0 traps. В 18:55:27 **бой не допущен в native owner**:
+
+```
+white_mill day 3 ASSAULT battle, seed 2233: 351 men in 66 squads against 0, 21 buildings, 3 wall towers, 38 field towers, 0 field traps; C++ REFUSED: the owner's admission checks refused this battle: the day's rules (Defense.configuration) < the owner did not start: battle_riders.cpp:58 < battle_riders.cpp:44 < battle_riders.cpp:58 < battle_events.cpp:45 < battle_events.cpp:45 < battle_events.cpp:48 < battle_events.cpp:48 < battle_events.cpp:48
+```
+
+В F9 flight 19,505 sampled frames с tick>0, native_live=0 во всех. Бой дошёл до исхода через GDScript, в 18:57:33 advance day 4. Это **не** предбоевой status "campaign is in another phase". День 2 ранее C++ accepted, день 3 отказался. [Defense.configuration](https://github.com/Andrey-Sema/Black_day/blob/066892d823372aad58c8c844d1b7fabbb0a15e8b/src/sim/siege/siege_session_defense.gd#L19-L121) содержит несколько проверок правил; точное первое отказавшее поле не установлено. Строки [battle_riders.cpp 44 и 58](https://github.com/Andrey-Sema/Black_day/blob/066892d823372aad58c8c844d1b7fabbb0a15e8b/native/src/battle_riders.cpp#L37-L58) — обычные отрицательные ответы eligibility brace/regroup, [battle_events.cpp 45 и 48](https://github.com/Andrey-Sema/Black_day/blob/066892d823372aad58c8c844d1b7fabbb0a15e8b/native/src/battle_events.cpp#L45-L52) — обычный no-hit projectile wall crossing. Они не являются установленной причиной отказа допуска; возможен накопленный/stale trace обычных проверок. Не менять их для счётчика. Нужен чистый first-failed predicate в admission, лог перед begin, фикстура точного утра. F9 replay.setup имеет mission white_mill day3, gold18376 (перед day4 advance); проверьте, является ли это послебоевым состоянием, прежде чем использовать в качестве фикстуры утра. В логах и предыдущем F9 есть история подготовки.
+
+| Owner | Speed | Active measured seconds | FPS | Peak live | Tick ms | Ticks/s | Dropped |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| GDScript day3 | ×1 | 34.06 | 374.95 | 539 | 8.622 | 20.00 | 0 |
+| GDScript day3 | ×2 | 82.19 | 318.21 | 545 | 8.502 | 40.09 | 0 |
+
+Смешанное среднее 239.14 FPS, GPU 1.16 ms. В чистом ×1 681 ticks, 3199 held frames, peak drawn386, max frame46.106 ms, worst per-second p95/p99 8.342/9.470. Не сравнивать напрямую с day2 C++ как A/B: другая армия, геометрия, волны. Однако **C++ отказ принципиален**, даже если FPS визуально высок. Моменты выхода из дня и advance вызывают 86.477/90.815 ms, campaign41.087/51.583 ms; GPU1.03/1.152 ms. В бою отдельный 46.106 ms (sprites38.177 ms, tick924, 458 live).
+
+Положительный контроль для предыдущих отказов: в GDScript day3 приняты четыре multi-squad ATTACK_ENGINE (machine 1 tick3549, 3 tick3774, 2 tick3881, 5 tick3980); все семь command events queued, отклонённых в этом ring нет. Это подтверждает поддержку групповых атак машин в GDScript и разницу с native bridge day2, но не доказывает одинаковую доступность конкретной машины и отрядов.
+
+Исходный JSON SHA256 `890f1cda5b46d98016820154f10d39d98894f383ebc0179f3f75b5a31baa9b1c` → публичная копия `f65b75a1e8ba7772f1daddb1ac631e334ba6992d5e629175592c7f4a94eb517e`; replay и flight exact. В этом же PR, никаких изменений игрового кода.

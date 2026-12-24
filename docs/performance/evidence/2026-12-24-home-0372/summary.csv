@@ -1,5 +1,6 @@
-name,seed,report_tick,mixed_fps,active_x1_seconds,active_x1_fps,peak_live_active,peak_drawn_active,active_ticks,weighted_sim_tick_ms,tick_rate,dropped_ticks,held_frames,worst_active_ms,worst_1s_p95_ms,worst_1s_p99_ms,render_gpu_ms,render_cpu_ms
-18-24-48,1959,0,416.32,0,,,,0,,,,,,,,1.10,0.89
-18-40-40,2096,1270,251.78,76.67,343.62,561,390,1533,0.200,20.00,0,940,22.668,11.083,11.697,1.13,1.02
-18-47-22,2096,0,152.26,70.09,385.08,455,386,1402,0.252,20.00,0,1383,30.292,7.897,9.456,1.14,1.05
-18-52-29,2096,0,197.16,0,,,,0,,,,,,,,1.17,1.08
+name,seed,report_tick,mixed_fps,active_x1_seconds,active_x1_fps,peak_live_active,peak_drawn_active,active_ticks,weighted_sim_tick_ms,tick_rate,dropped_ticks,held_frames,worst_active_ms,worst_1s_p95_ms,worst_1s_p99_ms,render_gpu_ms,render_cpu_ms,simulation_owner
+18-24-48,1959,0,416.32,0,,,,0,,,,,,,,1.10,0.89,not_in_battle
+18-40-40,2096,1270,251.78,76.67,343.62,561,390,1533,0.200,20.00,0,940,22.668,11.083,11.697,1.13,1.02,cpp_core
+18-47-22,2096,0,152.26,70.09,385.08,455,386,1402,0.252,20.00,0,1383,30.292,7.897,9.456,1.14,1.05,cpp_core
+18-52-29,2096,0,197.16,0,,,,0,,,,,,,,1.17,1.08,not_in_battle
+18-57-45,2233,0,239.14,34.06,374.95,539,386,681,8.622,20.00,0,3199,46.106,8.342,9.470,1.16,1.16,gdscript_day3_refused
