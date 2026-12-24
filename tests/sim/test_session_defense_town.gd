@@ -29,7 +29,7 @@ func _morning(db: GameDB) -> StoryProfile:
 
 
 func _buy(db: GameDB, state: CampaignState, mixed: bool) -> void:
-	assert_eq(state.gold, 13886)
+	assert_eq(state.gold, 13588)
 	assert_false(CampaignSmithy.staffed(state))
 	assert_eq(state.build(db, "house"), "")
 	assert_eq(state.reserve, 6)

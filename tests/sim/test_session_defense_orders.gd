@@ -90,7 +90,7 @@ func _milestones(w: SimWorld, gate: int) -> void:
 		1625:
 			assert_eq(archers.fire_mode, SimSquad.FireMode.AT_WILL)
 		2400:
-			assert_true(archers == null, "the squad on the wall falls")
+			assert_eq(archers.wall_section, 12, "the squad stays on the wall")
 
 
 func test_ordered_defense_through_settlement() -> void:
@@ -131,12 +131,12 @@ func test_ordered_defense_through_settlement() -> void:
 		_milestones(sim, gate)
 		if sim.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(sim.tick, 6000)
+	assert_eq(sim.tick, 6285)
 	assert_true(orders.is_empty())
 	assert_eq(DataConvert.to_int(owner.frame().commands), packets.size())
-	assert_eq(sim.units.size(), 75)
-	assert_eq(sim.supplies.kills, 134)
+	assert_eq(sim.units.size(), 127)
+	assert_eq(sim.supplies.kills, 166)
 	assert_true(CampaignBattle.settle(state, sim))
 	assert_true(day.settle(target, GEN))
-	assert_eq(state.gold, 7290)
+	assert_eq(state.gold, 9306)
 	assert_true(StoryCodec.encode(story) == StoryCodec.encode(other), "Day checkpoint differs")

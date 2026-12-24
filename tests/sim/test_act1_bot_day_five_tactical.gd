@@ -45,6 +45,10 @@ func _start(name: String, grant_limit: int, funded: bool, expect_range: bool) ->
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	# These purses were earned with the smaller stores: filling those of 0.37.5 would take
+	# the gold of the range branch.
+	db.rules.economy.keep_powder_rank_one = 500
+	db.rules.economy.keep_powder_rank_two = 1000
 	var saved := FileAccess.get_file_as_string(FIXTURES + name + ".json")
 	var state := CampaignCodec.decode(saved, db)
 	if state == null:

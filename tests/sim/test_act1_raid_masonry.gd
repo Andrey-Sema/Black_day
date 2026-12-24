@@ -69,7 +69,19 @@ func test_prepared_paid_masonry_holds_the_authentic_night_on_cpp() -> void:
 	assert_eq(DataConvert.to_int(restored.fort.get("keep_hp")), 671)
 	assert_true(CampaignBattle.raid_due(restored))
 	if NativeBridge.enabled and NativeBridge.available():
-		_check_native_hold(db, untouched)
+		_check_native_hold(db, _guarded(db, untouched))
+
+
+## Since 0.37.5 the walls alone no longer hold this night: four ordinary squads bought that
+## morning stand with the garrison.
+func _guarded(db: GameDB, signed_night: String) -> String:
+	var state := CampaignCodec.decode(signed_night, db, false, true)
+	state.phase = CampaignState.Phase.MORNING
+	for _squad in 4:
+		assert_eq(state.hire(db, &"halberdier"), "")
+	state.phase = CampaignState.Phase.NIGHT
+	assert_empty(state.audit())
+	return CampaignCodec.encode(state)
 
 
 func _check_native_hold(db: GameDB, signed_night: String) -> void:

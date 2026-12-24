@@ -32,6 +32,12 @@ func test_paid_preparation_feeds_the_native_night_once_and_keeps_the_path() -> v
 		return
 	assert_true(state.hungry)
 	assert_eq(state.ledger.test_daily_amount(4), 5000)
+	# Since 0.37.5 a meal alone no longer holds this night: four ordinary squads bought that
+	# morning stand with the garrison.
+	state.phase = CampaignState.Phase.MORNING
+	for _squad in 4:
+		assert_eq(state.hire(db, &"pikeman"), "")
+	state.phase = CampaignState.Phase.NIGHT
 	var original_gold := state.gold
 	var market := state.building_price("market")
 	var meal := TownLife.food_cost(state)
