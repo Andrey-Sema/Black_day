@@ -137,16 +137,13 @@ func _reopen(
 		_accepts(runner, MoveCommand.create(now, ids, outside + Vector2(-200, 0))),
 		"the western field is open to a sally"
 	)
-	assert_false(
-		_accepts(runner, MoveCommand.create(now, ids, Vector2(-5000, outside.y))),
-		"but not a place off the field"
-	)
 	if not _step(runner, replay, SiegeCommand.create(now, A.CLOSE_GATE, gate.index)):
 		return false
 	assert_false(gate.passable())
-	assert_false(
+	# He walks up and waits: test_a_squad_waits_before_the_shut_gate_and_comes_home.
+	assert_true(
 		_accepts(runner, MoveCommand.create(now + 1, ids, home)),
-		"an attack does not let the hero cross shut gates"
+		"shut gates do not refuse the way home"
 	)
 	if not _step(runner, replay, SiegeCommand.create(now + 1, A.OPEN_GATE, gate.index)):
 		return false

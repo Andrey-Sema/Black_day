@@ -119,6 +119,21 @@ func test_a_squad_waits_before_the_shut_gate_and_comes_home() -> void:
 	assert_true(yard.has_point(battle.rider.anchor), "still at %s" % battle.rider.anchor)
 
 
+## A click past the edge of the map sends the squad to the edge, as FormationPlan always did.
+func test_a_click_off_the_map_leads_to_its_edge() -> void:
+	var battle := _first_day("linden_gate")
+	var wall := battle.world.siege.fortress
+	assert_true(battle.gate(true))
+	_rides(battle, Vector2(wall.x + 420, 200))
+	assert_true(battle.send(Vector2(90000, 200)))
+	battle.run(1200)
+	assert_eq(battle.runner.live.stopped, "")
+	var edge := battle.world.bounds.end.x
+	assert_true(battle.rider.anchor.x > wall.x + 420.0, str(battle.rider.anchor))
+	assert_true(battle.rider.anchor.x <= edge, str(battle.rider.anchor))
+	assert_empty(battle.world.validate())
+
+
 ## Attack-move, a drawn front line and a whole selection work in the field like a plain march.
 func test_every_kind_of_march_is_taken_in_the_field() -> void:
 	var battle := _first_day("linden_gate")
