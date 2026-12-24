@@ -81,8 +81,9 @@ static func _ripples(
 	for index in 4:
 		var phase := fposmod(tick * 0.018 + index * 0.29, 1.0)
 		var wave := sin(PI * phase)
-		var x := ((index % 3) - 1.0) * radius * 0.31 + (phase - 0.5) * radius * 0.16
-		var at := pos + Vector2(x, (index - 1.4) * radius * 0.071)
+		# The ditch runs north and south, a little east of the middle: glints one under another.
+		var x := 0.02 + 0.1 * sin(index * 2.4) + (phase - 0.5) * 0.1
+		var at := pos + Vector2(x, (index - 1.5) * 0.23) * radius
 		var glint := PackedVector2Array(
 			[at, at + Vector2(radius * 0.10 * wave, -1), at + Vector2(radius * 0.23 * wave, 0)]
 		)

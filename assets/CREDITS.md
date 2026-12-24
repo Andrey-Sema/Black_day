@@ -335,14 +335,14 @@
 | `assets/art/vfx/projectiles/ballista_bolt.png` | оригинальный спрайт Black Day, вырезан из атласа PR #39, собранного `tools/art/build_projectile_atlas.py` | ассет проекта | 2026-11-28 |
 | `assets/art/vfx/projectiles/stone.png` | оригинальный спрайт Black Day, вырезан из атласа PR #39, собранного `tools/art/build_projectile_atlas.py` | ассет проекта | 2026-11-28 |
 | `assets/art/fx/projectiles.png` | оригинальный общий атлас Black Day из PR #39, генератор `tools/art/build_projectile_atlas.py` | ассет проекта | 2026-11-28 |
-| `assets/art/fortress/march/traps/ash.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/caltrops.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/crater.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/ice.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/mine.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/moat.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/pitch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/stakes.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/march/traps/ash.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/caltrops.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/crater.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/ice.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/mine.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/moat.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/pitch.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/stakes.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
 | `assets/art/fortress/march/traps/ward.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/march/gatehouse.png` | авторская геометрия свода и колодца, две надвратные башни с аркой (`tools/art/gate_towers.py`), кладка, мощёный ход, дерево ворот и железо, запекание Codex в Blender из `tools/art/bake_gatehouse.py` | ассет проекта | 2026-12-06 |
 | `assets/art/fortress/march/ring_curtain.png` | авторская кладка Black Day, полноразмерная боковая стена и угловой стык, `tools/art/bake_gatehouse.py --ring-curtain` | ассет проекта | 2026-12-06 |
