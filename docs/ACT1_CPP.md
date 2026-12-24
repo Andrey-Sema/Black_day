@@ -762,3 +762,23 @@ Godot 4.7.2, `tools/act1_cpp.gd -- --jobs=1 --test-daily-gold --tactical-assist`
 | oak_barrier | 2: C++ | 2: C++ | 2: C++ |
 
 Это локальные прогоны, не полный CI или замер на ПК игрока. Шесть бинарников ABI 77 не изменены.
+
+#### Согласование с main 7812122b (0.37.0, ABI 77)
+
+Параллельно Claude добавил законный ремонт руин в самом StoryBot.buy_tower. Сохранилась одна политика, без нашей дублирующей процедуры в act1_defense_bot.gd. Выше приведён отдельный эксперимент, а не итоговая политика после согласования. Сохранены исправления проекции/квитанции полевых башен и лимита вражеского экспедиционного фронта. На текущем коде четыре исторических и текущих проверки второго утра 4/4, вся серия руин 6/6. Тот же официальный режим +5000 funded+tactical, **единый серийный прогон на ABI77: 12/12 сцен, 67 боёв C++**, без отказов:
+
+| Scene | Kind | Days | Battles on C++ | Result | Next |
+| raven_keep | defense | 3 | 5 | C++ | reinforced d3; tactical d3 held; salt_road C++, ridge_pass C++ |
+| salt_road | defense | 5 | 7 | C++ | reinforced d3; white_mill C++ |
+| ridge_pass | assault | 5 | 2 | C++ | iron_chapel C++ |
+| white_mill | defense | 5 | 7 | C++ | reinforced d3; linden_gate C++, watch_ford C++ |
+| iron_chapel | assault | 5 | 3 | C++ | watch_ford C++, linden_gate C++ |
+| linden_gate | defense | 5 | 7 | C++ | reinforced d2; cinder_yard C++ |
+| watch_ford | assault | 5 | 2 | C++ | reed_tower C++ |
+| cinder_yard | defense | 5 | 7 | C++ | reinforced d1; pale_bridge C++ |
+| reed_tower | assault | 5 | 4 | C++ | pale_bridge C++ |
+| pale_bridge | defense | 5 | 7 | C++ | reinforced d2; bellfoundry C++, oak_barrier C++ |
+| bellfoundry | defense | 10 | 14 | C++ | reinforced d2 |
+| oak_barrier | assault | 5 | 2 | C++ |  |
+
+Изменения относительно предыдущей таблицы отражают одну общую политику восстановления, а не дополнительное тестовое золото. Полный CI нового объединённого коммита требуется.

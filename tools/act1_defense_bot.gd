@@ -222,7 +222,6 @@ class CampaignDay:
 		var damage := exposed_sections(_morning(db, state))
 		StoryBot.prepare(db, state, true)
 		_repair(db, state, damage)
-		_restore_towers(db, state)
 		Garrison.rebuild(db, state, db.rules.act1_bot.reserve_gold)
 		Garrison.fill(state, db.rules.act1_bot.reserve_gold)
 		_fill_reserves(db, state)
@@ -325,32 +324,6 @@ class CampaignDay:
 
 	static func _repair(db: GameDB, state: CampaignState, damage: Array[SiegeSegment]) -> void:
 		BreachRepair.run(db, state, damage)
-
-	## A paid ruin occupies its platform. Restore its gun and branch before buying another.
-	static func _restore_towers(db: GameDB, state: CampaignState) -> void:
-		var siege := _morning(db, state)
-		var reserve := db.rules.act1_bot.reserve_gold
-		var sites: Array[int] = siege.towers.keys()
-		sites.sort()
-		for site in sites:
-			var wreck: SiegeTower = siege.towers[site]
-			if wreck.hp != 0 or wreck.profile.damage <= 0:
-				continue
-			if not CampaignTowerRepair.restoration_blocker(siege, wreck, state).is_empty():
-				continue
-			var full := wreck.max_hp(siege.catalog)
-			var mend := maxi(1, full * state.economy.tower_repair_percent / 100)
-			var jobs := ceili(float(full) / mend)
-			var first := CampaignTowerRepair.price(state, wreck)
-			var next := CampaignTowerRepair.price(state)
-			if state.gold < reserve + first + (jobs - 1) * next:
-				continue
-			for _job in jobs:
-				var why := CampaignFort.change(
-					state, db, SiegeCommand.Action.REPAIR_TOWER, wreck.section, &"", site
-				)
-				if not why.is_empty():
-					break
 
 	static func _reserves(db: GameDB, state: CampaignState) -> int:
 		var n := 0

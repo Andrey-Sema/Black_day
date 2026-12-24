@@ -322,6 +322,9 @@ static func buy_tower(
 		return "Choose a tower."
 	if CampaignSmithy.requires_forge(kind) and not CampaignSmithy.staffed(state):
 		return CampaignSmithy.HEAVY_LOCK
+	var ruin := _ruin_on(db, state, section)
+	if ruin >= 0:
+		return _rebuild_tower(db, state, section, ruin, reserve)
 	var price := Doctrine.discount(state, "fort_percent", profile.cost)
 	if state.metal < state.town_rules.tower_metal:
 		if state.gold >= reserve + price + state.stock_price("metal"):
@@ -329,6 +332,35 @@ static func buy_tower(
 	if state.gold < reserve + price:
 		return "Not enough gold for optional work."
 	return CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, section, kind)
+
+
+## Site of a ruined tower on wall [param section], or -1: no new tower fits beside it.
+static func _ruin_on(db: GameDB, state: CampaignState, section: int) -> int:
+	var siege := SiegeBattle.new(db.siege, _fortress(db, state).field)
+	CampaignFort.restore(siege, CampaignBuildings.ready_fort(state, db))
+	for tower in siege.towers_on(section):
+		if tower.hp == 0:
+			return tower.site
+	return -1
+
+
+## Raises the ruin at [param site] again and mends it while gold above [param reserve] lasts.
+static func _rebuild_tower(
+	db: GameDB, state: CampaignState, section: int, site: int, reserve: int
+) -> String:
+	var price := CampaignTowerRepair.price(state) + state.economy.tower_rebuild_surcharge
+	var notice := "Not enough gold for optional work."
+	for i in ceili(100.0 / state.economy.tower_repair_percent):
+		if state.gold < reserve + price:
+			break
+		var done := CampaignFort.change(
+			state, db, SiegeCommand.Action.REPAIR_TOWER, section, &"", site
+		)
+		if not done.is_empty():
+			return done if i == 0 else ""
+		notice = ""
+		price = CampaignTowerRepair.price(state)
+	return notice
 
 
 ## Keep works bought with [param renown] the way the bot spends it: one rank at a time in

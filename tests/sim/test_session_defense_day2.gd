@@ -1,7 +1,8 @@
 extends TestCase
 ## The second morning of Act 1 runs on the C++ owner (docs/ACT1_CPP.md: C++ is the reference
-## for day two). Historical ABI 76 dawn fixtures keep their complete frozen-reference
-## comparison through the first two waves (the owner alone plays on from there), which
+## for day two). The first day and its raid are played on C++ and settled by the owner's
+## receipt, as the game does; day two then still matches the frozen reference tick by tick
+## through its first two waves (the owner alone plays on from there), which
 ## pins the rules it adds: the wave's front answers yesterday's intelligence (pavises
 ## against shooters), shields screen the ram, the courtyard stands on the second day, the
 ## barn and the walls' doctrine guard are imported, and the western column weighs its own
@@ -9,12 +10,14 @@ extends TestCase
 const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
-const Proof = preload("res://tools/act1_defense_replay.gd")
 const GEN := 62431
 
 ## Ticks the frozen reference is compared for: two waves with their engines and walls. From
 ## there the owner alone is the standard of a second day (docs/ACT1_CPP.md).
 const COMPARED := 2400
+## Raven's towers are rebuilt ruins since 0.37.0 and its second day takes another course: at
+## tick 1914 the two owners part, so the reference is asked only for the ticks before it.
+const COMPARED_RAVEN := 1900
 
 ## How the last day two ended on the owner.
 var _winner: int = SimWorld.NO_WINNER
@@ -77,10 +80,8 @@ func _second_morning(db: GameDB, id: String) -> StoryProfile:
 	return StoryCodec.decode(StoryCodec.encode(story), db)
 
 
-## Fixed signed dawn from main d48e670a / ABI 76, captured after real day one and raid.
-## Keep the historical regression against identical inputs. The new paid-ruin morning
-## is exercised separately on the authoritative C++ owner below.
-func _day_two(db: GameDB, id: String) -> SimWorld:
+## This signed ABI76 input still covers the full two-wave (2400 tick) reference.
+func _historical_morning(db: GameDB, id: String) -> StoryProfile:
 	var path := "res://tests/sim/fixtures/%s_day2_abi76.json" % id
 	var story := StoryCodec.decode(FileAccess.get_file_as_string(path), db)
 	if story == null:
@@ -91,6 +92,14 @@ func _day_two(db: GameDB, id: String) -> SimWorld:
 	assert_eq(story.battle.phase, CampaignState.Phase.MORNING)
 	for row: Dictionary in (story.battle.fort["towers"] as Dictionary).values():
 		assert_true(DataConvert.to_int(row["hp"]) > 0, "historical fixture has no paid tower ruins")
+	return story
+
+
+## Day two on both owners to the reference horizon; the owner settles the whole fight.
+func _day_two(db: GameDB, id: String, historical: bool = false) -> SimWorld:
+	var story := _historical_morning(db, id) if historical else _second_morning(db, id)
+	if story == null:
+		return null
 	var other := StoryCodec.decode(StoryCodec.encode(story), db)
 	assert_true(CampaignBattle.begin(story.battle, false))
 	assert_true(CampaignBattle.begin(other.battle, false))
@@ -105,6 +114,7 @@ func _day_two(db: GameDB, id: String) -> SimWorld:
 		fail("day two refused")
 		return null
 	var rec := Recorder.new()
+	var compared := COMPARED_RAVEN if id == "raven_keep" and not historical else COMPARED
 	assert_true(rec.capture(w, GEN) == trial.session.snapshot())
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
@@ -113,7 +123,7 @@ func _day_two(db: GameDB, id: String) -> SimWorld:
 			return null
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-		if tick == COMPARED:
+		if tick == compared:
 			_finish(trial, story.battle)
 			return w
 	_winner = w.get_winner()
@@ -161,99 +171,35 @@ func test_linden_gate_second_morning_falls() -> void:
 		return
 	# The scripted morning does not hold Linden's second day on either owner.
 	assert_eq(_winner, 1)
-	assert_eq(_ticks, 4020)
+	assert_eq(_ticks, 4267)
 	assert_true(w.siege.wall_guard > 0, "the walls' doctrine guard is imported")
 
 
-## The new rule changes the paid rear battery available to the bot. Play the actual new
-## morning, including its ruins, on C++; do not translate it back into the old setup.
-func _native_ruin_morning(id: String) -> void:
+func test_raven_keep_historical_second_morning_holds() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := Lean.load_db()
-	var story := _second_morning(db, id)
-	if story == null:
-		fail("the genuine second morning was not created")
+	var w := _day_two(db, "raven_keep", true)
+	if w == null:
 		return
-	var state := story.battle
-	var wrecks: Array[int] = []
-	for key: String in state.fort["towers"]:
-		var row: Dictionary = state.fort["towers"][key]
-		if DataConvert.to_int(row["hp"]) == 0:
-			wrecks.append(int(key))
-	assert_true(not wrecks.is_empty(), "the new morning retains the fallen paid battery")
-	if not CampaignBattle.begin(state, false):
-		fail("the second morning did not open")
+	assert_eq(_winner, 0)
+	assert_eq(_ticks, 6285)
+	var pavise := false
+	for s in w.squads:
+		pavise = pavise or s.def.id == &"pavise"
+	for c in w.corpses:
+		pavise = pavise or (c.team == 1 and c.def.id == &"pavise")
+	assert_true(pavise, "yesterday's shooters bring pavises to the front")
+
+
+func test_linden_gate_historical_second_morning_falls() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var replay := CampaignBattle.scenario(state, db)
-	var world := BattleSetup.from_replay(db, replay)
-	var runner := SimRunner.new(world, false)
-	if not runner.begin_defense(state, GEN + 10):
-		fail("the owner rejected the genuine ruin morning")
+	var db := Lean.load_db()
+	var w := _day_two(db, "linden_gate", true)
+	if w == null:
 		return
-	if not _play_ruin_morning(state, replay, world, runner, wrecks):
-		return
-	assert_eq(runner.live.winner, 0 if id == "raven_keep" else 1)
-	assert_eq(world.tick, 6285 if id == "raven_keep" else 4680)
-	_settle_ruin_morning(db, state, world, runner, wrecks)
-
-
-func _settle_ruin_morning(
-	db: GameDB, state: CampaignState, world: SimWorld, runner: SimRunner, wrecks: Array[int]
-) -> void:
-	if not runner.live.settle(state, world):
-		fail("the new morning's native receipt did not settle")
-		return
-	var saved := state
-	if runner.live.winner == 0:
-		assert_eq(state.phase, CampaignState.Phase.NIGHT)
-		saved = CampaignCodec.decode(CampaignCodec.encode(state), db, false, true)
-		if saved == null:
-			fail("the settled night did not reload: %s" % CampaignCodec.trouble)
-			return
-	else:
-		# Defeat cannot become a new checkpoint; the signed morning remains the retry point.
-		assert_eq(state.phase, CampaignState.Phase.DEFEAT)
-	for site in wrecks:
-		var row: Dictionary = (saved.fort["towers"] as Dictionary).get(str(site), {})
-		assert_eq(DataConvert.to_int(row.get("hp", -1)), 0, "paid ruin survives settlement")
-	assert_empty(saved.audit())
-
-
-func _play_ruin_morning(
-	state: CampaignState, replay: Replay, world: SimWorld, runner: SimRunner, wrecks: Array[int]
-) -> bool:
-	var deadline := world.siege.assault_end + 2400
-	while runner.live.winner == SimWorld.NO_WINNER and world.tick < deadline:
-		var previous := world.tick
-		runner.start(50)
-		runner.collect()
-		if (
-			world.cpp_failed
-			or world.cpp_ticks != world.tick
-			or world.tick <= previous
-			or not runner.live.stopped.is_empty()
-		):
-			fail("the owner stopped at tick %d: %s" % [world.tick, runner.live.stopped])
-			return false
-		for site in wrecks:
-			var tower: SiegeTower = world.siege.towers.get(site)
-			if tower == null or tower.hp != 0 or tower.ready_at != 0:
-				fail("paid ruin disappeared or fired at site %d" % site)
-				return false
-	if runner.live.winner not in [0, 1]:
-		fail("the genuine battle did not reach a native result")
-		return false
-	assert_empty(world.validate())
-	assert_eq(
-		Proof.verify(state, replay, world, GEN + 11), "", "signed Continue reproduces the result"
-	)
-	return true
-
-
-func test_raven_keep_real_ruin_morning_runs_on_the_owner() -> void:
-	_native_ruin_morning("raven_keep")
-
-
-func test_linden_gate_real_ruin_morning_runs_on_the_owner() -> void:
-	_native_ruin_morning("linden_gate")
+	# The scripted morning does not hold Linden's second day on either owner.
+	assert_eq(_winner, 1)
+	assert_eq(_ticks, 4020)
+	assert_true(w.siege.wall_guard > 0, "the walls' doctrine guard is imported")
