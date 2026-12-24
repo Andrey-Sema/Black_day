@@ -134,6 +134,25 @@ func test_field_ruin_is_not_solid_and_has_one_persistent_identity() -> void:
 	assert_empty(state.audit())
 
 
+## The route fast path must not wake up just because a paid wreck still occupies a plot.
+func test_retained_ruin_does_not_count_as_a_combat_obstruction() -> void:
+	var fort := _world(_state()).siege.fortress
+	var works := FieldWorks.new(db.siege, fort)
+	var spot := Vector2(600, 450)
+	assert_true(works.is_empty())
+	var tower := works.build_tower(spot, &"arrow")
+	if tower == null:
+		fail("test requires a valid detached position")
+		return
+	assert_false(works.is_empty())
+	assert_true(works.solids().has(works.tower_rect(tower)))
+	assert_true(works.damage_tower(tower, tower.hp))
+	assert_true(works.is_empty(), "ruin is not a route obstruction")
+	assert_true(works.solids().is_empty())
+	assert_eq(works.tower_at(spot, 0.0, true), tower)
+	assert_false(works.blocker(FieldWorks.TOWER, spot).is_empty())
+
+
 func test_native_owner_admits_an_inert_purchased_tower_after_signed_reload() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
