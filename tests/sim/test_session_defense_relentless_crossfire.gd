@@ -82,19 +82,20 @@ func _run(play: Battle, ticks: int) -> bool:
 	return true
 
 
-func _third_approach(play: Battle) -> bool:
+## Runs to the tick before wave [param wave] is committed.
+func _approach(play: Battle, wave: int = 3) -> bool:
 	var world := play.world
 	while (
-		world.commander.waves < 3
+		world.commander.waves < wave
 		and world.get_winner() == SimWorld.NO_WINNER
 		and world.tick < world.siege.assault_end
 	):
 		var next := world.commander.next_wave
-		if world.commander.waves == 2 and world.tick == next - 1:
+		if world.commander.waves == wave - 1 and world.tick == next - 1:
 			return true
 		if not _run(play, maxi(1, mini(160, next - 1 - world.tick))):
 			return false
-	fail("The third assault did not arrive")
+	fail("Assault %d did not arrive" % wave)
 	return false
 
 
@@ -120,7 +121,7 @@ func test_relentless_leaves_a_neighboring_catapult_sector() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var play := _battle("cinder_yard", RELENTLESS, -2, -3)
-	if play == null or not _third_approach(play):
+	if play == null or not _approach(play):
 		return
 	var world := play.world
 	assert_eq(world.commander.main_section, play.gate, "the first two waves went to the gate")
@@ -146,12 +147,15 @@ func test_relentless_leaves_a_neighboring_catapult_sector() -> void:
 func test_low_losses_or_open_gate_do_not_trigger_a_flank() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
+	# The second approach is the quiet one: before the third the unarmed castle already kills
+	# enough raiders at the gate to earn the flank. The reroute rule is live from wave two.
 	var quiet := _battle("salt_road", RELENTLESS, -2, -3, false)
-	if quiet == null or not _third_approach(quiet):
+	if quiet == null or not _approach(quiet, 2):
 		return
 	assert_false(quiet.world.siege.fortress.segment(quiet.gate).passable())
 	assert_true(_gate_losses(quiet) < 4, "losses %d" % _gate_losses(quiet))
 	if _run(quiet, 1):
+		assert_eq(quiet.world.commander.waves, 2)
 		assert_eq(quiet.world.commander.main_section, quiet.gate)
 	var offered := _battle("salt_road", RELENTLESS, -4, 2)
 	if offered == null or not _run(offered, 1):
@@ -166,7 +170,7 @@ func test_low_losses_or_open_gate_do_not_trigger_a_flank() -> void:
 		offered.replay.record(command)
 		if not _run(offered, 1):
 			return
-	if not _third_approach(offered):
+	if not _approach(offered):
 		return
 	assert_true(offered.world.siege.fortress.segment(offered.gate).passable())
 	assert_true(_gate_losses(offered) >= 4)
@@ -181,7 +185,7 @@ func test_classic_and_adaptive_keep_the_gate_under_the_same_pressure() -> void:
 		return
 	for mode: int in [CLASSIC, ADAPTIVE]:
 		var play := _battle("salt_road", mode, -4, 2)
-		if play == null or not _third_approach(play):
+		if play == null or not _approach(play):
 			return
 		assert_false(play.world.siege.fortress.segment(play.gate).passable())
 		assert_true(_gate_losses(play) >= 4)

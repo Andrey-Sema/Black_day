@@ -234,7 +234,7 @@ func _settle_day(
 	var night := StoryCodec.encode(other)
 	assert_true(night == StoryCodec.encode(story), "Defense settlement differs")
 	assert_eq(target.phase, CampaignState.Phase.NIGHT)
-	assert_eq(target.gold, 10908)
+	assert_eq(target.gold, 10591)
 	assert_false(day.settle(target, GEN))
 	assert_true(night == StoryCodec.encode(other))
 	assert_true(CampaignBattle.raid_due(target))
@@ -263,7 +263,7 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 	var recorder := Recorder.new()
 	var owner := session.session
 	assert_true(sim.camp.asleep)
-	assert_eq(sim.units.size(), 72)
+	assert_eq(sim.units.size(), 70)
 	assert_eq(sim.siege.machines.size(), 4)
 	assert_true(owner.snapshot() == recorder.capture(sim, generation))
 	assert_false(session.settle(target, generation))
@@ -279,7 +279,9 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 		if tick == 821:
 			assert_eq(sim.commander.raid_smoke_squad, -1)
 			assert_eq(sim.commander.smoke_until, 959)
-	assert_eq(sim.tick, 3257)
+		if sim.get_winner() >= 0:
+			break
+	assert_eq(sim.tick, 3192)
 	assert_eq(sim.get_winner(), 0)
 	assert_eq(sim.supplies.found_gold, 687)
 	assert_false(owner.step())

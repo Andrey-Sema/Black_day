@@ -76,7 +76,7 @@ func test_require_native_refusal_is_visible_and_never_schedules_a_script_tick() 
 			or scene._native_error_label.text.contains("натив")
 		)
 	)
-	var overlay := BattleHud.heading("test", scene.world, scene.ticker, 0, 0, true)
+	var overlay := UiText.heading("test", scene.world, scene.ticker, 0, 0, true)
 	assert_true(overlay.contains(UiText.t("Battle: stopped (%s)") % UiText.t(scene._native_error)))
 	# Check both the frame scheduler and the pre-draw dispatch, even if the pause
 	# key has been toggled: neither may send a tick to a script fallback.
@@ -129,7 +129,7 @@ func test_strict_refusal_and_overlay_use_the_russian_translation() -> void:
 	assert_eq(
 		scene._native_error_label.text, "Бой C++ не запущен: нативный код отключён (--no-native)"
 	)
-	var overlay := BattleHud.heading("test", scene.world, scene.ticker, 0, 0, true)
+	var overlay := UiText.heading("test", scene.world, scene.ticker, 0, 0, true)
 	assert_true(overlay.ends_with("Бой: остановлен (нативный код отключён (--no-native))"), overlay)
 	NativeBridge.enabled = was_enabled
 	TranslationServer.set_locale(locale)

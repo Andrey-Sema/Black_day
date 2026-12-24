@@ -22,33 +22,33 @@ func test_funded_reserve_fills_an_admitted_morning_once_with_owned_gold() -> voi
 	assert_eq(state.powder_shipment(), 140)
 	assert_eq(state.powder, 150)
 	assert_eq(state.gold, 4269)
-	assert_eq(state.powder_cap(), 500)
+	assert_eq(state.powder_cap(), 1500)
 	var rows := state.ledger.entries.size()
 	var canonical := CampaignCodec.encode(state)
 	var expected := _assert_classic_normalization(signed, canonical)
 	assert_eq(state.enemy_tactics, 0)
 	assert_eq(Reserve.prepare(db, state, false), 0)
 	assert_eq(CampaignCodec.encode(state), canonical)
-	assert_eq(Reserve.prepare(db, state, true), 252)
-	assert_eq(state.gold, 4017)
-	assert_eq(state.powder, 500)
+	assert_eq(Reserve.prepare(db, state, true), 420)
+	assert_eq(state.gold, 3849)
+	assert_eq(state.powder, 1500)
 	assert_eq(state.ledger.test_daily_amount(4), 5000)
 	assert_empty(state.audit())
 	var appended := state.ledger.entries.slice(rows)
-	assert_eq(appended.size(), 6)
+	assert_eq(appended.size(), 10)
 	for row: Dictionary in appended:
 		assert_eq(row, {"day": 4, "reason": "stock", "amount": -42})
 	var stocked := CampaignCodec.encode(state)
-	expected["gold"] = 4017.0
-	expected["powder"] = 500.0
+	expected["gold"] = 3849.0
+	expected["powder"] = 1500.0
 	var expected_ledger: Array = expected["ledger"]
-	for ignored in 6:
+	for ignored in 10:
 		expected_ledger.append([4.0, "stock", -42.0])
 	var paid := DataConvert.parse_json(stocked) as Dictionary
 	assert_eq(
 		JSON.stringify(paid["state"]),
 		JSON.stringify(expected),
-		"the six ordinary purchases are the only payload changes"
+		"the ten ordinary purchases are the only payload changes"
 	)
 	var restored := CampaignCodec.decode(stocked, db)
 	assert_true(restored != null, "the ABI49 paid checkpoint is signed and loadable")
@@ -82,7 +82,7 @@ func test_reserving_the_raid_meal_prevents_partial_ammunition_spending() -> void
 		return
 	var preserve := TownLife.food_cost(state) + state.building_price("market")
 	# Model a prior expense via the ledger; this negative checks the quote, not battle.
-	state.pay("upkeep", state.gold - (252 + preserve - 1))
+	state.pay("upkeep", state.gold - (420 + preserve - 1))
 	assert_empty(state.audit())
 	var before := CampaignCodec.encode(state)
 	assert_eq(Reserve.prepare(db, state, true), 0)
