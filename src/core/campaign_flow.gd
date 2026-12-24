@@ -114,6 +114,7 @@ func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) 
 				)
 			continue
 		var before := _recording_preparation()
+		var stocks := CampaignTrace.stocks(state)
 		var applied := false
 		match request[0]:
 			"stage_expedition":
@@ -128,6 +129,7 @@ func process(world: SimWorld, menu: CommanderMenu, live: SimRunner.Live = null) 
 				applied = notice.is_empty()
 			_:
 				applied = _apply(request[0], request[1], menu)
+		CampaignTrace.action(state, request[0], request[1], applied, notice, stocks)
 		if not before.is_empty():
 			gameplay_recording.prepared(state, request[0], request[1], before)
 		changed = applied or changed
@@ -466,6 +468,7 @@ func _restore(action: String) -> bool:
 		else CampaignCodec.decode(retry, db)
 	)
 	if restored == null:
+		CampaignTrace.unread("checkpoint" if checkpoint else "morning")
 		notice = "No readable checkpoint." if checkpoint else "No morning preparations to restore."
 		return false
 	state = restored

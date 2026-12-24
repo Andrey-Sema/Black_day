@@ -71,7 +71,7 @@ const PARTS: Dictionary[StringName, Array] = {
 	],
 }
 
-## The attackers' cloth, as the soldiers wear it (SoldierArt sets it with their palette).
+## The attackers' cloth, as the soldiers wear it.
 static var cloth := Heraldry.CLOTH[1]
 static var _sheets: Dictionary[String, Texture2D] = {}
 
@@ -86,6 +86,12 @@ class Man:
 	var view := SiegeEngineArt.View.SIDE
 	var mirrored: bool = false
 	var far: bool = false  ## behind the engine on the screen
+
+
+## The attackers' colour, told by SoldierArt with their palette; returns it.
+static func dyed(color: Color) -> Color:
+	cloth = color
+	return color
 
 
 ## Everyone who serves [param machine] at [param tick].

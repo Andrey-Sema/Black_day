@@ -84,8 +84,10 @@ func _make_runner() -> SimRunner:
 		or required
 	)
 	world.set_meta(&"native_requested", enabled)
+	var handed := 0
 	if enabled and scenario == 0 and world.tick == 0 and (defense or world.assault_player != null):
 		_generation += 1
+		var asked := Time.get_ticks_usec()
 		var admitted := (
 			simulation.begin_defense(_campaign.state, _generation)
 			if defense
@@ -93,6 +95,7 @@ func _make_runner() -> SimRunner:
 		)
 		if admitted and not simulation.live.enable_display(world):
 			simulation.live._halt(world, "could not open the scene display")
+		handed = Time.get_ticks_usec() - asked
 	var reason := ""
 	if simulation.live == null:
 		reason = SimRoute.refusal(world, enabled)
@@ -100,6 +103,8 @@ func _make_runner() -> SimRunner:
 		reason = simulation.live.stopped
 	world.set_meta(&"native_refusal", reason)
 	world.set_meta(&"native_waits", scenario == 0 and enabled and _preparing(_campaign.state))
+	if handed > 0 and not _preparing(_campaign.state):
+		CampaignTrace.battle(world, _campaign.state, reason, handed)
 	if required and not reason.is_empty():
 		_set_native_error(reason)
 	return simulation
@@ -672,6 +677,7 @@ func _load_battle(path: String, story: bool) -> bool:
 		return false
 	var state := CampaignCodec.decode(save.campaign, db, true) if save.scenario == 0 else null
 	if not _valid_save(save, state, story):
+		CampaignTrace.unread(path)
 		return false
 	var restored := BattleSetup.from_replay(db, save.replay)
 	var attacks := SoldierAttackArt.bind(restored, save.replay)

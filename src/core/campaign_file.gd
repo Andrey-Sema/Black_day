@@ -41,6 +41,8 @@ static func load_checkpoint(db: GameDB, path: String = PATH) -> CampaignState:
 		return null
 	var text := file.get_as_text()
 	var state := CampaignCodec.decode(text, db)
+	if state == null:
+		CampaignTrace.unread(path)
 	if state != null and not SaveJournal.is_latest(path, text):
 		state.verified = false  # an older checkpoint put back, or one the game did not write
 	return state

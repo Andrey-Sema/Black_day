@@ -7,6 +7,9 @@ const VERSION: int = 15
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
 
+## Why the last text did not open ("" when it did): for the log and the reports.
+static var trouble: String = ""
+
 
 static func encode(state: CampaignState) -> String:
 	var data := {
@@ -81,17 +84,13 @@ static func encode(state: CampaignState) -> String:
 	)
 
 
-## A checkpoint holds preparations or victory; [param in_battle] also allows active battles.
-## Why the last text did not open ("" when it did): for the log and the reports.
-static var trouble: String = ""
-
-
 static func _unread(why: String) -> CampaignState:
 	if trouble.is_empty():
 		trouble = why
 	return null
 
 
+## A checkpoint holds preparations or victory; [param in_battle] also allows active battles.
 static func decode(
 	content: String, db: GameDB, in_battle: bool = false, story_checkpoint: bool = false
 ) -> CampaignState:

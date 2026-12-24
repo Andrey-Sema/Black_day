@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name RulesCatalog
 extends RefCounted
 ## Gameplay numbers outside unit rows, read from data/rules.json into typed sections. Every

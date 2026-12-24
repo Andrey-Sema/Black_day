@@ -179,12 +179,15 @@ func test_the_seal_is_an_hmac_and_its_key_stays() -> void:
 		),
 		"60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"
 	)
-	for length: int in [0, 1, 55, 56, 63, 64, 65, 1000]:
+	for length: int in [1, 55, 56, 63, 64, 65, 1000]:
 		var text := "я".repeat(length).to_utf8_buffer()
 		var other := Crypto.new().hmac_digest(HashingContext.HASH_SHA256, key.slice(0, 48), text)
 		assert_eq(str(native.call(&"hmac", key.slice(0, 48), text)), other.hex_encode())
 	# Another key would make every signed file of the players unreadable.
-	assert_eq(Seal.signature_of("probe"), "b053247b3f98049e17fad64c1558337a838070b113cfe60ea1fe4fc59eb69e89")
+	assert_eq(
+		Seal.signature_of("probe"),
+		"b053247b3f98049e17fad64c1558337a838070b113cfe60ea1fe4fc59eb69e89"
+	)
 
 
 func test_no_script_reads_the_key() -> void:

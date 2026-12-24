@@ -162,7 +162,8 @@ static func _walls(w: SimWorld) -> PackedFloat64Array:
 	return out
 
 
-## [owner index, site, start HP, guard target] of every standing tower the player raised, in the owner's order.
+## [owner index, site, start HP, guard target] of every standing tower the player raised, in the
+## owner's order.
 static func _towers(w: SimWorld) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
 	var index := 0

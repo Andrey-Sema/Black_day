@@ -249,6 +249,7 @@ func _open_profile(raw_name: String) -> void:
 		var restored := StoryCodec.decode(text, _db)
 		if restored == null or restored.name != label:
 			notice = "Checkpoint is invalid."
+			CampaignTrace.unread(path)
 			return
 		if not SaveJournal.is_latest(path, text):
 			restored.verified = false  # an older profile put back (SaveJournal)

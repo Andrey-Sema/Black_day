@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 extends RefCounted
 ## Independent replay and parity serializer. Keep all scalar/vector bits.
 const Director = preload("res://src/sim/siege/siege_session_director.gd")

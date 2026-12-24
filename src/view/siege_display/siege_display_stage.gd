@@ -167,7 +167,9 @@ static func sound_of(item: SiegeDisplayEvent) -> String:
 		match item.notice:
 			SiegeDisplayEvent.BREACH:
 				return "impact"
-			SiegeDisplayEvent.TOWER_FELL, SiegeDisplayEvent.FIELD_WALL_FELL, SiegeDisplayEvent.FIELD_TOWER_FELL:
+			SiegeDisplayEvent.TOWER_FELL, SiegeDisplayEvent.TURRET_FELL:
+				return "splinter"
+			SiegeDisplayEvent.FIELD_WALL_FELL, SiegeDisplayEvent.FIELD_TOWER_FELL:
 				return "splinter"
 		return ""
 	var e := item.event

@@ -545,12 +545,11 @@ func _batch(kind: StringName) -> Batch:
 
 
 func _apply_palette(material: ShaderMaterial) -> void:
-	var blue := Heraldry.CLOTH[palette_pair.x]
-	var red := Heraldry.CLOTH[palette_pair.y]
-	material.set_shader_parameter("cloth_blue", Color("0072b2") if _color_safe else blue)
+	var blue := Color("0072b2") if _color_safe else Heraldry.CLOTH[palette_pair.x]
+	var red := Color("ef8a17") if _color_safe else Heraldry.CLOTH[palette_pair.y]
+	material.set_shader_parameter("cloth_blue", blue)
 	material.set_shader_parameter("trim_blue", Heraldry.TRIM[palette_pair.x])
-	SiegeCrewArt.cloth = Color("ef8a17") if _color_safe else red
-	material.set_shader_parameter("cloth_red", SiegeCrewArt.cloth)
+	material.set_shader_parameter("cloth_red", SiegeCrewArt.dyed(red))
 	material.set_shader_parameter("trim_red", Heraldry.TRIM[palette_pair.y])
 
 
