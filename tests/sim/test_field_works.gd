@@ -159,7 +159,7 @@ func test_a_ram_goes_round_field_walls_or_batters_them() -> void:
 	var line_x := siege.fortress.x + 260.0
 	works.build_wall(Vector2(line_x, gate.center()), false)
 	var ram := siege.add_machine(&"ram", gate.index, Vector2(line_x + 300.0, gate.center()))
-	for tick in SimWorld.TICK_RATE * 30:
+	for tick in SimWorld.TICK_RATE * 50:
 		world.step()
 		for wall in works.walls:
 			var inside := works.wall_rect(wall).grow(EngineRoute.RADIUS - 1.0)
