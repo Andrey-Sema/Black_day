@@ -225,7 +225,8 @@ func _finish_durable_white(
 	var plain := CampaignFort.snapshot(restored.siege)
 	var towers: Dictionary = plain["towers"]
 	if tower.hp == 0:
-		assert_false(towers.has(str(site)))
+		assert_true(towers.has(str(site)))
+		assert_eq((towers[str(site)] as Dictionary)["hp"], 0)
 	else:
 		var row: Dictionary = towers[str(site)]
 		assert_eq(row["hp"], maxi(1, tower.hp * 100 / 115))

@@ -59,7 +59,7 @@ static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) 
 			orders.append([SiegeCommand.Action.UPGRADE_WALL, &"", at])
 	for row: Variant in works.get("towers", []) as Array:
 		var kind := StringName(str((row as Dictionary).get("kind")))
-		if db.siege.can_build_tower(kind):
+		if db.siege.can_build_tower(kind) and DataConvert.to_int((row as Dictionary).get("hp")) > 0:
 			orders.append(
 				[
 					SiegeCommand.Action.BUILD_TOWER,
@@ -79,6 +79,19 @@ static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) 
 		var at: Vector2 = order[2]
 		if action == SiegeCommand.Action.BUILD_TOWER:
 			if present.has(at):
+				var current: Dictionary = state.fort.get("works", {})
+				for raw: Variant in current.get("towers", []):
+					var placed: Dictionary = raw
+					if (
+						CampaignBuildings.point_of(placed) == at
+						and DataConvert.to_int(placed.get("hp")) == 0
+						and StringName(str(placed.get("kind"))) == kind
+					):
+						var issue := CampaignFort.change(
+							state, db, SiegeCommand.Action.REPAIR_TOWER, -1, &"", -1, at
+						)
+						if not issue.is_empty():
+							return issue
 				continue
 			var refusal := CampaignSmithy.tower_refusal(state, kind)
 			if not refusal.is_empty():
@@ -123,6 +136,8 @@ static func _existing_field_towers(state: CampaignState) -> Dictionary[Vector2, 
 
 ## Builds and upgrades the planned tower, or returns the resource blocking this step.
 static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) -> String:
+	if DataConvert.to_int(row.get("hp")) == 0:
+		return ""  # a ruin from another castle is not a blueprint for a new tower
 	var site := DataConvert.to_int(row.get("site"))  # plans come from snapshots: sites are set
 	var wall := SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
 	var module := WallTowerWorks.section_for(wall, site)
@@ -148,6 +163,12 @@ static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) ->
 		built = (state.fort["towers"] as Dictionary).get(str(site), {})
 	if built.is_empty() or StringName(str(built.get("kind"))) != kind:
 		return ""
+	if DataConvert.to_int(built.get("hp")) == 0:
+		var refusal := CampaignFort.change(
+			state, db, SiegeCommand.Action.REPAIR_TOWER, section, &"", site
+		)
+		if not refusal.is_empty():
+			return refusal
 	var upgrade := SiegeCommand.Action.UPGRADE_RANGE
 	if DataConvert.to_int(row.get("branch")) == SiegeTower.Branch.POWER:
 		upgrade = SiegeCommand.Action.UPGRADE_POWER

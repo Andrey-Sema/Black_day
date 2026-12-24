@@ -27,12 +27,27 @@ static func paint(
 	var tower := left if west else right
 	var previous := MarchFortress.clip
 	var dressed := WallGrowth.dressed(atlas, look)
-	_paint_piece(canvas, gate, previous, MarchFortress.gate_cell(block), foot, tint, dressed)
-	if turret.hp > 0 and not turret.ring_masked:
+	var damaged := MarchFortress.damaged_atlas(atlas, block.hp, block.max_hp)
+	var cell := MarchFortress.gate_cell(block)
+	if damaged != null:
+		cell = int(not block.leaves_open) + 2 * int(not block.grate_raised)
+	_paint_piece(canvas, gate, previous, cell, foot, tint, damaged if damaged != null else dressed)
+	var key := "towers/" + atlas.resource_path.get_file().get_basename() + "_turret"
+	var damage := StructureDamageArt.stage(turret.hp, turret.max_hp(catalog))
+	var tower_picture := StructureDamageArt.texture(key, damage, atlas.get_size())
+	if not turret.ring_masked and (turret.hp > 0 or tower_picture != null):
 		var maximum := turret.max_hp(catalog)
 		var state := 0 if turret.hp * 2 > maximum else (1 if turret.hp * 5 > maximum else 2)
-		var cell := state * 4
-		_paint_piece(canvas, tower, previous, cell, foot, tint, dressed)
+		var tower_cell := state * 4 if tower_picture == null else 0
+		_paint_piece(
+			canvas,
+			tower,
+			previous,
+			tower_cell,
+			foot,
+			tint,
+			tower_picture if tower_picture != null else dressed
+		)
 		if not previous.has_area():
 			var at := BattleSpace.project(turret.ground, 154.0) - Vector2(13, 4)
 			var bar := func(on: Node2D) -> void:

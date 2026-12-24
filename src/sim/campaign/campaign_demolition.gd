@@ -44,7 +44,7 @@ static func building_price(
 
 
 ## Gold demolishing the tower on wall [param section] near [param site] (-1: the middle)
-## would give back; -1 when there is none.
+## would give back; a negative value is the ruin removal price, -1 when absent.
 static func quote_tower(state: CampaignState, db: GameDB, section: int, site: int) -> int:
 	var siege := _fort(state, db)
 	var tower := _wall_tower(siege, section, site)
@@ -63,6 +63,8 @@ static func wall_tower(state: CampaignState, db: GameDB, section: int, site: int
 	if found == null:
 		return "There is no tower here."
 	var refund := _tower_refund(state, siege, found)
+	if refund < 0 and state.gold < -refund:
+		return "This work costs %d gold." % -refund
 	var segment := siege.fortress.segment(found.section)
 	if segment != null and found.site == CampaignWallTower.saved_center(siege, segment):
 		WallTowerWorks.clear(siege, segment)
@@ -85,9 +87,8 @@ static func rampart_blocker(
 	var rank := siege.keep.level if castle_rank < 0 else castle_rank
 	if CampaignDeployment.protected_postern(siege.fortress, rank, section.index):
 		return "The north postern is reserved for reinforcements."
-	for tower in siege.towers_on(section.index):
-		if tower.hp > 0:
-			return "Remove the tower before selling this wall."
+	if not siege.towers_on(section.index).is_empty():
+		return "Remove the tower before selling this wall."
 	return ""
 
 
@@ -159,7 +160,7 @@ static func field_wall(state: CampaignState, db: GameDB, point: Vector2) -> Stri
 ## -1 when there is nothing to demolish there.
 static func quote_work(state: CampaignState, db: GameDB, point: Vector2) -> int:
 	var siege := _fort(state, db)
-	var found := siege.works.tower_at(point, 0.0)
+	var found := siege.works.tower_at(point, 0.0, true)
 	if found != null:
 		return _tower_refund(state, siege, found)
 	var building := _building_at(siege, point)
@@ -174,10 +175,12 @@ static func work(state: CampaignState, db: GameDB, point: Vector2) -> String:
 	if not state.can_manage():
 		return "Demolish in the morning or at night."
 	var siege := _fort(state, db)
-	var found := siege.works.tower_at(point, 0.0)
+	var found := siege.works.tower_at(point, 0.0, true)
 	var refund := 0
 	if found != null:
 		refund = _tower_refund(state, siege, found)
+		if refund < 0 and state.gold < -refund:
+			return "This work costs %d gold." % -refund
 		siege.works.towers.erase(found)
 		siege.works.revision += 1
 		return _done(state, siege, refund)
@@ -214,6 +217,9 @@ static func _fort(state: CampaignState, db: GameDB) -> SiegeBattle:
 static func _wall_tower(siege: SiegeBattle, section: int, site: int) -> SiegeTower:
 	if siege.fortress.segment(section) == null:
 		return null
+	if site >= 0:
+		var exact: SiegeTower = siege.towers.get(site)
+		return exact if exact != null and exact.section == section else null
 	return siege.tower_on(section, site)
 
 
@@ -226,6 +232,8 @@ static func _building_at(siege: SiegeBattle, point: Vector2) -> SiegeBuilding:
 
 static func _tower_refund(state: CampaignState, siege: SiegeBattle, tower: SiegeTower) -> int:
 	var economy := state.economy
+	if tower.hp == 0:
+		return -economy.tower_ruin_removal_cost
 	var percent := refund_percent(economy, tower.hp, tower.max_hp(siege.catalog))
 	return tower_price(state, economy, tower) * percent / 100
 
@@ -248,4 +256,6 @@ static func _done(state: CampaignState, siege: SiegeBattle, refund: int) -> Stri
 	CampaignFort.store(state, siege)
 	if refund > 0:
 		state.earn("demolish", refund)
+	elif refund < 0:
+		state.pay("fort", -refund)
 	return ""

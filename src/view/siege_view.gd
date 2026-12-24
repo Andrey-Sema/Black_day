@@ -126,7 +126,7 @@ static func _ring_piece(
 	var whole := CastleArt.of(wall)
 	var ground := wall.center(section)
 	if whole != null:
-		whole.module(canvas, wall, section, light)
+		whole.module(canvas, siege, section, light)
 		var ajar := (doors_open and ground in doors) or (section.gate and section.passable())
 		if ajar and wall.ring.run_of(section) != SiegeRing.REAR and not CastleArt.ruined(section):
 			CastleArt.open_door(canvas, ground, light)
@@ -285,7 +285,7 @@ static func _wall(
 	var wall := siege.fortress
 	var whole := CastleArt.of(wall)
 	if whole != null:
-		whole.module(canvas, wall, section, light)
+		whole.module(canvas, siege, section, light)
 	if section.dismantled:
 		return
 	var center := BattleSpace.project(wall.center(section), wall.height)
@@ -529,7 +529,7 @@ static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool, ligh
 ## [param rank]: the campaign warehouse's level (its second shows the upgraded store).
 static func _powder(canvas: Node2D, siege: SiegeBattle, tick: int, rank: int = 1) -> void:
 	var point := BattleSpace.project(siege.powder_position)
-	MarchFortress.magazine(canvas, point, siege.powder_hp > 0, rank)
+	MarchFortress.draw_magazine(canvas, siege, point, rank)
 	if siege.powder_heat > tick and siege.powder_hp > 0:
 		_flame(canvas, point, tick)
 

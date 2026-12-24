@@ -196,7 +196,7 @@ static func validate(world: SimWorld) -> PackedStringArray:
 		if piece.hp <= 0 or piece.hp > piece.max_hp:
 			problems.append("invalid field wall %d" % piece.id)
 	for tower in siege.works.towers:
-		if tower.hp <= 0 or tower.hp > tower.max_hp(siege.catalog) or not tower.on_field():
+		if tower.hp < 0 or tower.hp > tower.max_hp(siege.catalog) or not tower.on_field():
 			problems.append("invalid field tower")
 	var positions: Dictionary[Vector2, bool] = {}
 	var reserved: Dictionary[int, bool] = {}

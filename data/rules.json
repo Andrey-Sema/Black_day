@@ -703,6 +703,8 @@
     "gate_repair_multiplier": 2,
     "_tower_repair": "A paid repair (morning, night, endless truce) restores tower_repair_percent of a tower's full health; sappers and night repairs mend a fixed amount a second.",
     "tower_repair_percent": 30,
+    "tower_rebuild_surcharge": 40,
+    "tower_ruin_removal_cost": 100,
     "wall_upgrade_cost": 100,
     "field_wall_cost": 70,
     "upgrade_cost": 100,

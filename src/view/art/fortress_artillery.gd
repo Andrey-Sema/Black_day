@@ -76,10 +76,17 @@ static func mount(foot: Vector2, slot: int) -> Vector2:
 
 
 static func paint(
-	canvas: Node2D, foot: Vector2, slot: int, width: float, direction: float, tint: Color
+	canvas: Node2D,
+	foot: Vector2,
+	slot: int,
+	width: float,
+	direction: float,
+	tint: Color,
+	damage_body: Texture2D = null
 ) -> void:
 	var applied := fit(slot, width)
-	canvas.draw_texture_rect(BASES[slot], body(foot, applied), false, tint)
+	var picture := BASES[slot] if damage_body == null else damage_body
+	canvas.draw_texture_rect(picture, body(foot, applied), false, tint)
 	var at := mount(foot, slot)
 	var frame := Rect2(at - WEAPON_PIVOT * applied, WEAPON_SIZE * applied)
 	canvas.draw_texture_rect(EAST[slot] if direction > 0.0 else WEST[slot], frame, false, tint)

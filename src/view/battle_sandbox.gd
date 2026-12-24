@@ -513,6 +513,7 @@ func _apply_options() -> void:
 func _apply_preferences() -> void:
 	_hud.options.apply_audio()
 	_ground.set_detail_scale(_hud.options.ground_detail())
+	_feedback.set_structure_debris_level(_hud.options.structure_debris_level)
 	if replay == null:
 		return
 	var configuration: Dictionary = replay.setup.get("campaign", {})

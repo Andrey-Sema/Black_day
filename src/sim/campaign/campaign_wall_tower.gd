@@ -62,9 +62,12 @@ static func _reserved(state: CampaignState, wall: SiegeFortress, wanted: int) ->
 static func mark_saved_tower(siege: SiegeBattle, tower: SiegeTower, data: Dictionary) -> void:
 	var section := siege.fortress.segment(tower.section)
 	if (
-		section != null
-		and section.tower_profile != &""
-		and tower.site == saved_center(siege, section)
+		tower.in_wall
+		or (
+			section != null
+			and section.tower_profile != &""
+			and tower.site == saved_center(siege, section)
+		)
 	):
 		data["in_wall"] = true
 
@@ -112,7 +115,15 @@ static func restore(siege: SiegeBattle, site: int, row: Dictionary, fort: Dictio
 	var section := WallTowerWorks.section_for(siege.fortress, site)
 	if section == null:
 		return
-	siege.build_tower(section.index, StringName(str(row["kind"])), site)
+	var kind := StringName(str(row["kind"]))
+	if DataConvert.to_int(row["hp"], -1) == 0 and siege.catalog.towers.has(kind):
+		if not siege.tower_blocker(site, true).is_empty():
+			return
+		var wreck := SiegeTower.new(section.index, siege.catalog.towers[kind], site)
+		wreck.orient(siege.fortress.outward(section))
+		siege.towers[site] = wreck
+	else:
+		siege.build_tower(section.index, kind, site)
 	var tower: SiegeTower = siege.towers.get(site)
 	if tower == null:
 		return
@@ -121,8 +132,63 @@ static func restore(siege: SiegeBattle, site: int, row: Dictionary, fort: Dictio
 	var hp: Array = fort.get("perimeter" if ring else "walls", [])
 	var index := section.index - front if ring else section.index
 	var wall_hp := DataConvert.to_int(hp[index]) if index in range(hp.size()) else section.hp
-	restore_marker(siege, tower, row, wall_hp)
+	tower.in_wall = DataConvert.to_bool(row.get("in_wall"))
+	# Keep the mounting in the save, but not the living wall bonus at zero HP.
+	if DataConvert.to_int(row["hp"]) > 0:
+		restore_marker(siege, tower, row, wall_hp)
 	tower.level = DataConvert.to_int(row["level"], 1)
 	tower.branch = DataConvert.to_int(row["branch"]) as SiegeTower.Branch
-	tower.hp = clampi(DataConvert.to_int(row["hp"]), 1, tower.max_hp(siege.catalog))
+	tower.hp = clampi(DataConvert.to_int(row["hp"]), 0, tower.max_hp(siege.catalog))
 	CampaignTowerAim.restore(siege, tower, row)
+
+
+static func trim_destroyed_bastions(
+	siege: SiegeBattle, standing: Array[SiegeTower], data: Dictionary
+) -> void:
+	# The running owner may retain the wall HP cap until settle; the next dawn may not.
+	for tower in standing:
+		var section := siege.fortress.segment(tower.section)
+		if (
+			tower.hp > 0
+			or section.tower_profile == &""
+			or tower.site != CampaignWallTower.saved_center(siege, section)
+		):
+			continue
+		var key := "perimeter" if section.index >= siege.fortress.segments.size() else "walls"
+		var at := (
+			section.index - siege.fortress.segments.size() if key == "perimeter" else section.index
+		)
+		var rows: Array = data[key]
+		rows[at] = mini(section.hp, section.max_hp - siege.catalog.towers[section.tower_profile].hp)
+
+
+static func restore_field(siege: SiegeBattle, row: Dictionary, at: Vector2) -> bool:
+	var kind := StringName(str(row.get("kind")))
+	if not at.is_finite():
+		return false
+	var site := DataConvert.to_int(row.get("site", 0))
+	if (
+		row.has("site")
+		and (
+			site >= 0 or site < -100000 or DataConvert.to_float(row.get("site"), INF) != float(site)
+		)
+	):
+		return false
+	var tower := siege.works.build_tower(at, kind, site)
+	if tower == null:
+		return false
+	var level := DataConvert.to_int(row.get("level"), -1)
+	var branch := DataConvert.to_int(row.get("branch"), -1)
+	if level < 1 or level > 3 or branch < 0 or branch > SiegeTower.Branch.RANGE:
+		return false
+	if (level == 1) != (branch == 0):
+		return false
+	tower.level = level
+	tower.branch = branch as SiegeTower.Branch
+	var hp := tower.read_saved_hp(row.get("hp"), siege.catalog)
+	if hp < 0:
+		return false
+	tower.hp = hp
+	siege.works.revision += 1
+	CampaignTowerAim.restore(siege, tower, row)
+	return true

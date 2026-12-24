@@ -149,6 +149,38 @@ static func add_picker(
 	return add_row(body, title_text, hint, picker)
 
 
+## The decorative destruction setting is a discrete slider, not a percentage slider.
+static func add_debris_slider(body: VBoxContainer, slider: HSlider, value: int) -> void:
+	var box := HBoxContainer.new()
+	box.custom_minimum_size.x = CONTROL_WIDTH
+	box.add_theme_constant_override("separation", 10)
+	slider.min_value = 0
+	slider.max_value = 2
+	slider.step = 1
+	slider.tick_count = 3
+	slider.ticks_on_borders = true
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.custom_minimum_size.y = 38.0
+	box.add_child(slider)
+	var shown := Label.new()
+	shown.custom_minimum_size.x = 56.0
+	shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shown.add_theme_color_override("font_color", GOLD)
+	box.add_child(shown)
+	var show_value := func(v: float) -> void:
+		shown.text = "Off" if roundi(v) == 0 else str(roundi(v))
+	slider.value_changed.connect(show_value)
+	slider.value = value
+	show_value.call(float(value))
+	add_row(
+		body,
+		"Destruction particles",
+		"Off hides decorative debris. Level 1 is normal; level 2 adds debris and dust.",
+		box
+	)
+
+
 ## A volume row: the slider with its value (or Off) beside it.
 static func add_slider(body: VBoxContainer, title_text: String, value: int) -> HSlider:
 	var box := HBoxContainer.new()

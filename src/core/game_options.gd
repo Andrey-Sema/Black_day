@@ -47,6 +47,8 @@ var android_frame_limit: int = 0
 var android_ground_detail: int = 1
 ## The same on a computer: full unless the player lowers it (a weak integrated GPU).
 var desktop_ground_detail: int = 0
+## Decorative local structure debris: 0 off, 1 normal, 2 high. This never changes rules.
+var structure_debris_level: int = 1
 var tutorial_done: bool = false
 ## Battle chatter (0.15.0). Visual only: how many speech bubbles to show (0 none, 1 the
 ## important ones, 2 normal, 3 all) and whether soldiers may wink at the player. The
@@ -118,6 +120,7 @@ func apply(data: Dictionary) -> void:
 	desktop_ground_detail = clampi(
 		DataConvert.to_int(data.get("desktop_ground_detail")), 0, GROUND_DETAILS.size() - 1
 	)
+	structure_debris_level = clampi(DataConvert.to_int(data.get("structure_debris_level"), 1), 0, 2)
 	talk_intensity = clampi(DataConvert.to_int(data.get("talk_intensity"), 2), 0, 3)
 	talk_meta = DataConvert.to_bool(data.get("talk_meta"), true)
 	talk_voices = DataConvert.to_bool(data.get("talk_voices"), true)
@@ -162,6 +165,7 @@ func snapshot() -> Dictionary:
 		"android_frame_limit": android_frame_limit,
 		"android_ground_detail": android_ground_detail,
 		"desktop_ground_detail": desktop_ground_detail,
+		"structure_debris_level": structure_debris_level,
 		TUTORIAL_KEY: tutorial_done,
 		"talk_intensity": talk_intensity,
 		"talk_meta": talk_meta,

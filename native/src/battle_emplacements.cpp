@@ -55,8 +55,8 @@ bool NativeSiegeSession::Core::emplacements(const F &data) {
 		const bool built = p[SITE] < 0;
 		if (!index_in(p[SECTION], w.sections.size()) || !index_in(std::abs(p[SITE]), 100001) ||
 				built != (p[FOOTING] > 0) || p[FOOTING] < 0 || p[FOOTING] > 400 ||
-				!index_in(p[MODE], Tower::REPAIR + 1) || int(p[MODE]) == Tower::SUPPORT ||
-				p[HEALTH] < 1 || p[MAX_HP] < p[HEALTH] || p[PERIOD] < 1 || p[POWDER] < 0 ||
+				!index_in(p[MODE], Tower::REPAIR + 1) || (int(p[MODE]) == Tower::SUPPORT && p[HEALTH] > 0) ||
+				p[HEALTH] < 0 || p[MAX_HP] < 1 || p[MAX_HP] < p[HEALTH] || p[PERIOD] < 1 || p[POWDER] < 0 ||
 				p[FACTOR] < 0 || p[FACTOR] > 10 || p[PIERCE] < 0 || p[PIERCE] > 1 ||
 				p[REACH] <= 0 || !index_in(p[BONUSES], 25)) return BD_NO;
 		const auto site = int64_t(p[SITE]);

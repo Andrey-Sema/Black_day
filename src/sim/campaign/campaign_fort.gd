@@ -68,8 +68,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 	var traps := {}
 	var standing: Array[SiegeTower] = []
 	for tower: SiegeTower in siege.towers.values():
-		if tower.hp > 0:
-			standing.append(tower)
+		standing.append(tower)
 	standing.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)
 	for tower in standing:
 		towers[str(tower.site)] = {
@@ -113,6 +112,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 	if siege.fortress.ring != null and siege.fortress.ring.shape_id > 0:
 		data[CASTLE] = siege.fortress.ring.shape_id
 	CampaignPerimeter.snapshot(siege, data)
+	CampaignWallTower.trim_destroyed_bastions(siege, standing, data)
 	if siege.ring_turrets != null:
 		data[RingTurrets.SAVE_KEY] = siege.ring_turrets.snapshot()
 	return data
@@ -137,7 +137,14 @@ static func works_of(works: FieldWorks) -> Dictionary:
 		)
 	for tower in works.towers:
 		var row := {"kind": String(tower.profile.id), "x": tower.ground.x, "y": tower.ground.y}
-		row.merge({"level": tower.level, "branch": int(tower.branch), "hp": tower.plain_hp()})
+		row.merge(
+			{
+				"level": tower.level,
+				"branch": int(tower.branch),
+				"hp": tower.plain_hp(),
+				"site": tower.site
+			}
+		)
 		towers.append(CampaignTowerAim.save(tower, row))
 	for trap in works.traps:
 		if not trap.spent:
@@ -240,27 +247,7 @@ static func _dead_rampart(siege: SiegeBattle, at: Vector2, across: bool) -> bool
 
 
 static func _restore_field_tower(siege: SiegeBattle, row: Dictionary) -> bool:
-	var at := _place(row)
-	var kind := StringName(str(row.get("kind")))
-	if not at.is_finite():
-		return false
-	var tower := siege.works.build_tower(at, kind)
-	if tower == null:
-		return false
-	var level := DataConvert.to_int(row.get("level"), -1)
-	var branch := DataConvert.to_int(row.get("branch"), -1)
-	if level < 1 or level > 3 or branch < 0 or branch > SiegeTower.Branch.RANGE:
-		return false
-	if (level == 1) != (branch == 0):
-		return false
-	tower.level = level
-	tower.branch = branch as SiegeTower.Branch
-	var hp := tower.read_saved_hp(row.get("hp"), siege.catalog)
-	if hp < 1:
-		return false
-	tower.hp = hp
-	CampaignTowerAim.restore(siege, tower, row)
-	return true
+	return CampaignWallTower.restore_field(siege, row, _place(row))
 
 
 static func restore(siege: SiegeBattle, data: Dictionary, ring_turrets: bool = true) -> void:
@@ -421,6 +408,7 @@ static func change(
 			)
 			if (
 				tower == null
+				or tower.hp <= 0
 				or tower.level >= 3
 				or tower.branch not in [SiegeTower.Branch.NONE, branch]
 			):

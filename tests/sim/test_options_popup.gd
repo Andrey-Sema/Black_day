@@ -140,3 +140,71 @@ func test_native_tactics_picker_round_trip() -> void:
 	assert_eq(restored.enemy_tactics, 2)
 	assert_eq(options.enemy_tactics, 0)
 	popup.free()
+
+
+func test_structure_debris_slider_persists_and_defaults_to_normal() -> void:
+	var legacy := GameOptions.new()
+	legacy.apply({"language": "en"})
+	assert_eq(legacy.structure_debris_level, 1)
+	legacy.apply({"structure_debris_level": -4})
+	assert_eq(legacy.structure_debris_level, 0)
+	legacy.apply({"structure_debris_level": 9})
+	assert_eq(legacy.structure_debris_level, 2)
+	var state := GameOptions.load_local(TEMP_OPTIONS)
+	state.structure_debris_level = 1
+	var popup := OptionsPopup.new()
+	tree.root.add_child(popup)
+	popup.build(state)
+	popup.open()
+	var slider := popup._structure_debris
+	assert_eq(slider.min_value, 0.0)
+	assert_eq(slider.max_value, 2.0)
+	assert_eq(slider.step, 1.0)
+	assert_eq(slider.tick_count, 3)
+	assert_eq(slider.value, 1.0)
+	assert_false(popup.has_changes())
+	slider.value = 2
+	assert_true(popup.has_changes())
+	popup._save()
+	assert_eq(state.structure_debris_level, 2)
+	assert_eq(GameOptions.load_local(TEMP_OPTIONS).structure_debris_level, 2)
+	popup.open()
+	slider.value = 0
+	popup._cancel()
+	assert_eq(state.structure_debris_level, 2)
+	popup.open()
+	popup._reset_defaults()
+	assert_eq(slider.value, 1.0)
+	popup._save()
+	assert_eq(GameOptions.load_local(TEMP_OPTIONS).structure_debris_level, 1)
+	popup.open()
+	slider.value = 0
+	popup._save()
+	assert_eq(GameOptions.load_local(TEMP_OPTIONS).structure_debris_level, 0)
+	popup.free()
+	DirAccess.remove_absolute(TEMP_OPTIONS)
+
+
+func test_actual_battle_graphics_apply_updates_the_live_structure_layer() -> void:
+	var state := GameOptions.load_local(TEMP_OPTIONS)
+	state.structure_debris_level = 1
+	var packed := load("res://scenes/sandbox/battle_sandbox.tscn") as PackedScene
+	var scene := packed.instantiate() as BattleSession
+	scene._hud.options = state
+	scene._hud.menu.allow_quit = false
+	tree.root.add_child(scene)
+	await frames(3)
+	var popup := scene._hud.options_popup
+	var layer := scene._feedback._damage_debris
+	assert_eq(layer.level, 1)
+	for level: int in [2, 0, 1]:
+		popup.open()
+		popup._structure_debris.value = level
+		assert_eq(layer.level, state.structure_debris_level, "not applied until Apply")
+		popup._save()
+		await frames(1)
+		assert_eq(layer.level, level, "existing graphics callback applies the level")
+		assert_eq(GameOptions.load_local(TEMP_OPTIONS).structure_debris_level, level)
+	scene.queue_free()
+	await frames(3)
+	DirAccess.remove_absolute(TEMP_OPTIONS)

@@ -74,6 +74,8 @@ func _towers(siege: SiegeBattle, percent: int) -> void:
 
 
 func _tower(siege: SiegeBattle, tower: SiegeTower, percent: int) -> void:
+	if tower.hp == 0:
+		return  # ruins require a deliberate paid restoration
 	var maximum := tower.max_hp(siege.catalog)
 	tower.hp += _buy(maximum - tower.hp, maxi(1, maximum * percent / 100), price)
 

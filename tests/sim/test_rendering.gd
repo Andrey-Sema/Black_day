@@ -116,9 +116,21 @@ func test_fortress_key_follows_damage_stages_not_hit_points() -> void:
 	var tower: SiegeTower = siege.towers.values()[0]
 	var most := tower.max_hp(siege.catalog)
 	tower.hp = most - 1
-	assert_eq(LandscapeLayer.masonry_key(world), damaged, "a scratched tower looks whole")
+	var scratched := LandscapeLayer.masonry_key(world)
+	if StructureDamageArt.has_texture(
+		"towers/" + String(tower.profile.id), StructureDamageArt.Stage.LIGHT
+	):
+		assert_true(scratched != damaged, "approved light damage has its own retained art")
+	else:
+		assert_eq(scratched, damaged, "a tower without new art still looks whole")
+	tower.hp = most - 2
+	assert_eq(
+		LandscapeLayer.masonry_key(world),
+		scratched,
+		"another hit in the same stage is not a redraw"
+	)
 	tower.hp = most / 2 - 1
-	assert_true(LandscapeLayer.masonry_key(world) != damaged, "below half a tower is worn")
+	assert_true(LandscapeLayer.masonry_key(world) != scratched, "below half a tower is worn")
 
 
 ## A loop recorded into a canvas draws every pose of its period once; outside a recording only

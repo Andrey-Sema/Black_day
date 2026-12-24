@@ -36,7 +36,8 @@ static func steps(
 	light: Color,
 	plots: Array[CitadelBuildings.Plot],
 	masonry: int,
-	doors_open: bool
+	doors_open: bool,
+	ruins: FieldDamageRuins = null
 ) -> Array[Step]:
 	var out: Array[Step] = []
 	var siege := world.siege
@@ -74,17 +75,18 @@ static func steps(
 			SiegeView._trap(canvas, trap, tick, frozen, light)
 		for trap in siege.works.traps:
 			SiegeView._trap(canvas, trap, tick, frozen, light)
-		FieldWorksArt.paint(canvas, siege, light, plots, tick)
+		FieldWorksArt.paint(canvas, siege, light, plots, tick, ruins)
 		if wall.ring == null:
 			MarchFortress.galleries(canvas, wall, light)
-	var standing := hash([_courtyard_key(siege, plots), _works_key(world)])
+	var fallen := ruins.revision if ruins != null else 0
+	var standing := hash([_courtyard_key(siege, plots), _works_key(world), fallen])
 	out.append(Step.new("courtyard and works", standing, works))
 	# The near section covers the south end of the gate in the battle projection.
 	for section in wall.segments:
 		var curtain := func(canvas: Node2D, tick: int) -> void:
 			SiegeView._wall(canvas, siege, section, tick, palette, light, masonry, look)
 		var row := hash(
-			[_wall_row(wall, section, world.tick), _towers_on(siege, section, world.tick)]
+			[_wall_row(siege, section, world.tick), _towers_on(siege, section, world.tick)]
 		)
 		out.append(Step.new("wall %d" % section.index, row, curtain))
 	if wall.ring != null:
@@ -103,14 +105,18 @@ static func key(world: SimWorld) -> int:
 		WallGrowth.look_of(world),
 		world.attacker_controlled,
 		siege.keep.destroyed,
+		StructureDamageArt.band("keeps", siege.keep.hp, siege.keep.max_hp),
 		siege.works.revision,
 		_convoy_key(world),
 	]
-	for section in siege.fortress.segments:
-		data.append(section_row(section, tick))
-	if siege.fortress.ring != null:
-		for section in siege.fortress.ring.pieces:
-			data.append(section_row(section, tick))
+	var wall := siege.fortress
+	var whole := CastleArt.of(wall)
+	var staged := whole != null and whole.wall_stages_used()
+	for section in wall.segments:
+		data.append(section_row(section, tick, staged or _modular_stage(whole, wall, section)))
+	if wall.ring != null:
+		for section in wall.ring.pieces:
+			data.append(section_row(section, tick, staged or _modular_stage(whole, wall, section)))
 	for tower: SiegeTower in siege.towers.values():
 		data.append(tower_row(tower, tick, catalog))
 	data.append(_turrets_key(siege, tick))
@@ -119,14 +125,21 @@ static func key(world: SimWorld) -> int:
 	if events != null:
 		data.append(events.postern_open(world))
 	for building in siege.works.buildings:
-		data.append([building.kind, building.point, building.hp > 0])
+		data.append(
+			[
+				building.kind,
+				building.point,
+				building.hp > 0,
+				StructureDamageArt.band("buildings", building.hp, building.max_hp)
+			]
+		)
 	return hash(data)
 
 
 ## What a section's art shows: its damage stage (SiegeSegment.state()), not its hit points (the
 ## health bar is drawn over the fortress on every tick), its level, gate, capture, fire and
 ## tower. One integer, not an array: key() reads ~90 sections on every frame.
-static func section_row(section: SiegeSegment, tick: int) -> int:
+static func section_row(section: SiegeSegment, tick: int, staged := false) -> int:
 	var hp := section.hp
 	var most := section.max_hp
 	return (
@@ -138,16 +151,33 @@ static func section_row(section: SiegeSegment, tick: int) -> int:
 		| int(section.grate_raised) << 5
 		| int(section.captured) << 6
 		| int(section.heat_until > tick) << 7
-		| (section.level & 0xFFFFFF) << 8
+		| (section.level & 0x3FFFFF) << 8
+		| (StructureDamageArt.stage(hp, most) if staged else 0) << 30
 		| section.tower_profile.hash() << 32
 	)
 
 
 ## A section's row and, where the castle is drawn whole, its neighbours' ruins (CastleArt).
-static func _wall_row(wall: SiegeFortress, section: SiegeSegment, tick: int) -> int:
-	if CastleArt.of(wall) == null:
-		return section_row(section, tick)
-	return hash([section_row(section, tick), CastleArt.neighbours(wall, section)])
+static func _wall_row(siege: SiegeBattle, section: SiegeSegment, tick: int) -> int:
+	var wall := siege.fortress
+	var art := CastleArt.of(wall)
+	if art == null:
+		return section_row(section, tick, _modular_stage(art, wall, section))
+	var stage := art.wall_stages_used()
+	return hash(
+		[
+			section_row(section, tick, stage),
+			CastleArt.neighbours(wall, section),
+			art.turret_row(siege, section)
+		]
+	)
+
+
+static func _modular_stage(whole: CastleArt, wall: SiegeFortress, block: SiegeSegment) -> bool:
+	if whole != null:
+		return false
+	var atlas := MarchFortress.damage_source(wall, block)
+	return StructureDamageArt.has_stages(MarchFortress.damage_key(atlas))
 
 
 ## A tower's art changes when it falls, below half and below a fifth of its hit points
@@ -164,9 +194,33 @@ static func tower_row(tower: SiegeTower, tick: int, catalog: SiegeCatalog) -> in
 		| int(tower.ring_masked) << 5
 		| tower.branch << 6
 	)
+	var band := _tower_band(tower, most)
 	return hash(
-		[marks, tower.section, tower.site, tower.profile.id, tower.level, tower.aim, tower.ground]
+		[
+			marks,
+			tower.section,
+			tower.site,
+			tower.profile.id,
+			tower.level,
+			tower.aim,
+			tower.ground,
+			band
+		]
 	)
+
+
+static func _tower_band(tower: SiegeTower, maximum: int) -> int:
+	var hp := tower.hp
+	if tower.ring_turret:
+		return maxi(
+			StructureDamageArt.band("towers", hp, maximum),
+			maxi(
+				StructureDamageArt.band("keeps", hp, maximum),
+				StructureDamageArt.band("walls", hp, maximum)
+			)
+		)
+	var asset := "towers/" + String(tower.profile.id)
+	return StructureDamageArt.stage(hp, maximum) if StructureDamageArt.has_stages(asset) else 0
 
 
 static func _ring_steps(
@@ -190,7 +244,7 @@ static func _ring_steps(
 				canvas, siege, section, tick, palette, light, masonry, look, doors, opened
 			)
 		var door := siege.fortress.center(section) in doors
-		var data: Array = [_wall_row(siege.fortress, section, world.tick), door and opened]
+		var data: Array = [_wall_row(siege, section, world.tick), door and opened]
 		if ring.run_of(section) == SiegeRing.REAR:
 			data.append(_towers_on(siege, section, world.tick))
 		data.append(_gatehouse_row(siege, section, world.tick))
@@ -237,7 +291,7 @@ static func _castle_steps(
 			CastleDress.mark_ruins(canvas, siege.ring_turrets)
 	var joints: Array = [standing]
 	for section in SiegeView.joint_sections(siege):
-		joints.append(section_row(section, world.tick))
+		joints.append(section_row(section, world.tick, _modular_stage(null, wall, section)))
 	out.append(Step.new("corners", hash(joints), corners))
 
 
@@ -263,10 +317,27 @@ static func _shadow_key(world: SimWorld) -> int:
 static func _standing_key(world: SimWorld) -> int:
 	var siege := world.siege
 	var data: Array = [world.attacker_controlled, _turrets_key(siege, world.tick)]
+	# Only the actual fallback castle atlas reads section damage. Standalone purchased
+	# tower textures must not invalidate unrelated decorative flanks and corners.
+	var act := siege.ring_turrets.act_id if siege.ring_turrets != null else CastleDress.act
+	var staged := (
+		CastleArt.of(siege.fortress) == null
+		and StructureDamageArt.has_stages("towers/castle_%d" % RingTurretLayout.act_key(act))
+	)
 	for section in siege.fortress.segments:
-		data.append(section.hp > 0 and not section.dismantled)
+		data.append(
+			[
+				section.hp > 0 and not section.dismantled,
+				StructureDamageArt.stage(section.hp, section.max_hp) if staged else 0
+			]
+		)
 	for section in siege.fortress.ring.pieces:
-		data.append(section.hp > 0 and not section.dismantled)
+		data.append(
+			[
+				section.hp > 0 and not section.dismantled,
+				StructureDamageArt.stage(section.hp, section.max_hp) if staged else 0
+			]
+		)
 	for tower: SiegeTower in siege.towers.values():
 		data.append(tower.site)
 	return hash(data)
@@ -298,9 +369,14 @@ static func _towers_on(siege: SiegeBattle, section: SiegeSegment, tick: int) -> 
 
 
 static func _courtyard_key(siege: SiegeBattle, plots: Array[CitadelBuildings.Plot]) -> int:
-	var data: Array = [siege.keep.destroyed]
+	var data: Array = [
+		siege.keep.destroyed, StructureDamageArt.band("keeps", siege.keep.hp, siege.keep.max_hp)
+	]
 	for plot in plots:
-		data.append(plot.building.hp > 0)
+		var building := plot.building
+		data.append(
+			[building.hp > 0, StructureDamageArt.band("buildings", building.hp, building.max_hp)]
+		)
 	return hash(data)
 
 
@@ -312,12 +388,26 @@ static func _works_key(world: SimWorld) -> int:
 		data.append([trap.section, trap.profile.id, trap.spent, trap.heat_until > tick])
 	for trap in siege.works.traps:
 		data.append([trap.position, trap.spent, trap.heat_until > tick])
+	var court := CourtArt.of(siege.fortress) if siege.works.unified_walls else null
 	for wall in siege.works.walls:
-		# FieldWorksArt wears a wall in three stages, by thirds of its hit points.
-		data.append([wall.id, wall.level, wall.hp * 3 > wall.max_hp * 2, wall.hp * 3 > wall.max_hp])
-	for tower: SiegeTower in siege.towers.values():
-		if tower.on_field():
-			data.append(tower_row(tower, tick, siege.catalog))
+		# The old art still uses thirds; the optional authored replacement uses half HP.
+		var staged := (
+			court != null
+			or StructureDamageArt.has_stages(
+				MarchFortress.damage_key(FieldWorksArt.damage_source(siege.works, wall))
+			)
+		)
+		data.append(
+			[
+				wall.id,
+				wall.level,
+				wall.hp * 3 > wall.max_hp * 2,
+				wall.hp * 3 > wall.max_hp,
+				StructureDamageArt.stage(wall.hp, wall.max_hp) if staged else 0
+			]
+		)
+	for tower in siege.works.towers:
+		data.append(tower_row(tower, tick, siege.catalog))
 	return hash(data)
 
 

@@ -263,9 +263,6 @@ func build_tower(section: int, kind: StringName, site: int = -1) -> void:
 	var spot := WallTowerWorks.platform_site(fortress, section) if site < 0 else site
 	if spot < 0 or not tower_blocker(spot).is_empty():
 		return
-	for key: int in towers.keys():
-		if key != spot and absi(key - spot) < TOWER_SPACING:
-			towers.erase(key)  # a wreck (tower_blocker() refused standing towers)
 	var place := WallTowerWorks.section_for(fortress, spot)
 	var tower := SiegeTower.new(place.index, catalog.towers[kind], spot)
 	tower.orient(fortress.outward(place))
@@ -275,7 +272,7 @@ func build_tower(section: int, kind: StringName, site: int = -1) -> void:
 
 
 ## Why no tower can stand at [param site], or "" when one can.
-func tower_blocker(site: int) -> String:
+func tower_blocker(site: int, restoring_ruin: bool = false) -> String:
 	var field := fortress.bounds
 	var along := wall_site_along(site)
 	if along < field.position.y + TOWER_MARGIN or along > field.end.y - TOWER_MARGIN:
@@ -283,12 +280,12 @@ func tower_blocker(site: int) -> String:
 	var place := WallTowerWorks.section_for(fortress, site)
 	if place == null:
 		return "Choose a wall section."
-	if place.hp == 0:
+	if place.hp == 0 and not restoring_ruin:
 		return "section breached"
 	if place.captured:
 		return "section captured"
 	for tower: SiegeTower in towers.values():
-		if tower.hp > 0 and absi(tower.site - site) < TOWER_SPACING:
+		if absi(tower.site - site) < TOWER_SPACING:
 			return TOO_CLOSE
 	return ""
 

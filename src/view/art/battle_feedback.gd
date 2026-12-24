@@ -29,10 +29,7 @@ const DRAW_MARGIN: float = 160.0
 ## Before the camera is known: the whole canvas (a finite rect: INF sizes make NaN ends).
 const EVERYWHERE := Rect2(-1e9, -1e9, 2e9, 2e9)
 
-## Draws the soldiers; selection rings and health bars follow where it drew them (climbing
-## over the wall, smoothed in a crowd).
 var soldiers: SoldierArt
-## Speech bubbles over the soldiers (0.15.0): fed with the same messages, drawn above them.
 var talk := TalkView.new()
 var subtitle: String = ""
 var _subtitle_until: float = 0.0
@@ -57,19 +54,14 @@ var _alarm_machine: int = -1
 var _world: SimWorld
 var _selection: Selection
 var _alpha: float
-## The visible part of the battlefield: markers of soldiers outside it are not drawn.
 var _shown := Rect2()
 var _effects: Array[Effect] = []
 var _flyers := FlyerArt.new()
 var _air := Node2D.new()
-## What moves between ticks (marks, arrows, artillery flights, sparks, hero shields) is drawn
-## here from [member _snapshot], every frame, held frames included (see hold()). This node
-## itself draws only what needs the world: smoke and lamplight, on frames that have it.
+## Held frames draw moving effects from the snapshot; this node draws smoke and lamplight.
 var _moving := Node2D.new()
 var _snapshot := BattleSnapshot.new()
-## The snapshot lists the wounded, the heroes and the shields, so that a frame without a
-## selection does not walk every soldier twice (docs/performance/ANDROID_MARKS.md; on every
-## platform since docs/performance/FRAME_GAP.md).
+## Index wounded, heroes and shields once (docs/performance/ANDROID_MARKS.md).
 var _index_marks: bool = true
 var _captured: SimWorld
 var _tower_weapons: Node2D
@@ -78,6 +70,7 @@ var _weapons_drawn: bool = false
 var _tower_casters := TowerCasterArt.Layer.new()
 var _atmosphere := BattleAtmosphere.new()
 var _expedition_signs := ExpeditionCampArt.Signs.new()
+var _damage_debris := StructureDebris.new()
 
 
 class Effect:
@@ -98,12 +91,16 @@ class Effect:
 		direction = facing
 
 
+func _init() -> void:
+	add_child(_damage_debris)
+
+
 func _ready() -> void:
 	z_index = 4
 	_moving.name = "Moving"
 	_air.name = "Air"
 	_moving.draw.connect(_paint_moving)
-	add_child(_moving)  # first child: drawn right over this node, under the weather
+	add_child(_moving)  # drawn right over this node, under the weather
 	_air.z_as_relative = false
 	_air.z_index = 1
 	_air.draw.connect(_paint_flyers)
@@ -168,6 +165,10 @@ static func music_volume(duck: float) -> float:
 	return MUSIC_DB + MUSIC_DUCK_DB * clampf(duck, 0.0, 1.0)
 
 
+func set_structure_debris_level(value: int) -> void:
+	_damage_debris.set_level(value)
+
+
 func reset() -> void:
 	_effects.clear()
 	_duck = 0.0
@@ -178,6 +179,7 @@ func reset() -> void:
 	_talk_queue.clear()
 	talk.reset()
 	_expedition_signs.collect(null)
+	_damage_debris.reset()
 	_snapshot.reset()
 	_captured = null
 
@@ -295,6 +297,7 @@ func update(
 	)
 	_alpha = ticker.drawn_alpha
 	_shown = camera.visible_area()
+	_damage_debris.collect(world, _shown)
 	var cull := SoldierArt._snapped(_shown.grow(SNAPSHOT_MARGIN))
 	if world != _captured or _snapshot.stale(world.tick, cull):
 		_snapshot.capture(world, cull, _index_marks)
@@ -359,6 +362,7 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 	_air.queue_redraw()
 	_moving.queue_redraw()
 	_tower_casters.refresh(_snapshot, _alpha, _shown)
+	_damage_debris.advance(elapsed, ticker.paused, _shown)
 
 
 ## The music for the moment: quiet before the battle, the enemy faction's theme while it
