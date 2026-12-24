@@ -12,6 +12,7 @@ const TOUCH: float = 3.0
 static var _castles: Dictionary[int, CourtArt] = {}
 
 var _sheet: Texture2D
+var _shape_id: int
 var _density: float = 1.0
 ## The part of the sheet by the piece's name, and where it lies from the foot it is drawn at.
 var _cells: Dictionary[String, Rect2] = {}
@@ -35,9 +36,22 @@ static func of(wall: SiegeFortress) -> CourtArt:
 static func _load(id: int) -> CourtArt:
 	var path := CastleArt.INDEX_PATH.get_base_dir().path_join(SHEET % id)
 	var entry := CastleArt.entry(id)
-	if not entry.has("court") or not ResourceLoader.exists(path, "Texture2D"):
+	if not entry.has("court"):
 		return null
+	if not ResourceLoader.exists(path, "Texture2D"):
+		var key := "walls/court_%d" % id
+		if not StructureDamageArt.has_texture(key, StructureDamageArt.Stage.LIGHT):
+			return null
+		if not StructureDamageArt.has_texture(key, StructureDamageArt.Stage.HEAVY):
+			return null
+		for run: String in ["across", "along"]:
+			if not StructureDamageArt.has_texture(key + "_" + run, StructureDamageArt.Stage.RUIN):
+				return null
+		path = path.get_basename() + ".webp"
+		if not ResourceLoader.exists(path, "Texture2D"):
+			return null
 	var art := CourtArt.new()
+	art._shape_id = id
 	art._sheet = load(path) as Texture2D
 	art._density = CastleArt.density()
 	var court: Dictionary = entry["court"]
@@ -56,7 +70,26 @@ static func _load(id: int) -> CourtArt:
 
 
 ## Draws the wall on [param area]; [param others] are the grounds of all the walls.
-func paint(canvas: Node2D, area: Rect2, across: bool, tint: Color, others: Array[Rect2]) -> void:
+func paint(
+	canvas: Node2D,
+	area: Rect2,
+	across: bool,
+	tint: Color,
+	others: Array[Rect2],
+	damage := StructureDamageArt.Stage.INTACT
+) -> bool:
+	var run := "across" if across else "along"
+	var foot := BattleSpace.project(area.get_center())
+	if damage == StructureDamageArt.Stage.RUIN:
+		var key := "walls/court_%d_%s" % [_shape_id, run]
+		var size := MarchFortress.CELL * 2.0
+		var rubble := StructureDamageArt.texture(key, damage, size)
+		if rubble == null:
+			return false
+		canvas.draw_texture_rect(
+			rubble, Rect2(foot - MarchFortress.FOOT, MarchFortress.CELL), false, tint
+		)
+		return true
 	var before := false
 	var after := false
 	for other in others:
@@ -67,10 +100,11 @@ func paint(canvas: Node2D, area: Rect2, across: bool, tint: Color, others: Array
 		var length := area.size.dot(along)
 		before = before or absf(step.dot(along) + length) <= TOUCH
 		after = after or absf(step.dot(along) - length) <= TOUCH
-	var foot := BattleSpace.project(area.get_center())
-	var run := "across" if across else "along"
-	_piece(canvas, run + ("_mid0" if before else "_start"), foot, tint)
-	_piece(canvas, run + ("_mid1" if after else "_end"), foot, tint)
+	var key := "walls/court_%d" % _shape_id
+	var replacement := StructureDamageArt.texture(key, damage, _sheet.get_size())
+	_piece(canvas, run + ("_mid0" if before else "_start"), foot, tint, replacement)
+	_piece(canvas, run + ("_mid1" if after else "_end"), foot, tint, replacement)
+	return replacement != null
 
 
 ## The feet of the towers that still stand, field px, with the row to pass to tower().
@@ -86,11 +120,48 @@ func standing(fortress: SiegeFortress, others: Array[Rect2]) -> Dictionary[int, 
 	return out
 
 
-func tower(canvas: Node2D, row: int, foot: Vector2, tint: Color) -> void:
-	_piece(canvas, _kinds[row], BattleSpace.project(foot), tint)
+## The decorative drum is not a combat target. Its least damaged real supporting wall
+## determines its visible stage. A ruin is only possible if this view actually saw a support
+## collapse; a never-built, sold or unknown plot has no drum.
+func drum_stage(works: FieldWorks, foot: Vector2, margin: float, ruins: FieldDamageRuins) -> int:
+	var strongest := -1
+	for support in works.walls:
+		if not works.wall_rect(support).grow(margin).has_point(foot):
+			continue
+		var stage := int(StructureDamageArt.stage(support.hp, support.max_hp))
+		strongest = stage if strongest < 0 else mini(strongest, stage)
+	if strongest >= 0:
+		return strongest
+	if ruins != null:
+		for support in ruins.walls:
+			if works.wall_rect(support).grow(margin).has_point(foot):
+				return StructureDamageArt.Stage.RUIN
+	return -1
 
 
-func _piece(canvas: Node2D, piece: String, foot: Vector2, tint: Color) -> void:
+func drum_picture(row: int, damage: StructureDamageArt.Stage) -> Texture2D:
+	var kind := _kinds[row]
+	var key := "keeps/castle_%d_court_%s" % [_shape_id, kind]
+	return StructureDamageArt.texture(key, damage, _cells[kind].size)
+
+
+func tower(
+	canvas: Node2D, row: int, foot: Vector2, tint: Color, damage := StructureDamageArt.Stage.INTACT
+) -> void:
+	var picture := drum_picture(row, damage)
+	if picture == null:
+		if damage != StructureDamageArt.Stage.RUIN:
+			_piece(canvas, _kinds[row], BattleSpace.project(foot), tint)
+		return
+	var kind := _kinds[row]
+	var at := BattleSpace.project(foot) + _offsets[_names.find(kind)]
+	canvas.draw_texture_rect(picture, Rect2(at, _cells[kind].size / _density), false, tint)
+
+
+func _piece(
+	canvas: Node2D, piece: String, foot: Vector2, tint: Color, replacement: Texture2D = null
+) -> void:
 	var cell := _cells[piece]
 	var at := foot + _offsets[_names.find(piece)]
-	canvas.draw_texture_rect_region(_sheet, Rect2(at, cell.size / _density), cell, tint)
+	var paint_from := _sheet if replacement == null else replacement
+	canvas.draw_texture_rect_region(paint_from, Rect2(at, cell.size / _density), cell, tint)

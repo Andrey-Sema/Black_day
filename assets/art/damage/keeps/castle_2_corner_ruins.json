@@ -1,0 +1,41 @@
+{
+  "density": 1.5,
+  "corners": {
+    "se": {
+      "world_rect": [
+        -62,
+        858,
+        120,
+        298
+      ],
+      "path": "castle_2_se_ruin.png"
+    },
+    "ne": {
+      "world_rect": [
+        -62,
+        -272,
+        120,
+        298
+      ],
+      "path": "castle_2_ne_ruin.png"
+    },
+    "sw": {
+      "world_rect": [
+        -1594,
+        858,
+        120,
+        298
+      ],
+      "path": "castle_2_sw_ruin.png"
+    },
+    "nw": {
+      "world_rect": [
+        -1594,
+        -272,
+        120,
+        298
+      ],
+      "path": "castle_2_nw_ruin.png"
+    }
+  }
+}

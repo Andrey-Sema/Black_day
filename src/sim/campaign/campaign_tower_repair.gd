@@ -3,8 +3,9 @@ extends RefCounted
 ## Paid repair of a single tower at its field location or exact wall site.
 
 
-static func price(state: CampaignState) -> int:
-	return Doctrine.discount(state, "repair_percent", CampaignFort.repair_base(state.economy))
+static func price(state: CampaignState, tower: SiegeTower = null) -> int:
+	var cost := Doctrine.discount(state, "repair_percent", CampaignFort.repair_base(state.economy))
+	return cost + (state.economy.tower_rebuild_surcharge if tower != null and tower.hp == 0 else 0)
 
 
 static func field_wall_price(state: CampaignState) -> int:
@@ -15,19 +16,47 @@ static func pay_for(
 	state: CampaignState, siege: SiegeBattle, section: int, site: int, at: Vector2
 ) -> String:
 	var tower: SiegeTower = (
-		siege.works.tower_at(at, 0.0) if at.is_finite() else siege.towers.get(site)
+		siege.works.tower_at(at, 0.0, true) if at.is_finite() else siege.towers.get(site)
 	)
-	if tower == null or tower.hp <= 0 or (not tower.on_field() and tower.section != section):
+	if tower == null or (not tower.on_field() and tower.section != section):
 		return "There is no tower here."
 	var full := tower.max_hp(siege.catalog)
 	if tower.hp >= full:
 		return "This section is already repaired."
-	var cost := price(state)
+	var reason := restoration_blocker(siege, tower, state)
+	if not reason.is_empty():
+		return reason
+	var cost := price(state, tower)
 	if state.gold < cost:
 		return "This work costs %d gold." % cost
 	var mend := maxi(1, full * state.economy.tower_repair_percent / 100)
-	tower.hp = mini(full, tower.hp + mend)
+	var rebuilding := tower.hp == 0
 	state.pay("fort", cost)
+	tower.hp = mini(full, tower.hp + mend)
+	if rebuilding:
+		if tower.in_wall and not tower.on_field():
+			var wall := siege.fortress.segment(tower.section)
+			if wall.tower_profile == &"":
+				WallTowerWorks.install(siege, wall, tower.profile.id)
+		RingTurrets.refresh_overlap(siege)
+		siege.works.revision += 1
+	return ""
+
+
+static func restoration_blocker(
+	siege: SiegeBattle, tower: SiegeTower, state: CampaignState = null
+) -> String:
+	if tower.hp > 0 or tower.on_field():
+		return ""
+	var wall := siege.fortress.segment(tower.section)
+	if wall == null or wall.hp <= 0 or wall.dismantled or wall.captured:
+		return "Rebuild the wall before restoring this tower."
+	if (
+		tower.in_wall
+		and state != null
+		and CampaignWallTower._reserved(state, siege.fortress, tower.section)
+	):
+		return "Move the defenders off this wall section first."
 	return ""
 
 

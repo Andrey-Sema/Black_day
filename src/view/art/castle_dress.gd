@@ -207,7 +207,7 @@ static func paint(
 	var tint := MarchFortress.stone_tint(light)
 	for tower in placements(siege, plan, postern):
 		var south := tower.ground.y > middle and tower.cell != "w"
-		if south != near or not plan.rects.has(tower.cell) or not _stands(siege, tower):
+		if south != near or not plan.rects.has(tower.cell):
 			continue
 		var corner := tower.cell in CORNER_CELLS
 		if (part == Part.FLANKS and corner) or (part == Part.CORNERS and not corner):
@@ -215,12 +215,22 @@ static func paint(
 		var rect := plan.rects[tower.cell]
 		var foot := BattleSpace.project(tower.ground)
 		var origin := foot - plan.feet[tower.cell] / ATLAS_SCALE
-		canvas.draw_texture_rect_region(
-			plan.atlas, Rect2(origin, rect.size / ATLAS_SCALE), rect, tint
-		)
+		if siege.ring_turrets != null and tower.pennon:
+			if siege.ring_turrets.towers[tower.phase].ring_masked:
+				continue
+		var stage := _damage_stage(siege, tower)
+		var key := "towers/castle_%d" % plan.act_id
+		var picture := StructureDamageArt.texture(key, stage, plan.atlas.get_size())
+		if picture == null and not _stands(siege, tower):
+			continue
+		var destination := Rect2(origin, rect.size / ATLAS_SCALE)
+		var atlas := plan.atlas if picture == null else picture
+		canvas.draw_texture_rect_region(atlas, destination, rect, tint)
+		if stage == StructureDamageArt.Stage.RUIN:
+			continue
 		if siege.ring_turrets != null and corner:
 			_health_bar(canvas, siege, tower, origin, rect.size / ATLAS_SCALE)
-		if tower.pennon:
+		if tower.pennon and (picture == null or stage != StructureDamageArt.Stage.HEAVY):
 			MarchFortress.pennon(
 				canvas,
 				foot + plan.finials[tower.cell] + Vector2(0.0, 24.0),
@@ -229,6 +239,18 @@ static func paint(
 				40 + tower.phase,
 				light
 			)
+
+
+static func _damage_stage(
+	siege: SiegeBattle, placed: RingTurretLayout.Placed
+) -> StructureDamageArt.Stage:
+	if siege.ring_turrets != null and placed.pennon:
+		var turret := siege.ring_turrets.towers[placed.phase]
+		return StructureDamageArt.stage(turret.hp, turret.max_hp(siege.catalog))
+	var section := siege.fortress.segment(placed.section)
+	if section != null and not section.dismantled:
+		return StructureDamageArt.stage(section.hp, section.max_hp)
+	return StructureDamageArt.Stage.INTACT
 
 
 static func _health_bar(

@@ -97,6 +97,9 @@ var _live := Live.new()
 ## array that _draw_live fills (MeshBatch), between the fortress and the works.
 var _live_ground := Node2D.new()
 var _shadows := CampShadows.new()
+var _damage := StructureDamageArt.Cache.new()
+var _ruins := FieldDamageRuins.new()
+var _plot_life: int = 0
 var _chunks: Array[Chunk] = []
 var _masonry_key: int = 0
 var _live_labels: Array[Array] = []
@@ -144,18 +147,18 @@ func render(
 	var works := world.siege.works.revision if world.siege != null else -1
 	var built := buildings.hash() != _buildings.hash() or works != _works
 	var replotted := world != _world or built
-	if not replotted and world.siege != null and world.tick != _tick:
-		# A raid can destroy a building without changing the field works revision.
-		replotted = plots.any(
-			func(plot: CitadelBuildings.Plot) -> bool: return plot.building.hp <= 0
-		)
+	if world != _world:
+		_damage = StructureDamageArt.Cache.new()
 	if replotted:
 		if world.siege != null:
-			plots = CitadelBuildings.fit_plots(world.siege, buildings)
+			plots = CitadelBuildings.fit_plots(world.siege, buildings, true)
 		else:
 			plots.clear()
-	town.show_town(world, folk, crew, peaceful, plots, replotted)
-	var key := masonry_key(world)
+	var life := CitadelBuildings.life_key(plots)
+	town.show_town(world, folk, crew, peaceful, plots, replotted or life != _plot_life)
+	_plot_life = life
+	_ruins.collect(world)
+	var key := hash([masonry_key(world), _ruins.revision])
 	var rebuilt := (
 		world != _world
 		or palette != _palette
@@ -206,7 +209,9 @@ func _sort_chunks(all: bool) -> void:
 	_set_state()
 	var light := BattleLight.at(_world.front)
 	var frozen := _weather == "winter"
-	var steps := FortressChunks.steps(_world, _palette, frozen, light, plots, _masonry, _doors_open)
+	var steps := FortressChunks.steps(
+		_world, _palette, frozen, light, plots, _masonry, _doors_open, _ruins
+	)
 	_clear_state()
 	var queued := 0
 	for i in steps.size():
@@ -300,6 +305,7 @@ func _undress() -> Array[Array]:
 
 ## The painters' shared state for this layer's season, castle and doors.
 func _set_state() -> void:
+	StructureDamageArt.active = _damage
 	WallGrowth.bare = season in ["winter", "ash"]
 	MarchFortress.cover = SeasonCap.CAPS.get(season, Color.TRANSPARENT)
 	WallDoors.open = _doors_open
@@ -308,6 +314,7 @@ func _set_state() -> void:
 
 
 func _clear_state() -> void:
+	StructureDamageArt.active = null
 	CastleDress.act = 0
 	MarchFortress.cover = Color.TRANSPARENT
 	WallDoors.open = false

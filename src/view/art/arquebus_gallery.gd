@@ -185,5 +185,10 @@ func _register(entry: SiegeTower, siege: SiegeBattle, origins: Dictionary[Vector
 	if post.disabled or entry.sabotaged_until > _tick or entry.ready_at <= post.fired:
 		post.fired = -1
 	var worn := entry.hp * 2 < entry.max_hp(siege.catalog)
-	post.rail.modulate = Color("baa190") if worn else Color.WHITE
+	var damage := StructureDamageArt.stage(entry.hp, entry.max_hp(siege.catalog))
+	var rail_damage := StructureDamageArt.texture(
+		"towers/arquebus_parapet", damage, FRONT.get_size()
+	)
+	post.rail.texture = FRONT if rail_damage == null else rail_damage
+	post.rail.modulate = Color("baa190") if worn and rail_damage == null else Color.WHITE
 	origins[entry.point(siege.fortress)] = post

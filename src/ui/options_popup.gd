@@ -34,8 +34,8 @@ var _captions := CheckButton.new()
 var _palette := CheckButton.new()
 var _fps := CheckButton.new()
 var _frames := OptionButton.new()
-## Android only (built with the graphics page there).
 var _ground: OptionButton
+var _structure_debris := HSlider.new()
 var _tutorial := CheckButton.new()
 var _oaths: Array[CheckButton] = []
 var _talk := OptionButton.new()
@@ -56,7 +56,6 @@ var _consent_step := Consent.IDLE
 var _draft_profane: bool = false
 var _pending := Label.new()
 var _apply := Button.new()
-## Rows by their control: a locked control dims its whole row.
 var _rows: Dictionary[Control, Control] = {}
 
 
@@ -231,6 +230,7 @@ func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 			["Full", "75%", "50%"],
 			state.desktop_ground_detail
 		)
+	OptionRows.add_debris_slider(body, _structure_debris, state.structure_debris_level)
 	_toggle(body, _native, "C++ battle core (experimental)", NATIVE_HINT, state.native_battles)
 	OptionRows.add_heading(body, "Readability")
 	_toggle(body, _fps, "Show frames per second", "A small counter in the corner.", state.show_fps)
@@ -456,6 +456,7 @@ func _show_values(source: GameOptions) -> void:
 				else source.desktop_ground_detail
 			)
 		)
+	_structure_debris.value = source.structure_debris_level
 	_window.select(int(source.window_mode))
 	_talk.select(source.talk_intensity)
 	_fps.set_pressed_no_signal(source.show_fps)
@@ -555,6 +556,7 @@ func _write(target: GameOptions) -> void:
 		target.frame_limit = _frames.selected
 		if _ground != null:
 			target.desktop_ground_detail = _ground.selected
+	target.structure_debris_level = roundi(_structure_debris.value)
 	target.show_fps = _fps.button_pressed
 	target.captions = _captions.button_pressed
 	target.tutorial_done = not _tutorial.button_pressed
@@ -593,5 +595,6 @@ func _watch_changes() -> void:
 	switches.append_array(_oaths)
 	for toggle: CheckButton in switches:
 		toggle.toggled.connect(refresh)
+	_structure_debris.value_changed.connect(refresh)
 	for slider: HSlider in _volumes:
 		slider.value_changed.connect(refresh)

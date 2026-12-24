@@ -31,7 +31,8 @@ static func paint(
 	siege: SiegeBattle,
 	light: Color,
 	plots: Array[CitadelBuildings.Plot] = [],
-	tick: int = 0
+	tick: int = 0,
+	ruins: FieldDamageRuins = null
 ) -> void:
 	var works := siege.works
 	var tint := MarchFortress.stone_tint(light)
@@ -44,10 +45,11 @@ static func paint(
 			areas[wall] = area
 	var court := CourtArt.of(siege.fortress) if works.unified_walls else null
 	var laid: Array[FieldWall] = []
-	for entry in depth_order(siege, plots):
+	for entry in depth_order(siege, plots, ruins):
 		if entry[1] is int:
 			var foot: Vector2 = entry[2]
-			court.tower(canvas, DataConvert.to_int(entry[1]), foot, tint)
+			var damage := DataConvert.to_int(entry[3]) as StructureDamageArt.Stage
+			court.tower(canvas, DataConvert.to_int(entry[1]), foot, tint, damage)
 		elif entry[1] is SiegeKeep:
 			CitadelBuildings.keep(canvas, siege, light)
 		elif entry[1] is CitadelBuildings.Plot:
@@ -71,7 +73,9 @@ static func paint(
 ## Everything that stands on the ground within and before the castle, the farthest first:
 ## [field y of its near edge, what stands there: FieldWall, SiegeTower, SiegeKeep, a Plot or
 ## the row of a tower of CourtArt with its foot].
-static func depth_order(siege: SiegeBattle, plots: Array[CitadelBuildings.Plot]) -> Array[Array]:
+static func depth_order(
+	siege: SiegeBattle, plots: Array[CitadelBuildings.Plot], ruins: FieldDamageRuins = null
+) -> Array[Array]:
 	var works := siege.works
 	var order: Array[Array] = [[siege.court.y, siege.keep]]
 	for plot in plots:
@@ -83,11 +87,23 @@ static func depth_order(siege: SiegeBattle, plots: Array[CitadelBuildings.Plot])
 		order.append([area.end.y, wall])
 	for tower in works.towers:
 		order.append([works.tower_rect(tower).end.y, tower])
+	if ruins != null:
+		for wall in ruins.walls:
+			order.append([works.wall_rect(wall).end.y, wall])
 	var court := CourtArt.of(siege.fortress) if works.unified_walls else null
 	if court != null:
+		# Include only known ruins of real supports. Never create a decorative drum at an
+		# unused site or from an absent wall in an old save.
+		if ruins != null:
+			for wall in ruins.walls:
+				grounds.append(works.wall_rect(wall))
 		var feet := court.standing(siege.fortress, grounds)
+		var margin := siege.fortress.half_width + CourtArt.TOUCH
 		for row in feet:
-			order.append([feet[row].y + siege.fortress.half_width, row, feet[row]])
+			var foot := feet[row]
+			var stage := court.drum_stage(works, foot, margin, ruins)
+			if stage >= 0:
+				order.append([foot.y + siege.fortress.half_width, row, foot, stage])
 	order.sort_custom(
 		func(a: Array, b: Array) -> bool:
 			return DataConvert.to_float(a[0]) < DataConvert.to_float(b[0])
@@ -128,10 +144,23 @@ static func tower_foot(siege: SiegeBattle, tower: SiegeTower) -> Vector2:
 	return BattleSpace.project(Vector2(area.get_center().x, area.end.y))
 
 
+static func damage_source(works: FieldWorks, wall: FieldWall) -> Texture2D:
+	if not wall.across:
+		return MarchFortress.ATLAS
+	var area := works.wall_rect(wall)
+	return (
+		MarchFortress.RING_CURTAIN
+		if is_equal_approx(area.size.y, RAMPART_THICKNESS)
+		else FIELD_ATLAS
+	)
+
+
 static func _wall(
 	canvas: Node2D, area: Rect2, wall: FieldWall, light: Color, areas: Dictionary[FieldWall, Rect2]
 ) -> void:
 	var worn := 0 if wall.hp * 3 > wall.max_hp * 2 else (1 if wall.hp * 3 > wall.max_hp else 2)
+	if wall.hp <= 0:
+		worn = MarchFortress.WALL_BREACH
 	var tint := Color(light, 1.0) * (Color("d9c3b0") if worn > 0 else Color.WHITE)
 	if wall.level == 2:
 		tint *= Color("e2d3a9")
@@ -144,12 +173,21 @@ static func _wall(
 		var along := area.size.x / RAMPART_LENGTH
 		var scale := Vector2(along, area.size.y / RAMPART_THICKNESS if unified else along)
 		var rect := Rect2(foot - MarchFortress.FOOT * scale, cell * scale)
-		canvas.draw_texture_rect_region(
-			MarchFortress.RING_CURTAIN if unified else FIELD_ATLAS, rect, source, tint
-		)
+		var atlas := MarchFortress.RING_CURTAIN if unified else FIELD_ATLAS
+		var replacement := MarchFortress.damaged_atlas(atlas, wall.hp, wall.max_hp)
+		if replacement != null:
+			atlas = replacement
+			source.position.x = 0.0
+		canvas.draw_texture_rect_region(atlas, rect, source, tint)
 	else:
-		_upright(canvas, area, source, tint, areas, areas.has(wall))
-	_health(canvas, area, wall)
+		var atlas := MarchFortress.ATLAS
+		var replacement := MarchFortress.damaged_atlas(atlas, wall.hp, wall.max_hp)
+		if replacement != null:
+			atlas = replacement
+			source.position.x = 0.0
+		_upright(canvas, area, source, tint, areas, areas.has(wall), atlas)
+	if wall.hp > 0:
+		_health(canvas, area, wall)
 
 
 ## A wall in the stone of the castle: worn ones take cracks, not another picture.
@@ -164,8 +202,13 @@ static func _court_wall(
 	var tint := MarchFortress.stone_tint(light)
 	if wall.level == 2:
 		tint *= Color("efe4c8")
-	court.paint(canvas, area, wall.across, tint, grounds)
-	if wall.hp * 3 <= wall.max_hp * 2:
+	var damage := StructureDamageArt.stage(wall.hp, wall.max_hp)
+	var painted := court.paint(canvas, area, wall.across, tint, grounds, damage)
+	if wall.hp <= 0:
+		if not painted:
+			_wall(canvas, area, wall, light, {})
+		return
+	if not painted and wall.hp * 3 <= wall.max_hp * 2:
 		var count := 2 if wall.hp * 3 > wall.max_hp else 5
 		CastleArt.crack(canvas, area, CastleArt.WALK_LIFT / BattleSpace.HEIGHT, wall.id, count)
 	_health(canvas, area, wall)
@@ -186,7 +229,8 @@ static func _upright(
 	source: Rect2,
 	tint: Color,
 	areas: Dictionary[FieldWall, Rect2],
-	joinable: bool
+	joinable: bool,
+	atlas: Texture2D = MarchFortress.ATLAS
 ) -> void:
 	var cell := MarchFortress.CELL
 	var foot := BattleSpace.project(area.get_center())
@@ -203,7 +247,7 @@ static func _upright(
 				rect.position + Vector2(0, 155.5 * scale.y - shift),
 				Vector2(rect.size.x, face.size.y * 0.5)
 			)
-			canvas.draw_texture_rect_region(MarchFortress.ATLAS, target, face, tint)
+			canvas.draw_texture_rect_region(atlas, target, face, tint)
 			rect.position.y -= shift
 			rect.size.y = 155.5 * scale.y
 			source.size.y = 311
@@ -227,12 +271,12 @@ static func _upright(
 				rect.position + Vector2(offset * scale.x * 0.5, 0), Vector2(rect.size.x * 0.5, drop)
 			)
 			var crop := Rect2(source.position + Vector2(offset, 0), Vector2(cell.x, header))
-			canvas.draw_texture_rect_region(MarchFortress.ATLAS, tip, crop, tint)
+			canvas.draw_texture_rect_region(atlas, tip, crop, tint)
 		rect.position.y += drop
 		rect.size.y -= drop
 		source.position.y += header
 		source.size.y -= header
-	canvas.draw_texture_rect_region(MarchFortress.ATLAS, rect, source, tint)
+	canvas.draw_texture_rect_region(atlas, rect, source, tint)
 
 
 ## Only the touching length, in ground coordinates. A corner point, a gap (including
@@ -367,6 +411,8 @@ static func _tower(canvas: Node2D, siege: SiegeBattle, tower: SiegeTower, light:
 	var foot := tower_foot(siege, tower)
 	TowerArt.cast(canvas, foot, tower, light)
 	TowerArt.paint(canvas, foot, tower, siege, light)
+	if tower.hp <= 0:
+		return
 	var at := foot + Vector2(-18, -135)
 	var bar := func(on: Node2D) -> void:
 		var most := tower.max_hp(siege.catalog)

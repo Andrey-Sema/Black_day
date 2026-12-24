@@ -114,7 +114,7 @@ func try_open(world: SimWorld, point: Vector2, alpha: float) -> bool:
 		tower = MarchFortress.pick_tower_body(siege, point)
 	if tower == null:
 		tower = CastleDress.pick_turret(siege, point)
-	if tower == null or (tower.hp <= 0 and not tower.ring_turret):
+	if tower == null:
 		return false
 	_ring_site = tower.site if tower.ring_turret else -1
 	_section = tower.section
@@ -133,7 +133,11 @@ func try_open(world: SimWorld, point: Vector2, alpha: float) -> bool:
 ## Hold the report from the instant of the click. Rendering never re-reads defenses.
 func _show_defense_report(world: SimWorld, tower: SiegeTower) -> void:
 	var section := world.siege.fortress.segment(tower.section)
-	var active := tower.profile.mode == &"watch" and (section == null or not section.captured)
+	var active := (
+		tower.hp > 0
+		and tower.profile.mode == &"watch"
+		and (section == null or not section.captured)
+	)
 	_survey.visible = active
 	custom_minimum_size.x = 374.0 if active else 208.0
 	if not active:
@@ -177,9 +181,9 @@ func selected_tower(siege: SiegeBattle) -> SiegeTower:
 	if _ring_site != -1:
 		return siege.ring_turrets.by_site(_ring_site) if siege.ring_turrets != null else null
 	var tower: SiegeTower = (
-		siege.works.tower_at(_point, 0.0) if _point.is_finite() else siege.towers.get(_site)
+		siege.works.tower_at(_point, 0.0, true) if _point.is_finite() else siege.towers.get(_site)
 	)
-	return tower if tower != null and tower.hp > 0 else null
+	return tower
 
 
 func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transform2D) -> void:
@@ -216,13 +220,13 @@ func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transfor
 		and siege.phase == SiegeBattle.Phase.ASSAULT
 		and (camp == null or camp.in_truce())
 	)
-	_refresh_upkeep(tower, full, state, preparing)
-	if world.commander != null and world.commander.camp != null:
+	_refresh_upkeep(siege, tower, full, state, preparing)
+	if world.commander != null and world.commander.camp != null and tower.hp > 0:
 		_refresh_truce(world, tower, full)
 	_refresh_upgrade(_power, tower, SiegeTower.Branch.POWER, state, preparing, at_battle)
 	_refresh_upgrade(_range, tower, SiegeTower.Branch.RANGE, state, preparing, at_battle)
-	_aim_row.visible = tower.sector() and not tower.automatic_gun(siege)
-	if tower.automatic_gun(siege):
+	_aim_row.visible = tower.hp > 0 and tower.sector() and not tower.automatic_gun(siege)
+	if tower.hp > 0 and tower.automatic_gun(siege):
 		_condition.text += "\n" + tr("Auto aim: nearest enemy")
 	if _aim_row.visible:
 		_condition.text += (
@@ -272,10 +276,16 @@ func _refresh_ring(world: SimWorld, state: CampaignState, tower: SiegeTower) -> 
 	_repair.tooltip_text = tr(reason) if _repair.disabled else ""
 
 
-func _refresh_upkeep(tower: SiegeTower, full: int, state: CampaignState, preparing: bool) -> void:
-	var price := CampaignTowerRepair.price(state) if preparing else 0
-	_repair.text = tr("Repair · %d g") % price if preparing else tr("Repair")
-	_repair.disabled = not preparing or tower.hp >= full or state.gold < price
+func _refresh_upkeep(
+	siege: SiegeBattle, tower: SiegeTower, full: int, state: CampaignState, preparing: bool
+) -> void:
+	var price := CampaignTowerRepair.price(state, tower) if preparing else 0
+	var label := "Rebuild · %d g" if tower.hp == 0 else "Repair · %d g"
+	_repair.text = tr(label) % price if preparing else tr("Repair")
+	var blocker := CampaignTowerRepair.restoration_blocker(siege, tower, state)
+	_repair.disabled = (
+		not preparing or tower.hp >= full or state.gold < price or not blocker.is_empty()
+	)
 	_demolish.text = tr("Demolish")
 	_demolish.disabled = not preparing
 	var limit := tr("Fortification work is available in the morning and at night.")
@@ -284,9 +294,18 @@ func _refresh_upkeep(tower: SiegeTower, full: int, state: CampaignState, prepari
 		var reason := (
 			"This section is already repaired." if tower.hp >= full else "Not enough gold."
 		)
+		if not blocker.is_empty():
+			reason = blocker
 		_repair.tooltip_text = tr(reason)
 	_demolish.tooltip_text = limit
-	if preparing:
+	if preparing and tower.hp == 0:
+		var removal := state.economy.tower_ruin_removal_cost
+		_demolish.text = tr("Clear ruins · %d g") % removal
+		_demolish.disabled = state.gold < removal
+		_demolish.tooltip_text = tr(
+			"Not enough gold." if _demolish.disabled else "Clear the ruins without a refund."
+		)
+	elif preparing:
 		var share := CampaignDemolition.refund_percent(state.economy, tower.hp, full)
 		var refund := CampaignDemolition.tower_price(state, state.economy, tower) * share / 100
 		_demolish.text = tr("Demolish · +%d g") % refund
@@ -320,7 +339,9 @@ func _refresh_upgrade(
 	preparing: bool,
 	at_battle: bool
 ) -> void:
-	button.visible = tower.level < 3 and tower.branch in [SiegeTower.Branch.NONE, branch]
+	button.visible = (
+		tower.hp > 0 and tower.level < 3 and tower.branch in [SiegeTower.Branch.NONE, branch]
+	)
 	var power := branch == SiegeTower.Branch.POWER
 	button.text = tr("+ Power") if power else tr("+ Range")
 	button.disabled = not preparing and not at_battle

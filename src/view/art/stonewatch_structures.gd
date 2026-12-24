@@ -14,15 +14,28 @@ const SHADOW_FOOT := Vector2(312, 66)
 
 ## The keep standing on [param foot] (projected ground point under its gate), dressed for the
 ## castle upgrade's [param rank].
-static func keep_at(canvas: Node2D, foot: Vector2, light: Color, rank: int = 0) -> void:
+static func keep_at(
+	canvas: Node2D,
+	foot: Vector2,
+	light: Color,
+	rank: int = 0,
+	damage := StructureDamageArt.Stage.INTACT
+) -> void:
 	var picture := KEEP_RANKS[clampi(rank, 0, KEEP_RANKS.size() - 1)]
 	var size := picture.get_size()
+	var key := "keeps/" + picture.resource_path.get_file().get_basename()
+	var replacement := StructureDamageArt.texture(key, damage, size)
+	if replacement != null:
+		picture = replacement
 	var pivot := Vector2(size.x * 0.5, size.y - 12.0)
 	var scale := TowerArt.PIXEL_SCALE
 	var ink := BattleLight.SHADOW_INK * Color(light, 1.0)
+	var cast := scale
+	if replacement != null and damage == StructureDamageArt.Stage.RUIN:
+		cast *= 0.44  # a low stump casts its contact shadow, not an intact keep's long shadow
 	canvas.draw_texture_rect(
 		KEEP_SHADOW,
-		TowerArt.rect(foot, KEEP_SHADOW.get_size(), SHADOW_FOOT, scale),
+		TowerArt.rect(foot, KEEP_SHADOW.get_size(), SHADOW_FOOT, cast),
 		false,
 		Color(ink, light.a)
 	)

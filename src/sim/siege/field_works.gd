@@ -2,7 +2,6 @@ class_name FieldWorks
 extends RefCounted
 ## SiegeBattle.works: soldiers detour around field walls and towers, slide or strike.
 
-## A recorded layout is never inflated on restore: neighbouring thin walls may be touching.
 const UNIFIED_WALLS := "unified_field_walls_v1"
 const WALL := &"wall"
 const TOWER := &"tower"
@@ -34,14 +33,12 @@ var unified_walls := true
 var restoring_saved: bool = false
 var walls: Array[FieldWall] = []
 var towers: Array[SiegeTower] = []
-## Standing original turrets are solid but are never bought, upgraded, moved or sold.
 var ring_towers: Array[SiegeTower] = []
 var standing_ring: int = 0
 ## Field towers' extra health in percent (a doctrine, DoctrineDrill.fortify).
 var tower_health: int = 0
 var traps: Array[SiegeTrap] = []
 var buildings: Array[SiegeBuilding] = []
-## Shared SiegeBattle.traps: keep works clear of pits and other fixed traps.
 var wall_traps: Dictionary[int, SiegeTrap] = {}
 ## The keep's wall towers by site (SiegeBattle.towers, shared): free towers keep off their ground.
 var wall_towers: Dictionary[int, SiegeTower] = {}
@@ -170,7 +167,6 @@ func tower_rect(tower: SiegeTower) -> Rect2:
 	return Rect2(tower.ground - Vector2(size, size) * 0.5, Vector2(size, size))
 
 
-## Ground a new [param kind] at [param point] would cover ([param across] for walls).
 func footprint(kind: StringName, point: Vector2, across: bool = false) -> Rect2:
 	match kind:
 		BUILDING:
@@ -301,13 +297,20 @@ func raise_inner() -> void:
 		build_wall(middle + Vector2(row.x, row.y), row.z > 0.0)
 
 
-func build_tower(point: Vector2, kind: StringName) -> SiegeTower:
+func build_tower(point: Vector2, kind: StringName, saved_site: int = 0) -> SiegeTower:
 	if not catalog.towers.has(kind) or not blocker(TOWER, point).is_empty():
 		return null
-	var tower := SiegeTower.new(-1, catalog.towers[kind], -_next_id)
+	if (
+		saved_site != 0
+		and towers.any(func(existing: SiegeTower) -> bool: return existing.site == saved_site)
+	):
+		return null
+	var tower := SiegeTower.new(
+		-1, catalog.towers[kind], saved_site if saved_site < 0 else -_next_id
+	)
 	tower.set_ground(point, fortress)
 	tower.toughen(tower_health, catalog)
-	_next_id += 1
+	_next_id = maxi(_next_id + 1, -tower.site + 1)
 	towers.append(tower)
 	revision += 1
 	return tower
@@ -323,9 +326,9 @@ func build_trap(point: Vector2, kind: StringName) -> SiegeTrap:
 
 
 ## The field tower whose footprint holds [param point] (or lies within reach of it), or null.
-func tower_at(point: Vector2, reach: float = 20.0) -> SiegeTower:
+func tower_at(point: Vector2, reach: float = 20.0, include_ruins: bool = false) -> SiegeTower:
 	for tower in towers:
-		if tower.hp > 0 and tower_rect(tower).grow(reach).has_point(point):
+		if (include_ruins or tower.hp > 0) and tower_rect(tower).grow(reach).has_point(point):
 			return tower
 	return null
 
@@ -337,7 +340,8 @@ func solids() -> Array[Rect2]:
 		for wall in walls:
 			_solids.append(wall_rect(wall))
 		for tower in towers:
-			_solids.append(tower_rect(tower))
+			if tower.hp > 0:
+				_solids.append(tower_rect(tower))
 		for tower in ring_towers:
 			if tower.hp > 0 and not tower.ring_masked:
 				_solids.append(tower_rect(tower))
@@ -549,8 +553,6 @@ func damage_tower(tower: SiegeTower, amount: int) -> bool:
 		return false
 	if tower.ring_turret:
 		standing_ring -= int(not tower.ring_masked)
-	else:
-		towers.erase(tower)
 	revision += 1
 	return true
 

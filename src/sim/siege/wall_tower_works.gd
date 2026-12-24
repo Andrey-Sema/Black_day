@@ -74,6 +74,7 @@ static func build(siege: SiegeBattle, index: int, kind: StringName) -> bool:
 	var tower: SiegeTower = siege.towers.get(site)
 	if tower == null or tower.hp <= 0:
 		return false
+	tower.in_wall = true
 	var bonus := install(siege, section, kind)
 	section.hp += bonus
 	return true

@@ -90,9 +90,20 @@ static func module_width(siege: SiegeBattle, entry: SiegeTower) -> float:
 	if entry.on_field() or siege.fortress.ring == null:
 		return INF
 	var block := siege.fortress.segment(entry.section)
-	if block == null or block.tower_profile == &"" or not centered(siege.fortress, entry, block):
+	if not inset(siege.fortress, entry, block):
 		return INF
 	return minf(siege.fortress.half_width * 2.0, block.band.y - block.band.x)
+
+
+## The original inset site must survive the wall HP bonus being removed at collapse.
+## A durable ruin keeps its purchased mounting even after the next morning loads.
+static func inset(wall: SiegeFortress, entry: SiegeTower, block: SiegeSegment) -> bool:
+	return (
+		entry != null
+		and block != null
+		and (entry.in_wall or block.tower_profile != &"")
+		and centered(wall, entry, block)
+	)
 
 
 ## Whether the placement uses the module itself rather than a separate terrace.
@@ -105,7 +116,11 @@ static func centered(wall: SiegeFortress, entry: SiegeTower, block: SiegeSegment
 ## Art fits about the same ground point on either side. Non-directional structures keep their
 ## original silhouette and the ground shadows still fall in the global sunlight direction.
 static func bearing(wall: SiegeFortress, entry: SiegeTower) -> float:
-	if entry.hp <= 0 or variant(entry) not in [Kind.GUN, Kind.BOLT]:
+	return _standing_bearing(wall, entry) if entry.hp > 0 else 1.0
+
+
+static func _standing_bearing(wall: SiegeFortress, entry: SiegeTower) -> float:
+	if kind_for(entry.profile.id) not in [Kind.GUN, Kind.BOLT]:
 		return 1.0
 	if entry.on_field() or entry.aim != 0:
 		return entry.weapon_side()
@@ -195,6 +210,12 @@ static func cast(
 static func paint(
 	canvas: Node2D, foot: Vector2, entry: SiegeTower, siege: SiegeBattle, light: Color
 ) -> void:
+	var stage := StructureDamageArt.stage(entry.hp, entry.max_hp(siege.catalog))
+	if (
+		stage != StructureDamageArt.Stage.INTACT
+		and _paint_damage(canvas, foot, entry, siege, light, stage)
+	):
+		return
 	var kind := variant(entry)
 	var worn := entry.hp > 0 and entry.hp * 2 < entry.max_hp(siege.catalog)
 	var tint := Color("baa190") if worn else Color.WHITE
@@ -247,6 +268,64 @@ static func paint(
 			_crack(canvas, foot, scale_for(entry) * 3.0)
 	if direction < 0.0:
 		canvas.draw_set_transform(Vector2.ZERO)
+
+
+## The replacement uses the live body's canvas and fitted anchor in all three states. Never
+## draw the old shared ruin or an active weapon over a custom ruined footing.
+static func _paint_damage(
+	canvas: Node2D,
+	foot: Vector2,
+	entry: SiegeTower,
+	siege: SiegeBattle,
+	light: Color,
+	stage: StructureDamageArt.Stage
+) -> bool:
+	var id := entry.profile.id
+	var width := module_width(siege, entry)
+	var direction := _standing_bearing(siege.fortress, entry)
+	var layered := FortressArtillery.index(entry)
+	var framed := _damage_frame(foot, entry, width)
+	var picture := StructureDamageArt.texture("towers/" + String(id), stage, framed.size_px)
+	if picture == null:
+		return false
+	var tint := Color(light, 1.0)
+	if layered >= 0 and stage != StructureDamageArt.Stage.RUIN:
+		FortressArtillery.paint(canvas, foot, layered, width, direction, tint, picture)
+		return true
+	var flip := direction < 0.0 and id != ArquebusGallery.PROFILE and layered < 0
+	if flip:
+		canvas.draw_set_transform(Vector2(2.0 * foot.x, 0.0), 0.0, Vector2(-1.0, 1.0))
+	canvas.draw_texture_rect(picture, framed.body, false, tint)
+	if flip:
+		canvas.draw_set_transform(Vector2.ZERO)
+	return true
+
+
+class DamageFrame:
+	var size_px: Vector2
+	var body: Rect2
+
+
+static func _damage_frame(foot: Vector2, entry: SiegeTower, width: float) -> DamageFrame:
+	var out := DamageFrame.new()
+	var id := entry.profile.id
+	var layered := FortressArtillery.index(entry)
+	if layered >= 0:
+		out.size_px = FortressArtillery.BASES[layered].get_size()
+		out.body = FortressArtillery.body(foot, FortressArtillery.fit(layered, width))
+		return out
+	var own := own_picture(id)
+	if own != null:
+		out.size_px = own.get_size()
+		out.body = artillery_body(foot, id, own, width)
+		return out
+	var scale := scale_for(entry)
+	out.body = atlas_body(foot, kind_for(id), scale, width)
+	out.size_px = CELL
+	if DefenseTowerDress.cell_for(id) >= 0:
+		out.body = DefenseTowerDress.body(out.body, scale)
+		out.size_px = DefenseTowerDress.CELL
+	return out
 
 
 static func banner_anchor(

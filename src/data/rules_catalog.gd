@@ -362,11 +362,12 @@ class Economy:
 	var warehouse_powder_daily: int
 	var ransom_per_prisoner: int
 	var building_cost: Dictionary[String, int] = {}
-	## Fortification work between battles. Towers and traps have their own price ("cost" in
-	## data/siege.json); upgrade_cost is the "+Power" step, range_upgrade_cost "+Range".
+	## Fortification work: tower/trap prices in siege.json; power and range upgrade costs.
 	var repair_amount: int
 	## A paid repair restores this share (%) of a tower's full health.
 	var tower_repair_percent: int
+	var tower_rebuild_surcharge: int
+	var tower_ruin_removal_cost: int
 	var repair_cost: int
 	var repair_discount_percent: int
 	var wall_repair_discount_percent: int
@@ -376,9 +377,7 @@ class Economy:
 	var field_wall_cost: int
 	var upgrade_cost: int
 	var range_upgrade_cost: int
-	## Demolishing a tower or building between battles (CampaignDemolition) gives back this
-	## share (%) of its price, less demolish_damage_percent hundredths of a point for every
-	## percent of health it lost.
+	## Demolition refund share and loss penalty per percent of health missing.
 	var demolish_refund_percent: int
 	var demolish_damage_percent: int
 	## Supplies spent during a battle.

@@ -73,7 +73,8 @@ static func capture(siege: SiegeBattle) -> PackedFloat64Array:
 		for wall in works.walls:
 			solids.append(works.wall_rect(wall))
 		for tower in works.towers:
-			solids.append(works.tower_rect(tower))
+			if tower.hp > 0:
+				solids.append(works.tower_rect(tower))
 		for tower in works.ring_towers:
 			if tower.hp > 0 and not tower.ring_masked:
 				solids.append(works.tower_rect(tower))

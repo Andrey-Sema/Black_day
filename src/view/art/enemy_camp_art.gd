@@ -80,8 +80,12 @@ static func paint_machine(
 	var texture := CampFactionArt.texture(kit, dressed)
 	if texture == null:
 		texture = machine_texture(camp, machine, faction)
+	var replacement := _expedition_damage(machine, kit)
+	if replacement != null:
+		texture = replacement
 	if (
-		machine.profile.id == &"camp_works"
+		replacement == null
+		and machine.profile.id == &"camp_works"
 		and machine.active()
 		and machine.hp * 2 <= machine.max_hp
 	):
@@ -99,11 +103,39 @@ static func paint_machine(
 		pennants(canvas, foot, width, height, tent_level(camp, machine), faction, light)
 	var body_top: float = ExpeditionCampArt.BODY_TOP.get(machine.expedition_work, 0.0)
 	if dressed != &"":
-		CampFactionArt.dress(
-			canvas, kit, dressed, foot, light, tick, machine.id, camp != null and camp.asleep
-		)
+		if replacement == null or machine.hp * 2 > machine.max_hp:
+			_dress_machine(canvas, kit, dressed, foot, light, tick, machine.id, camp)
 		body_top = CampFactionArt.top(kit, dressed)
 	return 4.0 + width * (0.96 * texture.get_height() - body_top) / texture.get_width()
+
+
+static func _dress_machine(
+	canvas: Node2D,
+	kit: CampFactionArt.Kit,
+	dressed: StringName,
+	foot: Vector2,
+	light: Color,
+	tick: int,
+	id: int,
+	camp: EnemyCamp
+) -> void:
+	CampFactionArt.dress(canvas, kit, dressed, foot, light, tick, id, camp != null and camp.asleep)
+
+
+static func _expedition_damage(machine: SiegeMachine, kit: CampFactionArt.Kit) -> Texture2D:
+	var kind := machine.expedition_work
+	if not ExpeditionCampArt.BUILDINGS.has(kind):
+		return null
+	var damage := StructureDamageArt.stage(machine.hp, machine.max_hp)
+	if damage == StructureDamageArt.Stage.INTACT:
+		return null
+	var source := ExpeditionCampArt.texture(kind)
+	var prefix := "buildings/expedition_"
+	if kit == CampFactionArt.Kit.ERENWALD:
+		var dressed := &"smithy" if kind == &"workshop" else kind
+		source = CampFactionArt.texture(kit, dressed)
+		prefix += "erenwald_"
+	return StructureDamageArt.texture(prefix + String(kind), damage, source.get_size())
 
 
 ## Level of the tent [param machine] (1 when the camp does not know it).

@@ -390,7 +390,12 @@ func _apply_fortification(world: SimWorld, command: SiegeCommand) -> bool:
 				else CampaignDemolition.wall_tower(state, db, command.target, command.spot)
 			)
 		if notice.is_empty():
-			notice = "Demolished: %d gold came back." % (state.gold - before)
+			var delta := state.gold - before
+			notice = (
+				"Ruins cleared for %d gold." % -delta
+				if delta < 0
+				else "Demolished: %d gold came back." % delta
+			)
 			return true
 	elif command.operation != SiegeCommand.Action.MOUNT:
 		if command.operation == SiegeCommand.Action.BUILD_WALL_TOWER:

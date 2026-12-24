@@ -492,21 +492,27 @@ static func _wall_tower_bonus(siege: SiegeBattle, section: SiegeSegment, towers:
 	if raw is Dictionary:
 		var row: Dictionary = raw
 		var kind := StringName(str(row.get("kind")))
-		if DataConvert.to_bool(row.get("in_wall")) and WallTowerWorks.allows(catalog, kind):
+		if (
+			DataConvert.to_bool(row.get("in_wall"))
+			and DataConvert.to_int(row.get("hp")) > 0
+			and WallTowerWorks.allows(catalog, kind)
+		):
 			return catalog.towers[kind].hp
 	return 0
 
 
 static func _valid_emplacements(towers: Dictionary, traps: Dictionary, siege: SiegeBattle) -> bool:
 	var count := siege.fortress.segments.size()
+	var sites: Dictionary[int, bool] = {}
 	for key: String in towers:
 		var raw: Variant = towers[key]
 		if not raw is Dictionary or not _valid_tower(raw as Dictionary, siege.catalog):
 			return false
 		var row: Dictionary = raw
 		var site := CampaignFort.site_of(siege.fortress, key, row)
-		if site < 0 or not _valid_wall_tower(row, siege, site):
+		if site < 0 or sites.has(site) or not _valid_wall_tower(row, siege, site):
 			return false
+		sites[site] = true
 	for key: String in traps:
 		if not key.is_valid_int() or key != str(key.to_int()) or key.to_int() not in range(count):
 			return false
@@ -542,7 +548,7 @@ static func _valid_tower(row: Dictionary, catalog: SiegeCatalog) -> bool:
 		return false
 	var tower := SiegeTower.new(0, catalog.towers[kind])
 	tower.level = level
-	return tower.read_saved_hp(row.get("hp"), catalog) > 0
+	return tower.read_saved_hp(row.get("hp"), catalog) >= 0
 
 
 static func _read_range(data: Dictionary, key: String, low: int, high: int) -> int:

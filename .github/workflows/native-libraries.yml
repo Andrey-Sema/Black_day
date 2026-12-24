@@ -30,7 +30,9 @@ jobs:
       - name: Build
         run: |
           pip install scons
+          rm -f bin/libblackday.*
           JOBS=4 tools/build_native.sh linux
+          tools/check_native_glibc.sh
       - uses: actions/upload-artifact@v4
         with:
           name: native-linux
@@ -58,7 +60,9 @@ jobs:
           echo "LLVM_MINGW_ROOT=$root" >> "$GITHUB_ENV"
           pip install scons
       - name: Build
-        run: JOBS=4 tools/build_native.sh windows
+        run: |
+          rm -f bin/libblackday.*
+          JOBS=4 tools/build_native.sh windows
       - name: Check imports and entry point
         run: |
           set -euo pipefail
@@ -94,6 +98,7 @@ jobs:
           python -m pip install scons
       - name: Build and validate
         run: |
+          rm -f bin/libblackday.*
           JOBS=4 tools/build_native.sh android
           tools/check_android_native.sh
       - uses: actions/upload-artifact@v4

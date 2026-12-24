@@ -121,6 +121,7 @@
 | `assets/art/units/unit_dragon_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_arquebus_muzzle.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_siege_ram_flame.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
+| `assets/art/vfx/structure_debris.svg` | оригинальные осколки и следы разрушения Black Day, нарисованы Codex | ассет проекта | 2026-12-24 |
 | `assets/art/units/army/unit_militia_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_militia_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_swordsman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, покадровая анимация оружия и запекание Codex | ассет проекта | 2026-11-27 |
@@ -890,3 +891,228 @@
 | `assets/art/fortress/engines/crew_side.png` | фигура рондашера из набора армии Black Day, `tools/art/bake_engine_crew.py` | ассет проекта | 2026-12-23 |
 | `assets/art/fortress/engines/crew_front.png` | фигура рондашера из набора армии Black Day, `tools/art/bake_engine_crew.py` | ассет проекта | 2026-12-23 |
 | `assets/art/fortress/engines/crew_back.png` | фигура рондашера из набора армии Black Day, `tools/art/bake_engine_crew.py` | ассет проекта | 2026-12-23 |
+| `assets/art/damage/keeps/castle_1_ne_light.png` | Black Day, выпечка утверждённого повреждения угла Crown в Blender, по проектной геометрии `tools/art/castles` | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_ne_heavy.png` | Black Day, выпечка утверждённого повреждения угла Crown в Blender, по проектной геометрии `tools/art/castles` | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_nw_light.png` | Black Day, выпечка утверждённого повреждения угла Crown в Blender, по проектной геометрии `tools/art/castles` | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_nw_heavy.png` | Black Day, выпечка утверждённого повреждения угла Crown в Blender, по проектной геометрии `tools/art/castles` | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_sw_light.png` | Black Day, выпечка утверждённого повреждения угла Crown в Blender, по проектной геометрии `tools/art/castles` | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_sw_heavy.png` | Black Day, выпечка утверждённого повреждения угла Crown в Blender, по проектной геометрии `tools/art/castles` | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_se_light.png` | Black Day, выпечка утверждённого повреждения угла Crown в Blender, по проектной геометрии `tools/art/castles` | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_se_heavy.png` | Black Day, выпечка утверждённого повреждения угла Crown в Blender, по проектной геометрии `tools/art/castles` | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/cathedral_heavy.png` | Black Day, утверждённая автором графика повреждений собора R3, Blender на исходной геометрии | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/cathedral_light.png` | Black Day, утверждённая автором графика повреждений собора R3, Blender на исходной геометрии | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/cathedral_ruin.png` | Black Day, утверждённая автором графика повреждений собора R3, Blender на исходной геометрии | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ring_curtain_64_heavy_crop.png` | Black Day, утверждённый автором полумодуль R4, сохранены все видимые пиксели (обрезано прозрачное поле) | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ring_curtain_64_light_crop.png` | Black Day, утверждённый автором полумодуль R4, сохранены все видимые пиксели (обрезано прозрачное поле) | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ring_curtain_64_ruin_crop.png` | Black Day, утверждённый автором полумодуль R4, сохранены все видимые пиксели (обрезано прозрачное поле) | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_ne_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_ne_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_ne_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_nw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_nw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_nw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_sw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_sw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_sw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_se_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_se_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_se_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_ne_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_ne_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_ne_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_nw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_nw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_nw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_sw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_sw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_sw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_se_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_se_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_se_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_ne_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_ne_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_ne_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_nw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_nw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_nw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_sw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_sw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_sw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_se_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_se_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_4_se_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-SWR-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_ne_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_ne_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_ne_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_nw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_nw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_nw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_sw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_sw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_sw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_se_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_se_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_6_se_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_ne_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_ne_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_ne_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_nw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_nw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_nw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_sw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_sw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_sw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_se_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_se_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_7_se_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Bridge-Bells-corner-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_ne_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_ne_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_ne_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_nw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_nw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_nw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_sw_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_sw_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_sw_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_se_light.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_se_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_5_se_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Approved-Forge-corner-F5, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/chapel_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Chapel-Damage-R3, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/chapel_light.png` | Black Day, утверждённая графика разрушений Black-Day-Chapel-Damage-R3, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/chapel_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Chapel-Damage-R3, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/expedition_erenwald_barracks_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/expedition_erenwald_infirmary_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/expedition_erenwald_warehouse_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/expedition_erenwald_workshop_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/watch_light.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/watch_heavy.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/watch_ruin.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arrow_light.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arrow_heavy.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arrow_ruin.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/crossbow_light.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/crossbow_heavy.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/crossbow_ruin.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/armory_light.png` | Black Day, автором явно утверждённая графика повреждения оружейной, исходный холст 320×240 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/armory_heavy.png` | Black Day, автором явно утверждённая графика повреждения оружейной, исходный холст 320×240 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/armory_ruin.png` | Black Day, автором явно утверждённая графика повреждения оружейной, исходный холст 320×240 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/keep_light.png` | Black Day, сохранённые размеры и опоры донжона, принятая первичная графика повреждений R1 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/keep_heavy.png` | Black Day, сохранённые размеры и опоры донжона, принятая первичная графика повреждений R1 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/keep_ruin.png` | Black Day, сохранённые размеры и опоры донжона, принятая первичная графика повреждений R1 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/keep_2_light.png` | Black Day, сохранённые размеры и опоры донжона, принятая первичная графика повреждений R1 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/keep_2_heavy.png` | Black Day, сохранённые размеры и опоры донжона, принятая первичная графика повреждений R1 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/keep_2_ruin.png` | Black Day, сохранённые размеры и опоры донжона, принятая первичная графика повреждений R1 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/keep_3_light.png` | Black Day, сохранённые размеры и опоры донжона, принятая первичная графика повреждений R1 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/keep_3_heavy.png` | Black Day, сохранённые размеры и опоры донжона, принятая первичная графика повреждений R1 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/keep_3_ruin.png` | Black Day, сохранённые размеры и опоры донжона, принятая первичная графика повреждений R1 | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/mortar_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/mortar_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/catapult_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/cannon_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/cannon_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/mortar_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/catapult_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/catapult_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/cannon_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/tar_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/tar_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/tar_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/healing_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/healing_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/healing_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/trapper_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/trapper_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/trapper_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/bombard_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/bombard_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/bombard_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/ballista_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/ballista_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/ballista_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arcane_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arcane_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arcane_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arquebus_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arquebus_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arquebus_parapet_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arquebus_parapet_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/arquebus_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/flame_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/flame_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/towers/flame_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/infirmary_2_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/infirmary_2_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/infirmary_2_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/school_2_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/school_2_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/school_2_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/school_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/school_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/school_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/smithy_2_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/smithy_2_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/smithy_2_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/warehouse_2_heavy.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/warehouse_2_light.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/warehouse_2_ruin.png` | Black Day, принятый вариант архитектурного разрушения, исходная опора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_1_across_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_1_along_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_1_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_1_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_2_across_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_2_along_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_2_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_2_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_3_across_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_3_along_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_3_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_3_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_4_across_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_4_along_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_4_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_4_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_5_across_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_5_along_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_5_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_5_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_6_across_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_6_along_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_6_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_6_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_7_across_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_7_along_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_7_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/court_7_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_court_great_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_court_great_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_court_great_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_court_small_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_court_small_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_1_court_small_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_court_great_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_court_great_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_court_great_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_court_small_light.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_court_small_heavy.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_3_court_small_ruin.png` | Black Day, принятая архитектурная графика внутренних стен и декоративных башенок, исходный атлас | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ramparts_light_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ramparts_heavy_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ramparts_ruin_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ring_front_64_light_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ring_front_64_heavy_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ring_front_64_ruin_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ring_curtain_light_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ring_curtain_heavy_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/ring_curtain_ruin_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/field_walls_light_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/field_walls_heavy_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/field_walls_ruin_crop.png` | Black Day, принятие модульных разрушений R6, компактный AtlasTexture без изменения видимых RGBA | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/house_light.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/house_heavy.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/house_ruin.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/house_3_light.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/house_3_heavy.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/house_3_ruin.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/barracks_light.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/barracks_heavy.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/barracks_ruin.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |

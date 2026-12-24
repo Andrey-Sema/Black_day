@@ -50,6 +50,7 @@ static var cover := Color.TRANSPARENT
 ## curtain drawn again in front of a corner tower's foot (SiegeView).
 static var clip := Rect2()
 static var _quad_order := _cloth_quads()
+static var _damage_keys: Dictionary[Texture2D, String] = {}
 ## A pennon loop's poses by heraldry, phase and light (a few dozen on a castle).
 static var _cloths: Dictionary[int, Array] = {}
 
@@ -94,14 +95,18 @@ static func return_section(
 	if block.dismantled:
 		return
 	var tint := stone_tint(light, block.captured)
-	var cell := wall_cell(block.state(), maxi(masonry, block.level - 1))
+	var rank := maxi(masonry, block.level - 1)
+	var cell := wall_cell(block.state(), rank)
 	if wall.ring.run_of(block) == 1:
 		var foot := BattleSpace.project(wall.center(block))
 		if block.gate:
-			var gate_art := gate_atlas(wall, block)
-			_stamp_dressed(canvas, gate_cell(block), foot, tint, gate_art, look)
+			_stamp_gate(canvas, block, foot, tint, gate_atlas(wall, block), look)
 		else:
 			var atlas := _curtain_atlas(wall, block)
+			var replacement := damaged_atlas(atlas, block.hp, block.max_hp)
+			if replacement != null:
+				atlas = replacement
+				cell = wall_cell(SiegeSegment.State.INTACT, rank)
 			# A side run goes down the screen: its modules meet on their copings (moss only),
 			# so the strip just changes piece by place along the run.
 			var along := Vector2(wall.center(block).y, 0.0)
@@ -110,16 +115,30 @@ static func return_section(
 			_draw_joint(canvas, wall, block, tint, true, drawn)
 		return
 	var area := wall.ring.rect(block)
-	var last := _across(canvas, area, cell, tint, _is_half_module(wall, block), look)
+	var short := _is_half_module(wall, block)
+	var replacement := damaged_atlas(
+		RING_SIDE_64 if short else RING_CURTAIN, block.hp, block.max_hp
+	)
+	if replacement != null:
+		cell = wall_cell(SiegeSegment.State.INTACT, rank)
+	var last := _across(canvas, area, cell, tint, short, look, replacement)
 	_draw_joint(canvas, wall, block, tint, false, last)
 
 
 ## A curtain running across the screen (along x) over [param area], in whole sprite tiles;
 ## returns the texture of the last tile.
 static func _across(
-	canvas: Node2D, area: Rect2, cell: int, tint: Color, short: bool, look: int
+	canvas: Node2D,
+	area: Rect2,
+	cell: int,
+	tint: Color,
+	short: bool,
+	look: int,
+	replacement: Texture2D = null
 ) -> Texture2D:
 	var atlas := RING_SIDE_64 if short else RING_CURTAIN
+	if replacement != null:
+		atlas = replacement
 	var atlas_span := HALF_MODULE_SPAN if short else CURTAIN_MODULE_SPAN
 	var tiles := maxi(1, roundi(area.size.x / atlas_span))
 	var span := area.size.x / float(tiles)
@@ -130,7 +149,8 @@ static func _across(
 		var foot := BattleSpace.project(Vector2(x, area.get_center().y))
 		var rect := Rect2(foot - FOOT * scale, CELL * scale)
 		var dress := WallGrowth.dress(look, Vector2(x, area.get_center().y), span)
-		dressed = WallGrowth.dressed(atlas, look, dress) if dress >= 0 else atlas
+		if replacement == null:
+			dressed = WallGrowth.dressed(atlas, look, dress) if dress >= 0 else atlas
 		canvas.draw_texture_rect_region(dressed, rect, cell_region(cell), tint)
 	return dressed
 
@@ -235,14 +255,48 @@ static func section(
 	var foot := BattleSpace.project(wall.center(block))
 	var tint := stone_tint(light, block.captured)
 	if block.gate:
-		var gate_art := gate_atlas(wall, block)
-		_stamp_dressed(canvas, gate_cell(block), foot, tint, gate_art, look)
+		_stamp_gate(canvas, block, foot, tint, gate_atlas(wall, block), look)
 		return
 	var atlas := _curtain_atlas(wall, block)
 	var cell := wall_cell(block.state(), masonry)
+	var replacement := damaged_atlas(atlas, block.hp, block.max_hp)
+	if replacement != null:
+		atlas = replacement
+		cell = wall_cell(SiegeSegment.State.INTACT, masonry)
 	var piece := WallGrowth.dress(look, wall.center(block), block.band.y - block.band.x)
 	var drawn := _stamp_dressed(canvas, cell, foot, tint, atlas, look, piece)
 	_draw_joint(canvas, wall, block, tint, true, drawn)
+
+
+static func damage_key(atlas: Texture2D) -> String:
+	if not _damage_keys.has(atlas):
+		_damage_keys[atlas] = "walls/" + atlas.resource_path.get_file().get_basename()
+	return _damage_keys[atlas]
+
+
+static func damage_source(wall: SiegeFortress, block: SiegeSegment) -> Texture2D:
+	if block.gate:
+		return gate_atlas(wall, block)
+	if wall.ring != null and block.index >= wall.segments.size() and wall.ring.run_of(block) != 1:
+		return RING_SIDE_64 if _is_half_module(wall, block) else RING_CURTAIN
+	return _curtain_atlas(wall, block)
+
+
+static func damaged_atlas(atlas: Texture2D, hp: int, maximum: int) -> Texture2D:
+	return StructureDamageArt.texture(
+		damage_key(atlas), StructureDamageArt.stage(hp, maximum), atlas.get_size()
+	)
+
+
+static func _stamp_gate(
+	canvas: Node2D, block: SiegeSegment, foot: Vector2, tint: Color, atlas: Texture2D, look: int
+) -> void:
+	var picture := damaged_atlas(atlas, block.hp, block.max_hp)
+	var barrier := int(not block.leaves_open) + 2 * int(not block.grate_raised)
+	if picture == null:
+		_stamp_dressed(canvas, gate_cell(block), foot, tint, atlas, look)
+	else:
+		_stamp_dressed(canvas, barrier, foot, tint, picture, look)
 
 
 ## Stamps [param cell] of [param atlas] in the [param look]'s ivy, vines and moss
@@ -258,7 +312,9 @@ static func _stamp_dressed(
 	look: int,
 	dress: int = 0
 ) -> Texture2D:
-	var dressed := WallGrowth.dressed(atlas, look, dress) if dress >= 0 else atlas
+	var dressed := atlas
+	if dress >= 0 and not atlas.resource_path.begins_with(StructureDamageArt.ROOT):
+		dressed = WallGrowth.dressed(atlas, look, dress)
 	stamp(canvas, cell, foot, tint, dressed)
 	return dressed
 
@@ -356,7 +412,7 @@ static func tower_foot(siege: SiegeBattle, spot: int) -> Vector2:
 		return site_at(wall, along)
 	var origin := wall.position_on(block, along)
 	var outward := wall.outward(block)
-	if entry != null and block.tower_profile != &"" and TowerArt.centered(wall, entry, block):
+	if TowerArt.inset(wall, entry, block):
 		return BattleSpace.project(wall.center(block))
 	var row := (
 		TowerLines.of(siege, entry) if entry != null else TowerLines.row(siege.towers.keys(), spot)
@@ -484,10 +540,25 @@ static func _cloth_quads() -> PackedInt32Array:
 	return quads
 
 
-static func magazine(canvas: Node2D, foot: Vector2, intact: bool, rank: int = 1) -> void:
-	if intact:
-		var texture := CitadelBuildings.plot_texture("warehouse", rank)
-		CitadelBuildings.paint(canvas, texture, foot, magazine_width(texture))
+static func draw_magazine(canvas: Node2D, siege: SiegeBattle, foot: Vector2, rank: int) -> void:
+	var maximum := roundi(siege.catalog.number("powder_hp"))
+	var damage := StructureDamageArt.stage(siege.powder_hp, maximum)
+	magazine(canvas, foot, siege.powder_hp > 0, rank, damage)
+
+
+static func magazine(
+	canvas: Node2D,
+	foot: Vector2,
+	intact: bool,
+	rank: int = 1,
+	damage := StructureDamageArt.Stage.INTACT
+) -> void:
+	var texture := CitadelBuildings.plot_texture("warehouse", rank)
+	var replacement := CitadelBuildings.damage_picture(texture, damage)
+	if replacement != null or intact:
+		CitadelBuildings.paint(
+			canvas, replacement if replacement != null else texture, foot, magazine_width(texture)
+		)
 	else:
 		stamp(canvas, BURNT_MAGAZINE, foot)
 

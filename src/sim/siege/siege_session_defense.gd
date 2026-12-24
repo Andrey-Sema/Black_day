@@ -170,7 +170,7 @@ static func _empire_marshal(w: SimWorld) -> bool:
 	):
 		return false
 	for tower: SiegeTower in s.towers.values():
-		if tower.profile.mode == &"magic":
+		if tower.hp > 0 and tower.profile.mode == &"magic":
 			return false
 	var wall := s.fortress
 	var gate := wall.segments[wall.gate_index]

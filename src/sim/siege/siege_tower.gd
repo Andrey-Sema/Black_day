@@ -15,6 +15,8 @@ var profile: SiegeProfile
 var level: int = 1
 var branch: Branch = Branch.NONE
 var hp: int
+## A purchased bastion remembers its masonry mounting even when struck down.
+var in_wall: bool = false
 ## Extra health in percent of the type's (a doctrine of castle architecture, 0.18.0).
 var health_percent: int = 0
 var heat_until: int = 0
@@ -142,7 +144,7 @@ func read_saved_hp(raw: Variant, catalog: SiegeCatalog) -> int:
 	var cap := max_hp(catalog)
 	var old_cap := roundi(profile.hp * (1.0 + float(level - 1) * PRE_NERF_HP_PER_LEVEL))
 	var saved := DataConvert.to_float(raw, -1.0)
-	if not is_finite(saved) or saved != floorf(saved) or saved < 1.0 or saved > maxi(cap, old_cap):
+	if not is_finite(saved) or saved != floorf(saved) or saved < 0.0 or saved > maxi(cap, old_cap):
 		return -1
 	return mini(int(saved), cap)
 

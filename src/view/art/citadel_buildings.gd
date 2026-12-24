@@ -92,7 +92,9 @@ class Plot:
 
 ## Every building at its own fixed size on its foundation: a neighbour never resizes it
 ## (placement keeps building_room clear around each house instead).
-static func fit_plots(siege: SiegeBattle, buildings: Dictionary = {}) -> Array[Plot]:
+static func fit_plots(
+	siege: SiegeBattle, buildings: Dictionary = {}, include_ruins: bool = false
+) -> Array[Plot]:
 	var ordered: Array[SiegeBuilding] = siege.works.buildings.duplicate()
 	ordered.sort_custom(
 		func(a: SiegeBuilding, b: SiegeBuilding) -> bool: return a.point.y < b.point.y
@@ -101,12 +103,14 @@ static func fit_plots(siege: SiegeBattle, buildings: Dictionary = {}) -> Array[P
 	var houses := 0
 	var homes := 0
 	for building in ordered:
-		if building.hp <= 0:
+		var nth := homes if building.kind == "house" else houses
+		houses += int(building.kind == "tenement")
+		homes += int(building.kind == "house")
+		if building.hp <= 0 and not include_ruins:
 			continue
 		var plot := Plot.new()
 		plot.building = building
 		plot.foot = BattleSpace.project(building.point)
-		var nth := homes if building.kind == "house" else houses
 		plot.texture = plot_texture(
 			building.kind, DataConvert.to_int(buildings.get(building.kind), 1), nth
 		)
@@ -122,17 +126,25 @@ static func fit_plots(siege: SiegeBattle, buildings: Dictionary = {}) -> Array[P
 			plot.width = 83.0
 		elif plot.texture == UPGRADED.get(building.kind):
 			plot.width = upgraded_width(building.kind)
-		houses += int(building.kind == "tenement")
-		homes += int(building.kind == "house")
 		plots.append(plot)
 	return plots
+
+
+## People and picking do not use ruins as active buildings or as the old standing cover.
+static func life_key(plots: Array[Plot]) -> int:
+	var standing := 0
+	for plot in plots:
+		standing = standing * 31 + int(plot.building.hp > 0)
+	return standing
 
 
 ## The keep at its own place, with its health bar.
 static func keep(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
 	var foot := court_point(siege) + KEEP_FOOT
-	StonewatchStructures.keep_at(canvas, foot, light, keep_rank)
 	var castle := siege.keep
+	StonewatchStructures.keep_at(
+		canvas, foot, light, keep_rank, StructureDamageArt.stage(castle.hp, castle.max_hp)
+	)
 	SiegeView.health_bar(canvas, func(on: Node2D) -> void: _keep_health(on, castle, foot))
 
 
@@ -185,11 +197,14 @@ static func sprite_bounds(texture: Texture2D, foot: Vector2, width: float, pivot
 
 static func building_at(canvas: Node2D, plot: Plot, tick: int, light: Color) -> void:
 	var building := plot.building
-	if building.hp == 0:
+	var damage := StructureDamageArt.stage(building.hp, building.max_hp)
+	var picture := damage_picture(plot.texture, damage)
+	if picture == null and damage == StructureDamageArt.Stage.RUIN:
 		return
 	var foot := plot.foot
-	paint(canvas, plot.texture, foot, plot.width, Color(light, 1.0), plot.pivot)
-	if building.kind == "smithy":
+	var painted := picture if picture != null else plot.texture
+	paint(canvas, painted, foot, plot.width, Color(light, 1.0), plot.pivot)
+	if building.hp > 0 and building.kind == "smithy":
 		var hearth := foot + Vector2(19, -27)
 		if plot.texture == UPGRADED["smithy"]:
 			hearth = foot + UPGRADED_HEARTH * plot.width
@@ -201,6 +216,12 @@ static func building_at(canvas: Node2D, plot: Plot, tick: int, light: Color) -> 
 			bar.size.x *= float(building.hp) / building.max_hp
 			on.draw_rect(bar, SiegeView.DAMAGE_BAR)
 	SiegeView.health_bar(canvas, health)
+
+
+## Distinct plots include house variations, research levels, and upgraded shops.
+static func damage_picture(pristine: Texture2D, damage: StructureDamageArt.Stage) -> Texture2D:
+	var key := "buildings/" + pristine.resource_path.get_file().get_basename()
+	return StructureDamageArt.texture(key, damage, pristine.get_size())
 
 
 ## Upgrades keep their plot and ground anchor; leveled buildings take their second-level

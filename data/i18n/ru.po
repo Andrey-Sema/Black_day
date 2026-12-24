@@ -9115,6 +9115,12 @@ msgstr "Ограничение кадров может снизить нагре
 msgid "Ground detail"
 msgstr "Детализация земли"
 
+msgid "Destruction particles"
+msgstr "Частицы разрушений"
+
+msgid "Off hides decorative debris. Level 1 is normal; level 2 adds debris and dust."
+msgstr "Выкл. убирает декоративные обломки. Уровень 1 — обычный; уровень 2 добавляет обломки и пыль."
+
 msgid "Full"
 msgstr "Полная"
 
@@ -10447,3 +10453,18 @@ msgstr "Режим тестирования: штурм пропущен."
 
 msgid "Test mode: there will be no raid tonight."
 msgstr "Режим тестирования: ночного налёта не будет."
+
+msgid "Ruins cleared for %d gold."
+msgstr "Руины разобраны за %d золота."
+
+msgid "Rebuild the wall before restoring this tower."
+msgstr "Сначала восстановите стену под башней."
+
+msgid "Rebuild · %d g"
+msgstr "Восстановить · %d з."
+
+msgid "Clear ruins · %d g"
+msgstr "Разобрать руины · %d з."
+
+msgid "Clear the ruins without a refund."
+msgstr "Разобрать руины без возврата золота."
