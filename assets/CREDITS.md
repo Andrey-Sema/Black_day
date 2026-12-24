@@ -621,7 +621,8 @@
 | `assets/art/fortress/citadel/house_3.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-04 |
 | `assets/art/fortress/citadel/market_2.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-04 |
 | `assets/audio/flutter.ogg` | синтез Black Day, `tools/audio/make_flutter.py` (шум, numpy) | собственность проекта | 2026-12-04 |
-| `assets/art/environment/trees.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
+| `assets/art/environment/trees.png` | собственные модели Blender (Cycles), `tools/art/bake_woods.py` | собственность проекта | 2026-12-24 |
+| `assets/art/environment/wilds.png` | собственные модели Blender (Cycles), `tools/art/bake_wilds.py` | собственность проекта | 2026-12-24 |
 | `assets/art/environment/small.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/fences.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/buildings.png` | собственные модели Black Day на фреймворке `tools/art/bd` (Cycles, тушь Freestyle), `tools/art/bake_homesteads.py` (`bake_buildings.py`, `bake_hamlet.py`); текстуры-сканы CC0 Poly Haven из `tools/art/bd/textures` | собственность проекта | 2026-12-24 |
@@ -637,9 +638,10 @@
 | Собаки, олени, бегущие овца и корова (восемь ячеек `assets/art/environment/small.png`) | собственные модели Blender (Cycles), `tools/art/bake_environment.py --only=small` | собственность проекта | 2026-12-22 |
 | `assets/art/environment/atlas.png` | упаковка всех листов окрестностей в один атлас, `tools/art/pack_environment_atlas.py` (без новых изображений) | собственность проекта | 2026-12-22 |
 | `assets/art/environment/ground/crops.png` | процедурные бесшовные плитки (numpy), `tools/art/bake_ground_tiles.py` | собственность проекта | 2026-12-04 |
-| `assets/art/environment/ground/forest.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |
-| `assets/art/environment/ground/forest_pine.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |
-| `assets/art/environment/ground/forest_autumn.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |
+| `assets/art/environment/ground/forest.png` | собственные модели Blender (Cycles), `tools/art/bake_woods.py` | собственность проекта | 2026-12-24 |
+| `assets/art/environment/ground/forest_birch.png` | собственные модели Blender (Cycles), `tools/art/bake_woods.py` | собственность проекта | 2026-12-24 |
+| `assets/art/environment/ground/forest_pine.png` | собственные модели Blender (Cycles), `tools/art/bake_woods.py` | собственность проекта | 2026-12-24 |
+| `assets/art/environment/ground/forest_autumn.png` | собственные модели Blender (Cycles), `tools/art/bake_woods.py` | собственность проекта | 2026-12-24 |
 | `assets/art/environment/ground/crags.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |
 | `assets/art/fortress/march/ring_front_64.png`, `ring_curtain_64.png` | короткая кладка 64×64 из авторской геометрии Black Day, `tools/art/bake_gatehouse.py --ring-curtain --half-module` (для фронта добавить `--ring-front`) | ассеты проекта | 2026-12-06 |
 | `assets/art/fortress/march/ring_front_gatehouse_64.png`, `ring_rear_gatehouse_64.png` | короткие ворота Black Day, проём исходной ширины, `tools/art/bake_gatehouse.py --gatehouse --half-module` (для тыла добавить `--ring-rear`) | ассеты проекта | 2026-12-06 |

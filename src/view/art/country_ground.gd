@@ -75,7 +75,10 @@ static func woods_at(plan: CountrysideLayout.Plan, spot: Vector2) -> float:
 	var south := spot.y - field.end.y
 	wood = maxf(wood, south - CountrysideLayout.forest_edge(plan, spot.x, 1) * wild)
 	var into := into_side_woods(plan, spot)
-	return maxf(wood, minf(into, absf(spot.y - road_y(plan, spot.x)) - glade(plan, spot, into)))
+	wood = maxf(wood, minf(into, absf(spot.y - road_y(plan, spot.x)) - glade(plan, spot, into)))
+	for each in plan.glades:
+		wood = minf(wood, -CountrysideWilds.glade_reach(each, spot))
+	return wood
 
 
 ## How far past the edge of the western or the eastern woods a point lies, the road's glade
@@ -157,7 +160,13 @@ static func _clear_lane(
 ## brook and off the canopy of the woods.
 static func clear(plan: CountrysideLayout.Plan) -> void:
 	var kept: Array[CountrysideLayout.Item] = []
+	var hedges := (
+		EnvironmentKit.cells("fences", "hedge_x") + EnvironmentKit.cells("fences", "hedge_y")
+	)
 	for item in plan.items:
+		var inside := func(close: Rect2) -> bool: return close.has_point(item.foot)
+		if item.sheet == "fences" and item.cell in hedges and plan.closes.any(inside):
+			continue
 		var low := item.sheet in ["trees", "small", "fences", "yard"]
 		if low and CountrysideDetails._in_brook(plan, item.foot):
 			continue

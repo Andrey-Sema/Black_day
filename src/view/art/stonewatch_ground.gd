@@ -17,6 +17,7 @@ const CROPS := preload("res://assets/art/environment/ground/crops.png")
 const WOODS: Dictionary[String, Texture2D] = {
 	"forest": preload("res://assets/art/environment/ground/forest.png"),
 	"forest_pine": preload("res://assets/art/environment/ground/forest_pine.png"),
+	"forest_birch": preload("res://assets/art/environment/ground/forest_birch.png"),
 	"forest_autumn": preload("res://assets/art/environment/ground/forest_autumn.png"),
 	"crags": preload("res://assets/art/environment/ground/crags.png"),
 }
@@ -238,6 +239,19 @@ func _take_countryside(layout: Vector4) -> void:
 	_surface.set_shader_parameter("forest_wave", plan.forest_wave)
 	_surface.set_shader_parameter("wild_depth", plan.wild_depth)
 	_surface.set_shader_parameter("forest", WOODS.get(plan.forest, WOODS["forest"]))
+	var mixed := CountrysideWilds.mixed(plan, CountryScene.named(_scene))
+	_surface.set_shader_parameter("woods_mixed", float(mixed))
+	_surface.set_shader_parameter("woods_turn", plan.woods_turn)
+	if mixed:
+		var kin: Array = CountrysideWilds.TILES[CountrysideWilds.woods_of(
+			plan, CountryScene.named(_scene)
+		)]
+		_surface.set_shader_parameter("forest_second", WOODS[str(kin[0])])
+		_surface.set_shader_parameter("forest_third", WOODS[str(kin[1])])
+	var glades := plan.glades.duplicate()
+	_surface.set_shader_parameter("glade_count", glades.size())
+	glades.resize(CountrysideWilds.MOST_GLADES)
+	_surface.set_shader_parameter("glades", glades)
 	var tint := plan.tint
 	_surface.set_shader_parameter("outskirts_tint", Vector3(tint.r, tint.g, tint.b))
 	_surface.set_shader_parameter("ground_cover", plan.cover)

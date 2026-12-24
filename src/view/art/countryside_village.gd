@@ -382,7 +382,7 @@ static func _green(
 	var well := road + Vector2(6.0, -40.0)
 	if CountrysideLayout.in_water(plan, well, front):
 		return
-	CountrysideLayout.tree(plan, rng, road + Vector2(44.0, -96.0), scene, 1.1)
+	CountrysideWilds.tree(plan, rng, road + Vector2(44.0, -96.0), scene, 1.1)
 	CountrysideSets._small(plan, rng, "well", well)
 	places.well = well + Vector2(-22.0, 6.0)
 	CountrysideYards.worn(plan, well + Vector2(0.0, 4.0), 1.3)

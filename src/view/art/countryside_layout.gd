@@ -87,6 +87,9 @@ class Plan:
 	## Brook: on, x (projected), pond depth past the north edge, width.
 	var brook := Vector4.ZERO
 	var forest: String = "forest"
+	## How the stands of other trees lie in it, and its glades (CountrysideWilds).
+	var woods_turn: float = 0.0
+	var glades: PackedVector4Array = []
 	## The fortress layout's river or hill (FrontArt.moat_for): nothing stands in its water.
 	var moat := Vector4.ZERO
 	## The siege field (projected px), its gate and terrain (FrontArt.layout_for).
@@ -101,6 +104,8 @@ class Plan:
 	## A castle's locality (Locality): its farm roads, how much farther out the village rows
 	## stand (projected px, north and south) and where each kind of set piece stands first.
 	var roads: Array[CastleWays.Way] = []
+	## Fenced closes (CountrysideYards.paddock): no field's hedge runs through one.
+	var closes: Array[Rect2] = []
 	var lanes: Array[CountryGround.Lane] = []
 	var outskirts := Vector2.ZERO
 	var wild_depth: float = WILD_DEPTH
@@ -227,12 +232,14 @@ static func landscape(
 	plan.lanes = CountryGround.lanes_of(plan)
 	if not plan.keep_span.is_finite():  # a two-front field's woods reach its west edge
 		_west_farms(plan, rng, field, scene)
+	CountrysideWilds.open(plan, scene)
 	_tree_lines(plan, rng, field, front, scene)
 	for piece in scene.sets if place == null else []:
 		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
 	CountrysideProps.dress(plan, rng, gate, front, scene)
 	CountryGround.clear(plan)
 	CountryGround.dress_water(plan, rng, scene)
+	CountrysideWilds.dress(plan, scene)
 	CountrysideDetails.scatter(plan, rng, wall.x, front, scene)
 	return plan
 
@@ -267,6 +274,8 @@ static func populate(
 	plan.cover = base.cover
 	plan.brook = base.brook
 	plan.forest = base.forest
+	plan.woods_turn = base.woods_turn
+	plan.glades = base.glades
 	plan.moat = base.moat
 	plan.field = base.field
 	plan.keep_span = base.keep_span
@@ -436,7 +445,7 @@ static func _hedge_round(
 					plan.add(Item.new("fences", cells[0], at, rng.randf_range(0.92, 1.05)))
 	if rng.randf() < 0.45:
 		var corner := Vector2(center.x + size.x * 0.5 * (1.0 if rng.randf() < 0.5 else -1.0), outer)
-		tree(plan, rng, corner, scene, 0.9)
+		CountrysideWilds.tree(plan, rng, corner, scene, 0.9)
 
 
 static func _fence_run(
@@ -506,30 +515,7 @@ static func _edge_tree(
 		return
 	if plan.field.grow(RIM).has_point(spot) or CountryGround.road_gap(plan, spot) < 12.0:
 		return
-	tree(plan, rng, spot, scene, 1.0)
-
-
-## A tree that suits the scene's woods and season.
-static func tree(
-	plan: Plan, rng: RandomNumberGenerator, foot: Vector2, scene: CountryScene, size: float
-) -> void:
-	var kinds: Array[String] = ["oak", "oak", "beech", "poplar", "birch"]
-	match scene.forest:
-		"forest_pine":
-			kinds = ["pine", "pine", "pine", "birch", "oak"]
-		"forest_autumn":
-			kinds = ["oak_autumn", "beech_autumn", "birch_autumn", "oak", "dead"]
-		"crags":
-			kinds = ["pine", "pine", "oak", "dead"]
-	if scene.season == "winter":
-		kinds = ["pine_snow", "pine_snow", "pine", "dead"]
-	elif scene.season == "ash":
-		kinds = ["charred", "dead", "charred", "oak_autumn"]
-	var cells := EnvironmentKit.cells("trees", kinds[rng.randi() % kinds.size()])
-	if cells.is_empty():
-		return
-	var cell := cells[rng.randi() % cells.size()]
-	plan.add(Item.new("trees", cell, foot, size * rng.randf_range(0.88, 1.16)))
+	CountrysideWilds.tree(plan, rng, spot, scene, 1.0)
 
 
 static func _edge_point(field: Rect2, side: int, along: float, depth: float) -> Vector2:

@@ -124,6 +124,7 @@ static func off_roads(plan: CountrysideLayout.Plan, at: Vector2, half: Vector2) 
 
 ## A fence all round [param area] with a gateway in the middle of its south side.
 static func paddock(plan: CountrysideLayout.Plan, kind: String, area: Rect2) -> void:
+	plan.closes.append(area.grow(10.0))
 	fence_round(plan, kind, area, "nwe")
 	var across := maxi(1, roundi(area.size.x / PANEL.x)) * PANEL.x
 	var down := maxi(1, roundi(area.size.y / PANEL.y)) * PANEL.y

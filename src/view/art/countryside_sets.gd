@@ -189,7 +189,7 @@ static func _mill_yard(
 	_small(plan, rng, "stooks", at + Vector2(130, -away * 30))
 	_small(plan, rng, "crates_sacks", at + Vector2(-60, -away * 40))
 	_building(plan, "granary", at + Vector2(110, away * 52), BUILDING_SIZE * 0.9)
-	CountrysideLayout.tree(plan, rng, at + Vector2(-210, away * 10), scene, 1.1)
+	CountrysideWilds.tree(plan, rng, at + Vector2(-210, away * 10), scene, 1.1)
 
 
 static func _orchard(

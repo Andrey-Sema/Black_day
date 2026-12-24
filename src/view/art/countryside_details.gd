@@ -208,7 +208,7 @@ static func _pasture_tree(
 	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, spot: Vector2, scene: CountryScene
 ) -> void:
 	if rng.randf() < 0.5:
-		CountrysideLayout.tree(plan, rng, spot, scene, rng.randf_range(0.9, 1.15))
+		CountrysideWilds.tree(plan, rng, spot, scene, rng.randf_range(0.9, 1.15))
 		return
 	var kind := "bush_autumn" if scene.season == "autumn" else "bush"
 	if scene.season == "summer" and rng.randf() < 0.3:
@@ -389,7 +389,7 @@ static func _court_green(
 		return
 	var before := plan.items.size()
 	if rng.randf() < 0.62:
-		CountrysideLayout.tree(plan, rng, spot, scene, rng.randf_range(0.62, 0.9))
+		CountrysideWilds.tree(plan, rng, spot, scene, rng.randf_range(0.62, 0.9))
 	else:
 		var cells := EnvironmentKit.cells("small", "bush")
 		if not cells.is_empty():

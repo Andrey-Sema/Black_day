@@ -20,6 +20,7 @@ const SHEETS: Array[String] = [
 	"village",
 	"yard",
 	"animals",
+	"wilds",
 ]
 
 

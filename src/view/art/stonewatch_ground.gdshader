@@ -39,6 +39,14 @@ uniform vec4 field_rect = vec4(0.0, 0.0, 4096.0, 1098.0);
 uniform vec4 parcels[56];
 uniform vec4 parcel_kinds[56];
 uniform int parcel_count = 0;
+// The other kinds of trees in the woods and how their stands lie (CountrysideWilds.company).
+uniform sampler2D forest_second : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D forest_third : source_color, filter_linear_mipmap, repeat_enable;
+uniform float woods_mixed = 0.0;
+uniform float woods_turn = 0.0;
+// Glades in the woods: centre and half size (projected px); a negative height holds a pool.
+uniform vec4 glades[4];
+uniform int glade_count = 0;
 // Where the woods begin past each edge (projected px): north, south, west, east depth.
 uniform vec4 forest_depth = vec4(380.0, 340.0, 520.0, 700.0);
 uniform float forest_wave = 70.0;
@@ -917,6 +925,43 @@ vec3 paint_tracks(vec3 ground, vec2 p, float deep) {
 	return paint_road(ground, p, p.y - road_line(p.x), 22.0, start);
 }
 
+// Which trees grow here: CountrysideWilds.company().
+float stand_of(vec2 p) {
+	return 0.62 * sin(p.x * 0.0027 + woods_turn)
+		+ 0.5 * sin(p.y * 0.0063 - p.x * 0.0013 + woods_turn * 2.3);
+}
+
+// How far inside a glade a point lies (CountrysideWilds.glade_reach).
+float glade_reach(vec4 g, vec2 p) {
+	vec2 half_size = vec2(g.z, abs(g.w));
+	vec2 off = (p - g.xy) / half_size;
+	float turn = atan(off.y, off.x);
+	float ragged = 1.0 + 0.13 * sin(turn * 3.0 + g.x) + 0.08 * sin(turn * 5.0 + g.y);
+	return (ragged - length(off)) * half_size.y;
+}
+
+// A still pool in a glade, lilies on it.
+vec3 paint_pools(vec3 ground, vec2 p) {
+	for (int i = 0; i < 4; i++) {
+		if (i >= glade_count || glades[i].w > 0.0) {
+			continue;
+		}
+		vec4 g = glades[i];
+		float wet = glade_reach(vec4(g.x, g.y, g.z * .56, g.w * .56), p) / (abs(g.w) * .3);
+		wet += (noise(p * .06) - .5) * .35;
+		ground *= 1.0 - .42 * smoothstep(-.7, .0, wet);
+		vec3 sky = texture(water, p / vec2(210.0, 136.0) + vec2(battle_seconds * .004)).rgb;
+		vec3 shade = vec3(.10, .155, .14) + dot(sky, vec3(.3, .55, .15)) * vec3(.2, .3, .3);
+		shade = mix(ground * .7, shade, smoothstep(.0, .5, wet));
+		vec2 cell = floor(p / vec2(11.0, 7.0));
+		vec2 at = fract(p / vec2(11.0, 7.0)) - .5 - .2 * vec2(sin(cell.x * 2.1 + cell.y), cos(cell.y * 1.7));
+		float lily = step(.62, noise(cell * .73 + 3.0)) * (1.0 - smoothstep(.27, .33, length(at)));
+		shade = mix(shade, vec3(.30, .40, .17), lily * smoothstep(.1, .3, wet) * .9);
+		ground = mix(ground, shade, smoothstep(-.05, .12, wet));
+	}
+	return ground;
+}
+
 // How deep a point lies in the woods round the map (projected px; negative in the open):
 // CountrysideLayout.woods_at keeps the same line. The road goes in through a glade that
 // narrows and wanders, and closes with the canopy's own edge.
@@ -934,7 +979,13 @@ float woods_depth(vec2 p) {
 	float glade = mix(112.0, 62.0, smoothstep(0.0, 420.0, into))
 		+ 20.0 * sin(p.x * 0.0123 + side) + 11.0 * sin(p.x * 0.031 + side * 2.0);
 	float beside = abs(p.y - road_line(p.x)) - glade;
-	return max(wood, min(into, beside));
+	wood = max(wood, min(into, beside));
+	for (int i = 0; i < 4; i++) {
+		if (i < glade_count) {
+			wood = min(wood, -glade_reach(glades[i], p));
+		}
+	}
+	return wood;
 }
 
 vec3 paint_outskirts(vec3 ground, vec2 p, float cart, out float woods) {
@@ -949,6 +1000,7 @@ vec3 paint_outskirts(vec3 ground, vec2 p, float cart, out float woods) {
 	ground = paint_landform(ground, p);
 	ground = paint_brook(ground, p);
 	ground = paint_tracks(ground, p, cart);
+	ground = paint_pools(ground, p);
 	float wood = woods_depth(p);
 	// The outline breaks round the crowns.
 	wood += (noise(p * 0.047) - 0.5) * 22.0 + (noise(p * 0.013) - 0.5) * 24.0;
@@ -960,7 +1012,15 @@ vec3 paint_outskirts(vec3 ground, vec2 p, float cart, out float woods) {
 		vec3 trees = texture(forest, tile_uv).rgb;
 		vec3 other = texture(forest, tile_uv * 0.83 + vec2(0.37, 0.61)).rgb;
 		float blend = smoothstep(0.35, 0.65, noise(p * 0.0021));
-		trees = mix(trees, other, blend) * (0.86 + 0.26 * noise(p * 0.0057));
+		trees = mix(trees, other, blend);
+		if (woods_mixed > 0.5) {
+			// Stands of other trees; where two kinds meet, single crowns mingle.
+			float kin = stand_of(p) + (noise(p * 0.031) - 0.5) * 0.8 + (noise(p * 0.009) - 0.5) * 0.3;
+			vec2 near_uv = tile_uv + vec2(0.13, 0.29);
+			trees = mix(trees, texture(forest_second, near_uv).rgb, smoothstep(0.32, 0.40, kin));
+			trees = mix(trees, texture(forest_third, tile_uv + vec2(0.57, 0.71)).rgb, smoothstep(0.32, 0.40, -kin));
+		}
+		trees *= (0.86 + 0.26 * noise(p * 0.0057));
 		trees *= mix(vec3(1.0), outskirts_tint, 0.5);
 		// The edge of the wood stands in sun; deeper in, the canopy closes and darkens.
 		float deep = smoothstep(60.0, 520.0, wood);
