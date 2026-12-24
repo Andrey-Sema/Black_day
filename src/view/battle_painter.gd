@@ -8,6 +8,9 @@ const BAR := Color("99c27a")
 ## Markers reach this far around a soldier's foot (the footprint of a rider is the widest).
 const MARKER_REACH: float = 64.0
 
+## Health bars over hurt soldiers (GameOptions.battle_bars).
+static var bars: bool = true
+
 
 ## Selection marks, hero rings and health bars, from the marks of [param snapshot] (taken
 ## once per tick). With a non-empty [param shown] (the visible part of the canvas) soldiers
@@ -66,7 +69,7 @@ static func _marker(
 	if kind & BattleSnapshot.HERO:
 		hero_mark(canvas, pos)
 	var ratio := snapshot.health[i]
-	if ratio < 1.0:
+	if bars and ratio < 1.0:
 		var width := snapshot.radii[i] * 1.6
 		var top := pos + Vector2(-width * 0.5, -37.0)
 		canvas.draw_rect(Rect2(top, Vector2(width, 3.0)), BAR_BACK)

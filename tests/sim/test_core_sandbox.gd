@@ -149,10 +149,24 @@ func test_a_field_tower_fights_falls_and_is_settled() -> void:
 	assert_eq(runner.live.stopped, "")
 	assert_true(shot, "the tower shot")
 	assert_true(FELL in said or "A tower was blown up" in said, said)
-	assert_eq(world.siege.works.towers.size(), stood - 1, "a fallen tower leaves the world")
+	assert_eq(world.siege.works.towers.size(), stood, "a paid fallen tower remains a ruin")
+	assert_eq(tower.hp, 0)
+	assert_eq(world.siege.works.tower_at(near, 0.0, true), tower)
+	assert_eq(world.siege.works.tower_at(near, 0.0), null)
+	assert_false(world.siege.works.solids().has(world.siege.works.tower_rect(tower)))
 	assert_true(runner.live.transaction.settle(state, GEN), "the campaign takes the day")
 	var left: Array = (state.fort["works"] as Dictionary)["towers"]
-	assert_eq(left.size(), stood - 1, "and stays down in the campaign")
+	assert_eq(left.size(), stood, "the paid ruin persists in the campaign")
+	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), db, false, true)
+	assert_true(loaded != null, CampaignCodec.trouble)
+	if loaded != null:
+		var saved := CampaignFort.saved_battle(db, loaded.fort)
+		CampaignFort.restore(saved, loaded.fort)
+		var wreck := saved.works.tower_at(near, 0.0, true)
+		assert_true(wreck != null)
+		if wreck != null:
+			assert_eq(wreck.site, tower.site)
+			assert_eq(wreck.hp, 0)
 
 
 func test_a_refusal_names_its_reason() -> void:

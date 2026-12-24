@@ -35,6 +35,9 @@ var captions: bool = true
 var color_safe: bool = false
 ## Frames per second in the corner (0.18.0).
 var show_fps: bool = false
+## Health bars over the fortress, the engines and the soldiers in battle. The preparations
+## always show the fortress's.
+var battle_bars: bool = true
 var interface_scale: int = 1
 var challenge: int = 0
 var enemy_tactics: int = 0
@@ -103,6 +106,7 @@ func apply(data: Dictionary) -> void:
 	confine_cursor = DataConvert.to_bool(data.get("confine_cursor"), true)
 	color_safe = DataConvert.to_bool(data.get("color_safe"))
 	show_fps = DataConvert.to_bool(data.get("show_fps"))
+	battle_bars = DataConvert.to_bool(data.get("battle_bars"), true)
 	interface_scale = clampi(DataConvert.to_int(data.get("scale"), 1), 0, SCALES.size() - 1)
 	challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	enemy_tactics = clampi(DataConvert.to_int(data.get("enemy_tactics")), 0, 2)
@@ -156,6 +160,7 @@ func snapshot() -> Dictionary:
 		"confine_cursor": confine_cursor,
 		"color_safe": color_safe,
 		"show_fps": show_fps,
+		"battle_bars": battle_bars,
 		"scale": interface_scale,
 		"challenge": challenge,
 		"enemy_tactics": enemy_tactics,

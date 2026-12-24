@@ -4,6 +4,7 @@ extends TestCase
 const STAGE := StructureDamageArt.Stage
 const SIZES := {
 	1: Vector2(2560, 1832),
+	2: Vector2(2560, 1824),
 }
 
 
@@ -18,6 +19,10 @@ func after_each() -> void:
 
 func test_crown_outer_atlas_and_stage_cache() -> void:
 	_check_castle(1)
+
+
+func test_star_outer_atlas_and_stage_cache() -> void:
+	_check_castle(2)
 
 
 func _check_castle(id: int) -> void:
@@ -93,6 +98,10 @@ func test_layered_pairs_compose_straight_alpha_and_hide_behind_wall() -> void:
 
 func test_crown_four_gate_pairs_and_mixed_damage() -> void:
 	_gate_castle(1)
+
+
+func test_star_four_gate_pairs_and_mixed_damage() -> void:
+	_gate_castle(2)
 
 
 func _gate_castle(id: int) -> void:

@@ -1,0 +1,42 @@
+{
+  "canonical_commit": "7812122bd689c231a7589349309c3ca94cd2a6c6",
+  "renderer_tools_art_tree": "a9cedd7fc1086da8ceb1c08fbf0484882e8fb94f",
+  "blender_version": "4.3.2",
+  "python_version": "3.12.16",
+  "numpy_version": "2.5.5",
+  "pillow_version": "13.0.0",
+  "shapely_version": "2.1.2",
+  "geos_version": "3.13.1",
+  "castle_2_original_input_sha256": {
+    "assets/art/fortress/keeps/keeps.json": "4b45e65fcf85cade8d850262e1f5b03563f372ed212c7198c5f21be521670e5a",
+    "assets/art/fortress/keeps/2_intact.webp": "decf8b07e31bfdee7c41ab46ad67907c10214ad687c50dad31999535925bbb8a",
+    "assets/art/fortress/keeps/2_even.webp": "5e664148da30cee22f6c0c2f44241a2ee67e83bfbd550657309bfe8032341ea9",
+    "assets/art/fortress/keeps/2_odd.webp": "4768de6096d233ff8ac21f2982ce421353b02b75f5e4862f36a38ce93d89202f",
+    "assets/art/fortress/keeps/2_all.webp": "6913af0f485d75c0f215045978e4a81b5d9133de0eefc3a6a52c6414be02878c",
+    "tools/art/castles/bake.py": "b145466ae12e2a44af41e4c8f03bab1d8ee80114be7f2b1286ac19199bf520c0",
+    "tools/art/castles/plan.py": "919a5cb9a13346bf2ca50c7673a2844660508d6e3a249d415234c7032bc03383",
+    "tools/art/bake_castle.py": "13342f9fc0675b2ffd0824ef88792248a1714034ea8c91f1e600a952f422d280",
+    "tools/art/env_kit.py": "b207a6355bf337db7da605c0c24b2c7b355ada9e65f63584401a7c8e90cae4f6",
+    "data/siege.json": "31642268027c23eca0afe86de5b1e0aa090a7a7ec4d95cc2f1af5f7a24af0b00"
+  },
+  "castle_2_gate_owner": {
+    "relative_path": "ownership/castle_2_gate_owned.png",
+    "sha256": "c82edbc2e5462dc843a0c778a34bbb6a9cabe354b0991e67a203a3753bf7d49c",
+    "nonzero_native_pixels": 115097
+  },
+  "generated_plan_sha256": {
+    "R2": {
+      "star_1.json": "3731be279a53ef8cbc80feeffa76d39e346fca1fa2828937d4f0568d91739642",
+      "star_2.json": "11eb083334d27e3373e034558d5c3229dee7b443b8682635ff03d0b5efb15ada",
+      "ruin_even.json": "b99e32c5af62c12731e69c0626c94d8fba83adcffacb322b707a955c3ee310b6",
+      "ruin_odd.json": "f1fd021c5e32ee4fa1115bc524e624b3d66db463b546c3472147cac1e9d2f752",
+      "ruin_all.json": "6fa62c48aba6e6a866d400cd604208eeb6c74384b773a6c028cc09f1ca740b15"
+    },
+    "R3": {
+      "star_1.json": "8ceb0478b225b93f94701016aba17320142310c82053b42a180d7d900aa8cbfc",
+      "star_2.json": "662f5e7ed4e400930fd9f6b855f4e28b3a27fc45827c672e293c5bc399038ed7"
+    }
+  },
+  "libwebp_version": "1.6.0",
+  "zlib_version": "1.3.1"
+}

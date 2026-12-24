@@ -148,15 +148,10 @@ static func keep(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
 	SiegeView.health_bar(canvas, func(on: Node2D) -> void: _keep_health(on, castle, foot))
 
 
-## A health bar over the castle once it is hurt (SiegeKeep), red while the enemy holds it.
+## The condition of the castle once it is hurt (SiegeKeep).
 static func _keep_health(canvas: Node2D, castle: SiegeKeep, foot: Vector2) -> void:
-	if castle.hp >= castle.max_hp and castle.held_ticks == 0:
-		return
-	var bar := Rect2(foot + Vector2(-60.0, -190.0), Vector2(120.0, 7.0))
-	canvas.draw_rect(bar.grow(1.0), Color("1b1612"))
-	var share := float(castle.hp) / float(maxi(1, castle.max_hp))
-	var fill := Color("d9483b") if castle.held_ticks > 0 else SiegeView.DAMAGE_BAR
-	canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), fill)
+	var at := foot + Vector2(-60.0, -190.0)
+	SiegeView.condition_bar(canvas, at, 120.0, castle.hp, castle.max_hp)
 
 
 ## The keep's court: where the road from the gate meets the keep (projected).
@@ -210,11 +205,8 @@ static func building_at(canvas: Node2D, plot: Plot, tick: int, light: Color) -> 
 			hearth = foot + UPGRADED_HEARTH * plot.width
 		_forge(canvas, hearth, tick)
 	var health := func(on: Node2D) -> void:
-		if building.hp > 0 and building.hp < building.max_hp:
-			var bar := Rect2(foot + Vector2(-21.0, -78.0), Vector2(42.0, 4.0))
-			on.draw_rect(bar, Color("1b1612"))
-			bar.size.x *= float(building.hp) / building.max_hp
-			on.draw_rect(bar, SiegeView.DAMAGE_BAR)
+		var at := foot + Vector2(-21.0, -78.0)
+		SiegeView.condition_bar(on, at, 42.0, building.hp, building.max_hp)
 	SiegeView.health_bar(canvas, health)
 
 

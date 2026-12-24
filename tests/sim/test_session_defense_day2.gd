@@ -80,9 +80,24 @@ func _second_morning(db: GameDB, id: String) -> StoryProfile:
 	return StoryCodec.decode(StoryCodec.encode(story), db)
 
 
-## Day two on both owners in step until the outcome; the world at the end, or null.
-func _day_two(db: GameDB, id: String) -> SimWorld:
-	var story := _second_morning(db, id)
+## This signed ABI76 input still covers the full two-wave (2400 tick) reference.
+func _historical_morning(db: GameDB, id: String) -> StoryProfile:
+	var path := "res://tests/sim/fixtures/%s_day2_abi76.json" % id
+	var story := StoryCodec.decode(FileAccess.get_file_as_string(path), db)
+	if story == null:
+		fail("historical signed second morning did not load")
+		return null
+	assert_eq(story.battle.story_id, id)
+	assert_eq(story.battle.day, 2)
+	assert_eq(story.battle.phase, CampaignState.Phase.MORNING)
+	for row: Dictionary in (story.battle.fort["towers"] as Dictionary).values():
+		assert_true(DataConvert.to_int(row["hp"]) > 0, "historical fixture has no paid tower ruins")
+	return story
+
+
+## Day two on both owners to the reference horizon; the owner settles the whole fight.
+func _day_two(db: GameDB, id: String, historical: bool = false) -> SimWorld:
+	var story := _historical_morning(db, id) if historical else _second_morning(db, id)
 	if story == null:
 		return null
 	var other := StoryCodec.decode(StoryCodec.encode(story), db)
@@ -99,7 +114,7 @@ func _day_two(db: GameDB, id: String) -> SimWorld:
 		fail("day two refused")
 		return null
 	var rec := Recorder.new()
-	var compared := COMPARED_RAVEN if id == "raven_keep" else COMPARED
+	var compared := COMPARED_RAVEN if id == "raven_keep" and not historical else COMPARED
 	assert_true(rec.capture(w, GEN) == trial.session.snapshot())
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
@@ -157,4 +172,34 @@ func test_linden_gate_second_morning_falls() -> void:
 	# The scripted morning does not hold Linden's second day on either owner.
 	assert_eq(_winner, 1)
 	assert_eq(_ticks, 4267)
+	assert_true(w.siege.wall_guard > 0, "the walls' doctrine guard is imported")
+
+
+func test_raven_keep_historical_second_morning_holds() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := Lean.load_db()
+	var w := _day_two(db, "raven_keep", true)
+	if w == null:
+		return
+	assert_eq(_winner, 0)
+	assert_eq(_ticks, 6285)
+	var pavise := false
+	for s in w.squads:
+		pavise = pavise or s.def.id == &"pavise"
+	for c in w.corpses:
+		pavise = pavise or (c.team == 1 and c.def.id == &"pavise")
+	assert_true(pavise, "yesterday's shooters bring pavises to the front")
+
+
+func test_linden_gate_historical_second_morning_falls() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := Lean.load_db()
+	var w := _day_two(db, "linden_gate", true)
+	if w == null:
+		return
+	# The scripted morning does not hold Linden's second day on either owner.
+	assert_eq(_winner, 1)
+	assert_eq(_ticks, 4020)
 	assert_true(w.siege.wall_guard > 0, "the walls' doctrine guard is imported")

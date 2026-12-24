@@ -6613,6 +6613,12 @@ msgstr "Свернуть или развернуть боковое меню."
 msgid "The selected hero's ability."
 msgstr "Способность выделенного героя."
 
+msgid "Health bars in battle"
+msgstr "Полоски здоровья в бою"
+
+msgid "Over walls, engines and soldiers. Preparations always show the fortress's."
+msgstr "Над стенами, машинами и солдатами. При подготовке полоски крепости видны всегда."
+
 msgid "Show frames per second"
 msgstr "Показывать кадры в секунду (FPS)"
 

@@ -291,6 +291,7 @@ static func _fort(world: SimWorld, r: Dictionary) -> bool:
 	var count := fixed.towers.size() if fixed != null else 0
 	if towers.size() != 3 * (count + siege.towers.size() + siege.works.towers.size()):
 		return false
+	var footprint_changed := false
 	for i in range(0, towers.size(), 3):
 		var site := towers[i]
 		var t := SiegeSession.Towers.tower_of(siege, site)
@@ -301,9 +302,13 @@ static func _fort(world: SimWorld, r: Dictionary) -> bool:
 			or towers[i + 1] > t.max_hp(siege.catalog)
 		):
 			return false
-		t.hp = towers[i + 1]
+		var hp := towers[i + 1]
+		if t.on_field() and not t.ring_turret and (t.hp == 0) != (hp == 0):
+			footprint_changed = true
+		t.hp = hp
 		t.aim = towers[i + 2]
-	SiegeSession.Towers.clear_fallen(siege.works)
+	if footprint_changed:
+		siege.works.revision += 1
 	var traps: PackedInt64Array = r.traps
 	if traps.size() != 2 * (siege.traps.size() + siege.works.traps.size()):
 		return false

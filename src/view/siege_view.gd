@@ -3,6 +3,8 @@ extends RefCounted
 ## Read-only silhouettes and threat markers for the siege sandbox.
 
 const DAMAGE_BAR := Color("edba66")
+const CONDITION_LIGHT := Color("d9b45a")
+const CONDITION_HEAVY := Color("c8553d")
 ## The attackers' colour on works and labels (the enemy camp).
 const ENEMY_RED := Color("ff6a55")
 const CAMP_FOOT_OFFSET := Vector2(0.0, 12.0)
@@ -16,6 +18,8 @@ static var hold_labels: bool = false
 ## (LandscapeLayer), so a hit does not redraw the whole fortress.
 static var held_bars: Array[Callable] = []
 static var hold_bars: bool = false
+## Cleared while a battle is drawn without health bars (GameOptions.battle_bars).
+static var conditions: bool = true
 
 
 static func terrain(
@@ -358,9 +362,7 @@ static func _section_towers(
 		MarchFortress.tower(canvas, siege, tower, tick, palette, light)
 		var at := foot + Vector2(-18, -135)
 		var bar := func(on: Node2D) -> void:
-			var most := tower.max_hp(siege.catalog)
-			if tower.hp > 0 and tower.hp < most:
-				_bar(on, at, 36, float(tower.hp) / most)
+			condition_bar(on, at, 36.0, tower.hp, tower.max_hp(siege.catalog))
 		health_bar(canvas, bar)
 		if tower.heat_until > tick:
 			_flame(canvas, foot - Vector2(0, 74), tick)
@@ -371,9 +373,7 @@ static func _section_status(canvas: Node2D, section: SiegeSegment, center: Vecto
 	if section.hp == 0:
 		_label(canvas, marker, "BREACH", Color("f1dcac"), 14)
 		return
-	var bar := func(on: Node2D) -> void:
-		if section.hp > 0 and section.hp < section.max_hp:
-			_bar(on, marker, 31, float(section.hp) / section.max_hp)
+	var bar := func(on: Node2D) -> void: condition_bar(on, marker, 32.0, section.hp, section.max_hp)
 	health_bar(canvas, bar)
 	if section.gate and section.passable():
 		_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
@@ -471,7 +471,8 @@ static func _machine_status(
 		20
 	)
 	var share := float(machine.hp) / machine.max_hp
-	health_bar(canvas, func(on: Node2D) -> void: _bar(on, point + Vector2(-15, 12), 30, share))
+	if conditions:
+		health_bar(canvas, func(on: Node2D) -> void: _bar(on, point + Vector2(-15, 12), 30, share))
 
 
 static func machine_name_at(machine: SiegeMachine, point: Vector2, camp_lift: float) -> Vector2:
@@ -558,6 +559,24 @@ static func health_bar(canvas: Node2D, paint: Callable) -> void:
 static func _bar(canvas: Node2D, point: Vector2, width: float, hp: float) -> void:
 	canvas.draw_rect(Rect2(point, Vector2(width, 3)), Color("352e28"))
 	canvas.draw_rect(Rect2(point, Vector2(width * hp, 3)), DAMAGE_BAR)
+
+
+## The condition of one part of the fortress: a framed plate whose colour follows the damage
+## its art shows (light, heavy). [param at] is the top left corner.
+static func condition_bar(canvas: Node2D, at: Vector2, width: float, hp: int, most: int) -> void:
+	if not conditions or hp <= 0 or hp >= most:
+		return
+	var color := CONDITION_LIGHT if hp * 2 > most else CONDITION_HEAVY
+	plate(canvas, Rect2(at, Vector2(width, 5.0)), float(hp) / most, color)
+
+
+static func plate(canvas: Node2D, area: Rect2, share: float, color: Color) -> void:
+	canvas.draw_rect(area.grow(1.0), Color("15110e"))
+	canvas.draw_rect(area, Color("4a4036"))
+	var fill := Rect2(area.position, Vector2(area.size.x * share, area.size.y))
+	canvas.draw_rect(fill, color)
+	fill.size.y = 1.0
+	canvas.draw_rect(fill, color.lightened(0.35))
 
 
 static func _label(

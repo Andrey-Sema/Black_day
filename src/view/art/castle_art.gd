@@ -29,8 +29,6 @@ const INNER_NORTH: float = 72.0
 const INNER_SOUTH: float = 232.0
 ## How far the works of the front and the rear reach into the court beyond their faces.
 const WORKS: float = 160.0
-const INK := Color(0.13, 0.1, 0.08, 0.85)
-const EDGE := Color(0.95, 0.9, 0.78, 0.3)
 
 static var _castles: Dictionary[int, CastleArt] = {}
 static var _index: Dictionary = {}
@@ -136,8 +134,9 @@ func module(canvas: Node2D, siege: SiegeBattle, block: SiegeSegment, light: Colo
 	var patches := _module_tower_patches(siege, block, owned, wall_source)
 	for area in owned:
 		_draw_partition(canvas, sheet, start, area, tint, patches)
-	if picture == null and not ruined(block) and block.state() != SiegeSegment.State.INTACT:
-		_cracks(canvas, wall, block)
+	var marks := fallback_crack_marks(block, picture)
+	if marks > 0:
+		_cracks(canvas, wall, block, marks)
 
 
 func wall_damage_key() -> String:
@@ -564,9 +563,17 @@ func tower_area(wall: SiegeFortress, row: RingTurretLayout.Placed) -> Rect2:
 	return area
 
 
-## Cracks across the walk and the faces of a damaged module: the lower its health, the more.
-static func _cracks(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) -> void:
-	var count := 2 if block.state() == SiegeSegment.State.DAMAGED else 5
+## Only standing masonry with no valid painted damage can receive a fallback mark.
+static func fallback_crack_marks(block: SiegeSegment, picture: Texture2D) -> int:
+	if picture != null or block == null or ruined(block):
+		return 0
+	var condition := block.state()
+	if condition == SiegeSegment.State.INTACT:
+		return 0
+	return 1 if condition == SiegeSegment.State.DAMAGED else 2
+
+
+static func _cracks(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, count: int) -> void:
 	var area := wall.ring.rect(block) if block.index >= wall.segments.size() else Rect2()
 	if not area.has_area():
 		area = Rect2(
@@ -575,26 +582,4 @@ static func _cracks(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) ->
 			wall.half_width * 2.0,
 			block.band.y - block.band.x
 		)
-	crack(canvas, area, wall.height, block.index, count)
-
-
-## [param count] cracks across the walk on [param area], the same ones for the same seed.
-static func crack(canvas: Node2D, area: Rect2, height: float, roll_of: int, count: int) -> void:
-	for k in count:
-		var roll := hash([roll_of, k])
-		var at := BattleSpace.project(
-			(
-				area.position
-				+ area.size * Vector2(0.2 + roll % 61 / 100.0, 0.15 + (roll / 61) % 71 / 100.0)
-			),
-			height
-		)
-		var line := PackedVector2Array([at])
-		var turn := float((roll / 7919) % 628) / 100.0
-		for step in 4:
-			roll = hash(roll)
-			turn += (roll % 100 - 50) / 60.0
-			line.append(line[-1] + Vector2.from_angle(turn) * Vector2(9.0, 6.0))
-		canvas.draw_polyline(line, INK, 2.2, true)
-		line = Transform2D(0.0, Vector2(1.0, 1.4)) * line
-		canvas.draw_polyline(line, EDGE, 0.8, true)
+	CastleDamageMarks.draw_marks(canvas, area, wall.height, block.index, count)

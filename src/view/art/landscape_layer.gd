@@ -78,6 +78,13 @@ var galleries := ArquebusGallery.new()
 var season: String = "summer"
 ## The campaign act whose castle towers dress the ring (CastleDress; 0 outside the story).
 var castle: int = 0
+## Whether the health bars of the fortress and the engines show: always while the player
+## prepares, in a battle as the options say (GameOptions.battle_bars).
+var conditions: bool = true:
+	set(value):
+		if value != conditions:
+			conditions = value
+			_live.queue_redraw()
 ## Shared fitted art for drawing, courtyard cover and input.
 var plots: Array[CitadelBuildings.Plot] = []
 var camp_kit := CampFactionArt.Kit.LEGACY
@@ -269,14 +276,17 @@ func _draw_live(canvas: Node2D) -> void:
 	if _world == null:
 		return
 	_dress()
-	for chunk in _chunks:
-		for bar in chunk.bars:
-			bar.call(canvas)
+	SiegeView.conditions = conditions  # the doors draw their bars here, not in a chunk
+	if conditions:
+		for chunk in _chunks:
+			for bar in chunk.bars:
+				bar.call(canvas)
 	var store := DataConvert.to_int(_buildings.get("warehouse"), 1)
 	_shadows.clear()
 	CitadelBuildings.shadows = _shadows
 	BattleLandscape.paint_live(canvas, _world, store, camp_kit)
 	CitadelBuildings.shadows = null
+	SiegeView.conditions = true
 	var ground := _live_ground.get_canvas_item()
 	_shadows.flush(ground)
 	_live_labels = _undress()
