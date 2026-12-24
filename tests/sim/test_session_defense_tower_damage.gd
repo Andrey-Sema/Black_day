@@ -49,7 +49,7 @@ func test_tower_bonus_does_not_admit_invalid_or_unknown_effects() -> void:
 		world.siege.tower_damage = invalid
 		assert_true(Defense.configuration(world, true).is_empty())
 	world.siege.tower_damage = 15
-	world.supplies.doctrine["hero_aura"] = 10
+	world.supplies.doctrine["hero_unknown"] = 10
 	assert_true(Defense.configuration(world, true).is_empty())
 
 

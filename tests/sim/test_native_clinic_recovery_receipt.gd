@@ -15,6 +15,8 @@ func test_two_wounded_rosters_return_after_native_terminal_receipt() -> void:
 	var state := StoryProfile.new().prepare(db, "raven_keep")
 	assert_eq(state.build(db, "infirmary"), "")
 	assert_eq(state.build(db, "infirmary"), "")
+	for _guard in 4:  # the stock garrison lets the enemy into the court, to the clinic
+		assert_eq(state.hire(db, &"swordsman"), "")
 	assert_eq(state.hire(db, &"archer"), "")
 	assert_eq(state.hire(db, &"archer"), "")
 	var a := DataConvert.to_int(state.roster[-2]["id"])

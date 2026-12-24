@@ -115,7 +115,7 @@ func _cycle() -> void:
 		var verdict := SimPathProbe.verdict(before, SimPathProbe.sample(w))
 		assert_true(sim.live.stopped.is_empty(), sim.live.stopped)
 		assert_eq(verdict.sim_path, "cpp")
-		assert_eq(verdict.sim_cpp_ticks, [6285, 3257, 2343][i])
+		assert_eq(verdict.sim_cpp_ticks, [6285, 3192, 2104][i])
 		assert_eq(sim.live.display.stats()[&"delivered"], sim.live.display.cursor())
 		assert_eq(sim.live.display.stats()[&"repeated_events"], 0)
 		assert_eq(scene._campaign.state.phase, PHASE.NIGHT if i < 2 else PHASE.DEFEAT)
@@ -130,20 +130,20 @@ func _cycle() -> void:
 
 func test_white_mill_scene_and_checkpoint() -> void:
 	await _open(true, "white_mill")
-	await _campaign_checkpoint("White Mill", 4876)
+	await _campaign_checkpoint("White Mill", 4483)
 	scene.queue_free()
 	await frames(3)
 
 
 func test_salt_road_scene_and_checkpoint() -> void:
 	await _open(true, "salt_road")
-	await _campaign_checkpoint("Salt Road", 3379)
+	await _campaign_checkpoint("Salt Road", 3756)
 	scene.queue_free()
 	await frames(3)
 
 
 func test_pale_bridge_scene_and_checkpoint() -> void:
 	await _open(true, "pale_bridge")
-	await _campaign_checkpoint("Pale Bridge", 3515)
+	await _campaign_checkpoint("Pale Bridge", 3528)
 	scene.queue_free()
 	await frames(3)

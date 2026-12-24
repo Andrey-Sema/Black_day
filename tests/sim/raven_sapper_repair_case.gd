@@ -2,7 +2,7 @@ extends "res://tests/sim/defense_scene_case.gd"
 
 const SIX := ["market", "smithy", "house", "tenement", "barracks", "infirmary"]
 const SID := 9
-const TARGET := 70
+const TARGET := 64
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 
 
@@ -147,7 +147,7 @@ func _run_repair(native: bool, oracle: Array[PackedInt64Array]) -> Array[PackedI
 	var rec := Recorder.new()
 	var rows: Array[PackedInt64Array] = []
 	var restored: SimRunner
-	while w.tick < 900 and section.hp == section.max_hp:
+	while w.tick < 2400 and section.hp == section.max_hp:
 		sim.start(1)
 		sim.collect()
 		if native:

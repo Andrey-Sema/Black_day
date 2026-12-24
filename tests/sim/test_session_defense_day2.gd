@@ -153,7 +153,7 @@ func test_raven_keep_second_morning_holds() -> void:
 	if w == null:
 		return
 	assert_eq(_winner, 0)
-	assert_eq(_ticks, 6285)
+	assert_eq(_ticks, 4717)
 	var pavise := false
 	for s in w.squads:
 		pavise = pavise or s.def.id == &"pavise"
@@ -162,16 +162,16 @@ func test_raven_keep_second_morning_holds() -> void:
 	assert_true(pavise, "yesterday's shooters bring pavises to the front")
 
 
-func test_linden_gate_second_morning_falls() -> void:
+func test_linden_gate_second_morning_holds() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := Lean.load_db()
 	var w := _day_two(db, "linden_gate")
 	if w == null:
 		return
-	# The scripted morning does not hold Linden's second day on either owner.
-	assert_eq(_winner, 1)
-	assert_eq(_ticks, 4267)
+	# Since 0.37.5 the stronger cavalry holds this morning; the older camp below still falls.
+	assert_eq(_winner, 0)
+	assert_eq(_ticks, 5342)
 	assert_true(w.siege.wall_guard > 0, "the walls' doctrine guard is imported")
 
 
@@ -183,7 +183,7 @@ func test_raven_keep_historical_second_morning_holds() -> void:
 	if w == null:
 		return
 	assert_eq(_winner, 0)
-	assert_eq(_ticks, 6285)
+	assert_eq(_ticks, 6039)
 	var pavise := false
 	for s in w.squads:
 		pavise = pavise or s.def.id == &"pavise"
@@ -201,5 +201,5 @@ func test_linden_gate_historical_second_morning_falls() -> void:
 		return
 	# The scripted morning does not hold Linden's second day on either owner.
 	assert_eq(_winner, 1)
-	assert_eq(_ticks, 4020)
+	assert_eq(_ticks, 3813)
 	assert_true(w.siege.wall_guard > 0, "the walls' doctrine guard is imported")

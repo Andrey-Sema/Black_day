@@ -70,7 +70,7 @@ func test_raven_keep_first_night_raid() -> void:
 	if w == null:
 		return
 	assert_eq(w.get_winner(), 0)
-	assert_eq(w.tick, 2091)
+	assert_eq(w.tick, 2051)
 	var ladder := false
 	for m in w.siege.machines:
 		ladder = ladder or m.profile.id == &"ladder"

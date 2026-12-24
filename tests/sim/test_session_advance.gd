@@ -68,12 +68,10 @@ func _battle(guards: Vector2, open: bool, count: int) -> void:
 		assert_eq(w.units.size(), count)
 		assert_eq(w.siege.winner, 1)
 	elif open:
-		# The reference's WallAssault currently checks HP and capture, not
-		# gate openness. Never infer entry from the anchor alone.
-		var crossed := w.units[-1].pos.x < w.siege.fortress.x
-		assert_eq(crossed, count > 1)
+		# Nobody hacks at an open gate since 0.37.5 (WallAssault.goes_in): a lone man walks in too.
+		assert_true(w.units[-1].pos.x < w.siege.fortress.x)
 		assert_true(w.squads[-1].anchor.x < w.siege.fortress.x)
-		assert_true(w.siege.fortress.segments[gate].hp < w.siege.fortress.segments[gate].max_hp)
+		assert_eq(w.siege.fortress.segments[gate].hp, w.siege.fortress.segments[gate].max_hp)
 	else:
 		assert_true(w.siege.fortress.segments[gate].hp < w.siege.fortress.segments[gate].max_hp)
 

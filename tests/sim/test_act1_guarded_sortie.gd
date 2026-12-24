@@ -28,7 +28,8 @@ func test_pale_watchful_captain_hits_artillery_and_gets_home() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	# A sparse enemy leaves its gun without an escort now and then: the way out is clear.
-	var probe := _start("pale_bridge", 2, 0.9)
+	# The gun is sturdy, or the towers break it before the captain gets there.
+	var probe := _start("pale_bridge", 2, 0.9, 4)
 	if probe == null or not _stage(probe):
 		return
 	# The archers on the wall would break the gun before the captain gets there.
@@ -82,8 +83,9 @@ func test_unstaged_salt_captain_does_not_chase_the_same_gun_from_the_keep() -> v
 	assert_empty(probe.world.validate())
 
 
-func _start(mission: String, thinned: int = 0, share: float = 1.0) -> Battle:
+func _start(mission: String, thinned: int = 0, share: float = 1.0, sturdy: int = 1) -> Battle:
 	var db := Lean.load_db()
+	db.siege.machines[&"ballista"].hp *= sturdy
 	for _i in thinned:
 		Lean.thin(db)
 	for purse: Array[int] in [
