@@ -35,7 +35,7 @@ int64_t NativeSiegeSession::published_winner(int64_t generation) const {
 bool NativeSiegeSession::accepts(int64_t generation,int64_t tick,const I &commands) {
 	const auto &w = core_.w;
 	if (!connected(generation) || tick != w.tick+1 || core_.winner >= 0 ||
-			messages_.size() >= DISPLAY_HIGH_WATER || commands.is_empty()) return false;
+			messages_.size() >= DISPLAY_HIGH_WATER || commands.is_empty()) return BD_NO;
 	if (core_.defense.active)
 		return core_.defense.ready && core_.defense_order(commands) && core_.validate_orders(commands);
 	return core_.expedition.imported && core_.validate_orders(commands);
@@ -44,7 +44,7 @@ bool NativeSiegeSession::accepts(int64_t generation,int64_t tick,const I &comman
 bool NativeSiegeSession::display_open(int64_t generation) {
 	auto &w = core_.w;
 	if (w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted || w.publish ||
-			w.tick != 0 || generation <= 0 || uint64_t(generation) != w.generation) return false;
+			w.tick != 0 || generation <= 0 || uint64_t(generation) != w.generation) return BD_NO;
 	w.publish = true;
 	return true;
 }
@@ -90,7 +90,7 @@ Dictionary NativeSiegeSession::display_events(int64_t generation) {
 }
 
 bool NativeSiegeSession::display_ack(int64_t generation, int64_t through) {
-	if (!connected(generation) || through < acknowledged_ || through > offered_) return false;
+	if (!connected(generation) || through < acknowledged_ || through > offered_) return BD_NO;
 	messages_.erase(messages_.begin(),messages_.begin() + (through - acknowledged_));
 	acknowledged_ = through;
 	return true;

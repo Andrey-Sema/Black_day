@@ -19,7 +19,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	godot::PackedFloat64Array p = header;
 	if (p.size() >= 28 && p[0] >= HUNGRY_RAID_MODE) {
 		const auto mode = p[0] - HUNGRY_RAID_MODE;
-		if ((mode != 1 && mode != 1+YARD_MODE) || p[1] != 1 || p[4] != 1) return false;
+		if ((mode != 1 && mode != 1+YARD_MODE) || p[1] != 1 || p[4] != 1) return BD_NO;
 		hungry_raid = true;
 		p.set(0, mode);
 	}
@@ -33,7 +33,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	// 6 = Baron pass with an evacuation and an unguarded barn.
 	// 7 = Oathbound imperial field company; 8 = Wild Host port evacuation.
 	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
-	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 38 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
+	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 38 && p[0] == std::floor(p[0])) || !rules.load(p)) return BD_NO;
 	veteran.enabled = p[0] == 4;
 	crossroads = p[0] == 17; // dry palisade with a field camp, no barn or water
 	sunken = p[0] == 27; // Fogged river, field camp, two independent shield escorts.
@@ -41,7 +41,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	const bool breakwater = p[0] == 18; // coastal Oathbound marshal and two officers
 	lock_ford = p[0] == 19; // dry weather, two shield officers, no barn
 	baron_boss = p[0] == 38;
-	if (baron_boss && (p[1] != 1 || p[2] != 1 || p[3] || p[4] || p[17] != 3)) return false;
+	if (baron_boss && (p[1] != 1 || p[2] != 1 || p[3] || p[4] || p[17] != 3)) return BD_NO;
 	marshal.enabled = baron_boss || p[0] == 5 || breakwater || lock_ford;
 	evacuation.beasts = p[0] == 8 || p[0] == 9 || p[0] == 10; // fogbound shore or sworn ford
 	ferry = p[0] == 15; // fogbound river ford with a barn and a refugee column
@@ -64,27 +64,27 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	well.enabled = well.inland || p[0] == 21;
 	ashwatch = p[0] == 31; // Fog, a barn and a mixed escort pair.
 	bank = p[0] == 36;
-	if (bank && (p[2] != 1 || p[3] || p[17] != 3)) return false;
+	if (bank && (p[2] != 1 || p[3] || p[17] != 3)) return BD_NO;
 	ram_objective = bank || p[0] == 35;
 	horde = ram_objective || hearth || burnt || snowbound || ashwatch || p[0] == 30;
 	company.enabled = (horde && !bank) || hollow || well.enabled || beacon || lock_ford || breakwater || crossroads || ferry || gates || p[0] == 12 || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
-	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
+	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return BD_NO;
 	raid = p[4] == 1;
 	// A courtyard stands with any ordinary or faction mode (Town.fits).
-	if (town && p[1] < 1) return false;
+	if (town && p[1] < 1) return BD_NO;
 	reserve_task = p[0] == 1 && !raid;
-	if (p[4] != int(raid) || (raid && p[0] != 1)) return false;
+	if (p[4] != int(raid) || (raid && p[0] != 1)) return BD_NO;
 	for (int j = 1; j < 28; ++j) {
-		if (!(std::abs(p[j]) <= 1000000)) return false;
+		if (!(std::abs(p[j]) <= 1000000)) return BD_NO;
 		if (j >= 7 && j <= 9) continue;
 		if (raid && j == 21 && p[j] == -1) continue;
-		if (p[j] < 0 || p[j] != std::floor(p[j])) return false;
+		if (p[j] < 0 || p[j] != std::floor(p[j])) return BD_NO;
 	}
-	for (const auto j : {13,14,16,23,24,25,27}) if (p[j]) return false;
+	for (const auto j : {13,14,16,23,24,25,27}) if (p[j]) return BD_NO;
 	if (raid) {
-		if (p[5] || p[6] || p[7] || p[8] || p[9] || p[12] || p[17] != 1 || p[18] || p[19] || p[21] != -1) return false;
+		if (p[5] || p[6] || p[7] || p[8] || p[9] || p[12] || p[17] != 1 || p[18] || p[19] || p[21] != -1) return BD_NO;
 	} else if (reserve_task) {
-		if (p[5] < 1 || p[5] != p[6] || p[9] <= 0) return false;
+		if (p[5] < 1 || p[5] != p[6] || p[9] <= 0) return BD_NO;
 	} else {
 		// Dread needs a distinct reserve roster and two officers.
 		const bool hard = (veteran.enabled || company.enabled) && p[2] == 2 && p[3] == 5;
@@ -93,12 +93,12 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 		// NIGHT_RAIDS only schedules nights; it does not change this daylight wave.
 		// A plain veteran (mode 4) stands on later mornings too, with intel.
 		if ((p[1] != 1 && !(p[1] >= 2 && (p[0] == 2 || (p[0] == 4 && !hard)))) || (!hard && p[2] != int(faction_wave() || veteran.enabled)) ||
-				(p[3] && !hard && !recruit_two && !(veteran.enabled && p[3] == 1) && !((p[0] == 2 || veteran.enabled) && p[3] == 2)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
+				(p[3] && !hard && !recruit_two && !(veteran.enabled && p[3] == 1) && !((p[0] == 2 || veteran.enabled) && p[3] == 2)) || p[5] || p[6] || p[7] || p[8] || p[9]) return BD_NO;
 	}
 	if (p[1] < 1 || p[2] > 2 ||
 			p[10] < 1 || p[10] > p[11] || p[12] > p[11] || p[15] != 1 ||
 			p[17] < 1 || p[17] > 6 || p[18] > 40 || p[19] > 10 ||
-			p[20] < 1 || p[20] > 1000 || p[21] > 6) return false;
+			p[20] < 1 || p[20] > 1000 || p[21] > 6) return BD_NO;
 	day = int64_t(p[1]);
 	difficulty = int64_t(p[2]);
 	oaths = int64_t(p[3]);
@@ -126,7 +126,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 bool NativeDefense::clear(godot::Vector2 landing, double margin) const {
 	for (const auto &b : yard) {
 		const godot::Rect2 footprint(b.point - half_size,half_size * 2.0f);
-		if (b.hp > 0 && footprint.grow(real_t(margin)).has_point(landing)) return false;
+		if (b.hp > 0 && footprint.grow(real_t(margin)).has_point(landing)) return BD_NO;
 	}
 	return true;
 }

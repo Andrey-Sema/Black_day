@@ -181,13 +181,13 @@ void TalkTurn::speak(T::Chat &chat) {
 
 bool TalkTurn::start(size_t i, S topic) {
 	const auto &options = t.plans[topic];
-	if (t.chats.size() >= 4 || options.empty() || t.roll(1000) >= 450) return false;
+	if (t.chats.size() >= 4 || options.empty() || t.roll(1000) >= 450) return BD_NO;
 	const auto &a = t.speakers[i];
 	std::vector<size_t> fit;
 	for (size_t j = 0; j < options.size(); ++j) {
 		if (has(options[j].openers,a.voice) && (!options[j].aware || a.awareness)) fit.push_back(j);
 	}
-	if (fit.empty()) return false;
+	if (fit.empty()) return BD_NO;
 	T::Chat chat;
 	chat.situation = topic;
 	chat.plan = fit[size_t(pick(i,topic,true))%fit.size()];
@@ -208,7 +208,7 @@ bool TalkTurn::start(size_t i, S topic) {
 			const auto d = other.anchor.distance_squared_to(w.squads[i].anchor);
 			if (d < distance) { distance = d; best = j; }
 		}
-		if (best == w.squads.size()) return false;
+		if (best == w.squads.size()) return BD_NO;
 		chat.participants.push_back(best);
 	}
 	chat.spoke.resize(chat.participants.size());
@@ -282,14 +282,14 @@ void TalkTurn::stage(size_t i, S topic, const T::Profile &voice) {
 bool TalkTurn::strange(size_t i) {
 	const auto &members = w.squads[i].members;
 	if (!members.empty() && (w.definitions[size_t(w.actors[size_t(members.front().id-1)].def_id)].tags &
-			BattleEvents::CIVILIAN)) return false;
+			BattleEvents::CIVILIAN)) return BD_NO;
 	auto &a = t.speakers[i];
-	if (a.awareness >= 2 || (a.awareness == 1 && t.awakened >= r.limit) || t.roll(1000) >= r.chance) return false;
+	if (a.awareness >= 2 || (a.awareness == 1 && t.awakened >= r.limit) || t.roll(1000) >= r.chance) return BD_NO;
 	++a.awareness;
 	auto index = t.profiles[size_t(a.profile)].aware;
-	if (index < 0) return false;
+	if (index < 0) return BD_NO;
 	const auto &p = t.profiles[size_t(index)];
-	if (a.awareness == 1) { stage(i,T::DOUBT,p); return false; }
+	if (a.awareness == 1) { stage(i,T::DOUBT,p); return BD_NO; }
 	++t.awakened;
 	t.stats |= 2;
 	stage(i,T::REALIZE,p);
@@ -298,7 +298,7 @@ bool TalkTurn::strange(size_t i) {
 	if (reaction < r.positive) {
 		stage(i,T::BRAVE,p);
 		if (p.brute) a.immortal = true;
-		if (!t.aware) return false;
+		if (!t.aware) return BD_NO;
 		w.squads[i].shock = 0;
 		a.heart = std::min(r.cap,a.heart+2*r.cheer);
 		return w.squads[i].routed;
@@ -307,7 +307,7 @@ bool TalkTurn::strange(size_t i) {
 		stage(i,T::DREAD,p);
 		if (t.aware) frighten(w.squads[i],p,3.0*double(r.fear));
 	} else stage(i,T::CALM,p);
-	return false;
+	return BD_NO;
 }
 
 void TalkTurn::heard(size_t i, bool retreat) {

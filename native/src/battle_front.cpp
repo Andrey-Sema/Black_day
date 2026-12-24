@@ -9,9 +9,9 @@ namespace blackday {
 bool NativeSiegeSession::Core::tunnel(size_t i) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
-	if (s.team != 1 || o.tunnel_open || !(defense.horde || o.direct || o.focus > 0)) return false;
+	if (s.team != 1 || o.tunnel_open || !(defense.horde || o.direct || o.focus > 0)) return BD_NO;
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
-	if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::BURROWER)) return false;
+	if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::BURROWER)) return BD_NO;
 	const auto lane = defense.horde && o.wave.lane >= 0 ? size_t(o.wave.lane) : size_t(0);
 	const auto hole = w.sections[lane].center + curtain::outward(map, curtain::run(map,lane))*real_t(map.half+a.radius+10);
 	if (s.anchor.distance_squared_to(hole) > 31 * 31) {
@@ -25,7 +25,7 @@ bool NativeSiegeSession::Core::tunnel(size_t i) {
 		if (w.tick >= o.tunnel_ready) {
 			o.tunnel_open = true;
 			o.every_tick = false;
-			return false;
+			return BD_NO;
 		}
 	}
 	s.think_now = false;
@@ -53,10 +53,11 @@ bool NativeSiegeSession::Core::raise_corpses() {
 		for (auto it = w.corpses.begin(); it != w.corpses.end(); ++it) {
 			if (it->def_id == int64_t(type) || origin.distance_squared_to(it->position) > front_abilities.reach * front_abilities.reach ||
 					map.blocked(origin,it->position,0)) continue;
+			if (w.actors.size() + size_t(TRIAL_ROOM) >= MAX_ACTORS) return true; // a full field: the dead lie still
 			const auto point = it->position;
 			w.corpses.erase(it);
-			if (w.actors.size() >= MAX_ACTORS || !enlist(type,point,1)) return false;
-			if (defense.hollow && !talk.enlist(w,type)) return false;
+			if (!enlist(type,point,1)) return BD_NO;
+			if (defense.hollow && !talk.enlist(w,type)) return BD_NO;
 			orders.back().risen = true;
 			// BattleSetup gives team one an advance. A summoned squad has no
 			// purchase lane to imply it, but must still track blocked flanks.

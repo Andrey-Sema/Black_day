@@ -39,7 +39,7 @@ bool NativeSiegeSession::castle_events(int64_t generation, const F &definitions,
 	auto &c = core_;
 	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
 			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.tick != 0 ||
-			!c.defense.active || c.castle.enabled || !c.battlements.enabled) return false;
+			!c.defense.active || c.castle.enabled || !c.battlements.enabled) return BD_NO;
 	return c.configure_castle(definitions, data);
 }
 
@@ -48,7 +48,7 @@ bool NativeSiegeSession::escort_opening(int64_t generation, const F &data) {
 	auto &c = core_;
 	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
 			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.tick != 0 ||
-			!c.defense.active || c.defense.raid || c.defense.reserve_task || c.convoy.enabled) return false;
+			!c.defense.active || c.defense.raid || c.defense.reserve_task || c.convoy.enabled) return BD_NO;
 	return c.configure_convoy(data);
 }
 
@@ -61,8 +61,8 @@ bool NativeSiegeSession::escort_opening(int64_t generation, const F &data) {
 //  [index, site, start hp, x, y], B breach ids and H tower sites.
 bool NativeSiegeSession::Core::configure_castle(const F &defs, const F &data) {
 	auto &e = castle;
-	if (data.size() < CASTLE_HEAD) return false;
-	for (int64_t j = 0; j < data.size(); ++j) if (!std::isfinite(data[j])) return false;
+	if (data.size() < CASTLE_HEAD) return BD_NO;
+	for (int64_t j = 0; j < data.size(); ++j) if (!std::isfinite(data[j])) return BD_NO;
 	const double *h = data.ptr();
 	if (!whole(h[0], 1, 100) || !whole(h[1], 0, 1000) || !whole(h[2], 0, 4294967295.0) ||
 			!whole(h[3], 0, 4294967295.0) || !whole(h[4], 0, h[0]) || !whole(h[5], 0, h[0]) ||
@@ -71,14 +71,14 @@ bool NativeSiegeSession::Core::configure_castle(const F &defs, const F &data) {
 			!whole(h[12], 0, 10000) || !whole(h[13], 0, 1000000) || !whole(h[14], h[13], 1000000) ||
 			!whole(h[15], 0, 1000000) || !whole(h[16], 1, 512) || !whole(h[17], 1, 512) ||
 			!whole(h[18], 2, 16) || !whole(h[19], 0, 1024) || !whole(h[20], 0, 1024) ||
-			!whole(h[21], 0, 128) || !whole(h[22], 0, 128) || !whole(h[23], 0, 1) || h[24] != 0) return false;
+			!whole(h[21], 0, 128) || !whole(h[22], 0, 128) || !whole(h[23], 0, 1) || h[24] != 0) return BD_NO;
 	const auto route = int64_t(h[18]), walls = int64_t(h[19]), towers = int64_t(h[20]);
 	const auto breaches = int64_t(h[21]), struck = int64_t(h[22]);
 	const int64_t places = 2 * 2 + 3 * 4 + 2 * 2;
 	if (data.size() != CASTLE_HEAD + 3 * CASTLE_SPAWN + places + route * 2 + walls * 4 + towers * 5 +
-			breaches + struck) return false;
+			breaches + struck) return BD_NO;
 	const auto first = roster.size();
-	if (!definitions(defs) || roster.size() != first + 3) return false;
+	if (!definitions(defs) || roster.size() != first + 3) return BD_NO;
 	int64_t at = CASTLE_HEAD;
 	CastleEvents::Spawn *spawns[3] = {&e.cavalry, &e.guard[0], &e.guard[1]};
 	for (int k = 0; k < 3; ++k) {
@@ -86,9 +86,9 @@ bool NativeSiegeSession::Core::configure_castle(const F &defs, const F &data) {
 		at += CASTLE_SPAWN;
 		const auto type = first + size_t(k);
 		const auto &d = roster[type];
-		if (d.team != 0 || !whole(v[0], 0, 1000) || !whole(v[1], -100, 1000)) return false;
-		for (int j = 2; j < 14; ++j) if (!whole(v[j], -100, 1000)) return false;
-		if (v[6] > 100 || v[8] > 100 || v[13] > 100 || v[4] != double(d.guard)) return false;
+		if (d.team != 0 || !whole(v[0], 0, 1000) || !whole(v[1], -100, 1000)) return BD_NO;
+		for (int j = 2; j < 14; ++j) if (!whole(v[j], -100, 1000)) return BD_NO;
+		if (v[6] > 100 || v[8] > 100 || v[13] > 100 || v[4] != double(d.guard)) return BD_NO;
 		auto &s = *spawns[k];
 		s.type = type;
 		s.morale = int64_t(v[0]);
@@ -96,10 +96,10 @@ bool NativeSiegeSession::Core::configure_castle(const F &defs, const F &data) {
 		s.drill = {int64_t(v[2]),int64_t(v[3]),int64_t(v[4]),int64_t(v[5]),int64_t(v[6]),int64_t(v[7]),
 				int64_t(v[8]),int64_t(v[9]),int64_t(v[10]),int64_t(v[11]),int64_t(v[12]),int64_t(v[13])};
 		if (talk.active() && (!whole(v[14], 0, double(talk.profiles.size()) - 1) || !whole(v[15], 0, 10) ||
-				!whole(v[16], 0, 1) || !whole(v[17], 0, 1))) return false;
+				!whole(v[16], 0, 1) || !whole(v[17], 0, 1))) return BD_NO;
 	}
 	if (talk.active()) {
-		if (talk.archetypes.size() != first) return false;
+		if (talk.archetypes.size() != first) return BD_NO;
 		for (int k = 0; k < 3; ++k) {
 			const double *v = data.ptr() + CASTLE_HEAD + k * CASTLE_SPAWN + 14;
 			auto &voice = talk.archetypes.emplace_back();
@@ -122,44 +122,44 @@ bool NativeSiegeSession::Core::configure_castle(const F &defs, const F &data) {
 	};
 	if (!point(e.well[0]) || !point(e.well[1]) || !rect(e.well_clear, true) ||
 			!rect(e.courtyard, false) || !rect(e.goal, false) || !point(e.origin[0]) ||
-			!point(e.origin[1])) return false;
+			!point(e.origin[1])) return BD_NO;
 	// The convoy is not combat: CastleSiegeEvents._route rides around the fortress and may
 	// leave the field (north of the postern), but never far.
 	e.route.clear();
 	const auto around = map.bounds.grow(1000);
 	for (int64_t j = 0; j < route; ++j, at += 2) {
 		const auto p = vec(data[at], data[at + 1]);
-		if (!around.has_point(p)) return false;
+		if (!around.has_point(p)) return BD_NO;
 		e.route.push_back(p);
 	}
-	if (!e.route.back().is_equal_approx(e.well[0])) return false;
+	if (!e.route.back().is_equal_approx(e.well[0])) return BD_NO;
 	e.walls.clear();
 	for (int64_t j = 0; j < walls; ++j, at += 4) {
 		const double *v = data.ptr() + at;
-		if (!whole(v[0], 0, double(w.sections.size()) - 1) || !whole(v[1], 0, 512)) return false;
+		if (!whole(v[0], 0, double(w.sections.size()) - 1) || !whole(v[1], 0, 512)) return BD_NO;
 		const auto target = vec(v[2], v[3]);
-		if (!map.bounds.has_point(target)) return false;
+		if (!map.bounds.has_point(target)) return BD_NO;
 		e.walls.push_back({int64_t(v[0]), int64_t(v[1]), target});
 	}
 	e.towers.clear();
 	for (int64_t j = 0; j < towers; ++j, at += 5) {
 		const double *v = data.ptr() + at;
 		if (!whole(v[0], 0, double(w.towers.size()) - 1) || !whole(v[1], -10000, 30000) ||
-				!whole(v[2], 1, 1000000)) return false;
+				!whole(v[2], 1, 1000000)) return BD_NO;
 		const auto target = vec(v[3], v[4]);
-		if (!map.bounds.has_point(target) || w.towers[size_t(v[0])].hp != int64_t(v[2])) return false;
+		if (!map.bounds.has_point(target) || w.towers[size_t(v[0])].hp != int64_t(v[2])) return BD_NO;
 		e.towers.push_back({size_t(v[0]), int64_t(v[1]), int64_t(v[2]), target});
 	}
 	e.breaches.clear();
 	e.hit_towers.clear();
 	for (int64_t j = 0; j < breaches; ++j) {
 		const auto id = data[at++];
-		if (!whole(id, 0, 512) || contains(e.breaches, int64_t(id))) return false;
+		if (!whole(id, 0, 512) || contains(e.breaches, int64_t(id))) return BD_NO;
 		e.breaches.push_back(int64_t(id));
 	}
 	for (int64_t j = 0; j < struck; ++j) {
 		const auto site = data[at++];
-		if (!whole(site, -10000, 30000) || contains(e.hit_towers, int64_t(site))) return false;
+		if (!whole(site, -10000, 30000) || contains(e.hit_towers, int64_t(site))) return BD_NO;
 		e.hit_towers.push_back(int64_t(site));
 	}
 	e.day = int64_t(h[0]);
@@ -221,7 +221,7 @@ bool NativeSiegeSession::Core::castle_muster(const CastleEvents::Spawn &spawn, g
 		godot::Rect2 keep_clear, godot::Vector2 facing, bool &landed) {
 	landed = false;
 	const auto &def = roster[spawn.type];
-	if (int64_t(w.actors.size()) + def.size > MAX_ACTORS) return false;
+	if (int64_t(w.actors.size()) + def.size > MAX_ACTORS) return BD_NO;
 	formation::Landing q;
 	q.courtyard = castle.courtyard;
 	q.inside = map.west;
@@ -245,7 +245,7 @@ bool NativeSiegeSession::Core::castle_muster(const CastleEvents::Spawn &spawn, g
 	};
 	godot::Vector2 at;
 	if (!formation::landing(q, map, clear, at)) return true;
-	if (!enlist(spawn.type, at, def.size, facing) || !talk.enlist(w, spawn.type)) return false;
+	if (!enlist(spawn.type, at, def.size, facing) || !talk.enlist(w, spawn.type)) return BD_NO;
 	auto &s = w.squads.back();
 	s.spirit.initial = def.size;
 	s.spirit.baseline = spawn.morale;
@@ -293,7 +293,7 @@ bool NativeSiegeSession::Core::castle_step() {
 		const auto at = castle_convoy(ordinal, w.tick);
 		if (std::isfinite(at.x) && at.is_equal_approx(e.well[0])) {
 			bool landed = false;
-			if (!castle_muster(e.cavalry, e.well[size_t(ordinal)], e.well_clear, vec(1, 0), landed)) return false;
+			if (!castle_muster(e.cavalry, e.well[size_t(ordinal)], e.well_clear, vec(1, 0), landed)) return BD_NO;
 			if (landed) {
 				// SimSquad.Stance.HOLD_GROUND: the owner's default stance (Orders.stance 2).
 				e.cavalry_ids.push_back(w.squads.back().key.id);
@@ -322,7 +322,7 @@ bool NativeSiegeSession::Core::castle_step() {
 	while (e.guard_next > 0 && w.tick % 5 == 0) {
 		const auto index = size_t(2 - e.guard_next);
 		bool landed = false;
-		if (!castle_muster(e.guard[index], e.origin[index], godot::Rect2(), vec(1, 0), landed)) return false;
+		if (!castle_muster(e.guard[index], e.origin[index], godot::Rect2(), vec(1, 0), landed)) return BD_NO;
 		if (!landed) break;
 		const size_t i = w.squads.size() - 1;
 		auto &s = w.squads[i];

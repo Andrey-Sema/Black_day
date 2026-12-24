@@ -11,21 +11,21 @@ namespace blackday {
 // Request a squad and a primary section, not a list of solved positions. No chosen
 // places or computed results cross the boundary: only the requested reservations.
 bool NativeSiegeSession::Core::mount(const F &data) {
-	if (data.size() < 4 || (data.size() - 4) % 2 || size_t((data.size() - 4) / 2) > w.squads.size()) return false;
+	if (data.size() < 4 || (data.size() - 4) % 2 || size_t((data.size() - 4) / 2) > w.squads.size()) return BD_NO;
 	constexpr int slots = 8;
 	if (!(data[0] >= 1 && data[0] <= slots) || data[0] != std::floor(data[0]) || data[1] != slots ||
-			!(data[2] >= 0 && data[2] <= 10000) || !(data[3] > 0 && data[3] < 100)) return false;
+			!(data[2] >= 0 && data[2] <= 10000) || !(data[3] > 0 && data[3] < 100)) return BD_NO;
 	wall_reach = balanced ? data[2] : 0;
 	wall_ratio = data[3];
 	wall_places = int(data[0]);
 	if (data.size() == 4) return true;
-	if (!map.solids.empty()) return false;
+	if (!map.solids.empty()) return BD_NO;
 	std::vector<Lane> reservations(w.sections.size());
 	for (int64_t offset = 4; offset < data.size(); offset += 2) {
 		const double id = data[offset], section = data[offset + 1];
 		if (!(id >= 1 && id <= double(w.squads.size())) || std::floor(id) != id ||
-				!(section >= 0 && section < double(w.sections.size())) || std::floor(section) != section) return false;
-		if (!occupy(size_t(id)-1, size_t(section), reservations[size_t(section)])) return false;
+				!(section >= 0 && section < double(w.sections.size())) || std::floor(section) != section) return BD_NO;
+		if (!occupy(size_t(id)-1, size_t(section), reservations[size_t(section)])) return BD_NO;
 	}
 	return true;
 }
@@ -34,19 +34,19 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	constexpr int slots = 8;
 	const auto places = wall_places;
 	auto &sq = w.squads[index];
-	if (sq.members.empty() || (sq.team != 0 && !defense.active && !expedition.imported) || sq.wall_section >= 0) return false;
+	if (sq.members.empty() || (sq.team != 0 && !defense.active && !expedition.imported) || sq.wall_section >= 0) return BD_NO;
 	const auto &s = w.sections[size_t(section)];
 	// An empty captured length of a ring wall is taken back by whoever is sent to it.
-	if (s.hp <= 0 || (s.captured && sq.team == 0 && map.back.empty()) || s.built_over()) return false;
+	if (s.hp <= 0 || (s.captured && sq.team == 0 && map.back.empty()) || s.built_over()) return BD_NO;
 	auto &actor = w.actors[size_t(sq.members.front().id - 1)];
-	if (w.definitions[size_t(actor.def_id)].tags & BattleEvents::CAVALRY) return false;
+	if (w.definitions[size_t(actor.def_id)].tags & BattleEvents::CAVALRY) return BD_NO;
 	auto &o = orders[index];
 	const auto &d = roster[size_t(actor.def_id)];
 	o.wall_spacing = std::min(d.spacing, actor.radius * wall_ratio);
 	std::vector<godot::Vector2> seats;
 	seats.reserve(sq.members.size());
 	if (!map.back.empty()) {
-		if (!reserve_modules(sq, actor, size_t(section), true, false, nullptr, s.captured)) return false;
+		if (!reserve_modules(sq, actor, size_t(section), true, false, nullptr, s.captured)) return BD_NO;
 		o.wall_files = 4;
 		auto ordered = sq.wall_modules;
 		std::sort(ordered.begin(), ordered.end());
@@ -61,7 +61,7 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	} else {
 
 		const double height = double(s.band.y) - s.band.x;
-		if (height <= 0) return false;
+		if (height <= 0) return BD_NO;
 		const double width = height / places;
 		// WallPlaces._pick_legacy: fewest reservations, then nearest, then earlier.
 		int place = 0;
@@ -92,12 +92,12 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 		++lane.occupants[place];
 		sq.facing = godot::Vector2(1, 0);
 	}
-	if (seats.size() != sq.members.size()) return false;
+	if (seats.size() != sq.members.size()) return BD_NO;
 	godot::Vector2 middle;
 	for (size_t n = 0; n < seats.size(); ++n) {
 		const auto body = size_t(sq.members[n].id - 1);
 		auto &unit = w.actors[body];
-		if (!unit.alive) return false;
+		if (!unit.alive) return BD_NO;
 		bodies.move(unit.position, seats[n], body);
 		unit.z = curtain::deck(map, s.key.id);
 		unit.target_id = -1;
@@ -169,7 +169,7 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 		m.returning = false;
 		return true;
 	}
-	if (section.captured || section.built_over()) return false;
+	if (section.captured || section.built_over()) return BD_NO;
 	const auto point = section.center - curtain::outward(map,curtain::run(map,id)) * real_t(map.half + actor.radius + 4.0);
 	if (sq.anchor.distance_to(point) > work_reach) {
 		move_anchor(index,point,work_reach*0.6);
@@ -197,7 +197,7 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 
 bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section, bool inside) {
 	if ((sq.team == 1 && !expedition.enabled && !defense.active) || sq.members.empty() || sq.key.id < 1 ||
-			size_t(sq.key.id) > w.squads.size() || sq.wall_section != section.key.id) return false;
+			size_t(sq.key.id) > w.squads.size() || sq.wall_section != section.key.id) return BD_NO;
 	const auto index = size_t(sq.key.id - 1);
 	const auto body = size_t(sq.members.front().id - 1);
 	auto &actor = w.actors[body];

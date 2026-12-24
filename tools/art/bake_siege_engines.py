@@ -104,6 +104,15 @@ def arrow(b, m, at, out, length=11.0):
         b.block(m["feather"], end - d * 1.6, (2.8, 1.5, .12), d, side)
 
 
+def push_bar(b, m, x, reach, half, z0=11.0):
+    """Two shafts and a crossbar behind an engine: its crew pushes there
+    (SiegeEngineArt.REAR holds the same distance)."""
+    for y in (-half * .72, half * .72):
+        b.beam(m["oak"], (x - 6, y, z0), (reach - .5, y, 26.5), 2.2, 2.4)
+        b.coil(m["rope"], (x - 1.5, y, z0 + 2.2), (x + 1.5, y, z0 + 2.9), 1.8, 3, .5)
+    b.trunk(m["cut"], (reach, -half - 3, 27), (reach, half + 3, 27), 1.35, 1.2, 12, .06)
+
+
 def straps(b, m, x, y, z, count=2):
     for i in range(count):
         b.box(m["iron"], (x, y, z + i * 3), (1.1, .8, 1.1), variation=.9)
@@ -126,6 +135,7 @@ def ram(b, m, roll, shift, strike):
     for x in (-hx, 0, hx):
         b.beam(m["dark"], (x, -hy - 1, 9.5), (x, hy + 1, 9.5), 4.2, 4.2)
         b.beam(m["oak"], (x, -hy - 4, 28), (x, hy + 4, 28), 3.8, 3.8)
+    push_bar(b, m, hx, 52, hy)
     west, east = -37.0, 45.0
     eave, top, out = 25.0, 45.0, hy + 5.0
     slope = math.hypot(out, top - eave)
@@ -232,9 +242,11 @@ def catapult(b, m, roll, arm, thrown):
     for x in (-hx, -12, 8, hx):
         b.beam(m["dark"], (x, -hy, 13), (x, hy, 13), 4.2, 4.2)
     b.beam(m["oak"], (-6, -hy - 3, 40), (-6, hy + 3, 40), 5.4, 5.4)
+    push_bar(b, m, hx, 48, hy, 13.0)
     b.log(m["hide"], (-7.5, -hy + 3, 42), (-7.5, hy - 3, 42), 4.2, 10)
-    b.log(m["rope"], (15, -hy + 2, 21), (15, hy - 2, 21), 5.0, 12)
-    b.log(m["rope"], (-6, -hy + 1, 18), (-6, hy - 1, 18), 5.4, 12)
+    b.log(m["dark"], (15, -hy + 1, 21), (15, hy - 1, 21), 3.6, 16)
+    b.coil(m["rope"], (15, -hy + 4, 21), (15, hy - 4, 21), 4.3, 9, .95)
+    b.coil(m["rope"], (-6, -hy + 2, 18), (-6, hy - 2, 18), 4.8, 11, 1.1)
     # The arm turns about the rope bundle; angles run like the game's: -.22 low behind, up over.
     direction = (math.cos(arm), 0, -math.sin(arm))
     joint = (-6, 0, 18)
@@ -272,7 +284,9 @@ def trebuchet(b, m, roll, arm, thrown):
     for x in (-hx, -14, 10, hx):
         b.beam(m["dark"], (x, -hy - 2, 9), (x, hy + 2, 9), 4.2, 4.2)
     b.log(m["iron"], (-4, -hy - 4, top), (-4, hy + 4, top), 2.6, 12)
-    b.log(m["rope"], (30, -hy + 2, 17), (30, hy - 2, 17), 4.4, 12)
+    push_bar(b, m, hx, 53, hy, 10.0)
+    b.log(m["dark"], (30, -hy + 1, 17), (30, hy - 1, 17), 3.4, 16)
+    b.coil(m["rope"], (30, -hy + 4, 17), (30, hy - 4, 17), 4.0, 11, .9)
     d = (math.cos(arm), 0, -math.sin(arm))
     at = lambda r: tuple(j + k * r for j, k in zip(joint, d))  # noqa: E731
     b.beam(m["oak"], at(-19), at(24), 6.0, 6.0, .4)
@@ -316,6 +330,7 @@ def ballista(b, m, roll, draw, loosed):
     for x in (-hx, 0, hx + 4):
         b.beam(m["dark"], (x, -hy, 11), (x, hy, 11), 3.8, 3.8)
     b.box(m["dark"], (0, 0, 24), (17, 9, 7), variation=.4)
+    push_bar(b, m, hx + 4, 44, hy, 12.0)
     z = 31.0
     b.beam(m["oak"], (-35, 0, z), (35, 0, z), 7.0, 5.5, .45)
     b.beam(m["iron"], (-33, 0, z + 3), (30, 0, z + 3), 2.2, 1.0, .7)
@@ -323,7 +338,7 @@ def ballista(b, m, roll, draw, loosed):
         b.box(m["iron"], (x, 0, z), (2.6, 8.0, 6.6), variation=.6)
     # Springs in an iron frame, then two arms swept back as the cord is drawn.
     for face in (-1, 1):
-        b.log(m["rope"], (-24, face * 9, z - 8), (-24, face * 9, z + 8), 3.6, 12)
+        b.coil(m["rope"], (-24, face * 9, z - 7), (-24, face * 9, z + 7), 2.9, 9, .95)
         for up in (-8, 8):
             b.box(m["iron"], (-24, face * 9, z + up), (9, 8.6, 1.8), variation=.6)
     for up in (-8, 8):
@@ -380,7 +395,7 @@ def bombard(b, m, roll, recoil, fired):
     b.beam(m["dark"], (-9, -hy - 6, 15), (-9, hy + 6, 15), 6.0, 6.0)
     for x, z in ((-25, 14), (10, 11), (28, 8.5), (42, 6)):
         b.beam(m["dark"], (x, -hy, z), (x, hy, z), 5.0, 4.4)
-    b.hoop(m["iron"], (47, 0, 6), 2.0, 3.1, 1.0)
+    push_bar(b, m, 40, 53, hy, 8.0)
     tilt = .17 - .05 * recoil / 9
     d = (-math.cos(tilt), 0, math.sin(tilt))
     base = (25 + recoil, 0, 22)
@@ -437,6 +452,7 @@ def tower(b, m, roll, bridge, great):
         b.beam(m["dark"], (x, -half - 2, 9), (x, half + 2, 9), 6.0, 6.0)
         for y in (-half, half):
             b.beam(m["oak"], (x * 1.06, y * 1.06, 10), (x * .92, y * .92, top + 5), 5.0, 5.0)
+    push_bar(b, m, half, 35, 16.0, 11.0)
     levels = (floor + 8, 45, sill, top)
     for side in range(4):
         with b.turned((0, 0, 0), side * math.pi / 2):  # the face at -y, carried round
@@ -464,7 +480,12 @@ def tower(b, m, roll, bridge, great):
                 b.box(m["void"], (0, -shrink(92) - 1.8, 91), (5, .8, 13), variation=.3)
             for x, z, wide, tall in ((-8, 29, 16, 22), (9, 27, 13, 19)):
                 w = shrink(z)
-                b.box(m["hide"], (x, -w - 2.4, z), (wide, 1.0, tall), (0, b.rng.uniform(-.06, .06), 0))
+                b.hide(m["hide"], (x, -w - 1.6, z), (1, 0, 0), (0, 0, 1), (0, -1, 0), wide * 1.15,
+                       tall * 1.1, 1.0)
+            for _ in range(3):
+                z = b.rng.uniform(28, 88)
+                x = b.rng.uniform(-.8, .8) * shrink(z)
+                arrow(b, m, (x, -shrink(z) - 1.4, z), (b.rng.uniform(-.3, .3), -1, .45), 8)
             for i in range(4):  # battlements
                 w = shrink(top)
                 b.box(m["oak"], (-w + (i + .5) * w / 2, -w - 1, top + 6), (w * .34, 2.2, 10))
@@ -491,9 +512,15 @@ def tower(b, m, roll, bridge, great):
         b.log(m["iron"], (end[0], y, end[2]), (-half + 1, y * 1.1, top - 1), .8, 6, .7)
     pole = top + (42 if great else 30)
     b.log(m["dark"], (12, 8, top), (12, 8, pole), 1.2, 7)
-    b.solid(m["red"], [(12, 8, pole - 1), (12, 8, pole - 13), (34, 5, pole - 9), (31, 7, pole - 5),
-                       (12, 9, pole - 1), (12, 9, pole - 13), (34, 6, pole - 9), (31, 8, pole - 5)],
-            [(0, 1, 2, 3), (4, 7, 6, 5), (0, 3, 7, 4), (3, 2, 6, 7), (2, 1, 5, 6), (1, 0, 4, 5)], .6)
+    length = 24.0
+
+    def cloth(u, v):
+        wave = math.sin(u * 7.5 + 1.2) * 2.2 * u
+        fall = u * u * 4.0
+        tail = (1 - abs(v - .5) * 2) * 5.0 * u  # swallow-tailed
+        return (13 + u * length - tail * u, 8 + wave, pole - 13 + v * 12 - fall)
+
+    b.sheet(m["red"], cloth, 16, 8, .3, (0, -1, 0), (length, 12))
 
 
 def ogre_ram(b, m, roll, shift, strike):
@@ -501,11 +528,15 @@ def ogre_ram(b, m, roll, shift, strike):
     ram(b, m, roll, shift, strike)
     for x in range(-42, 43, 12):
         spike(b, m["iron"], (x, 0, 45), (x, 0, 56), 2.2)
-    for face in (-1, 1):
-        a = (-50 + shift, face * 4, 20)
-        c = (-55 + shift, face * 13, 24)
-        b.beam(m["bone"], a, c, 4.2, 4.2, .6)
-        spike(b, m["bone"], c, (-66 + shift, face * 14, 32), 2.4)
+    for face in (-1, 1):  # the horns of some great beast, bound on with iron
+        points, radii = [], []
+        for i in range(12):
+            t = i / 11
+            points.append((-51 + shift - 15 * t * t - 3 * t, face * (5 + 13 * math.sin(t * 1.9)),
+                           21 + 17 * t ** 1.6))
+            radii.append(2.9 * (1 - t) ** .75 + .25)
+        b.path(m["bone"], points, radii, 14)
+        b.path(m["iron"], points[1:3], (3.2, 3.1), 16)
 
 
 def spike(b, mat, a, tip, r):
@@ -642,8 +673,9 @@ def shots(out, samples):
     for ground in st.catchers:
         ground.location.z -= 400
     raw = out / "shots_raw.png"
-    st.bake(raw, shadow=0.0)
-    look.finish(raw, out / "shots.png", (size * 4, size * 4), 1.3, 1.1)
+    light(st)
+    st.bake(raw, ink=False, shadow=0.0)
+    look.finish(raw, out / "shots.png", (size * 4, size * 4), 1.12, 1.0)
     raw.unlink()
 
 
@@ -707,8 +739,9 @@ def ladder(out, samples):
     for ground in st.catchers:
         ground.location.z -= 400
     raw = out / "ladder_raw.png"
-    st.bake(raw, shadow=0.0)
-    look.finish(raw, out / "ladder.png", None, 1.25, 1.12)
+    light(st)
+    st.bake(raw, ink=False, shadow=0.0)
+    look.finish(raw, out / "ladder.png", None, 1.12, 1.0)
     raw.unlink()
     whole = look.load(out / "ladder.png")
     ys, xs = (whole[..., 3] > .05).nonzero()

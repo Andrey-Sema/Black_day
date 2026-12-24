@@ -22,6 +22,7 @@ var _identity := 0
 
 
 func open(w: SimWorld, state: CampaignState, generation: int, defense := false) -> bool:
+	SiegeRefusal.clear()
 	if (
 		owner != null
 		or state == null
@@ -29,7 +30,7 @@ func open(w: SimWorld, state: CampaignState, generation: int, defense := false) 
 		or state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
 		or (not defense and state.phase != CampaignState.Phase.ASSAULT)
 	):
-		return false
+		return SiegeRefusal.no("the campaign is in another phase")
 	if (
 		w == null
 		or w.cpp_generation != 0
@@ -40,14 +41,14 @@ func open(w: SimWorld, state: CampaignState, generation: int, defense := false) 
 		or w.siege == null
 		or not _view.prepare(w)
 	):
-		return false
+		return SiegeRefusal.no("the world is not a fresh siege")
 	if defense:
 		if not _defense_day(w, state, generation):
 			return false
 	elif not transaction.begin(state, w.db, generation, w):
 		return false
 	if not _feed.connect_owner(transaction.session, w):
-		return false
+		return SiegeRefusal.no("the display feed")
 	owner = transaction.session
 	_identity = w.get_instance_id()
 	w.cpp_generation = generation
@@ -65,13 +66,19 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 		or w.siege.incidents == null
 		or not w.db.story.nodes.has(state.story_id)
 		or state.seed_value != DataConvert.to_int(w.db.story.nodes[state.story_id]["seed"])
-		or w.rng_seed != CampaignBattle.scenario(state, w.db).rng_seed
+		or SiegeRefusal.hit(
+			w.rng_seed != CampaignBattle.scenario(state, w.db).rng_seed, "another battle's seed"
+		)
 		or (
 			SiegeSession.Defense.Town.first(w)
 			and (
 				not SiegeSession.Defense.Town.fits(w)
-				or w.supplies.armor != (2 if CampaignSmithy.full(state) else 0)
-				or w.supplies.smithy_working != CampaignSmithy.staffed(state)
+				or SiegeRefusal.hit(
+					w.supplies.armor != (2 if CampaignSmithy.full(state) else 0), "forge: armor"
+				)
+				or SiegeRefusal.hit(
+					w.supplies.smithy_working != CampaignSmithy.staffed(state), "forge: smithy crew"
+				)
 			)
 		)
 		or not transaction.begin(state, w.db, generation)
@@ -83,9 +90,12 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 		or info.get("defense_revision") != 1
 		or info.get("defense_display") != 1
 	):
-		return false
+		return SiegeRefusal.no("the owner's first frame: %s" % SiegeRefusal.native())
 	var checked := preload("res://src/core/siege_checked_state.gd").new()
-	return info.snapshot == checked.capture(w, generation)
+	return (
+		info.snapshot == checked.capture(w, generation)
+		or SiegeRefusal.no("the owner's first tick differs from the world")
+	)
 
 
 ## The actual scene attaches only after admission (or a successfully verified replay).
@@ -209,7 +219,7 @@ func advance(w: SimWorld) -> bool:
 	if w.get_instance_id() != _identity or owner._generation != w.cpp_generation:
 		return _halt(w, "world generation mismatch")
 	if not owner.step(_packet):
-		return _halt(w, "command batch or simulation refused")
+		return _halt(w, "command batch or simulation refused: %s" % SiegeRefusal.native())
 	if not _packet.is_empty():
 		_packet.clear()
 		w._pending.clear()

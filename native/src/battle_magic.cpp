@@ -8,10 +8,10 @@ using M = BattleMagic;
 // Resolve known spell families once. A raw tag mask never crosses the ABI.
 bool NativeSiegeSession::Core::configure_magic(const F &data) {
 	const auto types = roster.size() - (map.west ? 1 : 0);
-	if (data.size() != 27 + int64_t(types) * 4) return false;
+	if (data.size() != 27 + int64_t(types) * 4) return BD_NO;
 	for (int64_t p = 0; p < data.size(); ++p) {
-		if (!(data[p] >= 0 && data[p] <= 100000)) return false;
-		if (p >= 7 && (p < 25 || p == 26 || (p > 26 && (p % 4 == 3 || p % 4 == 2))) && data[p] != std::floor(data[p])) return false;
+		if (!(data[p] >= 0 && data[p] <= 100000)) return BD_NO;
+		if (p >= 7 && (p < 25 || p == 26 || (p > 26 && (p % 4 == 3 || p % 4 == 2))) && data[p] != std::floor(data[p])) return BD_NO;
 	}
 	auto &r = w.combat;
 	r.ward_range = data[0];
@@ -45,7 +45,7 @@ bool NativeSiegeSession::Core::configure_magic(const F &data) {
 			r.surge_shots < 1 || r.surge_shots > 32 || r.patriarch_volley < 1 || r.patriarch_volley > 32 ||
 			r.patriarch_splash_percent > 100 || spells.heal_targets < 1 || spells.heal_targets > 32 ||
 			spells.heal_amount < 1 || spells.heal_period < 1 || spells.patriarch_period < 1 ||
-			spells.surge_min > spells.surge_max || spells.crowd_pull > 10) return false;
+			spells.surge_min > spells.surge_max || spells.crowd_pull > 10) return BD_NO;
 	for (size_t i = 0; i < types; ++i) {
 		auto &d = w.definitions[i];
 		const auto offset = 27 + 4*int64_t(i);
@@ -55,12 +55,12 @@ bool NativeSiegeSession::Core::configure_magic(const F &data) {
 		stats.steadfast = kind == M::PATRIARCH || kind == M::FAITH || kind == M::ARROWS;
 		stats.aura_range = data[offset+2];
 		stats.aura_percent = int64_t(data[offset+3]);
-		if (stats.aura_percent > 100 || (!stats.steadfast && (stats.aura_range || stats.aura_percent))) return false;
+		if (stats.aura_percent > 100 || (!stats.steadfast && (stats.aura_range || stats.aura_percent))) return BD_NO;
 		spells.aura_range = std::max(spells.aura_range, stats.aura_range);
-		if (mult < 1 || mult > 10) return false;
+		if (mult < 1 || mult > 10) return BD_NO;
 		if (mult > 1) d.bonus_vs.push_back({E::MAGE,mult});
 		if (!kind) continue;
-		if (!r.morale || !(d.tags & E::INFANTRY) || bool(d.tags & E::RANGED) == (kind == M::LIFE || kind == M::FAITH)) return false;
+		if (!r.morale || !(d.tags & E::INFANTRY) || bool(d.tags & E::RANGED) == (kind == M::LIFE || kind == M::FAITH)) return BD_NO;
 		spells.active = true;
 		switch (kind) {
 			case M::FIRE: d.tags |= E::MAGE | E::MAGIC_FIRE; break;
@@ -70,14 +70,14 @@ bool NativeSiegeSession::Core::configure_magic(const F &data) {
 			case M::PATRIARCH: d.tags |= E::MAGE | E::MAGIC_FIRE | E::PATRIARCH; break;
 			case M::ARROWS: case M::FAITH: break;
 			case M::HUNTER: d.tags |= E::HUNTER | E::SPECIALIST; break;
-			default: return false;
+			default: return BD_NO;
 		}
 		if (d.tags & E::MAGE) d.tags |= E::VITAL;
 	}
 	for (auto &s : w.squads) {
 		const auto tags = w.definitions[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].tags;
 		s.hunter = (tags & E::HUNTER) != 0;
-		if ((tags & E::PATRIARCH) && s.members.size() != 1) return false;
+		if ((tags & E::PATRIARCH) && s.members.size() != 1) return BD_NO;
 	}
 	return true;
 }

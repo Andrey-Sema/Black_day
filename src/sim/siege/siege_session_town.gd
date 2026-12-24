@@ -29,7 +29,7 @@ const STOCK := ["barracks", "infirmary", "warehouse", "war_school", "cathedral",
 const YARD_MODE := 64
 const NAMED := 8
 ## Most buildings a yard projects: several of a kind (barracks) count each (MAX_YARD_SITES).
-const MAX_SITES := 32
+const MAX_SITES := CampaignBuildings.MAX_SITES
 
 
 ## A full courtyard, including a later defense after the physical magazine was lost.
@@ -75,15 +75,16 @@ static func challenge_fits(state: CampaignState, w: SimWorld) -> bool:
 
 static func campaign(state: CampaignState, w: SimWorld) -> bool:
 	var absent_store := no_store(w)
+	# The count of a levelled building is its rank: a store of the second level is still one.
 	if (
-		not challenge_fits(state, w)
-		or state.building_count("warehouse") != (0 if absent_store else 1)
+		SiegeRefusal.hit(not challenge_fits(state, w), "the challenge")
+		or expected_sites(state, "warehouse") != (0 if absent_store else 1)
 	):
-		return false
+		return SiegeRefusal.no("town: the powder store")
 	var placed := {}
 	for b in w.siege.works.buildings:
 		if b.kind not in SITES:
-			return false
+			return SiegeRefusal.no("town: unknown building %s" % b.kind)
 		placed[b.kind] = DataConvert.to_int(placed.get(b.kind, 0)) + 1
 	for kind: String in state.buildings.keys():
 		# The castle's upgrades raise the keep and the store is the powder; neither is a site.
@@ -91,10 +92,15 @@ static func campaign(state: CampaignState, w: SimWorld) -> bool:
 			kind in CampaignBuildings.DEFAULT_PLOTS
 			and expected_sites(state, kind) != DataConvert.to_int(placed.get(kind, 0))
 		):
-			return false
+			return SiegeRefusal.no(
+				(
+					"town: %d of %s bought, %s stand"
+					% [expected_sites(state, kind), kind, placed.get(kind)]
+				)
+			)
 	for kind: String in placed.keys():
 		if not state.buildings.has(kind):
-			return false
+			return SiegeRefusal.no("town: %s stands but was not bought" % kind)
 	return true
 
 
@@ -108,7 +114,7 @@ static func fits(w: SimWorld) -> bool:
 		kinds.append(b.kind)
 	if (
 		not first(w)
-		or rows.size() > MAX_SITES
+		or SiegeRefusal.hit(rows.size() > MAX_SITES, "town: %d buildings" % rows.size())
 		or s.ring_turrets == null
 		or s.powder_hp > 135
 		or (s.powder_hp == 0 and not absent_store)
@@ -119,10 +125,10 @@ static func fits(w: SimWorld) -> bool:
 		or (p.smithy_working and "smithy" not in kinds)
 		or s.incidents.buildings.size() > NAMED
 	):
-		return false
+		return SiegeRefusal.no("town: store, smithy or sabotage targets")
 	for kind in p.buildings:
 		if kind not in STOCK:
-			return false
+			return SiegeRefusal.no("town: %s at work" % kind)
 	var named := PackedStringArray()
 	for kind in s.incidents.buildings:
 		if kind in named or kind not in kinds:
@@ -138,10 +144,10 @@ static func fits(w: SimWorld) -> bool:
 			or not b.point.is_finite()
 			or not s.fortress.holds(rect)
 		):
-			return false
+			return SiegeRefusal.no("town: %s out of place or broken at %s" % [b.kind, b.point])
 		for other in boxes:
 			if rect.intersects(other):
-				return false
+				return SiegeRefusal.no("town: %s overlaps its neighbour at %s" % [b.kind, b.point])
 		boxes.append(rect)
 	return true
 

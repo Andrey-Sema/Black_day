@@ -16,7 +16,7 @@ constexpr double SALLY_BERTH = 90;
 // An open gate or a fallen module of the side wall that this field lies before.
 bool sally_breach(const siege_shadow::Map &map, godot::Vector2 beside, double body) {
 	const int field = map.beside(beside);
-	if (!field) return false;
+	if (!field) return BD_NO;
 	const auto &row = field < 0 ? map.top : map.bottom;
 	return std::any_of(row.begin(),row.end(),[&](const auto &s) { return s.open && s.gap(map.opening) > body; });
 }
@@ -32,14 +32,14 @@ bool NativeSiegeSession::side_fronts(int64_t generation, const F &data) {
 	auto &c = core_;
 	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
 			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.tick != 0 ||
-			!c.defense.active || c.defense.raid || c.defense.sides.enabled) return false;
+			!c.defense.active || c.defense.raid || c.defense.sides.enabled) return BD_NO;
 	return c.configure_sides(data);
 }
 
 bool NativeSiegeSession::Core::configure_sides(const F &data) {
 	if (data.size() != 10 || !map.west || map.top.empty() || !whole(data[0],1,20) || !whole(data[1],1,20) ||
 			!whole(data[2],1,1000) || !whole(data[3],0,10000) || !(data[4] > 0 && data[4] <= 1) || !whole(data[5],0,10) ||
-			!whole(data[6],0,2) || !whole(data[7],0,2) || !whole(data[8],0,100) || !whole(data[9],0,10000)) return false;
+			!whole(data[6],0,2) || !whole(data[7],0,2) || !whole(data[8],0,100) || !whole(data[9],0,10000)) return BD_NO;
 	defense.sides = {true,int64_t(data[0]),int64_t(data[1]),int64_t(data[2]),int64_t(data[3]),int64_t(data[5]),
 			int64_t(data[6]),int64_t(data[7]),data[4],int64_t(data[8]),int64_t(data[9]),{}};
 	map.sides = true;
@@ -143,14 +143,14 @@ bool NativeSiegeSession::Core::sally_open(const siege_shadow::Map &geometry, Vec
 
 // A march of the garrison that begins or ends north, south or west of the castle.
 bool NativeSiegeSession::Core::sally_march(const siege_shadow::Map &geometry, Vec from, Vec to, double body) const {
-	if (!geometry.sides || from.x >= geometry.x || to.x >= geometry.x) return false;
+	if (!geometry.sides || from.x >= geometry.x || to.x >= geometry.x) return BD_NO;
 	const bool out = curtain::outside(geometry,to), away = curtain::outside(geometry,from);
-	if (!away && !geometry.beside(to)) return false;
+	if (!away && !geometry.beside(to)) return BD_NO;
 	// A squad in a breach of the western wall, or fighting right before one, holds it: it is not
 	// on a sally, whose way round the castle keeps SALLY_BERTH from the wall.
 	if (away && !geometry.beside(from)) for (const auto &s : geometry.back)
 		if (!s.standing && from.x > s.line - geometry.half - SALLY_BERTH && from.y > s.lo - body && from.y < s.hi + body)
-			return false;
+			return BD_NO;
 	return geometry.available(to,body) && ((out && away) || sally_open(geometry,out ? to : from,body));
 }
 
@@ -161,14 +161,14 @@ bool NativeSiegeSession::Core::sally_march(const siege_shadow::Map &geometry, Ve
 bool NativeSiegeSession::Core::awaits_ram(size_t index) const {
 	const auto &rule = defense.sides;
 	const auto &own = orders[index].wave;
-	if (!rule.enabled || !rule.waiting || w.tick - own.arrived >= rule.patience) return false;
+	if (!rule.enabled || !rule.waiting || w.tick - own.arrived >= rule.patience) return BD_NO;
 	const auto side = curtain::lane_run(map,own.lane);
 	constexpr int64_t STUCK = 6 * 20;
 	if (std::none_of(w.machines.begin(),w.machines.end(),[&](const auto &m) {
 			return m.action == M::RAM && m.hp > 0 && m.phase < M::SPENT && curtain::lane_run(map,m.target_section) == side &&
 					w.sections[size_t(m.target_section)].hp > 0 &&
 					!(m.phase == M::APPROACH && m.moved_at && w.tick - m.moved_at > STUCK);
-		})) return false;
+		})) return BD_NO;
 	int64_t foot = 0, place = 0;
 	for (size_t j = 0; j < w.squads.size(); ++j) {
 		const auto &s = w.squads[j];

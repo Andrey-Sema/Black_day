@@ -136,6 +136,10 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	StoryOpening.install(world, configuration)
 	var fort: Dictionary = configuration["fort"]
 	CampaignFort.restore(world.siege, fort, world.castle_balance)
+	var saved := (fort.get("buildings", []) as Array).size()
+	var standing := world.siege.works.buildings.size()
+	if standing != saved:
+		world.report("%d of %d saved buildings were restored" % [standing, saved])
 	world.siege.gate_sealed = DataConvert.to_bool(configuration.get("sealed_gate"))
 	var doctrine := world.supplies.doctrine
 	var guard := (

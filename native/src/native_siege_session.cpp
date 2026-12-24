@@ -13,7 +13,7 @@ using siege_shadow::vec;
 
 bool bounded(const PackedFloat64Array &data, double limit = 100000) {
 	for (int64_t i = 0; i < data.size(); ++i) {
-		if (!(std::abs(data[i]) <= limit)) return false;
+		if (!(std::abs(data[i]) <= limit)) return BD_NO;
 	}
 	return true;
 }
@@ -30,6 +30,7 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
+	ClassDB::bind_static_method("NativeSiegeSession", D_METHOD("last_refusal"), &NativeSiegeSession::last_refusal);
 	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
 	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
 	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
@@ -54,28 +55,43 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("escort_opening", "generation", "data"), &NativeSiegeSession::escort_opening);
 }
 
+// "battle_wave.cpp:182 < native_siege_session.cpp:145": the innermost check first. The checks
+// just before it may be harmless questions that were answered no.
+String NativeSiegeSession::last_refusal() {
+	constexpr uint32_t SHOWN = 8;
+	const auto head = RefusalTrail::head.load(std::memory_order_relaxed);
+	String out;
+	for (uint32_t i = head - std::min(head, SHOWN); i < head; ++i) {
+		const char *place = RefusalTrail::places[i % RefusalTrail::SIZE].load(std::memory_order_relaxed);
+		if (!place) continue;
+		if (!out.is_empty()) out += " < ";
+		out += String(place).get_file();
+	}
+	return out;
+}
+
 // Before bootstrap only: the walls the defenders built before the castle.
 bool NativeSiegeSession::field_walls(const F &data) {
-	if (core_.w.mode != BattleState::Mode::PROPOSAL || !field_offer_.is_empty() || data.is_empty()) return false;
+	if (core_.w.mode != BattleState::Mode::PROPOSAL || !field_offer_.is_empty() || data.is_empty()) return BD_NO;
 	field_offer_ = data;
 	return true;
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
 		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
+	if (core_.w.mode != BattleState::Mode::PROPOSAL) return BD_NO;
 	// Maximum keep HP follows the shared rule prefix. Strip it before using the
 	// established formation, rider and terrain offsets for the remaining parameters.
 	constexpr int64_t keep_capacity_slot = 42;
-	if (rules.size() <= keep_capacity_slot) return false;
+	if (rules.size() <= keep_capacity_slot) return BD_NO;
 	const double capacity = rules[keep_capacity_slot];
-	if (!(capacity >= 1.0 && capacity <= 100000.0) || capacity != std::floor(capacity)) return false;
+	if (!(capacity >= 1.0 && capacity <= 100000.0) || capacity != std::floor(capacity)) return BD_NO;
 	F parameters = rules;
 	parameters.remove_at(keep_capacity_slot);
 	Core fresh;
 	fresh.keep_max_hp = int64_t(capacity);
 	fresh.field_offer = field_offer_;
-	if (!fresh.initialize(header, parameters, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data)) return false;
+	if (!fresh.initialize(header, parameters, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data)) return BD_NO;
 	core_ = std::move(fresh);
 	return true;
 }
@@ -87,7 +103,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 			(h[7] < 0 || (h[7] & ~int64_t(5)) != 0) || !bounded(rules) ||
 			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
 			!water.initialize(rules, (map.west ? 55 : 52) + BattleRiders::WIDTH, map) || (initial.is_empty() && (!map.solids.empty() || !map.blocks.empty())) ||
-			(!map.west && (!map.bastions.empty() || (!map.back.empty() && campaign.size() <= 1)))) return false;
+			(!map.west && (!map.bastions.empty() || (!map.back.empty() && campaign.size() <= 1)))) return BD_NO;
 	w.generation = uint64_t(h[1]);
 	w.rng_state = uint64_t(h[2]);
 	end = h[3];
@@ -139,7 +155,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	w.siege_rules.spark_chance = rules[38];
 	w.combat.fire_damage_tick = int64_t(rules[39]);
 	w.combat.fire_ticks = int64_t(rules[40]);
-	if (!defense.load(defense_data)) return false;
+	if (!defense.load(defense_data)) return BD_NO;
 	defense.tactics_level = defense.active ? h[8] : 0;
 	// A store blown up on an earlier day stays a ruin: the second defense day and every
 	// imported (campaign) expedition day may start without it, and so may a yard's
@@ -149,34 +165,34 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 			(!initial.is_empty() && !(campaign.size() == 1 && campaign[0] == 0));
 	if (w.powder_hp < (carried ? 0 : 1) || w.siege_rules.powder_damage < 0 || w.siege_rules.powder_reach < 0 ||
 			w.combat.fire_damage_tick < 0 || w.combat.fire_ticks < 0 ||
-			!bodies.configure(map.bounds, rules[41]) || !anchors.configure(map.bounds, rules[41])) return false;
+			!bodies.configure(map.bounds, rules[41]) || !anchors.configure(map.bounds, rules[41])) return BD_NO;
 	store_radius = rules[31];
 	if (radius <= 0 || zone <= 0 || keep_hp <= 0 || keep_hp > keep_max_hp ||
 			rules[26] != std::floor(rules[26]) || required <= 0 || repairs < 0 ||
 			store_radius <= 0 || !map.bounds.has_point(keep) || !map.bounds.has_point(w.powder_position) ||
-			rules[32] != 20 || map.x - line < zone + radius) return false;
+			rules[32] != 20 || map.x - line < zone + radius) return BD_NO;
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
-			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
-	if (!walls(sections, !initial.is_empty()) || !load_field_walls(field_offer) || !definitions(defs)) return false;
-	if (defense.active && (!map.west || initial.is_empty() || (defense.reserve_task && !map.bounds.has_point(defense.point)))) return false;
+			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return BD_NO;
+	if (!walls(sections, !initial.is_empty()) || !load_field_walls(field_offer) || !definitions(defs)) return BD_NO;
+	if (defense.active && (!map.west || initial.is_empty() || (defense.reserve_task && !map.bounds.has_point(defense.point)))) return BD_NO;
 	if (initial.is_empty()) {
-		if (!spawn(actors)) return false;
+		if (!spawn(actors)) return BD_NO;
 	} else {
-		if ((map.west != defense.active) || map.back.empty() || garrison.size() != 4 || !import_roster(actors, initial)) return false;
+		if ((map.west != defense.active) || map.back.empty() || garrison.size() != 4 || !import_roster(actors, initial)) return BD_NO;
 	}
 	if (!emplacements(siege) || !mount(garrison) || !configure_morale(care) || !configure_magic(spellbook) ||
-			!configure_expedition(campaign) || !configure_access(access)) return false;
-	if (!initial.is_empty() && (expedition.enabled == defense.active || !restore_roster(initial))) return false;
+			!configure_expedition(campaign) || !configure_access(access)) return BD_NO;
+	if (!initial.is_empty() && (expedition.enabled == defense.active || !restore_roster(initial))) return BD_NO;
 	expedition.imported = expedition.enabled && !initial.is_empty();
-	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return false;
+	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return BD_NO;
 	if (defense.active) {
-		if (turrets.count != int64_t(defense.fixed_towers) || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return false;
+		if (turrets.count != int64_t(defense.fixed_towers) || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return BD_NO;
 	} else if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
 				rules[52] < 0 || rules[52] > 16 || rules[52] != std::floor(rules[52]) ||
-				rules[53] <= 14 || rules[54] < 0) return false;
+				rules[53] <= 14 || rules[54] < 0) return BD_NO;
 		windows = int64_t(rules[52]);
 		corner_z = rules[53];
 		window_reach = rules[54];
@@ -187,12 +203,12 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 
 // One side-adjusted definition per hire type, not per decision or per soldier.
 bool NativeSiegeSession::Core::definitions(const F &data) {
-	if (data.is_empty() || data.size() % ROW || data.size() > ROW * 128 || !bounded(data, (1 << 18) - 1)) return false; // the widest field is TAGS
+	if (data.is_empty() || data.size() % ROW || data.size() > ROW * 128 || !bounded(data, (1 << 18) - 1)) return BD_NO; // the widest field is TAGS
 	for (int64_t i = 0; i < data.size(); i += ROW) {
 		const auto *v = data.ptr() + i;
 		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD, RANKS, COUNT, BOUNTY, CRYSTALS}) {
 			const bool levy = field == GUARD && defense.signed_defender_drill() && v[TEAM] == 0;
-			if (v[field] < (levy ? -100 : 0) || v[field] != std::floor(v[field])) return false;
+			if (v[field] < (levy ? -100 : 0) || v[field] != std::floor(v[field])) return BD_NO;
 		}
 		if (v[TEAM] > 1 || v[HP] <= 0 || v[RADIUS] < 1 || v[RADIUS] > max_radius ||
 				v[RANKS] < 1 || v[RANKS] > 128 || v[COUNT] < 1 || v[COUNT] > 128 ||
@@ -201,7 +217,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 				v[PIERCE] > 1 || v[SPREAD] < 0 || v[SPREAD] > 1000 ||
 				v[WALK] < 1 || v[WALK] > 100 || v[PACE] < 0.1 || v[PACE] > 2 ||
 				v[VS_FLYER] < 1 || v[VS_FLYER] > 10 || v[VS_ARMOR] < 1 || v[VS_ARMOR] > 10 || v[VS_POLEARM] < 1 || v[VS_POLEARM] > 10 ||
-				v[PROJECTILE_GUARD] <= 0 || v[PROJECTILE_GUARD] > 1) return false;
+				v[PROJECTILE_GUARD] <= 0 || v[PROJECTILE_GUARD] > 1) return BD_NO;
 		auto &d = w.definitions.emplace_back();
 		d.tags = uint64_t(v[TAGS]);
 		constexpr uint64_t allowed = BattleEvents::INFANTRY | BattleEvents::RANGED |
@@ -219,26 +235,26 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		d.tags &= (1ULL << 11) - 1;
 		const bool beast = defense.evacuation.beasts && v[TEAM] == 1 && wild && fear && !fast &&
 				!sapper && !burrower && !saboteur && (d.tags == BattleEvents::ARMORED || d.tags == BattleEvents::FLYER);
-		if ((wild && burrower) || (fear && !beast && !(d.tags & BattleEvents::UNDEAD))) return false;
+		if ((wild && burrower) || (fear && !beast && !(d.tags & BattleEvents::UNDEAD))) return BD_NO;
 		const bool mounted = d.tags & BattleEvents::CAVALRY;
-		if (mounted && (d.tags & (BattleEvents::INFANTRY | BattleEvents::BRACE | BattleEvents::FLYER))) return false;
+		if (mounted && (d.tags & (BattleEvents::INFANTRY | BattleEvents::BRACE | BattleEvents::FLYER))) return BD_NO;
 		if (v[CHARGE_BONUS] < 0 || v[CHARGE_BONUS] > 10 ||
-				(v[CHARGE_BONUS] && !beast && (!mounted || (d.tags & BattleEvents::RANGED)))) return false;
+				(v[CHARGE_BONUS] && !beast && (!mounted || (d.tags & BattleEvents::RANGED)))) return BD_NO;
 		d.charge_bonus = v[CHARGE_BONUS];
 		d.bounty = int64_t(v[BOUNTY]);
 		d.crystals = int64_t(v[CRYSTALS]);
-		for (const auto field : {VS_HORSE, VS_FOOT, VS_RANGED}) if (v[field] < 1 || v[field] > 10) return false;
+		for (const auto field : {VS_HORSE, VS_FOOT, VS_RANGED}) if (v[field] < 1 || v[field] > 10) return BD_NO;
 		if (v[VS_HORSE] > 1) d.bonus_vs.push_back({BattleEvents::CAVALRY,v[VS_HORSE]});
 		if (v[VS_FOOT] > 1) d.bonus_vs.push_back({BattleEvents::INFANTRY,v[VS_FOOT]});
 		if (v[VS_RANGED] > 1) d.bonus_vs.push_back({BattleEvents::RANGED,v[VS_RANGED]});
 		const bool civilian = defense.evacuation.enabled && i+defense.civilian_tail()*ROW == data.size() &&
 				!v[TEAM] && !v[TAGS] && v[COUNT] == 8;
-		if (!civilian && !beast && d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
-		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return false;
-		if (!(d.tags & BattleEvents::RANGED) && v[KIND] != 0) return false;
+		if (!civilian && !beast && d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return BD_NO;
+		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return BD_NO;
+		if (!(d.tags & BattleEvents::RANGED) && v[KIND] != 0) return BD_NO;
 		if (fear) d.tags |= BattleEvents::FEAR;
 		if (grenade) {
-			if (!(d.tags & BattleEvents::INFANTRY) || !(d.tags & BattleEvents::RANGED)) return false;
+			if (!(d.tags & BattleEvents::INFANTRY) || !(d.tags & BattleEvents::RANGED)) return BD_NO;
 			d.tags |= BattleEvents::GRENADE | BattleEvents::SPECIALIST;
 		}
 		if (fast) d.tags |= BattleEvents::FAST;
@@ -249,7 +265,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		}
 		if (burrower) d.tags |= BattleEvents::BURROWER | BattleEvents::VITAL;
 		if (sapper) {
-			if (!(d.tags & BattleEvents::INFANTRY) || (d.tags & BattleEvents::RANGED)) return false;
+			if (!(d.tags & BattleEvents::INFANTRY) || (d.tags & BattleEvents::RANGED)) return BD_NO;
 			d.tags |= BattleEvents::SAPPER | BattleEvents::VITAL | BattleEvents::SPECIALIST;
 		}
 		if (v[VS_FLYER] > 1) d.bonus_vs.push_back({BattleEvents::FLYER, v[VS_FLYER]});
@@ -286,17 +302,17 @@ bool NativeSiegeSession::Core::airborne(const BattleActor &a) const {
 bool NativeSiegeSession::Core::spawn(const F &data) {
 	// Squad ids and soldier ids are independent, immutable and assigned in
 	// hire order. The arena does not move when a formation closes ranks.
-	if (data.is_empty() || data.size() % 4 || data.size() > 4 * MAX_ACTORS || !bounded(data)) return false;
+	if (data.is_empty() || data.size() % 4 || data.size() > 4 * MAX_ACTORS || !bounded(data)) return BD_NO;
 	int teams = 0;
 	for (int64_t i = 0; i < data.size(); i += 4) {
-		if (data[i] < 0 || data[i] != std::floor(data[i]) || size_t(data[i]) >= roster.size()) return false;
+		if (data[i] < 0 || data[i] != std::floor(data[i]) || size_t(data[i]) >= roster.size()) return BD_NO;
 		const auto &d = roster[size_t(data[i])];
 		auto anchor = vec(data[i + 1], data[i + 2]);
 		const int64_t count = int64_t(data[i + 3]);
 		if (!map.bounds.has_point(anchor) || count <= 0 || count > d.size ||
-				double(count) != data[i + 3] || int64_t(w.actors.size()) + count > MAX_ACTORS) return false;
+				double(count) != data[i + 3] || int64_t(w.actors.size()) + count > MAX_ACTORS) return BD_NO;
 		teams |= 1 << d.team;
-		if (!enlist(size_t(data[i]), anchor, count)) return false;
+		if (!enlist(size_t(data[i]), anchor, count)) return BD_NO;
 	}
 	return teams == 3;
 }
@@ -333,15 +349,15 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 			// A group anchored at the field's edge keeps its files inside it (it used to abort).
 			const godot::Vector2 margin(real_t(d.radius), real_t(d.radius));
 			pos = pos.clamp(map.bounds.position + margin, map.bounds.get_end() - margin);
-			if (!map.bounds.has_point(pos)) return false;
+			if (!map.bounds.has_point(pos)) return BD_NO;
 		}
 		if (const auto wall = map.half + d.radius; std::abs(double(pos.x) - map.x) < wall) {
 			// A column at a side wall gathers on open ground past the corner, where the front's
 			// line has no masonry: its files close up on the squad's side of that line.
-			if (facing.y == 0) return false;
+			if (facing.y == 0) return BD_NO;
 			pos.x = real_t(map.x + (anchor.x < map.x ? -wall : wall));
 		}
-		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
+		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return BD_NO;
 		max_body_radius = std::max(max_body_radius, d.radius);
 		bodies.insert_team(pos, w.actors.size(), d.team);
 		const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
@@ -372,7 +388,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 			messages_.size() >= DISPLAY_HIGH_WATER ||
 			core_.winner == 1 || (core_.winner == 0 && (w.supplies >= 0 || w.tick >= core_.night_end)) || tick != w.tick + 1) {
 		++rejected_;
-		return false;
+		return BD_NO;
 	}
 	auto &d = core_.defense;
 	// World applies orders before the director buys troops. A gate order can
@@ -397,7 +413,8 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 			core_.preview_gate(gate,preview);
 			if (!plan.make(d,w,preview)) return refuse();
 		} else if (!plan.make(d,w,core_.map)) return refuse();
-		if (core_.trial.used || gift) Core::trial_trim(d,core_.roster,plan,MAX_ACTORS-Core::TRIAL_ROOM-int64_t(w.actors.size()));
+		// A field that is full takes fewer newcomers: it never ends the battle.
+		Core::trial_trim(d,core_.roster,plan,MAX_ACTORS-Core::TRIAL_ROOM-int64_t(w.actors.size()));
 		size_t count = w.actors.size();
 		for (const auto &e : plan.entries) {
 			if (e.engine) continue;

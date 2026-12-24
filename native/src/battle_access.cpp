@@ -12,12 +12,12 @@ using Vec = godot::Vector2;
 using M = BattleMachine;
 
 bool NativeSiegeSession::Core::configure_access(const F &data) {
-	if (data.size() != 11) return false;
+	if (data.size() != 11) return BD_NO;
 	for (int k = 0; k < 10; ++k) {
-		if (!(data[k] > 0 && data[k] <= 10000)) return false;
-		if ((k == 1 || k == 2 || k == 5 || k >= 7) && data[k] != std::floor(data[k])) return false;
+		if (!(data[k] > 0 && data[k] <= 10000)) return BD_NO;
+		if ((k == 1 || k == 2 || k == 5 || k >= 7) && data[k] != std::floor(data[k])) return BD_NO;
 	}
-	if (data[5] > 128 || data[10] != 0) return false;
+	if (data[5] > 128 || data[10] != 0) return BD_NO;
 	ladder.reach = data[0];
 	ladder.delay = int64_t(data[1]);
 	ladder.exit = int64_t(data[2]);
@@ -69,7 +69,7 @@ const M *NativeSiegeSession::Core::entrance(size_t index, Vec point) const {
 
 bool NativeSiegeSession::Core::access_order(size_t index, Vec point) const {
 	const auto &s = w.squads[index];
-	if (s.team != 1 || s.routed) return false;
+	if (s.team != 1 || s.routed) return BD_NO;
 	if (s.wall_section >= 0) {
 		const auto &part = w.sections[size_t(s.wall_section)];
 		return (part.captured && w.tick + 1 >= s.wall_since + ladder.exit && expedition.court.has_point(point)) ||
@@ -137,7 +137,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 	auto &o = orders[index];
 	if (s.team == 0) {
 		if (s.wall_section < 0 || o.patrol || o.direct || o.focus > 0 || o.task >= 0 ||
-				s.engine_ready > w.tick || (w.tick+s.key.id) % ladder.response) return false;
+				s.engine_ready > w.tick || (w.tick+s.key.id) % ladder.response) return BD_NO;
 		for (auto &m : w.machines) {
 			const bool occupied = m.target_section == s.wall_section ||
 					std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) != s.wall_modules.end();
@@ -148,9 +148,9 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 			s.engine_ready = w.tick + ladder.cooldown;
 			break;
 		}
-		return false;
+		return BD_NO;
 	}
-	if (!defense.active && !o.direct && o.focus < 1) return false;
+	if (!defense.active && !o.direct && o.focus < 1) return BD_NO;
 	if (s.wall_section >= 0) {
 		auto &part = w.sections[size_t(s.wall_section)];
 		const bool inside = defense.active || o.destination.x < map.x;
@@ -162,7 +162,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 	const auto *engine_at_wall = entrance(index,point);
 	if (!engine_at_wall) {
 		s.climb_machine = -1;
-		return false;
+		return BD_NO;
 	}
 	const auto &section = w.sections[size_t(engine_at_wall->target_section)];
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
@@ -177,7 +177,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 			// SquadAI.think: a squad the wall has no room for decides at its usual pace again.
 			s.climb_machine = -1;
 			o.every_tick = false;
-			return false;
+			return BD_NO;
 		}
 	}
 	bool busy = false;
@@ -194,7 +194,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 	int64_t when = 0;
 	const auto action = formation::climb(s.anchor,entry,ladder.reach,nearby,busy,same,s.climb_at,w.tick,ladder.delay,when);
 	s.climb_machine = -1;
-	if (action == formation::SKIP) return false;
+	if (action == formation::SKIP) return BD_NO;
 	if (action == formation::MOUNT) {
 		if (map.back.empty()) board(index,section);
 		else {
@@ -209,7 +209,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 				s.facing = -outward;
 			}
 		}
-		return false;
+		return BD_NO;
 	}
 	s.think_now = false;
 	s.thought_pass = s.thought_tick = w.tick;

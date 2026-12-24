@@ -20,18 +20,18 @@ bool NativeSiegeSession::town_work(int64_t generation, const F &data) {
 			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.tick != 0 ||
 			!c.defense.active || t.enabled || size_t(data.size()) < 6 + 2 * sites ||
 			!whole(data[0],0,60) || !whole(data[1],1,100000) || !whole(data[2],1,1e6) || !whole(data[3],1,1e6) ||
-			!whole(data[4],0,1) || !whole(data[5],1,100)) return false;
+			!whole(data[4],0,1) || !whole(data[5],1,100)) return BD_NO;
 	std::vector<NativeDefense::Work::Site> plots;
 	int64_t at = 6;
 	for (size_t i = 0; i < sites; ++i, at += 2) {
-		if (!whole(data[at],1,1e9) || data[at] < c.defense.yard[i].hp || !whole(data[at + 1],0,1)) return false;
+		if (!whole(data[at],1,1e9) || data[at] < c.defense.yard[i].hp || !whole(data[at + 1],0,1)) return BD_NO;
 		plots.push_back({int64_t(data[at]),data[at + 1] != 0});
 	}
 	std::vector<uint8_t> hired(c.w.squads.size()), fearless(c.w.squads.size());
-	if ((data.size() - at) % 4) return false;
+	if ((data.size() - at) % 4) return BD_NO;
 	for (int64_t i = at; i < data.size(); i += 4) {
 		if (!whole(data[i],1,double(hired.size())) || c.w.squads[size_t(data[i] - 1)].team != 0 ||
-				!whole(data[i + 1],0,1) || !whole(data[i + 2],0,1) || !whole(data[i + 3],0,1000)) return false;
+				!whole(data[i + 1],0,1) || !whole(data[i + 2],0,1) || !whole(data[i + 3],0,1000)) return BD_NO;
 	}
 	for (; at < data.size(); at += 4) {
 		const auto squad = size_t(data[at] - 1);
@@ -114,7 +114,7 @@ void NativeSiegeSession::Core::mend() {
 // TownDrill.mercenaries_quit: paid to fight, not to die.
 bool NativeSiegeSession::Core::mercenaries_quit(size_t squad, int64_t initial) const {
 	const auto &t = defense.work;
-	if (!t.enabled || squad >= t.hired.size() || !t.hired[squad] || initial <= 0) return false;
+	if (!t.enabled || squad >= t.hired.size() || !t.hired[squad] || initial <= 0) return BD_NO;
 	return (initial - int64_t(w.squads[squad].members.size())) * 100 > initial * t.flee_percent;
 }
 } // namespace blackday

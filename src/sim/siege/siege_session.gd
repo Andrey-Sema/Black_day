@@ -43,8 +43,8 @@ enum Command {
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
-const MAX_UNITS: int = 3000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 75
+const MAX_UNITS: int = 16000  # NativeSiegeSession MAX_ACTORS
+const VERSION: int = 76
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -410,10 +410,10 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	if kernel == null:
 		return null
 	var works := Defense.configuration(source, ordinary_trial)
-	if works.is_empty():
+	if SiegeRefusal.hit(works.is_empty(), "the day's rules (Defense.configuration)"):
 		return null
 	var templates := Ring.fresh(source.db, source.rng_seed, source.army_balance, works)
-	if templates == null:
+	if SiegeRefusal.hit(templates == null, "the castle"):
 		return null
 	templates.attacker_controlled = false
 	templates.siege_tuning = source.siege_tuning
@@ -421,12 +421,12 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	# The bow school's tower reload goes to the core in the towers' packet (Towers._batteries).
 	templates.siege.tower_rate = source.siege.tower_rate
 	var captured := Roster.capture(source, templates)
-	if captured.is_empty():
+	if SiegeRefusal.hit(captured.is_empty(), "the garrison's roster"):
 		return null
 	var extra := preload("res://src/sim/siege/siege_session_director.gd").roster(
 		source, templates, captured.roster as Array
 	)
-	if extra.is_empty():
+	if SiegeRefusal.hit(extra.is_empty(), "the attackers' roster"):
 		return null
 	captured["wave_templates"] = extra
 	var s := _launch(
@@ -436,15 +436,21 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	var Castle := preload("res://src/sim/siege/siege_session_castle.gd")
 	if (
 		s == null
-		or not Raid.configure(s, source, templates, captured.roster as Array)
+		or SiegeRefusal.hit(
+			not Raid.configure(s, source, templates, captured.roster as Array), "companies for hire"
+		)
 		or not preload("res://src/sim/siege/siege_session_keep.gd").configure(
 			kernel, generation, source, s._types
 		)
-		or not Castle.configure(s, source, templates, captured.roster as Array)
+		or SiegeRefusal.hit(
+			not Castle.configure(s, source, templates, captured.roster as Array), "castle events"
+		)
 		or not preload("res://src/sim/siege/siege_session_sides.gd").configure(
 			kernel, generation, source
 		)
-		or not Defense.Town.configure_work(kernel, generation, source)
+		or SiegeRefusal.hit(
+			not Defense.Town.configure_work(kernel, generation, source), "the town at work"
+		)
 		or not preload("res://src/sim/siege/siege_session_escort.gd").configure(
 			kernel, generation, source
 		)

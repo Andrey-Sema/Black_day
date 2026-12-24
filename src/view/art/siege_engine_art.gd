@@ -49,12 +49,6 @@ const RAM_SWING: float = 29.0
 const ARM_LOW: float = -0.22
 const ARM_HIGH: float = -2.19
 
-## Militia who push an engine and serve it: field px behind its middle and to its side.
-const CREW: Array[Vector2] = [Vector2(47, -9), Vector2(50, 8), Vector2(58, 0)]
-const CREW_SCALE: float = 0.47
-const CREW_LEAN: float = 0.32
-const CREW_ROOT := "res://assets/art/units/army/"
-
 static var _sheets: Dictionary[String, Texture2D] = {}
 
 
@@ -72,7 +66,7 @@ static func view_facing(ahead: Vector2) -> View:
 	return View.FRONT if ahead.y > 0.0 else View.BACK
 
 
-## Drawn over its ground point [param foot]; behind it stands or walks its crew.
+## Drawn over its ground point [param foot]; its crew works round it (SiegeCrewArt).
 static func paint(
 	canvas: Node2D,
 	machine: SiegeMachine,
@@ -88,12 +82,10 @@ static func paint(
 		_cell(canvas, &"wreck", view, 0, foot, Color("a39a90"), bearing)
 		return
 	var tint := WORN if machine.hp * 2 < machine.max_hp else Color.WHITE
-	# A crew stands behind its engine: above it on the screen when it comes down the field.
-	if view == View.FRONT:
-		_crew(canvas, machine, foot, tick, view, bearing)
+	var crew := SiegeCrewArt.men(machine, tick, view, bearing)
+	SiegeCrewArt.paint(canvas, crew, foot, true)
 	_cell(canvas, kind, view, frame(machine, tick), foot, tint, bearing)
-	if view != View.FRONT:
-		_crew(canvas, machine, foot, tick, view, bearing)
+	SiegeCrewArt.paint(canvas, crew, foot, false)
 
 
 ## The cell of [param machine]'s sheet at [param tick].
@@ -170,45 +162,8 @@ static func _cell(
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-## The men behind it: they lean into the frame on the march and stand by while it works.
-static func _crew(
-	canvas: Node2D, machine: SiegeMachine, foot: Vector2, tick: int, view: View, bearing: float
-) -> void:
-	if machine.state == SiegeMachine.State.ACCESS:
-		return  # they are on their way up
-	var walking := machine.state == SiegeMachine.State.APPROACH
-	var pose: int = SliceRig.Pose.WALK if walking else SliceRig.Pose.READY
-	var box := ArmySpriteCatalog.CELL
-	var atlas := crew_atlas(view)
-	var hands := 2 if machine.profile.mode in [&"ram", &"access"] else 3
-	for i in hands:
-		var step := ((tick + machine.id * 5) / 3 + i * 3) % SliceRig.FRAMES if walking else 0
-		var post := CREW[i]
-		if view != View.SIDE:
-			post.x *= 0.9
-		var at := foot + BattleSpace.project(_turned(-post, view, bearing))
-		var lean := CREW_LEAN if walking else CREW_LEAN * 0.4
-		var side := -CREW_SCALE * bearing if view == View.SIDE else CREW_SCALE
-		canvas.draw_set_transform(
-			at, -lean * bearing if view == View.SIDE else 0.0, Vector2(side, CREW_SCALE)
-		)
-		canvas.draw_texture_rect_region(
-			atlas, Rect2(-ArmySpriteCatalog.FOOT, box), Rect2(Vector2(step, pose) * box, box)
-		)
-	canvas.draw_set_transform(Vector2.ZERO)
-
-
-static func crew_atlas(view: View) -> Texture2D:
-	var path := CREW_ROOT + "unit_militia_atlas.png"
-	if view != View.SIDE:
-		path = CREW_ROOT + "views/unit_militia_%s_atlas.png" % NAMES[view]
-	if not _sheets.has(path):
-		_sheets[path] = load(path) as Texture2D
-	return _sheets[path]
-
-
 ## [param local] (ahead, to its side) of an engine seen in [param view], in field px.
-static func _turned(local: Vector2, view: View, bearing: float) -> Vector2:
+static func turned(local: Vector2, view: View, bearing: float) -> Vector2:
 	match view:
 		View.FRONT:
 			return Vector2(local.y, local.x)
@@ -220,7 +175,7 @@ static func _turned(local: Vector2, view: View, bearing: float) -> Vector2:
 ## Where the shot of an engine of [param kind] that stands on the ground point leaves it.
 static func muzzle(kind: StringName, view: View, bearing: float) -> Vector2:
 	var out: Vector2 = MUZZLES.get(kind, Vector2.ZERO)
-	return BattleSpace.project(_turned(Vector2(out.x, 0.0), view, bearing), out.y)
+	return BattleSpace.project(turned(Vector2(out.x, 0.0), view, bearing), out.y)
 
 
 ## How far [param machine] stands off [param gate], on whichever side of the castle it is.

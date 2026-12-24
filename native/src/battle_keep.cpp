@@ -23,7 +23,7 @@ bool NativeSiegeSession::keep_defense(int64_t generation, const F &data) {
 	auto &c = core_;
 	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
 			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.tick != 0 ||
-			!c.defense.active || c.battlements.enabled) return false;
+			!c.defense.active || c.battlements.enabled) return BD_NO;
 	return c.configure_keep(data);
 }
 
@@ -33,16 +33,16 @@ bool NativeSiegeSession::Core::configure_keep(const F &data) {
 	if (data.size() != KEEP_DATA || turrets.count <= 0 || turrets.archer < 0 ||
 			!integral(data[0], 1, 16) || !(data[1] > 0 && data[1] <= 400) ||
 			!(data[2] > 0 && data[2] <= 400) || !integral(data[3], 0, double(w.squads.size())) ||
-			!(data[4] > 0 && data[4] <= 2000) || !integral(data[7], 1, 1000)) return false;
+			!(data[4] > 0 && data[4] <= 2000) || !integral(data[7], 1, 1000)) return BD_NO;
 	auto &k = battlements;
 	k.post = vec(data[5], data[6]);
-	if (!map.bounds.has_point(k.post)) return false;
+	if (!map.bounds.has_point(k.post)) return BD_NO;
 	const auto guard = int64_t(data[3]);
 	if (guard) {
 		const auto &s = w.squads[size_t(guard - 1)];
 		const auto *a = first(guard);
 		if (!a || s.team != 0 || s.routed || s.wall_section >= 0 || airborne(*a) ||
-				orders[size_t(guard - 1)].stance != 1) return false;
+				orders[size_t(guard - 1)].stance != 1) return BD_NO;
 	}
 	k.arrows = int64_t(data[0]);
 	k.z = data[2];
@@ -52,7 +52,7 @@ bool NativeSiegeSession::Core::configure_keep(const F &data) {
 	for (int side = 0; side < 2; ++side) {
 		k.emitter[side] = keep + vec(side == 0 ? -data[1] : data[1], 0);
 		k.ready[side] = 0;
-		if (!map.bounds.has_point(k.emitter[side])) return false;
+		if (!map.bounds.has_point(k.emitter[side])) return BD_NO;
 	}
 	k.enabled = true;
 	return true;
@@ -90,7 +90,7 @@ bool NativeSiegeSession::Core::keep_fire() {
 			continue;
 		}
 		for (int64_t shot = 0; shot < k.arrows; ++shot)
-			if (events.window_shot(emitter, *best) != BattleEvents::APPLIED) return false;
+			if (events.window_shot(emitter, *best) != BattleEvents::APPLIED) return BD_NO;
 		k.ready[side] = w.tick + w.definitions[size_t(turrets.archer)].attack_interval;
 	}
 	return true;
@@ -99,9 +99,9 @@ bool NativeSiegeSession::Core::keep_fire() {
 // KeepDefense.intruder: a standing, grounded attacker squad within reach of the keep, inside
 // the curtain ring (SiegeRing.outside) when the fortress has one.
 bool NativeSiegeSession::Core::intruder(const BattleSquad &squad, double reach) const {
-	if (squad.team == 0 || squad.routed || squad.members.empty()) return false;
+	if (squad.team == 0 || squad.routed || squad.members.empty()) return BD_NO;
 	const auto &a = w.actors[size_t(squad.members.front().id - 1)];
-	if (!a.alive || airborne(a)) return false;
+	if (!a.alive || airborne(a)) return BD_NO;
 	return squad.anchor.distance_squared_to(keep) <= reach * reach &&
 			!(map.west && curtain::outside(map, squad.anchor));
 }
@@ -146,7 +146,7 @@ bool NativeSiegeSession::keep_relief(int64_t generation, const F &data) {
 	auto &c = core_;
 	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
 			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.tick != 0 ||
-			!c.defense.active || c.keep_aid.enabled) return false;
+			!c.defense.active || c.keep_aid.enabled) return BD_NO;
 	return c.configure_relief(data);
 }
 
@@ -154,14 +154,14 @@ bool NativeSiegeSession::keep_relief(int64_t generation, const F &data) {
 // goes to a breached side, answering kinds...].
 bool NativeSiegeSession::Core::configure_relief(const F &data) {
 	if (data.size() < 4 || !(data[0] >= 0 && data[0] <= 2000) || !(data[1] > 0 && data[1] <= 2000) ||
-			!integral(data[2], 1, 1000) || !integral(data[3], 0, 100)) return false;
+			!integral(data[2], 1, 1000) || !integral(data[3], 0, 100)) return BD_NO;
 	keep_aid.range = data[0];
 	keep_aid.reach = data[1];
 	keep_aid.retry = int64_t(data[2]);
 	keep_aid.breach = int64_t(data[3]);
 	keep_aid.answers.assign(roster.size(), false);
 	for (int64_t i = 4; i < data.size(); ++i) {
-		if (!integral(data[i], 0, double(roster.size()) - 1)) return false;
+		if (!integral(data[i], 0, double(roster.size()) - 1)) return BD_NO;
 		keep_aid.answers[size_t(data[i])] = true;
 	}
 	keep_aid.enabled = keep_aid.range > 0;
@@ -173,7 +173,7 @@ bool NativeSiegeSession::Core::idle_reserve(size_t i) const {
 	const auto &s = w.squads[i];
 	const auto &o = orders[i];
 	if (s.team != 0 || s.members.empty() || s.routed || o.active() || !o.next.empty() || s.wall_section >= 0 ||
-			o.task > 0 || o.mount >= 0 || o.defender_engine >= 0 || o.tar_job >= 0 || o.repair_job >= 0) return false;
+			o.task > 0 || o.mount >= 0 || o.defender_engine >= 0 || o.tar_job >= 0 || o.repair_job >= 0) return BD_NO;
 	const auto kind = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
 	return o.relieving || (o.stance && !o.patrol && kind < keep_aid.answers.size() && keep_aid.answers[kind] &&
 			s.anchor.distance_squared_to(keep) <= keep_aid.range * keep_aid.range);
@@ -208,7 +208,7 @@ int64_t NativeSiegeSession::Core::breach_intruder(size_t index) const {
 bool NativeSiegeSession::Core::relieve_keep(size_t i) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
-	if (!keep_aid.enabled || s.team != 0) return false;
+	if (!keep_aid.enabled || s.team != 0) return BD_NO;
 	const bool free = !o.active() && o.next.empty() && s.wall_section < 0 && o.task <= 0 && o.mount < 0 &&
 			o.defender_engine < 0 && o.tar_job < 0 && o.repair_job < 0;
 	const auto dismiss = [&] {
@@ -218,20 +218,20 @@ bool NativeSiegeSession::Core::relieve_keep(size_t i) {
 	};
 	if (o.relieving && !free) {
 		dismiss();
-		return false;
+		return BD_NO;
 	}
 	const bool look = (w.tick + s.key.id) % keep_aid.retry == 0;
 	const auto kind = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
 	if (!o.relieving && (!look || !free || !o.stance || o.patrol ||
 			kind >= keep_aid.answers.size() || !keep_aid.answers[kind] ||
-			s.anchor.distance_squared_to(keep) > keep_aid.range * keep_aid.range)) return false;
+			s.anchor.distance_squared_to(keep) > keep_aid.range * keep_aid.range)) return BD_NO;
 	const auto chased = o.relieving && o.at_breach ? o.target : -1;
 	auto best = nearest_intruder(s, o.target, keep_aid.reach, look);
 	const bool afield = best <= 0;
 	if (afield && look) best = breach_intruder(i);
 	else if (afield && chased > 0 && size_t(chased) <= w.squads.size() &&
 			intruder(w.squads[size_t(chased - 1)], siege_shadow::inf)) best = chased;
-	if (best <= 0 && !o.relieving) return false;
+	if (best <= 0 && !o.relieving) return BD_NO;
 	if (!o.relieving) {
 		o.relieving = true;
 		o.relief_post = s.anchor;

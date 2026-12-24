@@ -15,11 +15,11 @@ bool index_in(double v, size_t count) {
 } // namespace
 
 bool NativeSiegeSession::Core::emplacements(const F &data) {
-	if (data.size() < 20 || data.size() > 20 + 10 + 12 * 17 + 86 * int64_t(w.sections.size())) return false;
+	if (data.size() < 20 || data.size() > 20 + 10 + 12 * 17 + 86 * int64_t(w.sections.size())) return BD_NO;
 	for (int64_t i = 0; i < data.size(); ++i) {
-		if (!(std::abs(data[i]) <= 4294967295.0)) return false;
+		if (!(std::abs(data[i]) <= 4294967295.0)) return BD_NO;
 	}
-	for (int i = 0; i < 20; ++i) if (std::abs(data[i]) > 100000) return false;
+	for (int i = 0; i < 20; ++i) if (std::abs(data[i]) > 100000) return BD_NO;
 	auto &r = w.siege_rules;
 	r.arcane_ward = data[0];
 	r.crack_chance = data[1];
@@ -42,19 +42,19 @@ bool NativeSiegeSession::Core::emplacements(const F &data) {
 	if (!index_in(data[19], w.sections.size() + 1) || r.ram_bonus < 0 || r.ram_bonus > 1 || r.tower_rate <= -100 || r.tower_boost < -100 ||
 			r.tower_boost > 1000 || r.crack_share < 0 || r.crack_share > 10 || r.frost_shatter < 0 ||
 			r.frost_shatter > 10 || countermine < 0 || countermine > 100 || watch.x < 0 || watch.x > 10 ||
-			watch.y < 0 || watch.y > 10 || r.engine_pace <= 0 || r.engine_pace > 10) return false;
+			watch.y < 0 || watch.y > 10 || r.engine_pace <= 0 || r.engine_pace > 10) return BD_NO;
 	int64_t cursor = 20;
 	for (int64_t i = 0; i < int64_t(data[19]); ++i) {
-		if (cursor + ROW > data.size()) return false;
+		if (cursor + ROW > data.size()) return BD_NO;
 		const auto *p = data.ptr() + cursor;
-		for (int j = 0; j < ROW; ++j) if (j != LOOK && std::abs(p[j]) > 100000) return false;
+		for (int j = 0; j < ROW; ++j) if (j != LOOK && std::abs(p[j]) > 100000) return BD_NO;
 		if (!index_in(p[SECTION], w.sections.size()) || !index_in(p[SITE], 100001) ||
 				!index_in(p[MODE], Tower::REPAIR + 1) || int(p[MODE]) == Tower::SUPPORT ||
 				p[HEALTH] < 1 || p[MAX_HP] < p[HEALTH] || p[PERIOD] < 1 || p[POWDER] < 0 ||
 				p[FACTOR] < 0 || p[FACTOR] > 10 || p[PIERCE] < 0 || p[PIERCE] > 1 ||
-				p[REACH] <= 0 || !index_in(p[BONUSES], 25)) return false;
+				p[REACH] <= 0 || !index_in(p[BONUSES], 25)) return BD_NO;
 		const auto site = int64_t(p[SITE]);
-		for (const auto &old : w.towers) if (old.key.id == site) return false;
+		for (const auto &old : w.towers) if (old.key.id == site) return BD_NO;
 		auto &t = w.towers.emplace_back();
 		t.key = {site, w.generation};
 		t.section = int64_t(p[SECTION]);
@@ -83,7 +83,7 @@ bool NativeSiegeSession::Core::emplacements(const F &data) {
 		cursor += ROW;
 		for (int j = 0; j < int(p[BONUSES]); ++j) {
 			if (cursor + 2 > data.size() || !index_in(data[cursor], 24) ||
-					data[cursor + 1] < 0 || data[cursor + 1] > 10) return false;
+					data[cursor + 1] < 0 || data[cursor + 1] > 10) return BD_NO;
 			const auto tag = int(data[cursor]);
 			t.bonus_vs.push_back({uint64_t(1) << tag, data[cursor + 1]});
 			if (tag == 23) t.engine_bonus = data[cursor + 1];
@@ -95,14 +95,14 @@ bool NativeSiegeSession::Core::emplacements(const F &data) {
 
 bool NativeSiegeSession::Core::decode_machine(BattleMachine &m, const double *p) const {
 	using M = BattleMachine;
-	for (int j = 0; j < 17; ++j) if (!(std::abs(p[j]) <= (j == 7 ? 4294967295.0 : 100000.0))) return false;
+	for (int j = 0; j < 17; ++j) if (!(std::abs(p[j]) <= (j == 7 ? 4294967295.0 : 100000.0))) return BD_NO;
 	if (!index_in(p[1], w.sections.size()) || !index_in(p[8], M::CAMP) || p[4] < 1 ||
 			p[5] < 0 || p[5] > 10 || p[9] < 0 || p[10] < 0 || p[11] < 0 || p[12] < 1 ||
-			p[13] <= 0 || p[14] < 0 || p[16] <= 0 || p[16] > 10) return false;
+			p[13] <= 0 || p[14] < 0 || p[16] <= 0 || p[16] > 10) return BD_NO;
 	m.key = {int64_t(p[0]), w.generation};
 	m.target_section = int64_t(p[1]);
 	m.position = vec(p[2], p[3]);
-	if (!map.bounds.has_point(m.position) || p[2] < map.x + map.half) return false;
+	if (!map.bounds.has_point(m.position) || p[2] < map.x + map.half) return BD_NO;
 	m.hp = int64_t(p[4]);
 	m.cover = p[5];
 	m.wood = p[6] != 0;
@@ -120,7 +120,7 @@ bool NativeSiegeSession::Core::decode_machine(BattleMachine &m, const double *p)
 }
 
 bool NativeSiegeSession::Core::hardware(const F &data, int64_t cursor) {
-	if (cursor + 6 > data.size()) return false;
+	if (cursor + 6 > data.size()) return BD_NO;
 	auto &r = w.siege_rules;
 	r.engine_rate = int64_t(data[cursor++]);
 	r.engine_aim_reach = data[cursor++];
@@ -129,24 +129,24 @@ bool NativeSiegeSession::Core::hardware(const F &data, int64_t cursor) {
 	arrow_travel = data[cursor++];
 	if (troop_factor <= 0 || troop_factor > 10 || arrow_travel < 1 || arrow_travel > 100000 ||
 			r.engine_rate <= -100 || r.engine_rate > 1000 || r.engine_aim_reach <= 0 ||
-			r.engine_aim_reach > 10 || !index_in(data[cursor], 13)) return false;
+			r.engine_aim_reach > 10 || !index_in(data[cursor], 13)) return BD_NO;
 	const auto n = int64_t(data[cursor++]);
-	if (cursor + n * 17 + 4 > data.size()) return false;
+	if (cursor + n * 17 + 4 > data.size()) return BD_NO;
 	for (int64_t i = 0; i < n; ++i, cursor += 17) {
-		if (!decode_machine(w.machines.emplace_back(), data.ptr() + cursor)) return false;
+		if (!decode_machine(w.machines.emplace_back(), data.ptr() + cursor)) return BD_NO;
 	}
 	w.combat.sapper_factor = data[cursor++];
 	w.combat.mine_crowd = data[cursor++];
 	w.combat.mine_cost = int64_t(data[cursor++]);
-	if (!index_in(data[cursor], w.sections.size() + 1)) return false;
+	if (!index_in(data[cursor], w.sections.size() + 1)) return BD_NO;
 	const auto count = int64_t(data[cursor++]);
-	if (cursor + count * 10 != data.size()) return false;
+	if (cursor + count * 10 != data.size()) return BD_NO;
 	for (int64_t i = 0; i < count; ++i, cursor += 10) {
 		const auto *p = data.ptr() + cursor;
-		for (int j = 0; j < 10; ++j) if (std::abs(p[j]) > 100000) return false;
+		for (int j = 0; j < 10; ++j) if (std::abs(p[j]) > 100000) return BD_NO;
 		if (!index_in(p[0], w.sections.size()) || !index_in(p[2], BattleTrap::CALTROPS + 1) ||
-				p[1] < 1 || p[5] <= 0 || p[6] < 0 || p[7] < 0 || p[8] < 0) return false;
-		for (const auto &other : w.traps) if (other.key.id == int64_t(p[0])) return false;
+				p[1] < 1 || p[5] <= 0 || p[6] < 0 || p[7] < 0 || p[8] < 0) return BD_NO;
+		for (const auto &other : w.traps) if (other.key.id == int64_t(p[0])) return BD_NO;
 		auto &t = w.traps.emplace_back();
 		t.key = {int64_t(p[0]), w.generation};
 		t.hp = int64_t(p[1]);
@@ -241,9 +241,9 @@ bool NativeSiegeSession::Core::warfare() {
 	BattleMarch column(siege, map, defense.active ? &danger : nullptr, std::move(batter));
 	for (auto &m : w.machines) {
 		if (defense.active && m.bearers >= 0 && carried(m)) continue;
-		if (!column.advance(m, damage) || w.aborted) return false;
+		if (!column.advance(m, damage) || w.aborted) return BD_NO;
 		// The next engine in the same tick must see this new gap.
-		if (column.removed_turret() && !turret_obstacles(false)) return false;
+		if (column.removed_turret() && !turret_obstacles(false)) return BD_NO;
 	}
 	const auto cap = [](const Tower &t) { return t.max_hp; };
 	for (auto &t : w.towers) {
@@ -259,8 +259,8 @@ bool NativeSiegeSession::Core::warfare() {
 		}
 		// No campaign smithy in a fresh standalone siege.
 		if (t.mode >= Tower::WATCH) {
-			if (!siege.support(t, countermine, false, cap, [](const BattleSection &) { return false; })) return false;
-		} else if (!siege.update_tower(t, map,w.combat.rain_misfire)) return false;
+			if (!siege.support(t, countermine, false, cap, [](const BattleSection &) { return false; })) return BD_NO;
+		} else if (!siege.update_tower(t, map,w.combat.rain_misfire)) return BD_NO;
 	}
 	// SiegeThreats.screens_ram: a living shield squad within 110 px covers a ram.
 	auto screen = [&](const BattleMachine &m) {
@@ -273,12 +273,12 @@ bool NativeSiegeSession::Core::warfare() {
 		}
 		return false;
 	};
-	if (!siege.resolve(map, damage, screen)) return false;
-	if (turrets.count && (!turret_obstacles(false) || !turret_fire())) return false;
+	if (!siege.resolve(map, damage, screen)) return BD_NO;
+	if (turrets.count && (!turret_obstacles(false) || !turret_fire())) return BD_NO;
 	auto ignite = [&](BattleState &, godot::Vector2 point, double reach) { return fire.ignite(point, reach); };
 	for (auto &t : w.traps) {
 		const auto &nearby = bodies.query(t.position, t.reach);
-		if (structures.trigger(t, nearby, defense.sortie.winter || defense.snowbound || defense.hearth, ignite) == BattleEvents::INVALID) return false;
+		if (structures.trigger(t, nearby, defense.sortie.winter || defense.snowbound || defense.hearth, ignite) == BattleEvents::INVALID) return BD_NO;
 	}
 	return true;
 }

@@ -549,7 +549,8 @@ func _apply_palette(material: ShaderMaterial) -> void:
 	var red := Heraldry.CLOTH[palette_pair.y]
 	material.set_shader_parameter("cloth_blue", Color("0072b2") if _color_safe else blue)
 	material.set_shader_parameter("trim_blue", Heraldry.TRIM[palette_pair.x])
-	material.set_shader_parameter("cloth_red", Color("ef8a17") if _color_safe else red)
+	SiegeCrewArt.cloth = Color("ef8a17") if _color_safe else red
+	material.set_shader_parameter("cloth_red", SiegeCrewArt.cloth)
 	material.set_shader_parameter("trim_red", Heraldry.TRIM[palette_pair.y])
 
 

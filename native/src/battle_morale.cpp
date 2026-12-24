@@ -12,8 +12,8 @@ constexpr uint64_t SPECIALIST = BattleEvents::SPECIALIST;
 
 bool NativeSiegeSession::Core::configure_morale(const F &data) {
 	if (data.size() == 1 && data[0] == 0) return true;
-	if (data.size() < 46 || data[0] != 1 || data.size() > 30000) return false;
-	for (int64_t i = 0; i < data.size(); ++i) if (!(std::abs(data[i]) <= 100000)) return false;
+	if (data.size() < 46 || data[0] != 1 || data.size() > 30000) return BD_NO;
+	for (int64_t i = 0; i < data.size(); ++i) if (!(std::abs(data[i]) <= 100000)) return BD_NO;
 	auto &r = morale;
 	r.check_ticks = int64_t(data[1]);
 	r.base = int64_t(data[2]);
@@ -63,20 +63,20 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 			r.support_range <= 0 || r.rout_victory <= 0 || r.rally_ticks <= 0 ||
 			r.medic_heal <= 0 || r.command_damage_percent < 0 || r.command_damage_percent > 1000 ||
 			r.wound_percent < 0 || r.wound_percent > 100 || r.wild_pace <= 0 ||
-			(data[44] != 0 && data[44] != 1) || data[45] != double(w.squads.size())) return false;
+			(data[44] != 0 && data[44] != 1) || data[45] != double(w.squads.size())) return BD_NO;
 	for (int64_t k = 1; k <= 43; ++k) {
 		if (k >= 38 && k <= 42) continue;
 		if (k == 3 || k == 15 || k == 16 || k == 20 || k == 28 || k == 30 || k == 33) continue;
-		if (data[k] != std::floor(data[k])) return false;
+		if (data[k] != std::floor(data[k])) return BD_NO;
 	}
 	int64_t at = 46;
-	if (data.size() <= at + int64_t(w.squads.size()) * 2) return false;
+	if (data.size() <= at + int64_t(w.squads.size()) * 2) return BD_NO;
 	for (auto &s : w.squads) {
 		auto &m = s.spirit;
 		m.initial = int64_t(s.members.size());
-		if (data[at] < 0 || data[at] > Role::CAPTAIN || data[at] != std::floor(data[at])) return false;
+		if (data[at] < 0 || data[at] > Role::CAPTAIN || data[at] != std::floor(data[at])) return BD_NO;
 		m.role = int64_t(data[at++]);
-		if (data[at] != std::floor(data[at])) return false;
+		if (data[at] != std::floor(data[at])) return BD_NO;
 		m.baseline = int64_t(data[at++]);
 		auto &d = w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
 		if (m.role == Role::CAPTAIN) d.tags |= BattleEvents::LEADER;
@@ -85,43 +85,43 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 	}
 	r.types = roster.size() - (map.west ? 1 : 0);
 	if (data[at++] != double(r.types) ||
-			data.size() < at + int64_t(r.types * (r.types + 1))) return false;
+			data.size() < at + int64_t(r.types * (r.types + 1))) return BD_NO;
 	for (size_t i = 0; i < r.types; ++i) {
 		const double mult = data[at++];
-		if (mult < 1 || mult > 10) return false;
+		if (mult < 1 || mult > 10) return BD_NO;
 		if (mult > 1) w.definitions[i].bonus_vs.push_back({SPECIALIST, mult});
 		for (size_t j = 0; j < r.types; ++j) {
 			const double factor = data[at++];
-			if (factor <= 0 || factor > 100) return false;
+			if (factor <= 0 || factor > 100) return BD_NO;
 			r.fit.push_back(factor);
 		}
 	}
 	const bool chain = defense.company.enabled || defense.oathbound();
-	if (data.size() < at + 10 + int(chain) || (data.size() - at - int(chain)) % 2) return false;
-	for (int offset : {0,1,2}) if (data[at+offset] != std::floor(data[at+offset])) return false;
+	if (data.size() < at + 10 + int(chain) || (data.size() - at - int(chain)) % 2) return BD_NO;
+	for (int offset : {0,1,2}) if (data[at+offset] != std::floor(data[at+offset])) return BD_NO;
 	auto &hero = w.combat;
 	hero.hero_ward = int64_t(data[at++]);
 	hero.hero_targets = int64_t(data[at++]);
 	hero.hero_cleave = int64_t(data[at++]);
 	hero.hero_reach = data[at++];
 	if (hero.hero_ward <= 0 || hero.hero_ward > 100 || hero.hero_targets < 0 || hero.hero_targets > 128 ||
-			hero.hero_cleave < 0 || hero.hero_cleave > 100 || hero.hero_reach < 0) return false;
+			hero.hero_cleave < 0 || hero.hero_cleave > 100 || hero.hero_reach < 0) return BD_NO;
 	r.omen_chance = data[at++];
-	if (r.omen_chance < 0 || r.omen_chance > 1 || data[at] < 0 || std::floor(data[at]) != data[at]) return false;
+	if (r.omen_chance < 0 || r.omen_chance > 1 || data[at] < 0 || std::floor(data[at]) != data[at]) return BD_NO;
 	r.omen_shock = int64_t(data[at++]);
-	for (int offset : {0,1,2,3}) if (data[at+offset] != std::floor(data[at+offset]) || data[at+offset] < 0) return false;
+	for (int offset : {0,1,2,3}) if (data[at+offset] != std::floor(data[at+offset]) || data[at+offset] < 0) return BD_NO;
 	r.volley_shock = int64_t(data[at++]);
 	r.volley_cap = int64_t(data[at++]);
 	r.undead_fear_pressure = int64_t(data[at++]);
 	r.fear_pressure = int64_t(data[at++]);
 	if (chain) {
-		if (at >= data.size() || data[at] < 0 || data[at] > 1) return false;
+		if (at >= data.size() || data[at] < 0 || data[at] > 1) return BD_NO;
 		r.chain_share = data[at++];
 	}
 	if (r.barons) {
 		if (data.size() < at + 6 || data[at+1] <= 0 || data[at+3] > 200 ||
-				(data[at+4] != 0 && data[at+4] != 1)) return false;
-		for (int j : {0,2,3,4,5}) if (data[at+j] != std::floor(data[at+j]) || data[at+j]<0) return false;
+				(data[at+4] != 0 && data[at+4] != 1)) return BD_NO;
+		for (int j : {0,2,3,4,5}) if (data[at+j] != std::floor(data[at+j]) || data[at+j]<0) return BD_NO;
 		front_abilities.tunnel_ticks = int64_t(data[at++]);
 		front_abilities.reach = data[at++];
 		front_abilities.cooldown = int64_t(data[at++]);
@@ -130,13 +130,13 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 		front_abilities.baseline = int64_t(data[at++]);
 		if (front_abilities.summoning && (w.definitions.empty() || !map.back.empty() ||
 				w.actors.size() + size_t(front_abilities.limit) > MAX_ACTORS || roster.back().team != 1 ||
-				w.definitions.back().tags != (BattleEvents::INFANTRY|BattleEvents::UNDEAD))) return false;
+				w.definitions.back().tags != (BattleEvents::INFANTRY|BattleEvents::UNDEAD))) return BD_NO;
 	}
 	for (; at < data.size(); at += 2) {
-		if (data[at] < 1 || data[at] > double(w.actors.size()) || data[at] != std::floor(data[at])) return false;
+		if (data[at] < 1 || data[at] > double(w.actors.size()) || data[at] != std::floor(data[at])) return BD_NO;
 		auto &a = w.actors[size_t(data[at]) - 1];
 		const double hp = data[at+1];
-		if (hp < 1 || hp >= double(a.max_hp) || hp != std::floor(hp) || a.hp != a.max_hp) return false;
+		if (hp < 1 || hp >= double(a.max_hp) || hp != std::floor(hp) || a.hp != a.max_hp) return BD_NO;
 		a.hp = int64_t(hp);
 	}
 	w.combat.morale = true;
@@ -161,11 +161,11 @@ bool NativeSiegeSession::raid_matchups(int64_t generation, const F &factors) {
 			(!c.raid_hire_state.enabled && !castle) || (c.raid_hire_state.enabled && offers.empty()) ||
 			base == 0 || base > 128 || offers.size() > 64 ||
 			total != first + offers.size() + castle || total != c.w.definitions.size() ||
-			rules.fit.size() != base * base || factors.size() != int64_t(total * total - base * base)) return false;
+			rules.fit.size() != base * base || factors.size() != int64_t(total * total - base * base)) return BD_NO;
 	for (size_t i = 0; i < offers.size(); ++i)
-		if (offers[i].type != int64_t(first + i)) return false;
+		if (offers[i].type != int64_t(first + i)) return BD_NO;
 	for (int64_t i = 0; i < factors.size(); ++i)
-		if (!(factors[i] > 0 && factors[i] <= 100)) return false;
+		if (!(factors[i] > 0 && factors[i] <= 100)) return BD_NO;
 	std::vector<double> expanded;
 	expanded.reserve(total * total);
 	int64_t at = 0;
@@ -244,7 +244,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		m.command = m.led ? r.command_damage_percent : 0;
 		if ((w.definitions[self_type].tags & BattleEvents::UNDEAD) || s.spirit.immune) continue;
 		if (s.routed) {
-			if (!recover(i)) return false;
+			if (!recover(i)) return BD_NO;
 			continue;
 		}
 		int64_t wounds = 0;
@@ -296,14 +296,14 @@ bool NativeSiegeSession::Core::assess_morale() {
 		o.progress = {};
 		o.mode = 4;
 		s.think_now = true;
-		if (s.wall_section >= 0 && !dismount(s, w.sections[size_t(s.wall_section)])) return false;
+		if (s.wall_section >= 0 && !dismount(s, w.sections[size_t(s.wall_section)])) return BD_NO;
 		// EnemyCaptains.war_cry runs before the next squad is assessed,
 		// not once after the entire morale pass. A routed officer cannot cry.
 		if (defense.company.enabled) defense.company.war_cry(w,s);
 		else (defense.oathbound() ? defense.war : defense.drill).war_cry(w,s);
 		if (talk.active()) {
 			talk.note(i,NativeTalk::PANIC);
-			if (TalkTurn(talk,w,bodies).strange(i) && !recover(i,true)) return false;
+			if (TalkTurn(talk,w,bodies).strange(i) && !recover(i,true)) return BD_NO;
 		}
 	}
 	int living = 0, standing = 0;
@@ -423,7 +423,7 @@ bool NativeSiegeSession::Core::rally(size_t i, Vec centre) {
 
 // Call exactly once, after an entire volley made at least two shots.
 bool NativeSiegeSession::Core::volley_shock(size_t target_squad) {
-	if (target_squad >= w.squads.size()) return false;
+	if (target_squad >= w.squads.size()) return BD_NO;
 	auto &shock = w.squads[target_squad].shock;
 	if (w.combat.morale && shock < morale.volley_cap)
 		shock = std::min(morale.volley_cap,shock + morale.volley_shock);

@@ -65,7 +65,7 @@ bool NativeSiegeSession::Core::free_frontage(size_t index, size_t primary, const
 			if (n != primary) modules.push_back(int64_t(n));
 		return true;
 	}
-	return false;
+	return BD_NO;
 }
 
 // Free places from the target outwards along one unbroken stretch of the walk, straight or round.
@@ -182,7 +182,7 @@ std::vector<int64_t> NativeSiegeSession::Core::shared_seats(size_t index, int64_
 bool NativeSiegeSession::Core::deploy_shared_wall(size_t index, const std::vector<int64_t> &seats, int64_t wanted) {
 	auto &s = w.squads[index];
 	auto &o = orders[index];
-	if (s.members.empty() || s.members.size() != seats.size()) return false;
+	if (s.members.empty() || s.members.size() != seats.size()) return BD_NO;
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const auto &d = roster[size_t(a.def_id)];
 	o.wall_files = 4;
@@ -207,7 +207,7 @@ bool NativeSiegeSession::Core::deploy_shared_wall(size_t index, const std::vecto
 		const auto spot = curtain::slot(map, w.sections[size_t(id)], int(seats[i] % 4));
 		const auto body = size_t(s.members[i].id - 1);
 		auto &unit = w.actors[body];
-		if (!unit.alive) return false;
+		if (!unit.alive) return BD_NO;
 		bodies.move(unit.position, spot, body);
 		unit.position = motion[body].previous = spot;
 		unit.z = curtain::deck(map, s.wall_section);
@@ -258,7 +258,7 @@ bool NativeSiegeSession::Core::shared_to_wall(size_t index, int64_t wanted) {
 		return true;
 	}
 	if (s.wall_section >= 0) {
-		if (!dismount(s, w.sections[size_t(s.wall_section)])) return false;
+		if (!dismount(s, w.sections[size_t(s.wall_section)])) return BD_NO;
 		if (s.wall_section >= 0) {
 			o.mount = wanted;
 			return true;

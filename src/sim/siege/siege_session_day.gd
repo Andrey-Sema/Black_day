@@ -48,14 +48,14 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		and SiegeSession.Defense.Town.first(source)
 		and (not rebuilt or not SiegeSession.Defense.Town.campaign(state, source))
 	):
-		return false
+		return SiegeRefusal.no("the campaign's town")
 	session = (
 		SiegeSession.start_expedition(source, generation)
 		if state.story_assault
 		else SiegeSession._begin_defense(source, generation, pilot)
 	)
 	if session == null:
-		return false
+		return SiegeRefusal.no("the owner did not start: %s" % SiegeRefusal.native())
 	_db = db
 	_identity = state.get_instance_id()
 	_original = CampaignCodec.encode(state)

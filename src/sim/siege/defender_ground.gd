@@ -30,12 +30,13 @@ static func find(
 			return Vector2(answer[2], answer[3]) if answer[1] != 0 else Vector2.INF
 	var wall := world.siege.fortress
 	var near: Array[SimUnit] = []
+	var solids := _obstacles(world.siege, squad.def.radius)
 	var courtyard := area if area.has_area() else wall.yard
 	var origin := desired.clamp(
 		courtyard.position + Vector2.ONE * squad.def.radius,
 		Vector2(courtyard.end.x - STEP, courtyard.end.y - squad.def.radius)
 	)
-	if _fits(world, squad, origin, near, keep_clear, area):
+	if _fits(world, squad, origin, near, keep_clear, area, solids):
 		return origin
 	for ring in range(1, LOCAL_RINGS + 1):
 		for dy in range(-ring, ring + 1):
@@ -43,7 +44,7 @@ static func find(
 				if maxi(absi(dx), absi(dy)) != ring:
 					continue
 				var at := origin + Vector2(dx, dy) * STEP
-				if _fits(world, squad, at, near, keep_clear, area):
+				if _fits(world, squad, at, near, keep_clear, area, solids):
 					return at
 	# A crowded rampart still needs a safe landing. Try the whole courtyard in fixed order.
 	var inner := courtyard.end.x - STEP
@@ -52,7 +53,7 @@ static func find(
 	for x in columns:
 		for y in rows:
 			var at := Vector2(inner - x * STEP, courtyard.position.y + (y + 0.5) * STEP)
-			if _fits(world, squad, at, near, keep_clear, area):
+			if _fits(world, squad, at, near, keep_clear, area, solids):
 				return at
 	return Vector2.INF
 
@@ -63,7 +64,8 @@ static func _fits(
 	at: Vector2,
 	near: Array[SimUnit],
 	keep_clear: Rect2,
-	area: Rect2
+	area: Rect2,
+	solids: Array[Rect2]
 ) -> bool:
 	var siege := world.siege
 	var wall := siege.fortress
@@ -77,7 +79,7 @@ static func _fits(
 			not safe.has_point(point)
 			or (not outside and not wall.holds(Rect2(point, Vector2.ZERO).grow(radius)))
 			or (keep_clear.has_area() and keep_clear.grow(radius).has_point(point))
-			or not _clear(siege, point, radius)
+			or _blocked(solids, point)
 			or (outside and _in_masonry(wall, point, radius))
 		):
 			return false
@@ -106,17 +108,23 @@ static func _in_masonry(wall: SiegeFortress, point: Vector2, radius: float) -> b
 	)
 
 
-static func _clear(siege: SiegeBattle, point: Vector2, radius: float) -> bool:
+## Works and standing buildings, grown by the body that must not touch them: read once for a
+## whole search, which asks about thousands of points in a crowded court.
+static func _obstacles(siege: SiegeBattle, radius: float) -> Array[Rect2]:
+	var solids: Array[Rect2] = []
 	for solid in siege.works.solids():
-		if solid.grow(radius).has_point(point):
-			return false
+		solids.append(solid.grow(radius))
 	for building in siege.works.buildings:
-		if (
-			building.hp > 0
-			and SiegeBuilding.footprint(building.point).grow(radius).has_point(point)
-		):
-			return false
-	return true
+		if building.hp > 0:
+			solids.append(SiegeBuilding.footprint(building.point).grow(radius))
+	return solids
+
+
+static func _blocked(solids: Array[Rect2], point: Vector2) -> bool:
+	for solid in solids:
+		if solid.has_point(point):
+			return true
+	return false
 
 
 static func place(

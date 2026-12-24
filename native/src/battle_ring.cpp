@@ -9,9 +9,9 @@ using siege_shadow::vec;
 
 bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 	const size_t count = map.front.size() + map.top.size() + map.back.size() + map.bottom.size();
-	if (count > 2048 || size_t(hp.size()) != count * (inherited ? 2 : 1) || (map.west && map.back.empty())) return false;
+	if (count > 2048 || size_t(hp.size()) != count * (inherited ? 2 : 1) || (map.west && map.back.empty())) return BD_NO;
 	if (!map.back.empty() && (map.x - map.rear <= 2 * map.half || map.south - map.north <= 2 * map.half ||
-			map.back.size() != map.front.size() || map.top.size() != map.bottom.size())) return false;
+			map.back.size() != map.front.size() || map.top.size() != map.bottom.size())) return BD_NO;
 	int front_gates = 0, rear_gates = 0;
 	latches.resize(count);
 	for (size_t i = 0; i < count; ++i) {
@@ -20,17 +20,17 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		const auto health = hp[int64_t(i)];
 		const auto capacity = inherited ? hp[int64_t(count+i)] : health;
 		const bool sortie_gate = defense.sortie.enabled && int64_t(i) == defense.rules.gate;
-		if (sortie_gate && (side != curtain::EAST || !m.gate || !health)) return false;
+		if (sortie_gate && (side != curtain::EAST || !m.gate || !health)) return BD_NO;
 		// A standing front gate may come in open: a sortie gate, or leaves the traitors' incident
 		// broke yesterday (SiegeIncidents.gate_broken), which stay open with the grate raised.
 		const bool left_open = m.gate && health > 0 && m.open && side == curtain::EAST;
 		if (health < 0 || health > capacity || capacity <= 0 || capacity > 1000000 ||
-				m.standing != (health > 0) || (m.open != (health == 0 || sortie_gate) && !left_open)) return false;
+				m.standing != (health > 0) || (m.open != (health == 0 || sortie_gate) && !left_open)) return BD_NO;
 		if (m.gate) {
 			if (side == curtain::EAST) {
 				if (front_gates++ == 0) gate = int64_t(i);
 			} else if (side == curtain::WEST) ++rear_gates;
-			else if (!map.west) return false; // CastleShape.side_gate: no towers of its own
+			else if (!map.west) return BD_NO; // CastleShape.side_gate: no towers of its own
 		}
 		auto &s = w.sections.emplace_back();
 		s.key = {int64_t(i), w.generation};
@@ -53,10 +53,10 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		const bool ford = defense.evacuation.beasts;
 		const bool paired = water.coastal_river() || defense.crossroads;
 		if (front_gates != 2 || rear_gates < 1 || gate != defense.rules.gate ||
-				((ford || paired) && gate != water.primary_gate())) return false;
+				((ford || paired) && gate != water.primary_gate())) return BD_NO;
 	}
 	if (defense.veteran.enabled || (!defense.sortie.enabled && defense.field_front())) {
-		if (front_gates != 2 || rear_gates < 1 || gate != defense.rules.gate) return false;
+		if (front_gates != 2 || rear_gates < 1 || gate != defense.rules.gate) return BD_NO;
 	}
 	if (!map.west && water.river()) {
 		gate = water.primary_gate();
@@ -78,15 +78,15 @@ bool NativeSiegeSession::Core::occupied(const BattleSection &s) const {
 		} else if (std::abs(double(a.position.x) - map.x) < map.half + a.radius &&
 				a.position.y + a.radius > s.band.x && a.position.y - a.radius < s.band.y) return true;
 	}
-	return false;
+	return BD_NO;
 }
 
 bool NativeSiegeSession::Core::gate_change(int64_t id, bool door, bool opening, Latch &latch, bool *blocked) const {
 	const auto &s = w.sections[size_t(id)];
-	if (s.hp <= 0 || s.captured) return false;
+	if (s.hp <= 0 || s.captured) return BD_NO;
 	if (!opening && latch.leaves && latch.raised && occupied(s)) {
 		if (blocked) *blocked = true;
-		return false;
+		return BD_NO;
 	}
 	(door ? latch.leaves : latch.raised) = opening;
 	return true;
@@ -162,27 +162,27 @@ bool NativeSiegeSession::Core::wall_reservation_free(size_t slot, const BattleSq
 	const auto overlaps = [&](int64_t taken) {
 		return size_t(taken) == slot || curtain::corner_overlap(map,piece,w.sections[size_t(taken)]);
 	};
-	if (preview && std::any_of(preview->begin(),preview->end(),overlaps)) return false;
+	if (preview && std::any_of(preview->begin(),preview->end(),overlaps)) return BD_NO;
 	for (const auto &other : w.squads) {
 		if (&other == except || other.members.empty() || other.wall_section < 0) continue;
-		if (std::any_of(other.wall_modules.begin(),other.wall_modules.end(),overlaps)) return false;
+		if (std::any_of(other.wall_modules.begin(),other.wall_modules.end(),overlaps)) return BD_NO;
 		// Only Raven owns live transfers. Existing static reservations
 		// and non-Raven admission retain their old behavior.
 		if ((defense.town || shared_posts) && !map.back.empty() && (overlaps(other.wall_section) ||
-				std::any_of(other.wall_walk_path.begin(),other.wall_walk_path.end(),overlaps))) return false;
+				std::any_of(other.wall_walk_path.begin(),other.wall_walk_path.end(),overlaps))) return BD_NO;
 	}
 	return true;
 }
 
 bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary,
 		bool commit, bool exempt_self, const std::vector<int64_t> *preview, bool retake) {
-	if (actor.radius * 2 > 30 || !(w.definitions[size_t(actor.def_id)].tags & BattleEvents::INFANTRY)) return false;
+	if (actor.radius * 2 > 30 || !(w.definitions[size_t(actor.def_id)].tags & BattleEvents::INFANTRY)) return BD_NO;
 	auto available = [&](size_t slot) {
 		const auto &piece = w.sections[slot];
 		if (piece.flammable_gate || piece.hp <= 0 || (piece.captured && !(sq.team == 0 ? retake : w.sections[primary].captured)) || piece.built_over()) return false;
 		return wall_reservation_free(slot,exempt_self ? &sq : nullptr,preview);
 	};
-	if (!available(primary)) return false;
+	if (!available(primary)) return BD_NO;
 	const size_t needed = std::max<size_t>(2, (sq.members.size() + 3) / 4);
 	// Primary first, then the rest of a contiguous run in map order. Try
 	// extending forward before shifting the span one module toward the start.
@@ -204,7 +204,7 @@ bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &act
 		sq.facing = curtain::outward(map, curtain::run(map, primary)) * (sq.team == 0 ? 1.0f : -1.0f);
 		return true;
 	}
-	return false;
+	return BD_NO;
 }
 
 // Standalone ring castles use CornerWatch unless the separate campaign
@@ -249,7 +249,7 @@ bool NativeSiegeSession::Core::corner_fire() {
 		for (int64_t shot = 0; shot < windows; ++shot) {
 			emitter.position = corner + out * real_t(window_reach) + out.orthogonal() * real_t(shot % 3 - 1) * real_t(11);
 			emitter.z = corner_z - double(shot % 2) * 14;
-			if (events.window_shot(emitter, *chosen) != BattleEvents::APPLIED) return false;
+			if (events.window_shot(emitter, *chosen) != BattleEvents::APPLIED) return BD_NO;
 		}
 		corner_shot[i] = w.tick;
 		corner_ready[i] = w.tick + d.attack_interval;

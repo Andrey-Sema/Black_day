@@ -20,7 +20,7 @@ enum DeploymentField {
 enum SoldierField { ACTOR_ID, POS_X, POS_Y, ELEVATION, HP, MAX_HP, SOLDIER };
 
 bool finite_packet(const godot::PackedFloat64Array &data) {
-	for (int64_t i = 0; i < data.size(); ++i) if (!(std::abs(data[i]) <= 1000000)) return false; // field wall modules count from 100000
+	for (int64_t i = 0; i < data.size(); ++i) if (!(std::abs(data[i]) <= 1000000)) return BD_NO; // field wall modules count from 100000
 	return true;
 }
 
@@ -32,23 +32,23 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 	const bool shared = s.shared_wall_slots;
 	if (s.team != 0 || map.back.empty() || count == 0 ||
 			(shared ? count * 4 < members : count != std::max<size_t>(2, (members + 3) / 4)) ||
-			ids[0] != double(s.wall_section) || size_t(s.wall_section) >= state.sections.size()) return false;
+			ids[0] != double(s.wall_section) || size_t(s.wall_section) >= state.sections.size()) return BD_NO;
 	const auto side = curtain::run(map, size_t(s.wall_section));
-	if (s.facing != curtain::outward(map, side)) return false;
+	if (s.facing != curtain::outward(map, side)) return BD_NO;
 	for (size_t i = 0; i < count; ++i) {
-		if (ids[i] < 0 || ids[i] >= double(state.sections.size()) || ids[i] != std::floor(ids[i])) return false;
+		if (ids[i] < 0 || ids[i] >= double(state.sections.size()) || ids[i] != std::floor(ids[i])) return BD_NO;
 		const auto id = size_t(ids[i]);
 		const auto &piece = state.sections[id];
 		if (curtain::run(map, id) != side || piece.flammable_gate || piece.hp <= 0 ||
-				piece.captured || piece.built_over()) return false;
-		if (std::find(s.wall_modules.begin(),s.wall_modules.end(),int64_t(id)) != s.wall_modules.end()) return false;
+				piece.captured || piece.built_over()) return BD_NO;
+		if (std::find(s.wall_modules.begin(),s.wall_modules.end(),int64_t(id)) != s.wall_modules.end()) return BD_NO;
 		for (auto taken : reserved) {
-			if (taken == id || (!shared && curtain::corner_overlap(map, piece, state.sections[taken]))) return false;
+			if (taken == id || (!shared && curtain::corner_overlap(map, piece, state.sections[taken]))) return BD_NO;
 		}
 		if (!shared) {
 			for (auto seat : claimed_seats) {
 				const auto taken = size_t(seat / 4);
-				if (taken == id || curtain::corner_overlap(map,piece,state.sections[taken])) return false;
+				if (taken == id || curtain::corner_overlap(map,piece,state.sections[taken])) return BD_NO;
 			}
 			reserved.push_back(id);
 		}
@@ -59,7 +59,7 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 	for (auto index = *endpoints.first; index <= *endpoints.second; ++index) {
 		const auto &piece = state.sections[size_t(index)];
 		if (curtain::run(map,size_t(index)) != side || piece.flammable_gate || piece.hp <= 0 ||
-				piece.captured || piece.tower_bonus) return false;
+				piece.captured || piece.tower_bonus) return BD_NO;
 	}
 	return true;
 }
@@ -74,13 +74,13 @@ bool reserve_seat(int64_t seat, const BattleState &state, const siege_shadow::Ma
 		if (seat == old ||
 				(curtain::run(map,part) != run &&
 					spot.distance_squared_to(curtain::slot(map,state.sections[part],int(old % 4))) < 900))
-			return false;
+			return BD_NO;
 	}
 	for (auto part : reserved) {
-		if (part == id) return false;
+		if (part == id) return BD_NO;
 		if (curtain::run(map,part) == run) continue;
 		for (int i = 0; i < 4; ++i)
-			if (spot.distance_squared_to(curtain::slot(map,state.sections[part],i)) < 900) return false;
+			if (spot.distance_squared_to(curtain::slot(map,state.sections[part],i)) < 900) return BD_NO;
 	}
 	claimed_seats.push_back(seat);
 	return true;
@@ -93,7 +93,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 	if (actors.is_empty() || actors.size() % 4 || actors.size() > 4 * MAX_ACTORS ||
 			initial.size() < 3 || initial.size() > 100000 || initial[0] != 5 ||
 			initial[1] != double(actors.size() / 4) || initial[2] < 1 || initial[2] > MAX_ACTORS ||
-			!finite_packet(actors) || !finite_packet(initial)) return false;
+			!finite_packet(actors) || !finite_packet(initial)) return BD_NO;
 	std::vector<size_t> reserved;
 	std::vector<int64_t> claimed_seats;
 	int teams = 0;
@@ -101,18 +101,18 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 	for (int64_t i = 0; i < actors.size(); i += 4) {
 		const auto *record = actors.ptr() + i;
 		if (record[0] < 0 || record[0] != std::floor(record[0]) || size_t(record[0]) >= roster.size() ||
-				at + DEPLOYMENT > initial.size()) return false;
+				at + DEPLOYMENT > initial.size()) return BD_NO;
 		const auto type = size_t(record[0]);
 		const auto &d = roster[type];
 		const auto count = int64_t(record[3]);
 		const auto anchor = vec(record[1],record[2]);
 		if (!map.bounds.has_point(anchor) || count <= 0 || count > d.size || double(count) != record[3] ||
-				int64_t(w.actors.size()) + count > MAX_ACTORS) return false;
+				int64_t(w.actors.size()) + count > MAX_ACTORS) return BD_NO;
 		const auto *row = initial.ptr() + at;
 		at += DEPLOYMENT;
 		for (int k = 0; k < DEPLOYMENT; ++k) {
 			if (k != FACE_X && k != FACE_Y && k != SPACING && k != BONUS_REACH &&
-					row[k] != std::floor(row[k])) return false;
+					row[k] != std::floor(row[k])) return BD_NO;
 		}
 		// Defenders may start defensive: the castle's gate guard (KeepDefense), or hold ground
 		// already holding (3): a rank-2 castle's gate swordsmen (SiegeKeep.raise).
@@ -121,15 +121,15 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 				row[WALL] < -1 || row[PIECES] < 0 || row[PIECES] > 32 ||
 				row[GUARD] != double(d.guard) || row[RESOLVE] != 100 ||
 				row[SPACING] <= 0 || row[SPACING] > d.spacing ||
-				at + int64_t(row[PIECES]) + count * SOLDIER > initial.size()) return false;
+				at + int64_t(row[PIECES]) + count * SOLDIER > initial.size()) return BD_NO;
 		for (int k = DAMAGE; k < DEPLOYMENT; ++k) {
 			// The three signed modifiers come from dawn hunger, including a night raid.
 			const bool levy = defense.signed_defender_drill() && !d.team &&
 					(k == DAMAGE || k == GUARD || k == VETERAN);
-			if (row[k] < (levy ? -100 : 0) || row[k] > 1000) return false;
+			if (row[k] < (levy ? -100 : 0) || row[k] > 1000) return BD_NO;
 		}
 		if (row[AIM] > 100 || row[POWDER] > 100 || row[WARD] > 100 || row[STEADY] > 100 || row[GRADE] > 3 ||
-				row[AURA_REACH] < 100 || row[AURA_REACH] > 300) return false;
+				row[AURA_REACH] < 100 || row[AURA_REACH] > 300) return BD_NO;
 		teams |= 1 << d.team;
 		anchors.insert_team(anchor,w.squads.size(), d.team);
 		auto &s = w.squads.emplace_back();
@@ -152,7 +152,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		s.think_now = true;
 		s.anchor = s.previous = anchor;
 		s.facing = vec(row[FACE_X],row[FACE_Y]);
-		if (!s.facing.is_normalized()) return false;
+		if (!s.facing.is_normalized()) return BD_NO;
 		s.projectile_damage_factor = d.projectile_guard;
 		s.drill = {int64_t(row[DAMAGE]),int64_t(row[FLAT]),int64_t(row[GUARD]),int64_t(row[ARMOR]),
 				int64_t(row[AIM]),int64_t(row[CRIT]),int64_t(row[POWDER]),int64_t(row[SCHOOL]),
@@ -160,7 +160,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 				int64_t(row[STEADY])};
 		o.files = size_t((count + d.ranks - 1) / d.ranks);
 		s.wall_section = row[WALL] < 0 ? -1 : dense_section(int64_t(row[WALL]));
-		if (row[WALL] >= 0 && s.wall_section < 0) return false;
+		if (row[WALL] >= 0 && s.wall_section < 0) return BD_NO;
 		std::vector<double> pieces;
 		for (int64_t k = 0; k < int64_t(row[PIECES]); ++k) pieces.push_back(double(dense_section(int64_t(initial[at+k]))));
 		const bool high = s.wall_section >= 0;
@@ -172,11 +172,11 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 						(tags & (BattleEvents::CAVALRY | BattleEvents::FLYER)))) ||
 					d.radius > 15 || !(tags & BattleEvents::INFANTRY) ||
 					!load_modules(pieces.data(), pieces.size(), size_t(count), s, w, map, reserved, claimed_seats))
-				return false;
+				return BD_NO;
 			o.wall_files = 4;
 			o.wall_spacing = row[SPACING];
 			++w.occupancy_revision;
-		} else if (row[PIECES] || row[CAP] || row[BONUS_REACH] || row[SPACING] != d.spacing) return false;
+		} else if (row[PIECES] || row[CAP] || row[BONUS_REACH] || row[SPACING] != d.spacing) return BD_NO;
 		at += int64_t(row[PIECES]);
 		max_body_radius = std::max(max_body_radius, d.radius);
 		godot::Vector2 middle;
@@ -190,13 +190,13 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 			const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
 			if (body[ACTOR_ID] != double(key.id) || pos != pos.clamp(w.combat.field_min, w.combat.field_max) ||
 					body[ELEVATION] != (high ? curtain::deck(map,s.wall_section) : 0) || body[MAX_HP] != double(d.hp) ||
-					body[HP] < 1 || body[HP] > body[MAX_HP] || body[HP] != std::floor(body[HP])) return false;
+					body[HP] < 1 || body[HP] > body[MAX_HP] || body[HP] != std::floor(body[HP])) return BD_NO;
 			if (high) {
 				auto seat = std::find_if(seats.begin(), seats.end(), [&](int64_t id) {
 					return pos == curtain::slot(map,w.sections[size_t(id / 4)],int(id % 4));
 				});
 				if (seat == seats.end() ||
-						(s.shared_wall_slots && !reserve_seat(*seat,w,map,reserved,claimed_seats))) return false;
+						(s.shared_wall_slots && !reserve_seat(*seat,w,map,reserved,claimed_seats))) return BD_NO;
 				seats.erase(seat);
 				middle += pos;
 			}
@@ -216,7 +216,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 			a.alive = true;
 			motion.emplace_back().previous = pos;
 		}
-		if (high && middle / real_t(count) != anchor) return false;
+		if (high && middle / real_t(count) != anchor) return BD_NO;
 	}
 	return teams == (defense.active ? 1 : 3) && at < initial.size() && double(w.actors.size()) == initial[2];
 }
@@ -224,25 +224,25 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 // Morale and wall rules arrive after bodies. Verify that no second allocator
 // or wounds payload moved soldiers, changed their HP or reoccupied the wall.
 bool NativeSiegeSession::Core::restore_roster(const F &initial) {
-	if (!w.combat.morale || w.squads.size() != orders.size() || w.actors.size() != motion.size()) return false;
+	if (!w.combat.morale || w.squads.size() != orders.size() || w.actors.size() != motion.size()) return BD_NO;
 	int64_t at = 3;
 	for (auto &s : w.squads) {
-		if (at + DEPLOYMENT > initial.size()) return false;
+		if (at + DEPLOYMENT > initial.size()) return BD_NO;
 		const auto *row = initial.ptr() + at;
 		const auto &d = roster[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
 		const auto &o = orders[size_t(s.key.id - 1)];
-		if (row[STANCE] != (o.stance == 1 ? 1 : o.patrol ? 0 : o.mode == 2 ? 3 : 2)) return false;
+		if (row[STANCE] != (o.stance == 1 ? 1 : o.patrol ? 0 : o.mode == 2 ? 3 : 2)) return BD_NO;
 		if (row[WALL] != double(s.wall_section) || row[PIECES] != double(s.wall_modules.size()) ||
 				row[BONUS_REACH] != (s.wall_section >= 0 ? wall_reach : 0) ||
-				(s.wall_section >= 0 && row[SPACING] != std::min(d.spacing, d.radius * wall_ratio))) return false;
+				(s.wall_section >= 0 && row[SPACING] != std::min(d.spacing, d.radius * wall_ratio))) return BD_NO;
 		s.spirit.baseline = int64_t(row[MORALE]);
 		s.spirit.resolve = int64_t(row[RESOLVE]);
 		at += DEPLOYMENT + int64_t(s.wall_modules.size());
 		for (auto key : s.members) {
-			if (at + SOLDIER > initial.size()) return false;
+			if (at + SOLDIER > initial.size()) return BD_NO;
 			const auto &a = w.actors[size_t(key.id - 1)];
 			if (double(a.hp) != initial[at+HP] || a.position != vec(initial[at+POS_X],initial[at+POS_Y]) ||
-					a.z != initial[at+ELEVATION]) return false;
+					a.z != initial[at+ELEVATION]) return BD_NO;
 			at += SOLDIER;
 		}
 	}

@@ -42,13 +42,13 @@ int64_t NativeSiegeSession::Core::dense_section(int64_t id) const {
 bool NativeSiegeSession::Core::load_field_walls(const F &data) {
 	if (data.is_empty()) return map.walls.empty();
 	const auto *p = data.ptr();
-	if (data.size() <= HEADER || (data.size() - HEADER) % ROW || p[0] != 1 || !defense.active) return false;
+	if (data.size() <= HEADER || (data.size() - HEADER) % ROW || p[0] != 1 || !defense.active) return BD_NO;
 	for (int64_t i = 0; i < data.size(); ++i)
-		if (!(std::abs(p[i]) <= 1e6)) return false;
+		if (!(std::abs(p[i]) <= 1e6)) return BD_NO;
 	const auto count = size_t((data.size() - HEADER) / ROW);
 	if (count != map.walls.size() || count > 256 || p[1] <= 0 || p[2] <= 0 || p[3] < 0 || p[3] > 10 ||
-			p[4] < 0 || p[4] > 6 || p[5] < 1 || (p[6] != 0 && p[6] != 1)) return false;
-	for (int i : {4, 5}) if (p[i] != std::floor(p[i])) return false;
+			p[4] < 0 || p[4] > 6 || p[5] < 1 || (p[6] != 0 && p[6] != 1)) return BD_NO;
+	for (int i : {4, 5}) if (p[i] != std::floor(p[i])) return BD_NO;
 	map.field_height = p[1];
 	map.field_half = p[2];
 	ramparts.strike = p[3];
@@ -60,11 +60,11 @@ bool NativeSiegeSession::Core::load_field_walls(const F &data) {
 		const auto &box = map.walls[i];
 		const bool across = row[4] == 1;
 		const auto out = vec(row[7], row[8]);
-		for (int k : {0, 1, 2, 3, 4}) if (row[k] != std::floor(row[k])) return false;
+		for (int k : {0, 1, 2, 3, 4}) if (row[k] != std::floor(row[k])) return BD_NO;
 		if (row[0] < 1 || (i && row[0] <= double(ramparts.walls.back().id)) || row[1] < 1 || row[1] > row[2] ||
 				(row[4] != 0 && !across) || !box.get_center().is_equal_approx(vec(row[5], row[6])) ||
 				out.length_squared() != 1 || (across ? out.x : out.y) != 0 ||
-				!map.bounds.encloses(box)) return false;
+				!map.bounds.encloses(box)) return BD_NO;
 		const double middle_x = box.get_center().x;
 		ramparts.shield = ramparts.shield || middle_x >= map.x || (map.west && middle_x <= map.rear);
 		ramparts.walls.push_back({int64_t(row[0]), int64_t(row[3]), w.sections.size(), box});

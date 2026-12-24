@@ -6,7 +6,7 @@ namespace blackday {
 // not cached at launch. Godot vectors round to real_t; the time is a double.
 bool BattleEvents::blocked(const BattleProjectile &p, const siege_shadow::Map &map,
 		bool army_balance, godot::Vector2 &point) const {
-	if (w.definitions[p.def_id].tags & FLYER) return false;
+	if (w.definitions[p.def_id].tags & FLYER) return BD_NO;
 	const bool ground = army_balance && p.origin_height == 0 && p.target_height == 0;
 	const double launch = double(p.launch_tick);
 	const double duration = double(p.arrive_tick - p.launch_tick);
@@ -42,12 +42,12 @@ bool BattleEvents::blocked(const BattleProjectile &p, const siege_shadow::Map &m
 			return true;
 		}
 	}
-	if (siege_shadow::side(p.origin.x, map.x) == siege_shadow::side(p.target.x, map.x)) return false;
+	if (siege_shadow::side(p.origin.x, map.x) == siege_shadow::side(p.target.x, map.x)) return BD_NO;
 	const auto ratio = (map.x - p.origin.x) / (double(p.target.x) - p.origin.x);
 	const double crossing = launch + duration * ratio;
-	if (crossing <= begin || crossing > end || high(crossing)) return false;
+	if (crossing <= begin || crossing > end || high(crossing)) return BD_NO;
 	const double y = siege_shadow::y_at(p.origin, p.target, map.x);
-	if (map.at(y).admits(map.opening, y, 0)) return false;
+	if (map.at(y).admits(map.opening, y, 0)) return BD_NO;
 	point = at(crossing);
 	return true;
 }

@@ -3,6 +3,7 @@
 #include <godot_cpp/variant/vector2.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <vector>
@@ -10,8 +11,29 @@
 namespace blackday {
 // Hard ceilings of one battle. Raised above the GDScript simulation's:
 // SiegeSession.MAX_UNITS and SiegeSession.Defense.Town.MAX_SITES mirror them.
-constexpr int64_t MAX_ACTORS = 3000;
-constexpr int64_t MAX_YARD_SITES = 32;
+// MAX_ACTORS counts everyone who ever took the field, the fallen included: 3000 men who
+// fight at once and the waves of a long day.
+constexpr int64_t MAX_ACTORS = 16000;
+constexpr int64_t MAX_YARD_SITES = 128;
+
+// Where the owner last said no: every `return BD_NO;` leaves its place here, so the last ones
+// spell the way out of a refused bootstrap or tick (NativeSiegeSession::last_refusal). They are
+// notes for a report, never read by a rule.
+struct RefusalTrail {
+	static constexpr uint32_t SIZE = 64;
+	static inline std::atomic<uint32_t> head{0};
+	static inline std::atomic<const char *> places[SIZE]{};
+
+	static bool note(const char *place) {
+		const auto at = head.load(std::memory_order_relaxed);
+		places[at % SIZE].store(place, std::memory_order_relaxed);
+		head.store(at + 1, std::memory_order_relaxed);
+		return false;
+	}
+};
+#define BD_TEXT_OF(x) #x
+#define BD_TEXT(x) BD_TEXT_OF(x)
+#define BD_NO (::blackday::RefusalTrail::note(__FILE__ ":" BD_TEXT(__LINE__)))
 
 // Simulation ids are stable, storage slots need not be. A deferred command or event
 // never resolves an old id against its replacement.

@@ -329,6 +329,8 @@ class Economy:
 	var barracks_squads: int
 	## Barracks to build; each adds barracks_squads, the next costs barracks_price_step more.
 	var max_barracks: int
+	## Highest level of a market, store, infirmary and smithy.
+	var max_building_level: int
 	## Tenements: how many the keep holds, gold per kill and per day from each one.
 	var max_tenements: int
 	var tenement_kill_gold: int

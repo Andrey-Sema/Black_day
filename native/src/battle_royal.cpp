@@ -24,7 +24,7 @@ bool NativeSiegeSession::Core::royal_aid() {
 		s.spirit.resolve += aid.boost;
 		if (s.routed) {
 			s.spirit.broken = false;
-			if (!rally(i,centre / real_t(s.members.size()))) return false;
+			if (!rally(i,centre / real_t(s.members.size()))) return BD_NO;
 		}
 		for (const auto &key : s.members) w.actors[size_t(key.id - 1)].withdrawing = false;
 	}
@@ -62,7 +62,7 @@ bool NativeSiegeSession::Core::royal_aid() {
 			if (!formation::landing(q,map,clear,landing)) continue;
 		}
 		if (w.actors.size() + size_t(def.size) > MAX_ACTORS ||
-				!enlist(type,landing,def.size) || !talk.enlist(w,type)) return false;
+				!enlist(type,landing,def.size) || !talk.enlist(w,type)) return BD_NO;
 		auto &s = w.squads.back();
 		s.spirit.initial = def.size;
 		s.spirit.baseline = unit.morale;

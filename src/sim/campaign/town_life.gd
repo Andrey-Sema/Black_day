@@ -228,7 +228,7 @@ static func on_built(state: CampaignState, kind: String) -> void:
 	if kind == "armory":
 		forge(state)
 	elif kind == "market":
-		open_stall(state, state.building_count("market") == 2)
+		open_stall(state, state.building_count("market") >= 2)
 
 
 ## Price of [param def] for this campaign: a regular squad takes one of the armory's kits and

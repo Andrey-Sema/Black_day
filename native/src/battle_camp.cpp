@@ -10,13 +10,13 @@ bool NativeSiegeSession::Core::configure_camp(const double *p) {
 	auto &c = camp_works;
 	for (int i = 0; i < 16; ++i) {
 		const double max = i == 15 ? 4294967295.0 : 1000000.0;
-		if (!(p[i] >= 0 && p[i] <= max && p[i] == std::floor(p[i]))) return false;
+		if (!(p[i] >= 0 && p[i] <= max && p[i] == std::floor(p[i]))) return BD_NO;
 	}
 	for (size_t i = 0; i < Camp::COUNT; ++i) {
-		if (p[i] < 1) return false;
+		if (p[i] < 1) return BD_NO;
 		c.price[i] = int64_t(p[i]);
 	}
-	if (p[4] < 1 || p[5] < 1 || p[7] < 1 || p[8] > 10000 || p[14] >= Camp::COUNT) return false;
+	if (p[4] < 1 || p[5] < 1 || p[7] < 1 || p[8] > 10000 || p[14] >= Camp::COUNT) return BD_NO;
 	c.size = vec(p[4], p[5]);
 	c.gap = p[6];
 	c.hp = int64_t(p[7]);
@@ -42,17 +42,17 @@ const BattleMachine *NativeSiegeSession::Core::building(size_t kind) const {
 bool NativeSiegeSession::Core::can_build(int64_t kind, Vec point) {
 	const auto &c = camp_works;
 	if (kind < 0 || kind >= Camp::COUNT || c.ids[kind] || c.price[kind] > expedition.gold - expedition.spent ||
-			(kind == Camp::WAREHOUSE && w.supplies < 0)) return false;
+			(kind == Camp::WAREHOUSE && w.supplies < 0)) return BD_NO;
 	const auto half = c.size * real_t(0.5);
 	const Rect site(point - half, c.size);
-	if (!expedition.camp.encloses(site)) return false;
+	if (!expedition.camp.encloses(site)) return BD_NO;
 	const auto area = site.grow(real_t(c.gap));
 	for (const auto &m : w.machines) {
-		if (m.phase < Machine::SPENT && area.intersects(Rect(m.position - half, c.size))) return false;
+		if (m.phase < Machine::SPENT && area.intersects(Rect(m.position - half, c.size))) return BD_NO;
 	}
 	for (const auto j : bodies.query(point, area.size.length() * 0.5 + max_body_radius)) {
 		const auto &a = w.actors[j];
-		if (a.alive && a.z == 0 && area.grow(real_t(a.radius)).has_point(a.position)) return false;
+		if (a.alive && a.z == 0 && area.grow(real_t(a.radius)).has_point(a.position)) return BD_NO;
 	}
 	return true;
 }
@@ -66,17 +66,17 @@ bool NativeSiegeSession::Core::restore_camp(const double *sites, size_t count) {
 		const double *p = sites + 4 * i;
 		if (!(p[0] >= 0 && p[0] < Camp::COUNT && p[0] == std::floor(p[0]) &&
 				std::abs(p[1]) <= 100000 && std::abs(p[2]) <= 100000 &&
-				p[3] >= 1 && p[3] <= double(c.hp) && p[3] == std::floor(p[3]))) return false;
+				p[3] >= 1 && p[3] <= double(c.hp) && p[3] == std::floor(p[3]))) return BD_NO;
 		const int last = int(p[0]);
-		if (c.ids[last]) return false;
-		if (last == Camp::WAREHOUSE && w.supplies < 0) return false;
+		if (c.ids[last]) return BD_NO;
+		if (last == Camp::WAREHOUSE && w.supplies < 0) return BD_NO;
 		const Vec point = vec(p[1], p[2]);
 		const Vec half = c.size * real_t(0.5);
 		const Rect box(point - half, c.size);
-		if (!expedition.camp.encloses(box)) return false;
+		if (!expedition.camp.encloses(box)) return BD_NO;
 		for (int n = 0; n < Camp::COUNT; ++n) {
 			const auto *m = building(size_t(n));
-			if (m && box.grow(real_t(c.gap)).intersects(Rect(m->position - half, c.size))) return false;
+			if (m && box.grow(real_t(c.gap)).intersects(Rect(m->position - half, c.size))) return BD_NO;
 		}
 		build(size_t(last), point, true);
 		w.machines.back().hp = int64_t(p[3]);
@@ -109,7 +109,7 @@ bool NativeSiegeSession::Core::covers(Vec point, double body_radius) const {
 		const auto *m = building(kind);
 		if (m && Rect(m->position - c.size * real_t(0.5), c.size).grow(real_t(body_radius)).has_point(point)) return true;
 	}
-	return false;
+	return BD_NO;
 }
 
 // Called after siege impacts, not before them: a building lost this tick

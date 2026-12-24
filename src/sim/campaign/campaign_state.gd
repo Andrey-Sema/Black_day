@@ -319,7 +319,7 @@ func building_limit(kind: String, for_save: bool = false) -> int:
 		"house":
 			return settlement_rules.house_caps.size() if settlement_rules != null else 1
 		"market", "warehouse", "infirmary", "smithy":
-			return 2
+			return economy.max_building_level
 	return 1
 
 

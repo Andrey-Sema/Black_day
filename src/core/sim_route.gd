@@ -175,7 +175,7 @@ static func refusal(world: SimWorld, asked: bool) -> String:
 		return "resumed at tick %d: a battle in progress continues on GDScript" % world.tick
 	if world.cpp_failed:
 		return OWNER_FAILED
-	return "the owner's admission checks refused this battle (state, roster or rules)"
+	return "the owner's admission checks refused this battle: %s" % SiegeRefusal.text()
 
 
 ## "assault", "defense" or "other", as BattleSession picks the owner to admit.

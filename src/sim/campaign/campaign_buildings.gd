@@ -2,6 +2,9 @@ class_name CampaignBuildings
 extends RefCounted
 ## Placement and campaign persistence for ordinary buildings and the powder store.
 
+## Most buildings one court may hold; the C++ owner takes as many (MAX_YARD_SITES).
+const MAX_SITES: int = 128
+
 ## Where each building stands first, field px from the middle of the court. The castle's town is
 ## its own mirror image about both streets: the north quarters hold the crafts and the homes, the
 ## south ones the army, the lawns beside the keep the training grounds. The front lawn, east of
@@ -60,7 +63,7 @@ static func ready_fort(state: CampaignState, db: GameDB) -> Dictionary:
 	CampaignFort.restore(siege, state.fort)
 	for kind: String in DEFAULT_PLOTS:
 		var one := kind in CampaignState.LEVELED  # one building for all its levels
-		for index in mini(state.building_count(kind), 1 if one else 99):
+		for index in mini(state.building_count(kind), 1 if one else MAX_SITES):
 			var point := default_site(siege, kind, index)
 			var building := SiegeBuilding.new(kind, point, capacity(siege.catalog, kind))
 			siege.works.buildings.append(building)
@@ -202,7 +205,7 @@ static func carry_damage(state: CampaignState, siege: SiegeBattle) -> void:
 static func restore(siege: SiegeBattle, data: Dictionary) -> bool:
 	siege.works.buildings.clear()
 	var rows: Variant = data.get("buildings", [])
-	if not rows is Array or (rows as Array).size() > CampaignState.BUILDINGS.size() + 12:
+	if not rows is Array or (rows as Array).size() > MAX_SITES:
 		return false
 	for raw: Variant in rows:
 		if not raw is Dictionary:

@@ -56,7 +56,7 @@ void NativeSiegeSession::Core::squeeze(size_t i) {
 bool NativeSiegeSession::Core::separate() {
 	using Vec = godot::Vector2;
 	const auto count = int64_t(w.actors.size());
-	if (motion.size() != w.actors.size()) return false;
+	if (motion.size() != w.actors.size()) return BD_NO;
 	if (!count) return true;
 	auto position = [&](int64_t i) { return w.actors[size_t(i)].position; };
 	auto body_radius = [&](int64_t i) { return w.actors[size_t(i)].radius; };
@@ -83,7 +83,7 @@ bool NativeSiegeSession::Core::separate() {
 	};
 	pushes.resize(w.actors.size());
 	if (!push_scratch.find(count, position, body_radius, height, id, flags, max_body_radius, 1.5, 8,
-				pushes.data(), serial)) return false;
+				pushes.data(), serial)) return BD_NO;
 
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		auto &a = w.actors[i];

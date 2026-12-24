@@ -17,36 +17,36 @@ constexpr size_t MOST_STRIKES = 64;
 } // namespace
 
 bool NativeSiegeSession::Core::trial_allowed(const I &commands) const {
-	if (winner >= 0 || commands.is_empty() || commands.size() % 4 || commands.size() > 256) return false;
+	if (winner >= 0 || commands.is_empty() || commands.size() % 4 || commands.size() > 256) return BD_NO;
 	const bool defender = defense.active;
 	auto strikes = trial.strikes.size();
 	auto purse = trial.purse;
 	for (int64_t i = 0; i < commands.size(); i += 4) {
 		const auto kind = commands[i+1], amount = commands[i+2], side = commands[i+3];
-		if (commands[i] != TRIAL || kind < 0 || kind >= TRIAL_KINDS || amount < 0 || amount > MOST_GOLD) return false;
-		if (kind != TRY_STRIKE && side) return false;
+		if (commands[i] != TRIAL || kind < 0 || kind >= TRIAL_KINDS || amount < 0 || amount > MOST_GOLD) return BD_NO;
+		if (kind != TRY_STRIKE && side) return BD_NO;
 		switch (kind) {
 			case TRY_STRIKE:
 				if (!defender || !amount || side < curtain::EAST || side > curtain::SOUTH ||
-						curtain::row(map,curtain::Run(side)).empty() || ++strikes > MOST_STRIKES) return false;
+						curtain::row(map,curtain::Run(side)).empty() || ++strikes > MOST_STRIKES) return BD_NO;
 				break;
 			case TRY_ENEMY_GOLD:
-				if (!defender || !amount || ++strikes > MOST_STRIKES) return false;
+				if (!defender || !amount || ++strikes > MOST_STRIKES) return BD_NO;
 				break;
 			case TRY_PURSE:
-				if ((purse += amount) > MOST_GOLD) return false;
+				if ((purse += amount) > MOST_GOLD) return BD_NO;
 				break;
 			case TRY_POWDER:
-				if (w.supplies < 0) return false;
+				if (w.supplies < 0) return BD_NO;
 				break;
 			case TRY_REPAIR:
-				if (!defender) return false;
+				if (!defender) return BD_NO;
 				break;
 			case TRY_GUARD:
-				if (amount > 1) return false;
+				if (amount > 1) return BD_NO;
 				break;
 			case TRY_WIN:
-				if (defender && !defense.waves) return false;
+				if (defender && !defense.waves) return BD_NO;
 				break;
 			default:
 				break;
@@ -140,7 +140,7 @@ bool NativeSiegeSession::Core::trial_strikes() {
 			BattleEvents events(w);
 			BattleStructures(events).side_assault(plan.entries.front().lane);
 		}
-		if (!deploy_groups(plan.entries,false,false)) return false;
+		if (!deploy_groups(plan.entries,false,false)) return BD_NO;
 		s.gold -= paid;
 		s.due = w.tick+DETACHMENT_TICKS;
 	}
@@ -181,7 +181,7 @@ bool NativeSiegeSession::Core::trial_wonders() {
 			auto &squad = w.squads[size_t(a.squad_id-1)];
 			// Wards, guards and armor only take a share of a blow.
 			for (int blow = 0; a.alive && blow < 8; ++blow) events.fell(a,squad);
-			if (a.alive) return false;
+			if (a.alive) return BD_NO;
 		}
 		for (auto &m : w.machines) {
 			if (!defense.active || m.phase >= BattleMachine::SPENT) continue;

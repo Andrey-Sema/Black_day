@@ -23,11 +23,11 @@ struct Rank {
 };
 
 bool coordinate(int64_t raw, real_t &value) {
-	if (raw < INT32_MIN || raw > INT32_MAX) return false;
+	if (raw < INT32_MIN || raw > INT32_MAX) return BD_NO;
 	const auto bits = int32_t(raw);
 	float x;
 	std::memcpy(&x, &bits, sizeof(x));
-	if (!(std::abs(x) <= 100000.0f)) return false;
+	if (!(std::abs(x) <= 100000.0f)) return BD_NO;
 	value = real_t(x);
 	return true;
 }
@@ -184,27 +184,27 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const siege_shadow::Map *preview) {
 	const auto &geometry = preview ? *preview : map;
 	if ((!expedition.imported && !defense.town) || p.size() < 6 || p[1] <= 0 || p[1] > 4094 ||
-			p.size() != 4 + 2 * p[1] || p[5] < LINE || p[5] > SQUARE) return false;
+			p.size() != 4 + 2 * p[1] || p[5] < LINE || p[5] > SQUARE) return BD_NO;
 	const auto &intents = plan ? *plan : orders;
 	const bool queued = p[0] == NEXT_LINE || p[0] == NEXT_ASSAULT || p[0] == NEXT_RETREAT;
 	const bool seeking = p[0] == LINE_ATTACK || p[0] == NEXT_ASSAULT;
 	const bool retreat = p[0] == LINE_RETREAT || p[0] == NEXT_RETREAT;
 	Vec point;
-	if (!coordinate(p[2], point.x) || !coordinate(p[3], point.y)) return false;
+	if (!coordinate(p[2], point.x) || !coordinate(p[3], point.y)) return BD_NO;
 	std::vector<Rank> ranks;
 	std::vector<bool> picked(w.squads.size());
 	Vec origin, direction;
 	for (int64_t j = 4; j < p.size(); j += 2) {
 		const int64_t id = p[j];
-		if (id <= 0 || size_t(id) > w.squads.size() || p[j+1] != p[5]) return false;
+		if (id <= 0 || size_t(id) > w.squads.size() || p[j+1] != p[5]) return BD_NO;
 		const size_t i = size_t(id - 1);
 		const auto &s = w.squads[i];
 		const auto *a = first(id);
 		const auto files = orders[i].files;
 		const bool descent = defense.town && p[0] == LINE_MOVE && p[1] == 1 && p[5] == LINE && s.wall_section >= 0;
 		if (picked[i] || !a || a->campaign_officer || !files || s.team != (defense.town ? 0 : 1) || s.routed || keep_guard(id) ||
-				(s.wall_section >= 0 && !descent) || s.climb_machine >= 0) return false;
-		if (p[5] == WEDGE && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::CAVALRY)) return false;
+				(s.wall_section >= 0 && !descent) || s.climb_machine >= 0) return BD_NO;
+		if (p[5] == WEDGE && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::CAVALRY)) return BD_NO;
 		picked[i] = true;
 		const auto spacing = formation_spacing(i, roster[size_t(a->def_id)]);
 		const auto &o = intents[i];
@@ -213,7 +213,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const auto from = tail ? tail->point : (has_order ? o.destination : s.anchor);
 		origin += from;
 		direction += tail ? tail->facing : (has_order ? o.facing : s.facing);
-		if (defense.town && (airborne(*a) || o.mount >= 0 || o.task > 0)) return false;
+		if (defense.town && (airborne(*a) || o.mount >= 0 || o.task > 0)) return BD_NO;
 		ranks.push_back({i, from, double(files)*spacing,
 				double((s.members.size()-1)/files)*spacing + a->radius, a->radius, {}, {}});
 	}
@@ -255,7 +255,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		if (!crossing && ((!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,r.anchor))) ||
 				curtain::outside(map,r.point) || r.point.x >= map.x ||
 				(descent ? r.point.x > map.x-map.half-r.body :
-					!geometry.step(r.anchor,r.point,r.body).is_equal_approx(r.point)))) return false;
+					!geometry.step(r.anchor,r.point,r.body).is_equal_approx(r.point)))) return BD_NO;
 	}
 	if (!apply && !plan) return true;
 	for (const auto &r : ranks) {
@@ -274,13 +274,13 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 // input; the player does not supply widths, ranks or per-squad positions.
 bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Orders> *plan) {
 	if (!defense.town || defense.raid || p.size()<10 || p[1]<1 || p[1]>64 ||
-			p.size()!=8+2*p[1] || p[2]<0 || p[2]>1 || p[3]) return false;
+			p.size()!=8+2*p[1] || p[2]<0 || p[2]>1 || p[3]) return BD_NO;
 	const bool queued = p[2]!=0;
 	Vec start, stop;
 	if (!coordinate(p[4],start.x) || !coordinate(p[5],start.y) || !coordinate(p[6],stop.x) ||
-			!coordinate(p[7],stop.y) || start.is_equal_approx(stop)) return false;
+			!coordinate(p[7],stop.y) || start.is_equal_approx(stop)) return BD_NO;
 	const Vec lateral = (stop-start).normalized();
-	if (lateral.is_zero_approx()) return false;
+	if (lateral.is_zero_approx()) return BD_NO;
 	const auto &intent = plan ? *plan : orders;
 	auto center = (start*real_t(0.5)+stop*real_t(0.5)).clamp(map.bounds.position,map.bounds.get_end());
 	struct FrontRank { size_t i, count, files=0; Vec from, at; double body, spacing, width=0, depth=0; };
@@ -291,16 +291,16 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 	for (int64_t at=8;at<p.size();at+=2) {
 		const auto id = p[at];
 		const auto *u = first(id);
-		if (!u || u->campaign_officer || u->team!=0 || p[at+1] || airborne(*u) || keep_guard(id)) return false;
+		if (!u || u->campaign_officer || u->team!=0 || p[at+1] || airborne(*u) || keep_guard(id)) return BD_NO;
 		const auto i = size_t(id-1);
 		const auto &s = w.squads[i];
 		const auto &o = intent[i];
 		if (seen[i] || s.routed || s.wall_section>=0 || s.climb_machine>=0 ||
-				o.mount>=0 || o.task>0 || curtain::outside(map,s.anchor) || s.anchor.x>=map.x) return false;
+				o.mount>=0 || o.task>0 || curtain::outside(map,s.anchor) || s.anchor.x>=map.x) return BD_NO;
 		seen[i] = true;
 		const auto from = queued && !o.next.empty() ? o.next.back().point :
 				(queued && o.active() ? o.destination : s.anchor);
-		if (curtain::outside(map,from) || from.x>=map.x) return false;
+		if (curtain::outside(map,from) || from.x>=map.x) return BD_NO;
 		origin += from;
 		bodies_in_line += s.members.size();
 		const auto &d = roster[size_t(u->def_id)];
@@ -358,13 +358,13 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 		}
 	}
 	const auto extent=high-low;
-	if (extent.x>map.bounds.size.x || extent.y>map.bounds.size.y) return false;
+	if (extent.x>map.bounds.size.x || extent.y>map.bounds.size.y) return BD_NO;
 	const auto lo=map.bounds.position, hi=map.bounds.get_end();
 	const auto shift=vec(fit(low.x,high.x,lo.x,hi.x),fit(low.y,high.y,lo.y,hi.y));
 	for (auto &r:ranks) {
 		r.at+=shift;
 		if (!map.bounds.has_point(r.at) || curtain::outside(map,r.at) || r.at.x>=map.x ||
-				!map.step(r.from,r.at,r.body).is_equal_approx(r.at)) return false;
+				!map.step(r.from,r.at,r.body).is_equal_approx(r.at)) return BD_NO;
 	}
 	if (apply && talk.active())
 		for (int64_t at=8;at<p.size();at+=2) TalkTurn(talk,w,bodies).heard(size_t(p[at]-1),false);

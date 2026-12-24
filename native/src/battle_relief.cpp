@@ -12,12 +12,12 @@ using siege_shadow::vec;
 // indices and the original requests cross the boundary, never the results of
 // a wall reservation or landing query. Packet finiteness is checked by import.
 bool NativeSiegeSession::Core::read_relief(const F &data, int64_t &at) {
-	if (at + 2 > data.size()) return false;
+	if (at + 2 > data.size()) return BD_NO;
 	const auto due = data[at++], count = data[at++];
 	if (due != std::floor(due) || count != std::floor(count) || count < 0 || count > 3 ||
-			at + 5 * int64_t(count) > data.size()) return false;
+			at + 5 * int64_t(count) > data.size()) return BD_NO;
 	if (due == 0) return count == 0;
-	if (due < 400 || due > 1800 || map.back.empty() || map.west) return false;
+	if (due < 400 || due > 1800 || map.back.empty() || map.west) return BD_NO;
 	relief_deadline = int64_t(due);
 	size_t total = w.actors.size();
 	for (int i = 0; i < int(count); ++i) {
@@ -28,11 +28,11 @@ bool NativeSiegeSession::Core::read_relief(const F &data, int64_t &at) {
 		if (type < 0 || type != std::floor(type) || type >= double(roster.size()) ||
 				lane < 0 || lane != std::floor(lane) || lane >= double(w.sections.size()) ||
 				!w.sections[size_t(lane)].front || !map.bounds.has_point(at_point) ||
-				baseline != std::floor(baseline) || baseline < 0 || baseline > 1000) return false;
+				baseline != std::floor(baseline) || baseline < 0 || baseline > 1000) return BD_NO;
 		const auto &d = roster[size_t(type)];
-		if (d.team != 0 || !(w.definitions[size_t(type)].tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY))) return false;
+		if (d.team != 0 || !(w.definitions[size_t(type)].tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY))) return BD_NO;
 		total += size_t(d.size);
-		if (total > MAX_ACTORS) return false;
+		if (total > MAX_ACTORS) return BD_NO;
 		relief.push_back({size_t(type),size_t(lane),at_point,int64_t(baseline)});
 	}
 	return true;
@@ -40,8 +40,8 @@ bool NativeSiegeSession::Core::read_relief(const F &data, int64_t &at) {
 
 bool NativeSiegeSession::Core::deploy_relief(const Relief &task) {
 	const auto &def = roster[task.type];
-	if (!enlist(task.type, task.preferred, def.size)) return false;
-	if (!talk.enlist(w, task.type)) return false;
+	if (!enlist(task.type, task.preferred, def.size)) return BD_NO;
+	if (!talk.enlist(w, task.type)) return BD_NO;
 	const size_t i = w.squads.size() - 1;
 	auto &sq = w.squads[i];
 	sq.spirit.initial = def.size;
@@ -49,7 +49,7 @@ bool NativeSiegeSession::Core::deploy_relief(const Relief &task) {
 	if (w.definitions[task.type].tags & BattleEvents::RANGED) {
 		// WallPlaces.plan_modules probes requested,+1,-1,+2,-2 in the
 		// same run. Each candidate checks the full span, not just the anchor.
-		if (w.sections[task.lane].captured) return false;
+		if (w.sections[task.lane].captured) return BD_NO;
 		Lane lane;
 		for (int64_t n = 0; n < 2 * int64_t(w.sections.size()); ++n) {
 			const int64_t id = int64_t(task.lane) + (n + 1) / 2 * (n % 2 ? 1 : -1);

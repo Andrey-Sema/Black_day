@@ -10,12 +10,12 @@ using Vec = godot::Vector2;
 // detached field opponents here: no wall task, carrier or siege-director logic.
 bool NativeSiegeSession::Core::attack_order(int64_t source, int64_t target) {
 	const auto *a = first(source), *b = first(target);
-	if (!a || a->campaign_officer || !b || airborne(*a) || airborne(*b) || a->team == b->team || map.west || !w.machines.empty()) return false;
+	if (!a || a->campaign_officer || !b || airborne(*a) || airborne(*b) || a->team == b->team || map.west || !w.machines.empty()) return BD_NO;
 	const auto exterior = [&](int64_t id) {
 		const auto &s = w.squads[size_t(id - 1)];
 		return s.wall_section < 0 && s.anchor.x > map.x + map.half + 180;
 	};
-	if (!exterior(source) || !exterior(target)) return false;
+	if (!exterior(source) || !exterior(target)) return BD_NO;
 	return std::none_of(orders.begin(), orders.end(), [](const auto &o) { return o.marching || o.seeking; });
 }
 
@@ -211,7 +211,7 @@ bool NativeSiegeSession::Core::fire_volley(size_t i) {
 	size_t fired = 0;
 	for (const auto &pair : salvo) {
 		const auto result = events.fire(pair.first, pair.second, true);
-		if (result == BattleEvents::INVALID) return false;
+		if (result == BattleEvents::INVALID) return BD_NO;
 		if (result == BattleEvents::APPLIED) ++fired;
 		auto &a = w.actors[size_t(pair.first.id - 1)];
 		a.cooldown_ticks = w.definitions[a.def_id].attack_interval;

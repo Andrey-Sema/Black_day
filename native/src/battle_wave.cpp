@@ -17,7 +17,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	auto &d = defense;
 	auto &q = d.rules;
 	const auto n = q.types;
-	if (p.size() < 92 + 14 + 27 + n*5 + 4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
+	if (p.size() < 92 + 14 + 27 + n*5 + 4 + 7 + (d.wave_count-1)*2 + 17*6) return BD_NO;
 	bool ok = true;
 	int64_t at = 92;
 	auto read = [&](double high = 1000, double low = 0) {
@@ -64,7 +64,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	find.high = count(100000);
 	find.cap = count(1000000);
 	find.cooldown = count(100000);
-	if (!ok || incident.low > incident.high || find.low > find.high) return false;
+	if (!ok || incident.low > incident.high || find.low > find.high) return BD_NO;
 	for (int64_t k = 0; k < n; ++k) {
 		auto &t = d.troops.emplace_back();
 		t.type = count(int64_t(roster.size())-2,-1);
@@ -72,13 +72,13 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		t.branch = count(5,-1);
 		t.pace = read(10);
 		const bool lucky = count(1) != 0;
-		if (!ok || (t.type >= 0 && (roster[size_t(t.type)].team != 1 || t.pace <= 0))) return false;
+		if (!ok || (t.type >= 0 && (roster[size_t(t.type)].team != 1 || t.pace <= 0))) return BD_NO;
 		if (t.type >= 0) w.definitions[size_t(t.type)].lucky = lucky;
 	}
 	for (auto &unit : incident.relief) {
 		unit.type = count(int64_t(roster.size()) - 2);
 		unit.morale = count();
-		if (!ok || roster[size_t(unit.type)].team != 0) return false;
+		if (!ok || roster[size_t(unit.type)].team != 0) return BD_NO;
 	}
 	if (d.evacuation.enabled) {
 		auto &evac = d.evacuation;
@@ -87,7 +87,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		// The optional summon template is between the civilians and the ring emitter.
 		const int64_t tail = d.civilian_tail();
 		if (!ok || int64_t(roster.size()) < tail || evac.type != int64_t(roster.size())-tail || roster[size_t(evac.type)].team ||
-				roster[size_t(evac.type)].size != 8 || w.definitions[size_t(evac.type)].tags) return false;
+				roster[size_t(evac.type)].size != 8 || w.definitions[size_t(evac.type)].tags) return BD_NO;
 		w.definitions[size_t(evac.type)].tags |= BattleEvents::CIVILIAN;
 	}
 	q.cost[P::BALLISTA] = count(100000,1);
@@ -101,17 +101,17 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		q.dice[j] = uint64_t(count(4294967295LL));
 		q.dice[j] |= uint64_t(count(4294967295LL))<<32;
 	}
-	if (!ok) return false;
+	if (!ok) return BD_NO;
 	const M::Action actions[] = {M::RAM,M::ACCESS_WORK,M::LOB,M::CAMP,M::CAMP,M::BOLT};
 	for (int k = 0; k < 6; ++k) {
 		auto &m = d.machines[size_t(k)];
 		const auto *v = p.ptr()+at;
 		at += 17;
 		if (k < 3 || k == P::BALLISTA) {
-			if (!decode_machine(m,v) || m.action != actions[k] || int64_t(v[4]) != q.hp[size_t(k)]) return false;
+			if (!decode_machine(m,v) || m.action != actions[k] || int64_t(v[4]) != q.hp[size_t(k)]) return BD_NO;
 		} else {
-			for (int j = 0; j < 17; ++j) if (!(std::abs(v[j]) <= (j == 7 ? 4294967295.0 : 100000.0))) return false;
-			if (v[8] != -1 || v[7] < 0 || v[5] < 0 || v[5] > 10) return false;
+			for (int j = 0; j < 17; ++j) if (!(std::abs(v[j]) <= (j == 7 ? 4294967295.0 : 100000.0))) return BD_NO;
+			if (v[8] != -1 || v[7] < 0 || v[5] < 0 || v[5] > 10) return BD_NO;
 			m.look = int64_t(v[7]);
 			m.cover = v[5];
 			m.wood = v[6] != 0;
@@ -121,11 +121,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		aid.period = count(1000000,1);
 		aid.chance = read(1);
 		const auto groups = count(n);
-		if (!ok || end / aid.period > 512) return false;
+		if (!ok || end / aid.period > 512) return BD_NO;
 		for (int64_t j=0;j<groups;++j) {
 			const auto k = count(n-1);
 			const auto total = count(10);
-			if (!ok || d.troops[size_t(k)].type < 0 || k==P::CREW) return false;
+			if (!ok || d.troops[size_t(k)].type < 0 || k==P::CREW) return BD_NO;
 			aid.roster.emplace_back(k,total);
 		}
 		for (int64_t t=aid.period;t<=end;t+=aid.period) {
@@ -134,21 +134,21 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 	}
 	if (d.day >= 2 && !d.raid) {
-		if (!q.intel) return false;
+		if (!q.intel) return BD_NO;
 		d.dressing_period = count(10000,1);
 		d.inherited_stakes = count(12);
 		const auto buildings = count(6);
 		for (int64_t j = 0; j < buildings; ++j) {
 			const auto kind = count(5);
 			const auto &b = d.inherited_buildings;
-			if (std::find(b.begin(),b.end(),kind) != b.end()) return false;
+			if (std::find(b.begin(),b.end(),kind) != b.end()) return BD_NO;
 			d.inherited_buildings.push_back(kind);
 		}
 		const auto tents = count(6);
 		for (int64_t j = 0; j < tents; ++j) {
 			const auto branch = count(5);
 			const auto &t = d.inherited_tents;
-			if (std::any_of(t.begin(),t.end(),[&](auto &v){ return v.branch == branch; })) return false;
+			if (std::any_of(t.begin(),t.end(),[&](auto &v){ return v.branch == branch; })) return BD_NO;
 			d.inherited_tents.push_back({branch,count(3,1),count(6000)});
 		}
 		for (size_t j = 0; j < map.front.size(); ++j) d.intel.push_back(count(120,-210));
@@ -158,7 +158,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		d.pavise_cost = count(100000,1);
 		d.pike = count(n-1,7);
 		d.pike_cost = count(100000,1);
-		if (!ok || d.troops[size_t(d.pavise)].type < 0 || d.troops[size_t(d.pike)].type < 0) return false;
+		if (!ok || d.troops[size_t(d.pavise)].type < 0 || d.troops[size_t(d.pike)].type < 0) return BD_NO;
 	}
 	if (d.town || (!d.raid && d.day >= 2)) {
 		int64_t rallies = 0, heal = 0, threshold = 0;
@@ -176,8 +176,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (ability.hero) {
 				const auto &leader = w.squads[size_t(ability.hero-1)];
 				if (!ability.cooldown || !ability.duration || !ability.reach || leader.team != 0 ||
-						leader.members.size()!=1 || leader.spirit.role!=BattleSpirit::CAPTAIN) return false;
-			} else if (ability.cooldown || ability.duration || ability.reach) return false;
+						leader.members.size()!=1 || leader.spirit.role!=BattleSpirit::CAPTAIN) return BD_NO;
+			} else if (ability.cooldown || ability.duration || ability.reach) return BD_NO;
 		}
 		const auto sites = count(d.town ? MAX_YARD_SITES : 3, d.town ? 1 : 0);
 		if (sites) {
@@ -190,32 +190,32 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				constexpr int64_t warehouse = int64_t{1} << 5; // EnemyCamp.BUILDINGS
 				if (w.powder_hp > 135 || (w.powder_hp == 0 && !d.raid &&
 						(d.day < 2 || (d.day == 2 && (q.keep & warehouse)))) ||
-						(heal && !threshold)) return false;
+						(heal && !threshold)) return BD_NO;
 				d.extra_rallies = rallies;
 				d.infirmary_heal = heal;
 				d.infirmary_return = threshold;
 			} else {
-				if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return false;
+				if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return BD_NO;
 				d.named_sites = 2;
 			}
 			int seen = 0;
 			const double half_width = read(200,1), half_height = read(200,1);
-			if (d.town && (half_width != 46 || half_height != 35)) return false;
+			if (d.town && (half_width != 46 || half_height != 35)) return BD_NO;
 			d.half_size = vec(half_width,half_height);
 			for (int64_t j = 0; j < sites; ++j) {
 				// The site's index among the named targets; houses and other
 				// unnamed buildings are physical targets, never sabotage tickets. A trade
 				// can hold several houses in the town: they share its one ticket.
 				const auto name = d.town ? count(d.named_sites-1,-1) : count(1,-1);
-				if (!ok || (!d.town && (seen & (1 << (name+1))))) return false;
+				if (!ok || (!d.town && (seen & (1 << (name+1))))) return BD_NO;
 				seen |= 1 << (name+1);
 				const double x = read(100000,-100000), y = read(100000,-100000);
 				const auto hp = count(100000,1);
 				const auto point = vec(x,y);
 				const godot::Rect2 rect(point-d.half_size,d.half_size*2.0f);
-				if (!ok || !map.holds(rect)) return false;
+				if (!ok || !map.holds(rect)) return BD_NO;
 				for (const auto &other : d.yard) {
-					if (rect.intersects({other.point-d.half_size,d.half_size*2.0f})) return false;
+					if (rect.intersects({other.point-d.half_size,d.half_size*2.0f})) return BD_NO;
 				}
 				d.yard.push_back({point,hp,name});
 			}
@@ -237,15 +237,15 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 					t.pace = read(10);
 					a.counter_lucky = count(1) != 0;
 					a.extra = true;
-					if (!ok || roster[size_t(t.type)].team != 1 || t.pace <= 0) return false;
+					if (!ok || roster[size_t(t.type)].team != 1 || t.pace <= 0) return BD_NO;
 					continue;
 				}
-				if (!ok || (*kind >= 0 && d.troops[size_t(*kind)].type < 0)) return false;
+				if (!ok || (*kind >= 0 && d.troops[size_t(*kind)].type < 0)) return BD_NO;
 			}
 			a.ranged = count(1000,1);
 			a.riders = count(1000,1);
 			a.weight = count(10);
-			if (!ok) return false;
+			if (!ok) return BD_NO;
 		}
 	}
 	if (d.raid) {
@@ -260,7 +260,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		d.pavise_cost = count(100000,1);
 		d.pike = count(n-1,7);
 		d.pike_cost = count(100000,1);
-		if (!ok || d.troops[size_t(d.pavise)].type < 0 || d.troops[size_t(d.pike)].type < 0) return false;
+		if (!ok || d.troops[size_t(d.pavise)].type < 0 || d.troops[size_t(d.pike)].type < 0) return BD_NO;
 		d.petard_damage = count(100000,1);
 		d.miner_damage = count(100000,1);
 		// NightRaid._equipment: the charges, each with its price, health and template.
@@ -270,19 +270,19 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			auto &m = d.machines[size_t(kind)];
 			const auto *v = p.ptr()+at;
 			if (!ok || at+17 > p.size() || !decode_machine(m,v) || int64_t(v[4]) != q.hp[kind] ||
-					m.action != (kind == P::PETARDIER ? M::GATE_BLAST : M::DIG)) return false;
+					m.action != (kind == P::PETARDIER ? M::GATE_BLAST : M::DIG)) return BD_NO;
 			at += 17;
 		}
 		const auto camp_count = count(12);
 		if (!ok || d.troops[size_t(d.saboteur)].type < 0 ||
-				!(w.definitions[size_t(d.troops[size_t(d.saboteur)].type)].tags & BattleEvents::SABOTEUR)) return false;
+				!(w.definitions[size_t(d.troops[size_t(d.saboteur)].type)].tags & BattleEvents::SABOTEUR)) return BD_NO;
 		for (int64_t j = 0; j < camp_count; ++j) {
 			const auto kind = count(P::BUILDING,P::TENT);
 			const auto slot = count(int64_t(map.front.size())-1);
 			const double x = read(100000,-100000);
 			const double y = read(100000,-100000);
 			const auto health = count(100000,1);
-			if (!ok || !map.bounds.has_point(vec(x,y))) return false;
+			if (!ok || !map.bounds.has_point(vec(x,y))) return BD_NO;
 			auto &m = w.machines.emplace_back(d.machines[size_t(kind)]);
 			m.key = {j+1,w.generation};
 			m.target_section = slot;
@@ -294,7 +294,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			// A veteran raid's second front sends the faction's flank rider.
 			d.raid_flank = count(n-1,7);
 			d.raid_flank_cost = count(100000,1);
-			if (!ok || d.troops[size_t(d.raid_flank)].type < 0) return false;
+			if (!ok || d.troops[size_t(d.raid_flank)].type < 0) return BD_NO;
 		}
 	}
 	d.decoy_ticks = count(100000,1);
@@ -398,31 +398,31 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		else if (d.company_evacuation()) company_tail += 3;
 		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : ((d.company.enabled || d.bank) ? company_tail : (d.evacuation.beasts ? 7+8 : 14+8));
 		if (d.evacuation.beasts) {
-			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
+			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return BD_NO;
 		} else if (d.bank) {
-			if (!water.plain_ford() || water.primary_gate() != q.gate) return false;
+			if (!water.plain_ford() || water.primary_gate() != q.gate) return BD_NO;
 		} else if (d.ram_objective) {
-			if (!water.palisade_pass() || water.primary_gate() != q.gate) return false;
+			if (!water.palisade_pass() || water.primary_gate() != q.gate) return BD_NO;
 		} else if (d.crossroads || d.crown || d.burnt || d.hearth) {
-			if (!water.palisade_plain() || water.primary_gate() != q.gate) return false;
+			if (!water.palisade_plain() || water.primary_gate() != q.gate) return BD_NO;
 		} else if (d.beacon || d.horde) {
-			if (!water.hill_pass() || water.primary_gate() != q.gate) return false;
+			if (!water.hill_pass() || water.primary_gate() != q.gate) return BD_NO;
 		} else if (d.lock_ford || d.bell) {
-			if (!water.palisade_ford() || water.primary_gate() != q.gate) return false;
+			if (!water.palisade_ford() || water.primary_gate() != q.gate) return BD_NO;
 		} else if (d.fen) {
-			if (!water.braided_ford() || water.primary_gate() != q.gate) return false;
+			if (!water.braided_ford() || water.primary_gate() != q.gate) return BD_NO;
 		} else if (d.well.inland) {
-			if (water.active()) return false;
+			if (water.active()) return BD_NO;
 		} else if (d.gates || d.well.enabled || d.sworn_marshal() || d.company_evacuation()) {
 			const bool valid = (d.cargo || d.well.enabled || d.sworn_marshal()) ? water.palisade_port() :
 					(d.bridge || d.ferry) ? water.braided_ford() : water.coastal_river();
-			if (!valid || water.primary_gate() != q.gate) return false;
-		} else if (water.active()) return false;
+			if (!valid || water.primary_gate() != q.gate) return BD_NO;
+		} else if (water.active()) return BD_NO;
 		// No barn packet on the bridges or at the dry sortie. Do not
 		// mistake captain RNG or the real sortie objective for a purse.
 		const bool has_barn = d.horde ? d.ashwatch || d.snowbound || d.hearth :
 				!d.crown && !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && (!d.fen || d.rain_company());
-		if (p.size()-at != (has_barn ? 5 : 0)+3+tail+d.wave_count) return false;
+		if (p.size()-at != (has_barn ? 5 : 0)+3+tail+d.wave_count) return BD_NO;
 		if (has_barn) {
 			auto &barn = d.barn;
 			barn.gold = count(10000,1);
@@ -431,22 +431,22 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			barn.reach = read(1000,1);
 			(void)count(4294967295LL); // No bandit ambush on this route.
 			barn.armed = false;
-			if (!ok || !map.bounds.has_point(barn.point) || x <= map.x+map.half+200) return false;
+			if (!ok || !map.bounds.has_point(barn.point) || x <= map.x+map.half+200) return BD_NO;
 		}
 	} else if (d.marshal.enabled) {
 		// The Empire ford and the Baron hill have different barn and weather contracts.
 		if (d.baron_boss) {
 			// Orchard Camp: an unguarded purse and no ford.
-			if (water.active() || n != 24 || p.size()-at != 5+3+8+8+4+d.wave_count) return false;
+			if (water.active() || n != 24 || p.size()-at != 5+3+8+8+4+d.wave_count) return BD_NO;
 		} else if (!water.plain_ford() || water.primary_gate() != q.gate ||
-				d.troops[P::RONDASH].type < 0 || p.size()-at != 5+3+6+14+d.wave_count+17) return false;
+				d.troops[P::RONDASH].type < 0 || p.size()-at != 5+3+6+14+d.wave_count+17) return BD_NO;
 		auto &barn = d.barn;
 		barn.gold = count(10000,1);
 		const double x = read(100000,-100000), y = read(100000,-100000);
 		barn.point = vec(x,y);
 		barn.reach = read(1000,1);
 		const auto text = count(4294967295LL);
-		if (!ok || !map.bounds.has_point(barn.point) || barn.point.x <= map.x+map.half+200) return false;
+		if (!ok || !map.bounds.has_point(barn.point) || barn.point.x <= map.x+map.half+200) return BD_NO;
 		barn.armed = !d.baron_boss;
 		if (barn.armed && talk.active()) {
 			barn.line = int64_t(talk.words.size());
@@ -457,7 +457,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	if (d.faction_wave() || d.veteran.enabled) {
 		// Roll from the independent captain stream; unsupported officer
 		// composition must fail before the owner is allowed a first tick.
-		if (p.size()-at < 3 || q.gate >= int64_t(map.front.size())) return false;
+		if (p.size()-at < 3 || q.gate >= int64_t(map.front.size())) return BD_NO;
 		uint64_t dice = uint64_t(count(4294967295LL));
 		dice |= uint64_t(count(4294967295LL))<<32;
 		const auto chance = count(100);
@@ -468,7 +468,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			// Only one kind in the faction list. The captain stream is
 			// independent of combat; a different roll is not this slice.
 			const bool extra = sample%100 < chance;
-			if (extra == d.sortie.enabled) return false;
+			if (extra == d.sortie.enabled) return BD_NO;
 			d.company.count = extra ? 4 : 2;
 			d.company.picks.fill(1);
 		} else if (d.company.enabled) {
@@ -482,31 +482,31 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				group.picks[size_t(i)] = d.hollow ? (sample%3 == 2 ? 1 : sample%3 ? 0 : 2) : (sample%3 == 2 ? 2 : d.horde ? 1 : 0);
 			}
 			if (d.hearth) {
-				if (group.count != 4 || group.picks != std::array<int,4>{1,1,1,1}) return false;
+				if (group.count != 4 || group.picks != std::array<int,4>{1,1,1,1}) return BD_NO;
 			} else if (d.horde) {
 				if (group.count != 2 || group.picks[0]!=((d.burnt || d.ram_objective) ? 2 : 1) ||
-						group.picks[1]!=((d.ashwatch || d.burnt) ? 2 : 1)) return false;
+						group.picks[1]!=((d.ashwatch || d.burnt) ? 2 : 1)) return BD_NO;
 			} else if (d.crown) {
-				if (group.count != 4 || group.picks != std::array<int,4>{1,2,1,1}) return false;
+				if (group.count != 4 || group.picks != std::array<int,4>{1,2,1,1}) return BD_NO;
 			} else if (d.reed) {
-				if (group.count != 4 || group.picks != std::array<int,4>{0,0,0,2}) return false;
+				if (group.count != 4 || group.picks != std::array<int,4>{0,0,0,2}) return BD_NO;
 			} else if (d.hollow) {
 				const int first = d.sunken || d.rain_company() ? 2 : d.fen ? 0 : 1;
-				if (group.count != 2 || group.picks[0] != first || group.picks[1] != (d.sunken ? 2 : 1)) return false;
+				if (group.count != 2 || group.picks[0] != first || group.picks[1] != (d.sunken ? 2 : 1)) return BD_NO;
 			} else if (d.bridge || d.cargo || d.well.inland) {
-				if (group.count != 2 || group.picks[0] != (d.dark_ford ? 0 : 2) || group.picks[1] != 0) return false;
+				if (group.count != 2 || group.picks[0] != (d.dark_ford ? 0 : 2) || group.picks[1] != 0) return BD_NO;
 			} else if (d.well.enabled || d.beacon || d.gates || d.crossroads || d.sworn_marshal()) {
 				const int expect = d.lock_ford ? 2 : 0;
-				if (group.count != 2 || group.picks[0] != expect || group.picks[1] != expect) return false;
+				if (group.count != 2 || group.picks[0] != expect || group.picks[1] != expect) return BD_NO;
 			} else if (d.ferry) {
-				if (group.count != 2 || group.picks[0] != 0 || group.picks[1] != 2) return false;
+				if (group.count != 2 || group.picks[0] != 0 || group.picks[1] != 2) return BD_NO;
 			} else if (d.company_evacuation()) {
-				if (group.count != 2 || group.picks[0] != 2 || group.picks[1] != 2) return false;
-			} else if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return false;
+				if (group.count != 2 || group.picks[0] != 2 || group.picks[1] != 2) return BD_NO;
+			} else if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return BD_NO;
 		} else if (d.oathbound()) {
 			// The opening pair is guaranteed; any late reinforcements
 			// or a different pair still require a different contract.
-			if (sample%100 < chance) return false;
+			if (sample%100 < chance) return BD_NO;
 			auto pick = [&]() {
 				do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
 				while (sample < (0u-3u)%3u);
@@ -514,17 +514,17 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			};
 			const auto first = pick();
 			const auto second = pick();
-			if (!((first==1 && second==0) || (first==0 && second==1))) return false;
+			if (!((first==1 && second==0) || (first==0 && second==1))) return BD_NO;
 			d.war_first = first==1;
 			war = true;
 		} else if (sample%100 < chance) {
-			if (d.evacuation.beasts || (!d.veteran.enabled && !d.evacuation.enabled)) return false;
+			if (d.evacuation.beasts || (!d.veteran.enabled && !d.evacuation.enabled)) return BD_NO;
 			do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
 			while (sample < (0u-3u)%3u);
 			war = sample%3 == 1;
 			shield = sample%3 == 2;
 			// A later veteran morning keeps any officer home (below), a drill captain too.
-			if (!war && !shield && !(d.veteran.enabled && d.day >= 2)) return false;
+			if (!war && !shield && !(d.veteran.enabled && d.day >= 2)) return BD_NO;
 		}
 	}
 	if (d.veteran.enabled) {
@@ -537,20 +537,20 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.adapt_riders = count(1000,1);
 			d.veteran.counter_weight = count(10);
 			if (!ok || d.pavise == d.pike || d.troops[size_t(d.pavise)].type < 0 ||
-					d.troops[size_t(d.pike)].type < 0) return false;
+					d.troops[size_t(d.pike)].type < 0) return BD_NO;
 		}
 		const auto tail = p.size()-at-9-d.wave_count;
 		// A later veteran morning adds the camp and intel block read above.
-		if (d.wave_count != 3 || (d.day != 1 && d.oathbound())) return false;
+		if (d.wave_count != 3 || (d.day != 1 && d.oathbound())) return BD_NO;
 		// A later veteran morning carries no officer contract: a rolled officer stays home.
 		if (d.day >= 2) war = shield = false;
 		if (d.oathbound()) {
-			if (tail != 13 && tail != 17) return false;
+			if (tail != 13 && tail != 17) return BD_NO;
 		} else {
 			// The night-raid oath leaves the ordinary veteran's daylight contract unchanged.
 			const auto day_oaths = d.oaths == 2 ? 0 : d.oaths;
-			if (day_oaths && (day_oaths != 1 || !tail)) return false;
-			if (war ? (tail != 9 || day_oaths) : shield ? tail != 11 : (tail != 0 && tail != 6)) return false;
+			if (day_oaths && (day_oaths != 1 || !tail)) return BD_NO;
+			if (war ? (tail != 9 || day_oaths) : shield ? tail != 11 : (tail != 0 && tail != 6)) return BD_NO;
 		}
 		auto &v = d.veteran;
 		v.medic = count(n-1,P::ARCHER+1);
@@ -560,7 +560,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		w.combat.smoke_radius = read(1000,1);
 		w.combat.smoke_spread = read(1000);
 		if (!ok || d.troops[size_t(d.saboteur)].type < 0 ||
-				!(w.definitions[size_t(d.troops[size_t(d.saboteur)].type)].tags & BattleEvents::SABOTEUR)) return false;
+				!(w.definitions[size_t(d.troops[size_t(d.saboteur)].type)].tags & BattleEvents::SABOTEUR)) return BD_NO;
 		v.sappers = count(8);
 		v.traps_per_sapper = count(100,1);
 		for (int64_t i = 0; i < d.wave_count; ++i) v.flank_seed[size_t(i)] = count(4294967295LL);
@@ -573,14 +573,14 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.barn.point = vec(x,y);
 			d.barn.reach = read(1000,1);
 			d.barn.armed = false;
-			if (!map.bounds.has_point(d.barn.point) || x <= map.x+map.half+200) return false;
+			if (!map.bounds.has_point(d.barn.point) || x <= map.x+map.half+200) return BD_NO;
 		}
 		if (tail) {
 			// Reserve releases need not be paired with a barn incident.
 			v.reserve_percent = count(80,1);
 			v.reserve_delay = count(10000,1);
 			if (v.reserve_delay >= q.interval*100/q.speed ||
-					d.troops[P::SWORD].type < 0 || d.troops[P::CROSSBOW].type < 0) return false;
+					d.troops[P::SWORD].type < 0 || d.troops[P::CROSSBOW].type < 0) return BD_NO;
 		}
 		if (shield || war) {
 			auto &officer = d.oathbound() ? d.war : d.drill;
@@ -592,14 +592,14 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				officer.cry_shock = count(100,1);
 				officer.cry_ticks = count(10000,1);
 			} else officer.bulwark_rallies = count(100,1);
-			if (!ok || n <= P::ARCHER+2 || v.medic != n-(d.oathbound() ? 3 : 2) || d.troops[size_t(n-1)].type < 0) return false;
+			if (!ok || n <= P::ARCHER+2 || v.medic != n-(d.oathbound() ? 3 : 2) || d.troops[size_t(n-1)].type < 0) return BD_NO;
 			officer.kind = n-1;
 			auto &unit = w.definitions[size_t(d.troops[size_t(officer.kind)].type)];
 			unit.tags |= BattleEvents::DRILL;
 			if (war) {
 				// Foot charge uses the standard run counter, without the
 				// CAVALRY class or its charge-cycle tactic.
-				if (!(unit.tags & BattleEvents::INFANTRY) || (unit.tags & (BattleEvents::CAVALRY | BattleEvents::RANGED))) return false;
+				if (!(unit.tags & BattleEvents::INFANTRY) || (unit.tags & (BattleEvents::CAVALRY | BattleEvents::RANGED))) return BD_NO;
 				unit.charge_bonus = read(10,0);
 				unit.tags |= BattleEvents::FEAR;
 			}
@@ -614,32 +614,32 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			other.kind = n-2;
 			d.wight = count(v.medic-1,P::ARCHER+1);
 			d.wight_cost = count(10000,1);
-			if (!ok || d.troops[size_t(other.kind)].type < 0 || d.troops[size_t(d.wight)].type < 0) return false;
+			if (!ok || d.troops[size_t(other.kind)].type < 0 || d.troops[size_t(d.wight)].type < 0) return BD_NO;
 			auto &unit = w.definitions[size_t(d.troops[size_t(other.kind)].type)];
 			unit.tags |= BattleEvents::DRILL;
 			const auto &dead = w.definitions[size_t(d.troops[size_t(d.wight)].type)];
-			if (!(dead.tags & BattleEvents::UNDEAD) || !(dead.tags & BattleEvents::FEAR)) return false;
+			if (!(dead.tags & BattleEvents::UNDEAD) || !(dead.tags & BattleEvents::FEAR)) return BD_NO;
 		}
-		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
+		if (!ok || d.troops[size_t(v.medic)].type < 0) return BD_NO;
 		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
 	} else if ((d.company.enabled || d.bank) && !d.evacuation.beasts) {
 		auto &f = d.sortie;
 		for (auto *kind : {&f.line,&f.special,&f.flank}) {
 			*kind = count(n-((d.hollow || d.horde) ? 2 : 3));
-			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return false;
+			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return BD_NO;
 			f.cost[size_t(*kind)] = count(10000,1);
 		}
 		if (d.rain_company()) {
 			w.combat.rain_misfire = read(1);
 		} else if (d.bank || d.ashwatch || d.dark_ford || d.crown || (d.fen && !d.reed)) {
-			if (d.sunken && !field_camp()) return false;
+			if (d.sunken && !field_camp()) return BD_NO;
 			// Sight, not a wet weapon roll. No refugee packet on this map.
 			d.visibility = read(1,0.01);
-			if (d.visibility >= 1) return false;
+			if (d.visibility >= 1) return BD_NO;
 		} else if (d.bridge || d.well.enabled) {
 			if (d.hollow) {
 				d.visibility = read(1,0.01);
-				if (d.visibility >= 1) return false;
+				if (d.visibility >= 1) return BD_NO;
 			} else if (!d.hearth) w.combat.rain_misfire = read(1);
 			if (d.well.enabled) {
 				auto &well = d.well;
@@ -648,11 +648,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				well.limit = count(100000,1);
 				well.recover = count(well.limit,1);
 				if (!ok || line <= map.rear || line >= map.x || !map.bounds.has_point(well.point) ||
-						curtain::outside(map,well.point)) return false;
+						curtain::outside(map,well.point)) return BD_NO;
 			}
 		} else if (d.beacon || d.gates || d.crossroads || d.sworn_marshal()) {
-			if (d.crossroads && !field_camp()) return false;
-			if (d.sworn_marshal() && !marshal(n-3)) return false;
+			if (d.crossroads && !field_camp()) return BD_NO;
+			if (d.sworn_marshal() && !marshal(n-3)) return BD_NO;
 			if (!d.lock_ford) {
 				w.combat.wind_max = read(200);
 				w.combat.wind_share = read(1);
@@ -664,9 +664,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			evac.required = count(16,1);
 			d.visibility = read(1,0.01);
 			if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165 ||
-					(d.snowbound ? d.visibility != 1.0 : d.visibility >= 1) || q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
+					(d.snowbound ? d.visibility != 1.0 : d.visibility >= 1) || q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return BD_NO;
 		}
-		if (count(2) != 2 || count(2) != 2) return false;
+		if (count(2) != 2 || count(2) != 2) return BD_NO;
 		auto &drill = d.drill;
 		drill.gap = read(1000,1);
 		drill.reach = read(1000,1);
@@ -680,12 +680,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.reserve_delay = count(10000,1);
 		d.dressing_period = count(10000,1);
 		if (d.horde) {
-			if (n != ((d.ashwatch || d.burnt || (d.ram_objective && !d.bank)) ? 25 : 24) || f.line != 18 || f.special != 21 || f.flank != 22) return false;
+			if (n != ((d.ashwatch || d.burnt || (d.ram_objective && !d.bank)) ? 25 : 24) || f.line != 18 || f.special != 21 || f.flank != 22) return BD_NO;
 			if (!(w.definitions[size_t(d.troops[21].type)].tags & BattleEvents::SABOTEUR) ||
-					!(w.definitions[size_t(d.troops[22].type)].tags & BattleEvents::BURROWER)) return false;
+					!(w.definitions[size_t(d.troops[22].type)].tags & BattleEvents::BURROWER)) return BD_NO;
 			d.wight = count(n-1);
 			d.wight_cost = count(10000,1);
-			if (!ok || d.wight != 20 || d.troops[20].type < 0) return false;
+			if (!ok || d.wight != 20 || d.troops[20].type < 0) return BD_NO;
 			f.cost[20] = d.wight_cost;
 			auto &leader = d.company.slots[0];
 			leader = drill;
@@ -694,9 +694,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			leader.cry_shock = count(100,1);
 			leader.cry_ticks = count(10000,1);
 			const auto charge = read(10);
-			if (!ok || leader.kind != 23 || d.troops[23].type < 0) return false;
+			if (!ok || leader.kind != 23 || d.troops[23].type < 0) return BD_NO;
 			auto &unit = w.definitions[size_t(d.troops[23].type)];
-			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return BD_NO;
 			unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
 			unit.charge_bonus = charge;
 			if (d.ashwatch || d.burnt || (d.ram_objective && !d.bank)) {
@@ -705,10 +705,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				guard.kind = count(n-1);
 				guard.cost = count(10000,1);
 				guard.bulwark_rallies = rallies;
-				if (!ok || guard.kind != 24 || d.troops[24].type < 0) return false;
+				if (!ok || guard.kind != 24 || d.troops[24].type < 0) return BD_NO;
 				auto &shield_unit = w.definitions[size_t(d.troops[24].type)];
 				if (!(shield_unit.tags & BattleEvents::INFANTRY) ||
-						(shield_unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED))) return false;
+						(shield_unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED))) return BD_NO;
 				shield_unit.tags |= BattleEvents::DRILL;
 				if (d.burnt) leader = guard;
 				else if (d.ram_objective) std::swap(leader,guard);
@@ -723,16 +723,16 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			// Roster indices are stable and distinct from the resurrection template.
 			if (n != ((d.fen && !d.sunken) || d.crown ? 24 : 23) || f.line != 19 || f.flank != 20 || f.special != 21 ||
 					roster.size() < 2 || roster[roster.size()-2].team != 1 ||
-					w.definitions[roster.size()-2].tags != (BattleEvents::INFANTRY|BattleEvents::UNDEAD)) return false;
+					w.definitions[roster.size()-2].tags != (BattleEvents::INFANTRY|BattleEvents::UNDEAD)) return BD_NO;
 			const auto mage = BattleEvents::MAGE|BattleEvents::UNDEAD;
-			if ((w.definitions[size_t(d.troops[size_t(f.special)].type)].tags & mage) != mage) return false;
+			if ((w.definitions[size_t(d.troops[size_t(f.special)].type)].tags & mage) != mage) return BD_NO;
 			d.wight = f.flank;
 			d.wight_cost = f.cost[size_t(f.flank)];
 			if (d.fen || d.crown) {
 				const auto kind = count(n-1), cost = count(10000,1);
-				if (!ok || kind != 22 || d.troops[size_t(kind)].type < 0) return false;
+				if (!ok || kind != 22 || d.troops[size_t(kind)].type < 0) return BD_NO;
 				auto &guard = w.definitions[size_t(d.troops[size_t(kind)].type)];
-				if (!(guard.tags & BattleEvents::INFANTRY) || guard.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				if (!(guard.tags & BattleEvents::INFANTRY) || guard.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return BD_NO;
 				guard.tags |= BattleEvents::DRILL;
 				auto &first = d.company.slots[0];
 				first = drill;
@@ -750,9 +750,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				shield_officer.kind = count(n-1);
 				shield_officer.cost = count(10000,1);
 				shield_officer.bulwark_rallies = rallies;
-				if (!ok || shield_officer.kind != n-1 || d.troops.back().type < 0) return false;
+				if (!ok || shield_officer.kind != n-1 || d.troops.back().type < 0) return BD_NO;
 				auto &unit = w.definitions[size_t(d.troops.back().type)];
-				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return BD_NO;
 				unit.tags |= BattleEvents::DRILL;
 			} else if (d.sunken) {
 				// Copy the template, not the identity assigned later on purchase.
@@ -765,9 +765,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				captain.cry_shock = count(100,1);
 				captain.cry_ticks = count(10000,1);
 				const auto charge = read(10);
-				if (!ok || captain.kind != n-1 || d.troops[size_t(captain.kind)].type < 0) return false;
+				if (!ok || captain.kind != n-1 || d.troops[size_t(captain.kind)].type < 0) return BD_NO;
 				auto &unit = w.definitions[size_t(d.troops[size_t(captain.kind)].type)];
-				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return BD_NO;
 				unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
 				unit.charge_bonus = charge;
 				if (d.crown) {
@@ -783,20 +783,20 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			rise.cooldown = count(10000,1);
 			rise.limit = count(100,1);
 			rise.baseline = count(1000);
-			if (!ok || w.actors.size()+size_t(rise.limit) > MAX_ACTORS) return false;
+			if (!ok || w.actors.size()+size_t(rise.limit) > MAX_ACTORS) return BD_NO;
 			rise.summoning = true;
 		} else {
 			d.wight = count(n-3,P::ARCHER+1);
 			d.wight_cost = count(10000,1);
 			if (!ok || n < 12 || d.troops[size_t(d.wight)].type < 0 || f.cost[size_t(d.wight)] ||
-					(d.sworn_marshal() && d.wight == d.marshal.kind)) return false;
+					(d.sworn_marshal() && d.wight == d.marshal.kind)) return BD_NO;
 			f.cost[size_t(d.wight)] = d.wight_cost;
 			for (int kind=0; kind<=2; kind+=2) {
 				const auto slot = count(n-1);
 				const auto price = count(10000,1);
-				if (!ok || slot != n-2+kind/2 || d.troops[size_t(slot)].type < 0) return false;
+				if (!ok || slot != n-2+kind/2 || d.troops[size_t(slot)].type < 0) return BD_NO;
 				auto &unit = w.definitions[size_t(d.troops[size_t(slot)].type)];
-				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return BD_NO;
 				unit.tags |= BattleEvents::DRILL;
 				for (int i=0; i<d.company.count; ++i) if (d.company.picks[size_t(i)] == kind) {
 					auto &officer = d.company.slots[size_t(i)];
@@ -810,24 +810,24 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		for (int64_t i=0;i<d.wave_count;++i) v.flank_seed[size_t(i)] = count(4294967295LL);
 		q.cost[P::BOMBARD] = count(100000,1);
 		q.hp[P::BOMBARD] = count(100000,1);
-		if (!ok || at+17 != p.size()) return false;
+		if (!ok || at+17 != p.size()) return BD_NO;
 		auto &m = d.machines[P::BOMBARD];
-		if (!decode_machine(m,p.ptr()+at) || m.action != (d.hollow ? M::ACCESS_WORK : d.horde ? M::RAM : M::BALL) || p[at+4] != double(q.hp[P::BOMBARD])) return false;
+		if (!decode_machine(m,p.ptr()+at) || m.action != (d.hollow ? M::ACCESS_WORK : d.horde ? M::RAM : M::BALL) || p[at+4] != double(q.hp[P::BOMBARD])) return BD_NO;
 		at += 17;
 	} else if (d.evacuation.beasts) {
-		if (war || shield || n != (d.company.enabled ? 26 : 25) || d.wave_count != 3) return false;
+		if (war || shield || n != (d.company.enabled ? 26 : 25) || d.wave_count != 3) return BD_NO;
 		auto &evac = d.evacuation;
 		if (d.sortie.enabled) {
-			if (!field_camp()) return false;
+			if (!field_camp()) return BD_NO;
 			w.combat.rain_misfire = read(1);
 		} else {
 			evac.crossing = read(100000,1);
 			evac.required = count(16,1);
-			if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165) return false;
+			if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165) return BD_NO;
 		}
 		d.visibility = read(1,0.01);
 		evac.terror = count(10000,1);
-		if (q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
+		if (q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return BD_NO;
 		d.dressing_period = count(10000,1);
 		d.veteran.sappers = count(8);
 		d.veteran.traps_per_sapper = count(100,1);
@@ -835,15 +835,15 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		int64_t index = 21;
 		for (auto *kind : {&front.line,&front.special,&front.flank,&front.screen}) {
 			*kind = count(n-1);
-			if (!ok || *kind != index++ || d.troops[size_t(*kind)].type < 0) return false;
+			if (!ok || *kind != index++ || d.troops[size_t(*kind)].type < 0) return BD_NO;
 			const auto tags = w.definitions[size_t(d.troops[size_t(*kind)].type)].tags;
 			const bool air = kind == &front.special || kind == &front.flank;
 			if (!(tags & (air ? BattleEvents::FLYER : BattleEvents::ARMORED)) ||
-					!(tags & (kind == &front.flank ? BattleEvents::FAST : BattleEvents::FEAR))) return false;
+					!(tags & (kind == &front.flank ? BattleEvents::FAST : BattleEvents::FEAR))) return BD_NO;
 			front.cost[size_t(*kind)] = count(10000,1);
 		}
 		if (d.company.enabled) {
-			if (count(2)!=2 || count(2)!=2) return false;
+			if (count(2)!=2 || count(2)!=2) return BD_NO;
 			auto &captain = d.company.slots[0];
 			captain.reach = read(1000,1);
 			captain.support = count();
@@ -859,12 +859,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.veteran.reserve_percent = count(100,1);
 			d.veteran.reserve_delay = count(10000,1);
 			if (!ok || captain.kind != n-1 || d.troops[size_t(captain.kind)].type < 0 ||
-					d.troops[size_t(d.wight)].type < 0 || front.cost[size_t(d.wight)]) return false;
+					d.troops[size_t(d.wight)].type < 0 || front.cost[size_t(d.wight)]) return BD_NO;
 			const auto mask = BattleEvents::UNDEAD | BattleEvents::FEAR;
-			if ((w.definitions[size_t(d.troops[size_t(d.wight)].type)].tags & mask) != mask) return false;
+			if ((w.definitions[size_t(d.troops[size_t(d.wight)].type)].tags & mask) != mask) return BD_NO;
 			front.cost[size_t(d.wight)] = d.wight_cost;
 			auto &unit = w.definitions[size_t(d.troops[size_t(captain.kind)].type)];
-			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return BD_NO;
 			unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
 			unit.charge_bonus = charge;
 			for (int j=1;j<d.company.count;++j) d.company.slots[size_t(j)] = captain;
@@ -874,12 +874,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		auto &front = d.sortie;
 		for (auto *kind : {&front.line,&front.special,&front.flank,&front.screen}) {
 			*kind = count(n-2);
-			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return false;
+			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return BD_NO;
 			front.cost[size_t(*kind)] = count(10000,1);
 		}
 		if (front.line != P::SWORD || front.special != P::CROSSBOW || front.flank != 21 || front.screen != 22 ||
 				front.cost[P::SWORD] != q.troops[P::SWORD] || front.cost[P::CROSSBOW] != q.troops[P::CROSSBOW] ||
-				!marshal(n-1)) return false;
+				!marshal(n-1)) return BD_NO;
 		w.combat.rain_misfire = read(1);
 		d.dressing_period = count(10000,1);
 		d.veteran.sappers = count(8);
@@ -887,12 +887,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		for (int64_t i=0;i<d.wave_count;++i) d.veteran.flank_seed[size_t(i)] = count(4294967295LL);
 		morale.barons = true;
 	} else if (d.evacuation.enabled) {
-		if (!war || n < P::ARCHER+5 || d.troops[size_t(n-1)].type < 0) return false;
+		if (!war || n < P::ARCHER+5 || d.troops[size_t(n-1)].type < 0) return BD_NO;
 		auto &evac = d.evacuation;
 		evac.crossing = read(100000,1);
 		evac.required = count(16,1);
 		if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165 ||
-				q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
+				q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return BD_NO;
 		auto &captain = d.drill;
 		captain.kind = n-1;
 		captain.cost = count(100000,1);
@@ -902,7 +902,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		captain.cry_shock = count(100,1);
 		captain.cry_ticks = count(10000,1);
 		auto &unit = w.definitions[size_t(d.troops[size_t(captain.kind)].type)];
-		if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+		if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return BD_NO;
 		unit.charge_bonus = read(10,0);
 		unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
 		w.combat.wind_max = read(200);
@@ -913,23 +913,23 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		auto &front = d.sortie;
 		for (auto *kind : {&front.line,&front.special,&front.flank,&front.screen}) {
 			*kind = count(n-2);
-			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return false;
+			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return BD_NO;
 			front.cost[size_t(*kind)] = count(10000,1);
 		}
 		if (front.line != P::SWORD || front.special != P::CROSSBOW ||
-				front.cost[P::SWORD] != q.troops[P::SWORD] || front.cost[P::CROSSBOW] != q.troops[P::CROSSBOW]) return false;
+				front.cost[P::SWORD] != q.troops[P::SWORD] || front.cost[P::CROSSBOW] != q.troops[P::CROSSBOW]) return BD_NO;
 		for (int64_t i=0;i<d.wave_count;++i) d.veteran.flank_seed[size_t(i)] = count(4294967295LL);
 		for (const auto &t : d.troops) if (t.type >= 0 &&
-				(w.definitions[size_t(t.type)].tags & BattleEvents::BURROWER)) return false;
+				(w.definitions[size_t(t.type)].tags & BattleEvents::BURROWER)) return BD_NO;
 		morale.barons = true;
 	} else if (d.marshal.enabled) {
 		auto &front = d.sortie;
 		for (auto *kind : {&front.line,&front.special,&front.flank}) {
 			*kind = count(n-1,P::ARCHER+1);
-			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return false;
+			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return BD_NO;
 			front.cost[size_t(*kind)] = count(10000,1);
 		}
-		if (!marshal(n-1)) return false;
+		if (!marshal(n-1)) return BD_NO;
 		w.combat.rain_misfire = read(1);
 		d.dressing_period = count(10000,1);
 		d.veteran.sappers = count(10);
@@ -937,46 +937,46 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		q.cost[P::BOMBARD] = count(100000,1);
 		q.hp[P::BOMBARD] = count(100000,1);
 		for (size_t j=0;j<size_t(d.wave_count);++j) d.veteran.flank_seed[j] = count(4294967295LL);
-		if (!ok || at+17 != p.size()) return false;
+		if (!ok || at+17 != p.size()) return BD_NO;
 		auto &m = d.machines[P::BOMBARD];
-		if (!decode_machine(m,p.ptr()+at) || m.action != M::BALL || p[at+4] != double(q.hp[P::BOMBARD])) return false;
+		if (!decode_machine(m,p.ptr()+at) || m.action != M::BALL || p[at+4] != double(q.hp[P::BOMBARD])) return BD_NO;
 		at += 17;
 	} else if (d.sortie.enabled) {
 		const bool coast = water.coastal_river();
 		if (coast != water.active() || p.size()-at != (coast ? 16 : 12) ||
-				!map.front[size_t(q.gate)].open) return false;
+				!map.front[size_t(q.gate)].open) return BD_NO;
 		auto &front = d.sortie;
 		front.winter = !coast;
 		for (auto *kind : {&front.line,&front.special,&front.flank}) {
 			*kind = count(n-1,P::ARCHER+1);
-			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return false;
+			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return BD_NO;
 			front.cost[size_t(*kind)] = count(10000,1);
 		}
-		if (!field_camp()) return false;
+		if (!field_camp()) return BD_NO;
 		if (coast) {
 			d.veteran.reserve_percent = count(80,1);
 			d.veteran.reserve_delay = count(10000,1);
 			w.combat.wind_max = read(200);
 			w.combat.wind_share = read(1);
-			if (!ok || d.veteran.reserve_delay >= q.interval*100/q.speed) return false;
+			if (!ok || d.veteran.reserve_delay >= q.interval*100/q.speed) return BD_NO;
 		}
 	} else if (at < p.size()) {
 		constexpr int64_t BARN = 5, LEGACY_OFFICER = 8, OFFICER_SEED = 3, OFFICER_ROLES = 17;
 		const int64_t tail = p.size()-at;
 		const bool typed = tail == BARN+OFFICER_SEED+OFFICER_ROLES;
 		if ((tail != BARN && tail != BARN+LEGACY_OFFICER && !typed) || d.raid || d.reserve_task ||
-				d.troops[P::RONDASH].type < 0) return false;
+				d.troops[P::RONDASH].type < 0) return BD_NO;
 		auto &barn = d.barn;
 		barn.gold = count(10000,1);
 		const auto x = read(100000,-100000), y = read(100000,-100000);
 		barn.point = vec(x,y);
 		barn.reach = read(1000,1);
 		const auto text = count(4294967295LL);
-		if (!ok || !map.bounds.has_point(barn.point) || barn.point.x <= map.x+map.half+200) return false;
+		if (!ok || !map.bounds.has_point(barn.point) || barn.point.x <= map.x+map.half+200) return BD_NO;
 		if (at < p.size()) {
 			// Unarmed barn: use the independent officer stream, not combat RNG.
 			barn.armed = false;
-			if (typed != d.typed_barn_officer()) return false;
+			if (typed != d.typed_barn_officer()) return BD_NO;
 			uint64_t dice = uint64_t(count(4294967295LL));
 			dice |= uint64_t(count(4294967295LL))<<32;
 			const auto chance = count(100);
@@ -988,7 +988,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			};
 			if (typed) {
 				const int pick = draw(100) < chance ? draw(3) : -1;
-				if (!import_single_officer(pick)) return false;
+				if (!import_single_officer(pick)) return BD_NO;
 			} else {
 				auto &drill = d.drill;
 				drill.cost = count(100000,1);
@@ -996,9 +996,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				drill.reach = read(1000,1);
 				drill.support = count();
 				drill.pull = read(1,0.001);
-				if (!ok || d.difficulty || n <= P::ARCHER+1 || d.troops[size_t(n-1)].type < 0) return false;
+				if (!ok || d.difficulty || n <= P::ARCHER+1 || d.troops[size_t(n-1)].type < 0) return BD_NO;
 				if (draw(100)<chance) {
-					if (draw(3)!=0) return false;
+					if (draw(3)!=0) return BD_NO;
 					drill.kind = n-1;
 					w.definitions[size_t(d.troops[size_t(drill.kind)].type)].tags |= BattleEvents::DRILL;
 				}
@@ -1008,7 +1008,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			talk.words.push_back(text);
 		}
 	}
-	if (!ok || at != p.size()) return false;
+	if (!ok || at != p.size()) return BD_NO;
 	// Match the installed campaign incident before planning the first wave.
 	// A previously demolished gate is already passable and has no latches to move.
 	if (incident.broken && w.sections[size_t(gate)].hp > 0) {
@@ -1018,7 +1018,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	if (d.answer.extra) {
 		// The counter pavise joins as one more kind only now: the mode checks
 		// above read the roster's own last kinds (d.troops.back(), n-1).
-		if (d.troops.size() >= d.sortie.cost.size()) return false;
+		if (d.troops.size() >= d.sortie.cost.size()) return BD_NO;
 		d.answer.pavise = int64_t(d.troops.size());
 		d.troops.push_back(d.answer.counter);
 		w.definitions[size_t(d.answer.counter.type)].lucky = d.answer.counter_lucky;
@@ -1120,7 +1120,7 @@ bool NativeSiegeSession::Core::aid_groups() {
 		const bool crown = k==1;
 		const auto &aid = d.aid[k];
 		if (w.tick % aid.period || (crown && !d.reserves)) continue;
-		if (size_t(w.tick/aid.period) > aid.dice.size()) return false;
+		if (size_t(w.tick/aid.period) > aid.dice.size()) return BD_NO;
 		auto dice = aid.dice[size_t(w.tick/aid.period-1)];
 		if (BattleEvents::fraction(dice,(1442695040888963407ULL << 1) | 1) >= aid.chance) continue;
 		const auto lane = d.wave.main;
@@ -1141,7 +1141,7 @@ bool NativeSiegeSession::Core::aid_groups() {
 			}
 		}
 		if (groups.empty()) continue;
-		if (!deploy_groups(groups,false)) return false;
+		if (!deploy_groups(groups,false)) return BD_NO;
 		if (crown) --d.reserves;
 	}
 	return true;
@@ -1161,7 +1161,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			auto &m = w.machines.emplace_back(d.machines[size_t(e.kind)]);
 			m.key = {int64_t(w.machines.size()),w.generation};
 			if (d.ram_objective && e.kind == P::BOMBARD) {
-				if (d.boss_engine > 0 || m.action != M::RAM) return false;
+				if (d.boss_engine > 0 || m.action != M::RAM) return BD_NO;
 				d.boss_engine = m.key.id;
 			}
 			m.target_section = e.lane;
@@ -1195,14 +1195,14 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			layout = (tags & BattleEvents::SHIELD) ? 2 : (tags & BattleEvents::RANGED) ? 1 : 0;
 		}
 		if (w.actors.size()+size_t(stats.size)>MAX_ACTORS || !enlist(size_t(type.type),e.point,stats.size,heading,layout) ||
-				!talk.enlist(w,size_t(type.type))) return false;
+				!talk.enlist(w,size_t(type.type))) return BD_NO;
 		auto &s = w.squads.back();
 		if (tracked) d.split.soldiers.push_back(w.squads.size()-1);
 		s.spirit.initial = stats.size;
 		s.spirit.baseline = type.morale;
 		if (e.kind == d.veteran.medic) s.spirit.role = BattleSpirit::MEDIC;
 		if (d.marshal.enabled && d.marshal.kind == e.kind) {
-			if (d.marshal.squad > 0) return false;
+			if (d.marshal.squad > 0) return BD_NO;
 			d.marshal.squad = s.key.id;
 		}
 		if (d.raid && e.kind == d.saboteur) d.smoke_id = s.key.id; // covers itself near the wall
@@ -1219,7 +1219,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		march.rally = e.rally;
 		march.pace = type.pace;
 		if (e.kind == P::CREW) {
-			if (w.machines.empty() || w.machines.back().bearers != s.key.id) return false;
+			if (w.machines.empty() || w.machines.back().bearers != s.key.id) return BD_NO;
 			s.carried_engine = w.machines.back().key.id;
 			march.pace = d.march;
 			continue;
@@ -1229,13 +1229,13 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			auto officer = std::find_if(slots.begin(), slots.end(), [&](const auto &a) {
 				return a.kind == e.kind && a.captain < 0;
 			});
-			if (officer == slots.end() || e.crew < 1 || e.crew+1 != s.key.id) return false;
+			if (officer == slots.end() || e.crew < 1 || e.crew+1 != s.key.id) return BD_NO;
 			officer->captain = s.key.id;
 			officer->escort = e.crew;
 			if (!officer->bulwark_rallies && !officer->cry_ticks) d.drill = *officer;
 		} else if (d.drill.kind == e.kind || d.war.kind == e.kind) {
 			auto &officer = d.drill.kind == e.kind ? d.drill : d.war;
-			if (officer.captain >= 0 || e.crew < 1 || e.crew+1 != s.key.id) return false;
+			if (officer.captain >= 0 || e.crew < 1 || e.crew+1 != s.key.id) return BD_NO;
 			officer.captain = s.key.id;
 			officer.escort = e.crew;
 		}
@@ -1276,7 +1276,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 }
 
 bool NativeDefense::Split::triggered(const BattleState &w,double x,bool at_deadline) {
-	if (target < 0) return false;
+	if (target < 0) return BD_NO;
 	bool marching = false;
 	for (auto i : soldiers) {
 		const auto &s = w.squads[i];
@@ -1288,7 +1288,7 @@ bool NativeDefense::Split::triggered(const BattleState &w,double x,bool at_deadl
 		if (at_deadline || s.anchor.x <= x) return true;
 	}
 	if (!marching) target = -1; // No head remains: finish without steering.
-	return false;
+	return BD_NO;
 }
 
 void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
@@ -1740,8 +1740,8 @@ void NativeSiegeSession::Core::convoy_step() {
 
 // Packet: [point x, y, goal x, y, radius, speed (pixels a tick), threshold x, gate section].
 bool NativeSiegeSession::Core::configure_convoy(const F &data) {
-	if (data.size() != 8) return false;
-	for (int64_t j = 0; j < data.size(); ++j) if (!std::isfinite(data[j])) return false;
+	if (data.size() != 8) return BD_NO;
+	for (int64_t j = 0; j < data.size(); ++j) if (!std::isfinite(data[j])) return BD_NO;
 	const double *p = data.ptr();
 	const godot::Rect2 field = map.bounds.grow(1000);
 	auto &c = convoy;
@@ -1752,7 +1752,7 @@ bool NativeSiegeSession::Core::configure_convoy(const F &data) {
 	c.threshold = p[6];
 	if (!field.has_point(c.point) || !field.has_point(c.goal) || c.point == c.goal ||
 			!(c.radius > 0 && c.radius <= 1000) || !(c.speed > 0 && c.speed <= 100) ||
-			p[7] < 0 || p[7] != std::floor(p[7]) || size_t(p[7]) >= w.sections.size()) return false;
+			p[7] < 0 || p[7] != std::floor(p[7]) || size_t(p[7]) >= w.sections.size()) return BD_NO;
 	c.gate = size_t(p[7]);
 	c.enabled = true;
 	return true;
@@ -1781,7 +1781,7 @@ bool NativeSiegeSession::Core::visit_barn() {
 	const auto type = size_t(kind.type);
 	const auto size = roster[type].size;
 	const auto facing = toward == godot::Vector2() ? vec(-1,0) : toward;
-	if (w.actors.size()+size_t(size)>MAX_ACTORS || !enlist(type,spawn,size,facing) || !talk.enlist(w,type)) return false;
+	if (w.actors.size()+size_t(size)>MAX_ACTORS || !enlist(type,spawn,size,facing) || !talk.enlist(w,type)) return BD_NO;
 	auto &s = w.squads.back();
 	s.spirit.initial = size;
 	s.spirit.baseline = kind.morale;

@@ -37,9 +37,9 @@ struct Reader {
 
 bool NativeTalk::load(const I &packet, const BattleState &state) {
 	if (packet.size() == 1 && packet[0] == 0) return true;
-	if (packet.size() < 31 || packet.size() > 2000000 || !state.combat.morale) return false;
+	if (packet.size() < 31 || packet.size() > 2000000 || !state.combat.morale) return BD_NO;
 	Reader in{packet};
-	if (in.read() != 2) return false;
+	if (in.read() != 2) return BD_NO;
 	seed = in.read();
 	dice = uint64_t(in.read());
 	aware = in.flag();
@@ -71,7 +71,7 @@ bool NativeTalk::load(const I &packet, const BattleState &state) {
 	q.negative = in.integer(0,100);
 	q.spam = in.integer();
 	q.window = in.integer();
-	if (!in.valid || q.rank > 100 || q.enemy > 100 || q.reach > 10000 || q.reply > 10000) return false;
+	if (!in.valid || q.rank > 100 || q.enemy > 100 || q.reach > 10000 || q.reply > 10000) return BD_NO;
 	tokens = double(q.burst);
 	echoes.fill(-120);
 	const auto texts = in.integer(1,100000);
@@ -81,7 +81,7 @@ bool NativeTalk::load(const I &packet, const BattleState &state) {
 	for (int64_t i = 0; i < voices && in.valid; ++i) {
 		auto &p = profiles.emplace_back();
 		p.susceptible = in.number();
-		if (p.susceptible > 100) return false;
+		if (p.susceptible > 100) return BD_NO;
 		p.takes = in.integer(0,2);
 		p.authority = in.flag();
 		p.taunts = in.flag();
@@ -114,9 +114,9 @@ bool NativeTalk::load(const I &packet, const BattleState &state) {
 			}
 		}
 	}
-	if (!in.valid || in.read() != int64_t(state.squads.size())) return false;
+	if (!in.valid || in.read() != int64_t(state.squads.size())) return BD_NO;
 	const auto shapes = in.read();
-	if (shapes != 0 && shapes != int64_t(state.definitions.size())) return false;
+	if (shapes != 0 && shapes != int64_t(state.definitions.size())) return BD_NO;
 	speakers.resize(state.squads.size());
 	archetypes.resize(size_t(shapes));
 	for (auto *group : {&speakers, &archetypes}) for (auto &s : *group) {
@@ -131,7 +131,7 @@ bool NativeTalk::load(const I &packet, const BattleState &state) {
 
 bool NativeTalk::enlist(const BattleState &state, size_t type) {
 	if (!active()) return true;
-	if (speakers.size() + 1 != state.squads.size() || type >= state.definitions.size()) return false;
+	if (speakers.size() + 1 != state.squads.size() || type >= state.definitions.size()) return BD_NO;
 	// All imported relief types originate from an existing unit definition.
 	// Slots live through compact(), so its first squad may already be gone.
 	for (const auto &a : state.actors) {
@@ -146,7 +146,7 @@ bool NativeTalk::enlist(const BattleState &state, size_t type) {
 		speakers.push_back(fresh);
 		return true;
 	}
-	if (type >= archetypes.size()) return false;
+	if (type >= archetypes.size()) return BD_NO;
 	speakers.push_back(archetypes[type]);
 	return true;
 }

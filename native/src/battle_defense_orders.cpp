@@ -11,7 +11,7 @@ using V = godot::Vector2;
 // flatten two player entries or permit nested/partial/ambiguous packets.
 bool NativeSiegeSession::Core::defense_pair(const I &p) {
 	if (!defense.town || p.size()<8 || p.size()>8192 || p.size()%2 ||
-			p[1]<2 || p[1]>p.size()-4 || p[1]%2) return false;
+			p[1]<2 || p[1]>p.size()-4 || p[1]%2) return BD_NO;
 	const auto move_ok = [](const I &order) {
 		return order[0]==MOVE || ((order[0]==LINE_MOVE || order[0]==NEXT_LINE) && order[1]==1);
 	};
@@ -30,7 +30,7 @@ bool NativeSiegeSession::Core::defense_pair(const I &p) {
 	};
 	const auto one = p.slice(2,2+p[1]), two = p.slice(2+p[1]);
 	if (move_ok(one)) return control_ok(two) && defense_order(one);
-	if (!move_ok(two) || !control_ok(one)) return false;
+	if (!move_ok(two) || !control_ok(one)) return BD_NO;
 	if (!gate_op(one[0])) return defense_order(two);
 	auto preview = map;
 	preview_gate(one,preview);
@@ -60,7 +60,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	if (op == DRAW_FRONT) return draw_front(commands,false);
 	if (op == FOCUS_BATTERY) {
 		if (commands.size() != 4 || commands[3] || commands[2] <= 0 ||
-				size_t(commands[2]) > w.machines.size()) return false;
+				size_t(commands[2]) > w.machines.size()) return BD_NO;
 		const auto *tower = focus_battery(commands[1]);
 		const auto &engine = w.machines[size_t(commands[2] - 1)];
 		return tower && engine.key.id == commands[2] &&
@@ -70,17 +70,17 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 		return defense.town && commands.size()==4 && (commands[3]==1 || commands[3]==-1) &&
 				manual_battery(commands[1],commands[2]);
 	if (op == FIRE_GROUP) {
-		if (!defense.town || commands.size() < 6 || commands.size() > 130 || commands.size()%2) return false;
+		if (!defense.town || commands.size() < 6 || commands.size() > 130 || commands.size()%2) return BD_NO;
 		const auto fire = commands[1];
-		if (fire != FREE_FIRE && fire != VOLLEY && fire != HOLD_FIRE) return false;
+		if (fire != FREE_FIRE && fire != VOLLEY && fire != HOLD_FIRE) return BD_NO;
 		bool ranged = false;
 		std::vector<bool> selected(w.squads.size());
 		for (int64_t at=2; at<commands.size(); at+=2) {
 			const auto who = commands[at];
 			const auto *soldier = first(who);
-			if (!soldier || soldier->campaign_officer || soldier->team != 0 || commands[at+1] || keep_guard(who)) return false;
+			if (!soldier || soldier->campaign_officer || soldier->team != 0 || commands[at+1] || keep_guard(who)) return BD_NO;
 			const auto i = size_t(who-1);
-			if (selected[i] || w.squads[i].routed) return false;
+			if (selected[i] || w.squads[i].routed) return BD_NO;
 			selected[i] = true;
 			ranged |= (w.definitions[size_t(soldier->def_id)].tags & BattleEvents::RANGED) != 0;
 		}
@@ -90,14 +90,14 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 			(op >= NEXT_LINE && op <= NEXT_RETREAT))) return line_move(commands,false,nullptr,false,preview);
 	if (defense.town && (op == SELECT_TARGET || op == NEXT_TARGET || op == SET_RANKS || op == SET_STANCE)) return selection(commands,false);
 	if (op == RAID_HIRE) return commands.size()==2 && raid_hire_allowed(commands[1]);
-	if (commands.size()!=2 && commands.size()!=4) return false;
+	if (commands.size()!=2 && commands.size()!=4) return BD_NO;
 	const auto id = commands[1];
 	if (gate_op(op))
 		return commands.size()==2 && valid_gate(id) && w.sections[size_t(id)].hp > 0;
 	auto *a = first(id);
-	if (!a || a->campaign_officer || a->team != 0 || keep_guard(id)) return false;
+	if (!a || a->campaign_officer || a->team != 0 || keep_guard(id)) return BD_NO;
 	const auto &s = w.squads[size_t(id-1)];
-	if (s.routed) return false;
+	if (s.routed) return BD_NO;
 	const auto tags = w.definitions[size_t(a->def_id)].tags;
 	if (op == HERO_RALLY)
 		return defense.town && commands.size()==2 && id==defense.hero.hero &&
@@ -106,7 +106,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 		return commands.size()==2 && (tags & BattleEvents::RANGED);
 	const bool shared = shared_shooter(s,*a);
 	if (op == COMPACT_POST) return commands.size()==2 && shared && s.wall_section >= 0;
-	if (commands.size()!=4 || airborne(*a)) return false;
+	if (commands.size()!=4 || airborne(*a)) return BD_NO;
 	if (op == DEFENDER_ENGINE)
 		return commands[3] == 0 ? defense_engine_allowed(size_t(id-1),commands[2]) :
 				engine_work_allowed(size_t(id-1),commands[2],commands[3]);
@@ -120,10 +120,10 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 		if (commands[3] || section<0 || size_t(section)>=w.sections.size() ||
 				w.sections[size_t(section)].hp <= 0 ||
 				!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::CAVALRY) || a->radius > 15)
-			return false;
+			return BD_NO;
 		return s.wall_section < 0 || shared || changes_field(s,section) || (defense.town && wall_walk_plan(size_t(id-1),section)>=0);
 	}
-	if (s.wall_section >= 0 && !descent) return false;
+	if (s.wall_section >= 0 && !descent) return BD_NO;
 	// These added orders are proven in the ordinary Raven morning first,
 	// not automatically across all defense, water or attack routes.
 	if (defense.town && op == ATTACK) {
@@ -133,10 +133,10 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 				w.squads[size_t(target-1)].wall_section < 0 && orders[size_t(id-1)].mount < 0;
 	}
 	const bool active_travel = defense.town && (op == ATTACK_MOVE || op == RETREAT);
-	if (op != MOVE && !active_travel) return false;
-	if (active_travel && orders[size_t(id-1)].mount >= 0) return false;
+	if (op != MOVE && !active_travel) return BD_NO;
+	if (active_travel && orders[size_t(id-1)].mount >= 0) return BD_NO;
 	const V destination{real_t(commands[2]),real_t(commands[3])};
-	if (!geometry.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
+	if (!geometry.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return BD_NO;
 	const auto &intent = orders[size_t(id-1)];
 	const bool recall = (op == MOVE || op == RETREAT) &&
 			cancel_engine_sortie(size_t(id-1),intent,geometry,s.anchor,destination,a->radius);
@@ -147,27 +147,27 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 			((op == MOVE && curtain::gate_crossing(geometry,s.anchor,destination,a->radius)) ||
 			(op == ATTACK_MOVE && s.spirit.role == BattleSpirit::CAPTAIN && s.members.size()==1 &&
 				curtain::east_advance(map,s.anchor,destination,a->radius))));
-	if (!descent && !crossing && (curtain::outside(map,s.anchor) || s.anchor.x >= map.x)) return false;
+	if (!descent && !crossing && (curtain::outside(map,s.anchor) || s.anchor.x >= map.x)) return BD_NO;
 	// A lone captain may ride from the yard to an unclaimed purse via
 	// the open ford gate. No general outside orders, group or queue ABI.
 	const bool outside = curtain::outside(map,destination) || destination.x >= map.x;
 	if (outside && !crossing) {
 		const auto &b = defense.barn;
 		if ((!defense.ferry && !defense.sluice) || b.gold <= 0 || b.taken || b.armed || destination != b.point ||
-				s.members.size() != 1 || s.spirit.role != BattleSpirit::CAPTAIN) return false;
+				s.members.size() != 1 || s.spirit.role != BattleSpirit::CAPTAIN) return BD_NO;
 		const auto primary_gate_index = size_t(water.primary_gate());
-		if (primary_gate_index >= map.front.size() || !map.front[primary_gate_index].open || w.sections[primary_gate_index].hp <= 0) return false;
+		if (primary_gate_index >= map.front.size() || !map.front[primary_gate_index].open || w.sections[primary_gate_index].hp <= 0) return BD_NO;
 	}
-	if (descent && (outside || destination.x > map.x-map.half-a->radius || orders[size_t(id-1)].mount >= 0)) return false;
+	if (descent && (outside || destination.x > map.x-map.half-a->radius || orders[size_t(id-1)].mount >= 0)) return BD_NO;
 	const auto &d = roster[size_t(a->def_id)];
 	const auto files = orders[size_t(id-1)].files;
 	const double width = a->radius + double(files-1)*d.spacing*0.5;
 	const double depth = a->radius + double((s.members.size()-1)/files)*d.spacing;
 	const double clearance = std::hypot(width,depth)+2;
-	if (!map.bounds.grow(real_t(-clearance)).has_point(destination)) return false;
+	if (!map.bounds.grow(real_t(-clearance)).has_point(destination)) return BD_NO;
 	// A squad out in the field may be called back from a fight: nobody else can help it there.
 	if (!sally) for (const auto &body : s.members)
-		if (w.actors[size_t(body.id-1)].engaged_ticks) return false;
+		if (w.actors[size_t(body.id-1)].engaged_ticks) return BD_NO;
 	return descent || crossing || outside || geometry.step(s.anchor,destination,a->radius).is_equal_approx(destination);
 }
 
@@ -187,7 +187,7 @@ bool NativeSiegeSession::Core::hero_rally(int64_t id) {
 			for (const auto &key : ally.members) centre += w.actors[size_t(key.id-1)].position;
 			centre /= real_t(ally.members.size());
 			if (captain.anchor.distance_squared_to(centre) <= reach) {
-				if (!rally(i,centre)) return false;
+				if (!rally(i,centre)) return BD_NO;
 				BattleEvents events(w);
 				BattleStructures(events).defender_rallied(ally.key.id);
 			}
@@ -207,15 +207,15 @@ bool NativeSiegeSession::Core::cancel_engine_sortie(size_t i, const Orders &o,
 		const siege_shadow::Map &geometry, V from, V to, double body_radius) const {
 	if (!defense.town || o.defender_engine <= 0 || o.engine_mode != 0 ||
 			o.task > 0 || o.tar_job >= 0 || o.repair_job >= 0 || o.mount >= 0 ||
-			size_t(o.defender_engine) > w.machines.size()) return false;
+			size_t(o.defender_engine) > w.machines.size()) return BD_NO;
 	const auto &s = w.squads[i];
-	if (s.wall_section >= 0 || s.members.empty()) return false;
+	if (s.wall_section >= 0 || s.members.empty()) return BD_NO;
 	const auto &a = w.actors[size_t(s.members.front().id-1)];
 	if (s.key.id != defense.hero.hero && !(w.definitions[size_t(a.def_id)].tags & BattleEvents::CAVALRY))
-		return false;
+		return BD_NO;
 	const auto &engine = w.machines[size_t(o.defender_engine-1)];
 	if (engine.action != BattleMachine::LOB && engine.action != BattleMachine::BOLT &&
-			engine.action != BattleMachine::BALL) return false;
+			engine.action != BattleMachine::BALL) return BD_NO;
 	if (from.x >= geometry.x) {
 		const auto &doorway = geometry.at(from.y);
 		return to.x < geometry.x && doorway.gate && doorway.standing &&
@@ -226,10 +226,10 @@ bool NativeSiegeSession::Core::cancel_engine_sortie(size_t i, const Orders &o,
 }
 
 bool NativeSiegeSession::Core::defense_engine_allowed(size_t i, int64_t target) {
-	if (!defense.town || target <= 0 || size_t(target) > w.machines.size()) return false;
+	if (!defense.town || target <= 0 || size_t(target) > w.machines.size()) return BD_NO;
 	const auto &s = w.squads[i];
 	const auto &m = w.machines[size_t(target-1)];
-	if (m.key.id != target || m.hp <= 0 || m.phase >= BattleMachine::SPENT) return false;
+	if (m.key.id != target || m.hp <= 0 || m.phase >= BattleMachine::SPENT) return BD_NO;
 	const bool climbing = m.action == BattleMachine::ACCESS_WORK;
 	const bool artillery = m.action == BattleMachine::BOLT || m.action == BattleMachine::BALL;
 	const bool field_piece = artillery || m.action == BattleMachine::RAM || m.action == BattleMachine::LOB;
@@ -251,22 +251,22 @@ bool NativeSiegeSession::Core::defense_engine_allowed(size_t i, int64_t target) 
 	if (artillery) {
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
 		if (!same_exterior() || (s.key.id != defense.hero.hero &&
-				!(w.definitions[size_t(a.def_id)].tags & BattleEvents::CAVALRY))) return false;
+				!(w.definitions[size_t(a.def_id)].tags & BattleEvents::CAVALRY))) return BD_NO;
 	}
-	if (!climbing && !field_piece) return false;
+	if (!climbing && !field_piece) return BD_NO;
 	if (m.phase == BattleMachine::APPROACH && m.bearers > 0) {
 		const auto *crew = first(m.bearers);
-		if (!crew || crew->team != 1 || s.wall_section >= 0 || airborne(*crew)) return false;
+		if (!crew || crew->team != 1 || s.wall_section >= 0 || airborne(*crew)) return BD_NO;
 	} else if (climbing) {
 		if (m.phase == BattleMachine::APPROACH || m.target_section < 0 ||
-				size_t(m.target_section) >= w.sections.size()) return false;
+				size_t(m.target_section) >= w.sections.size()) return BD_NO;
 		const auto &post = w.sections[size_t(m.target_section)];
 		if (post.hp <= 0 || post.captured || s.wall_section < 0 || s.wall_modules.empty() ||
 				(s.wall_section != m.target_section &&
-				std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) == s.wall_modules.end())) return false;
+				std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) == s.wall_modules.end())) return BD_NO;
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
-		if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::RANGED)) return false;
-	} else if (!artillery && !same_exterior()) return false;
+		if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::RANGED)) return BD_NO;
+	} else if (!artillery && !same_exterior()) return BD_NO;
 	return std::any_of(s.members.begin(),s.members.end(),[&](const auto &key) {
 		const auto &a = w.actors[size_t(key.id-1)];
 		return a.alive && !a.withdrawing;
@@ -349,34 +349,34 @@ void NativeSiegeSession::Core::defense_engine(size_t i) {
 // from the inner face of its section. Only orders that start where the squad
 // already stands, or after a short unobstructed walk, are admitted.
 bool NativeSiegeSession::Core::engine_work_allowed(size_t i, int64_t target, int64_t mode) {
-	if (!defense.town || mode < 1 || mode > 3 || target <= 0 || size_t(target) > w.machines.size()) return false;
+	if (!defense.town || mode < 1 || mode > 3 || target <= 0 || size_t(target) > w.machines.size()) return BD_NO;
 	const auto &s = w.squads[i];
 	const auto &m = w.machines[size_t(target-1)];
 	if (m.key.id != target || m.hp <= 0 || m.phase >= BattleMachine::SPENT || s.climb_machine >= 0 ||
-			orders[i].wave.royal) return false;
+			orders[i].wave.royal) return BD_NO;
 	if (std::none_of(s.members.begin(),s.members.end(),[&](const auto &key) {
 		const auto &u = w.actors[size_t(key.id-1)];
 		return u.alive && !u.withdrawing;
-	})) return false;
+	})) return BD_NO;
 	const auto &a = w.actors[size_t(s.members.front().id-1)];
 	const auto tags = w.definitions[size_t(a.def_id)].tags;
 	if (mode == 2) {
-		if (!m.wood || (m.phase == BattleMachine::APPROACH && m.bearers > 0)) return false;
+		if (!m.wood || (m.phase == BattleMachine::APPROACH && m.bearers > 0)) return BD_NO;
 		return s.anchor.distance_to(m.position) <= 195 &&
 				!map.blocked(s.anchor,m.position,s.wall_section >= 0 ? map.height : 0);
 	}
-	if (m.target_section < 0 || size_t(m.target_section) >= w.sections.size()) return false;
+	if (m.target_section < 0 || size_t(m.target_section) >= w.sections.size()) return BD_NO;
 	const auto &section = w.sections[size_t(m.target_section)];
-	if (section.hp <= 0 || section.captured) return false;
+	if (section.hp <= 0 || section.captured) return BD_NO;
 	if (mode == 1) {
 		if (m.action != BattleMachine::ACCESS_WORK || m.phase == BattleMachine::APPROACH ||
-				(tags & BattleEvents::CAVALRY)) return false;
+				(tags & BattleEvents::CAVALRY)) return BD_NO;
 		return s.wall_section == m.target_section ||
 				std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) != s.wall_modules.end();
 	}
 	if (m.action != BattleMachine::DIG || !(tags & BattleEvents::SAPPER) || s.wall_section >= 0 ||
 			curtain::run(map,size_t(m.target_section)) == curtain::WEST || curtain::outside(map,s.anchor) ||
-			s.anchor.x >= map.x) return false;
+			s.anchor.x >= map.x) return BD_NO;
 	const auto site = V(real_t(map.x-map.half-a.radius-4),section.center.y);
 	return s.anchor.distance_to(site) <= 100 &&
 			map.goal(s.anchor,site,a.radius).is_equal_approx(site) &&
@@ -496,21 +496,21 @@ BattleTrap *NativeSiegeSession::Core::tar_at(int64_t section) {
 bool NativeSiegeSession::Core::light_tar_allowed(size_t i, int64_t section) {
 	const auto *t = tar_at(section);
 	const auto &s = w.squads[i];
-	if (!defense.town || !t) return false;
+	if (!defense.town || !t) return BD_NO;
 	const double distance = s.anchor.distance_to(t->position);
-	if (map.blocked(s.anchor,t->position,s.wall_section >= 0 ? map.height : 0)) return false;
+	if (map.blocked(s.anchor,t->position,s.wall_section >= 0 ? map.height : 0)) return BD_NO;
 	if (distance <= 195) return true; // Preserve the old immediate order.
 
 	// Only admit the proven short, unobstructed continuation on the east
 	// exterior. Do not promise a landing, closed-gate route or terrain detour.
 	if (distance>256 || s.wall_section>=0 || s.climb_machine>=0 ||
 			s.spirit.role!=BattleSpirit::CAPTAIN || s.members.size()!=1 ||
-			size_t(section)>=map.front.size()) return false;
+			size_t(section)>=map.front.size()) return BD_NO;
 	const auto &a = w.actors[size_t(s.members.front().id-1)];
 	const double edge = map.x+map.half+a.radius+4;
 	if (a.engaged_ticks || a.withdrawing || s.anchor.x<edge || t->position.x<edge ||
 			s.anchor.y<map.north || s.anchor.y>map.south || !map.bounds.has_point(t->position))
-		return false;
+		return BD_NO;
 	return map.goal(s.anchor,t->position,a.radius).is_equal_approx(t->position) &&
 			map.detour(s.anchor,t->position,a.radius).is_equal_approx(t->position) &&
 			map.step(s.anchor,t->position,a.radius).is_equal_approx(t->position) &&
@@ -549,7 +549,7 @@ void NativeSiegeSession::Core::light_tar(size_t i) {
 // from the court. The player does not set the repair amount or its cadence.
 bool NativeSiegeSession::Core::repair_allowed(size_t i, int64_t section) {
 	if (!defense.town || section<0 || size_t(section)>=w.sections.size() || repairs<=0 ||
-			curtain::run(map,size_t(section))!=curtain::WEST) return false;
+			curtain::run(map,size_t(section))!=curtain::WEST) return BD_NO;
 	const auto &part = w.sections[size_t(section)];
 	const auto &s = w.squads[i];
 	const auto &a = w.actors[size_t(s.members.front().id-1)];
@@ -558,7 +558,7 @@ bool NativeSiegeSession::Core::repair_allowed(size_t i, int64_t section) {
 			s.anchor.x>=map.x || part.flammable_gate || part.captured || part.hp<=0 ||
 			part.hp>=part.max_hp || part.heat_until>w.tick || part.tower_bonus ||
 			std::any_of(w.towers.begin(),w.towers.end(),[&](const auto &t) { return t.section==section; }))
-		return false;
+		return BD_NO;
 	const auto site = repair_point(section,a);
 	return s.anchor.distance_to(site)<=100 &&
 			map.goal(s.anchor,site,a.radius).is_equal_approx(site) &&
@@ -607,24 +607,24 @@ void NativeSiegeSession::Core::repair_stone(size_t i) {
 // the earlier squad's full corridor, not just its old or eventual slots.
 bool NativeSiegeSession::Core::mount_company(const I &p, bool apply) {
 	if (!defense.town || p.size()!=6 || p[3] || p[5] || p[2]==p[4] ||
-			p[1]<0 || size_t(p[1])>=map.front.size()) return false;
+			p[1]<0 || size_t(p[1])>=map.front.size()) return BD_NO;
 	const auto wanted = p[1];
 	const auto &section = w.sections[size_t(wanted)];
-	if (section.hp<=0 || section.captured || section.flammable_gate || section.built_over()) return false;
+	if (section.hp<=0 || section.captured || section.flammable_gate || section.built_over()) return BD_NO;
 	const int64_t ids[] = {p[2],p[4]};
 	int64_t target[2];
 	std::vector<int64_t> reserved;
 	const int first_decision = ids[0]<ids[1] ? 0 : 1;
 	for (const int j : {first_decision,1-first_decision}) {
 		const auto *a = first(ids[j]);
-		if (!a || a->campaign_officer || a->team!=0 || airborne(*a) || a->radius>15 || keep_guard(ids[j])) return false;
+		if (!a || a->campaign_officer || a->team!=0 || airborne(*a) || a->radius>15 || keep_guard(ids[j])) return BD_NO;
 		const auto tags = w.definitions[size_t(a->def_id)].tags;
-		if (!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::CAVALRY)) return false;
+		if (!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::CAVALRY)) return BD_NO;
 		const auto i = size_t(ids[j]-1);
 		const auto &s = w.squads[i];
 		if (s.routed || s.wall_section<0 || size_t(s.wall_section)>=map.front.size() ||
 				s.wall_modules.empty() || !s.wall_walk_path.empty() || s.climb_machine>=0 ||
-				orders[i].mount>=0 || orders[i].wave.royal) return false;
+				orders[i].mount>=0 || orders[i].wave.royal) return BD_NO;
 		if (shared_shooter(s,*a)) {
 			std::vector<int64_t> corridor;
 			target[j] = shared_walk(i,wanted,&corridor,&reserved);
@@ -633,13 +633,13 @@ bool NativeSiegeSession::Core::mount_company(const I &p, bool apply) {
 				continue;
 			}
 			// Beside other shooters it claims soldier places on arrival, not a corridor.
-			if (shared_seats(i,wanted,false).empty()) return false;
+			if (shared_seats(i,wanted,false).empty()) return BD_NO;
 			target[j] = wanted;
 			continue;
 		}
 		std::vector<int64_t> corridor;
 		target[j] = wall_walk_plan(i,wanted,&corridor,&reserved);
-		if (target[j]<0) return false; // A dismount, detour, or new climb isn't this order.
+		if (target[j]<0) return BD_NO; // A dismount, detour, or new climb isn't this order.
 		reserved.insert(reserved.end(),corridor.begin(),corridor.end());
 	}
 	// The selection order is used for acknowledgments/chatter. Squad
@@ -651,7 +651,7 @@ bool NativeSiegeSession::Core::mount_company(const I &p, bool apply) {
 
 // An order between the castle and a field wall, or between two field walls.
 bool NativeSiegeSession::Core::changes_field(const BattleSquad &s, int64_t target) const {
-	if (s.wall_section < 0 || target < 0) return false;
+	if (s.wall_section < 0 || target < 0) return BD_NO;
 	const auto from = size_t(s.wall_section), to = size_t(target);
 	return (w.sections[from].field || w.sections[to].field) && curtain::run(map,from) != curtain::run(map,to);
 }

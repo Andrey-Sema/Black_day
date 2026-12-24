@@ -4,14 +4,14 @@
 namespace blackday {
 // Formation settings are immutable parameters, not client-provided damage bonuses.
 bool NativeSiegeSession::Core::configure_formations(const F &rules) {
-	if (rules.size() < 52 || rules[51] < 0 || rules[51] > 100) return false;
+	if (rules.size() < 52 || rules[51] < 0 || rules[51] > 100) return BD_NO;
 	loose_penalty = int64_t(rules[51]);
 	for (int j = 0; j < 3; ++j) {
 		const int k = 42 + 3*j;
 		auto &f = layouts[j];
 		f = {rules[k],rules[k+1],rules[k+2]};
 		if (f.spacing < 1 || f.spacing > 3 || f.speed < 0.1 || f.speed > 2 ||
-				f.cover < 0.1 || f.cover > 1) return false;
+				f.cover < 0.1 || f.cover > 1) return BD_NO;
 	}
 	return layouts[0].spacing == 1 && layouts[0].speed == 1 && layouts[0].cover == 1;
 }
@@ -19,7 +19,7 @@ bool NativeSiegeSession::Core::configure_formations(const F &rules) {
 // [SELECT_TARGET | SET_RANKS, target id | formation kind, (squad id, reserved=0)...].
 // Membership validation is atomic. Never issue a partial command on a mixed selection.
 bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Orders> *plan) {
-	if ((!expedition.imported && !defense.town) || p.size() < 4 || (p.size() & 1)) return false;
+	if ((!expedition.imported && !defense.town) || p.size() < 4 || (p.size() & 1)) return BD_NO;
 	const auto team = defense.town ? 0 : 1;
 	const auto &intents = plan ? *plan : orders;
 	const auto arg = p[1];
@@ -27,24 +27,24 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Ord
 	if (attack) {
 		const auto *opponent = first(arg);
 		if (!opponent || opponent->team != 1-team || airborne(*opponent) ||
-				(defense.town && w.squads[size_t(arg-1)].wall_section >= 0)) return false;
-	} else if ((p[0] != SET_RANKS && p[0] != SET_STANCE) || arg < 0 || arg >= 3) return false;
+				(defense.town && w.squads[size_t(arg-1)].wall_section >= 0)) return BD_NO;
+	} else if ((p[0] != SET_RANKS && p[0] != SET_STANCE) || arg < 0 || arg >= 3) return BD_NO;
 	std::vector<bool> selected(w.squads.size());
 	for (int64_t j=2; j<p.size(); j+=2) {
 		const auto id = p[j];
-		if (id < 1 || size_t(id) > selected.size() || p[j+1] != 0) return false;
+		if (id < 1 || size_t(id) > selected.size() || p[j+1] != 0) return BD_NO;
 		const size_t i = size_t(id-1);
 		const auto &s = w.squads[i];
 		const auto *a = first(id);
 		if (selected[i] || !a || a->campaign_officer || s.team != team || s.routed || s.wall_section >= 0 || keep_guard(id) ||
 				s.climb_machine >= 0 || (attack && airborne(*a)) ||
-				(defense.town && (intents[i].mount >= 0 || intents[i].task > 0))) return false;
+				(defense.town && (intents[i].mount >= 0 || intents[i].task > 0))) return BD_NO;
 		if (p[0] == SET_RANKS && arg == 2 && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::SHIELD))
-			return false;
+			return BD_NO;
 		selected[i] = true;
 	}
 	if (plan) {
-		if (!attack) return false;
+		if (!attack) return BD_NO;
 		for (int64_t j=2; j<p.size(); j+=2) {
 			const auto i = size_t(p[j]-1);
 			auto &order = (*plan)[i];
@@ -82,9 +82,9 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply, std::vector<Ord
 // Plans are computed only once the prior click has been applied.
 bool NativeSiegeSession::Core::squad_batch(const I &p, bool apply) {
 	if ((!expedition.imported && !defense.town) || p.size() < 2 || p[1] < 2 ||
-			p[1] > (defense.town ? 16 : 1024)) return false;
+			p[1] > (defense.town ? 16 : 1024)) return BD_NO;
 	const bool sortie = p[0] == SORTIE_PLAN;
-	if (sortie && (!defense.town || p[1] != 2)) return false;
+	if (sortie && (!defense.town || p[1] != 2)) return BD_NO;
 	std::vector<int64_t> sortie_ids;
 	// Formation placement for a Shift click uses the *planned* destination
 	// of the immediately preceding order. Dry-run only a separate order
@@ -94,38 +94,38 @@ bool NativeSiegeSession::Core::squad_batch(const I &p, bool apply) {
 	auto *preview = plan.empty() ? nullptr : &plan;
 	int64_t at = 2;
 	for (int64_t j = 0; j < p[1]; ++j) {
-		if (p.size()-at < 2 || p[at+1] != 0) return false;
+		if (p.size()-at < 2 || p[at+1] != 0) return BD_NO;
 		const auto width = p[at];
 		at += 2;
-		if (width < 4 || width%2 || width > p.size()-at) return false;
+		if (width < 4 || width%2 || width > p.size()-at) return BD_NO;
 		const auto op = p[at];
 		const auto cmd = p.slice(at,at+width);
 		if (sortie) {
 			if (width < 6 || cmd[1] < 1 || cmd[1] > 4094 || width != 4+2*cmd[1] ||
-					(j == 0 ? (op != LINE_RETREAT && op != NEXT_RETREAT) : op != NEXT_ASSAULT)) return false;
+					(j == 0 ? (op != LINE_RETREAT && op != NEXT_RETREAT) : op != NEXT_ASSAULT)) return BD_NO;
 			if (j == 0) {
 				for (int64_t k=4;k<width;k+=2) {
-					if (cmd[k+1] != 0) return false;
+					if (cmd[k+1] != 0) return BD_NO;
 					sortie_ids.push_back(cmd[k]);
 				}
 			} else {
-				if (size_t(cmd[1]) != sortie_ids.size()) return false;
+				if (size_t(cmd[1]) != sortie_ids.size()) return BD_NO;
 				for (int64_t k=4;k<width;k+=2)
-					if (cmd[k] != sortie_ids[size_t((k-4)/2)]) return false;
+					if (cmd[k] != sortie_ids[size_t((k-4)/2)]) return BD_NO;
 			}
 		}
 		if (op == SELECT_TARGET || op == SET_RANKS || op == SET_STANCE || op == NEXT_TARGET) {
-			if (defense.town && op != SELECT_TARGET && op != NEXT_TARGET) return false;
-			if (!selection(cmd,apply,preview)) return false;
+			if (defense.town && op != SELECT_TARGET && op != NEXT_TARGET) return BD_NO;
+			if (!selection(cmd,apply,preview)) return BD_NO;
 		} else if (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
 				(op >= NEXT_LINE && op <= NEXT_RETREAT)) {
-			if (!line_move(cmd,apply,preview,sortie)) return false;
+			if (!line_move(cmd,apply,preview,sortie)) return BD_NO;
 		} else if (!sortie && op == DRAW_FRONT) {
-			if (!draw_front(cmd,apply,preview)) return false;
-		} else return false;
+			if (!draw_front(cmd,apply,preview)) return BD_NO;
+		} else return BD_NO;
 		at += width;
 	}
-	if (at != p.size()) return false;
+	if (at != p.size()) return BD_NO;
 	// SimWorld hears SortieCommand itself, not two separate messages
 	// (including no retreat bark for the internal rally leg).
 	if (sortie && apply && talk.active())
@@ -143,7 +143,7 @@ bool NativeSiegeSession::Core::queue_intent(Orders &order, const Intent &next, b
 		order.next.push_back(next);
 		return true;
 	}
-	return false;
+	return BD_NO;
 }
 
 // A queued command retains the placement planned when the player clicked.
