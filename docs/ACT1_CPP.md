@@ -737,3 +737,28 @@ godot --headless --path . -s res://tools/act1_spread.gd -- --scenes=pale_bridge 
 
 Во всех победах первый день, как и у остальных сцен, часто выигран только с повтором и
 подкреплением: таблица показывает, что бой идёт на C++ до конца, а не то, что сцена легка.
+
+### ABI 77: сохранённые развалины и платное восстановление башен ботом
+
+После #382 купленная башня при 0 HP не исчезает. В #383 исправлена также проекция полевых башен и выдача квитанции: та же площадка и HP0 сохраняются при Save→Continue и в кампании, руина не стреляет и не становится препятствием для движения. Вражеские экспедиционные батареи не занимают после гибели лимит новых покупок директора (они не оплачены игроком). Исторические сравнения вторых утр Raven/Linden сохранены на настоящих подписанных фикстурах ABI 76, новые утра с руинами отдельно проходят до исхода на C++.
+
+Подготовительный бот сначала ремонтирует стену, потом восстанавливает доступные оплаченные боевые башни с сохранением вида, уровня, ветви и резерва золота. Платит обычной процедурой ремонта, включая однократный сбор +40. Золото и баланс не подкручены. Например, на втором утре Salt Road лежали 6 из 9 оплаченных башен. После ремонта кладки стали доступны две башни: 736 и 864; бот восстановил их штатными оплачиваемыми работами и удержал вторую дневную битву и налёт без усиления.
+
+Godot 4.7.2, `tools/act1_cpp.gd -- --jobs=1 --test-daily-gold --tactical-assist`. Контроль ABI 76 (d48e670a) — один серийный прогон 12/12, 67 боёв; ABI 77 до исправления бота — один серийный прогон 10/12, 60 боёв; после — четыре выборочных официальных прогона всех 12 сцен, 12/12, 67 боёв на C++, без отказов/отката. Сцены инструмента стартуют с собственного маршрута, тестовое финансирование +5000 остаётся отдельным режимом. Число перед результатом — бои на C++, не число бойцов.
+
+| Сцена | ABI 76 | ABI 77 до ремонта бота | ABI 77 после |
+|---|---|---|---|
+| raven_keep | 5: C++; reinforced d2; salt_road C++, ridge_pass C++ | 5: C++; reinforced d2, d3; tactical d3 held; salt_road C++, ridge_pass C++ | 5: C++; reinforced d2, d3; tactical d3 held; salt_road C++, ridge_pass C++ |
+| salt_road | 7: C++; reinforced d2, d4; tactical d4 raid held after paid masonry; white_mill C++ | 2: d2: lost (C++ ran up to here); reinforced d2; tactical d2 : lost (C++ ran up to here) | 7: C++; reinforced d4; white_mill C++ |
+| ridge_pass | 2: C++; iron_chapel C++ | 2: C++; iron_chapel C++ | 2: C++; iron_chapel C++ |
+| white_mill | 7: C++; reinforced d2; linden_gate C++, watch_ford C++ | 7: C++; reinforced d2, d4; tactical d4 held; linden_gate C++, watch_ford C++ | 7: C++; linden_gate C++, watch_ford C++ |
+| iron_chapel | 3: C++; watch_ford C++, linden_gate C++ | 3: C++; watch_ford C++, linden_gate C++ | 3: C++; watch_ford C++, linden_gate C++ |
+| linden_gate | 7: C++; reinforced d2; cinder_yard C++ | 5: d4: lost (C++ ran up to here); reinforced d2, d4; tactical d4 : lost (C++ ran up to here) | 7: C++; reinforced d3; cinder_yard C++ |
+| watch_ford | 2: C++; reed_tower C++ | 2: C++; reed_tower C++ | 2: C++; reed_tower C++ |
+| cinder_yard | 7: C++; reinforced d1; pale_bridge C++ | 7: C++; reinforced d1; pale_bridge C++ | 7: C++; reinforced d1; pale_bridge C++ |
+| reed_tower | 4: C++; pale_bridge C++ | 4: C++; pale_bridge C++ | 4: C++; pale_bridge C++ |
+| pale_bridge | 7: C++; reinforced d2; bellfoundry C++, oak_barrier C++ | 7: C++; reinforced d2; bellfoundry C++, oak_barrier C++ | 7: C++; reinforced d2; bellfoundry C++, oak_barrier C++ |
+| bellfoundry | 14: C++; reinforced d2 | 14: C++; reinforced d2 | 14: C++; reinforced d2 |
+| oak_barrier | 2: C++ | 2: C++ | 2: C++ |
+
+Это локальные прогоны, не полный CI или замер на ПК игрока. Шесть бинарников ABI 77 не изменены.
