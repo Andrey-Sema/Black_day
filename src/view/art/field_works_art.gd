@@ -190,7 +190,7 @@ static func _wall(
 		_health(canvas, area, wall)
 
 
-## A wall in the stone of the castle: worn ones take cracks, not another picture.
+## Use painted damage when available; otherwise wear gets a short masonry mark.
 static func _court_wall(
 	canvas: Node2D,
 	court: CourtArt,
@@ -209,8 +209,10 @@ static func _court_wall(
 			_wall(canvas, area, wall, light, {})
 		return
 	if not painted and wall.hp * 3 <= wall.max_hp * 2:
-		var count := 2 if wall.hp * 3 > wall.max_hp else 5
-		CastleArt.crack(canvas, area, CastleArt.WALK_LIFT / BattleSpace.HEIGHT, wall.id, count)
+		var count := 1 if wall.hp * 3 > wall.max_hp else 2
+		CastleDamageMarks.draw_marks(
+			canvas, area, CastleArt.WALK_LIFT / BattleSpace.HEIGHT, wall.id, count
+		)
 	_health(canvas, area, wall)
 
 

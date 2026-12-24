@@ -1,0 +1,29 @@
+{
+  "changed_packed_rgb_pixels": 460,
+  "world_rect": [
+    -1635,
+    508,
+    94.0,
+    254.0
+  ],
+  "actual_visible_depth_cells": 820,
+  "physical_wound_pixels": 807,
+  "unchanged_alpha": true,
+  "other_3_gate_rgba_identical": true,
+  "crop_evidence": [
+    100,
+    182,
+    137,
+    232
+  ],
+  "r3_heavy_sha256": "d8e29a654431ceff31ce83347f75b4c31b3c9aabddddc35a3014f81166fe6f40",
+  "r4_heavy_sha256": "b17fe11134cbd307959d3955252248eeb0458d30b218ffc1e75e856758663330",
+  "base_model_geometry": {
+    "mortar_caps_replaced": 1,
+    "paving_beds_replaced": 1,
+    "loosened_flags": 24,
+    "stones_recessed": 23,
+    "descent_field_px": 23.8,
+    "layer": "rear16"
+  }
+}

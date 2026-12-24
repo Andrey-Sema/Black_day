@@ -165,7 +165,12 @@ func render(
 	town.show_town(world, folk, crew, peaceful, plots, replotted or life != _plot_life)
 	_plot_life = life
 	_ruins.collect(world)
+	# Optional stage textures are resolved by the key as well as by the painter.
+	# They must belong to this battle, not the process-wide standalone cache.
+	var prior_damage := StructureDamageArt.active
+	StructureDamageArt.active = _damage
 	var key := hash([masonry_key(world), _ruins.revision])
+	StructureDamageArt.active = prior_damage
 	var rebuilt := (
 		world != _world
 		or palette != _palette

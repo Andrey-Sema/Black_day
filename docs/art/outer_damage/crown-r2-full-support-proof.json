@@ -1,0 +1,156 @@
+{
+  "scope": "actual physical R2 zero bank/stock/cut rays + final underlay pixels",
+  "states": [
+    "even",
+    "odd",
+    "all"
+  ],
+  "total_supported_missing": 0,
+  "total_missing_physical_bank": 0,
+  "pairs": {
+    "front9:even": {
+      "true_support_roi": 0,
+      "old_missing": 0,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 0,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "front16:even": {
+      "true_support_roi": 0,
+      "old_missing": 0,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 0,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "rear9:even": {
+      "true_support_roi": 4578,
+      "old_missing": 66,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 4555,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "rear16:even": {
+      "true_support_roi": 8354,
+      "old_missing": 753,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 8345,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "front9:odd": {
+      "true_support_roi": 0,
+      "old_missing": 0,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 0,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "front16:odd": {
+      "true_support_roi": 0,
+      "old_missing": 0,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 0,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "rear9:odd": {
+      "true_support_roi": 7276,
+      "old_missing": 11,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 7259,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "rear16:odd": {
+      "true_support_roi": 7120,
+      "old_missing": 1246,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 7091,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "front9:all": {
+      "true_support_roi": 0,
+      "old_missing": 0,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 0,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "front16:all": {
+      "true_support_roi": 0,
+      "old_missing": 0,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 0,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "rear9:all": {
+      "true_support_roi": 11854,
+      "old_missing": 142,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 11814,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    },
+    "rear16:all": {
+      "true_support_roi": 15723,
+      "old_missing": 3952,
+      "new_missing": 0,
+      "true_support_missing_physical_bank_or_selected_rays": 0,
+      "previously_kept_support_lost": 0,
+      "strict_true_support_roi": 15684,
+      "strict_missing": 0,
+      "physical_garden_roi": 0,
+      "physical_garden_missing": 0,
+      "garden_missing_physical_bank": 0
+    }
+  }
+}

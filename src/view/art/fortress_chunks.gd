@@ -113,10 +113,10 @@ static func key(world: SimWorld) -> int:
 	var whole := CastleArt.of(wall)
 	var staged := whole != null and whole.wall_stages_used()
 	for section in wall.segments:
-		data.append(section_row(section, tick, staged or _modular_stage(whole, wall, section)))
+		data.append(_section_key(whole, wall, section, tick, staged))
 	if wall.ring != null:
 		for section in wall.ring.pieces:
-			data.append(section_row(section, tick, staged or _modular_stage(whole, wall, section)))
+			data.append(_section_key(whole, wall, section, tick, staged))
 	for tower: SiegeTower in siege.towers.values():
 		data.append(tower_row(tower, tick, catalog))
 	data.append(_turrets_key(siege, tick))
@@ -139,13 +139,15 @@ static func key(world: SimWorld) -> int:
 ## What a section's art shows: its damage stage (SiegeSegment.state()), not its hit points (the
 ## health bar is drawn over the fortress on every tick), its level, gate, capture, fire and
 ## tower. One integer, not an array: key() reads ~90 sections on every frame.
-static func section_row(section: SiegeSegment, tick: int, staged := false) -> int:
+static func section_row(
+	section: SiegeSegment, tick: int, staged := false, stage_only := false
+) -> int:
 	var hp := section.hp
 	var most := section.max_hp
 	return (
 		int(hp == 0)
-		| int(hp * 3 <= most) << 1
-		| int(hp * 3 <= most * 2) << 2
+		| int(not stage_only and hp * 3 <= most) << 1
+		| int(not stage_only and hp * 3 <= most * 2) << 2
 		| int(section.dismantled) << 3
 		| int(section.leaves_open) << 4
 		| int(section.grate_raised) << 5
@@ -154,6 +156,15 @@ static func section_row(section: SiegeSegment, tick: int, staged := false) -> in
 		| (section.level & 0x3FFFFF) << 8
 		| (StructureDamageArt.stage(hp, most) if staged else 0) << 30
 		| section.tower_profile.hash() << 32
+	)
+
+
+static func _section_key(
+	art: CastleArt, wall: SiegeFortress, section: SiegeSegment, tick: int, staged: bool
+) -> int:
+	var stage_only := StonewatchStructures.painted_outer_stage(art, section)
+	return section_row(
+		section, tick, staged or stage_only or _modular_stage(art, wall, section), stage_only
 	)
 
 
@@ -166,7 +177,7 @@ static func _wall_row(siege: SiegeBattle, section: SiegeSegment, tick: int) -> i
 	var stage := art.wall_stages_used()
 	return hash(
 		[
-			section_row(section, tick, stage),
+			_section_key(art, wall, section, tick, stage),
 			CastleArt.neighbours(wall, section),
 			art.turret_row(siege, section)
 		]
@@ -182,19 +193,21 @@ static func _modular_stage(whole: CastleArt, wall: SiegeFortress, block: SiegeSe
 
 ## A tower's art changes when it falls, below half and below a fifth of its hit points
 ## (TowerArt, GatehouseTurretArt, SiegeView._gate_tower_has_flag).
-static func tower_row(tower: SiegeTower, tick: int, catalog: SiegeCatalog) -> int:
+static func tower_row(
+	tower: SiegeTower, tick: int, catalog: SiegeCatalog, stage_only := false
+) -> int:
 	var most := tower.max_hp(catalog)
 	var hp := tower.hp
 	var marks := (
 		int(hp > 0)
-		| int(hp * 2 < most) << 1
-		| int(hp * 2 > most) << 2
-		| int(hp * 5 > most) << 3
+		| int(not stage_only and hp * 2 < most) << 1
+		| int(not stage_only and hp * 2 > most) << 2
+		| int(not stage_only and hp * 5 > most) << 3
 		| int(tower.heat_until > tick) << 4
 		| int(tower.ring_masked) << 5
 		| tower.branch << 6
 	)
-	var band := _tower_band(tower, most)
+	var band := StructureDamageArt.stage(hp, most) if stage_only else _tower_band(tower, most)
 	return hash(
 		[
 			marks,
@@ -301,7 +314,7 @@ static func _shadow_key(world: SimWorld) -> int:
 	var siege := world.siege
 	var data: Array = []
 	for block in siege.fortress.segments:
-		var low := block.state() >= SiegeSegment.State.CRITICAL
+		var low := block.gate and StonewatchStructures.low_gate_shadow(siege.fortress, block)
 		data.append([block.hp == 0, block.gate, block.passable(), low, block.tower_profile])
 	if siege.fortress.ring != null:
 		for section in siege.fortress.ring.pieces:
@@ -343,14 +356,30 @@ static func _standing_key(world: SimWorld) -> int:
 	return hash(data)
 
 
+static func _staged_pair(siege: SiegeBattle, tower: SiegeTower, whole: CastleArt) -> bool:
+	var ring := siege.ring_turrets
+	if ring == null or whole == null:
+		return false
+	var phase := RingTurrets.FIRST_SITE - tower.site
+	if phase < 0 or phase >= ring.plan.size() or ring.towers[phase] != tower:
+		return false
+	var row := ring.plan[phase]
+	if row.pennon:
+		return false
+	var gate := CastleArt.tower_key(siege.fortress, row)
+	var pair := whole._gates.get(gate) as CastleGatePairArt.Pair
+	return pair != null and pair.layered
+
+
 static func _turrets_key(siege: SiegeBattle, tick: int) -> int:
 	if siege.ring_turrets == null:
 		return 0
 	var data: Array = []
+	var whole := CastleArt.of(siege.fortress)
 	for tower in siege.ring_turrets.towers:
-		data.append(tower_row(tower, tick, siege.catalog))
+		data.append(tower_row(tower, tick, siege.catalog, _staged_pair(siege, tower, whole)))
 	for tower: SiegeTower in siege.ring_turrets.gatehouses.values():
-		data.append(tower_row(tower, tick, siege.catalog))
+		data.append(tower_row(tower, tick, siege.catalog, _staged_pair(siege, tower, whole)))
 	return hash(data)
 
 
@@ -358,7 +387,10 @@ static func _gatehouse_row(siege: SiegeBattle, section: SiegeSegment, tick: int)
 	if not section.gate or siege.ring_turrets == null:
 		return -1
 	var turret: SiegeTower = siege.ring_turrets.gatehouses.get(section.index)
-	return -1 if turret == null else tower_row(turret, tick, siege.catalog)
+	if turret == null:
+		return -1
+	var staged := _staged_pair(siege, turret, CastleArt.of(siege.fortress))
+	return tower_row(turret, tick, siege.catalog, staged)
 
 
 static func _towers_on(siege: SiegeBattle, section: SiegeSegment, tick: int) -> Array:

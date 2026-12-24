@@ -1,0 +1,98 @@
+{
+  "front9:even": {
+    "four_subray_samples": 201168,
+    "actual_cut_subrays": 43626,
+    "physical_bank_hit_subrays_in_cut": 8534,
+    "visibility_cells_rederived": 804672,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "front9:odd": {
+    "four_subray_samples": 201168,
+    "actual_cut_subrays": 43572,
+    "physical_bank_hit_subrays_in_cut": 8330,
+    "visibility_cells_rederived": 804672,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "front9:all": {
+    "four_subray_samples": 201168,
+    "actual_cut_subrays": 90678,
+    "physical_bank_hit_subrays_in_cut": 9486,
+    "visibility_cells_rederived": 804672,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "front16:even": {
+    "four_subray_samples": 201168,
+    "actual_cut_subrays": 43440,
+    "physical_bank_hit_subrays_in_cut": 9744,
+    "visibility_cells_rederived": 804672,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "front16:odd": {
+    "four_subray_samples": 201168,
+    "actual_cut_subrays": 43360,
+    "physical_bank_hit_subrays_in_cut": 8603,
+    "visibility_cells_rederived": 804672,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "front16:all": {
+    "four_subray_samples": 201168,
+    "actual_cut_subrays": 90678,
+    "physical_bank_hit_subrays_in_cut": 10072,
+    "visibility_cells_rederived": 804672,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "rear9:even": {
+    "four_subray_samples": 214884,
+    "actual_cut_subrays": 54836,
+    "physical_bank_hit_subrays_in_cut": 17578,
+    "visibility_cells_rederived": 859536,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "rear9:odd": {
+    "four_subray_samples": 214884,
+    "actual_cut_subrays": 64180,
+    "physical_bank_hit_subrays_in_cut": 18936,
+    "visibility_cells_rederived": 859536,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "rear9:all": {
+    "four_subray_samples": 214884,
+    "actual_cut_subrays": 121678,
+    "physical_bank_hit_subrays_in_cut": 26862,
+    "visibility_cells_rederived": 859536,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "rear16:even": {
+    "four_subray_samples": 214884,
+    "actual_cut_subrays": 64088,
+    "physical_bank_hit_subrays_in_cut": 26326,
+    "visibility_cells_rederived": 859536,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "rear16:odd": {
+    "four_subray_samples": 214884,
+    "actual_cut_subrays": 55815,
+    "physical_bank_hit_subrays_in_cut": 18375,
+    "visibility_cells_rederived": 859536,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  },
+  "rear16:all": {
+    "four_subray_samples": 214884,
+    "actual_cut_subrays": 122283,
+    "physical_bank_hit_subrays_in_cut": 35244,
+    "visibility_cells_rederived": 859536,
+    "exact": true,
+    "authoritative_native_cut_exact": true
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "scope": "explicit colour-only source selection; all actual depth/masks retained",
+  "accepted_prior_colour_files": 12,
+  "pairs": {
+    "front9:even": {
+      "decision": "accepted original physical RGB retained",
+      "canonical_geometry_unchanged": true,
+      "native_cut_subrays_exact": true,
+      "actual_mask_difference_texels": {
+        "hide": 0,
+        "old": 0,
+        "cut": 0
+      },
+      "physical_colour_difference": {
+        "wall_even.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 531,
+          "mean_opaque_rgb_difference": 0.06435536294691224,
+          "prior_sha256": "7978f17407923d701e61ba78d00832fc15bcef4993a17a6475d7850bb6c53ff4",
+          "new_actual_sha256": "8c704f97934d4074101ce4f17720f38983d37db3951b49c16be30446757422a1"
+        },
+        "bank_even.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 7,
+          "mean_opaque_rgb_difference": 0.007804739605505889,
+          "prior_sha256": "babdf414291788ae0a9d1b073465ff7ffda63546123bf3c1bd072effea5906ba",
+          "new_actual_sha256": "64f40d0b07945f10807ee755bba58a566d319ae37c012ad889be51257449c9c2"
+        }
+      }
+    },
+    "front9:odd": {
+      "decision": "accepted original physical RGB retained",
+      "canonical_geometry_unchanged": true,
+      "native_cut_subrays_exact": true,
+      "actual_mask_difference_texels": {
+        "hide": 0,
+        "old": 0,
+        "cut": 0
+      },
+      "physical_colour_difference": {
+        "wall_odd.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 506,
+          "mean_opaque_rgb_difference": 0.06526514532614418,
+          "prior_sha256": "d95d46bb0760da1a4ba666dab49e8b93ee3f2beda4b7332fb2a8386687a94fc2",
+          "new_actual_sha256": "ced39be7b2dcfe7191f3f6bf95d75c2234bbf7f60538d462d21a857a27e5476f"
+        },
+        "bank_odd.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 7,
+          "mean_opaque_rgb_difference": 0.007804739605505889,
+          "prior_sha256": "a28cb336afb89e406fdf853784ece98e07766ab78f41055a9919cd7d3f1a412b",
+          "new_actual_sha256": "55adf283a15a517633f379402d23c3c4b1eade9fe9598e4718640b3edde61358"
+        }
+      }
+    },
+    "front9:all": {
+      "decision": "accepted original physical RGB retained",
+      "canonical_geometry_unchanged": true,
+      "native_cut_subrays_exact": true,
+      "actual_mask_difference_texels": {
+        "hide": 0,
+        "old": 0,
+        "cut": 0
+      },
+      "physical_colour_difference": {
+        "wall_all.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 874,
+          "mean_opaque_rgb_difference": 0.12712196761723346,
+          "prior_sha256": "e31e24c650d0369c93144caf68f990e58de5000cd896a434ffbbc10773cfc7b2",
+          "new_actual_sha256": "e8ad821f4f90e286701073410cbca2ebb16f399f82ae995fa95f52ab0c16fb56"
+        },
+        "bank_all.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 7,
+          "mean_opaque_rgb_difference": 0.007804739605505889,
+          "prior_sha256": "2fcaf925271eb6b7580d516b4ba242c091056ff5e136090d9547b07f60725b01",
+          "new_actual_sha256": "15c8284c23bf18380865dcba6be5432ef4963a805e560704fbad8ded9488ae4a"
+        }
+      }
+    },
+    "front16:even": {
+      "decision": "accepted original physical RGB retained",
+      "canonical_geometry_unchanged": true,
+      "native_cut_subrays_exact": true,
+      "actual_mask_difference_texels": {
+        "hide": 0,
+        "old": 0,
+        "cut": 0
+      },
+      "physical_colour_difference": {
+        "wall_even.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 679,
+          "mean_opaque_rgb_difference": 0.09709948495527243,
+          "prior_sha256": "72e8177ae32c8238f5b2c4087293f4bd70b8fcb2613705c42f9c3b1f98f82dd2",
+          "new_actual_sha256": "d4291352fe6b670568da397f036803a64a11959b092076ef7587e368755f9f52"
+        },
+        "bank_even.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 3,
+          "mean_opaque_rgb_difference": 0.002771362586605081,
+          "prior_sha256": "3e50059ad242e361c0f5e3451f8a9026e21162864fbca12c0f4459168db7e577",
+          "new_actual_sha256": "fa92eacf8294486b21837f88f10ab1f0d2f9c4bdc1ddb8fdb979f737d7427428"
+        }
+      }
+    },
+    "front16:odd": {
+      "decision": "accepted original physical RGB retained",
+      "canonical_geometry_unchanged": true,
+      "native_cut_subrays_exact": true,
+      "actual_mask_difference_texels": {
+        "hide": 0,
+        "old": 0,
+        "cut": 0
+      },
+      "physical_colour_difference": {
+        "wall_odd.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 741,
+          "mean_opaque_rgb_difference": 0.10463353902782288,
+          "prior_sha256": "cb73ef478c48d3e5989dc4046e599b292558bbd58d9ea375dae76c0cab392b54",
+          "new_actual_sha256": "0268f0caa540765195e57d526dd48b5a15a6aac9bd8048868c61d0d95665ee19"
+        },
+        "bank_odd.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 3,
+          "mean_opaque_rgb_difference": 0.002771362586605081,
+          "prior_sha256": "25787275511da4dc3a9567006a04d4593f6bbeacdcd8642570d89db51807ea4c",
+          "new_actual_sha256": "328edf570f7210d9ac2c222363fac47b43f488ef0fa7a5120a8d1c608fadd94a"
+        }
+      }
+    },
+    "front16:all": {
+      "decision": "accepted original physical RGB retained",
+      "canonical_geometry_unchanged": true,
+      "native_cut_subrays_exact": true,
+      "actual_mask_difference_texels": {
+        "hide": 0,
+        "old": 0,
+        "cut": 0
+      },
+      "physical_colour_difference": {
+        "wall_all.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 1238,
+          "mean_opaque_rgb_difference": 0.20798974816135501,
+          "prior_sha256": "1106275ac4c2fc66b0555e85612b71b1abd1c45f6152d96e96f63ee026a2a9c5",
+          "new_actual_sha256": "627413e3538bb65dafadfede5dd54cf9f9e300cb5101c444ebd0bb25353bbf3e"
+        },
+        "bank_all.png": {
+          "alpha_difference_texels": 0,
+          "max_alpha_difference": 0,
+          "rgb_difference_texels": 3,
+          "mean_opaque_rgb_difference": 0.002771362586605081,
+          "prior_sha256": "8aca522ab265cee181bb0b11a05b8a1e5df12317f3c4257ab4131cfe12d8a200",
+          "new_actual_sha256": "0edcdaff6a189c1fe221675209e90c04bac32c34f253c76d8e472168d98c5ea6"
+        }
+      }
+    },
+    "rear9:even": {
+      "decision": "new actual physical colour; western bank changed"
+    },
+    "rear9:odd": {
+      "decision": "new actual physical colour; western bank changed"
+    },
+    "rear9:all": {
+      "decision": "new actual physical colour; western bank changed"
+    },
+    "rear16:even": {
+      "decision": "new actual physical colour; western bank changed"
+    },
+    "rear16:odd": {
+      "decision": "new actual physical colour; western bank changed"
+    },
+    "rear16:all": {
+      "decision": "new actual physical colour; western bank changed"
+    }
+  }
+}

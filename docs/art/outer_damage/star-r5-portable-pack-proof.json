@@ -1,0 +1,29 @@
+{
+  "scope": "Portable published-path layout, preflight against pinned canonical/R4/R5 inputs, PACK_ONLY=1 with retained actual Blender raw caches",
+  "exit_code": 0,
+  "render_repeated": false,
+  "identical_packed_outputs": {
+    "castle_2_gate_pairs.json": {
+      "sha256": "e460dd06030915bae0ce56b0c7c43fa1903f656d191d6367f993420715205476",
+      "bytes": 228004
+    },
+    "castle_2_gate_pairs.png": {
+      "sha256": "7a54e5ed2a041d16d2efde44166b5396d5115a1095c268278b89aa22870b392d",
+      "bytes": 1688029
+    },
+    "castle_2_gate_pairs_underlay.png": {
+      "sha256": "2a4de9865139fc398b199916d87f39039c8edfb064893c920c871cde2f64f5df",
+      "bytes": 1400132
+    },
+    "castle_2_heavy.png": {
+      "sha256": "37def0a1cbc61afea57b075e5df8810a28be1eba5e617f5f6cd35e7a903dacb9",
+      "bytes": 5008997
+    }
+  },
+  "three_final_assets_repeat_byte_identical": true,
+  "actual_visibility_texels_exact": 9985248,
+  "mixed_cases": 240,
+  "unsupported_known_row_final": 0,
+  "physical_support_loss": 0,
+  "raw_log_sha256": "9c0a40817307ca13d9426d1ddff36e6cdec98ba1b2298c3d53a81df4770320b4"
+}

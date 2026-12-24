@@ -1,0 +1,114 @@
+{
+  "scope": "technical layer QA and actual Godot 4.7.2 headless tests; no GL game frames",
+  "castle": 1,
+  "gates": {
+    "front9": {
+      "world_rect": [
+        5,
+        206,
+        88,
+        260
+      ],
+      "cell": [
+        2,
+        2,
+        132,
+        390
+      ],
+      "stages": 16,
+      "wall_sources": [
+        "intact",
+        "light",
+        "heavy",
+        "even",
+        "odd",
+        "all"
+      ]
+    },
+    "front16": {
+      "world_rect": [
+        5,
+        502,
+        88,
+        260
+      ],
+      "cell": [
+        2,
+        790,
+        132,
+        390
+      ],
+      "stages": 16,
+      "wall_sources": [
+        "intact",
+        "light",
+        "heavy",
+        "even",
+        "odd",
+        "all"
+      ]
+    },
+    "rear9": {
+      "world_rect": [
+        -1635,
+        206,
+        94,
+        260
+      ],
+      "cell": [
+        2,
+        1578,
+        141,
+        390
+      ],
+      "stages": 16,
+      "wall_sources": [
+        "intact",
+        "light",
+        "heavy",
+        "even",
+        "odd",
+        "all"
+      ]
+    },
+    "rear16": {
+      "world_rect": [
+        -1635,
+        502,
+        94,
+        260
+      ],
+      "cell": [
+        2,
+        2366,
+        141,
+        390
+      ],
+      "stages": 16,
+      "wall_sources": [
+        "intact",
+        "light",
+        "heavy",
+        "even",
+        "odd",
+        "all"
+      ]
+    }
+  },
+  "tests": {
+    "outer_castle_damage": "3/3",
+    "structure_damage_art": "9/9",
+    "castle_corner_damage_wave": "11/11",
+    "lint": "1087 files clean"
+  },
+  "decoded_wall_mib": 35.78125,
+  "decoded_cpu_sources_mib": 19.18,
+  "cached_pair_texture_upper_mib": 4.8738,
+  "additional_estimated_gpu_mib": 40.6551,
+  "actual_gl_frames": false,
+  "gl_blocker": "local Xorg cannot open UNIX listener sockets in cloud environment",
+  "review_scores": {
+    "outer_wall": 88,
+    "gate_pair": 88
+  }
+}

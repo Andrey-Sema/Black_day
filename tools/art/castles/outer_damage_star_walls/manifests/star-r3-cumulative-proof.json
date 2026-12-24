@@ -1,0 +1,14 @@
+{
+  "even": {
+    "newly_opened_heavy_silhouette_px": 26943,
+    "restored_old_identical_opaque_surface_px": 0
+  },
+  "odd": {
+    "newly_opened_heavy_silhouette_px": 28334,
+    "restored_old_identical_opaque_surface_px": 0
+  },
+  "all": {
+    "newly_opened_heavy_silhouette_px": 55277,
+    "restored_old_identical_opaque_surface_px": 0
+  }
+}

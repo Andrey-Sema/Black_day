@@ -1,0 +1,88 @@
+{
+  "light": {
+    "extra_live_pixels": 373431,
+    "silhouette_removed": 10680,
+    "physical_ground_bank_pixels": 515,
+    "gate_rect_changed_pixels": {
+      "front9": 1508,
+      "front16": 1529,
+      "rear9": 1671,
+      "rear16": 24
+    },
+    "sha256": "0b3e7dd9f2be849b22f94011f8554b1ec7f99d54a038b5d33dba7272a45f91a0"
+  },
+  "heavy": {
+    "extra_live_pixels": 683486,
+    "silhouette_removed": 26660,
+    "physical_ground_bank_pixels": 493,
+    "gate_rect_changed_pixels": {
+      "front9": 2636,
+      "front16": 2765,
+      "rear9": 3126,
+      "rear16": 2100
+    },
+    "sha256": "330aad98ede2cdeb4cccff1366858c3c7792d5efa540ca0d82c509d5da337076"
+  },
+  "even": {
+    "restored_physical_west_pixels": 15006,
+    "removed_old_actor_ghost_pixels": 423,
+    "continued_live_surface_pixels": 64713,
+    "new_holes": 13,
+    "inner_west_lane_clear_ratio": {
+      "10": 0.5952,
+      "12": 0.612,
+      "14": 0.5762,
+      "16": 0.5496
+    },
+    "gate_rect_changed_pixels": {
+      "front9": 233,
+      "front16": 196,
+      "rear9": 4412,
+      "rear16": 4358
+    },
+    "webp_sha256": "4bba7bc041121bfc009cbd49920885938cca58f78dc53d2071e6070dd7825cee",
+    "cutaway_sha256": "65b2aa1737dc673a51159b171b9c2f9983b2198e39506b9546229c939f22b918"
+  },
+  "odd": {
+    "restored_physical_west_pixels": 16325,
+    "removed_old_actor_ghost_pixels": 855,
+    "continued_live_surface_pixels": 48802,
+    "new_holes": 46,
+    "inner_west_lane_clear_ratio": {
+      "11": 0.5845,
+      "13": 0.5998,
+      "15": 0.5099
+    },
+    "gate_rect_changed_pixels": {
+      "front9": 199,
+      "front16": 236,
+      "rear9": 7282,
+      "rear16": 5732
+    },
+    "webp_sha256": "3ba05d8c4328a38c995ace1fd06a6a8c9a4e4c109aad9c1cafc614515f563b58",
+    "cutaway_sha256": "5ee9d9cb4dea92513ae910d6919851ad32981b7dabab481a5808f322b9583d4a"
+  },
+  "all": {
+    "restored_physical_west_pixels": 31331,
+    "removed_old_actor_ghost_pixels": 381,
+    "continued_live_surface_pixels": 102530,
+    "new_holes": 42,
+    "inner_west_lane_clear_ratio": {
+      "10": 0.9238,
+      "11": 0.9266,
+      "12": 0.932,
+      "13": 0.9348,
+      "14": 0.917,
+      "15": 0.8787,
+      "16": 0.9376
+    },
+    "gate_rect_changed_pixels": {
+      "front9": 138,
+      "front16": 107,
+      "rear9": 11443,
+      "rear16": 9962
+    },
+    "webp_sha256": "d028dad625f0b01af68f5db4237d2387a91e1a75945dba403d96b7b011f74a0f",
+    "cutaway_sha256": "0528ba56dfd6d39c0d303251de0557bc4ffe1ea43b7f4f391ac415dfd28601b2"
+  }
+}

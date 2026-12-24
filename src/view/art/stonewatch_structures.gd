@@ -84,7 +84,7 @@ static func _rampart_batch(wall: SiegeFortress, light: Color) -> MeshBatch:
 		# The tower before the gate (MarchFortress.GATE_TOWER_*, only the near one is drawn)
 		# casts its own shadow onto the field; a breach leaves only its stump.
 		var reach := wall.x + MarchFortress.GATE_TOWER_REACH - 3.0
-		var tall := wall.height * (2.0 if block.state() < SiegeSegment.State.CRITICAL else 1.45)
+		var tall := wall.height * (1.45 if low_gate_shadow(wall, block) else 2.0)
 		var middle := (block.band.x + block.band.y) * 0.5 + MarchFortress.GATE_TOWER_SPREAD
 		var half := MarchFortress.GATE_TOWER_DEPTH * 0.5
 		_rampart_cast(batch, reach, Vector2(middle - half, middle + half), tall, ink, light.a)
@@ -92,6 +92,28 @@ static func _rampart_batch(wall: SiegeFortress, light: Color) -> MeshBatch:
 	if wall.ring != null:
 		_ring_shadows(batch, wall, ink, light.a)
 	return batch
+
+
+## The complete castle may carry a verified-size painted light/heavy plate.
+## If it does, the shadow and cache follow the same HP band as that picture.
+static func painted_outer_stage(art: CastleArt, block: SiegeSegment) -> bool:
+	if art == null:
+		return false
+	var damage := StructureDamageArt.stage(block.hp, block.max_hp)
+	if damage not in [StructureDamageArt.Stage.LIGHT, StructureDamageArt.Stage.HEAVY]:
+		return false
+	return (
+		StructureDamageArt.texture(
+			art.wall_damage_key(), damage, art._sheets[CastleArt.INTACT].get_size()
+		)
+		!= null
+	)
+
+
+static func low_gate_shadow(wall: SiegeFortress, block: SiegeSegment) -> bool:
+	if painted_outer_stage(CastleArt.of(wall), block):
+		return StructureDamageArt.stage(block.hp, block.max_hp) == StructureDamageArt.Stage.HEAVY
+	return block.state() >= SiegeSegment.State.CRITICAL
 
 
 static func _ring_shadows(

@@ -1,0 +1,50 @@
+{
+  "front9:even": {
+    "physical_support_ray_texels": 0,
+    "source_transparent_support_ray_texels": 0
+  },
+  "front16:even": {
+    "physical_support_ray_texels": 0,
+    "source_transparent_support_ray_texels": 0
+  },
+  "rear9:even": {
+    "physical_support_ray_texels": 4803,
+    "source_transparent_support_ray_texels": 0
+  },
+  "rear16:even": {
+    "physical_support_ray_texels": 8699,
+    "source_transparent_support_ray_texels": 0
+  },
+  "front9:odd": {
+    "physical_support_ray_texels": 0,
+    "source_transparent_support_ray_texels": 0
+  },
+  "front16:odd": {
+    "physical_support_ray_texels": 0,
+    "source_transparent_support_ray_texels": 0
+  },
+  "rear9:odd": {
+    "physical_support_ray_texels": 7422,
+    "source_transparent_support_ray_texels": 0
+  },
+  "rear16:odd": {
+    "physical_support_ray_texels": 7669,
+    "source_transparent_support_ray_texels": 0
+  },
+  "front9:all": {
+    "physical_support_ray_texels": 0,
+    "source_transparent_support_ray_texels": 0
+  },
+  "front16:all": {
+    "physical_support_ray_texels": 0,
+    "source_transparent_support_ray_texels": 0
+  },
+  "rear9:all": {
+    "physical_support_ray_texels": 12225,
+    "source_transparent_support_ray_texels": 0
+  },
+  "rear16:all": {
+    "physical_support_ray_texels": 16116,
+    "source_transparent_support_ray_texels": 0
+  }
+}

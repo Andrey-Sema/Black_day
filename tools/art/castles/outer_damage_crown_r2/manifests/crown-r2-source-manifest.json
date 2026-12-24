@@ -1,0 +1,55 @@
+{
+  "canonical_commit": "7812122bd689c231a7589349309c3ca94cd2a6c6",
+  "blender_version": "4.3.2",
+  "python_version": "3.12.16",
+  "numpy_version": "2.5.5",
+  "pillow_version": "13.0.0",
+  "shapely_version": "2.1.2",
+  "geos_version": "3.13.1",
+  "original": {
+    "keeps.json": "4b45e65fcf85cade8d850262e1f5b03563f372ed212c7198c5f21be521670e5a",
+    "1_intact.webp": "b30a9b453c6a4c649f70db3f6d67d65c683c7db7b4a59e51750338fdd612aac1",
+    "1_even.webp": "f44913289ef247e2f55f1dd8d02269375c6f837009957494f2918fbbf8f1e9ef",
+    "1_odd.webp": "f6c01e4a54f406d8cdc92bdee9265f1251b069f0eede4cc0ce54ddafc3fd2263",
+    "1_all.webp": "db19d60af542a957d4931f09b22f390fd393530b2ebc21e80490abeea466abb8",
+    "tools/art/castles/plan.py": "919a5cb9a13346bf2ca50c7673a2844660508d6e3a249d415234c7032bc03383",
+    "tools/art/castles/bake.py": "b145466ae12e2a44af41e4c8f03bab1d8ee80114be7f2b1286ac19199bf520c0"
+  },
+  "R1_inputs": {
+    "castle_1_light.png": "0e325a8b73a604ca91b411347e69436761e4b9ccbdc78e138d6558322b7e2ea1",
+    "castle_1_heavy.png": "10f35cc3cc882be90bd8d044b3883da24e0476f7b8d214c3d1b6cef6e08e21a9",
+    "1_even.webp": "6880ee7705f780b55985872e7b7e11056d40a1317b2c564c0d61bb0b7edb5977",
+    "1_odd.webp": "8c28b226c043a307e4de13a171b12908632a18ceaee16d57f378ff7ad333883a",
+    "1_all.webp": "c853deba2d8ba41e1b28450005f589f689785c23c927591689a7452fb756db66",
+    "crown_1.json": "86a5fe08c1558aa39bc83318243396af188db22bf7d7a0ae1c88903ded7a3f31",
+    "crown_2.json": "7c326c2cd277d9e4f4b8d4326cd76de305561b7e346f1b2c71363a666fc3d96c",
+    "cutaway_even.png": "3e0d472d3a50c950753274e712470c24452b42847527247f3f0d2c0633a972b6",
+    "cutaway_odd.png": "3dc4305cce326d80675253d65f7ebf9ad773c81795c0d542604f5dc855c4f9ca",
+    "cutaway_all.png": "252caefe6bca7219e30d710338f9d310c3682f8ea0f29aca036a7d6a9ee839e2",
+    "corner_only_L8.png": "029d88f8efaae00b3875cc4256b44314a2a8eb9cb7a04ba75d1a8c3dc14d0e45",
+    "low_banks.png": "93c4886db1e4d9519ec0361774b67124b1119dd9afe664068d3d89ce1817cc35",
+    "castle_1_gate_owned.png": "294ff2c2a603e7f7f590be86a6afadbf613fce43df2f2202a8a3710b77e47a92"
+  },
+  "R2_physical_sources": {
+    "crown_1.json": "8652f6bab65a6e19eaa8fcfcfce588f7f152029a1ee939b744fe2478f17ec735",
+    "crown_2.json": "5398281e7296fc444b00923240064ad1fb2eb89e3bb9dbceeed53430732001a9",
+    "live_1.png": "da4e392331dc1b523aca1b6ff80deaa29925dab2167cf7c912de30da6ffc41a9",
+    "live_2.png": "2fb92e9f6b4b73408c621d5235269897a0ec6c58742c32074fa20d4e42bf1ac2",
+    "west_actor.png": "94b86b27f1c77b5c5130280e3de88e8263c5359a372f2bd6d119c7001073d513",
+    "west_support.png": "79c9f98982077c8c2d615327910637b249c6ac93032c1ac6f32784560d57afc3",
+    "west_support_rect.json": "77e3e306a587c3aa6907a98c8d0d777e539843108d0c79742f719928195f8dca",
+    "gate_rects.json": "b18d7586efff6c94fa219da475abe53310f6a76e63584d8d65d4c8d9561a45f3"
+  },
+  "output_sha256": {
+    "1_all.webp": "d028dad625f0b01af68f5db4237d2387a91e1a75945dba403d96b7b011f74a0f",
+    "1_even.webp": "4bba7bc041121bfc009cbd49920885938cca58f78dc53d2071e6070dd7825cee",
+    "1_odd.webp": "3ba05d8c4328a38c995ace1fd06a6a8c9a4e4c109aad9c1cafc614515f563b58",
+    "castle_1_heavy.png": "330aad98ede2cdeb4cccff1366858c3c7792d5efa540ca0d82c509d5da337076",
+    "castle_1_light.png": "0b3e7dd9f2be849b22f94011f8554b1ec7f99d54a038b5d33dba7272a45f91a0",
+    "cutaway_even.png": "65b2aa1737dc673a51159b171b9c2f9983b2198e39506b9546229c939f22b918",
+    "cutaway_odd.png": "5ee9d9cb4dea92513ae910d6919851ad32981b7dabab481a5808f322b9583d4a",
+    "cutaway_all.png": "0528ba56dfd6d39c0d303251de0557bc4ffe1ea43b7f4f391ac415dfd28601b2",
+    "west_support_native_L8.png": "d867dd64afc00419d29b8319ebe62b6b8572136d1e3ddb97f3891b1ef5db3a88",
+    "west_actor_native_L8.png": "16c06d21b04fbb5b3b5525596dd14d918342055516ca9270e6c46427b7679359"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "front9": {
+    "actual_visibility_texels": 823680,
+    "actual_stock_depth_rays": 205920,
+    "immutable_actor_depth_sha256": "cf5a892c842ca16223d6ff81362e41261c44603bda6381ac5b68826f76c67aca",
+    "exact": true
+  },
+  "front16": {
+    "actual_visibility_texels": 823680,
+    "actual_stock_depth_rays": 205920,
+    "immutable_actor_depth_sha256": "fb635be8b8206588dc1b01bf97993ba2673a379ffb602d247337e982c834dd66",
+    "exact": true
+  },
+  "rear9": {
+    "actual_visibility_texels": 879840,
+    "actual_stock_depth_rays": 219960,
+    "immutable_actor_depth_sha256": "3718a6c3b211459f58e2a57e35d2b0deb6be3535a438b393f8368e003e976ecb",
+    "exact": true
+  },
+  "rear16": {
+    "actual_visibility_texels": 879840,
+    "actual_stock_depth_rays": 219960,
+    "immutable_actor_depth_sha256": "b14e41a22eb6bd9417829fb5790336f1be76c100eb36585bf5b9de4eb10ec6ff",
+    "exact": true
+  }
+}

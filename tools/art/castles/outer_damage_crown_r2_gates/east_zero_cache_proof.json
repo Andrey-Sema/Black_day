@@ -1,0 +1,62 @@
+{
+  "front9:even": {
+    "four_exact_subrays": 205920,
+    "identical_cut": true,
+    "prior_physical_cache": {
+      "mask_even.npz": "5b7c9dfeebb6e6fde89d4918b2ff7e9509b27f4ebda7ff42229d67ea0561774d",
+      "wall_even.png": "7978f17407923d701e61ba78d00832fc15bcef4993a17a6475d7850bb6c53ff4",
+      "bank_even.png": "babdf414291788ae0a9d1b073465ff7ffda63546123bf3c1bd072effea5906ba"
+    },
+    "canonical_zero_geometry_unchanged": true
+  },
+  "front16:even": {
+    "four_exact_subrays": 205920,
+    "identical_cut": true,
+    "prior_physical_cache": {
+      "mask_even.npz": "51b932f846467eba78c46faf0d524f69d2ba8e0577fef45da79c6dec9dd42d05",
+      "wall_even.png": "72e8177ae32c8238f5b2c4087293f4bd70b8fcb2613705c42f9c3b1f98f82dd2",
+      "bank_even.png": "3e50059ad242e361c0f5e3451f8a9026e21162864fbca12c0f4459168db7e577"
+    },
+    "canonical_zero_geometry_unchanged": true
+  },
+  "front9:odd": {
+    "four_exact_subrays": 205920,
+    "identical_cut": true,
+    "prior_physical_cache": {
+      "mask_odd.npz": "7495e9d72c362febd50484c3a20d635f811e708a6862b4ea4e717ef6ecf0ca69",
+      "wall_odd.png": "d95d46bb0760da1a4ba666dab49e8b93ee3f2beda4b7332fb2a8386687a94fc2",
+      "bank_odd.png": "a28cb336afb89e406fdf853784ece98e07766ab78f41055a9919cd7d3f1a412b"
+    },
+    "canonical_zero_geometry_unchanged": true
+  },
+  "front16:odd": {
+    "four_exact_subrays": 205920,
+    "identical_cut": true,
+    "prior_physical_cache": {
+      "mask_odd.npz": "a1172ff3951b2ffd1e0b532ccfa8998b39b0f09880ea2bbcbf2f28084ba51b32",
+      "wall_odd.png": "cb73ef478c48d3e5989dc4046e599b292558bbd58d9ea375dae76c0cab392b54",
+      "bank_odd.png": "25787275511da4dc3a9567006a04d4593f6bbeacdcd8642570d89db51807ea4c"
+    },
+    "canonical_zero_geometry_unchanged": true
+  },
+  "front9:all": {
+    "four_exact_subrays": 205920,
+    "identical_cut": true,
+    "prior_physical_cache": {
+      "mask_all.npz": "c7fd7cafb4fd8018402e5ee6aae75724b2b638383afcda55ac3a1c7f258a8ec8",
+      "wall_all.png": "e31e24c650d0369c93144caf68f990e58de5000cd896a434ffbbc10773cfc7b2",
+      "bank_all.png": "2fcaf925271eb6b7580d516b4ba242c091056ff5e136090d9547b07f60725b01"
+    },
+    "canonical_zero_geometry_unchanged": true
+  },
+  "front16:all": {
+    "four_exact_subrays": 205920,
+    "identical_cut": true,
+    "prior_physical_cache": {
+      "mask_all.npz": "3e95864bd9c6a450522ab6073834624345040b615cbbad5f9be4ebcdf5c0f126",
+      "wall_all.png": "1106275ac4c2fc66b0555e85612b71b1abd1c45f6152d96e96f63ee026a2a9c5",
+      "bank_all.png": "8aca522ab265cee181bb0b11a05b8a1e5df12317f3c4257ab4131cfe12d8a200"
+    },
+    "canonical_zero_geometry_unchanged": true
+  }
+}

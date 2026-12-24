@@ -1,0 +1,26 @@
+{
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "stage": "0.37.3, final render helper refactor and null-previous boundary guard",
+  "headless": true,
+  "real_game_frames": false,
+  "tests": {
+    "directional": 2,
+    "outer_castle_damage": 5,
+    "structure_damage_art": 9,
+    "castle_corner_damage_wave": 11
+  },
+  "failed": 0,
+  "engine_or_script_errors": 0,
+  "lint": {
+    "clean": 1090,
+    "failed": 0,
+    "unchanged_cache": 1088
+  },
+  "raw_test_log_sha256": {
+    "star-r5-test_castle_corner_damage_wave.log": "535b2889d4bc705a3325c96475dd439614352b70075fbea090a79a428d57f810",
+    "star-r5-test_outer_castle_damage.log": "409cc79881f181d396d1da461be3bea36f11c11277e98af03016e92f7f202653",
+    "star-r5-test_outer_directional_caps.log": "57fa0aae89a63b2183ea16252e8fe313b7d365ffff4aaa2d5267f428fa11e33f",
+    "star-r5-test_structure_damage_art.log": "bbbc06d0bc8b96e72add36fa7f65753f3729c7736df9e06ce9d673463ffbd8f2"
+  },
+  "test_profile_redacted": true
+}

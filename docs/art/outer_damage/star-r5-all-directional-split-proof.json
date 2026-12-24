@@ -1,0 +1,1449 @@
+{
+  "cases": 240,
+  "unchanged_isolated_or_upper": true,
+  "split_cases": 160,
+  "changed_texels_total": 69398,
+  "physically_supported_losses": 0,
+  "per_case": {
+    "front9:5:intact:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:5:intact:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:5:intact:(7, 8)": {
+      "changed": 109,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:5:intact:(10, 11)": {
+      "changed": 186,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:5:intact:(8, 9)": {
+      "changed": 222,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:5:intact:(9, 10)": {
+      "changed": 179,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:5:heavy:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:5:heavy:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:5:heavy:(7, 8)": {
+      "changed": 109,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:5:heavy:(10, 11)": {
+      "changed": 186,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:5:heavy:(8, 9)": {
+      "changed": 222,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:5:heavy:(9, 10)": {
+      "changed": 179,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:10:intact:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:10:intact:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:10:intact:(7, 8)": {
+      "changed": 109,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:10:intact:(10, 11)": {
+      "changed": 186,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:10:intact:(8, 9)": {
+      "changed": 222,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:10:intact:(9, 10)": {
+      "changed": 179,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:10:heavy:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:10:heavy:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:10:heavy:(7, 8)": {
+      "changed": 109,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:10:heavy:(10, 11)": {
+      "changed": 186,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:10:heavy:(8, 9)": {
+      "changed": 222,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:10:heavy:(9, 10)": {
+      "changed": 179,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:11:intact:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:11:intact:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:11:intact:(7, 8)": {
+      "changed": 198,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:11:intact:(10, 11)": {
+      "changed": 186,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:11:intact:(8, 9)": {
+      "changed": 267,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:11:intact:(9, 10)": {
+      "changed": 221,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:11:heavy:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:11:heavy:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:11:heavy:(7, 8)": {
+      "changed": 198,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:11:heavy:(10, 11)": {
+      "changed": 186,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:11:heavy:(8, 9)": {
+      "changed": 267,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:11:heavy:(9, 10)": {
+      "changed": 221,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:14:intact:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:14:intact:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:14:intact:(7, 8)": {
+      "changed": 109,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:14:intact:(10, 11)": {
+      "changed": 207,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:14:intact:(8, 9)": {
+      "changed": 222,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:14:intact:(9, 10)": {
+      "changed": 296,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:14:heavy:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:14:heavy:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:14:heavy:(7, 8)": {
+      "changed": 109,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:14:heavy:(10, 11)": {
+      "changed": 207,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:14:heavy:(8, 9)": {
+      "changed": 222,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:14:heavy:(9, 10)": {
+      "changed": 296,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:15:intact:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:15:intact:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:15:intact:(7, 8)": {
+      "changed": 198,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:15:intact:(10, 11)": {
+      "changed": 207,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:15:intact:(8, 9)": {
+      "changed": 267,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:15:intact:(9, 10)": {
+      "changed": 341,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:15:heavy:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:15:heavy:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front9:15:heavy:(7, 8)": {
+      "changed": 198,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:15:heavy:(10, 11)": {
+      "changed": 207,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:15:heavy:(8, 9)": {
+      "changed": 267,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front9:15:heavy:(9, 10)": {
+      "changed": 341,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:5:intact:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:5:intact:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:5:intact:(14, 15)": {
+      "changed": 164,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:5:intact:(17, 18)": {
+      "changed": 291,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:5:intact:(15, 16)": {
+      "changed": 281,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:5:intact:(16, 17)": {
+      "changed": 326,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:5:heavy:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:5:heavy:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:5:heavy:(14, 15)": {
+      "changed": 164,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:5:heavy:(17, 18)": {
+      "changed": 291,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:5:heavy:(15, 16)": {
+      "changed": 281,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:5:heavy:(16, 17)": {
+      "changed": 326,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:10:intact:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:10:intact:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:10:intact:(14, 15)": {
+      "changed": 164,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:10:intact:(17, 18)": {
+      "changed": 291,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:10:intact:(15, 16)": {
+      "changed": 281,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:10:intact:(16, 17)": {
+      "changed": 336,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:10:heavy:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:10:heavy:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:10:heavy:(14, 15)": {
+      "changed": 164,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:10:heavy:(17, 18)": {
+      "changed": 291,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:10:heavy:(15, 16)": {
+      "changed": 281,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:10:heavy:(16, 17)": {
+      "changed": 336,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:11:intact:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:11:intact:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:11:intact:(14, 15)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:11:intact:(17, 18)": {
+      "changed": 291,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:11:intact:(15, 16)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:11:intact:(16, 17)": {
+      "changed": 378,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:11:heavy:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:11:heavy:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:11:heavy:(14, 15)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:11:heavy:(17, 18)": {
+      "changed": 291,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:11:heavy:(15, 16)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:11:heavy:(16, 17)": {
+      "changed": 378,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:14:intact:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:14:intact:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:14:intact:(14, 15)": {
+      "changed": 164,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:14:intact:(17, 18)": {
+      "changed": 310,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:14:intact:(15, 16)": {
+      "changed": 281,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:14:intact:(16, 17)": {
+      "changed": 413,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:14:heavy:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:14:heavy:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:14:heavy:(14, 15)": {
+      "changed": 164,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:14:heavy:(17, 18)": {
+      "changed": 310,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:14:heavy:(15, 16)": {
+      "changed": 281,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:14:heavy:(16, 17)": {
+      "changed": 413,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:15:intact:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:15:intact:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:15:intact:(14, 15)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:15:intact:(17, 18)": {
+      "changed": 310,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:15:intact:(15, 16)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:15:intact:(16, 17)": {
+      "changed": 455,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:15:heavy:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:15:heavy:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "front16:15:heavy:(14, 15)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:15:heavy:(17, 18)": {
+      "changed": 310,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:15:heavy:(15, 16)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "front16:15:heavy:(16, 17)": {
+      "changed": 455,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:5:intact:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:5:intact:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:5:intact:(7, 8)": {
+      "changed": 233,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:5:intact:(10, 11)": {
+      "changed": 869,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:5:intact:(8, 9)": {
+      "changed": 259,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:5:intact:(9, 10)": {
+      "changed": 376,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:5:heavy:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:5:heavy:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:5:heavy:(7, 8)": {
+      "changed": 233,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:5:heavy:(10, 11)": {
+      "changed": 869,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:5:heavy:(8, 9)": {
+      "changed": 259,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:5:heavy:(9, 10)": {
+      "changed": 376,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:10:intact:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:10:intact:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:10:intact:(7, 8)": {
+      "changed": 250,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:10:intact:(10, 11)": {
+      "changed": 869,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:10:intact:(8, 9)": {
+      "changed": 259,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:10:intact:(9, 10)": {
+      "changed": 393,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:10:heavy:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:10:heavy:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:10:heavy:(7, 8)": {
+      "changed": 250,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:10:heavy:(10, 11)": {
+      "changed": 869,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:10:heavy:(8, 9)": {
+      "changed": 259,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:10:heavy:(9, 10)": {
+      "changed": 393,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:11:intact:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:11:intact:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:11:intact:(7, 8)": {
+      "changed": 380,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:11:intact:(10, 11)": {
+      "changed": 869,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:11:intact:(8, 9)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:11:intact:(9, 10)": {
+      "changed": 432,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:11:heavy:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:11:heavy:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:11:heavy:(7, 8)": {
+      "changed": 380,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:11:heavy:(10, 11)": {
+      "changed": 869,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:11:heavy:(8, 9)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:11:heavy:(9, 10)": {
+      "changed": 432,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:14:intact:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:14:intact:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:14:intact:(7, 8)": {
+      "changed": 250,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:14:intact:(10, 11)": {
+      "changed": 903,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:14:intact:(8, 9)": {
+      "changed": 259,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:14:intact:(9, 10)": {
+      "changed": 483,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:14:heavy:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:14:heavy:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:14:heavy:(7, 8)": {
+      "changed": 250,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:14:heavy:(10, 11)": {
+      "changed": 903,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:14:heavy:(8, 9)": {
+      "changed": 259,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:14:heavy:(9, 10)": {
+      "changed": 483,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:15:intact:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:15:intact:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:15:intact:(7, 8)": {
+      "changed": 380,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:15:intact:(10, 11)": {
+      "changed": 903,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:15:intact:(8, 9)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:15:intact:(9, 10)": {
+      "changed": 523,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:15:heavy:(8,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:15:heavy:(10,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear9:15:heavy:(7, 8)": {
+      "changed": 380,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:15:heavy:(10, 11)": {
+      "changed": 903,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:15:heavy:(8, 9)": {
+      "changed": 307,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear9:15:heavy:(9, 10)": {
+      "changed": 523,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:5:intact:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:5:intact:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:5:intact:(14, 15)": {
+      "changed": 507,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:5:intact:(17, 18)": {
+      "changed": 377,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:5:intact:(15, 16)": {
+      "changed": 1138,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:5:intact:(16, 17)": {
+      "changed": 196,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:5:heavy:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:5:heavy:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:5:heavy:(14, 15)": {
+      "changed": 507,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:5:heavy:(17, 18)": {
+      "changed": 377,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:5:heavy:(15, 16)": {
+      "changed": 1138,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:5:heavy:(16, 17)": {
+      "changed": 196,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:10:intact:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:10:intact:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:10:intact:(14, 15)": {
+      "changed": 528,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:10:intact:(17, 18)": {
+      "changed": 377,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:10:intact:(15, 16)": {
+      "changed": 1138,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:10:intact:(16, 17)": {
+      "changed": 204,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:10:heavy:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:10:heavy:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:10:heavy:(14, 15)": {
+      "changed": 528,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:10:heavy:(17, 18)": {
+      "changed": 377,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:10:heavy:(15, 16)": {
+      "changed": 1138,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:10:heavy:(16, 17)": {
+      "changed": 204,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:11:intact:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:11:intact:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:11:intact:(14, 15)": {
+      "changed": 1667,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:11:intact:(17, 18)": {
+      "changed": 377,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:11:intact:(15, 16)": {
+      "changed": 1802,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:11:intact:(16, 17)": {
+      "changed": 248,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:11:heavy:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:11:heavy:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:11:heavy:(14, 15)": {
+      "changed": 1667,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:11:heavy:(17, 18)": {
+      "changed": 377,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:11:heavy:(15, 16)": {
+      "changed": 1802,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:11:heavy:(16, 17)": {
+      "changed": 248,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:14:intact:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:14:intact:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:14:intact:(14, 15)": {
+      "changed": 527,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:14:intact:(17, 18)": {
+      "changed": 402,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:14:intact:(15, 16)": {
+      "changed": 1138,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:14:intact:(16, 17)": {
+      "changed": 289,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:14:heavy:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:14:heavy:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:14:heavy:(14, 15)": {
+      "changed": 527,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:14:heavy:(17, 18)": {
+      "changed": 402,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:14:heavy:(15, 16)": {
+      "changed": 1138,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:14:heavy:(16, 17)": {
+      "changed": 289,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:15:intact:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:15:intact:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:15:intact:(14, 15)": {
+      "changed": 1667,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:15:intact:(17, 18)": {
+      "changed": 402,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:15:intact:(15, 16)": {
+      "changed": 1803,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:15:intact:(16, 17)": {
+      "changed": 333,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:15:heavy:(15,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:15:heavy:(17,)": {
+      "changed": 0,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": false
+    },
+    "rear16:15:heavy:(14, 15)": {
+      "changed": 1667,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:15:heavy:(17, 18)": {
+      "changed": 402,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:15:heavy:(15, 16)": {
+      "changed": 1803,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    },
+    "rear16:15:heavy:(16, 17)": {
+      "changed": 333,
+      "actual_bank_pixels_lost": 0,
+      "actual_actor_pixels_lost_to_empty": 0,
+      "split_applied": true
+    }
+  }
+}

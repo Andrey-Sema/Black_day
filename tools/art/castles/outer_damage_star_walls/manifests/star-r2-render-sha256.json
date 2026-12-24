@@ -1,0 +1,47 @@
+{
+  "live_1": {
+    "raw_sha256": "f7b2ab18cb065af1ee3288d1aba15373e500ef7d8d5f1ecbaa4f7a5b475fb4cd",
+    "blender": "Blender 4.3.2",
+    "render_dur": "Time: 02:15.41 (Saving: 00:01.14)"
+  },
+  "live_2": {
+    "raw_sha256": "d9755c0e48c52c07f3563883ad8252af9a34a7cb8255dbfee82704bb367d0281",
+    "blender": "Blender 4.3.2",
+    "render_dur": "Time: 02:18.03 (Saving: 00:01.45)"
+  },
+  "gate_detail_1": {
+    "raw_sha256": "cba0b50ae0c93fbb39243b8b02e34a4755aab0982737633b67b03e9d691359a7",
+    "blender": "Blender 4.3.2",
+    "render_dur": "Time: 00:27.48 (Saving: 00:01.70)"
+  },
+  "gate_detail_2": {
+    "raw_sha256": "019fe9ab82df3682635b26d631fd0ad7e59bfd367c5ea509ecc2372a8891026e",
+    "blender": "Blender 4.3.2",
+    "render_dur": "Time: 00:24.03 (Saving: 00:01.16)"
+  },
+  "corner_only": {
+    "raw_sha256": "64e71bc49865210fcf09058cb68ab384360bb4b6bed973d975d8a1c7766a12f1",
+    "blender": "Blender 4.3.2",
+    "render_dur": "Time: 00:11.93 (Saving: 00:01.28)"
+  },
+  "low_banks": {
+    "raw_sha256": "ef23d8917f5397ab40978616940f13e913dbd51dd73db03111acc982ae75df2d",
+    "blender": "Blender 4.3.2",
+    "render_dur": "Time: 00:14.66 (Saving: 00:01.27)"
+  },
+  "ruin_even": {
+    "raw_sha256": "629aebf261a5962965faa61b74da7dbcc88950951c7c8aa29826a19cf29dbb33",
+    "blender": "Blender 4.3.2",
+    "render_dur": "Time: 02:24.27 (Saving: 00:01.70)"
+  },
+  "ruin_odd": {
+    "raw_sha256": "5a4378f337c54dc8cffb17bf194104d9378bc3619d52a2e67f16a1eafe46d320",
+    "blender": "Blender 4.3.2",
+    "render_dur": "Time: 02:22.39 (Saving: 00:01.34)"
+  },
+  "ruin_all": {
+    "raw_sha256": "27c56a5a597b0cdbc7f7a0df799d9c5bc947bc8f32989f68878183ae5157e07e",
+    "blender": "Blender 4.3.2",
+    "render_dur": "Time: 02:08.44 (Saving: 00:01.15)"
+  }
+}

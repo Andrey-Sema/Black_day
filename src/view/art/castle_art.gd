@@ -29,8 +29,6 @@ const INNER_NORTH: float = 72.0
 const INNER_SOUTH: float = 232.0
 ## How far the works of the front and the rear reach into the court beyond their faces.
 const WORKS: float = 160.0
-const INK := Color(0.13, 0.1, 0.08, 0.85)
-const EDGE := Color(0.95, 0.9, 0.78, 0.3)
 
 static var _castles: Dictionary[int, CastleArt] = {}
 static var _index: Dictionary = {}
@@ -93,7 +91,7 @@ static func _load(id: int) -> CastleArt:
 	var towers: Dictionary = row["towers"]
 	for key: String in towers:
 		art._towers[key] = _rect(towers[key])
-	art._gates = CastleGatePairArt.read(id, art._density)
+	art._gates = CastleGatePairArt.read(id, art._density, art._whole)
 	art._corner_ruins = CornerDamage.read(id, art._density, art._whole, art._towers)
 	return art
 
@@ -117,6 +115,7 @@ static func origin(wall: SiegeFortress) -> Vector2:
 func module(canvas: Node2D, siege: SiegeBattle, block: SiegeSegment, light: Color) -> void:
 	var wall := siege.fortress
 	var tint := MarchFortress.stone_tint(light, block.captured)
+	var wall_source := SHEETS[sheet_of(wall, block)]
 	var sheet := _sheets[sheet_of(wall, block)]
 	var start := origin(wall)
 	var picture: Texture2D
@@ -126,12 +125,40 @@ func module(canvas: Node2D, siege: SiegeBattle, block: SiegeSegment, light: Colo
 		)
 	if picture != null:
 		sheet = picture
+		wall_source = (
+			"light"
+			if StructureDamageArt.stage(block.hp, block.max_hp) == StructureDamageArt.Stage.LIGHT
+			else "heavy"
+		)
 	var owned := areas(wall, block)
-	var patches := _module_tower_patches(siege, block, owned)
-	for area in owned:
-		_draw_partition(canvas, sheet, start, area, tint, patches)
-	if picture == null and not ruined(block) and block.state() != SiegeSegment.State.INTACT:
-		_cracks(canvas, wall, block)
+	var patches := _module_tower_patches(siege, block, owned, wall_source)
+	var join := directional_end_split(
+		wall, block, CastleGatePairArt.directional_caps_enabled(_gates)
+	)
+	if is_finite(join):
+		var lower_patches := _module_tower_patches(siege, block, owned, "all")
+		CastleGatePairArt.draw_cap_partitions(
+			owned,
+			join,
+			func(area: Rect2) -> void: _draw_partition(canvas, sheet, start, area, tint, patches),
+			func(area: Rect2) -> void:
+				_draw_partition(canvas, _sheets[ALL], start, area, tint, lower_patches)
+		)
+	else:
+		for area in owned:
+			_draw_partition(canvas, sheet, start, area, tint, patches)
+	var marks := fallback_crack_marks(block, picture)
+	if marks > 0:
+		_cracks(canvas, wall, block, marks)
+
+
+static func directional_end_split(wall: SiegeFortress, block: SiegeSegment, enabled: bool) -> float:
+	return CastleGatePairArt.directional_end_split(
+		enabled and ruined(block) and _run(wall, block) in [FRONT, SiegeRing.REAR],
+		_beside(wall, block, -1),
+		_beside(wall, block, 1),
+		(block.center() - wall.bounds.position.y) * BattleSpace.DEPTH - WALK_LIFT
+	)
 
 
 func wall_damage_key() -> String:
@@ -148,8 +175,6 @@ class TowerPatch:
 	var source: Rect2
 
 
-## Both stages must be present before a tower's footprint switches to independent composition.
-## A silhouette removed in a texture's alpha is not erased by drawing it over another texture.
 func _turret_key() -> String:
 	return "keeps/castle_%d_turrets" % _shape_id
 
@@ -177,24 +202,36 @@ func _tower_sheet(damage: StructureDamageArt.Stage) -> Texture2D:
 	return StructureDamageArt.texture(_turret_key(), damage, _sheets[INTACT].get_size())
 
 
-## A local tower redraw may share pixels with the adjacent curtain. The authored breach
-## must keep those pixels until it is repaired; never paint a solid edge back over a gap.
 func _module_tower_patches(
-	siege: SiegeBattle, block: SiegeSegment, owned: Array[Rect2]
+	siege: SiegeBattle, block: SiegeSegment, owned: Array[Rect2], wall_source: String = ""
 ) -> Array[TowerPatch]:
 	var patches: Array[TowerPatch] = []
-	if not ruined(block) and not _has_painted_wall_damage(block):
-		patches = _tower_patches(siege, owned)
+	if siege.ring_turrets == null:
+		return patches
+	var legacy := not ruined(block) and not _has_painted_wall_damage(block)
+	if wall_source.is_empty():
+		wall_source = SHEETS[sheet_of(siege.fortress, block)]
+		if not ruined(block):
+			var grade := StructureDamageArt.stage(block.hp, block.max_hp)
+			if (
+				StructureDamageArt.texture(wall_damage_key(), grade, _sheets[INTACT].get_size())
+				!= null
+			):
+				wall_source = "light" if grade == StructureDamageArt.Stage.LIGHT else "heavy"
+	if legacy:
+		_corner_patches(siege, owned, patches)
+	_gate_patches(siege, owned, patches, wall_source, legacy)
 	return patches
 
 
-## When a module has its own painted damage, do not replace those pixels with a corner
-## crop containing healthy adjacent masonry. Procedural cracks still draw above the crop.
 func _has_painted_wall_damage(block: SiegeSegment) -> bool:
 	var damage := StructureDamageArt.stage(block.hp, block.max_hp)
 	return (
 		damage != StructureDamageArt.Stage.INTACT
-		and StructureDamageArt.has_texture(wall_damage_key(), damage)
+		and (
+			StructureDamageArt.texture(wall_damage_key(), damage, _sheets[INTACT].get_size())
+			!= null
+		)
 	)
 
 
@@ -205,19 +242,17 @@ func _corner_area(cell: String, damage: StructureDamageArt.Stage) -> Rect2:
 
 
 func _tower_patches(siege: SiegeBattle, owned: Array[Rect2]) -> Array[TowerPatch]:
-	var result: Array[TowerPatch] = []
+	var patches: Array[TowerPatch] = []
 	if siege.ring_turrets == null:
-		return result
-	_corner_patches(siege, owned, result)
-	_gate_patches(siege, owned, result)
-	return result
+		return patches
+	_corner_patches(siege, owned, patches)
+	_gate_patches(siege, owned, patches, "intact", true)
+	return patches
 
 
 func _corner_patches(siege: SiegeBattle, owned: Array[Rect2], result: Array[TowerPatch]) -> void:
 	for row in siege.ring_turrets.plan:
 		var tower := siege.ring_turrets.towers[row.phase]
-		# A corner's art owns this rectangle. A paired gatehouse does not: its two
-		# selecting envelopes overlap. Retain the legacy gate until its layers exist.
 		if not row.pennon or tower.ring_masked or not _towers.has(row.cell):
 			continue
 		if not _independent_corner(row.cell):
@@ -239,10 +274,30 @@ func _corner_patches(siege: SiegeBattle, owned: Array[Rect2], result: Array[Towe
 			result.append(patch)
 
 
-func _gate_patches(siege: SiegeBattle, owned: Array[Rect2], result: Array[TowerPatch]) -> void:
+func _gate_patches(
+	siege: SiegeBattle,
+	owned: Array[Rect2],
+	result: Array[TowerPatch],
+	wall_source: String,
+	legacy: bool
+) -> void:
 	for id in _gates:
 		var pair := _gates[id]
 		if not _paints(owned, pair.area):
+			continue
+		if pair.layered:
+			var index := _gate_damage(siege, id)
+			if index < 0 or (index == 0 and wall_source == "intact"):
+				continue
+			var mixed := CastleGatePairArt.mixed_patch(_shape_id, id, pair, wall_source, index)
+			if mixed != null:
+				var patch := TowerPatch.new()
+				patch.area = pair.area
+				patch.sheet = mixed
+				patch.source = Rect2(Vector2.ZERO, mixed.get_size())
+				result.append(patch)
+			continue
+		if not legacy:
 			continue
 		var damage := _pair_damage(siege, id, pair)
 		if damage <= 0:
@@ -257,8 +312,6 @@ func _gate_patches(siege: SiegeBattle, owned: Array[Rect2], result: Array[TowerP
 		result.append(patch)
 
 
-## The wall and a tower can have different HP. Crop the original before painting the
-## replacement so transparent pixels really remove missing stone or roof.
 func _draw_partition(
 	canvas: Node2D,
 	wall_sheet: Texture2D,
@@ -297,34 +350,26 @@ func _draw_patch(
 	)
 
 
-## The four disjoint strips around the inner rectangle. Never cover a damaged tower twice.
 static func remainder(outer: Rect2, cut: Rect2) -> Array[Rect2]:
-	var a := outer.position
-	var b := outer.end
-	var c := cut.position
-	var d := cut.end
-	var out: Array[Rect2] = []
-	for box: Rect2 in [
-		Rect2(a.x, a.y, outer.size.x, c.y - a.y),
-		Rect2(a.x, d.y, outer.size.x, b.y - d.y),
-		Rect2(a.x, c.y, c.x - a.x, cut.size.y),
-		Rect2(d.x, c.y, b.x - d.x, cut.size.y),
-	]:
-		if box.has_area():
-			out.append(box)
-	return out
+	return CastleGatePairArt.remainder(outer, cut)
 
 
 ## Changes in a turret invalidate only the modules that paint its rectangle.
 func turret_row(siege: SiegeBattle, block: SiegeSegment) -> int:
-	if siege.ring_turrets == null or ruined(block) or _has_painted_wall_damage(block):
+	if siege.ring_turrets == null:
 		return 0
+	var legacy := not ruined(block) and not _has_painted_wall_damage(block)
 	var owned := areas(siege.fortress, block)
 	var key: int = 0
 	for id in _gates:
 		var pair := _gates[id]
 		if _paints(owned, pair.area):
-			key = key * 17 + (1 + _pair_damage(siege, id, pair))
+			if pair.layered:
+				key = key * 17 + (1 + _gate_damage(siege, id))
+			elif legacy:
+				key = key * 17 + (1 + _pair_damage(siege, id, pair))
+	if not legacy:
+		return key
 	for row in siege.ring_turrets.plan:
 		if not row.pennon or not _towers.has(row.cell):
 			continue
@@ -337,7 +382,6 @@ func turret_row(siege: SiegeBattle, block: SiegeSegment) -> int:
 	return key
 
 
-## The picture [param block] is cut from.
 static func sheet_of(wall: SiegeFortress, block: SiegeSegment) -> int:
 	if not ruined(block):
 		return INTACT
@@ -437,7 +481,6 @@ static func neighbours(wall: SiegeFortress, block: SiegeSegment) -> int:
 	return int(ruined(_beside(wall, block, -1))) | int(ruined(_beside(wall, block, 1))) << 1
 
 
-## Draws the towers brought down (RingTurrets) as the stumps they left.
 func fallen(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
 	if siege.ring_turrets == null:
 		return
@@ -456,15 +499,15 @@ func fallen(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
 
 func _has_pair(siege: SiegeBattle, key: String) -> bool:
 	var pair := _gates.get(key) as CastleGatePairArt.Pair
-	return (
-		pair != null
-		and _pair_damage(siege, key, pair) > 0
-		and pair.fits(CastleGatePairArt.sheet(_shape_id))
-	)
+	if pair == null:
+		return false
+	if pair.layered:
+		var grade := _gate_damage(siege, key)
+		return grade > 0 and CastleGatePairArt.layers_available(_shape_id, key, pair)
+	return _pair_damage(siege, key, pair) > 0 and pair.fits(CastleGatePairArt.sheet(_shape_id))
 
 
-## The baked pair also includes its immediate masonry. Until those layers are separated
-## it may replace only whole wall pieces. Never conceal an actual break or wound in the wall.
+## Legacy baked pairs include masonry and cannot overlap a damaged wall.
 func _pair_damage(siege: SiegeBattle, key: String, pair: CastleGatePairArt.Pair) -> int:
 	var damage := _gate_damage(siege, key)
 	if damage <= 0:
@@ -528,9 +571,17 @@ func tower_area(wall: SiegeFortress, row: RingTurretLayout.Placed) -> Rect2:
 	return area
 
 
-## Cracks across the walk and the faces of a damaged module: the lower its health, the more.
-static func _cracks(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) -> void:
-	var count := 2 if block.state() == SiegeSegment.State.DAMAGED else 5
+## Only standing masonry with no valid painted damage can receive a fallback mark.
+static func fallback_crack_marks(block: SiegeSegment, picture: Texture2D) -> int:
+	if picture != null or block == null or ruined(block):
+		return 0
+	var condition := block.state()
+	if condition == SiegeSegment.State.INTACT:
+		return 0
+	return 1 if condition == SiegeSegment.State.DAMAGED else 2
+
+
+static func _cracks(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, count: int) -> void:
 	var area := wall.ring.rect(block) if block.index >= wall.segments.size() else Rect2()
 	if not area.has_area():
 		area = Rect2(
@@ -539,26 +590,4 @@ static func _cracks(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) ->
 			wall.half_width * 2.0,
 			block.band.y - block.band.x
 		)
-	crack(canvas, area, wall.height, block.index, count)
-
-
-## [param count] cracks across the walk on [param area], the same ones for the same seed.
-static func crack(canvas: Node2D, area: Rect2, height: float, roll_of: int, count: int) -> void:
-	for k in count:
-		var roll := hash([roll_of, k])
-		var at := BattleSpace.project(
-			(
-				area.position
-				+ area.size * Vector2(0.2 + roll % 61 / 100.0, 0.15 + (roll / 61) % 71 / 100.0)
-			),
-			height
-		)
-		var line := PackedVector2Array([at])
-		var turn := float((roll / 7919) % 628) / 100.0
-		for step in 4:
-			roll = hash(roll)
-			turn += (roll % 100 - 50) / 60.0
-			line.append(line[-1] + Vector2.from_angle(turn) * Vector2(9.0, 6.0))
-		canvas.draw_polyline(line, INK, 2.2, true)
-		line = Transform2D(0.0, Vector2(1.0, 1.4)) * line
-		canvas.draw_polyline(line, EDGE, 0.8, true)
+	CastleDamageMarks.draw_marks(canvas, area, wall.height, block.index, count)

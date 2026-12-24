@@ -1,0 +1,497 @@
+{
+  "source_sha256": "8ee8900d03cacd456e72846a6654dbc2eafbd0bd7d869f3ca2eef221043a2a0e",
+  "final_sha256": "900a039fd8b28deb212a9f3c8d7b4e63cbb845ac19e9a01063376836d55fbb41",
+  "gates": {
+    "front9": {
+      "world_rect": [
+        -50,
+        284,
+        100,
+        114
+      ],
+      "pixels": [
+        150,
+        171
+      ],
+      "physical_changed_cells": 4407,
+      "visible_liner_cells": 1138,
+      "depth_change_max": 30.7822265625,
+      "wound": {
+        "mortar_caps": 1,
+        "bed_caps": 1,
+        "flags_removed": 52,
+        "anchored_stones": 25,
+        "depth": 31.0,
+        "centre": [
+          -13.8,
+          -23.0
+        ],
+        "radius": [
+          20.5,
+          20.4
+        ]
+      },
+      "changed_native_rgb": 3688,
+      "exact_projected_nonzero_ray_support": 4973,
+      "protected_stock_samples": 807,
+      "disputed_native_samples_excluded": 0,
+      "excluded_native_prior_samples": [],
+      "visible_liner_cells_in_gate_band": 1124,
+      "native_rgb_changes_in_gate_own_hp_band": 2505,
+      "liner_luminance_p1_p10_median": [
+        58.47,
+        80.33,
+        108.07
+      ],
+      "raw_near_black_changed_texels": 0,
+      "near_black_liner_texels_transferred": 0,
+      "actual_dark_sample_exclusion": [],
+      "actual_whole_scene_depth_proof": {
+        "rays_B": {
+          "matches": 102600,
+          "depth_max_difference": 0.0,
+          "same_hit_mask": true
+        },
+        "rays_liner": {
+          "matches": 102600,
+          "depth_max_difference": 0.0,
+          "same_hit_mask": true
+        }
+      }
+    },
+    "front16": {
+      "world_rect": [
+        -50,
+        580,
+        100,
+        114
+      ],
+      "pixels": [
+        150,
+        171
+      ],
+      "physical_changed_cells": 4144,
+      "visible_liner_cells": 931,
+      "depth_change_max": 28.151611328125,
+      "wound": {
+        "mortar_caps": 1,
+        "bed_caps": 1,
+        "flags_removed": 37,
+        "anchored_stones": 25,
+        "depth": 29.5,
+        "centre": [
+          -15.1,
+          -23.5
+        ],
+        "radius": [
+          20.1,
+          19.5
+        ]
+      },
+      "changed_native_rgb": 4187,
+      "exact_projected_nonzero_ray_support": 4886,
+      "protected_stock_samples": 759,
+      "disputed_native_samples_excluded": 0,
+      "excluded_native_prior_samples": [],
+      "visible_liner_cells_in_gate_band": 927,
+      "native_rgb_changes_in_gate_own_hp_band": 2560,
+      "liner_luminance_p1_p10_median": [
+        42.24,
+        78.68,
+        113.79
+      ],
+      "raw_near_black_changed_texels": 0,
+      "near_black_liner_texels_transferred": 0,
+      "actual_dark_sample_exclusion": [],
+      "actual_whole_scene_depth_proof": {
+        "rays_B": {
+          "matches": 102600,
+          "depth_max_difference": 0.0,
+          "same_hit_mask": true
+        },
+        "rays_liner": {
+          "matches": 102600,
+          "depth_max_difference": 0.0,
+          "same_hit_mask": true
+        }
+      }
+    },
+    "rear9": {
+      "world_rect": [
+        -1586,
+        284,
+        100,
+        114
+      ],
+      "pixels": [
+        150,
+        171
+      ],
+      "physical_changed_cells": 3803,
+      "visible_liner_cells": 1127,
+      "depth_change_max": 31.397705078125,
+      "wound": {
+        "mortar_caps": 1,
+        "bed_caps": 1,
+        "flags_removed": 47,
+        "anchored_stones": 25,
+        "depth": 32.4,
+        "centre": [
+          13.0,
+          -22.8
+        ],
+        "radius": [
+          21.0,
+          21.2
+        ]
+      },
+      "changed_native_rgb": 3210,
+      "exact_projected_nonzero_ray_support": 4234,
+      "protected_stock_samples": 525,
+      "disputed_native_samples_excluded": 2,
+      "excluded_native_prior_samples": [
+        {
+          "native_xy": [
+            1444,
+            443
+          ],
+          "preserved_prior_rgba": [
+            85,
+            72,
+            51,
+            255
+          ]
+        },
+        {
+          "native_xy": [
+            1444,
+            444
+          ],
+          "preserved_prior_rgba": [
+            87,
+            72,
+            49,
+            255
+          ]
+        }
+      ],
+      "visible_liner_cells_in_gate_band": 1120,
+      "native_rgb_changes_in_gate_own_hp_band": 2474,
+      "liner_luminance_p1_p10_median": [
+        63.31,
+        84.06,
+        110.89
+      ],
+      "raw_near_black_changed_texels": 1,
+      "near_black_liner_texels_transferred": 0,
+      "actual_dark_sample_exclusion": [
+        {
+          "actual_raw_xy": [
+            121,
+            125
+          ],
+          "actual_raw_rgba": [
+            1,
+            0,
+            0,
+            255
+          ],
+          "prior_raw_rgba": [
+            85,
+            72,
+            51,
+            255
+          ],
+          "actual_raw_luminance": 0.2126,
+          "actual_depth_change": 5.2216796875,
+          "actual_new_depth_rays": [
+            2966.357421875,
+            2965.7470703125,
+            2966.1640625,
+            2965.5537109375
+          ],
+          "actual_visible_liner": 0,
+          "source_colour_preserved": true
+        }
+      ],
+      "actual_whole_scene_depth_proof": {
+        "rays_B": {
+          "matches": 102600,
+          "depth_max_difference": 0.0,
+          "same_hit_mask": true
+        },
+        "rays_liner": {
+          "matches": 102600,
+          "depth_max_difference": 0.0,
+          "same_hit_mask": true
+        }
+      }
+    },
+    "rear16": {
+      "world_rect": [
+        -1586,
+        580,
+        100,
+        114
+      ],
+      "pixels": [
+        150,
+        171
+      ],
+      "physical_changed_cells": 3681,
+      "visible_liner_cells": 685,
+      "depth_change_max": 25.109375,
+      "wound": {
+        "mortar_caps": 1,
+        "bed_caps": 1,
+        "flags_removed": 42,
+        "anchored_stones": 25,
+        "depth": 30.7,
+        "centre": [
+          -15.6,
+          -23.9
+        ],
+        "radius": [
+          20.0,
+          20.7
+        ]
+      },
+      "changed_native_rgb": 3052,
+      "exact_projected_nonzero_ray_support": 3754,
+      "protected_stock_samples": 1399,
+      "disputed_native_samples_excluded": 10,
+      "excluded_native_prior_samples": [
+        {
+          "native_xy": [
+            1859,
+            262
+          ],
+          "preserved_prior_rgba": [
+            153,
+            141,
+            118,
+            255
+          ]
+        },
+        {
+          "native_xy": [
+            1859,
+            263
+          ],
+          "preserved_prior_rgba": [
+            147,
+            137,
+            113,
+            255
+          ]
+        },
+        {
+          "native_xy": [
+            1884,
+            263
+          ],
+          "preserved_prior_rgba": [
+            84,
+            77,
+            62,
+            255
+          ]
+        },
+        {
+          "native_xy": [
+            1885,
+            263
+          ],
+          "preserved_prior_rgba": [
+            97,
+            89,
+            73,
+            255
+          ]
+        },
+        {
+          "native_xy": [
+            1884,
+            264
+          ],
+          "preserved_prior_rgba": [
+            92,
+            84,
+            67,
+            255
+          ]
+        },
+        {
+          "native_xy": [
+            1885,
+            264
+          ],
+          "preserved_prior_rgba": [
+            90,
+            81,
+            63,
+            255
+          ]
+        },
+        {
+          "native_xy": [
+            1857,
+            289
+          ],
+          "preserved_prior_rgba": [
+            77,
+            62,
+            42,
+            255
+          ]
+        },
+        {
+          "native_xy": [
+            1858,
+            289
+          ],
+          "preserved_prior_rgba": [
+            84,
+            69,
+            49,
+            255
+          ]
+        },
+        {
+          "native_xy": [
+            1857,
+            290
+          ],
+          "preserved_prior_rgba": [
+            64,
+            51,
+            30,
+            255
+          ]
+        },
+        {
+          "native_xy": [
+            1858,
+            290
+          ],
+          "preserved_prior_rgba": [
+            73,
+            60,
+            40,
+            255
+          ]
+        }
+      ],
+      "visible_liner_cells_in_gate_band": 684,
+      "native_rgb_changes_in_gate_own_hp_band": 1706,
+      "liner_luminance_p1_p10_median": [
+        20.87,
+        40.38,
+        67.01
+      ],
+      "raw_near_black_changed_texels": 3,
+      "near_black_liner_texels_transferred": 0,
+      "actual_dark_sample_exclusion": [
+        {
+          "actual_raw_xy": [
+            46,
+            96
+          ],
+          "actual_raw_rgba": [
+            1,
+            1,
+            1,
+            255
+          ],
+          "prior_raw_rgba": [
+            150,
+            139,
+            115,
+            255
+          ],
+          "actual_raw_luminance": 1.0,
+          "actual_depth_change": 25.109375,
+          "actual_new_depth_rays": [
+            2647.50048828125,
+            2647.50048828125,
+            2647.12109375,
+            2647.12109375
+          ],
+          "actual_visible_liner": 0,
+          "source_colour_preserved": true
+        },
+        {
+          "actual_raw_xy": [
+            72,
+            97
+          ],
+          "actual_raw_rgba": [
+            4,
+            3,
+            1,
+            255
+          ],
+          "prior_raw_rgba": [
+            94,
+            85,
+            68,
+            255
+          ],
+          "actual_raw_luminance": 3.0682,
+          "actual_depth_change": 24.05810546875,
+          "actual_new_depth_rays": [
+            2645.10888671875,
+            2645.005615234375,
+            2645.31103515625,
+            2645.2080078125
+          ],
+          "actual_visible_liner": 255,
+          "source_colour_preserved": true
+        },
+        {
+          "actual_raw_xy": [
+            45,
+            123
+          ],
+          "actual_raw_rgba": [
+            4,
+            3,
+            2,
+            255
+          ],
+          "prior_raw_rgba": [
+            78,
+            64,
+            44,
+            255
+          ],
+          "actual_raw_luminance": 3.1404,
+          "actual_depth_change": 3.636962890625,
+          "actual_new_depth_rays": [
+            2627.011474609375,
+            2624.98828125,
+            2626.6318359375,
+            2625.28125
+          ],
+          "actual_visible_liner": 0,
+          "source_colour_preserved": true
+        }
+      ],
+      "actual_whole_scene_depth_proof": {
+        "rays_B": {
+          "matches": 102600,
+          "depth_max_difference": 0.0,
+          "same_hit_mask": true
+        },
+        "rays_liner": {
+          "matches": 102600,
+          "depth_max_difference": 0.0,
+          "same_hit_mask": true
+        }
+      }
+    }
+  },
+  "physical_source_alpha_preserved": true,
+  "stock_owner_rgba_exact": true,
+  "changed_only_ray_proven_gate_deck_pixels": 14137
+}

@@ -1,0 +1,20 @@
+{
+  "rear16_case": "k14+k15 actual ruins, k16 heavy, pair cell10",
+  "native_rect": [
+    120,
+    97,
+    21,
+    1
+  ],
+  "band": 14,
+  "unsupported_row_pixels": 17,
+  "selected_physical_source": "even",
+  "all_source_opaque_pixels": 8,
+  "cut_values": [
+    128
+  ],
+  "static_owner_pixel_count": 0,
+  "physical_bank_pixels": 4,
+  "actual_bank_rays_used": true,
+  "actual_actor_pixels": 0
+}
