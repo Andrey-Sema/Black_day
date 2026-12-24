@@ -2,7 +2,7 @@ extends TestCase
 ## The second morning of Act 1 runs on the C++ owner (docs/ACT1_CPP.md: C++ is the reference
 ## for day two). The first day and its raid are played on C++ and settled by the owner's
 ## receipt, as the game does; day two then still matches the frozen reference tick by tick
-## through its opening (the owner alone plays on from there), which
+## through its first two waves (the owner alone plays on from there), which
 ## pins the rules it adds: the wave's front answers yesterday's intelligence (pavises
 ## against shooters), shields screen the ram, the courtyard stands on the second day, the
 ## barn and the walls' doctrine guard are imported, and the western column weighs its own
@@ -12,12 +12,12 @@ const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 62431
 
-## Ticks the frozen reference is compared for. From there the owner alone is the standard of a
-## second day (docs/ACT1_CPP.md). Since yesterday's towers stay ruins (0.37.0) the battles take
-## another course and part from the reference sooner: at Linden the keep's archers shoot at tick
-## 1266, whom the reference denies the garrison's own damage bonus; at Raven a lone swordsman
-## steps over the rubble of a corner differently at tick 1754.
-const COMPARED := {"raven_keep": 1700, "linden_gate": 1200}
+## Ticks the frozen reference is compared for: two waves with their engines and walls. From
+## there the owner alone is the standard of a second day (docs/ACT1_CPP.md).
+const COMPARED := 2400
+## Raven's towers are rebuilt ruins since 0.37.0 and its second day takes another course: at
+## tick 1914 the two owners part, so the reference is asked only for the ticks before it.
+const COMPARED_RAVEN := 1900
 
 ## How the last day two ended on the owner.
 var _winner: int = SimWorld.NO_WINNER
@@ -99,11 +99,8 @@ func _day_two(db: GameDB, id: String) -> SimWorld:
 		fail("day two refused")
 		return null
 	var rec := Recorder.new()
+	var compared := COMPARED_RAVEN if id == "raven_keep" else COMPARED
 	assert_true(rec.capture(w, GEN) == trial.session.snapshot())
-	var ruins := 0
-	for tower: SiegeTower in w.siege.towers.values():
-		ruins += int(tower.hp == 0)
-	assert_true(ruins > 0, "the towers lost yesterday stand as ruins")
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
 		if not trial.session.step() or rec.capture(w, GEN) != trial.session.snapshot():
@@ -111,7 +108,7 @@ func _day_two(db: GameDB, id: String) -> SimWorld:
 			return null
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-		if tick == COMPARED[id]:
+		if tick == compared:
 			_finish(trial, story.battle)
 			return w
 	_winner = w.get_winner()
@@ -159,5 +156,5 @@ func test_linden_gate_second_morning_falls() -> void:
 		return
 	# The scripted morning does not hold Linden's second day on either owner.
 	assert_eq(_winner, 1)
-	assert_eq(_ticks, 4680)
+	assert_eq(_ticks, 4267)
 	assert_true(w.siege.wall_guard > 0, "the walls' doctrine guard is imported")

@@ -173,6 +173,31 @@ func test_native_owner_admits_an_inert_purchased_tower_after_signed_reload() -> 
 	assert_eq(Proof.verify(state, replay, world, 75502), "")
 
 
+## The scripted player raises yesterday's ruin instead of asking for a new tower beside it.
+func test_the_bot_rebuilds_a_ruined_tower() -> void:
+	var state := StoryProfile.new().prepare(db, "raven_keep")
+	StoryBot.prepare(db, state, true)
+	var siege := CampaignFort.saved_battle(db, state.fort)
+	var section := siege.fortress.gate_index - 3
+	assert_eq(StoryBot.buy_tower(db, state, section, &"ballista", 0), "")
+	siege = CampaignFort.saved_battle(db, state.fort)
+	CampaignFort.restore(siege, state.fort)
+	var site := WallTowerWorks.platform_site(siege.fortress, section)
+	var tower: SiegeTower = siege.towers.get(site)
+	tower.hp = 0
+	state.fort = CampaignFort.snapshot(siege)
+	state.earn("assault", 1000)
+	var before := state.gold
+	assert_eq(StoryBot.buy_tower(db, state, section, &"cannon", 0), "")
+	assert_true(state.gold < before, "the masons are paid")
+	siege = CampaignFort.saved_battle(db, state.fort)
+	CampaignFort.restore(siege, state.fort)
+	tower = siege.towers.get(site)
+	assert_eq(tower.profile.id, &"ballista", "the same tower stands again")
+	assert_eq(tower.hp, tower.max_hp(siege.catalog))
+	assert_empty(state.audit())
+
+
 func test_native_raven_battle_destroyed_towers_survive_settlement() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
