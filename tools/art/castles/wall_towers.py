@@ -3,9 +3,10 @@
     blender -b -t 4 -P tools/art/castles/wall_towers.py -- --plan=/tmp/crown.json
         --out=/tmp/crown_wall_towers.png [--density=3] [--samples=24] [--kinds=catapult,arrow]
 
-Each stands where a module of the curtain stood: a square body from the ground, a string
-course at the wall walk, and a head that suits its weapon. Weapons that move (catapult,
-ballista, cannon, mortar) are the game's own layer: their towers have an empty deck.
+Each stands where a module of the curtain stood: a round drum from the ground, a cordon at
+the wall walk, and a head that suits its weapon. Weapons that move (catapult, ballista,
+cannon, mortar) and crews are the game's own layer: their towers have an empty deck, and the
+second row of the picture holds its near parapet, drawn over the feet of whoever stands there.
 plan: plan.py's output for the castle; its look gives the stone and the roof.
 """
 import json
@@ -21,124 +22,166 @@ KINDS = ("catapult", "ballista", "cannon", "mortar", "bombard", "arquebus", "arr
 ARGS = dict(a[2:].split("=", 1) for a in sys.argv if a.startswith("--") and "=" in a)
 ONLY = ARGS["kinds"].split(",") if "kinds" in ARGS else list(KINDS)
 source = source.replace("stage = Stage(1, 1, WIDTH, HEIGHT, HEIGHT - ORIGIN[1],",
-                        f"stage = Stage({len(ONLY)}, 1, {W}, {H}, {FOOT},")
+                        f"stage = Stage({len(ONLY)}, 2, {W}, {H}, {FOOT},")
 G = {"__file__": str(HERE / "bake.py"), "__name__": "castle_bake"}
 exec(compile(source, "bake.py", "exec"), G)
 B, C, M, D, stage, paint, look = (G[k] for k in ("B", "C", "M", "D", "stage", "paint", "look"))
 
-R = 33.0  # half the module and a little: the tower stands a hand out of the curtain
+R = 31.0  # the drum: a little brother of the castle's own round towers
 WALK = 80.0
+SIDES = 16
+CREW = ("tar", "flame", "arcane", "frost")
+GUNS = {"catapult": 110, "mortar": 93, "cannon": 125, "bombard": 117, "ballista": 110}
+OPEN = CREW + tuple(GUNS)
 
 
-def square(r):
-    return [(-r, -r), (r, -r), (r, r), (-r, r)]
+def ring_of(r):
+    return B.circle(r, SIDES, phase=math.pi / SIDES)
 
 
-def body(b, h):
-    """The trunk: battered plinth, coursed stone with quoins, a string course at the walk."""
-    o = square(R)
-    B.polygon_tower(b, M["body"], M["mortar"], B.grown(o, 3.5), 0, 13, course=6.2, lean=3.5 / 13)
-    B.polygon_tower(b, M["body"], M["mortar"], o, 13, h, course=5.4, long=(1.4, 2.4))
-    C["_quoins"](b, M, o, 13, h)
-    B.band(b, M["dressed"], o, 13, 2.4, 1.0)
-    B.band(b, M["dressed"], o, WALK + 2, 2.2, 1.2)
-    B.loop(b, M, 0, -R - .9, 46, stone="dressed")
+def body(b, h, r=R):
+    """The drum: battered plinth, coursed stone, a cordon at the wall walk, arrow slits."""
+    B.round_ashlar(b, M["body"], M["mortar"], 0, 0, r + 5, r + .6, 0, 13, course=6.2,
+                   long=(1.4, 2.2))
+    B.round_ashlar(b, M["body"], M["mortar"], 0, 0, r, r - 1, 13, h, course=5.4, long=(1.4, 2.4))
+    B.band(b, M["dressed"], B.circle(r - .6, 40), 13, 2.4, 1.0)
+    B.band(b, M["dressed"], B.circle(r - .8, 40), WALK + 2, 2.2, 1.2)
+    for a in (-2.1, -1.05):
+        B.slit(b, M["void"], 0, 0, r, a, 50, h=10, w=2.0)
 
 
-def deck(b, h, out=7.0, merlon=7.0, gap=5.0, high=7.0):
-    """An open fighting deck carried out on machicolations. Returns its height."""
-    ring = B.machicolations(b, M["dressed"], M["void"], square(R), h, out=out, drop=10.0,
-                            spacing=8.0)
-    B.outline_core(b, M["dressed"], ring, h + 2.2, h + 7.0, inset=.4)
-    C["_paving"](b, M, B.grown(ring, -.6), h + 7)
-    B.battlements(b, M["dressed"], ring, h + 7, merlon=merlon, gap=gap, height=high, thick=3.2)
-    return h + 7
+def parapet(b, ring, z, front, merlon=7.6, high=7.0, wall=6.0, thick=3.6):
+    """A breast wall with a merlon on every side of the ring: the near half (front) or the far.
+    The near one is baked a second time by itself: the game draws it over the crew's feet."""
+    for i, p in enumerate(ring):
+        p0, p1 = G["Vector"]((*p, 0)), G["Vector"]((*ring[(i + 1) % len(ring)], 0))
+        if ((p0.y + p1.y) < -1) != front:
+            continue
+        run = p1 - p0
+        t = run.normalized()
+        out = G["Vector"]((t.y, -t.x, 0))
+        at = (p0 + p1) / 2 - out * (thick / 2)
+        at.z = z + wall / 2
+        B._oriented(b, M["dressed"], at, (run.length + 1.0, wall, thick), t, (0, 0, 1))
+        at.z = z + wall + high / 2
+        B._oriented(b, M["dressed"], at, (merlon, high, thick), t, (0, 0, 1))
+        at.z = z + wall + high + .7
+        B._oriented(b, M["dressed"], at, (merlon + 1.4, 1.6, thick + 1.4), t, (0, 0, 1))
 
 
-def windows(b, h, xs=(-14, 14)):
-    for x in xs:
-        B.lancet_window(b, M, x, -R - .9, h - 21, w=6, h=13, stone="dressed")
+def deck(b, h, out=6.0):
+    """A fighting deck on corbels, floored with dark planks. Returns its height."""
+    ring = B.machicolations(b, M["dressed"], M["void"], ring_of(R), h, out=out, drop=10.0,
+                            spacing=7.0)
+    z = h + 7
+    B.outline_core(b, M["dressed"], ring, h + 2.2, z - 1.2, inset=.4)
+    B.outline_core(b, M["dark"], B.grown(ring, -2.6), h + 3, z - .6, inset=0)
+    r = R + out - 3.4
+    y = -r
+    while y < r:
+        half = math.sqrt(max(0.0, r * r - min(abs(y), abs(y + 5.4)) ** 2)) - .6
+        if half > 3:
+            cut = b.rng.uniform(-.4, .4) * half
+            for x0, x1 in ((-half, cut), (cut, half)):
+                b.box(M["floor"], ((x0 + x1) / 2, y + 2.7, z - .4), (x1 - x0 - .5, 4.9, 1.4))
+        y += 5.4
+    parapet(b, ring, z, False)
+    parapet(b, ring, z, True)
+    return z
 
 
-def roof(b, h, rise, cover, eave=4.0, r=R):
-    B.band(b, M["dressed"], square(r), h - 2.5, 2.6, 1.8)
+def cone(b, z, r, rise, cover, over=4.0, flag=False):
     kind = cover if cover in ("slate", "tile", "shingle") else "slate"
-    B.polygon_roof(b, M["underlay"], M[cover], square(r), h + .2, rise, overhang=eave, kind=kind,
-                   ridges=M["ridge"])
-    b.box(M["gold"], (0, 0, h + rise + 1.4), (2.6, 2.6, 2.8))
+    B.cone_roof(b, M["underlay"], M[cover], 0, 0, z, r, rise, kind=kind, overhang=over)
+    if flag:
+        G["pennon"](b, z + rise, .8)
+    else:
+        b.box(M["gold"], (0, 0, z + rise + 1.4), (2.4, 2.4, 3.4))
 
 
-def loggia(b, h, tall=22.0, posts=4):
-    """An open storey: stone piers under the roof, the archers' dark gallery between them."""
-    B.band(b, M["dressed"], square(R), h, 3.0, 2.2)
-    b.box(M["void"], (0, 0, h + tall / 2), (R * 1.7, R * 1.7, tall))
+def gallery(b, h, r, tall, posts=10, wood=True):
+    """An open storey under the roof: posts round a dark inside, a breast work between them."""
+    B.band(b, M["dressed"], B.circle(r - 1, 40), h - 1, 3.0, 2.0)
+    B.outline_core(b, M["void"], B.circle(r - 9, 20), h, h + tall, inset=0)
+    B.outline_core(b, M["planks" if wood else "dressed"], B.circle(r - 1, 24), h, h + 7, inset=0)
     for k in range(posts):
-        p = -R + 4 + (2 * R - 8) * k / (posts - 1)
-        for x, y in ((p, -R + 3), (-R + 3, p), (R - 3, p)):
-            b.box(M["body"], (x, y, h + tall / 2), (6.5, 6.5, tall))
-    for k in range(posts - 1):  # breast-work between the piers
-        p = -R + 4 + (2 * R - 8) * (k + .5) / (posts - 1)
-        wide = (2 * R - 8) / (posts - 1) - 5
-        b.box(M["dressed"], (p, -R + 2, h + 4), (wide, 3.5, 8))
+        a = math.tau * (k + .5) / posts - math.pi / 2
+        x, y = (r - 1.6) * math.cos(a), (r - 1.6) * math.sin(a)
+        if wood:
+            b.log(M["beam"], (x, y, h), (x, y, h + tall), 1.7, 8)
+            for s in (-1, 1):  # the braces that carry the eave
+                x1, y1 = (r - 1.6) * math.cos(a + s * .2), (r - 1.6) * math.sin(a + s * .2)
+                b.log(M["beam"], (x, y, h + tall - 7), (x1, y1, h + tall), 1.0, 6)
+        else:
+            b.box(M["body"], (x, y, h + tall / 2), (6.0, 6.0, tall))
+    ring = B.circle(r, 24)
+    B.band(b, M["beam" if wood else "dressed"], ring, h + 6.4, 1.8, .8)
     return h + tall
 
 
+def standard(b, z, cloth):
+    """The crew's colours: a tall banner on a pole at the back of the deck."""
+    b.log(M["beam"], (0, 24, z), (0, 24, z + 48), 1.3, 8)
+    b.log(M["beam"], (-10, 23, z + 45), (10, 23, z + 45), .9, 6)
+    B.banner(b, M[cloth], M["gold"], 0, 23, z + 44, w=18, h=34)
+
+
 def build(b, kind):
-    M_ = M
-    if kind in ("catapult", "ballista", "cannon", "mortar", "bombard"):
+    cover = D["roof"]
+    if kind in GUNS:
         # The weapon layer stands on the deck: FortressArtillery.RISE over screen px a unit (3/4).
-        h = {"catapult": 110, "mortar": 93, "cannon": 125, "bombard": 117}.get(kind, 110)
+        h = GUNS[kind]
         body(b, h)
-        high = 9.0 if kind in ("cannon", "bombard") else 6.0
-        deck(b, h, out=9.0 if kind == "catapult" else 7.0, high=high)
-        if kind in ("cannon", "mortar", "bombard"):
-            for x in (-17, 17):
-                b.box(M_["iron"], (x, -R - 1.2, 62), (8, 1.2, 8))
+        z = deck(b, h, out=8.0)
         if kind == "bombard":  # not a layer of its own: the great gun lies on its bed for good
-            z = h + 7
-            b.box(M_["beam"], (-2, 0, z + 3), (50, 22, 6))
-            b.log(M_["iron"], (-20, 0, z + 11), (4, 0, z + 13), 6.5, sides=16)
-            b.log(M_["iron"], (4, 0, z + 13), (40, 0, z + 16), 9.0, sides=16)
+            b.box(M["beam"], (-2, 0, z + 3), (50, 22, 6))
+            b.log(M["iron"], (-20, 0, z + 11), (4, 0, z + 13), 6.5, sides=16)
+            b.log(M["iron"], (4, 0, z + 13), (40, 0, z + 16), 9.0, sides=16)
             for x in (6, 17, 28, 39):
-                b.log(M_["iron"], (x, 0, z + 13.2 + (x - 6) / 12), (x + 3, 0, z + 13.4 + (x - 6) / 12),
-                      10.4, sides=16)
-        B.banner(b, M_["cloth"], M_["gold"], 0, -R - 1.4, 76, w=13, h=30)
-    elif kind == "arquebus":
-        body(b, 108)
-        gallery = B.hoarding(b, M_, square(R), 108, height=19, out=6)
-        B.polygon_roof(b, M_["underlay"], M_[D["roof"]], gallery, 127, 44, overhang=3,
-                       kind=D["roof"], ridges=M_["ridge"])
+                b.log(M["iron"], (x, 0, z + 13.2 + (x - 6) / 12),
+                      (x + 3, 0, z + 13.4 + (x - 6) / 12), 10.4, sides=16)
+        elif kind != "catapult":  # shot and powder beside the gun
+            for k in range(6):
+                b.log(M["iron"], (-20 + 4 * (k % 3), 20 + 4 * (k // 3), z + 1),
+                      (-20 + 4 * (k % 3), 20 + 4 * (k // 3), z + 3.4), 1.9, 8)
+            b.log(M["planks"], (16, 21, z), (16, 21, z + 9), 4.2, 12)
+    elif kind in CREW:
+        body(b, 112)
+        z = deck(b, 112)
+        standard(b, z, {"tar": "dark", "flame": "ember"}.get(kind, kind))
+        if kind in ("tar", "flame"):  # the pot they fire from
+            for x in (-5, 5):
+                b.log(M["iron"], (x, 8, z), (0, 8, z + 9), .8, 6)
+            b.log(M["iron"], (0, 8, z + 5), (0, 8, z + 12), 6.0, 14)
+            b.log(M["void" if kind == "tar" else "ember"], (0, 8, z + 12), (0, 8, z + 12.6), 5.0,
+                  14)
     elif kind == "arrow":
         body(b, 112)
-        roof(b, loggia(b, 112), 54, D["roof"])
+        cone(b, gallery(b, 108, R + 3, 31), R + 1, 52, cover)
     elif kind == "crossbow":
-        body(b, 104)
-        z = deck(b, 104)
-        b.box(M_["dressed"], (0, 5, z + 9), (34, 26, 18))
-        with b.scaled((0, 5, z + 18), 1.0):
-            B.polygon_roof(b, M_["underlay"], M_[D["roof"]],
-                           [(-17, -8), (17, -8), (17, 18), (-17, 18)], z + 18, 17, overhang=3,
-                           kind=D["roof"], ridges=M_["ridge"])
+        body(b, 98)
+        cone(b, gallery(b, 96, R + 3, 29, 9, False), R + 3, 36, cover)
     elif kind == "watch":
-        body(b, 136)
-        windows(b, 128)
-        roof(b, loggia(b, 136, 18, 3), 52, D["roof"], 3)
-        G["pennon"](b, 136 + 18 + 52, 1.0)
+        body(b, 142, R - 6)
+        cone(b, gallery(b, 138, R - 2, 27, 8), R - 3, 48, cover, flag=True)
     elif kind == "trapper":
-        body(b, 100)
-        gallery = B.hoarding(b, M_, square(R), 100, height=18, out=5)
-        B.polygon_roof(b, M_["underlay"], M_["shingle"], gallery, 118, 46, overhang=3,
-                       kind="shingle", ridges=M_["ridge"])
-    elif kind in ("tar", "flame", "arcane", "frost"):
-        # Their crews stand on the deck (TowerCasterArt): it stays open, the banner tells them.
-        body(b, 118)
-        deck(b, 118)
-        cloth = {"tar": "dark", "flame": "ember"}.get(kind, kind)
-        B.banner(b, M_[cloth], M_["gold"], 0, -R - 1.4, 86, w=17, h=36)
+        body(b, 98)
+        B.hoarding(b, M, ring_of(R), 98, height=26, out=6)
+        cone(b, 124, R + 6, 40, "shingle", over=3)
     elif kind == "healing":
-        body(b, 118)
-        windows(b, 116, (-15, 0, 15))
-        roof(b, 118, 52, kind)
+        body(b, 114)
+        for a in (-2.2, -1.57, -.94):
+            B.slit(b, M["lit"] if "lit" in M else M["void"], 0, 0, R, a, 98, h=14, w=4.0)
+        cone(b, 114, R + 1, 54, kind)
+        B.banner(b, M["dressed"], M["gold"], 0, -R - 2.0, 80, w=15, h=30, emblem=M["healing"])
+
+
+def near_side(b, kind):
+    """Only the parapet between the camera and the crew."""
+    if kind in OPEN:
+        out = 8.0 if kind in GUNS else 6.0
+        h = GUNS.get(kind, 112)
+        parapet(b, B.grown(ring_of(R), out), h + 7, True)
 
 
 def main():
@@ -148,9 +191,16 @@ def main():
         M[name] = paint.material(name, colour, vary=.2, mottle=(.8, 1.15), cavity=.7,
                                  cavity_reach=1.2, wear=.25)
         M[name]["quiet"] = True
+    # Weathered boards, light enough for a dark robe or a gun to stand out on them.
+    M["floor"] = paint.material("floor", "9c8362", vary=.22, mottle=(.85, 1.12), cavity=.6,
+                                cavity_reach=1.0, wear=.2)
+    M["floor"]["quiet"] = True
     for i, kind in enumerate(ONLY):
         b = B.Builder(seed=700 + i, offset=stage.cell(i), bevel=.35)
         build(b, kind)
+        G["done"](b)
+        b = B.Builder(seed=900 + i, offset=stage.cell(len(ONLY) + i), bevel=.35)
+        near_side(b, kind)
         G["done"](b)
     out = Path(ARGS["out"])
     for catcher in stage.catchers:  # the ground shadow is the game's own (TowerArt.cast)

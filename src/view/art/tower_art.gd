@@ -213,12 +213,13 @@ static func paint(
 	if WallTowerArt.shows(siege, entry):
 		var whole := entry.hp * 2 >= entry.max_hp(siege.catalog)
 		var shade := (Color.WHITE if whole else Color("baa190")) * Color(light, 1.0)
-		WallTowerArt.paint(canvas, foot, entry, siege, shade)
+		var own_sheet := WallTowerArt.sheet(siege.fortress)
+		WallTowerArt.paint(canvas, foot, entry.profile.id, own_sheet, shade)
 		var gun := FortressArtillery.index(entry)
 		if gun >= 0:
 			var side := bearing(siege.fortress, entry)
-			var span := module_width(siege, entry)
-			FortressArtillery.paint_weapon(canvas, foot, gun, span, side, shade)
+			FortressArtillery.paint_weapon(canvas, foot, gun, INF, side, shade)
+			WallTowerArt.paint(canvas, foot, entry.profile.id, own_sheet, shade, true)
 		if not whole:
 			_crack(canvas, foot, scale_for(entry) * 3.0)
 		return
@@ -387,7 +388,7 @@ static func paint_weapon(
 ) -> void:
 	if not has_weapon(entry):
 		return
-	var width := module_width(siege, entry)
+	var width := WallTowerArt.weapon_width(siege, entry)
 	var block := siege.fortress.segment(entry.section)
 	var operable := entry.on_field() or (block != null and not block.captured)
 	operable = operable and entry.sabotaged_until <= int(time)

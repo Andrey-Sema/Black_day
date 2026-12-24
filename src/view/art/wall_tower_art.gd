@@ -1,7 +1,8 @@
 class_name WallTowerArt
 extends RefCounted
 ## The towers the player builds on the walls, in the stone and under the roof of their castle
-## (tools/art/castles/wall_towers.py): one picture a castle, one cell a kind of tower.
+## (tools/art/castles/wall_towers.py): one picture a castle, one cell a kind of tower. The
+## second row holds the near parapet of the open decks, drawn over the crew and the weapon.
 
 const PATH: String = "res://assets/art/fortress/keeps/%d_wall_towers.webp"
 const KINDS: Array[StringName] = [
@@ -22,6 +23,11 @@ const KINDS: Array[StringName] = [
 ## A cell and the foot of its tower, screen px.
 const CELL := Vector2(176, 250)
 const FOOT := Vector2(88, 206)
+## Where the two of a crew stand on an open deck, from the foot of the tower, screen px: close
+## behind the near parapet, so that it covers their boots.
+const CREW: Array[Vector2] = [Vector2(-12, -70), Vector2(12, -69)]
+## How far they shift on their feet there.
+const CREW_SWAY := Vector2(3.0, 0.6)
 
 static var _sheets: Dictionary[int, Texture2D] = {}
 
@@ -46,12 +52,20 @@ static func shows(siege: SiegeBattle, entry: SiegeTower) -> bool:
 	)
 
 
+## The room the weapon of [param entry] has: a round deck carries it unsqueezed.
+static func weapon_width(siege: SiegeBattle, entry: SiegeTower) -> float:
+	return INF if shows(siege, entry) else TowerArt.module_width(siege, entry)
+
+
+## The whole tower, or only its near parapet ([param near]).
 static func paint(
-	canvas: Node2D, foot: Vector2, entry: SiegeTower, siege: SiegeBattle, tint: Color
+	canvas: Node2D,
+	foot: Vector2,
+	profile: StringName,
+	picture: Texture2D,
+	tint: Color,
+	near: bool = false
 ) -> void:
-	var picture := sheet(siege.fortress)
-	var slot := KINDS.find(entry.profile.id)
-	var size := picture.get_size() / Vector2(KINDS.size(), 1.0)
-	canvas.draw_texture_rect_region(
-		picture, Rect2(foot - FOOT, CELL), Rect2(Vector2(slot * size.x, 0.0), size), tint
-	)
+	var size := picture.get_size() / Vector2(KINDS.size(), 2.0)
+	var cell := Vector2(KINDS.find(profile), int(near)) * size
+	canvas.draw_texture_rect_region(picture, Rect2(foot - FOOT, CELL), Rect2(cell, size), tint)

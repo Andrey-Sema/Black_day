@@ -141,7 +141,9 @@ func _caster_deck(siege: SiegeBattle, tower: SiegeTower, foot: Vector2, light: C
 	var kind := TowerCasterArt.index(tower.profile.id)
 	var phase := posmod(tower.site, 47)
 	var deck := TowerCasterArt.Deck.new(kind, body, tone * Color(light, 1.0), phase)
-	deck.railed = not open_deck
+	if open_deck:
+		deck.foot = foot
+		deck.castle = WallTowerArt.sheet(siege.fortress)
 	var shot: SiegeShot = _recent_casts.get(tower.point(siege.fortress))
 	if shot != null and shot.look == tower.profile.id:
 		deck.fired_at = shot.start_tick

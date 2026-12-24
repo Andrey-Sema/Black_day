@@ -49,7 +49,7 @@ static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
 		if entry.on_field()
 		else MarchFortress.tower_foot(siege, entry.site)
 	)
-	var width := TowerArt.module_width(siege, entry)
+	var width := WallTowerArt.weapon_width(siege, entry)
 	var model := TowerArt.own_picture(shot.look)
 	var layered := FortressArtillery.index(entry)
 	var mouth: Vector2
