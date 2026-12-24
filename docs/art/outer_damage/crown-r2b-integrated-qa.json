@@ -1,0 +1,127 @@
+{
+  "scope": "offline Blender and Godot headless fixture; no GL frames",
+  "base_main": "a049a925c776f71bc0bb4980bf49eab6caee6a75",
+  "parent_art": "4723fb9d0794b9e209e2d0615bed5df1c461e754",
+  "godot": "4.7.2",
+  "art_source_and_view_sha256": {
+    "assets/art/damage/walls/castle_1_light.png": {
+      "sha256": "0b3e7dd9f2be849b22f94011f8554b1ec7f99d54a038b5d33dba7272a45f91a0",
+      "size": 4267622
+    },
+    "assets/art/damage/walls/castle_1_heavy.png": {
+      "sha256": "900a039fd8b28deb212a9f3c8d7b4e63cbb845ac19e9a01063376836d55fbb41",
+      "size": 4340285
+    },
+    "assets/art/fortress/keeps/1_even.webp": {
+      "sha256": "11f1c6da998218f74065cf0265d1650a3c3031f591d9d79f813c989645ef0082",
+      "size": 2806152
+    },
+    "assets/art/fortress/keeps/1_odd.webp": {
+      "sha256": "3a669b0ba061215f49f3a01d4be69a5410a1f5fde97c52a372df3aa6d2de35fe",
+      "size": 2785378
+    },
+    "assets/art/fortress/keeps/1_all.webp": {
+      "sha256": "ed6339895169ce0c38f3e5262ae7a9ccfb04ac792815a8e7c0ca8c1962f11d57",
+      "size": 2467850
+    },
+    "assets/art/damage/keeps/castle_1_gate_pairs.png": {
+      "sha256": "48647bdb0b1f307e7456a8a426034d1d09976e0618941edb2d51e7def50f8348",
+      "size": 1709933
+    },
+    "assets/art/damage/keeps/castle_1_gate_pairs_underlay.png": {
+      "sha256": "acdc878439fd2a70bf0bfd18c80e343f5a4022a0fe0f09efe146d292f8be3bfe",
+      "size": 1546824
+    },
+    "assets/art/damage/keeps/castle_1_gate_pairs.json": {
+      "sha256": "b4dcf1b4a53758593d2f7d7e448200381719f0010690df0b7ef39679641a12e8",
+      "size": 236331
+    },
+    "tools/art/castles/outer_damage_shot.gd": {
+      "sha256": "d12bbabdfdb2792fbde9f99da07bfeddadf67a56831d1d033bd4b5c32173b177",
+      "size": 17360
+    },
+    "src/view/art/stonewatch_structures.gd": {
+      "sha256": "7063689eda5dfbb1f820e4c1337416580d55c7c4f4d245002af2cc943e0256c4",
+      "size": 11792
+    },
+    "src/view/art/castle_art.gd": {
+      "sha256": "dcf73e9d04e1ba0aceed5386158a13f0f2cc5de011567f37c3d9e51ca7dbc1e9",
+      "size": 21224
+    },
+    "src/view/art/castle_gate_pair_art.gd": {
+      "sha256": "0158b26255f3e0a83db31a8d263a5f816bd8c77de1dad4c5aaf1c4e966f9366a",
+      "size": 11894
+    }
+  },
+  "exact_source_md5_imports": 7,
+  "import_exit": 0,
+  "import_errors": 0,
+  "tests": {
+    "test_castle_corner_damage_wave": {
+      "passed": 11,
+      "failed": 0
+    },
+    "test_field_works_art": {
+      "passed": 6,
+      "failed": 0
+    },
+    "test_outer_castle_damage": {
+      "passed": 5,
+      "failed": 0
+    },
+    "test_outer_directional_caps": {
+      "passed": 2,
+      "failed": 0
+    },
+    "test_structure_damage_art": {
+      "passed": 9,
+      "failed": 0
+    },
+    "test_wall_damage_marks": {
+      "passed": 2,
+      "failed": 0
+    },
+    "test_wall_shadow_mesh": {
+      "passed": 9,
+      "failed": 0
+    }
+  },
+  "total_passed": 44,
+  "total_failed": 0,
+  "lint_files_clean": 1090,
+  "independent_fixture": {
+    "positive": 28,
+    "positive_by_zoom": {
+      "0.65": 14,
+      "1.05": 14
+    },
+    "phases": 168,
+    "actor_foot_positions": 504,
+    "mixed_heavy": 8,
+    "mixed_paired_ruins": 8,
+    "wall_only": 12,
+    "negative_expected": 3,
+    "error_count": 0,
+    "actual_GL_frames": 0
+  },
+  "independent_support": {
+    "tested_actual_bank_plus_selected": 54905,
+    "missing_old_alpha_lt_70": 6109,
+    "missing_old_alpha_lt_100": 6170,
+    "missing_new_both_thresholds": 0,
+    "strict_tested": 54748,
+    "strict_missing_new": 0,
+    "mixed_boundary_cases": 80,
+    "long_unsupported_runs": 0
+  },
+  "raw_backed_visibility_texels": 10221120,
+  "unsupported_removed": 20735,
+  "strong_old_unbacked": 19886,
+  "strong_new_unbacked": 0,
+  "east_west_heavy_rgb_patches": 14137,
+  "north_south_heavy_pixels": 4891,
+  "overlap": 0,
+  "vram_rgba8_upper_mib": 40.655,
+  "user_visual_acceptance": false,
+  "next_castles_started": false
+}

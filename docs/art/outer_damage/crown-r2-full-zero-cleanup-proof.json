@@ -1,0 +1,34 @@
+{
+  "scope": "offline gate packing; changed only unsupported inherited RGBA in zero-stage wall plates",
+  "unchanged_actor_sha256": "48647bdb0b1f307e7456a8a426034d1d09976e0618941edb2d51e7def50f8348",
+  "unchanged_visibility_json_sha256": "b4dcf1b4a53758593d2f7d7e448200381719f0010690df0b7ef39679641a12e8",
+  "original_ruin_source_webp_sha256": {
+    "even": "11f1c6da998218f74065cf0265d1650a3c3031f591d9d79f813c989645ef0082",
+    "odd": "3a669b0ba061215f49f3a01d4be69a5410a1f5fde97c52a372df3aa6d2de35fe",
+    "all": "ed6339895169ce0c38f3e5262ae7a9ccfb04ac792815a8e7c0ca8c1962f11d57"
+  },
+  "original_ruin_cutaway_sha256": {
+    "even": "697ad7a6a2bb751a5cd2322d53d126c1ddebfd0cdf5c69223dd4fc8a9181e857",
+    "odd": "99b98e98c4db195fdd33d9c3ec2ccae8ebf30ec5c85c9969912cd5e3620ec66f",
+    "all": "99f4eff04fefc7b58a4861f20476fa8ec386c755eaea1db94881dce985d7119f"
+  },
+  "removed_unbacked_original_pixels": {
+    "front9:even": 1072,
+    "front9:odd": 983,
+    "front9:all": 3560,
+    "front16:even": 1072,
+    "front16:odd": 856,
+    "front16:all": 3664,
+    "rear9:even": 1225,
+    "rear9:odd": 725,
+    "rear9:all": 2866,
+    "rear16:even": 818,
+    "rear16:odd": 885,
+    "rear16:all": 3009
+  },
+  "total": 20735,
+  "verified_no_added_alpha": true,
+  "verified_no_bank_or_physical_wall_alpha_removed": true,
+  "verified_grounded_support_unchanged": true,
+  "camera_game_shot": "not verified"
+}

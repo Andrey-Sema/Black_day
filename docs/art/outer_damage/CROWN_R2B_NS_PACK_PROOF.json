@@ -1,0 +1,167 @@
+{
+  "scope": "actual sparse Blender physical N/S gate roof pixels; no actual game screenshot",
+  "logical_size": [
+    2560,
+    1832
+  ],
+  "raw_geometry": {
+    "north": {
+      "world_rect": [
+        -832,
+        -340,
+        128,
+        88
+      ],
+      "pixels": [
+        192,
+        132
+      ],
+      "atlas_origin": [
+        1542,
+        510
+      ],
+      "physical_changed_pixels": 5152,
+      "visible_core_pixels": 1251,
+      "maximum_depth_change": 34.9685,
+      "alpha_ray_changes": 0
+    },
+    "south": {
+      "world_rect": [
+        -832,
+        1224,
+        128,
+        88
+      ],
+      "pixels": [
+        192,
+        132
+      ],
+      "atlas_origin": [
+        1542,
+        2856
+      ],
+      "physical_changed_pixels": 3533,
+      "visible_core_pixels": 297,
+      "maximum_depth_change": 120.7246,
+      "alpha_ray_changes": 0
+    },
+    "geometry": {
+      "north": {
+        "mortar_caps": 1,
+        "bed_caps": 1,
+        "flags_removed": 31,
+        "anchored_fragments": 26,
+        "sign": 1,
+        "center": [
+          28.4,
+          -29.3
+        ],
+        "radius": [
+          17.8,
+          16.0
+        ],
+        "depth": 30.5,
+        "seed": 71621,
+        "irregular_face_fragments": 8
+      },
+      "south": {
+        "mortar_caps": 1,
+        "bed_caps": 1,
+        "flags_removed": 28,
+        "anchored_fragments": 26,
+        "sign": -1,
+        "center": [
+          -29.7,
+          -30.4
+        ],
+        "radius": [
+          17.0,
+          15.2
+        ],
+        "depth": 28.8,
+        "seed": 90418
+      }
+    }
+  },
+  "live": {
+    "north": {
+      "physical_selected_crop_pixels": 3174,
+      "physical_changed_native_pixels": 2996,
+      "visible_exposed_core_pixels": 1190,
+      "unchanged_outside_actual_owner": true,
+      "alpha_differences": 0,
+      "tint_offset": [
+        0,
+        0,
+        0
+      ],
+      "touched_module_counts": {
+        "11": 0,
+        "12": 1962,
+        "13": 1034
+      }
+    },
+    "south": {
+      "physical_selected_crop_pixels": 1862,
+      "physical_changed_native_pixels": 1781,
+      "visible_exposed_core_pixels": 297,
+      "unchanged_outside_actual_owner": true,
+      "alpha_differences": 0,
+      "tint_offset": [
+        0,
+        0,
+        0
+      ],
+      "touched_module_counts": {
+        "11": 141,
+        "12": 1640,
+        "13": 0
+      }
+    }
+  },
+  "zero": {
+    "even": {
+      "changed_pixels": 3565,
+      "unchanged_cutaway": true,
+      "alpha_differences": 0,
+      "untouched_wrong_parity": true,
+      "untouched_entire_EW_envelope": true,
+      "north": 1935,
+      "south": 1630
+    },
+    "odd": {
+      "changed_pixels": 1135,
+      "unchanged_cutaway": true,
+      "alpha_differences": 0,
+      "untouched_wrong_parity": true,
+      "untouched_entire_EW_envelope": true,
+      "north": 995,
+      "south": 140
+    },
+    "all": {
+      "changed_pixels": 4693,
+      "unchanged_cutaway": true,
+      "alpha_differences": 0,
+      "untouched_wrong_parity": true,
+      "untouched_entire_EW_envelope": true,
+      "north": 2922,
+      "south": 1771
+    }
+  },
+  "hashes": {
+    "1_all.webp": "ed6339895169ce0c38f3e5262ae7a9ccfb04ac792815a8e7c0ca8c1962f11d57",
+    "1_even.webp": "11f1c6da998218f74065cf0265d1650a3c3031f591d9d79f813c989645ef0082",
+    "1_odd.webp": "3a669b0ba061215f49f3a01d4be69a5410a1f5fde97c52a372df3aa6d2de35fe",
+    "castle_1_heavy.png": "8ee8900d03cacd456e72846a6654dbc2eafbd0bd7d869f3ca2eef221043a2a0e",
+    "castle_1_light.png": "0b3e7dd9f2be849b22f94011f8554b1ec7f99d54a038b5d33dba7272a45f91a0",
+    "crown_ns_heavy_patch_native_L8.png": "0122a37f426bed056d80f64216ce7acf2f5d554060d8fb34eaaf206756e464bb",
+    "crown_ns_zero_all_patch_native_L8.png": "fb288a6e42bb7984edf568e6b1452f13c36f26ce73220ae2801b091f869bb078",
+    "crown_ns_zero_even_patch_native_L8.png": "60358d0f74478ff582c41fbb42d762dc617432c9a1edd7113e3881507e8e22f8",
+    "crown_ns_zero_odd_patch_native_L8.png": "e8a6ef7959c0a7f03301f6d15af282f32eaf651a2f2a26c1638468fe3f6d8b42",
+    "cutaway_all.png": "99f4eff04fefc7b58a4861f20476fa8ec386c755eaea1db94881dce985d7119f",
+    "cutaway_even.png": "697ad7a6a2bb751a5cd2322d53d126c1ddebfd0cdf5c69223dd4fc8a9181e857",
+    "cutaway_odd.png": "99b98e98c4db195fdd33d9c3ec2ccae8ebf30ec5c85c9969912cd5e3620ec66f",
+    "north_physical_selected_L8.png": "32d8997c5988195c46b163eedf8d8f41ab3c4805529592872f76863d08ee855e",
+    "south_physical_selected_L8.png": "3a92cd4cfa51d40df5050091716b877b3069eb993f143a3bb541c5eadd83c38b"
+  }
+}

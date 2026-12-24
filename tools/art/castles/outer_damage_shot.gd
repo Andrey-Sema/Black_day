@@ -16,6 +16,7 @@ var _module_place := -1
 var _expected_castle := 0
 var _mixed_adjacent := 0
 var _mixed_stress := false
+var _paired_ruins := false
 var _double_breach := false
 var _fixture_tick := -1
 var _attacker: SimSquad
@@ -53,6 +54,8 @@ func _initialize() -> void:
 			_double_breach = true
 		elif arg == "--mixed-stress":
 			_mixed_stress = true
+		elif arg == "--paired-ruins":
+			_paired_ruins = true
 		elif arg.begins_with("--mixed-adjacent="):
 			_mixed_adjacent = arg.trim_prefix("--mixed-adjacent=").to_int()
 		elif arg.begins_with("--story="):
@@ -76,6 +79,7 @@ func _initialize() -> void:
 		or _mixed_adjacent not in [-1, 0, 1]
 		or (_wall_only and _mixed_adjacent != 0)
 		or (_mixed_stress and _mixed_adjacent != -1)
+		or (_paired_ruins and (not _mixed_stress or _side not in ["east", "west"]))
 		or (_double_breach and (not _wall_only or _side not in ["east", "west"]))
 	):
 		quit(2)
@@ -306,6 +310,14 @@ func _set_stage() -> void:
 						_modules[_focus + step].hp = _modules[_focus + step].max_hp
 					_modules[_focus - 2].hp = 0
 					_turrets[0].hp = _turrets[0].max_hp(_world.siege.catalog) * 2 / 5
+	if _paired_ruins and STAGES[_stage] in ["breach", "mixed"]:
+		# Adjacent W/E double rupture, retaining whole gate masonry.
+		block.hp = block.max_hp
+		_modules[_focus - 2].hp = 0
+		_modules[_focus - 1].hp = 0
+		if STAGES[_stage] == "mixed":
+			for tower in _turrets:
+				tower.hp = 0
 	# Make the actual squad's bodies cross the genuine open ground rectangle. Do not
 	# merely move the squad anchor: the paused renderer may still hold last tick's rows.
 	_place_attacker(_attacker_block())
@@ -319,8 +331,9 @@ func _set_stage() -> void:
 
 
 func _attacker_block() -> SiegeSegment:
-	var adjacent := _mixed_adjacent if STAGES[_stage] == "mixed" else 0
-	return _modules[_focus + adjacent]
+	var stage := STAGES[_stage]
+	var beside := stage == "mixed" or (_paired_ruins and stage == "breach")
+	return _modules[_focus + (_mixed_adjacent if beside else 0)]
 
 
 func _ground_rect(wall: SiegeFortress, block: SiegeSegment) -> Rect2:
@@ -409,6 +422,8 @@ func _validate_capture_state() -> bool:
 			printerr("Double breach fixture did not select ALL source.")
 			return false
 		print("double breach ALL source, module ", _attacker_block().index)
+	if _paired_ruins and STAGES[_stage] in ["breach", "mixed"]:
+		return _validate_paired_ruins()
 	if _mixed_adjacent != 0 and STAGES[_stage] == "mixed":
 		var gate := _modules[_focus]
 		var wall := _world.siege.fortress
@@ -426,6 +441,46 @@ func _validate_capture_state() -> bool:
 			printerr("Fixture must render a heavy gate, two damaged towers and its open neighbour.")
 			return false
 		print("mixed pair slot ", slot, " adjacent breach module ", _attacker_block().index)
+	return true
+
+
+func _validate_paired_ruins() -> bool:
+	var gate := _modules[_focus]
+	var wall := _world.siege.fortress
+	var prefix := "rear" if _side == "west" else "front"
+	var key := "%s%d" % [prefix, CastleArt.place(wall, gate)]
+	var slot := CastleArt._gate_damage(_world.siege, key)
+	var expected := 0 if STAGES[_stage] == "breach" else 15
+	for tower in _turrets:
+		var wanted := 0 if expected == 15 else tower.max_hp(_world.siege.catalog)
+		if tower.hp != wanted:
+			printerr("Wrong paired tower HP in proof stage.")
+			return false
+	if (
+		slot != expected
+		or gate.hp != gate.max_hp
+		or _modules[_focus - 2].hp != 0
+		or _modules[_focus - 1].hp != 0
+		or _attacker_block() != _modules[_focus - 1]
+		or not _attacker_block().passable()
+		or CastleArt.sheet_of(wall, _attacker_block()) != CastleArt.ALL
+		or _modules[_focus + 1].hp != _modules[_focus + 1].max_hp
+		or _modules[_focus + 2].hp != _modules[_focus + 2].max_hp
+	):
+		printerr(
+			"Paired ruins proof requires whole gate, paired slot ",
+			expected,
+			" and open preceding pair."
+		)
+		return false
+	print(
+		"paired ruins proof: ",
+		STAGES[_stage],
+		" slot ",
+		slot,
+		" whole gate; adjacent double ",
+		_attacker_block().index
+	)
 	return true
 
 

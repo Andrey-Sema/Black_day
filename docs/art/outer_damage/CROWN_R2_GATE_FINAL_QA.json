@@ -1,0 +1,47 @@
+{
+  "scope": "Crown R2 exact authored Blender source, immutable R1 comparisons, deterministic pack and technical projection only; no game visual acceptance",
+  "full_heavy_physical_passes": 4,
+  "zero_physical_sources": 12,
+  "immutable_actor_cells": 64,
+  "actual_heavy_native_rgb_delta": 14137,
+  "actual_heavy_visibility_exact": 3407040,
+  "actual_zero_visibility_exact": 10221120,
+  "actual_source_dark_raw_excluded": 4,
+  "native_prior_preserved_interpolation_samples": 12,
+  "grounded_support_pixels": 54905,
+  "grounded_support_missing": 0,
+  "grounded_support_missing_real_bank_or_ray": 0,
+  "r1_support_missing_alpha_lt100": 6170,
+  "actual_unsupported_inherited_cleanup_pixels": 20735,
+  "strong_unbacked_r1": 19886,
+  "strong_unbacked_final": 0,
+  "prior_exact_east_colour_files_retained": 12,
+  "mixed_screen_cases": 240,
+  "generic_detached_screen_flags": 28,
+  "adjacent_trailing_unsupported_long_rows": 0,
+  "gpu_additional_rgba8_upper_mib": 40.655059814453125,
+  "portable_rebuild_pack_only_exit_code": 0,
+  "raw_Blenderrenders_repeated": false,
+  "portable_actual_inputs_preflight_exact": true,
+  "portable_outputs": {
+    "castle_1_gate_pairs.json": {
+      "sha256": "b4dcf1b4a53758593d2f7d7e448200381719f0010690df0b7ef39679641a12e8",
+      "bytes": 236331
+    },
+    "castle_1_gate_pairs.png": {
+      "sha256": "48647bdb0b1f307e7456a8a426034d1d09976e0618941edb2d51e7def50f8348",
+      "bytes": 1709933
+    },
+    "castle_1_gate_pairs_underlay.png": {
+      "sha256": "acdc878439fd2a70bf0bfd18c80e343f5a4022a0fe0f09efe146d292f8be3bfe",
+      "bytes": 1546824
+    },
+    "castle_1_heavy.png": {
+      "sha256": "900a039fd8b28deb212a9f3c8d7b4e63cbb845ac19e9a01063376836d55fbb41",
+      "bytes": 4340285
+    }
+  },
+  "immutable_r1_reference_restored_from": "d5dde500c04a3847424fb162eca4fe2dcd2735f8",
+  "immutable_r1_support_and_unsupported_receipts_byte_exact": true,
+  "game_GL_frame_verified": false
+}

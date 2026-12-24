@@ -1,0 +1,12 @@
+--- a/tools/art/castles/outer_damage_crown_r2/outer_crown_r2_pack.py
++++ b/tools/art/castles/outer_damage_crown_r2/outer_crown_r2_pack.py
+@@ -200,7 +200,8 @@
+         # A tower's physical grounded footprint must not be cut out by the
+         # gate pair's cutaway compositor, even where its existing pair mask
+         # precedence is maintained in the wall atlas.
+-        clear[support_pixels&owned]=0
++        # True support geometry is supplied by the independent physical bank raycast.
++        clear[support_pixels&owned]=255
+         assert np.array_equal(result[gate],ref[gate])
+         assert np.array_equal(result[~owned],ref[~owned])
+         dst=export/f'1_{state}.webp';tmp=dst.with_suffix('.next.webp')

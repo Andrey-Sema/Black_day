@@ -1,0 +1,182 @@
+{
+  "scope": "actual Blender source + offline atlas/alpha audit; not in-engine frame",
+  "castle": 1,
+  "gates": {
+    "front9": {
+      "world_rect": [
+        5,
+        206,
+        88,
+        260
+      ],
+      "cell_size": [
+        132,
+        390
+      ],
+      "unique_actor_states": 16,
+      "cache_signature": "cf5a892c842ca16223d6ff81362e41261c44603bda6381ac5b68826f76c67aca",
+      "walls": {
+        "intact": {
+          "depth_occluded_cells": 56080,
+          "physical_cut_cells": 0
+        },
+        "light": {
+          "depth_occluded_cells": 56080,
+          "physical_cut_cells": 0
+        },
+        "heavy": {
+          "depth_occluded_cells": 56092,
+          "physical_cut_cells": 0
+        },
+        "even": {
+          "depth_occluded_cells": 40220,
+          "physical_cut_cells": 7617
+        },
+        "odd": {
+          "depth_occluded_cells": 37397,
+          "physical_cut_cells": 7054
+        },
+        "all": {
+          "depth_occluded_cells": 0,
+          "physical_cut_cells": 23400
+        }
+      }
+    },
+    "front16": {
+      "world_rect": [
+        5,
+        502,
+        88,
+        260
+      ],
+      "cell_size": [
+        132,
+        390
+      ],
+      "unique_actor_states": 16,
+      "cache_signature": "fb635be8b8206588dc1b01bf97993ba2673a379ffb602d247337e982c834dd66",
+      "walls": {
+        "intact": {
+          "depth_occluded_cells": 56603,
+          "physical_cut_cells": 0
+        },
+        "light": {
+          "depth_occluded_cells": 56603,
+          "physical_cut_cells": 0
+        },
+        "heavy": {
+          "depth_occluded_cells": 56691,
+          "physical_cut_cells": 0
+        },
+        "even": {
+          "depth_occluded_cells": 36742,
+          "physical_cut_cells": 7293
+        },
+        "odd": {
+          "depth_occluded_cells": 41658,
+          "physical_cut_cells": 7790
+        },
+        "all": {
+          "depth_occluded_cells": 16,
+          "physical_cut_cells": 23400
+        }
+      }
+    },
+    "rear9": {
+      "world_rect": [
+        -1635,
+        206,
+        94,
+        260
+      ],
+      "cell_size": [
+        141,
+        390
+      ],
+      "unique_actor_states": 16,
+      "cache_signature": "3718a6c3b211459f58e2a57e35d2b0deb6be3535a438b393f8368e003e976ecb",
+      "walls": {
+        "intact": {
+          "depth_occluded_cells": 154510,
+          "physical_cut_cells": 0
+        },
+        "light": {
+          "depth_occluded_cells": 154510,
+          "physical_cut_cells": 0
+        },
+        "heavy": {
+          "depth_occluded_cells": 154514,
+          "physical_cut_cells": 0
+        },
+        "even": {
+          "depth_occluded_cells": 140040,
+          "physical_cut_cells": 11066
+        },
+        "odd": {
+          "depth_occluded_cells": 148581,
+          "physical_cut_cells": 12438
+        },
+        "all": {
+          "depth_occluded_cells": 123317,
+          "physical_cut_cells": 29383
+        }
+      }
+    },
+    "rear16": {
+      "world_rect": [
+        -1635,
+        502,
+        94,
+        260
+      ],
+      "cell_size": [
+        141,
+        390
+      ],
+      "unique_actor_states": 16,
+      "cache_signature": "b14e41a22eb6bd9417829fb5790336f1be76c100eb36585bf5b9de4eb10ec6ff",
+      "walls": {
+        "intact": {
+          "depth_occluded_cells": 55619,
+          "physical_cut_cells": 0
+        },
+        "light": {
+          "depth_occluded_cells": 55047,
+          "physical_cut_cells": 0
+        },
+        "heavy": {
+          "depth_occluded_cells": 54159,
+          "physical_cut_cells": 0
+        },
+        "even": {
+          "depth_occluded_cells": 39390,
+          "physical_cut_cells": 13613
+        },
+        "odd": {
+          "depth_occluded_cells": 41174,
+          "physical_cut_cells": 13867
+        },
+        "all": {
+          "depth_occluded_cells": 0,
+          "physical_cut_cells": 33350
+        }
+      }
+    }
+  },
+  "atlas_bbox": [
+    -1668,
+    -437,
+    93,
+    1375
+  ],
+  "packed_rgba_sources_mib": 19.17816162109375,
+  "retained_transparent_source_pixels": 233537,
+  "valid_zero_visibility_sources": 2,
+  "gpu_composed_pairs_upper_mib": 4.873809814453125,
+  "gpu_total_new_upper_mib": 40.655059814453125,
+  "sha256": {
+    "castle_1_gate_pairs.png": "48647bdb0b1f307e7456a8a426034d1d09976e0618941edb2d51e7def50f8348",
+    "castle_1_gate_pairs_underlay.png": "acdc878439fd2a70bf0bfd18c80e343f5a4022a0fe0f09efe146d292f8be3bfe",
+    "castle_1_gate_pairs.json": "b4dcf1b4a53758593d2f7d7e448200381719f0010690df0b7ef39679641a12e8"
+  }
+}

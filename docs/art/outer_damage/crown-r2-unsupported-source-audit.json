@@ -1,0 +1,1209 @@
+{
+  "scope": "actual all-cut selected physical rays + independent bank alpha/support; review flags alone are not proof of floating ground stones",
+  "strong_unbacked_after": 0,
+  "pairs": {
+    "front9:even": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 997,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 2,
+      "candidate_stock_owned": 0,
+      "candidate_components": [
+        {
+          "count": 1,
+          "xyxy": [
+            25,
+            11,
+            26,
+            12
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            37,
+            19,
+            38,
+            20
+          ]
+        }
+      ]
+    },
+    "front9:odd": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 937,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 2,
+      "candidate_stock_owned": 2,
+      "candidate_components": [
+        {
+          "count": 2,
+          "xyxy": [
+            19,
+            93,
+            21,
+            94
+          ]
+        }
+      ]
+    },
+    "front9:all": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 3410,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 4,
+      "candidate_stock_owned": 2,
+      "candidate_components": [
+        {
+          "count": 2,
+          "xyxy": [
+            19,
+            93,
+            21,
+            94
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            25,
+            11,
+            26,
+            12
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            37,
+            19,
+            38,
+            20
+          ]
+        }
+      ]
+    },
+    "front16:even": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 945,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 9,
+      "candidate_stock_owned": 3,
+      "candidate_components": [
+        {
+          "count": 2,
+          "xyxy": [
+            0,
+            83,
+            2,
+            84
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            19,
+            93,
+            21,
+            94
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            17,
+            78,
+            18,
+            79
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            23,
+            83,
+            24,
+            84
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            20,
+            84,
+            21,
+            85
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            25,
+            332,
+            26,
+            333
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            32,
+            337,
+            33,
+            338
+          ]
+        }
+      ]
+    },
+    "front16:odd": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 679,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 43,
+      "candidate_stock_owned": 24,
+      "candidate_components": [
+        {
+          "count": 6,
+          "xyxy": [
+            5,
+            4,
+            11,
+            5
+          ]
+        },
+        {
+          "count": 4,
+          "xyxy": [
+            17,
+            139,
+            21,
+            141
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            13,
+            15,
+            16,
+            16
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            11,
+            134,
+            14,
+            136
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            19,
+            135,
+            20,
+            137
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            10,
+            139,
+            12,
+            141
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            8,
+            145,
+            10,
+            147
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            6,
+            148,
+            7,
+            150
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            3,
+            5,
+            4,
+            6
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            24,
+            9,
+            25,
+            10
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            12,
+            11,
+            13,
+            12
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            12,
+            13,
+            13,
+            14
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            27,
+            13,
+            28,
+            14
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            15,
+            134,
+            16,
+            135
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            21,
+            138,
+            22,
+            139
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            25,
+            138,
+            26,
+            139
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            15,
+            141,
+            16,
+            142
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            18,
+            142,
+            19,
+            143
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            11,
+            144,
+            12,
+            145
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            7,
+            151,
+            8,
+            152
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            25,
+            262,
+            26,
+            263
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            20,
+            263,
+            21,
+            264
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            27,
+            380,
+            28,
+            381
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            21,
+            381,
+            22,
+            382
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            35,
+            383,
+            36,
+            384
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            15,
+            385,
+            16,
+            386
+          ]
+        }
+      ]
+    },
+    "front16:all": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 3260,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 51,
+      "candidate_stock_owned": 27,
+      "candidate_components": [
+        {
+          "count": 6,
+          "xyxy": [
+            5,
+            4,
+            11,
+            5
+          ]
+        },
+        {
+          "count": 4,
+          "xyxy": [
+            17,
+            139,
+            21,
+            141
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            13,
+            15,
+            16,
+            16
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            11,
+            134,
+            14,
+            136
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            0,
+            83,
+            2,
+            84
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            19,
+            93,
+            21,
+            94
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            19,
+            135,
+            20,
+            137
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            10,
+            139,
+            12,
+            141
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            8,
+            145,
+            10,
+            147
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            6,
+            148,
+            7,
+            150
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            3,
+            5,
+            4,
+            6
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            12,
+            6,
+            13,
+            7
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            24,
+            9,
+            25,
+            10
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            12,
+            11,
+            13,
+            12
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            12,
+            13,
+            13,
+            14
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            27,
+            13,
+            28,
+            14
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            17,
+            78,
+            18,
+            79
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            23,
+            83,
+            24,
+            84
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            20,
+            84,
+            21,
+            85
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            15,
+            134,
+            16,
+            135
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            21,
+            138,
+            22,
+            139
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            25,
+            138,
+            26,
+            139
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            15,
+            141,
+            16,
+            142
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            18,
+            142,
+            19,
+            143
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            11,
+            144,
+            12,
+            145
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            7,
+            151,
+            8,
+            152
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            25,
+            262,
+            26,
+            263
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            20,
+            263,
+            21,
+            264
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            32,
+            337,
+            33,
+            338
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            27,
+            380,
+            28,
+            381
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            21,
+            381,
+            22,
+            382
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            35,
+            383,
+            36,
+            384
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            15,
+            385,
+            16,
+            386
+          ]
+        }
+      ]
+    },
+    "rear9:even": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 1324,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 4,
+      "candidate_stock_owned": 4,
+      "candidate_components": [
+        {
+          "count": 2,
+          "xyxy": [
+            86,
+            23,
+            87,
+            25
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            103,
+            28,
+            105,
+            29
+          ]
+        }
+      ]
+    },
+    "rear9:odd": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 928,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 2,
+      "candidate_stock_owned": 2,
+      "candidate_components": [
+        {
+          "count": 2,
+          "xyxy": [
+            120,
+            202,
+            122,
+            204
+          ]
+        }
+      ]
+    },
+    "rear9:all": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 2876,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 6,
+      "candidate_stock_owned": 6,
+      "candidate_components": [
+        {
+          "count": 2,
+          "xyxy": [
+            86,
+            23,
+            87,
+            25
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            103,
+            28,
+            105,
+            29
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            120,
+            202,
+            122,
+            204
+          ]
+        }
+      ]
+    },
+    "rear16:even": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 788,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 6,
+      "candidate_stock_owned": 0,
+      "candidate_components": [
+        {
+          "count": 3,
+          "xyxy": [
+            125,
+            316,
+            128,
+            317
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            122,
+            315,
+            124,
+            316
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            134,
+            317,
+            135,
+            318
+          ]
+        }
+      ]
+    },
+    "rear16:odd": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 895,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 31,
+      "candidate_stock_owned": 31,
+      "candidate_components": [
+        {
+          "count": 6,
+          "xyxy": [
+            129,
+            141,
+            134,
+            143
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            124,
+            132,
+            127,
+            133
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            128,
+            133,
+            131,
+            135
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            115,
+            153,
+            118,
+            154
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            139,
+            138,
+            141,
+            140
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            121,
+            150,
+            123,
+            152
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            133,
+            133,
+            134,
+            134
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            136,
+            133,
+            137,
+            134
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            121,
+            135,
+            122,
+            136
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            117,
+            136,
+            118,
+            137
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            129,
+            140,
+            130,
+            141
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            113,
+            142,
+            114,
+            143
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            126,
+            146,
+            127,
+            147
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            128,
+            146,
+            129,
+            147
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            124,
+            147,
+            125,
+            148
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            109,
+            149,
+            110,
+            150
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            111,
+            151,
+            112,
+            152
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            119,
+            153,
+            120,
+            154
+          ]
+        }
+      ]
+    },
+    "rear16:all": {
+      "strong_prior_pixels_with_no_bank_or_selected_ray": 2847,
+      "strong_candidate_pixels_with_no_bank_or_selected_ray": 0,
+      "inherited_opaque_over_actual_low_aa_candidates": 39,
+      "candidate_stock_owned": 32,
+      "candidate_components": [
+        {
+          "count": 6,
+          "xyxy": [
+            129,
+            141,
+            134,
+            143
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            124,
+            132,
+            127,
+            133
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            128,
+            133,
+            131,
+            135
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            115,
+            153,
+            118,
+            154
+          ]
+        },
+        {
+          "count": 3,
+          "xyxy": [
+            125,
+            316,
+            128,
+            317
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            139,
+            138,
+            141,
+            140
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            121,
+            150,
+            123,
+            152
+          ]
+        },
+        {
+          "count": 2,
+          "xyxy": [
+            122,
+            315,
+            124,
+            316
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            130,
+            96,
+            131,
+            97
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            133,
+            133,
+            134,
+            134
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            136,
+            133,
+            137,
+            134
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            121,
+            135,
+            122,
+            136
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            117,
+            136,
+            118,
+            137
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            129,
+            140,
+            130,
+            141
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            113,
+            142,
+            114,
+            143
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            126,
+            146,
+            127,
+            147
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            128,
+            146,
+            129,
+            147
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            124,
+            147,
+            125,
+            148
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            109,
+            149,
+            110,
+            150
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            111,
+            151,
+            112,
+            152
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            119,
+            153,
+            120,
+            154
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            103,
+            304,
+            104,
+            305
+          ]
+        },
+        {
+          "count": 1,
+          "xyxy": [
+            134,
+            317,
+            135,
+            318
+          ]
+        }
+      ]
+    }
+  }
+}

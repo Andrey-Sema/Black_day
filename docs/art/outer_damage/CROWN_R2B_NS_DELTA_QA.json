@@ -1,0 +1,50 @@
+{
+  "unchanged_light_sha256": "0b3e7dd9f2be849b22f94011f8554b1ec7f99d54a038b5d33dba7272a45f91a0",
+  "dimensions": [
+    2560,
+    1832
+  ],
+  "heavy": {
+    "changed_pixels": 4777,
+    "N": 2996,
+    "S": 1781,
+    "exact_alpha": true,
+    "E_W_gate_corner_seam_changed": 0,
+    "sha256": "8ee8900d03cacd456e72846a6654dbc2eafbd0bd7d869f3ca2eef221043a2a0e",
+    "north_only_refinement_other_bytes_unchanged": true
+  },
+  "zero": {
+    "even": {
+      "changed_pixels": 3565,
+      "N": 1935,
+      "S": 1630,
+      "exact_alpha": true,
+      "E_W_gate_corner_seam_changed": 0,
+      "sha256": "11f1c6da998218f74065cf0265d1650a3c3031f591d9d79f813c989645ef0082",
+      "north_only_refinement_other_bytes_unchanged": true
+    },
+    "odd": {
+      "changed_pixels": 1135,
+      "N": 995,
+      "S": 140,
+      "exact_alpha": true,
+      "E_W_gate_corner_seam_changed": 0,
+      "sha256": "3a669b0ba061215f49f3a01d4be69a5410a1f5fde97c52a372df3aa6d2de35fe",
+      "north_only_refinement_other_bytes_unchanged": true
+    },
+    "all": {
+      "changed_pixels": 4693,
+      "N": 2922,
+      "S": 1771,
+      "exact_alpha": true,
+      "E_W_gate_corner_seam_changed": 0,
+      "sha256": "ed6339895169ce0c38f3e5262ae7a9ccfb04ac792815a8e7c0ca8c1962f11d57",
+      "north_only_refinement_other_bytes_unchanged": true
+    }
+  },
+  "scope": "actual physical N/S texture delta, not in-engine pixels",
+  "previous_R2_96_EW_checks_unchanged": true,
+  "nested_live_silhouette_unchanged": true,
+  "exact_seam_samples": 70920,
+  "true_actor_owned": 120725
+}

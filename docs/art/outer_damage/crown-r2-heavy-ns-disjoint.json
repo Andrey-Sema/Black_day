@@ -1,0 +1,10 @@
+{
+  "scope": "actual final Crown heavy E/W gate corrections vs Astra pinned refined N/S source",
+  "new_gate_rgb_delta_native": 14137,
+  "actual_ns_selected_source_texels": 4891,
+  "overlap": 0,
+  "ns_rgba_exact": true,
+  "alpha_exact": true,
+  "ns_source_sha256": "8ee8900d03cacd456e72846a6654dbc2eafbd0bd7d869f3ca2eef221043a2a0e",
+  "full_heavy_sha256": "900a039fd8b28deb212a9f3c8d7b4e63cbb845ac19e9a01063376836d55fbb41"
+}

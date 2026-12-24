@@ -41,9 +41,17 @@ for zoom in 0.65 1.05; do
       ;;
     crown)
       story=raven_keep; castle=1
-      for side in east west north south; do capture "$side-wall" "$side" --wall-only; done
+      capture east-wall-k13-double east --wall-only --module-place=13 --double-breach
+      capture east-wall-k8-near-gate east --wall-only --module-place=8
+      capture west-bastion-k13-double west --wall-only --module-place=13 --double-breach
+      capture west-wall-k20-wide-curve west --wall-only --module-place=20
+      capture north-visible-k13 north --wall-only --module-place=13
+      capture south-visible-k11 south --wall-only --module-place=11
       for side in east west; do
-        for gate in 1 2; do capture "$side-gate-$gate" "$side" --gate-number="$gate"; done
+        for gate in 1 2; do
+          capture "$side-gate-$gate-heavy-adjacent" "$side" --gate-number="$gate" --mixed-adjacent=-1 --mixed-stress
+          capture "$side-gate-$gate-paired-ruins" "$side" --gate-number="$gate" --mixed-adjacent=-1 --mixed-stress --paired-ruins
+        done
       done
       ;;
     *) echo 'Choose star or crown' >&2; exit 2;;
