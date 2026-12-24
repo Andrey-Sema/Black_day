@@ -1,0 +1,222 @@
+{
+  "appearances": [
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "archer",
+      "reasons": [],
+      "receipt": "0d06f0ad2dd29af585632137df98b80f469c1cb63512f1a7aaaa177f911392ab",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "archer",
+      "reasons": [],
+      "receipt": "4a33c34fb69373a5fbd107d0a3824e44d892dd56a38c508037b4ed8d6f236231",
+      "technical": true,
+      "total": 123
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "crossbowman",
+      "reasons": [],
+      "receipt": "dcf5e5aa89ec099987682a07ceb3b138ef743d136797429bf8f40d2694a111f5",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "crossbowman",
+      "reasons": [],
+      "receipt": "2c921953d506140e4ce9c20d0246cef2f31114a4fbd2ad4d0ff184f30a1fdbf9",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "greatsword",
+      "reasons": [],
+      "receipt": "558ddf6bcb31507bfdb8dc7749f0f0d2c6a18c769ed12dc8c274570fea0a8048",
+      "technical": true,
+      "total": 120
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "greatsword",
+      "reasons": [],
+      "receipt": "33388cb1e21617ae6442c3fcb8b5cc96c0eb14df520644302b601f03d6d08c81",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "halberdier",
+      "reasons": [],
+      "receipt": "abbe531e0120665c36791d9b00f6c11a883e09d1c354cfd7d8f30c52c8c66f0f",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "halberdier",
+      "reasons": [],
+      "receipt": "13f3df9fd43a4acc9d54be9b8e7375a3987a2c5ad6eee15f73a1e926a89ceedc",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "militia",
+      "reasons": [],
+      "receipt": "727503f4fd0eb9090c2329a06e410213cf8f67df6a0ee067d692ea6c312c44cf",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "militia",
+      "reasons": [],
+      "receipt": "381f767c2b99fb44ba58e08525d7f54093c639d5213af5a61f51cfda93452be0",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "pavise",
+      "reasons": [],
+      "receipt": "f080bac730595e7e0a63e636ad14e4ffbdf5484ff76271e20f87fbf8e83b3840",
+      "technical": true,
+      "total": 123
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "pavise",
+      "reasons": [],
+      "receipt": "1a4ec5e8c5e0307901f94f6aaebf9b4b72d3e79c41b77c374c996f465dd324f0",
+      "technical": true,
+      "total": 123
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "pikeman",
+      "reasons": [],
+      "receipt": "286c9ae67823dc9ae3ee5f8d44bd4f7d369ffb0fc0eb94b6da95ece70b465c29",
+      "technical": true,
+      "total": 123
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "pikeman",
+      "reasons": [],
+      "receipt": "2e3dd239b03fae656ba01b32f5980fd3fffce0c3d1485998ea7e6746cb5047a9",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "rondashier",
+      "reasons": [],
+      "receipt": "67faa18d61982a274a1c103fa8ab668bc16e4a140c8421265dbd9f3a52ceb894",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "rondashier",
+      "reasons": [],
+      "receipt": "ad187625ae4b713a224911a169d41c3b31b8bf5d09de4e2c19775c302388dddd",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "spearman",
+      "reasons": [],
+      "receipt": "e092f70e64791c8aa0c62f552eadba8f5cde75548e746a0a5ed8118cda01970e",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "spearman",
+      "reasons": [],
+      "receipt": "899cf128d8cb1713b27eda084a935cd9752ab6a7ac20c5b5b3ae72ddb2c87a1e",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "swordsman",
+      "reasons": [],
+      "receipt": "db081aebcabdc865d948ae3f5e777a3f433c2a206c4748b574fd686bdc7e2103",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "swordsman",
+      "reasons": [],
+      "receipt": "fb2a3475012ddf38c7eb62489cd09e93b89d492d6ba4f3f18a8cc592b3349d4d",
+      "technical": true,
+      "total": 121
+    }
+  ],
+  "expected_types": 10,
+  "missing_appearances": [],
+  "stale_files": {},
+  "technical_appearances": 20,
+  "technical_complete_types": 10,
+  "troop_types_accepted": 10,
+  "types": {
+    "archer": true,
+    "crossbowman": true,
+    "greatsword": true,
+    "halberdier": true,
+    "militia": true,
+    "pavise": true,
+    "pikeman": true,
+    "rondashier": true,
+    "spearman": true,
+    "swordsman": true
+  }
+}

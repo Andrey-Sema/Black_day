@@ -1,0 +1,4 @@
+assets root: assets/art/units/army/factions/sarven
+asset kind: original procedural Blender source and runtime PNGs
+license: собственность проекта
+reference main: 0a66375b92968a176e61ae65e3874b61fa92aa1e

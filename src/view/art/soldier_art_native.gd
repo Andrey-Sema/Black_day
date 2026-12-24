@@ -505,6 +505,7 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 	# Soldiers come squad by squad: what depends only on the type or the squad is looked up
 	# when it changes, not for every soldier.
 	var last_def: UnitDef = null
+	var last_team := -1
 	var batch_index := -1
 	var captain := false
 	var size := 1.0
@@ -517,15 +518,17 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 	for k in count:
 		var unit := units[k]
 		var def := unit.def
-		if def != last_def:
+		if def != last_def or unit.team != last_team:
 			last_def = def
+			last_team = unit.team
 			var batch: SoldierArt.Batch = null
 			if not worker:
-				batch = art._batch_for(def)
-			elif art._def_batch.has(def):
-				batch = art._def_batch[def]
+				batch = art._batch_for(def, unit.team)
 			else:
-				return false
+				var batches := art._batch_map(unit.team)
+				if not batches.has(def):
+					return false
+				batch = batches[def]
 			batch_index = batch.index if batch != null else -1
 			captain = batch != null and SoldierAttackArt.individual_look(def)
 			size = art._def_size[def]

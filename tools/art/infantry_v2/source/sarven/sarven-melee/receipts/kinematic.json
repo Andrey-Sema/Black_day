@@ -1,0 +1,32 @@
+{
+  "swordsman": {
+    "test_count": 48,
+    "max_segment_drift": 1.5832541966354086e-07,
+    "max_socket_error": 0.0,
+    "outliers": []
+  },
+  "rondashier": {
+    "test_count": 48,
+    "max_segment_drift": 1.8085374714482683e-07,
+    "max_socket_error": 0.0,
+    "outliers": []
+  },
+  "spearman": {
+    "test_count": 48,
+    "max_segment_drift": 1.3614245591986318e-07,
+    "max_socket_error": 0.0,
+    "outliers": []
+  },
+  "pikeman": {
+    "test_count": 48,
+    "max_segment_drift": 1.3614245591986318e-07,
+    "max_socket_error": 0.0,
+    "outliers": []
+  },
+  "militia": {
+    "test_count": 48,
+    "max_segment_drift": 1.3614245591986318e-07,
+    "max_socket_error": 0.0,
+    "outliers": []
+  }
+}

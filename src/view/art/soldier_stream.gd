@@ -85,9 +85,10 @@ static func prepare_rows(
 	var first := 0
 	for squad in world.squads:
 		var def := squad.def
-		if not art._def_batch.has(def) or squad.members.is_empty():
+		var batches := art._batch_map(squad.team)
+		if not batches.has(def) or squad.members.is_empty():
 			return false
-		var batch: SoldierArt.Batch = art._def_batch[def]
+		var batch: SoldierArt.Batch = batches[def]
 		if batch != null and SoldierAttackArt.individual_look(def):
 			var model := art._attack_art.actor_model(squad.members[0], squad)
 			batch = art._batches.get(model)

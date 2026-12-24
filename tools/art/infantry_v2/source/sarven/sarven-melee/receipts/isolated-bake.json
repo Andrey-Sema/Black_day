@@ -1,0 +1,10 @@
+{
+  "atlas": {
+    "portable_output_pixel_equal_to_production": true,
+    "canonical_sha256": "f939ccacf37e59b7bb983daafe8930b484098debb55a6d6d31de97a29e67527b"
+  },
+  "mask": {
+    "portable_output_pixel_equal_to_production": true,
+    "canonical_sha256": "30274aa3dae8a18bd370cf4f18558293ed8a5381ede00ce2c322a544581f245e"
+  }
+}

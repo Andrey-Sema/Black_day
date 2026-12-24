@@ -6,6 +6,10 @@ const ROOT: String = "res://assets/art/units/army/unit_"
 const OFFICER_ROOT := "res://assets/art/units/army/captains/unit_"
 const TROOP_ATTACK_ROOT := "res://assets/art/units/army/attack2/unit_"
 const OFFICER_PREFIX := "player_"
+const FACTION_ROOT := "res://assets/art/units/army/factions/"
+const CULTURES: Array[String] = ["erenwald", "sarven"]
+## Conservative bounds of soldiers.gdshader's infantry foot shadow, mirrored both ways.
+const FACTION_SHADOW := Rect2i(11, 111, 107, 31)
 const OFFICER_KINDS: Array[StringName] = [
 	&"garrison",
 	&"trade_house",
@@ -136,6 +140,94 @@ static var _troop_variants := -1
 static var _view_root := "res://assets/art/units/army/views/unit_"
 ## Rows of each view looked up, 0 for a view without art.
 static var _view_found: Dictionary[String, int] = {}
+static var _faction_found: Dictionary[StringName, bool] = {}
+static var _faction_crops: Dictionary[StringName, Rect2i] = {}
+
+
+## New looks are a separate visual key, not a simulation unit ID. A half-delivered
+## appearance never replaces the old atlas.
+static func faction_model(def: UnitDef, culture: String) -> StringName:
+	var base := model(def)
+	if culture not in CULTURES or base != def.id or not KINDS.has(base) or base in CAVALRY:
+		return base
+	var candidate := StringName(culture + "/" + String(base))
+	return candidate if _faction_painted(candidate) else base
+
+
+static func _faction_path(kind: StringName) -> String:
+	var key := String(kind).split("/", false, 1)
+	if key.size() != 2 or key[0] not in CULTURES or not KINDS.has(StringName(key[1])):
+		return ""
+	return FACTION_ROOT + key[0] + "/unit_" + key[1]
+
+
+static func _faction_painted(kind: StringName) -> bool:
+	var prefix := _faction_path(kind)
+	if prefix.is_empty():
+		return false
+	if not _faction_found.has(kind):
+		var full := Vector2i(CELL) * Vector2i(SliceRig.FRAMES, VIEW_ROWS_HIT)
+		var row := Vector2i(full.x, int(CELL.y))
+		var valid := _pair(prefix, "", full) and _pair(prefix, "_attack2", row)
+		for side: String in VIEW_SUFFIXES:
+			valid = valid and _pair(prefix, side, full)
+			valid = valid and _pair(prefix, side + "_attack2", row)
+		_faction_found[kind] = valid
+	return _faction_found[kind]
+
+
+static func _view_path(kind: StringName, view: int) -> String:
+	var prefix := _faction_path(kind)
+	if prefix.is_empty():
+		prefix = _view_root + String(kind)
+	return prefix + VIEW_SUFFIXES[view]
+
+
+## The bake keeps the original logical 192×144 cells. Faction packs carry a
+## conservative, offline-computed common crop for every pose, direction and
+## mask. Runtime uploads only that rectangle, with the same world foot point.
+static func crop_of(kind: StringName) -> Rect2i:
+	var full := Rect2i(Vector2i.ZERO, Vector2i(CELL))
+	if not _faction_painted(kind):
+		return full
+	if not _faction_crops.has(kind):
+		var crop := full
+		var path := _faction_path(kind) + "_crop.json"
+		var raw: Variant = null
+		if FileAccess.file_exists(path):
+			raw = DataConvert.parse_json(FileAccess.get_file_as_string(path))
+		if raw is Array and (raw as Array).size() == 4:
+			var value := Rect2i(
+				DataConvert.to_int(raw[0]),
+				DataConvert.to_int(raw[1]),
+				DataConvert.to_int(raw[2]),
+				DataConvert.to_int(raw[3])
+			)
+			if (
+				value.has_area()
+				and full.encloses(value)
+				and value.encloses(FACTION_SHADOW)
+				and value.has_point(Vector2i(FOOT))
+			):
+				crop = value
+		_faction_crops[kind] = crop
+	return _faction_crops[kind]
+
+
+static func render_cell(kind: StringName) -> Vector2:
+	return Vector2(crop_of(kind).size)
+
+
+static func render_foot(kind: StringName) -> Vector2:
+	return FOOT - Vector2(crop_of(kind).position)
+
+
+## A complete faction variant has an independent second contact animation in all views.
+static func view_attack2_rows(kind: StringName) -> Vector2i:
+	if not _faction_painted(kind):
+		return NO_VIEWS
+	var rows := view_rows(kind)
+	return rows + Vector2i(VIEW_ROWS_HIT, VIEW_ROWS_HIT)
 
 
 static func officer_model(kind: StringName, episcopal: bool) -> StringName:
@@ -183,6 +275,8 @@ static func _image_size(path: String) -> Vector2:
 static func attack2_row(kind: StringName) -> int:
 	if not painted(kind):
 		return -1
+	if _faction_painted(kind):
+		return row_count(kind)
 	var prefix := OFFICER_ROOT if _officer_painted(kind) else TROOP_ATTACK_ROOT
 	var width := int(CELL.x) * SliceRig.FRAMES
 	var count := row_count(kind)
@@ -229,7 +323,7 @@ static func captain_model(def: UnitDef, look: int) -> StringName:
 
 ## Whether [param kind] is one of the painted atlases of this catalog (units and looks).
 static func painted(kind: StringName) -> bool:
-	return KINDS.has(kind) or LOOKS.has(kind) or _officer_painted(kind)
+	return KINDS.has(kind) or LOOKS.has(kind) or _officer_painted(kind) or _faction_painted(kind)
 
 
 ## Where view atlases are looked for; "" restores the shipped place. Tests only.
@@ -249,13 +343,14 @@ static func view_rows(kind: StringName) -> Vector2i:
 		var height := view_height(kind, view)
 		if height > 0:
 			rows[view] = next
-			next += height
+			next += height + (1 if _faction_painted(kind) else 0)
 	return rows
 
 
 ## All rows of render_texture(): render_row_count() and then the views.
 static func atlas_row_count(kind: StringName) -> int:
-	return render_row_count(kind) + view_height(kind, 0) + view_height(kind, 1)
+	var extras := 2 if _faction_painted(kind) else 0
+	return render_row_count(kind) + view_height(kind, 0) + view_height(kind, 1) + extras
 
 
 ## 1 where the front (x) or back (y) view of [param kind] has a hit row.
@@ -267,12 +362,16 @@ static func view_hits(kind: StringName) -> Vector2i:
 
 ## Rows of the front (0) or back (1) view of [param kind]; 0 without its art.
 static func view_height(kind: StringName, view: int) -> int:
+	# The faction pair gate already verifies all six texture sizes. Do not
+	# decode the full atlases a second time to discover their row counts.
+	if _faction_painted(kind):
+		return VIEW_ROWS_HIT
 	if not painted(kind):
 		return 0
 	var view_name := kind + VIEW_SUFFIXES[view]
 	if not _view_found.has(view_name):
 		_view_found[view_name] = 0
-		var path := _view_root + view_name
+		var path := _view_path(kind, view)
 		var atlas := _view_image(path + "_atlas.png")
 		var mask := _view_image(path + "_mask.png") if atlas != null else null
 		for rows: int in [VIEW_ROWS, VIEW_ROWS_HIT]:
@@ -307,6 +406,9 @@ static func render_row_count(kind: StringName) -> int:
 
 
 static func texture(kind: StringName, mask: bool) -> Texture2D:
+	var faction := _faction_path(kind)
+	if not faction.is_empty() and _faction_painted(kind):
+		return load(faction + ("_mask.png" if mask else "_atlas.png")) as Texture2D
 	var base := OFFICER_ROOT if _officer_painted(kind) else ROOT
 	var path := (
 		base + kind + ("_mask.png" if mask else "_atlas.png")
@@ -319,6 +421,9 @@ static func texture(kind: StringName, mask: bool) -> Texture2D:
 ## The battlefield samples both halves from one GPU texture. A frame can never draw with
 ## the body atlas of one draw and the textile coverage sampler of another.
 static func render_texture(kind: StringName) -> ImageTexture:
+	var crop := crop_of(kind)
+	if crop.size != Vector2i(CELL):
+		return _render_cropped_faction(kind, crop)
 	var body := texture(kind, false).get_image()
 	var mask := texture(kind, true).get_image()
 	assert(body.get_size() == mask.get_size(), "Soldier body and team mask must match.")
@@ -335,14 +440,19 @@ static func render_texture(kind: StringName) -> ImageTexture:
 	joined.blit_rect(mask, full, Vector2i(size.x, 0))
 	if extra >= 0:
 		var root := OFFICER_ROOT if _officer_painted(kind) else TROOP_ATTACK_ROOT
-		_append_attack_row(joined, root + kind + "_attack2_atlas.png", Vector2i(0, size.y))
-		_append_attack_row(joined, root + kind + "_attack2_mask.png", Vector2i(size.x, size.y))
+		var prefix := _faction_path(kind) if _faction_painted(kind) else root + String(kind)
+		_append_attack_row(joined, prefix + "_attack2_atlas.png", Vector2i(0, size.y))
+		_append_attack_row(joined, prefix + "_attack2_mask.png", Vector2i(size.x, size.y))
 	for view in VIEW_SUFFIXES.size():
 		if views[view] >= 0:
-			var path := _view_root + kind + VIEW_SUFFIXES[view]
+			var path := _view_path(kind, view)
 			var top := views[view] * int(CELL.y)
 			_append(joined, _view_image(path + "_atlas.png"), Vector2i(0, top))
 			_append(joined, _view_image(path + "_mask.png"), Vector2i(size.x, top))
+			if _faction_painted(kind):
+				var y := top + VIEW_ROWS_HIT * int(CELL.y)
+				_append_attack_row(joined, path + "_attack2_atlas.png", Vector2i(0, y))
+				_append_attack_row(joined, path + "_attack2_mask.png", Vector2i(size.x, y))
 	return ImageTexture.create_from_image(joined)
 
 
@@ -355,3 +465,38 @@ static func _append_attack_row(atlas: Image, path: String, at: Vector2i) -> void
 
 static func _append(atlas: Image, pixels: Image, at: Vector2i) -> void:
 	atlas.blit_rect(pixels, Rect2i(Vector2i.ZERO, pixels.get_size()), at)
+
+
+## Each blit stays inside its own source cell. The joined atlas never has a full
+## padded intermediate, and the mask stays exact RGBA8 with the body.
+static func _render_cropped_faction(kind: StringName, crop: Rect2i) -> ImageTexture:
+	var width := crop.size.x * SliceRig.FRAMES
+	var joined := Image.create_empty(
+		width * 2, crop.size.y * atlas_row_count(kind), false, Image.FORMAT_RGBA8
+	)
+	var prefix := _faction_path(kind)
+	_blit_cells(joined, prefix, crop, 0, row_count(kind))
+	_blit_cells(joined, prefix + "_attack2", crop, attack2_row(kind), 1)
+	var rows := view_rows(kind)
+	for view in VIEW_SUFFIXES.size():
+		var path := _view_path(kind, view)
+		_blit_cells(joined, path, crop, rows[view], VIEW_ROWS_HIT)
+		_blit_cells(joined, path + "_attack2", crop, rows[view] + VIEW_ROWS_HIT, 1)
+	return ImageTexture.create_from_image(joined)
+
+
+static func _blit_cells(
+	joined: Image, prefix: String, crop: Rect2i, first_row: int, count: int
+) -> void:
+	var width := crop.size.x * SliceRig.FRAMES
+	for half in 2:
+		var suffix := "_atlas.png" if half == 0 else "_mask.png"
+		var pixels := _view_image(prefix + suffix)
+		assert(pixels != null)
+		for row in count:
+			for col in SliceRig.FRAMES:
+				var source := Vector2i(col * int(CELL.x), row * int(CELL.y)) + crop.position
+				var dest := Vector2i(
+					half * width + col * crop.size.x, (first_row + row) * crop.size.y
+				)
+				joined.blit_rect(pixels, Rect2i(source, crop.size), dest)

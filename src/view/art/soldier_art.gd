@@ -59,18 +59,15 @@ var _aims_before: Dictionary[int, Vector2] = {}
 var _speeds: Dictionary[int, Vector2] = {}
 var _speeds_before: Dictionary[int, Vector2] = {}
 var _batches: Dictionary[StringName, Batch] = {}
-## Keep only immutable paired textures across a reset until the next render. Main thread only.
 var _previous_atlases: Dictionary[StringName, Texture2D] = {}
 var _color_safe: bool = false
 var _light := Color.WHITE
-## Who stands behind the northern wall (frame.b = 2, drawn faint).
 var _veil := WallVeil.new()
 var _views := SoldierViews.new()  ## front and back views, where their art exists
-## Atlas batch per unit type (null for flyers, drawn elsewhere) and sprite size per type.
 var _def_batch: Dictionary[UnitDef, Batch] = {}
+var _other_def_batch: Dictionary[UnitDef, Batch] = {}
 var _def_size: Dictionary[UnitDef, float] = {}
 var _grouped_world: SimWorld
-## Walk-cycle hold per soldier (SoldierGait), advanced once per simulated tick.
 var _gait: Dictionary[int, int] = {}
 var _gait_before: Dictionary[int, int] = {}
 ## Drawn side per soldier (SoldierFacing, packed with its turn streak), advanced with the gait.
@@ -79,13 +76,10 @@ var _facing_before: Dictionary[int, int] = {}
 var _gait_tick: int = -1
 var _grouped_tick: int = -1
 var _grouped_cull := Rect2()
-## The C++ path of glide and regroup (SoldierArtNative), or null without the library: the
-## GDScript here stays the reference and the fallback (docs/CPP_MODULES.md).
+## Native renderer, or null for the GDScript fallback.
 var _native: SoldierArtNative = null
 var _instance_limit: int
-## Batches in the order they were made (their index in NativeSprites.regroup).
 var _batch_list: Array[Batch] = []
-## Only batches with interpolated soldiers need a buffer submission between regroups.
 var _moving: Array[Batch] = []
 
 
@@ -99,6 +93,7 @@ class Batch:
 	var officer := false
 	var view_rows := ArmySpriteCatalog.NO_VIEWS  ## first atlas rows: front, back
 	var view_hits := Vector2i.ZERO  ## 1 where the front (x) or back (y) has a hit row
+	var view_attack2 := ArmySpriteCatalog.NO_VIEWS
 	var views := PackedByteArray()  ## SoldierViews.View per unit, empty without views
 	var refresh: bool = true
 	## MultiMesh data per sprite: 8 floats of 2D transform, 4 of custom data; sent in one call.
@@ -130,7 +125,6 @@ func _notification(what: int) -> void:
 		_native.drain()
 
 
-## True when the C++ kernels draw the soldiers.
 func is_native() -> bool:
 	return _native != null
 
@@ -158,6 +152,7 @@ func reset() -> void:
 	if _native != null:
 		_native.reset()
 	_def_batch.clear()
+	_other_def_batch.clear()
 	_def_size.clear()
 	_grouped_world = null
 	_facing.clear()
@@ -302,7 +297,7 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 		batch.bodies.clear()
 	_queue_corpses(world, cull)
 	for unit in world.units:
-		var batch := _batch_for(unit.def)
+		var batch := _batch_for(unit.def, unit.team)
 		if batch != null and SoldierAttackArt.individual_look(unit.def):
 			batch = _batch(_attack_art.actor_model(unit, world.get_squad(unit.squad_id)))
 		if batch != null and cull.has_point(BattleSpace.project(unit.pos, unit.z)):
@@ -341,7 +336,6 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 			batch.sizes[i] = _def_size[unit.def]
 
 
-## Back to front: by depth on the field, ties by id (NativeSprites.regroup sorts alike).
 static func _deeper(a: SimUnit, b: SimUnit) -> bool:
 	return a.pos.y < b.pos.y or (a.pos.y == b.pos.y and a.id < b.id)
 
@@ -367,17 +361,21 @@ func _advance_gait(world: SimWorld) -> void:
 			_facing[unit.id] = SoldierFacing.next(_facing_before[unit.id], wanted)
 
 
-## The batch drawing [param def] (null for flyers), with its sprite size, cached per type.
-func _batch_for(def: UnitDef) -> Batch:
-	if _def_batch.has(def):
-		return _def_batch[def]
-	var batch: Batch = null if def.has_tag(&"flyer") else _batch(ArmySpriteCatalog.model(def))
-	_def_batch[def] = batch
+func _batch_map(team: int) -> Dictionary[UnitDef, Batch]:
+	return _other_def_batch if team == 1 and _attack_art.has_cultures() else _def_batch
+
+
+func _batch_for(def: UnitDef, team: int = 0) -> Batch:
+	var batches := _batch_map(team)
+	if batches.has(def):
+		return batches[def]
+	var model := _attack_art.culture_model(def, team)
+	var batch: Batch = null if def.has_tag(&"flyer") else _batch(model)
+	batches[def] = batch
 	_def_size[def] = 1.18 if _legacy_rider(def) else 1.0
 	return batch
 
 
-## The area grouped for [param shown]: the shown rect and a margin, snapped to the grid.
 static func cull_of(shown: Rect2) -> Rect2:
 	return _snapped(shown.grow(CULL_MARGIN))
 
@@ -461,7 +459,7 @@ func _queue_corpses(world: SimWorld, cull: Rect2) -> void:
 	for i in range(maxi(0, world.corpses.size() - CORPSES), world.corpses.size()):
 		var body := world.corpses[i]
 		if not body.def.has_tag(&"flyer") and cull.has_point(BattleSpace.project(body.pos)):
-			_batch(ArmySpriteCatalog.model(body.def)).bodies.append(body)
+			_batch(_attack_art.culture_model(body.def, body.team)).bodies.append(body)
 
 
 static func _draw_corpses(batch: Batch, tick: int) -> void:
@@ -497,6 +495,7 @@ func _batch(kind: StringName) -> Batch:
 	batch.attack2_row = ArmySpriteCatalog.attack2_row(kind)
 	batch.view_rows = ArmySpriteCatalog.view_rows(kind)
 	batch.view_hits = ArmySpriteCatalog.view_hits(kind)
+	batch.view_attack2 = ArmySpriteCatalog.view_attack2_rows(kind)
 	batch.officer = String(kind).begins_with(ArmySpriteCatalog.OFFICER_PREFIX)
 	var node := MultiMeshInstance2D.new()
 	batch.node = node
@@ -511,8 +510,8 @@ func _batch(kind: StringName) -> Batch:
 	material.shader = SHADER
 	_apply_palette(material)
 	node.material = material
-	var cell := ArmySpriteCatalog.CELL
-	var foot := ArmySpriteCatalog.FOOT
+	var cell := ArmySpriteCatalog.render_cell(kind)
+	var foot := ArmySpriteCatalog.render_foot(kind)
 	var scale := ArmySpriteCatalog.SCALE
 	if not ArmySpriteCatalog.painted(kind):
 		var gun := kind == &"arquebusier"

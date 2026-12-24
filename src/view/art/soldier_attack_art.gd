@@ -6,13 +6,45 @@ const OFFICER_PATTERN := "121222121221112212112211"
 const TROOP_PATTERNS: Array[String] = ["211222111212122", "111212221212212", "221221222111212"]
 
 var officers: Dictionary[int, StringName] = {}
+var cultures := PackedStringArray(["", ""])
 var _next: Dictionary[int, int] = {}
 var _seed: int
+
+
+## Act I currently has placeholder human foes ("Local Lord", no faction key).
+## The narrative canon identifies the invasion as Sarven; this is only a visual
+## selection for that campaign. Other factions and standalone battles keep
+## their original art. In an offensive scene the player is team 1.
+static func battle_cultures(world: SimWorld, replay: Replay) -> PackedStringArray:
+	var result := PackedStringArray(["", ""])
+	if world == null or world.db == null or world.db.story == null:
+		return result
+	var setup: Dictionary = replay.setup.get("campaign", {})
+	var mission := str(setup.get("mission", ""))
+	var row: Dictionary = world.db.story.nodes.get(mission, {})
+	if row.is_empty() or DataConvert.to_int(row.get("act")) != 1:
+		return result
+	var player := 1 if world.attacker_controlled else 0
+	result[player] = "erenwald"
+	if str(row.get("faction", "")) in ["", "sarven"]:
+		result[1 - player] = "sarven"
+	return result
+
+
+func culture_model(def: UnitDef, team: int) -> StringName:
+	if team < 0 or team >= cultures.size() or cultures[team].is_empty():
+		return ArmySpriteCatalog.model(def)
+	return ArmySpriteCatalog.faction_model(def, cultures[team])
+
+
+func has_cultures() -> bool:
+	return not cultures[0].is_empty() or not cultures[1].is_empty()
 
 
 static func bind(world: SimWorld, replay: Replay) -> SoldierAttackArt:
 	var result := SoldierAttackArt.new()
 	result._seed = replay.rng_seed
+	result.cultures = battle_cultures(world, replay)
 	if world.supplies == null or world.supplies.officer_matches.is_empty():
 		return result
 	var setup: Dictionary = replay.setup.get("campaign", {})
@@ -74,9 +106,9 @@ static func individual_look(def: UnitDef) -> bool:
 func actor_model(actor: SimUnit, squad: SimSquad) -> StringName:
 	if actor.def.id == PlayerCaptainDeployment.UNIT:
 		return officers.get(actor.id, &"captain")
-	if actor.def.has_tag(&"captain") and squad != null:
+	if actor.def.has_tag(&"captain") and squad != null and squad.look > 0:
 		return ArmySpriteCatalog.captain_model(actor.def, squad.look)
-	return ArmySpriteCatalog.model(actor.def)
+	return culture_model(actor.def, actor.team)
 
 
 ## Both rendering backends transfer the same cosmetic changes after frame selection.

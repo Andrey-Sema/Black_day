@@ -98,7 +98,8 @@ func style(world: SimWorld, batches: Array[SoldierArt.Batch]) -> void:
 			var frame := batch.frames[i]
 			var tile := roundi(frame.r * 255.0)
 			var pose := tile / SliceRig.FRAMES
-			if pose == batch.attack2_row:
+			var alternate := pose == batch.attack2_row
+			if alternate:
 				pose = SliceRig.Pose.ATTACK
 			# A view the type lacks, or a pose no view has: the side view as selected.
 			if view != View.SIDE:
@@ -110,6 +111,8 @@ func style(world: SimWorld, batches: Array[SoldierArt.Batch]) -> void:
 			if view == View.SIDE:
 				continue
 			var row := batch.view_rows[view - 1] + pose
+			if alternate and batch.view_attack2[view - 1] >= 0:
+				row = batch.view_attack2[view - 1]
 			frame.r = float(row * SliceRig.FRAMES + tile % SliceRig.FRAMES) / 255.0
 			batch.frames[i] = frame
 			batch.facings[i] = 1.0

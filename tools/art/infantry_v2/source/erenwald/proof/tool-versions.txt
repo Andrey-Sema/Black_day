@@ -1,0 +1,5 @@
+Blender 4.3.2 (Cycles CPU)
+Host Python 3.12.16
+Pillow 13.0.0
+NumPy 2.3.5
+Import/readback verifier: Godot 4.7.2.stable.official.ed1daf0bf

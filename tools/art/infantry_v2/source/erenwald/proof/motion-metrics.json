@@ -1,0 +1,227 @@
+{
+  "swordsman": {
+    "rigid_segment_length_range_vs_rest": [
+      0.9999980820839108,
+      1.000001600826054
+    ],
+    "paired_grip_max_error_m": 0,
+    "hit": {
+      "0": {
+        "pelvis_drop_m": 0.16500002145767212,
+        "planted_ankle_error_m": 6.006850114687196e-08
+      },
+      "1": {
+        "pelvis_drop_m": 0.1218000054359436,
+        "planted_ankle_error_m": 3.0719530773294423e-08
+      },
+      "2": {
+        "pelvis_drop_m": 0.07859998941421509,
+        "planted_ankle_error_m": 5.960464477539063e-08
+      },
+      "3": {
+        "pelvis_drop_m": 0.040199995040893555,
+        "planted_ankle_error_m": 6.188917057900187e-08
+      },
+      "4": {
+        "pelvis_drop_m": 0.017480015754699707,
+        "planted_ankle_error_m": 6.664001874625056e-08
+      },
+      "5": {
+        "pelvis_drop_m": 0.0,
+        "planted_ankle_error_m": 0.0
+      }
+    },
+    "contact_axes": [
+      [
+        -0.4236161708831787,
+        -0.8573185205459595,
+        -0.292496919631958
+      ],
+      [
+        -0.5293678641319275,
+        -0.7391176223754883,
+        -0.41650307178497314
+      ]
+    ]
+  },
+  "spearman": {
+    "rigid_segment_length_range_vs_rest": [
+      0.9999993853418055,
+      1.0000005374617407
+    ],
+    "paired_grip_max_error_m": 1.2644054553268208e-07,
+    "hit": {
+      "0": {
+        "pelvis_drop_m": 0.16500002145767212,
+        "planted_ankle_error_m": 6.006850114687196e-08
+      },
+      "1": {
+        "pelvis_drop_m": 0.1218000054359436,
+        "planted_ankle_error_m": 3.0719530773294423e-08
+      },
+      "2": {
+        "pelvis_drop_m": 0.07859998941421509,
+        "planted_ankle_error_m": 0.0
+      },
+      "3": {
+        "pelvis_drop_m": 0.040199995040893555,
+        "planted_ankle_error_m": 6.188917057900187e-08
+      },
+      "4": {
+        "pelvis_drop_m": 0.017480015754699707,
+        "planted_ankle_error_m": 1.2310379476739693e-07
+      },
+      "5": {
+        "pelvis_drop_m": 0.0,
+        "planted_ankle_error_m": 0.0
+      }
+    },
+    "contact_axes": [
+      [
+        0.40580394864082336,
+        -0.9130588173866272,
+        -0.0405803918838501
+      ],
+      [
+        0.4008829593658447,
+        -0.9019865393638611,
+        0.1603533923625946
+      ]
+    ]
+  },
+  "pikeman": {
+    "rigid_segment_length_range_vs_rest": [
+      0.9999992613129429,
+      1.0000005536601515
+    ],
+    "paired_grip_max_error_m": 1.228781230931777e-07,
+    "hit": {
+      "0": {
+        "pelvis_drop_m": 0.16500002145767212,
+        "planted_ankle_error_m": 6.006850114687196e-08
+      },
+      "1": {
+        "pelvis_drop_m": 0.1218000054359436,
+        "planted_ankle_error_m": 6.705522537231445e-08
+      },
+      "2": {
+        "pelvis_drop_m": 0.07859998941421509,
+        "planted_ankle_error_m": 5.960464477539063e-08
+      },
+      "3": {
+        "pelvis_drop_m": 0.040199995040893555,
+        "planted_ankle_error_m": 6.188917057900187e-08
+      },
+      "4": {
+        "pelvis_drop_m": 0.017480015754699707,
+        "planted_ankle_error_m": 2.9802322387695312e-08
+      },
+      "5": {
+        "pelvis_drop_m": 0.0,
+        "planted_ankle_error_m": 0.0
+      }
+    },
+    "contact_axes": [
+      [
+        0.40580394864082336,
+        -0.9130588173866272,
+        -0.0405803918838501
+      ],
+      [
+        0.4008829593658447,
+        -0.9019865393638611,
+        0.1603533923625946
+      ]
+    ]
+  },
+  "rondashier": {
+    "rigid_segment_length_range_vs_rest": [
+      0.9999993853418055,
+      1.0000004944290084
+    ],
+    "paired_grip_max_error_m": 0,
+    "hit": {
+      "0": {
+        "pelvis_drop_m": 0.16500002145767212,
+        "planted_ankle_error_m": 1.1944189326376765e-07
+      },
+      "1": {
+        "pelvis_drop_m": 0.1218000054359436,
+        "planted_ankle_error_m": 6.188917057900187e-08
+      },
+      "2": {
+        "pelvis_drop_m": 0.07859998941421509,
+        "planted_ankle_error_m": 6.143906154658885e-08
+      },
+      "3": {
+        "pelvis_drop_m": 0.040199995040893555,
+        "planted_ankle_error_m": 1.8005141576520461e-07
+      },
+      "4": {
+        "pelvis_drop_m": 0.017480015754699707,
+        "planted_ankle_error_m": 6.143906154658885e-08
+      },
+      "5": {
+        "pelvis_drop_m": 0.0,
+        "planted_ankle_error_m": 0.0
+      }
+    },
+    "contact_axes": [
+      [
+        -0.4236161708831787,
+        -0.8573185205459595,
+        -0.292496919631958
+      ],
+      [
+        -0.3717866539955139,
+        -0.7848828434944153,
+        -0.49571529030799866
+      ]
+    ]
+  },
+  "militia": {
+    "rigid_segment_length_range_vs_rest": [
+      0.9999980820839108,
+      1.000001600826054
+    ],
+    "paired_grip_max_error_m": 0,
+    "hit": {
+      "0": {
+        "pelvis_drop_m": 0.16500002145767212,
+        "planted_ankle_error_m": 6.006850114687196e-08
+      },
+      "1": {
+        "pelvis_drop_m": 0.1218000054359436,
+        "planted_ankle_error_m": 1.666000468656264e-08
+      },
+      "2": {
+        "pelvis_drop_m": 0.07859998941421509,
+        "planted_ankle_error_m": 0.0
+      },
+      "3": {
+        "pelvis_drop_m": 0.040199995040893555,
+        "planted_ankle_error_m": 1.2310379476739693e-07
+      },
+      "4": {
+        "pelvis_drop_m": 0.017480015754699707,
+        "planted_ankle_error_m": 6.188917057900187e-08
+      },
+      "5": {
+        "pelvis_drop_m": 0.0,
+        "planted_ankle_error_m": 0.0
+      }
+    },
+    "contact_axes": [
+      [
+        -0.4236161708831787,
+        -0.8573185205459595,
+        -0.292496919631958
+      ],
+      [
+        -0.3717866539955139,
+        -0.7848828434944153,
+        -0.49571529030799866
+      ]
+    ]
+  }
+}

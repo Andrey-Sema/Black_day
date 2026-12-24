@@ -49,7 +49,7 @@ func test_two_native_directions_and_signed_continue_use_officer_art() -> void:
 	var empty := 0
 	for squad in scene.world.squads:
 		empty += int(squad.members.is_empty())
-		missing += int(not art._def_batch.has(squad.def))
+		missing += int(not art._batch_map(squad.team).has(squad.def))
 	assert_true(
 		art._native.row_frames > 0,
 		"direct officer row stream: %d empty squads, %d cold batches" % [empty, missing]

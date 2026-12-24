@@ -1,0 +1,26 @@
+{
+  "back": {
+    "attack2_contact_changed_pixels": 1912,
+    "dye_coverage_max": 0.3573,
+    "dye_coverage_min": 0.3555,
+    "frame_pairs": 48,
+    "team_area_25_to_50": true,
+    "visible_sole_px": 121
+  },
+  "front": {
+    "attack2_contact_changed_pixels": 1838,
+    "dye_coverage_max": 0.3113,
+    "dye_coverage_min": 0.3101,
+    "frame_pairs": 48,
+    "team_area_25_to_50": true,
+    "visible_sole_px": 121
+  },
+  "side": {
+    "attack2_contact_changed_pixels": 1981,
+    "dye_coverage_max": 0.3032,
+    "dye_coverage_min": 0.298,
+    "frame_pairs": 48,
+    "team_area_25_to_50": true,
+    "visible_sole_px": 121
+  }
+}
