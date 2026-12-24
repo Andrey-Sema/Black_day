@@ -132,6 +132,10 @@ func clear() -> void:
 func _draw() -> void:
 	if plan == null:
 		return
+	for patch in plan.ground:
+		var flat := EnvironmentKit.sheet(patch.sheet)
+		if flat != null:
+			EnvironmentKit.stamp(self, flat, patch.cell, patch.foot, patch.size, patch.tint)
 	for item in plan.items:
 		if item.life == "bob" or item.size <= 0.0 or item.cell < 0:
 			continue  # boats rock on the water in CountryLife; cell -1 carries a moving part

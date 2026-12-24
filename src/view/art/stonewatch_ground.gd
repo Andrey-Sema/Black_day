@@ -168,6 +168,7 @@ func _take_streets(siege: SiegeBattle) -> void:
 	var widths := PackedFloat32Array()
 	var ways := CastleWays.of(siege.fortress, siege.court)
 	if _country.plan != null:
+		_meet_lanes(ways, _country.plan.roads)
 		ways.append_array(_country.plan.roads)
 	for way in ways:
 		var from := BattleSpace.project(way.from)
@@ -188,6 +189,20 @@ func _take_streets(siege: SiegeBattle) -> void:
 		_surface.set_shader_parameter("court_strips", lines.size())
 		lines.resize(COURT_STRIPS)
 		_surface.set_shader_parameter("court_lines", lines)
+
+
+## The streets out of the long walls' passages end at the village lane they come to: neither
+## short of it nor past it.
+static func _meet_lanes(ways: Array[CastleWays.Way], roads: Array[CastleWays.Way]) -> void:
+	for way in ways:
+		if way.paved or not is_equal_approx(way.from.x, way.to.x):
+			continue
+		for road in roads:
+			var span := road.to.x - road.from.x
+			var share := (way.from.x - road.from.x) / span if absf(span) > 1.0 else -1.0
+			var y := lerpf(road.from.y, road.to.y, share)
+			if share >= 0.0 and share <= 1.0 and (y - way.from.y) * (way.to.y - way.from.y) > 0.0:
+				way.to.y = y
 
 
 ## Where the court ends under the side walls, projected: the north line and the south one of

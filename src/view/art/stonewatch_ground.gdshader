@@ -447,8 +447,8 @@ float yard_wear(vec2 p, vec2 center, vec2 span, float roughness) {
 	return (1.0 - smoothstep(.28, 1.0, edge)) * .55;
 }
 
-// A summer hay meadow laid out around the keep's farm. The mowing follows two broad
-// parcels rather than world axes. Leave the gate road and garrison apron to the actual road.
+// A summer hay meadow laid out around the keep's farm: broad drifts of taller and shorter
+// grass, never ruled swaths (they read as stripes across the whole field). Leave the gate road and garrison apron to the actual road.
 vec3 paint_hay_meadow(vec3 base, vec2 p, vec2 local, vec3 blades) {
 	float road_band = smoothstep(60.0, 125.0, abs(local.y));
 	float apron = smoothstep(70.0, 290.0, local.x);
@@ -464,16 +464,15 @@ vec3 paint_hay_meadow(vec3 base, vec2 p, vec2 local, vec3 blades) {
 	vec3 dry = mix(base, vec3(midtone * 1.12, midtone * 1.06, midtone * .54), .48);
 	vec3 meadow = mix(dry, wet, damp);
 	meadow *= .98 + .075 * (moisture - .5);
-	// Irregular headlands interrupt the swaths. At both ends they peter into rough grass.
+	// Irregular headlands: at both ends the hay peters out into rough grass.
 	float head = mix(370.0, 680.0, north) + 55.0 * sin(local.y * .008);
 	float reach = mix(1280.0, 1780.0, north) + 90.0 * sin(local.y * .009);
 	float depth = smoothstep(120.0, 195.0, abs(swale)) * (1.0 - smoothstep(.85 * yard, 1.15 * yard, abs(local.y)));
-	float strips = smoothstep(head - 48.0, head + 72.0, local.x)
+	float hay = smoothstep(head - 48.0, head + 72.0, local.x)
 		* (1.0 - smoothstep(reach - 85.0, reach + 65.0, local.x)) * depth;
-	float arc = p.y + mix(.14, -.18, north) * local.x + 25.0 * sin(local.x * .0032);
-	float furrow = (.5 + .5 * cos(arc * .20 + sin(arc * .024) * .62));
+	float drift = noise(p * vec2(.011, .019) + 2.7) * .6 + noise(p * vec2(.034, .052)) * .4;
 	float stubble = dot(blades, vec3(.30, .55, .15));
-	meadow += strips * (.52 + .48 * damp) * ((furrow - .34) * .060 + (stubble - .32) * .07)
+	meadow += hay * (.52 + .48 * damp) * ((drift - .5) * .075 + (stubble - .32) * .07)
 		* vec3(1.0, .89, .55);
 	// Meadow and crop taper into undisturbed turf; no new collision or cover is implied.
 	meadow = mix(base, meadow, .77 * road_band * apron);
@@ -628,7 +627,7 @@ float forest_edge(float along, float depth, float side) {
 
 vec3 paint_parcels(vec3 ground, vec2 p) {
 	vec2 w = vec2(p.x, p.y / DEPTH);
-	for (int i = 0; i < 40; i++) {
+	for (int i = 0; i < 56; i++) {
 		if (i >= parcel_count) {
 			break;
 		}
@@ -646,7 +645,12 @@ vec3 paint_parcels(vec3 ground, vec2 p) {
 		float c = cos(info.x);
 		float s = sin(info.x);
 		vec2 local = vec2(c * d.x + s * d.y, -s * d.x + c * d.y);
-		vec2 q = abs(edge_space) - box.zw;
+		// No two closes alike: each side is cut in towards one of its ends.
+		vec4 cut = fract(vec4(box.x * .0131, box.y * .0173, box.z * .091, (box.x + box.y) * .0077));
+		cut = (cut - .5) * .34 * smoothstep(80.0, 150.0, box.z);
+		vec2 at = edge_space / box.zw;
+		vec2 q = max(edge_space - box.zw * (1.0 - abs(cut.xy) - cut.xy * at.yx),
+			-edge_space - box.zw * (1.0 - abs(cut.zw) - cut.zw * at.yx));
 		float ragged = (noise(w * 0.045 + float(i) * 7.3) - 0.5) * 22.0 * info.z;
 		float edge = max(q.x, q.y) + ragged;
 		if (field_finish == 1) {
@@ -664,6 +668,10 @@ vec3 paint_parcels(vec3 ground, vec2 p) {
 			float curved = length(max(rounded, vec2(0.0))) + min(max(rounded.x, rounded.y), 0.0) - 22.0;
 			edge = curved + ragged + 8.0 * sin(edge_space.x * .018 + edge_space.y * .031 + float(i));
 			cover = 1.0 - smoothstep(-22.0, 8.0, edge);
+		} else {
+			vec2 rounded = q + min(vec2(34.0, 26.0), box.zw * .3);
+			edge = max(edge, edge + length(max(rounded, vec2(0.0))) - max(0.0, max(rounded.x, rounded.y)));
+			cover = 1.0 - smoothstep(-4.0 - 14.0 * info.z, 1.5, edge);
 		}
 		if (cover <= 0.0) {
 			continue;
@@ -677,8 +685,8 @@ vec3 paint_parcels(vec3 ground, vec2 p) {
 	return ground;
 }
 
-// Mill country: heavy wet turf follows the dip under the two mill fields. Shallow lines
-// of stubble peter out at the headland rather than imposing a texture on the whole map.
+// Mill country: heavy wet turf follows the dip under the two mill fields, with worn, dry
+// patches on the shoulder above it.
 vec3 paint_mill_verge(vec3 ground, vec2 p, vec2 local) {
 	float lip = field_rect.y + 122.0 + 31.0 * sin(local.x * .0031 + 1.0);
 	float folding = abs(p.y - lip + 18.0 * sin(local.x * .008));
@@ -689,14 +697,13 @@ vec3 paint_mill_verge(vec3 ground, vec2 p, vec2 local) {
 	float warm = dot(ground, vec3(.30, .55, .15));
 	vec3 wet_turf = mix(ground, warm * vec3(.88, 1.13, .5), .72);
 	ground = mix(ground, wet_turf, damp * (.58 + .22 * slope));
-	// The local tractorless strips bend above the old drainage line. The furrows are
-	// low-contrast worked ground, not fences or new physical terrain.
+	// Dry ground above the old drainage line, in patches: ruled rows read as stripes.
 	float shoulder = smoothstep(lip + 22.0, lip + 81.0, p.y)
 		* (1.0 - smoothstep(lip + 126.0, lip + 200.0, p.y));
 	float headland = smoothstep(500.0, 720.0, local.x + slope * 40.0)
 		* (1.0 - smoothstep(1300.0, 1510.0, local.x - slope * 80.0));
-	float row = sin((p.y + 29.0 * sin(local.x * .0038) + local.x * .095) * .34);
-	float rows = (.56 + .44 * smoothstep(-.38, .78, row)) * (.70 + .30 * slope);
+	float worn = smoothstep(.36, .66, noise(p * vec2(.013, .024)) * .65 + noise(p * .047) * .35);
+	float rows = (.30 + .70 * worn) * (.70 + .30 * slope);
 	vec3 cut = mix(ground, vec3(warm * 1.22, warm * 1.11, warm * .68), .64);
 	return mix(ground, cut, shoulder * headland * rows * .69);
 }
@@ -759,7 +766,7 @@ vec3 paint_landform(vec3 ground, vec2 p) {
 		// Flood meadow rather than additional water: peat, straw and subdued rills.
 		float ribbon = abs(contour.y + .24 * contour.x);
 		float water_mark = 1.0 - smoothstep(.17, .51, ribbon + (damp - .45) * .19);
-		float rill = sin((offset.y + 33.0 * sin(offset.x * .0043)) * .24);
+		float rill = noise(offset * vec2(.014, .045) + 5.3) * 2.0 - 1.0;
 		float straw = smoothstep(.50, .86, grain + rill * .10);
 		vec3 washed = mix(turf * (.84 + .16 * damp), earth * (1.04 + .08 * crumbs), straw * .75);
 		return mix(ground, washed, strength * (.23 + .77 * water_mark));
@@ -798,9 +805,15 @@ vec3 paint_brook(vec3 ground, vec2 p) {
 	float top = field_rect.y;
 	float pond_y = top - brook.z;
 	float north = forest_edge(p.x, forest_depth.x, 0.0);
-	vec2 to_pond = (p - vec2(brook.y, pond_y)) / vec2(92.0, 40.0);
-	float pond = 1.0 - length(to_pond) + (noise(p * 0.028) - 0.5) * 0.4;
-	float stream = brook.w - abs(p.x - brook_course(p.y)) + (noise(p * 0.06) - 0.5) * 7.0;
+	// The pond fills a hollow: two lobes, coves and a low bank, and the brook widens into it.
+	vec2 to_pond = (p - vec2(brook.y, pond_y)) / vec2(112.0, 40.0);
+	vec2 lobe = (p - vec2(brook.y + 74.0, pond_y + 15.0)) / vec2(78.0, 27.0);
+	float round_it = atan(to_pond.y, to_pond.x);
+	float coves = .15 * sin(round_it * 3.0 + brook.y) + .09 * sin(round_it * 5.0 + 1.7);
+	float pond = max(1.0 - length(to_pond) + coves, 1.0 - length(lobe));
+	pond += (noise(p * 0.028) - 0.5) * 0.45;
+	float mouth = 20.0 * smoothstep(110.0, 10.0, pond_y - p.y);
+	float stream = brook.w + mouth - abs(p.x - brook_course(p.y)) + (noise(p * 0.06) - 0.5) * 7.0;
 	stream = p.y < pond_y && p.y > top - north - 40.0 ? stream : -99.0;
 	float wet = max(stream / brook.w, pond);
 	// The source, pond and waterline remain at the same coordinates.
@@ -884,15 +897,19 @@ vec3 paint_tracks(vec3 ground, vec2 p, float deep) {
 		}
 		float bow = lane_bends[i].x;
 		float s = clamp(t, 0.0, 1.0);
-		float middle = mix(from.x, to.x, s * s * (3.0 - 2.0 * s) * .5 + s * .5)
-			+ bow * sin(s * 3.14159) + 9.0 * sin(p.y * .021);
+		float turn = sin(s * 3.14159);
+		float middle = mix(from.x, to.x, s * s * (3.0 - 2.0 * s))
+			+ (bow * turn + 9.0 * sin(p.y * .021)) * turn;
 		// How far across the lane, not along the screen: a slanting lane keeps its width.
-		float slope = ((to.x - from.x) * (.5 + 3.0 * s * (1.0 - s))
-			+ bow * 3.14159 * cos(s * 3.14159)) / (to.y - from.y);
+		float slope = ((to.x - from.x) * 6.0 * s * (1.0 - s)
+			+ bow * 3.14159 * sin(s * 6.28318)) / (to.y - from.y);
 		float across = (p.x - middle) / sqrt(1.0 + slope * slope);
 		float ends = smoothstep(-.02, .0, t) * (1.0 - smoothstep(1.0, 1.02, t));
 		ends *= 1.0 - lane_bends[i].y * smoothstep(.45, .95, t + (noise(p * .03) - .5) * .3);
-		ground = paint_road(ground, p, across, 14.0, ends);
+		// Carts cut the corner: the lane opens out where it joins a road.
+		float corner = min(abs(p.y - from.y), abs(p.y - to.y) + 60.0 * lane_bends[i].y);
+		float wide = 14.0 + 40.0 * pow(clamp(1.0 - (corner - 14.0) / 44.0, 0.0, 1.0), 2.0);
+		ground = paint_road(ground, p, across, wide, ends);
 	}
 	float local = p.x - landmarks.x;
 	float start = local < 0.0 ? smoothstep(-40.0, 10.0, field_rect.x - p.x)

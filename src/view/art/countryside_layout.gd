@@ -37,9 +37,7 @@ const SEASON_TINT: Dictionary[String, Color] = {
 	"winter": Color(0.92, 0.97, 1.04),
 	"ash": Color(0.80, 0.78, 0.72),
 }
-## The season's grade of the painted field itself (rgb multiplies, alpha drains colour):
-## the valley painting is a summer meadow, so autumn browns it, winter chills and fades it,
-## and ash leaves it grey and scorched.
+## The season's grade of the painted summer field (rgb multiplies, alpha drains colour).
 const SEASON_GRADE: Dictionary[String, Color] = {
 	"summer": Color(1.0, 1.0, 1.0, 0.0),
 	"autumn": Color(1.05, 0.99, 0.86, 0.12),
@@ -73,8 +71,9 @@ class Plan:
 	## Per parcel: angle, crop index, ragged edge (0..1), cover (0..1).
 	var kinds: Array[Vector4] = []
 	var items: Array[Item] = []
-	## Animals grazing (CountryLife walks them): projected point and kind in z (0 sheep, 1 cow,
-	## 2 horse, 3 goat; CountryLife.HERD_KINDS).
+	## Trodden paths, worn earth and yard grass (CountrysideYards): drawn flat under the items.
+	var ground: Array[Item] = []
+	## Animals grazing: projected point and kind in z (CountryLife.HERD_KINDS).
 	var herds: Array[Vector3] = []
 	## Where flocks of birds circle (projected px).
 	var roosts: PackedVector2Array = []
@@ -233,6 +232,7 @@ static func landscape(
 		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
 	CountrysideProps.dress(plan, rng, gate, front, scene)
 	CountryGround.clear(plan)
+	CountryGround.dress_water(plan, rng, scene)
 	CountrysideDetails.scatter(plan, rng, wall.x, front, scene)
 	return plan
 
@@ -254,6 +254,7 @@ static func populate(
 	plan.parcels = base.parcels.duplicate()
 	plan.kinds = base.kinds.duplicate()
 	plan.items = base.items.duplicate()
+	plan.ground = base.ground.duplicate()
 	if retained == null:
 		plan.details = base.details.duplicate()
 	plan.herds = base.herds.duplicate()
@@ -280,7 +281,7 @@ static func populate(
 	var front := FrontArt.layout_for(terrain, wall.bounds)
 	plan.village = CountrysideVillage.build(plan, gate, front, scene, village, plundered)
 	if plan.keep_span.is_finite():
-		_clear_west_woods(plan, plan.field)
+		CountryGround.clear_west_woods(plan)
 	if retained == null:
 		plan.details.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	else:
@@ -332,6 +333,11 @@ static func _farm_band(
 			continue
 		var crop := scene.farms[rng.randi() % scene.farms.size()]
 		var near := edge + sign * (verge + depth * 0.5)
+		if (
+			CountryGround.off_water(plan, Vector2(center_x, near), Vector2(width, reach)).size.x
+			< width
+		):
+			continue
 		_parcel(plan, rng, Vector2(center_x, near), Vector2(width, depth), crop, 0.25)
 		_hedge_round(plan, rng, Vector2(center_x, near), Vector2(width, depth), north, scene)
 		var room := reach - depth - 22.0
@@ -385,11 +391,15 @@ static func _parcel(
 		for i in rng.randi_range(2, 4):
 			var spot := center + Vector2(rng.randf_range(-0.4, 0.4) * size.x, 0.0)
 			spot.y += rng.randf_range(-0.3, 0.3) * size.y
-			_small(plan, rng, "stooks", spot)
+			CountrysideSets._small(plan, rng, "stooks", spot)
 	elif crop in ["furrows", "greens"] and rng.randf() < 0.3:
-		_small(plan, rng, "scarecrow", center + Vector2(rng.randf_range(-40, 40), 0))
+		CountrysideSets._small(
+			plan, rng, "scarecrow", center + Vector2(rng.randf_range(-40, 40), 0)
+		)
 	elif crop == "wheat" and rng.randf() < 0.35:
-		_small(plan, rng, "haystack", center + Vector2(size.x * 0.32, size.y * 0.25))
+		CountrysideSets._small(
+			plan, rng, "haystack", center + Vector2(size.x * 0.32, size.y * 0.25)
+		)
 	return true
 
 
@@ -406,6 +416,13 @@ static func _hedge_round(
 		kind = "drystone"
 	elif rng.randf() < 0.3:
 		kind = "wattle"
+	if CountrysideYards.joins(kind + "_x"):
+		var sides := "n" if north else "s"
+		sides += "w" if rng.randf() < 0.6 else ""
+		sides += "e" if rng.randf() < 0.6 else ""
+		var plot := Rect2(center - size * 0.5, size).grow(7.0)
+		CountrysideYards.fence_round(plan, kind, plot, sides)
+		return
 	var outer := center.y + (-1.0 if north else 1.0) * (size.y * 0.5 + 6.0)
 	_fence_run(plan, rng, kind + "_x", center.x - size.x * 0.5, center.x + size.x * 0.5, outer)
 	for side: float in [-1.0, 1.0]:
@@ -515,14 +532,6 @@ static func tree(
 	plan.add(Item.new("trees", cell, foot, size * rng.randf_range(0.88, 1.16)))
 
 
-static func _small(plan: Plan, rng: RandomNumberGenerator, prop: String, foot: Vector2) -> Item:
-	var cells := EnvironmentKit.cells("small", prop)
-	if cells.is_empty():
-		return null
-	var cell := cells[rng.randi() % cells.size()]
-	return plan.add(Item.new("small", cell, foot, rng.randf_range(0.9, 1.1)))
-
-
 static func _edge_point(field: Rect2, side: int, along: float, depth: float) -> Vector2:
 	match side:
 		0:
@@ -532,21 +541,6 @@ static func _edge_point(field: Rect2, side: int, along: float, depth: float) -> 
 		2:
 			return Vector2(field.position.x - depth, along)
 	return Vector2(field.end.x + depth, along)
-
-
-## On a two-front field the western woods reach the field's edge: farm props of the long
-## bands that ran on west past it (fences, scarecrows, stones) would stand in the trees, and the
-## long edges' tree lines would run on over the canopy.
-static func _clear_west_woods(plan: Plan, field: Rect2) -> void:
-	var open := func(item: Item) -> bool:
-		var edge := field.position.x - forest_edge(plan, item.foot.y, 2)
-		if item.sheet == "trees":
-			return item.foot.x >= edge - VERGE * 2.0
-		if CountryGround.woods_at(plan, item.foot) < -VERGE:
-			return true
-		return item.foot.x >= edge + VERGE
-	plan.items.assign(plan.items.filter(open))
-	plan.details.assign(plan.details.filter(open))
 
 
 ## 1 near the keep, less where the woods close in on the eastern approach.

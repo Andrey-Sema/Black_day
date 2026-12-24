@@ -234,9 +234,10 @@ def bake():
     }, indent=1))
 
 
-if PACK is not None:
-    BB.COLUMNS = COLUMNS
-    BB.PREVIEW = PREVIEW
-    BB.pack(PACK, sheet="buildings", keep=True)
-else:
-    bake()
+if __name__ == "__main__":
+    if PACK is not None:
+        BB.COLUMNS = COLUMNS
+        BB.PREVIEW = PREVIEW
+        BB.pack(PACK, sheet="buildings", keep=True)
+    else:
+        bake()

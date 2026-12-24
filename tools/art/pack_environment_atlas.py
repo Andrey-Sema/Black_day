@@ -6,8 +6,8 @@ every change of sheet cost a draw call (1500-2100 a frame on a whole locality).
 
     python3 tools/art/pack_environment_atlas.py [--check]
 
-Run it after any bake of the sheets (bake_environment.py, bake_buildings.py, bake_hamlet.py,
-paint_village.py). --check only verifies that atlas.png matches the sheets (exit code 1 if not).
+Run it after any bake of the sheets (bake_environment.py, bake_buildings.py, bake_homesteads.py,
+bake_yard.py, bake_beasts.py). --check only verifies that atlas.png matches the sheets (exit code 1 if not).
 The sheets' cells touch inside a sheet already; between sheets PAD px of clear space keep the
 mipmaps of one sheet from bleeding into its neighbour.
 """
@@ -18,7 +18,8 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 OUT = Path(__file__).resolve().parents[2] / "assets/art/environment"
-SHEETS = ["trees", "small", "fences", "buildings", "landmarks", "details", "props", "village"]
+SHEETS = ["trees", "small", "fences", "buildings", "landmarks", "details", "props", "village",
+          "yard", "animals"]
 WIDTH = 4096
 PAD = 16
 

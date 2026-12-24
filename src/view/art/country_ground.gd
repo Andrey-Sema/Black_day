@@ -10,8 +10,8 @@ const ROAD: float = 22.0
 const LANE: float = 14.0
 ## The shader takes this many side lanes.
 const MOST_LANES: int = 4
-## A lane without a farm road to join runs this far past the field and fades into the grass.
-const LANE_OUT: float = 150.0
+## A lane without a farm road to join runs on into the woods this deep.
+const LANE_INTO: float = 50.0
 ## Lanes leave the main road this far from the gate, north and south, and bow sideways.
 const FORKS := Vector2(1980.0, 1760.0)
 const BOW: float = 70.0
@@ -20,6 +20,14 @@ const FORK_STEP: float = 170.0
 const FORK_TRIES: int = 7
 ## The painted outline of the woods wavers this much round woods_at (projected px).
 const RAGGED: float = 24.0
+## A farm road runs on from its last bend to the woods, by steps (field px).
+const ROAD_STEP: float = 60.0
+const ROAD_STEPS: int = 34
+## Half the pond's size with its banks, the brook's bank, and the narrowest field left beside
+## the water (projected px).
+const POND := Vector2(150.0, 58.0)
+const BANK: float = 26.0
+const LEAST_FIELD: float = 120.0
 ## A crown reaches about this far above the foot of its tree, and half as far aside.
 const CROWN := Vector2(46.0, 118.0)
 
@@ -40,8 +48,9 @@ class Lane:
 	## The middle of the lane at height [param y] (the shader's paint_tracks).
 	func at(y: float) -> float:
 		var s := clampf((y - from.y) / (to.y - from.y), 0.0, 1.0)
-		var share := s * s * (3.0 - 2.0 * s) * 0.5 + s * 0.5
-		return lerpf(from.x, to.x, share) + bow * sin(s * PI) + 9.0 * sin(y * 0.021)
+		var turn := sin(s * PI)
+		var wave := (bow * turn + 9.0 * sin(y * 0.021)) * turn
+		return lerpf(from.x, to.x, s * s * (3.0 - 2.0 * s)) + wave
 
 
 ## The main road's middle at [param x] (projected y): the shader's road_line().
@@ -103,13 +112,14 @@ static func lanes_of(plan: CountrysideLayout.Plan) -> Array[Lane]:
 		var ends := _road_ends(plan, north)
 		var sign := -1.0 if north else 1.0
 		var fork := plan.gate.x + (FORKS.x if north else FORKS.y)
-		var edge := plan.field.position.y - LANE_OUT if north else plan.field.end.y + LANE_OUT
-		var to := Vector2(minf(fork + 560.0, plan.field.end.x - 120.0), edge)
-		var fade := 1.0
+		var to := Vector2(minf(fork + 560.0, plan.field.end.x - 120.0), 0.0)
+		var out := CountrysideLayout.forest_edge(plan, to.x, 0 if north else 1)
+		out = out * CountrysideLayout.wildness(plan, to.x) + LANE_INTO
+		to.y = plan.field.position.y - out if north else plan.field.end.y + out
+		var fade := 0.0
 		if ends.size() == 2:
 			to = ends[1]
 			fork = to.x - 760.0
-			fade = 0.0
 		if not _crosses_water(plan, fork, to.x):
 			lanes.append(_clear_lane(plan, fork, to, sign, fade))
 		if ends.size() == 2 and plan.keep_span.is_finite():
@@ -148,33 +158,110 @@ static func _clear_lane(
 static func clear(plan: CountrysideLayout.Plan) -> void:
 	var kept: Array[CountrysideLayout.Item] = []
 	for item in plan.items:
-		var low := item.sheet in ["trees", "small", "fences"]
+		var low := item.sheet in ["trees", "small", "fences", "yard"]
 		if low and CountrysideDetails._in_brook(plan, item.foot):
 			continue
 		if low and woods_at(plan, item.foot) > CountrysideLayout.TREE_INTO:
 			continue
-		if not low or road_gap(plan, item.foot) > (10.0 if item.sheet == "fences" else 16.0):
+		if (
+			not low
+			or road_gap(plan, item.foot) > (10.0 if item.sheet in ["fences", "yard"] else 16.0)
+		):
 			kept.append(item)
 	plan.items = kept
+
+
+## On a two-front field the western woods reach the field's edge: farm props of the long
+## bands that ran on west past it (fences, scarecrows, stones) would stand in the trees, and the
+## long edges' tree lines would run on over the canopy.
+static func clear_west_woods(plan: CountrysideLayout.Plan) -> void:
+	var field := plan.field
+	var open := func(item: CountrysideLayout.Item) -> bool:
+		var edge := field.position.x - CountrysideLayout.forest_edge(plan, item.foot.y, 2)
+		if item.sheet == "trees":
+			return item.foot.x >= edge - CountrysideLayout.VERGE * 2.0
+		if woods_at(plan, item.foot) < -CountrysideLayout.VERGE:
+			return true
+		return item.foot.x >= edge + CountrysideLayout.VERGE
+	plan.items.assign(plan.items.filter(open))
+	plan.details.assign(plan.details.filter(open))
 
 
 ## The west and the east end of the farm road on one side of the field, projected (empty: the
 ## countryside has none there).
 static func _road_ends(plan: CountrysideLayout.Plan, north: bool) -> PackedVector2Array:
-	var west := Vector2.INF
-	var east := -Vector2.INF
-	for way in plan.roads:
-		for end: Vector2 in [way.from, way.to]:
-			var at := BattleSpace.project(end)
-			if (at.y < plan.gate.y) != north:
-				continue
-			if at.x < west.x:
-				west = at
-			if at.x > east.x:
-				east = at
-	if not west.is_finite() or not east.is_finite():
+	var side := "north" if north else "south"
+	if not plan.anchors.has("road west " + side):
 		return PackedVector2Array()
-	return PackedVector2Array([west, east])
+	return PackedVector2Array(
+		[plan.anchors["road west " + side], plan.anchors["road east " + side]]
+	)
+
+
+## Where a farm road that ends at [param end] (field px), coming from [param from], goes on to:
+## under the trees, or as far as the country is dry.
+static func lead_on(plan: CountrysideLayout.Plan, from: Vector2, end: Vector2) -> Vector2:
+	var way := Vector2(signf(end.x - from.x), 0.12 * signf(end.y - from.y)) * ROAD_STEP
+	var at := end
+	for i in ROAD_STEPS:
+		var next := at + way
+		if CountrysideLayout.in_water(plan, BattleSpace.project(next), plan.front):
+			break
+		at = next
+		if woods_at(plan, BattleSpace.project(at)) > LANE_INTO:
+			break
+	return at
+
+
+## The part of a field of [param size] at [param centre] (projected px) that keeps off the
+## brook and its pond: the larger side of the water, or nothing (no area).
+static func off_water(plan: CountrysideLayout.Plan, centre: Vector2, size: Vector2) -> Rect2:
+	var area := Rect2(centre - size * 0.5, size)
+	if plan.brook.x < 0.5:
+		return area
+	var pond := Vector2(plan.brook.y, plan.field.position.y - plan.brook.z)
+	var wet := Rect2(pond - POND, POND * 2.0)
+	if area.position.y < pond.y:
+		var y := area.position.y
+		while y < minf(area.end.y, pond.y):
+			var x := CountrysideDetails.brook_x(plan, y)
+			var across := Rect2(x - plan.brook.w - BANK, y, (plan.brook.w + BANK) * 2.0, 1.0)
+			wet = across if not wet.intersects(area) else wet.merge(across)
+			y += 12.0
+	if not wet.intersects(area):
+		return area
+	var west := wet.position.x - area.position.x
+	var east := area.end.x - wet.end.x
+	if maxf(west, east) < LEAST_FIELD:
+		return Rect2()
+	if west > east:
+		return Rect2(area.position, Vector2(west, size.y))
+	return Rect2(wet.end.x, area.position.y, east, size.y)
+
+
+## Reeds, stones and a willow or two round the pond and down the brook's banks.
+static func dress_water(
+	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, scene: CountryScene
+) -> void:
+	if plan.brook.x < 0.5:
+		return
+	var pond := Vector2(plan.brook.y, plan.field.position.y - plan.brook.z)
+	for i in 17:
+		var turn := i * TAU / 17.0 + rng.randf_range(-0.12, 0.12)
+		if rng.randf() < 0.3 or absf(turn - PI * 1.5) < 0.25:
+			continue  # open bank, and the brook's mouth
+		var spot := pond + Vector2(cos(turn), sin(turn)) * POND * rng.randf_range(0.92, 1.04)
+		if road_gap(plan, spot) > 8.0 and not plan.field.has_point(spot):
+			CountrysideSets._small(plan, rng, "reeds" if i % 4 else "boulder", spot).size = 0.85
+	var y := pond.y - 70.0
+	while y > pond.y - 520.0:
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		var spot := Vector2(CountrysideDetails.brook_x(plan, y) + side * (plan.brook.w + 9.0), y)
+		if road_gap(plan, spot) > 12.0 and woods_at(plan, spot) < 0.0:
+			CountrysideSets._small(plan, rng, "reeds", spot).size = rng.randf_range(0.6, 0.85)
+			if rng.randf() < 0.2 and scene.season != "ash":
+				CountrysideSets._tree(plan, rng, spot + Vector2(side * 34.0, 6.0), ["willow"], 0.8)
+		y -= rng.randf_range(26.0, 58.0)
 
 
 static func _crosses_water(plan: CountrysideLayout.Plan, from: float, to: float) -> bool:
@@ -226,6 +313,9 @@ static func grazes(plan: CountrysideLayout.Plan, spot: Vector2) -> bool:
 static func settle_herds(plan: CountrysideLayout.Plan) -> void:
 	var settled: Array[Vector3] = []
 	for beast in plan.herds:
+		if beast.z >= CountrysideYards.PIG:  # a yard's own, placed there
+			settled.append(beast)
+			continue
 		var home := Vector2(beast.x, beast.y)
 		for step in 40:
 			# A widening spiral, flat like the ground it lies on.

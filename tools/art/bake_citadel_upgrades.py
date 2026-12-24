@@ -1355,7 +1355,8 @@ def preview(shots):
     sheet.convert("RGB").save(PREVIEW, quality=90)
 
 
-if PACK is not None:
-    pack(PACK)
-else:
-    bake()
+if __name__ == "__main__":
+    if PACK is not None:
+        pack(PACK)
+    else:
+        bake()

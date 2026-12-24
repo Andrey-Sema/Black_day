@@ -1,7 +1,8 @@
 extends TestCase
 ## The living countryside: every kit sheet is drawn from one shared atlas that matches the
-## sheets, the new farm animals and deer have their running strides, animals run from troops
-## and calm down again, and the farms, mills and willows bring the hamlet's new buildings.
+## sheets, the farm animals and deer have their resting poses and running strides, animals run
+## from troops and calm down again, and the farms, mills and willows bring the hamlet's new
+## buildings.
 
 const FIELD := Rect2(0.0, 0.0, 4000.0, 1100.0)
 
@@ -33,7 +34,7 @@ func test_every_sheet_is_drawn_from_the_shared_atlas_and_matches_its_picture() -
 
 func test_a_cell_region_lies_where_its_sheet_sits_in_the_atlas() -> void:
 	var small := EnvironmentKit.sheet("small")
-	var cell := EnvironmentKit.cells("small", "dog_a")[0]
+	var cell := EnvironmentKit.cells("small", "bush")[0]
 	var region := EnvironmentKit.region(small, cell)
 	assert_true(
 		Rect2(small.origin, small.texture.get_size() - small.origin).encloses(region),
@@ -41,21 +42,43 @@ func test_a_cell_region_lies_where_its_sheet_sits_in_the_atlas() -> void:
 	)
 
 
-func test_farm_animals_and_deer_have_two_running_strides() -> void:
-	for prop: String in ["dog_a", "dog_b", "dog_sit", "deer_a", "deer_b", "deer_graze"]:
-		assert_false(EnvironmentKit.cells("small", prop).is_empty(), "%s is baked" % prop)
-	for prop: String in ["sheep_run", "cow_run"]:
-		assert_false(EnvironmentKit.cells("small", prop).is_empty(), "%s is baked" % prop)
-	for kind in CountryLife.HERD_KINDS.size():
-		var strides := CountryLife._strides(kind)
-		if CountryLife.RUN_STRIDES[kind].is_empty():
-			assert_eq(strides, Vector2(-1, -1), "kind %d hops" % kind)
-			continue
-		assert_true(strides.x >= 0 and strides.y >= 0, "kind %d runs: %s" % [kind, strides])
-		assert_true(strides.x != strides.y, "two different strides")
-	assert_eq(roundi(CountrysideSets.DOG), 4)
-	assert_eq(CountryLife.HERD_KINDS[roundi(CountrysideSets.DOG)][1], "dog_sit")
-	assert_eq(CountryLife.HERD_KINDS[roundi(CountrysideSets.DEER)][1], "deer_graze")
+func test_every_animal_rests_and_runs_both_ways() -> void:
+	var kit := EnvironmentKit.sheet("animals")
+	assert_true(kit != null and kit.rects.size() == kit.props.size(), "the packed sheet")
+	for kind: Array in CountryLife.HERD_KINDS:
+		var first := EnvironmentKit.cells("animals", "%s_stand" % kind[0])
+		assert_eq(first.size(), 1, "%s is baked" % kind[0])
+		for i in CountryLife.POSES.size() * 2:
+			var west := "_w" if i >= CountryLife.POSES.size() else ""
+			var pose := CountryLife.POSES[i % CountryLife.POSES.size()]
+			assert_eq(kit.props[first[0] + i], "%s_%s%s" % [kind[0], pose, west])
+	assert_eq(CountryLife.HERD_KINDS[roundi(CountrysideSets.DOG)][0], "dog")
+	assert_eq(CountryLife.HERD_KINDS[roundi(CountrysideSets.DEER)][0], "deer")
+	assert_eq(CountryLife.HERD_KINDS[roundi(CountrysideYards.PIG)][0], "pig")
+	assert_eq(CountryLife.HERD_KINDS[roundi(CountrysideYards.HEN)][0], "hen")
+	assert_eq(roundi(CountrysideYards.PIG), CountryLife.YARD_KIND)
+
+
+func test_a_resting_animal_changes_its_pose_and_a_running_one_strides() -> void:
+	var life := CountryLife.new()
+	var plan := CountrysideLayout.Plan.new()
+	plan.herds = [Vector3(500, 400, 0)]
+	life.take(plan)
+	var resting := {}
+	for step in 40:
+		life.set_clock(step * 0.7)
+		resting[life.pose(0) % CountryLife.POSES.size()] = true
+	assert_eq(resting.size(), 3, "it stands and grazes: %s" % [resting.keys()])
+	assert_false(resting.has(3) or resting.has(4), "and does not run")
+	life.set_clock(100.0)
+	assert_true(life.watch(PackedVector2Array([Vector2(560, 400)])))
+	var strides := {}
+	for step in 8:
+		life.set_clock(100.0 + step * 0.1)
+		strides[life.pose(0)] = true
+	assert_eq(strides.size(), 2)
+	assert_true(strides.has(8) and strides.has(9), "west, away from them: %s" % [strides.keys()])
+	life.free()
 
 
 func test_animals_run_from_nearby_troops_then_calm_down() -> void:
@@ -103,12 +126,12 @@ func test_farms_mills_and_willows_bring_the_hamlet_buildings() -> void:
 				plan, rng, kind, Vector2(1800, -160), Vector4.ZERO, CountryScene.new()
 			)
 			for item in plan.items:
-				if item.sheet == "buildings" and item.size > 0.0:
-					seen[EnvironmentKit.sheet("buildings").props[item.cell]] = true
+				if item.sheet in ["buildings", "village"] and item.cell >= 0:
+					seen[EnvironmentKit.sheet(item.sheet).props[item.cell]] = true
 			for herd in plan.herds:
 				dogs += 1 if roundi(herd.z) == roundi(CountrysideSets.DOG) else 0
 	for prop: String in [
-		"farmstead", "hay_barn", "granary", "forge", "fisher_hut", "cottage", "barn"
+		"farmhouse", "hay_barn", "granary", "smithy", "fisher_hut", "cottage_thatch", "great_barn"
 	]:
 		assert_true(seen.has(prop), "%s turns up (seen: %s)" % [prop, seen.keys()])
 	assert_eq(dogs, 24, "a dog at every farm")

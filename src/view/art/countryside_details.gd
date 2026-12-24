@@ -309,10 +309,14 @@ static func _in_brook(plan: CountrysideLayout.Plan, spot: Vector2) -> bool:
 	if plan.brook.x < 0.5:
 		return false
 	var pond := Vector2(plan.brook.y, plan.field.position.y - plan.brook.z)
-	if ((spot - pond) / Vector2(108.0, 54.0)).length() < 1.0:
+	if ((spot - pond) / CountryGround.POND).length() < 1.0:
 		return true
-	var course := plan.brook.y + 26.0 * sin(spot.y * 0.013) + 12.0 * sin(spot.y * 0.041)
-	return spot.y < pond.y and absf(spot.x - course) < plan.brook.w + 12.0
+	return spot.y < pond.y and absf(spot.x - brook_x(plan, spot.y)) < plan.brook.w + 12.0
+
+
+## The middle of the brook at height [param y] (the shader's brook_course).
+static func brook_x(plan: CountrysideLayout.Plan, y: float) -> float:
+	return plan.brook.y + 26.0 * sin(y * 0.013) + 12.0 * sin(y * 0.041)
 
 
 ## Whether [param spot] lies on a crop parcel shrunk by [param inset] (projected px).

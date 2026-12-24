@@ -244,11 +244,10 @@ func test_farms_have_yards_and_the_road_has_its_signposts() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var wall := SiegeFortress.new(db.siege, db.siege.march_field())
 	var plan := CountrysideLayout.compose(wall, "plain", CountryScene.named("default"))
-	var kit := EnvironmentKit.sheet("props")
 	var names: Array[String] = []
 	for item in plan.items:
-		if item.sheet == "props":
-			names.append(kit.props[item.cell])
+		if item.sheet in ["props", "yard"]:
+			names.append(EnvironmentKit.sheet(item.sheet).props[item.cell])
 	assert_true(names.size() >= 8, "the countryside has its everyday things: %s" % [names])
 	assert_true("signpost" in names, "a signpost where the road leaves the field")
 	for herd in plan.herds:

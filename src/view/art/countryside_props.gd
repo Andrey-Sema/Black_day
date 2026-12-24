@@ -23,7 +23,7 @@ const YARD_PROPS: Dictionary[String, Array] = {
 		"pumpkins",
 		"crates_sacks",
 		"wheelbarrow",
-		"hens",
+		"cart",
 		"dovecote"
 	],
 	"autumn":
@@ -35,9 +35,9 @@ const YARD_PROPS: Dictionary[String, Array] = {
 		"crates_sacks",
 		"pigsty",
 		"wheelbarrow",
-		"hens"
+		"cart"
 	],
-	"winter": ["woodpile", "crates_sacks", "trough", "woodpile", "hens"],
+	"winter": ["woodpile", "crates_sacks", "trough", "woodpile", "cart"],
 	"ash": ["broken_cart", "crates_sacks", "battle_debris", "woodpile"],
 }
 ## Timber work and wayside things at the woods' edge, one every this many px or so.
@@ -54,7 +54,15 @@ const HORSE: float = 2.0
 const GOAT: float = 3.0
 ## Farm buildings that get a yard of props round them.
 const FARMS: Array[String] = [
-	"cottage", "cottage_slate", "barn", "farmstead", "fisher_hut", "granary", "hay_barn", "forge"
+	"cottage_thatch",
+	"cottage_stone",
+	"great_barn",
+	"farmhouse",
+	"fisher_hut",
+	"granary",
+	"hay_barn",
+	"smithy",
+	"beekeeper",
 ]
 ## Red deer at the woods' edge: one group about every this many woodland props.
 const DEER_EVERY: int = 3
@@ -100,15 +108,12 @@ static func dress(
 static func _yards(
 	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, front: Vector4, scene: CountryScene
 ) -> void:
-	var kit := EnvironmentKit.sheet("buildings")
-	if kit == null:
-		return
 	var choice: Array = YARD_PROPS.get(scene.season, YARD_PROPS["summer"])
 	var farms: Array[Vector2] = []
 	for item: CountrysideLayout.Item in plan.items.duplicate():
-		if item.sheet != "buildings" or item.cell >= kit.props.size():
+		if item.sheet not in ["buildings", "village"] or item.cell < 0:
 			continue
-		if kit.props[item.cell] in FARMS and item.size > 0.0:
+		if EnvironmentKit.sheet(item.sheet).props[item.cell] in FARMS and item.size > 0.0:
 			farms.append(item.foot)
 	for home in farms:
 		var wanted := rng.randi_range(2, 4)
@@ -119,7 +124,9 @@ static func _yards(
 			var reach := rng.randf_range(YARD.x, YARD.y)
 			var spot := home + Vector2(cos(turn) * reach, sin(turn) * reach * 0.55)
 			if _free(plan, spot, front):
-				_put(plan, rng, str(choice[rng.randi() % choice.size()]), spot)
+				var thing := str(choice[rng.randi() % choice.size()])
+				_put(plan, rng, thing, spot)
+				CountrysideYards.beasts(plan, rng, thing, spot)
 				wanted -= 1
 		if scene.season in ["summer", "autumn"] and rng.randf() < 0.6:
 			var pasture := home + Vector2(rng.randf_range(-220.0, 220.0), rng.randf_range(-50, 50))
@@ -303,7 +310,7 @@ static func _free(
 	for item in plan.items:
 		var apart := item.foot - spot
 		apart.y *= 2.0
-		var reach := gap * (2.2 if item.sheet in ["buildings", "landmarks"] else 1.0)
+		var reach := gap * (2.2 if item.sheet in ["buildings", "landmarks", "village"] else 1.0)
 		if apart.length() < reach:
 			return false
 	return true
@@ -312,6 +319,10 @@ static func _free(
 static func _put(
 	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, prop: String, spot: Vector2
 ) -> CountrysideLayout.Item:
+	if CountrysideYards.joins(prop):
+		return CountrysideYards.put(
+			plan, prop, spot, CountrysideYards.SIZE * rng.randf_range(0.92, 1.08)
+		)
 	var cells := EnvironmentKit.cells("props", prop)
 	if cells.is_empty():
 		return null

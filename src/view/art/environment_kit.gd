@@ -10,7 +10,16 @@ const PATH: String = "res://assets/art/environment/"
 ## The shared atlas of every sheet and its kit.json entry (blocks: each sheet's corner).
 const ATLAS: String = "atlas"
 const SHEETS: Array[String] = [
-	"trees", "small", "fences", "buildings", "landmarks", "details", "props", "village"
+	"trees",
+	"small",
+	"fences",
+	"buildings",
+	"landmarks",
+	"details",
+	"props",
+	"village",
+	"yard",
+	"animals",
 ]
 
 

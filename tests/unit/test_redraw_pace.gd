@@ -73,3 +73,23 @@ func test_country_life_rests_while_nothing_changes() -> void:
 	assert_true(life.set_clock(1.05, 21_000), "a moved view redraws at once")
 	life.queue_free()
 	await frames(1)
+
+
+func test_a_mill_turns_while_the_battle_is_paused() -> void:
+	var life := CountryLife.new()
+	var plan := CountrysideLayout.Plan.new()
+	var mill := CountrysideLayout.Item.new("buildings", 0, Vector2(100, 200))
+	mill.life = "sails"
+	plan.items = [mill]
+	life.take(plan)
+	assert_true(life.set_clock(5.0, 1_000_000))
+	var before := life.wind
+	assert_true(life.set_clock(5.0, 1_500_000), "the wind blows on")
+	assert_near(life.wind - before, 0.5, 0.001)
+	assert_eq(life.seconds, 5.0, "the animals wait for the battle")
+	plan = CountrysideLayout.Plan.new()
+	life.take(plan)
+	life.set_clock(6.0, 2_000_000)
+	life._view = life._seen()  # as if drawn
+	assert_false(life.set_clock(6.0, 2_500_000), "nothing moves here: nothing is redrawn")
+	life.free()

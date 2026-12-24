@@ -61,6 +61,8 @@ func test_beasts_graze_in_the_open() -> void:
 		var plan := _plan(scene)
 		assert_true(plan.herds.size() > 3, scene)
 		for beast in plan.herds:
+			if beast.z >= CountrysideYards.PIG:
+				continue  # the pigs and hens of a yard
 			assert_true(CountryGround.grazes(plan, Vector2(beast.x, beast.y)), str(beast))
 
 
@@ -82,6 +84,33 @@ func test_lanes_join_the_main_road_to_the_farm_roads() -> void:
 	for lane in plan.lanes:
 		var joined := CastleWays.distance(plan.roads, lane.to / Vector2(1.0, BattleSpace.DEPTH))
 		assert_true(joined < 4.0, "the lane ends on a farm road: %f" % joined)
+
+
+func test_no_field_lies_in_the_brook_and_its_pond_keeps_below_the_bridge() -> void:
+	var plan := _plan("linden_gate", 4)
+	assert_true(plan.brook.x > 0.5)
+	for parcel in plan.parcels:
+		var centre := Vector2(parcel.x, parcel.y * BattleSpace.DEPTH)
+		var half := Vector2(parcel.z, parcel.w * BattleSpace.DEPTH) - Vector2(2, 2)
+		for step in 21:
+			for side in 21:
+				var spot := centre + half * Vector2(step / 10.0 - 1.0, side / 10.0 - 1.0)
+				if CountrysideDetails._in_brook(plan, spot):
+					fail("a field in the water at %s" % spot)
+					return
+
+
+func test_a_farm_road_goes_on_into_the_woods() -> void:
+	var plan := _plan("raven_keep")
+	for side: String in ["north", "south"]:
+		var east: Vector2 = plan.anchors["road east " + side]
+		var far := east
+		for way in plan.roads:
+			var end := BattleSpace.project(way.to)
+			if (end.y < plan.gate.y) == (side == "north") and end.x > far.x:
+				far = end
+		assert_true(far.x > east.x + 100.0, "%s: past the lane that joins it" % side)
+		assert_true(CountryGround.woods_at(plan, far) > 0.0, "%s: under the trees" % side)
 
 
 ## A hash through sin() rounds differently from one card (and one corner of a cell) to the
