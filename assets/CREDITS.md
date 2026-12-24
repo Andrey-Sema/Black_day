@@ -121,6 +121,7 @@
 | `assets/art/units/unit_dragon_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_arquebus_muzzle.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_siege_ram_flame.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
+| `assets/art/vfx/fx_smoke_puffs.png` | процедурные клубы дыма (numpy), `tools/art/make_smoke.py` | собственность проекта | 2026-12-24 |
 | `assets/art/vfx/structure_debris.svg` | оригинальные осколки и следы разрушения Black Day, нарисованы Codex | ассет проекта | 2026-12-24 |
 | `assets/art/units/army/unit_militia_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_militia_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |

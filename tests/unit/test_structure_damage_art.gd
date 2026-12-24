@@ -205,3 +205,30 @@ func _world() -> SimWorld:
 	var world := SimWorld.new(db, 41, BattleSetup.FIELD)
 	world.siege = SiegeBattle.new(db.siege, BattleSetup.FIELD)
 	return world
+
+
+## The courtyard's buildings smoulder from their heavy stage on, and stop once they are mended.
+func test_a_building_nearly_down_smoulders() -> void:
+	var canvas := Node2D.new()
+	var plot := CitadelBuildings.Plot.new()
+	plot.building = SiegeBuilding.new("house", Vector2(400, 300), 100)
+	plot.texture = CitadelBuildings.BUILDINGS["house"]
+	plot.width = CitadelBuildings.plot_width("house")
+	plot.pivot = 0.5
+	var loops: Array[int] = []
+	canvas.draw.connect(
+		func() -> void:
+			CanvasLoop.begin(0)
+			var before := CanvasLoop.recorded
+			CitadelBuildings.building_at(canvas, plot, 0, Color.WHITE)
+			loops.append(CanvasLoop.recorded - before)
+			CanvasLoop.end()
+	)
+	tree.root.add_child(canvas)
+	for hp: int in [100, 60, 50, 0, 100]:
+		plot.building.hp = hp
+		canvas.queue_redraw()
+		await frames(2)
+	canvas.queue_free()
+	await frames(1)
+	assert_eq(loops, [0, 0, 1, 1, 0])

@@ -27,6 +27,8 @@ var _build: PackedStringArray = []
 ## --man=archer:16: squads of this unit and size on every stretch of wall that takes them, to
 ## check how a garrison stands along the bows, the points and the salients of the castle.
 var _man: String = ""
+## --hurt=0.3: courtyard buildings left with this share of their hit points.
+var _hurt: float = -1.0
 ## --engines=ram:-90,40;bombard:220,-60: enemy engines at work, world px from the eastern gate.
 var _engines: String = ""
 ## --shots=zoom,dx,dy,path;...: more pictures of the same battle after the first.
@@ -53,6 +55,8 @@ func _initialize() -> void:
 				_ranks[parts[0]] = parts[1].to_int() if parts.size() > 1 else 2
 		elif arg.begins_with("--build="):
 			_build = arg.trim_prefix("--build=").split(",", false)
+		elif arg.begins_with("--hurt="):
+			_hurt = arg.trim_prefix("--hurt=").to_float()
 		elif arg.begins_with("--man="):
 			_man = arg.trim_prefix("--man=")
 		elif arg.begins_with("--engines="):
@@ -124,6 +128,9 @@ func _village() -> void:
 		var point := CampaignBuildings.default_site(siege, kind, count)
 		siege.works.buildings.append(SiegeBuilding.new(kind, point, 100))
 		siege.works.revision += 1
+	if _hurt >= 0.0:
+		for building in siege.works.buildings:
+			building.hp = roundi(building.max_hp * _hurt)
 	if not _ranks.is_empty():
 		var world: SimWorld = _sandbox.get("world")
 		if world != null and world.siege != null:

@@ -199,6 +199,8 @@ static func building_at(canvas: Node2D, plot: Plot, tick: int, light: Color) -> 
 	var foot := plot.foot
 	var painted := picture if picture != null else plot.texture
 	paint(canvas, painted, foot, plot.width, Color(light, 1.0), plot.pivot)
+	if damage == StructureDamageArt.Stage.HEAVY or damage == StructureDamageArt.Stage.RUIN:
+		SmokeArt.smoulder(canvas, plot.body(), tick, building.hp <= 0)
 	if building.hp > 0 and building.kind == "smithy":
 		var hearth := foot + Vector2(19, -27)
 		if plot.texture == UPGRADED["smithy"]:

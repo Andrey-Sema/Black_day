@@ -9,12 +9,9 @@ const SUPPLY_CART := preload(ROOT + "supply_cart.png")
 const WELL := preload(ROOT + "well.png")
 const GARDEN := preload("res://assets/art/terrain/landscape/garden.png")
 const WELL_WIDTH: float = 64.0
-## The well's glint, sin(tick * 0.11), and the chimney's puffs (tick * 0.011) as CanvasLoops:
-## a pose every two ticks.
+## The well's glint, sin(tick * 0.11), as a CanvasLoop: a pose every two ticks.
 const WELL_PERIOD: float = TAU / 0.11
 const WELL_FRAMES: int = 29
-const SMOKE_PERIOD: float = 1.0 / 0.011
-const SMOKE_FRAMES: int = 45
 
 const STABLE_FOOT := Vector2(-204, 66)
 const CART_FOOT := Vector2(-108, 106)
@@ -116,20 +113,7 @@ static func _stand(
 
 
 static func paint_chimney_smoke(canvas: Node2D, chimney: Vector2, tick: float, size := 1.0) -> void:
-	var pose := func(at: float) -> void: _smoke_pose(canvas, chimney, at, size)
-	CanvasLoop.paint(canvas, tick, SMOKE_PERIOD, SMOKE_FRAMES, pose)
-
-
-static func _smoke_pose(canvas: Node2D, chimney: Vector2, tick: float, size: float) -> void:
-	for i in 6:
-		var age := fposmod(tick * 0.011 + float(i) / 6.0, 1.0)
-		var drift := Vector2(32.0 * age * age + sin(age * 7.0 + i) * age * 9.0, -55.0 * age)
-		var at := chimney + drift * size
-		var span := Vector2(5.0 + 19.0 * age, 5.0 + 16.0 * age) * size
-		var alpha := smoothstep(0.0, 0.12, age) * pow(1.0 - age, 1.25) * 0.64 * size
-		canvas.draw_texture_rect(
-			_smoke, Rect2(at - span * 0.5, span), false, Color(0.77, 0.75, 0.69, alpha)
-		)
+	SmokeArt.chimney(canvas, chimney, tick, size)
 
 
 static func _smoke_stamp() -> GradientTexture2D:
