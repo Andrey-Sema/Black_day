@@ -500,9 +500,9 @@ func stock(resource: String) -> String:
 	return ""
 
 
-## Only the keep market doubles the regular shipment; other modes keep their baseline.
+## The keep market brings a larger shipment; other modes keep their baseline.
 func powder_shipment() -> int:
-	return economy.powder_shipment * (2 if working("market") else 1)
+	return economy.market_powder_shipment if working("market") else economy.powder_shipment
 
 
 func stock_price(resource: String) -> int:

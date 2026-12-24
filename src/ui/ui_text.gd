@@ -152,16 +152,17 @@ static func mission(id: String, fallback: String) -> String:
 	return fallback if result == key else result
 
 
-static func wave(director: AssaultDirector, record: int = 0) -> String:
+## [param gift] is gold already promised to the enemy but not in his purse yet (test mode).
+static func wave(director: AssaultDirector, record: int = 0, gift: int = 0) -> String:
 	if director.endless:
 		if record > 0:
 			return t("Endless siege · Wave %d · Record %d") % [director.waves, record]
 		return t("Endless siege · Wave %d") % director.waves
 	if director.raid:
-		return t("Raid • one wave · %d enemy gold") % director.budget
+		return t("Raid • one wave · %d enemy gold") % (director.budget + gift)
 	return (
 		t("Waves %d/%d · %d enemy gold available")
-		% [director.waves, director.wave_count, director.budget - director.spent]
+		% [director.waves, director.wave_count, director.budget - director.spent + gift]
 	)
 
 
@@ -268,12 +269,16 @@ static func campaign_dawn(state: CampaignState) -> String:
 
 
 ## The campaign panel's wave line: the wave, the front's goal, the tenements' rent so far.
-static func campaign_preview(state: CampaignState, world: SimWorld, fighting: bool) -> String:
-	var preview := _campaign_preview(state, world, fighting)
+static func campaign_preview(
+	state: CampaignState, world: SimWorld, fighting: bool, gift: int = 0
+) -> String:
+	var preview := _campaign_preview(state, world, fighting, gift)
 	return preview if world.opening == null else preview + "\n" + opening_operation(world)
 
 
-static func _campaign_preview(state: CampaignState, world: SimWorld, fighting: bool) -> String:
+static func _campaign_preview(
+	state: CampaignState, world: SimWorld, fighting: bool, gift: int
+) -> String:
 	if world.assault_player != null:
 		var objective := t("Objective: take the enemy keep")
 		if not fighting:
@@ -302,7 +307,7 @@ static func _campaign_preview(state: CampaignState, world: SimWorld, fighting: b
 				% [keep.hp, keep.max_hp, seconds / 60, seconds % 60]
 			)
 		)
-	var text := wave(world.commander)
+	var text := wave(world.commander, 0, gift)
 	if world.front != null:
 		text += "\n" + front_label(world.front)
 	if fighting and state.building_count("tenement") > 0:

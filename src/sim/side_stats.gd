@@ -86,7 +86,12 @@ static func player_type(
 	var boosted := balance and not def.civilian
 	var health := PLAYER_HEALTH if boosted else 100
 	var damage := PLAYER_ATTACK if boosted else 100
-	var copy := def.scaled(speed, health, 100, damage)
+	var armor := 100
+	if tuning != null and def.has_tag(&"cavalry"):
+		health = health * tuning.player_cavalry_health_percent / 100
+		armor = tuning.player_cavalry_armor_percent
+		damage = damage * tuning.player_cavalry_damage_percent / 100
+	var copy := def.scaled(speed, health, armor, damage)
 	if balance and def.march_speed > 0.0:
 		copy.speed = def.march_speed
 	if boosted and def.id == &"captain":

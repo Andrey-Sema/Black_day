@@ -23,9 +23,13 @@ func test_soldier_modifiers_apply_once_to_the_correct_side_and_characteristic() 
 		var prior_ally := SideStats.def_for(legacy, def, 1)
 		var enemy := SideStats.def_for(current, def, 0)
 		var prior_enemy := SideStats.def_for(legacy, def, 0)
-		assert_eq(ally.damage, prior_ally.damage + 1, str(kind))
-		assert_eq(ally.melee_damage, prior_ally.melee_damage + int(prior_ally.melee_damage > 0))
-		assert_eq(ally.max_hp, prior_ally.max_hp)
+		if def.has_tag(&"cavalry"):
+			_assert_cavalry(def, ally, enemy)
+		else:
+			assert_eq(ally.damage, prior_ally.damage + 1, str(kind))
+			assert_eq(ally.melee_damage, prior_ally.melee_damage + int(prior_ally.melee_damage > 0))
+			assert_eq(ally.max_hp, prior_ally.max_hp)
+			assert_eq(ally.armor, prior_ally.armor)
 		var expected := 1.05 if kind in [&"pikeman", &"archer", &"dragoon"] else 1.0
 		assert_near(ally.speed, prior_ally.speed * expected)
 		assert_near(enemy.speed, prior_enemy.speed * 0.85)
@@ -34,6 +38,14 @@ func test_soldier_modifiers_apply_once_to_the_correct_side_and_characteristic() 
 		assert_eq(ally, SideStats.def_for(current, def, 1), "cached, not applied twice")
 	assert_eq(SideStats.engine_pace(current), SideStats.engine_pace(legacy))
 	assert_eq(SideStats.slow_clock(current, 200), SideStats.slow_clock(legacy, 200))
+
+
+## The player's horse: +30% health and armor, +20% damage; the enemy's horse has none of it.
+func _assert_cavalry(def: UnitDef, ally: UnitDef, enemy: UnitDef) -> void:
+	assert_near(ally.max_hp, def.max_hp * 1.15 * 1.3, 4.0, str(def.id))
+	assert_eq(ally.armor, roundi(def.armor * 1.3))
+	assert_near(ally.damage, def.damage * 1.07 * 1.2 + 1.0, 1.0)
+	assert_eq(enemy.armor, roundi(def.armor * db.rules.combat.enemy_armor_percent / 100.0))
 
 
 func test_campaign_salvage_and_rent_keep_paying_past_previous_battle_caps() -> void:

@@ -43,7 +43,7 @@ static func rider_order(world: SimWorld, squad: SimSquad) -> bool:
 
 ## Strikes the wall section in front of [param unit] if it is in reach. True when the soldier
 ## struck or is readying the next blow (he then stays where he is).
-static func strike(world: SimWorld, unit: SimUnit, squad: SimSquad) -> bool:
+static func strike(world: SimWorld, unit: SimUnit, squad: SimSquad, slot: Vector2) -> bool:
 	var siege := world.siege
 	if (
 		siege == null
@@ -69,7 +69,7 @@ static func strike(world: SimWorld, unit: SimUnit, squad: SimSquad) -> bool:
 	var reach := unit.def.attack_range + unit.def.radius
 	reach += MELEE_SLACK if not unit.def.is_ranged() else 0.0
 	if wall.ring != null and wall.ring.outside(unit.pos):
-		return _strike_ring(world, siege, unit, reach)
+		return _strike_ring(world, siege, unit, reach, slot)
 	if _strike_building(world, siege, unit):
 		return true
 	if wall.side(unit.pos) < 0.0:
@@ -77,16 +77,30 @@ static func strike(world: SimWorld, unit: SimUnit, squad: SimSquad) -> bool:
 	var section := wall.section_at(unit.pos.y)
 	if section.hp == 0 or section.captured or unit.pos.x - (wall.x + wall.half_width) > reach:
 		return false
+	if section.passable() or goes_in(wall, unit, slot):
+		return false
 	return _strike_masonry(
 		world, siege, unit, section, Vector2(wall.x + wall.half_width, unit.pos.y)
 	)
 
 
-static func _strike_ring(world: SimWorld, siege: SiegeBattle, unit: SimUnit, reach: float) -> bool:
+## Whether the place of [param unit] in the rank ([param slot]) is already behind the wall and
+## the wall stands open on his side. He walks in then: a man hacking at the stone beside a gate
+## plugs it for everyone behind him.
+static func goes_in(wall: SiegeFortress, unit: SimUnit, slot: Vector2) -> bool:
+	if slot.x >= wall.x or (wall.ring != null and wall.ring.outside(slot)):
+		return false
+	return wall.nearest_passage(unit.pos, slot, unit.def.radius) != null
+
+
+static func _strike_ring(
+	world: SimWorld, siege: SiegeBattle, unit: SimUnit, reach: float, slot: Vector2
+) -> bool:
 	var ring := siege.fortress.ring
 	var section := ring.nearby_wall(unit.pos, reach)
 	return (
 		section != null
+		and not goes_in(siege.fortress, unit, slot)
 		and _strike_masonry(world, siege, unit, section, ring.closest_face(section, unit.pos))
 	)
 

@@ -558,13 +558,19 @@ func _scale_overlay() -> void:
 
 
 static func heading(
-	title: String, world: SimWorld, ticker: FixedTicker, queued: int, tick_usec: int, debug: bool
+	title: String,
+	world: SimWorld,
+	ticker: FixedTicker,
+	queued: int,
+	tick_usec: int,
+	debug: bool,
+	fighting: bool = true
 ) -> String:
 	var text := (
 		UiText.t("BLACK DAY · %s   blue %d  vs  red %d")
 		% [UiText.t(title), world.alive_count(0), world.alive_count(1)]
 	)
-	if ticker.paused:
+	if ticker.paused and fighting:  # the preparations have no clock to stop
 		text += (
 			UiText.t("   [PAUSE]")
 			if queued == 0

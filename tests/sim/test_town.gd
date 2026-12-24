@@ -343,11 +343,11 @@ func test_market_shipments_are_larger_only_in_the_keep_market() -> void:
 	state.earn("assault", 8000)
 	state.powder = 0
 	assert_eq(state.stock("powder"), "")
-	assert_eq(state.powder, 65, "the standard supply stays unchanged without the market")
+	assert_eq(state.powder, 140, "the standard supply without the market")
 	assert_eq(state.build(_db, "market"), "")
 	var gold := state.gold
 	assert_eq(state.stock("powder"), "")
-	assert_eq(state.powder, 65 + 130)
+	assert_eq(state.powder, 140 + 205)
 	assert_eq(state.gold, gold - state.stock_price("powder"))
 	var mana := state.mana
 	assert_eq(state.stock("mana"), "")
@@ -387,7 +387,7 @@ func test_market_preorder_survives_save_and_only_delivers_once_at_dawn() -> void
 	restored.powder = 0
 	gold = restored.gold
 	assert_eq(TownLife.buy_named(restored, "powder:"), "")
-	assert_eq(restored.powder, 195)
+	assert_eq(restored.powder, 307)
 	assert_eq(restored.gold, gold - 20)
 	assert_true(not TownLife.buy_named(restored, "powder:").is_empty())
 

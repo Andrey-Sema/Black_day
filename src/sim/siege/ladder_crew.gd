@@ -9,6 +9,9 @@ extends RefCounted
 const UNIT: StringName = &"spearman"
 ## A crew this close to its landing spot sets the ladder down (px).
 const LANDING: float = 26.0
+## A bearer this close to the ladder has it on his shoulder (px). With fewer than half the crew
+## there it waits: a ladder used to float on alone while its crew fought behind (24.12.2026).
+const GRIP: float = 60.0
 
 
 ## Spawns the squad that carries [param ladder] to the wall; null if the unit is missing.
@@ -60,6 +63,14 @@ static func update(
 	return false
 
 
+## Whether at least half of the crew has the ladder on its shoulders.
+static func lifted(squad: SimSquad) -> bool:
+	var near := 0
+	for bearer in squad.members:
+		near += int(bearer.pos.distance_to(squad.anchor) <= GRIP)
+	return near * 2 >= squad.members.size()
+
+
 ## Crew side, before the squad decides (SiegeOrders.prepare): walks the ladder to its
 ## landing spot. False when the crew no longer carries it (it then acts as any attacker).
 static func walk(world: SimWorld, squad: SimSquad) -> bool:
@@ -74,5 +85,7 @@ static func walk(world: SimWorld, squad: SimSquad) -> bool:
 	var section := wall.segment(ladder.target_section)
 	var landing := wall.face(section, 1, ladder.profile.reach)
 	squad.facing = -wall.outward(section)
+	if not lifted(squad):
+		return true
 	SquadAI.move_for_siege(world, squad, landing, 4.0)
 	return true

@@ -99,7 +99,7 @@ func _build_gold(body: VBoxContainer) -> void:
 	_enemy = _button(
 		give,
 		"Give the enemy",
-		"The enemy's next waves are bought with it. With no wave left it marches at once.",
+		"The enemy's waves share it: the one on the field gets its part at once.",
 		_ask.bind(KIND.ENEMY_GOLD)
 	)
 

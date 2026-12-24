@@ -19,7 +19,7 @@ func test_funded_reserve_fills_an_admitted_morning_once_with_owned_gold() -> voi
 		fail("The earned signed Bell morning did not load.")
 		return
 	assert_eq(state.stock_price("powder"), 42)
-	assert_eq(state.powder_shipment(), 65)
+	assert_eq(state.powder_shipment(), 140)
 	assert_eq(state.powder, 150)
 	assert_eq(state.gold, 4269)
 	assert_eq(state.powder_cap(), 500)

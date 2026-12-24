@@ -10274,8 +10274,8 @@ msgstr "Добавить золото в вашу казну."
 msgid "Give the enemy"
 msgstr "Дать врагу"
 
-msgid "The enemy's next waves are bought with it. With no wave left it marches at once."
-msgstr "На эти деньги враг купит следующие волны. Если волн не осталось, отряд выйдет сразу."
+msgid "The enemy's waves share it: the one on the field gets its part at once."
+msgstr "Деньги делятся между волнами врага. Та, что уже на поле, получает свою долю сразу."
 
 msgid "Attack now with this gold, from:"
 msgstr "Атака прямо сейчас на эту сумму, сторона:"

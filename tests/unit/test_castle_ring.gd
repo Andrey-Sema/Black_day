@@ -132,7 +132,7 @@ func test_infantry_outside_rear_wall_hits_the_wall_not_the_keep() -> void:
 	var fighter := squad.members[0]
 	var wall_hp := section.hp
 	var keep_hp := _siege.keep.hp
-	assert_true(WallAssault.strike(_world, fighter, squad))
+	assert_true(WallAssault.strike(_world, fighter, squad, fighter.pos))
 	assert_true(section.hp < wall_hp)
 	assert_eq(_siege.keep.hp, keep_hp)
 

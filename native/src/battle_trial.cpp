@@ -62,18 +62,40 @@ int64_t NativeSiegeSession::Core::trial_gift(const I &commands) {
 	return sum;
 }
 
+// Gold of the enemy's purse that marches in now, from the east.
+void NativeSiegeSession::Core::trial_march(int64_t gold) {
+	if (gold <= 0) return;
+	defense.budget -= gold;
+	defense.ceiling -= gold;
+	trial.strikes.push_back({gold,curtain::EAST,w.tick});
+}
+
+// A wave buys a fixed order of battle, however rich it is. What it could not spend of its share
+// of the author's gift marches in behind it. [spent] is the purse spent before this wave.
+void NativeSiegeSession::Core::trial_wave(int64_t spent) {
+	if (trial.gift <= 0) return;
+	auto &d = defense;
+	const auto left = std::max<int64_t>(1,d.wave_count-d.waves+1); // this wave is counted already
+	const auto share = trial.gift/left;
+	trial.gift -= share;
+	const auto idle = spent+(d.budget-spent)/left-d.spent-d.wave.reserve_gold;
+	trial_march(std::clamp<int64_t>(idle,0,share));
+}
+
 void NativeSiegeSession::Core::trial_orders(const I &commands) {
 	trial.used = true;
 	for (int64_t i = 0; i < commands.size(); i += 4) {
 		const auto kind = commands[i+1], amount = commands[i+2], side = commands[i+3];
 		switch (kind) {
 			case TRY_ENEMY_GOLD:
-				// step() has already added it to the purse the next waves are bought from. With no
-				// wave left nobody would spend it: it marches at once.
-				if (defense.waves < defense.wave_count) break;
-				defense.budget -= amount;
-				defense.ceiling -= amount;
-				trial.strikes.push_back({amount,curtain::EAST,w.tick});
+				// step() has already added it to the purse the next waves are bought from. The wave
+				// on the field gets its share too: it marches at once, all of it with no wave left.
+				trial.gift += amount;
+				if (defense.waves && defense.next != w.tick) {
+					const auto now = amount/(defense.wave_count-defense.waves+1);
+					trial.gift -= now;
+					trial_march(now);
+				}
 				break;
 			case TRY_STRIKE:
 				trial.strikes.push_back({amount,side,w.tick});

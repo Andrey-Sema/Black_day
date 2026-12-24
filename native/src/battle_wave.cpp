@@ -1047,10 +1047,12 @@ bool NativeSiegeSession::Core::deploy_opening() {
 	auto &d = defense;
 	const auto &plan = d.wave;
 	if (d.raid) d.extra = d.raid_extra;
+	const auto spent = d.spent;
 	d.budget = plan.budget;
 	d.spent = plan.spent;
 	d.west_spent = plan.western;
 	++d.waves;
+	trial_wave(spent);
 	d.split = {};
 	d.split.origin = plan.main;
 	d.split.target = plan.split_lane;
@@ -1490,6 +1492,11 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		// LadderCrew.walk negates the wall's outward vector, including its
 		// signed zero. A stopped crew can retain that exact facing in a save.
 		s.facing = -curtain::outward(map, curtain::run(map,size_t(m.target_section)));
+		// LadderCrew.lifted: a crew fighting behind does not send its ladder on alone.
+		const auto near = std::count_if(s.members.begin(),s.members.end(),[&](const auto &key) {
+			return w.actors[size_t(key.id-1)].position.distance_to(s.anchor) <= 60;
+		});
+		if (near*2 < int64_t(s.members.size())) return;
 		const auto landing = lane.center-s.facing*real_t(map.half+m.reach);
 		const auto way = aside ? flank_way(s.anchor,wall,landing) : landing;
 		if (aside) march.pace = way == landing ? 1.0 : NativeDefense::FLANK_PACE;

@@ -354,7 +354,18 @@ int64_t NativeSiegeSession::Core::nearest(const BattleActor &a, double reach, in
 	return result;
 }
 
-bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
+// WallAssault.goes_in: his place in the rank is already behind the wall and it stands open on
+// his side. He walks in: a man hacking at the stone beside a gate plugs it for everyone behind.
+bool NativeSiegeSession::Core::goes_in(const BattleActor &a, Vec slot) const {
+	if (curtain::outside(map, slot) || slot.x >= map.x) return false;
+	const auto &row = curtain::row(map, curtain::facing(map, a.position));
+	return std::any_of(row.begin(), row.end(), [&](const auto &part) {
+		const auto band = part.band(map.opening);
+		return part.open && double(band.y) - band.x > 2 * a.radius;
+	});
+}
+
+bool NativeSiegeSession::Core::assault(size_t i, bool attacking, Vec slot) {
 	auto &a = w.actors[i];
 	if (a.team != 1 || a.z != 0 || airborne(a)) return true;
 	const auto &d = w.definitions[a.def_id];
@@ -443,7 +454,7 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	} else if (double(a.position.x) - (map.x + map.half) <= reach) {
 		wall = &w.sections[size_t(&map.at(a.position.y) - map.front.data())];
 	}
-	if (!wall || !wall->hp || wall->captured) return true;
+	if (!wall || !wall->hp || wall->captured || wall->open_gate || goes_in(a, slot)) return true;
 	motion[i].attacking = true;
 	if (a.cooldown_ticks) return true;
 	a.cooldown_ticks = d.attack_interval;
@@ -610,13 +621,13 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 		if (shoot) follow(i, point);
 	} else if (ranged) {
 		m.moving = !follow(i, point);
-		if (!m.moving && !assault(i, attacking)) return BD_NO;
+		if (!m.moving && !assault(i, attacking, point)) return BD_NO;
 	} else if (target && (o.stance != 2 || o.focus > 0 || o.seeking || o.patrol || o.risen || o.wave.lane >= 0) && o.mode != 3 && a.z == target->z &&
 			!((d.tags & BattleEvents::BRACE) && (w.definitions[size_t(target->def_id)].tags & BattleEvents::CAVALRY)) &&
 			!map.blocked(a.position, target->position, a.z)) {
 		m.moving = !approach(i, *target, point);
 	} else {
-		if (!assault(i, attacking)) return BD_NO;
+		if (!assault(i, attacking, point)) return BD_NO;
 		if (!m.attacking) {
 			m.moving = !follow(i, point);
 			m.bracing = !m.moving && o.mode == 3;

@@ -79,15 +79,46 @@ func test_attackers_with_nobody_to_fight_hack_at_the_wall_at_the_reduced_penalty
 	var unit := squad.members[0]
 	unit.pos = wall.face(section, 1, unit.def.radius + 2.0)
 	var hp := section.hp
-	assert_true(WallAssault.strike(world, unit, squad))
+	assert_true(WallAssault.strike(world, unit, squad, unit.pos))
 	var blow := maxi(1, roundi(unit.def.damage * 0.32))
 	assert_eq(hp - section.hp, blow)
-	assert_true(WallAssault.strike(world, unit, squad), "readying the next blow")
+	assert_true(WallAssault.strike(world, unit, squad, unit.pos), "readying the next blow")
 	assert_eq(hp - section.hp, blow, "one blow per swing")
 	var far := world.spawn_squad(&"swordsman", 1, wall.face(section, 1, 400), Vector2.LEFT)
-	assert_false(WallAssault.strike(world, far.members[0], far), "out of reach")
+	assert_false(WallAssault.strike(world, far.members[0], far, far.members[0].pos), "out of reach")
 	var mine := world.spawn_squad(&"swordsman", 0, wall.face(section, 1, 12), Vector2.RIGHT)
-	assert_false(WallAssault.strike(world, mine.members[0], mine), "only attackers do it")
+	assert_false(
+		WallAssault.strike(world, mine.members[0], mine, mine.members[0].pos),
+		"only attackers do it"
+	)
+
+
+## Playtest 24.12.2026: the first men at an open gate hacked at the stone beside it for ever and
+## plugged it for the whole wave.
+func test_nobody_hacks_at_the_wall_when_his_place_is_behind_an_open_one() -> void:
+	var world := _siege_world()
+	var wall := world.siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	var beside := wall.segments[wall.gate_index - 1]
+	var squad := world.spawn_squad(&"swordsman", 1, wall.face(beside, 1, 12), Vector2.LEFT)
+	var unit := squad.members[0]
+	unit.pos = wall.face(beside, 1, unit.def.radius + 2.0)
+	var inside := Vector2(wall.x - 150.0, gate.center())
+	assert_true(WallAssault.strike(world, unit, squad, inside), "a shut castle is hacked at")
+	unit.state = SimUnit.State.IDLE
+	gate.damage(gate.hp)
+	assert_false(WallAssault.strike(world, unit, squad, inside), "he goes in with the others")
+	assert_true(WallAssault.strike(world, unit, squad, unit.pos), "his place is out here")
+
+
+## Playtest 24.12.2026: a ladder floated on alone while its bearers fought far behind it.
+func test_a_ladder_waits_for_its_bearers() -> void:
+	var world := _siege_world()
+	var crew := world.spawn_squad(LadderCrew.UNIT, 1, Vector2(1800, 320), Vector2.LEFT)
+	assert_true(LadderCrew.lifted(crew))
+	for bearer in crew.members:
+		bearer.pos = crew.anchor + Vector2(200, 0)
+	assert_false(LadderCrew.lifted(crew))
 
 
 func test_the_castle_falls_to_a_hold_of_45_seconds_or_to_blows() -> void:

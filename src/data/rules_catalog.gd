@@ -69,6 +69,10 @@ class Skirmish:
 	var tuned_enemy_health_percent: int
 	var tuned_player_foot_speed_percent: int
 	var tuned_player_damage_add: int
+	## The player's mounted squads (not the enemy's): shares of their health, armor and damage.
+	var player_cavalry_health_percent: int
+	var player_cavalry_armor_percent: int
+	var player_cavalry_damage_percent: int
 
 
 ## Weather and terrain of the battlefront.
@@ -347,6 +351,7 @@ class Economy:
 	var base_powder: int
 	## Baseline for isolated expedition camps and the enemy's powder store.
 	var warehouse_powder: int
+	var defender_powder: int  ## the store of the garrison the player storms
 	var keep_powder_rank_one: int
 	var keep_powder_rank_two: int
 	var powder_forecast_margin_ticks: int
@@ -359,6 +364,7 @@ class Economy:
 	var powder_price: int
 	var market_powder_price: int
 	var powder_shipment: int
+	var market_powder_shipment: int  ## the same with a working market
 	var warehouse_powder_daily: int
 	var ransom_per_prisoner: int
 	var building_cost: Dictionary[String, int] = {}

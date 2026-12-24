@@ -29,13 +29,13 @@ func test_forecast_uses_all_four_exact_thresholds_and_no_rate_is_unknown() -> vo
 func test_ranked_store_is_one_building_and_stock_and_sample_survive_a_checkpoint() -> void:
 	var state := CampaignState.start(_db, 77, 1, 0)
 	assert_eq(state.building_count("warehouse"), 1)
-	assert_eq(state.powder_cap(), 500)
+	assert_eq(state.powder_cap(), 1500)
 	assert_eq(state.building_price("warehouse"), 185)
 	var old_powder := state.powder
 	var old_gold := state.gold
 	var old_location: Variant = state.fort.get("powder_site")
 	assert_eq(state.build(_db, "warehouse"), "")
-	assert_eq(state.powder_cap(), 1000)
+	assert_eq(state.powder_cap(), 3000)
 	assert_eq(state.gold, old_gold - 185)
 	assert_eq(state.powder, old_powder, "an upgrade does not buy powder")
 	assert_eq(state.fort.get("powder_site"), old_location)
@@ -71,7 +71,7 @@ func test_assault_measurement_excludes_lost_stock_and_is_kept_for_dawn() -> void
 	assert_eq(state.powder_cap(), state.economy.base_powder)
 	assert_eq(state.building_price("warehouse"), 92)
 	assert_eq(state.build(_db, "warehouse"), "")
-	assert_eq(state.powder_cap(), 500)
+	assert_eq(state.powder_cap(), 1500)
 
 
 func test_outlook_is_frozen_after_morning_and_updates_the_next_day() -> void:

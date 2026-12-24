@@ -338,7 +338,7 @@ func _flush_support_orders() -> void:
 func set_trial(on: bool) -> void:
 	_campaign.trial = on
 	_story.set_trial(on)
-	_pending_trials.clear()
+	_drop_trials()
 	_hud.actions.trial = on
 	_hud.trial.visible = _hud.trial.visible and on
 	if on:
@@ -360,7 +360,7 @@ func _on_trial_button(action: StringName) -> void:
 
 
 func _on_trial_scene(id: String) -> void:
-	_pending_trials.clear()
+	_drop_trials()
 	_story.request("trial_scene", id)
 	_hud.trial.select_chapter(id)
 
@@ -381,12 +381,20 @@ func _on_trial_order(kind: TestCommand.Kind, amount: int, side: TestCommand.Fron
 		_hud.trial.say(UiText.t("Enter a chapter first."))
 		return
 	_pending_trials.append(TestCommand.create(0, kind, amount, side))
+	if kind == TestCommand.Kind.ENEMY_GOLD:
+		_hud.campaign_panel.enemy_gift += amount
+		_campaign.changes += 1
 	if not _in_battle():
 		_hud.trial.say(UiText.t("It will happen as soon as the battle starts."))
 	elif ticker.paused:
 		_hud.trial.say(UiText.t("It will happen when the battle resumes."))
 	else:
 		_hud.trial.say("")
+
+
+func _drop_trials() -> void:
+	_pending_trials.clear()
+	_hud.campaign_panel.enemy_gift = 0
 
 
 ## A test order travels alone: it waits for a tick without other orders and for the resume.
@@ -400,7 +408,7 @@ func _flush_trials() -> void:
 	if _pending_trials.is_empty() or not fighting or not _battle_active() or ticker.paused:
 		return
 	if runner.live == null:
-		_pending_trials.clear()
+		_drop_trials()
 		_hud.trial.say(UiText.t("This battle does not run on the C++ core."))
 		return
 	if not world._pending.is_empty() or world.get_winner() != SimWorld.NO_WINNER:
@@ -413,7 +421,7 @@ func _flush_trials() -> void:
 		_hud.trial.say(
 			UiText.t("Refused: %s") % UiText.t(problem) if problem else UiText.t("Done.")
 		)
-	_pending_trials.clear()
+	_drop_trials()
 
 
 func _preparing_expedition() -> bool:

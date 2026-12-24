@@ -10,6 +10,7 @@ extends RefCounted
 ##   action.
 
 ## The old barn: this far along the field from the gate (px, as BattlefieldDressing paints it).
+const ROYAL_GUARD: StringName = &"guard_pike"
 const BARN_OFFSET: float = 970.0
 ## The bandits by the barn: a squad of tier 3 infantry.
 const BANDITS: StringName = &"rondashier"
@@ -160,7 +161,7 @@ func _king_relief(world: SimWorld) -> void:
 		var y := clampf(
 			keep.point.y + (i - 1) * 85.0, wall.bounds.position.y + 32.0, wall.bounds.end.y - 32.0
 		)
-		var kind := &"guard_pike" if i < 2 else &"winged_hussar"
+		var kind := ROYAL_GUARD if i < 2 else &"winged_hussar"
 		var at := Vector2(start, y)
 		if wall.west_field:
 			at = DefenderGround.muster(world, world.db.get_unit(kind), at)
@@ -171,8 +172,23 @@ func _king_relief(world: SimWorld) -> void:
 		squad.march_speed = rules.king_march_speed
 		squad.march_x = keep.line_x
 		squad.stance = SimSquad.Stance.HOLD_GROUND
+		post_guard(squad)
 
 	world.siege.message("The King sends aid! Long live the King!")
+
+
+## The royal pikes of the King's aid stand guard at the castle: nobody selects or orders them.
+static func post_guard(squad: SimSquad) -> void:
+	if squad != null and squad.def.id == ROYAL_GUARD:
+		for member in squad.members:
+			member.player_selectable = false
+
+
+static func is_guard(squad: SimSquad) -> bool:
+	return (
+		squad.autonomous_guard
+		or (squad.def.id == ROYAL_GUARD and not squad.members[0].player_selectable)
+	)
 
 
 func lucky_find(world: SimWorld, def: UnitDef) -> void:

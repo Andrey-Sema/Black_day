@@ -27,7 +27,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 77;
+	static constexpr int64_t OWNER_VERSION = 78;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	static godot::String last_refusal();
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
@@ -154,12 +154,15 @@ private:
 			struct Strike { int64_t gold, side, due; };
 			bool used = false, slay = false, win = false, lose = false;
 			int64_t purse = 0; // gold given to the player in this battle, settled with it
+			int64_t gift = 0; // gold given to the enemy that the coming waves still have to share
 			std::vector<Strike> strikes; // paid columns still to march in, a detachment at a time
 		} trial;
 		static constexpr int64_t TRIAL_ROOM = 200; // actors kept free for aid and relief squads
 		bool trial_allowed(const I &commands) const;
 		static int64_t trial_gift(const I &commands);
 		void trial_orders(const I &commands);
+		void trial_march(int64_t gold);
+		void trial_wave(int64_t spent);
 		bool trial_strikes();
 		bool trial_wonders();
 		bool royal_aid();
@@ -535,7 +538,8 @@ private:
 		int64_t nearest(const BattleActor &a, double reach, int64_t initial);
 		bool follow(size_t index, godot::Vector2 slot);
 		bool walk_body(size_t index, godot::Vector2 point, double stop, double pace);
-		bool assault(size_t i, bool attacking);
+		bool assault(size_t i, bool attacking, godot::Vector2 slot);
+		bool goes_in(const BattleActor &a, godot::Vector2 slot) const;
 		bool night_step(const I &commands);
 		void blow(const BattleActor &a, godot::Vector2 point);
 		int64_t choose(const BattleActor &a, int64_t target);

@@ -165,7 +165,7 @@ func test_placed_building_takes_damage_and_is_removed_from_campaign() -> void:
 	for hit in 20:
 		var attacker := raiders.members[0]
 		attacker.cooldown_ticks = 0
-		WallAssault.strike(world, attacker, raiders)
+		WallAssault.strike(world, attacker, raiders, attacker.pos)
 		if building.hp == 0:
 			break
 	assert_eq(building.hp, 0)
@@ -255,7 +255,7 @@ func test_rebuilt_powder_store_can_be_destroyed_outside_the_wall() -> void:
 	for hit in 20:
 		var soldier := attackers.members[0]
 		soldier.cooldown_ticks = 0
-		WallAssault.strike(world, soldier, attackers)
+		WallAssault.strike(world, soldier, attackers, soldier.pos)
 		if world.siege.powder_hp == 0:
 			break
 	assert_eq(world.siege.powder_hp, 0)

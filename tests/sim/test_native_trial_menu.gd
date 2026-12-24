@@ -32,6 +32,13 @@ func test_the_menu_opens_a_chapter_fights_it_and_leaves_no_trace() -> void:
 	hud.trial.campaign_requested.emit("trial_gold", 1234)
 	await play_until(func() -> bool: return campaign.state.gold != gold)
 	assert_eq(campaign.state.gold, gold + 1234)
+	assert_false("[PAUSE]" in hud.status.text, "the preparations are never paused")
+	var world: SimWorld = sandbox.get("world")
+	var purse := world.commander.budget - world.commander.spent
+	hud.trial.battle_requested.emit(TestCommand.Kind.ENEMY_GOLD, 5000, TestCommand.Front.EAST)
+	await play(3)
+	var plan: Label = hud.campaign_panel.get("_preview")
+	assert_true(str(purse + 5000) in plan.text, "the gift shows at once: " + plan.text)
 	hud.trial.battle_requested.emit(TestCommand.Kind.STRIKE, 9000, TestCommand.Front.NORTH)
 	campaign.receive("advance", "")
 	var ticker: Object = sandbox.get("ticker")

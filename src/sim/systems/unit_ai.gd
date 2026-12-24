@@ -111,7 +111,7 @@ static func _melee(
 	if world.siege != null and not world.siege.works.is_empty():
 		if world.siege.works.strike(world, unit, squad):
 			return
-	if WallAssault.strike(world, unit, squad):  # nobody to fight: hack at the wall
+	if WallAssault.strike(world, unit, squad, slot):  # nobody to fight: hack at the wall
 		return
 	var arrived := _go_to_slot(world, unit, squad, slot)
 	if squad.mode == SimSquad.Mode.BRACE and arrived:
@@ -140,7 +140,7 @@ static func _shooter(
 			_go_to_slot(world, unit, squad, slot)
 			return
 	var arrived := _go_to_slot(world, unit, squad, slot)
-	if arrived and WallAssault.strike(world, unit, squad):  # nobody in range: shoot the wall
+	if arrived and WallAssault.strike(world, unit, squad, slot):  # nobody in range: shoot the wall
 		return
 	unit.state = SimUnit.State.IDLE if arrived else SimUnit.State.MOVING
 

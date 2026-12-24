@@ -39,6 +39,7 @@ var _gold := Label.new()
 var _dawn := Label.new()
 var _powder_forecast := PowderOutlook.new()
 var _preview := Label.new()
+var enemy_gift: int = 0  ## test mode: gold promised to the enemy, not in his purse yet
 var _details: FoldableContainer
 var _was_fighting: bool = false
 var _notice := Label.new()
@@ -452,7 +453,7 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	_powder_forecast.refresh(state, world)
 	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
 	if world.assault_player != null or world.commander != null:
-		_preview.text = UiText.campaign_preview(state, world, fighting)
+		_preview.text = UiText.campaign_preview(state, world, fighting, enemy_gift)
 	_notice.text = UiText.campaign_notice(state, notice)
 	doctrines.refresh(state, world.db)
 	_captain_window.observe(state, world.db)

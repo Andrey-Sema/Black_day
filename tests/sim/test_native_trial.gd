@@ -44,7 +44,9 @@ func test_enemy_gold_joins_the_purse_and_a_column_marches_on_every_wall() -> voi
 	var budget := world.commander.budget
 	assert_true(_order(live, world, KIND.ENEMY_GOLD, 7000))
 	assert_true(_run(live, world, 1))
-	assert_eq(world.commander.budget, budget + 7000, "the next waves are bought with it")
+	var waiting := world.commander.wave_count - world.commander.waves
+	var now := 7000 / (waiting + 1)
+	assert_eq(world.commander.budget, budget + 7000 - now, "the next waves share the rest")
 	for side: int in SIDE.values():
 		var before := _enemies(world)
 		assert_true(_order(live, world, KIND.STRIKE, 6000, side), "side %d" % side)
@@ -65,6 +67,31 @@ func test_a_fortune_marches_in_by_detachments_and_never_stops_the_battle() -> vo
 	var first := _enemies(world)
 	assert_true(_run(live, world, 600), live.stopped)
 	assert_true(_enemies(world) > first, "more detachments follow")
+
+
+## The author's report of 24.12.2026: however much gold the enemy got, the first wave came as
+## it was. A gift before the battle and a gift during a wave both bring men to that wave.
+func test_a_gift_brings_men_to_the_very_first_wave() -> void:
+	if not NativeBridge.enabled:
+		return
+	var plain := _battle(_morning("white_mill"))
+	var rich := _battle(_morning("white_mill"))
+	var late := _battle(_morning("white_mill"))
+	var men: Array[int] = []
+	for fight: Array in [plain, rich, late]:
+		var live: Live = fight[0]
+		var world: SimWorld = fight[1]
+		if fight == rich:
+			assert_true(_order(live, world, KIND.ENEMY_GOLD, 60000))
+		assert_true(_run(live, world, 100))
+		assert_eq(world.commander.waves, 1)
+		if fight == late:
+			assert_true(_order(live, world, KIND.ENEMY_GOLD, 60000))
+		assert_true(_run(live, world, 400), live.stopped)
+		assert_eq(world.commander.waves, 1, "still the first wave")
+		men.append(_enemies(world))
+	assert_true(men[1] > men[0] + 100, "given in the morning: %s" % [men])
+	assert_true(men[2] > men[0] + 100, "given during the wave: %s" % [men])
 
 
 func test_repair_guard_and_outcomes() -> void:
