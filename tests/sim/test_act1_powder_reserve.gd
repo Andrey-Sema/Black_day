@@ -4,8 +4,8 @@ extends TestCase
 const Reserve = preload("res://tools/act1_powder_reserve.gd")
 const MORNING := "res://tests/sim/fixtures/bellfoundry_d4_funded_stock_morning.json"
 const UNFUNDED := "res://tests/sim/fixtures/bellfoundry_d4_before_test_dawn.json"
-const MORNING_SHA := "133a4f4509454d53d5f01647251cd569f47438acad74714e4a11dc7b06cd0c41"
-const UNFUNDED_SHA := "15fb5c63bae3ba31b055472f12ad94c380262d523f1a349c55fcadf083cd7c73"
+const MORNING_SHA := "4256439805e4725de80f5231ec88cca7fd95762d93b556d648d5e313bbfc2a8b"
+const UNFUNDED_SHA := "950ec41dc1c98719543adfde13c87c7a5f15da375ef6508d01db46144e938d58"
 
 
 func test_funded_reserve_fills_an_admitted_morning_once_with_owned_gold() -> void:

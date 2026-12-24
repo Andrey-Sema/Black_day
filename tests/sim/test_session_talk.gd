@@ -108,7 +108,7 @@ func test_conversation_loses_reply_when_participant_dies() -> void:
 	var w := fixture._ridge(db, 1785, true)
 	# Same Ridge battle; test-only catalog guarantees a two-way exchange
 	# still in progress when the answering squad is eliminated.
-	w.talk.rules.step_ticks = 620
+	w.talk.rules.step_ticks = 300
 	w.talk.rules.cooldown_ticks = 18
 	w.talk.rules.reply_range = 3000
 	for topic in TalkCatalog.SITUATIONS:

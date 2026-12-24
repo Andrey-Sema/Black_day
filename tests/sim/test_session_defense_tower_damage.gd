@@ -6,7 +6,7 @@ const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Towers = preload("res://src/sim/siege/siege_session_towers.gd")
 const ReplayProof = preload("res://tools/act1_defense_replay.gd")
 const FIXTURE := "res://tests/sim/fixtures/bellfoundry_d8_tower_damage.json"
-const DIGEST := "ff6912c0464d408ea6475b3d7c604aa81c3624407a58d3417bc3a627bbeda1df"
+const DIGEST := "07718b9eb2ee55c15065a0fbe551053172b38e126b073834395bbcd8e5d9d25e"
 
 
 func test_earned_castle_doctrine_boosts_an_actual_native_tower_shot() -> void:

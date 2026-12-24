@@ -82,7 +82,8 @@ func test_cannon_balls_lead_a_rolling_engine_and_hit_it() -> void:
 			landed = true
 			break
 	assert_true(landed, "the first balls hit the moving ram")
-	var factor: float = _db.siege.towers[&"cannon"].bonus_vs[&"engine"]
+	var bonus: float = _db.siege.towers[&"cannon"].bonus_vs[&"engine"]
+	var factor := 1.0 + (bonus - 1.0) * _db.siege.number("ram_bonus_percent") / 100.0  # 0.36.0
 	var crowd := roundi(_db.siege.number("tower_crowd_percent"))  # 0.17.0
 	var ball := _db.siege.towers[&"cannon"].damage * (100 + crowd) / 100
 	var expected := roundi(ball * factor)

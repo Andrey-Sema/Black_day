@@ -99,11 +99,11 @@ func _boundaries(sim: SimRunner) -> void:
 	var unchanged := owner.snapshot()
 	var coords := PackedFloat32Array([655.25, 730.5]).to_byte_array().to_int32_array()
 	var move := PackedInt64Array([6, 0, C.LINE_MOVE, 1, coords[0], coords[1], 10, 0])
-	var data := PackedInt64Array([C.SQUAD_BATCH, 16])
-	for i in 16:
+	var data := PackedInt64Array([C.SQUAD_BATCH, 1024])
+	for i in 1024:
 		data.append_array(move)
 	assert_eq(owner._native.call(&"accepts", owner._generation, 1, data), true)
-	data[1] = 17
+	data[1] = 1025
 	data.append_array(move)
 	assert_eq(owner._native.call(&"accepts", owner._generation, 1, data), false)
 	var invalid := PackedInt64Array([C.SQUAD_BATCH, 2]) + move + move

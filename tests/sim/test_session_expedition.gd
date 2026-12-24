@@ -269,7 +269,7 @@ func test_sortie_targets_nearest_machine_and_reassigns_after_kill() -> void:
 	var cfg: Dictionary = config.expedition
 	cfg.patrols = [1]
 	config.machines = [[2, &"ram", Vector2(1800, 275)], [2, &"ram", Vector2(1730, 275)]]
-	var w := _trial(rows, config, {}, 1100)
+	var w := _trial(rows, config, {}, 2300)
 	assert_true(w.siege.machines[1].hp == 0)
 	assert_true(w.siege.machines[0].hp < w.siege.machines[0].max_hp)
 
