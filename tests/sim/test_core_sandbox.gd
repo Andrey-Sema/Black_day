@@ -278,3 +278,12 @@ func test_every_squad_for_hire_may_go_on_an_expedition() -> void:
 	runner.collect()
 	assert_eq(runner.live.stopped, "")
 	assert_eq(world.tick, 8)
+
+
+## The first morning of an F9 report (0.34.0, PR #380): the core refused this very battle.
+func test_the_reported_raven_keep_morning_starts_on_the_core() -> void:
+	var path := "res://tests/sim/fixtures/f9_034_raven_keep.json"
+	var world := BattleSetup.from_replay(db, Replay.from_json(FileAccess.get_file_as_string(path)))
+	assert_eq(world.units.size(), 232)
+	var session := SiegeSession.start_defense(world, GEN)
+	assert_true(session != null, SiegeRefusal.text())
