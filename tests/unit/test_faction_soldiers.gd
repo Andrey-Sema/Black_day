@@ -50,7 +50,17 @@ func test_complete_looks_pack_each_frame_without_losing_pixels_or_foot() -> void
 		&"militia",
 		&"halberdier",
 		&"crossbowman",
-		&"greatsword"
+		&"greatsword",
+		&"swordmaster",
+		&"drill_captain",
+		&"war_captain",
+		&"arquebusier",
+		&"slinger",
+		&"billman",
+		&"standard",
+		&"drummer",
+		&"medic",
+		&"sapper"
 	]:
 		var def := db.get_unit(kind)
 		for culture: String in ArmySpriteCatalog.CULTURES:

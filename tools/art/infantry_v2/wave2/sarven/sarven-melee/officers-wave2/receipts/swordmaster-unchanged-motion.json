@@ -1,0 +1,5 @@
+{
+  "unaffected_action_frames": 36,
+  "max_matrix_component_difference": 0.0,
+  "expected": "Only physical guard changed; actual blade material consistent everywhere"
+}

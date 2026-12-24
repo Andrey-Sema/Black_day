@@ -1,0 +1,13 @@
+{
+  "isolated_copy": true,
+  "tested": "swordmaster/front/attack2/frame0",
+  "blender": "4.3.2",
+  "parameters": "Cycles CPU, 24 samples, 2x",
+  "size": [
+    384,
+    288
+  ],
+  "canonical_png_sha256": "25d61f61b5a8089336678aeee3b326c0356cb32e845a51579de92711bad4d2ce",
+  "exact_decoded_rgba": true,
+  "exact_canonical_png": true
+}

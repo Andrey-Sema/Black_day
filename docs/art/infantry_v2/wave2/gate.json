@@ -1,0 +1,236 @@
+{
+  "appearances": [
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "arquebusier",
+      "reasons": [],
+      "receipt": "26353b537c4ba2af089d0acccf0d02c6db00eb273b5290d0e10d49bd74a5fdeb",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "arquebusier",
+      "reasons": [],
+      "receipt": "9204cc0e7879a1addc8f3dbac56dfb5e850250225897e4723dde9d8232c263f1",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "billman",
+      "reasons": [],
+      "receipt": "a6d2728f16858e44b8a5c470c0acd3eeb508b07ce04c05bdd68d2815e78dfc65",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "billman",
+      "reasons": [],
+      "receipt": "18eadc8ab50b9ec4fc21a94eedf7cc0b1187ebadfe12270baa2ffd57856f4e94",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "drill_captain",
+      "reasons": [],
+      "receipt": "bf66bea9ebf99390e9081000259c7980347e38466d00b2c8bf0445da46423201",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "drill_captain",
+      "reasons": [],
+      "receipt": "ef24a97103cffabfe165556bfcf28b0665ce61089b29d30c59144557253fd7a7",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "drummer",
+      "reasons": [],
+      "receipt": "7f5662f747e8494a0f65703c664cbaf2d774214c83a73948b77142d53f126b52",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "drummer",
+      "reasons": [],
+      "receipt": "f5a887f271565ced558da2e0e76e735abbbe6fff0a18a6ff0b9057e7a2bc939c",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "medic",
+      "reasons": [],
+      "receipt": "e61bd90de16c3630204efab2141a79112e8be9b16e70efd3de9c8c4a0edd25d9",
+      "technical": true,
+      "total": 120
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "medic",
+      "reasons": [],
+      "receipt": "3ed1afcf71e54ba1223d1330f64ba0d4ba0bdc60b0f72ce9f85c29d6f4842702",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "sapper",
+      "reasons": [],
+      "receipt": "d84babe0c5060b490d825141b036ebd0af3c3b95362dfdd87d99e791f4a7cd0a",
+      "technical": true,
+      "total": 120
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "sapper",
+      "reasons": [],
+      "receipt": "3056de6d39cfed50e4eb8fc08921e3718e1d05a96faa26b9b064eb4853edfe0e",
+      "technical": true,
+      "total": 120
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "slinger",
+      "reasons": [],
+      "receipt": "4c798ecac006907d9f28ee9d44481a790c71aa37e92cc7d3f70f6967293b3e00",
+      "technical": true,
+      "total": 120
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "slinger",
+      "reasons": [],
+      "receipt": "356b2d6da98a3b450b358877df35f0c27b65bd0435536d01516fd8a9fca67aa9",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "standard",
+      "reasons": [],
+      "receipt": "aceb0b90227fec825d1c5237083c3f80266cf1f8145b99792806023f14c4081a",
+      "technical": true,
+      "total": 123
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "standard",
+      "reasons": [],
+      "receipt": "72f43e3e2c94d08e1fbd008794fd61f5c2ebb30d7e1420469962173a27ca18a7",
+      "technical": true,
+      "total": 123
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "swordmaster",
+      "reasons": [],
+      "receipt": "5a5d4d7a28a89573b9a5375d0539c92e25d1d09d561f2ee127e86ca06284c951",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "swordmaster",
+      "reasons": [],
+      "receipt": "d1230d83e79f92efa5892442d2dbd4e25885d5ac58da3c9f3e71f60b4cee45ca",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "war_captain",
+      "reasons": [],
+      "receipt": "08cfaf83085f80782471833db502dcfd4827a76b5e6df2e72e1acac3c80ca876",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "war_captain",
+      "reasons": [],
+      "receipt": "2a089165da937e1b824dadb8fe4d69008b98c1471d2ef5565160e05847e8b2fd",
+      "technical": true,
+      "total": 122
+    }
+  ],
+  "expected_types": 10,
+  "missing_appearances": [],
+  "publication_target_types": 10,
+  "roster": [
+    "arquebusier",
+    "billman",
+    "drill_captain",
+    "drummer",
+    "medic",
+    "sapper",
+    "slinger",
+    "standard",
+    "swordmaster",
+    "war_captain"
+  ],
+  "stale_files": {},
+  "technical_appearances": 20,
+  "technical_complete_types": 10,
+  "troop_types_accepted": 10,
+  "types": {
+    "arquebusier": true,
+    "billman": true,
+    "drill_captain": true,
+    "drummer": true,
+    "medic": true,
+    "sapper": true,
+    "slinger": true,
+    "standard": true,
+    "swordmaster": true,
+    "war_captain": true
+  },
+  "wave": 2
+}

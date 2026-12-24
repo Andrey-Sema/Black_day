@@ -1,0 +1,111 @@
+{
+  "roles": {
+    "swordmaster": {
+      "side": {
+        "gutter": 5,
+        "cloth_fraction": 0.41308,
+        "atlas_frames": 42,
+        "attack2_frames": 6,
+        "gutter_attack2": 20
+      },
+      "front": {
+        "gutter": 16,
+        "cloth_fraction": 0.30996,
+        "atlas_frames": 42,
+        "attack2_frames": 6,
+        "gutter_attack2": 19
+      },
+      "back": {
+        "gutter": 15,
+        "cloth_fraction": 0.4242,
+        "atlas_frames": 42,
+        "attack2_frames": 6,
+        "gutter_attack2": 19
+      }
+    },
+    "drill_captain": {
+      "side": {
+        "gutter": 3,
+        "cloth_fraction": 0.3214,
+        "atlas_frames": 42,
+        "attack2_frames": 6,
+        "gutter_attack2": 15
+      },
+      "front": {
+        "gutter": 16,
+        "cloth_fraction": 0.29443,
+        "atlas_frames": 42,
+        "attack2_frames": 6,
+        "gutter_attack2": 18
+      },
+      "back": {
+        "gutter": 17,
+        "cloth_fraction": 0.33827,
+        "atlas_frames": 42,
+        "attack2_frames": 6,
+        "gutter_attack2": 19
+      }
+    },
+    "war_captain": {
+      "side": {
+        "gutter": 2,
+        "cloth_fraction": 0.36846,
+        "atlas_frames": 42,
+        "attack2_frames": 6,
+        "gutter_attack2": 16
+      },
+      "front": {
+        "gutter": 16,
+        "cloth_fraction": 0.33614,
+        "atlas_frames": 42,
+        "attack2_frames": 6,
+        "gutter_attack2": 19
+      },
+      "back": {
+        "gutter": 17,
+        "cloth_fraction": 0.40368,
+        "atlas_frames": 42,
+        "attack2_frames": 6,
+        "gutter_attack2": 19
+      }
+    }
+  },
+  "sha256": {
+    "unit_drill_captain_atlas.png": "aec89ba093242993b9b2facee22259d5451a9a021fab962db864106332a3944f",
+    "unit_drill_captain_attack2_atlas.png": "5445a1bee4441cb464637a310edf8347192307519685fcc8dba9e733f55ddd06",
+    "unit_drill_captain_attack2_mask.png": "ced984d7ede43004c0b3cfa05a80f74b2659925fb091cdebd3a3ef299c1f6b83",
+    "unit_drill_captain_back_atlas.png": "9a07a95d4a97f84b7e710205a03a0b10a2a46870e66ebaccd11f0d261fefb7fa",
+    "unit_drill_captain_back_attack2_atlas.png": "7ad75b3640ad247db18c2401ac6b2999cf2b4be09537f85ac0e836077151d695",
+    "unit_drill_captain_back_attack2_mask.png": "59dcfd020feba6a3f67b85a1d93ce628d45374489269e01a675af08823f20005",
+    "unit_drill_captain_back_mask.png": "76f0fa18cbef23080e875d31ead6f542d4ebd7b73f58b3ccb8659b4c9a3caf38",
+    "unit_drill_captain_front_atlas.png": "30e29db43738f00a17aa551c027e0d3f51f768894fa3fbc9944a087ee119541c",
+    "unit_drill_captain_front_attack2_atlas.png": "dca015c04213194c9804eacfc72a82c5a60d822310ad098c7d65a313e6a29491",
+    "unit_drill_captain_front_attack2_mask.png": "883a52e130ba74b225111e6c102916c5a3f312acccdca77696d5fcc2e26e6b30",
+    "unit_drill_captain_front_mask.png": "d9d26692c6674646db92bfdfc013bf7ed138f49de9c5e885f0e17ce36d850ba5",
+    "unit_drill_captain_mask.png": "bf64647dfae6d39479125f3fa27e9afd82df4c21fb713c153a578083b8b97fe9",
+    "unit_swordmaster_atlas.png": "0a9805c39cd51db34db615cacf328619c63e36250fb538018485c07d3dab891a",
+    "unit_swordmaster_attack2_atlas.png": "2355c5169b780fa83d89760f64971fb277444c9ba99c509b26459f018052dbca",
+    "unit_swordmaster_attack2_mask.png": "6032fa6a19272e784f94b9c4dcfd761bad7060979cccc4b47ff767d85c6ed744",
+    "unit_swordmaster_back_atlas.png": "199e2d1e78d5370340273dd38a2a67548f6f3e1482c3bede123b9e5d32c71ab4",
+    "unit_swordmaster_back_attack2_atlas.png": "8b96ae9f76a162f703966dd6c44190edfa72f141d9fb3891548bf26f03cc063d",
+    "unit_swordmaster_back_attack2_mask.png": "6d9abe2d089ee44c828de07a0f86b2e14ba158ea8d24ce2ab9ebe6cffa928bb4",
+    "unit_swordmaster_back_mask.png": "97abd9c52c370a0aed3299d7ee0629492cb1597fb78b6be6d57080cf5d911aa0",
+    "unit_swordmaster_front_atlas.png": "1407129f2b71c214cb9297fc17d999b4d4d0dfc5569e5cb5b3ebff794eeeccc0",
+    "unit_swordmaster_front_attack2_atlas.png": "a82dff2af9019a9c59873d17e61fe8091eb1fcd62084264bdd34c49c45e92e02",
+    "unit_swordmaster_front_attack2_mask.png": "7ea9551a067c8ec6dc6766df14859ca62f6aab00e592d8d47be1713d68bdfa88",
+    "unit_swordmaster_front_mask.png": "b8f274eb5758c1b2f09c9fe845de77a60e5017e0d57a970257e84089583cb064",
+    "unit_swordmaster_mask.png": "ec3842678adecfe15a9032c9e5d998e8c0c7f959099b743fdcb5bed73ef992e8",
+    "unit_war_captain_atlas.png": "50c1f0810bdec1cb701008c6753b07e1d188c279749d8bcf35874a9440cf4da3",
+    "unit_war_captain_attack2_atlas.png": "9d87dfa45270e82fc8684ab90e9205b0dfb109b742948b319344712d793237d8",
+    "unit_war_captain_attack2_mask.png": "672470cf7fc066aba04de494616d9f106ec8df379114519aa31d60d4e080ad79",
+    "unit_war_captain_back_atlas.png": "ddebb6a0eec56aa715d28402f7358aceb415579414799cb045ce9eef181544fb",
+    "unit_war_captain_back_attack2_atlas.png": "06d5b657e4b2fcaa05aa7df14562753485659b5e35e51a147ecef387b5bcd2f3",
+    "unit_war_captain_back_attack2_mask.png": "373ffaf10b00d8fc0c67f407f8de5a4d3fbf2fb2885bf3d92882b5991104a36b",
+    "unit_war_captain_back_mask.png": "764621f4e79745f8bb0a2ec25f70ceb1cf9609077e987d5d2838d718251da606",
+    "unit_war_captain_front_atlas.png": "921ccbe0b7b97c0594e8332150b06e882baed9473354d7b3b73b4869df4cccb6",
+    "unit_war_captain_front_attack2_atlas.png": "1188c977fc7d26912e26b5da3a7e3cb5e9040afc1c6b2ce31888bd6a881e6655",
+    "unit_war_captain_front_attack2_mask.png": "4bde58b43c48645b4d6f5825223f953f127aba174e1b9b46114161d855050f33",
+    "unit_war_captain_front_mask.png": "dc025d64a0651c75224f4c98c5ed4273c7aa7e2cda943fb81c6d7461e9838722",
+    "unit_war_captain_mask.png": "f8deab516a94de273f4b324bd3d462df50b89bc9bed14093e055e46b15e68d80"
+  }
+}

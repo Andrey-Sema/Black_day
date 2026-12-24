@@ -1,0 +1,7 @@
+Swordmaster exact R7; Blender 4.3.2; @2x Cycles CPU 26; alternate contact.
+back-attack_2-0.png 90d07010ba62e04fa2342fd728ece3929c0e2ef289fac7974af08720c2f7bde4 byte-exact decoded pixels
+back-attack_2-0_mask.png a91c4545f41a14020fabb3756245f1b986280da54498fab6e08ac038c5815cad byte-exact decoded pixels
+front-attack_2-0.png f09cbe43a5bbcb1d64bd7e984b1e95f6c13262e46940193c5c62d5b3392b643a byte-exact decoded pixels
+front-attack_2-0_mask.png ae5ea5bec38bdfbff20afe482b858513bcf985c8d9550aab11f43008687e1154 byte-exact decoded pixels
+side-attack_2-0.png a33db43705d486dc026d2cb790ae815bbdfe5da4339e840f72b73d7aa2284c9e byte-exact decoded pixels
+side-attack_2-0_mask.png 3ce1112107adc0c95079126bfe011ee4fdec1f1a0e17520b8b3c77689b509cb5 byte-exact decoded pixels

@@ -1,0 +1,24 @@
+{
+  "isolated_copy": true,
+  "blender": "4.3.2",
+  "samples": {
+    "swordmaster/side/idle0": {
+      "exact_decoded_rgba": true,
+      "exact_canonical_png": true,
+      "sha256": "3e3945e15127b5c44b5891e1363f6e9e4ee76dab5e27bc96bfa59d22596d47f8",
+      "size": [
+        384,
+        288
+      ]
+    },
+    "war_captain/front/idle0": {
+      "exact_decoded_rgba": true,
+      "exact_canonical_png": true,
+      "sha256": "40ee565b8bcb2bdef0a875b15b3ef86431d723229bc20301d217ffd5202ee43d",
+      "size": [
+        384,
+        288
+      ]
+    }
+  }
+}

@@ -1,0 +1,384 @@
+[
+  {
+    "atlas_receipt": "26353b537c4ba2af089d0acccf0d02c6db00eb273b5290d0e10d49bd74a5fdeb",
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "matching_portable_sources": [
+      "ranged/next/final-review/editable/arquebusier/erenwald_arquebusier.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "40f4d1d3c89d599447f569d9b6394e5bc1a99104ff50dbc0782608ef23e7c8e5",
+    "source_sha256": "16cc2ef911e19f8e8873cc52bf4afdd0f4aafb2710a35ec7fdecc09d2809c412"
+  },
+  {
+    "atlas_receipt": "9204cc0e7879a1addc8f3dbac56dfb5e850250225897e4723dde9d8232c263f1",
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "matching_portable_sources": [
+      "ranged/next/final-review/editable/arquebusier/sarven_arquebusier.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "3cec66b276a82607dff1247502602e930247f49f7fd6af8eabf4241f0b1135fd",
+    "source_sha256": "f885bb68f16083e075118a870376ac22b54908bc8371e4462ec9594816106e16"
+  },
+  {
+    "atlas_receipt": "a6d2728f16858e44b8a5c470c0acd3eeb508b07ce04c05bdd68d2815e78dfc65",
+    "faction": "erenwald",
+    "kind": "billman",
+    "matching_portable_sources": [
+      "elite-support/out/portable-wave2-billman-r09r10-old-credits/scenes/erenwald/unit_billman.blend",
+      "elite-support/portable-wave2-billman-r09r10/scenes/erenwald/unit_billman.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "3a2ee42ebc5562d4fc19b1425c86a872aeb047236b82abef8aa3bb579c6289f8",
+    "source_sha256": "d2099b130beabdfc5ce61dc2c4765b218a0030dd0bfafd559e0389071562b801"
+  },
+  {
+    "atlas_receipt": "18eadc8ab50b9ec4fc21a94eedf7cc0b1187ebadfe12270baa2ffd57856f4e94",
+    "faction": "sarven",
+    "kind": "billman",
+    "matching_portable_sources": [
+      "elite-support/out/portable-wave2-billman-r09r10-old-credits/scenes/sarven/unit_billman.blend",
+      "elite-support/portable-wave2-billman-r09r10/scenes/sarven/unit_billman.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "1e515b44140503649715e378a824a0cccbf9ca2e944d91603ed00abf9d18623f",
+    "source_sha256": "2a15e2173f80113a0e69fb876c261ab525dd215e1275520a7ab82498b9c2f377"
+  },
+  {
+    "atlas_receipt": "bf66bea9ebf99390e9081000259c7980347e38466d00b2c8bf0445da46423201",
+    "faction": "erenwald",
+    "kind": "drill_captain",
+    "matching_portable_sources": [
+      "erenwald-melee/next-wave/portable-wave2/erenwald/officers/models/drill_captain-erenwald.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.0
+    ],
+    "pose_report_sha256": "58609b20da6695d299b3f287a3e396373113a54199dde3b3c5f4ba8d4d0565bb",
+    "source_sha256": "0e596696ef6e6cdaa1989b423a84fe24945ef7ae5702ac241142e79e458d6024"
+  },
+  {
+    "atlas_receipt": "ef24a97103cffabfe165556bfcf28b0665ce61089b29d30c59144557253fd7a7",
+    "faction": "sarven",
+    "kind": "drill_captain",
+    "matching_portable_sources": [
+      "sarven-melee/officers-wave2/portable-r8/source/sarven-melee/officers-wave2/blend/sarven_drill_captain.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "d9969752f891a07fdf0d9f60b7a98179e9d35be7899150556f985554cd3699ce",
+    "source_sha256": "511f69da16ebda29114b49e4ca41a0f36ed12e5bf773d072801c095074d0f41b"
+  },
+  {
+    "atlas_receipt": "7f5662f747e8494a0f65703c664cbaf2d774214c83a73948b77142d53f126b52",
+    "faction": "erenwald",
+    "kind": "drummer",
+    "matching_portable_sources": [
+      "elite-support/portable-wave2-drummer-r09/scenes/erenwald/unit_drummer.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "642eb40f8aa17278f6ee2f0ec4f531158eda82ea91ca1ac49fdbb146079da423",
+    "source_sha256": "2ffa1e8e8b7f8de47ad0747f3bd4dfddba9ed6d4242f4dc5b086f49d4af3c3a0"
+  },
+  {
+    "atlas_receipt": "f5a887f271565ced558da2e0e76e735abbbe6fff0a18a6ff0b9057e7a2bc939c",
+    "faction": "sarven",
+    "kind": "drummer",
+    "matching_portable_sources": [
+      "elite-support/portable-wave2-drummer-r09/scenes/sarven/unit_drummer.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "0c7b53e5513af1815a5a1a0132c8e76bb8b7ce85f812e37fb2277cfd54a7dc3d",
+    "source_sha256": "0a1bcb972d54f28766ef77e18a5ed8712f65d09d5bda3bedb25c4f51722dcba4"
+  },
+  {
+    "atlas_receipt": "e61bd90de16c3630204efab2141a79112e8be9b16e70efd3de9c8c4a0edd25d9",
+    "faction": "erenwald",
+    "kind": "medic",
+    "matching_portable_sources": [
+      "elite-support/portable-wave2-medic-r12/scenes/erenwald/unit_medic.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "b3efb35c58793a79f62767aa314791e9c0b9fd067804ddc7abf3342ea7a500a9",
+    "source_sha256": "adb624789bbecefaab84af96e40894b65abaf9eefa015121cb15d9c548027707"
+  },
+  {
+    "atlas_receipt": "3ed1afcf71e54ba1223d1330f64ba0d4ba0bdc60b0f72ce9f85c29d6f4842702",
+    "faction": "sarven",
+    "kind": "medic",
+    "matching_portable_sources": [
+      "elite-support/portable-wave2-medic-r12/scenes/sarven/unit_medic.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "525a3c4d2683cf6e99045f8f9d339ab2a1e7162e91005d89c91b946b01713679",
+    "source_sha256": "6286fd145fdd19c2f8047f76ea44deb874e6d9bd9276338ef05e5fe04f7d9ee6"
+  },
+  {
+    "atlas_receipt": "d84babe0c5060b490d825141b036ebd0af3c3b95362dfdd87d99e791f4a7cd0a",
+    "faction": "erenwald",
+    "kind": "sapper",
+    "matching_portable_sources": [
+      "elite-support/portable-wave2-sapper-r11/scenes/erenwald/unit_sapper.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "3745038c7b158d66805dd3745bdbae1691f039b9d7a5e7e2c0ecd0ca1dd4be2c",
+    "source_sha256": "45011c449a85c60cf0aa297995ed2a1dc4f2b2dfd6ea8a28a0f530547920be20"
+  },
+  {
+    "atlas_receipt": "3056de6d39cfed50e4eb8fc08921e3718e1d05a96faa26b9b064eb4853edfe0e",
+    "faction": "sarven",
+    "kind": "sapper",
+    "matching_portable_sources": [
+      "elite-support/portable-wave2-sapper-r11/scenes/sarven/unit_sapper.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "775f481a31e5a971e23b8041e0720440d297195c4b9fbcdc7ececfccf6d00976",
+    "source_sha256": "981621d79fb1f164d1025fb0343db8ee9baa55dadad85fa037fc07790e0928ea"
+  },
+  {
+    "atlas_receipt": "4c798ecac006907d9f28ee9d44481a790c71aa37e92cc7d3f70f6967293b3e00",
+    "faction": "erenwald",
+    "kind": "slinger",
+    "matching_portable_sources": [
+      "ranged/next/slinger-review/editable/slinger/erenwald_slinger.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "9fa7e5dc0b4d793534913946e653a7dcf81dfc767411ed0d3a94110a0319247a",
+    "source_sha256": "201f80dc2e198614d9364a4c64e380e940f59d03882a6af5df973eea7271fcba"
+  },
+  {
+    "atlas_receipt": "356b2d6da98a3b450b358877df35f0c27b65bd0435536d01516fd8a9fca67aa9",
+    "faction": "sarven",
+    "kind": "slinger",
+    "matching_portable_sources": [
+      "ranged/next/slinger-review/editable/slinger/sarven_slinger.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "9485131b71b88532aa7f30d88e5ffffaa4f6bc7f8bc5e0166e0a2cb6fd7040a5",
+    "source_sha256": "e373ab29d277bc168321c9a3c32e9c4fb17af1b9e8378ba84e493e9ca65406d4"
+  },
+  {
+    "atlas_receipt": "aceb0b90227fec825d1c5237083c3f80266cf1f8145b99792806023f14c4081a",
+    "faction": "erenwald",
+    "kind": "standard",
+    "matching_portable_sources": [
+      "elite-support/portable-wave2-standard-r11/scenes/erenwald/unit_standard.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "c3bfc5bec51ec4f6eabf6d3af324f57aecc654340eab9507d93593ac26566811",
+    "source_sha256": "1df3c0d725c59b5c126fe9597e8959aaa930aab9685ecf7a1ce53d8db1a9a97b"
+  },
+  {
+    "atlas_receipt": "72f43e3e2c94d08e1fbd008794fd61f5c2ebb30d7e1420469962173a27ca18a7",
+    "faction": "sarven",
+    "kind": "standard",
+    "matching_portable_sources": [
+      "elite-support/portable-wave2-standard-r11/scenes/sarven/unit_standard.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "e67f447bb3a6fabbfa8c7d19f412519ce3525134a9c7265364bcc6d8895327c6",
+    "source_sha256": "6598ae8267a9ea1627e5bf24aa24e3bb70b1d822c80e91911a1388b36ea4bc98"
+  },
+  {
+    "atlas_receipt": "5a5d4d7a28a89573b9a5375d0539c92e25d1d09d561f2ee127e86ca06284c951",
+    "faction": "erenwald",
+    "kind": "swordmaster",
+    "matching_portable_sources": [
+      "erenwald-melee/next-wave/portable-wave2/erenwald/officers/models/swordmaster-erenwald.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.0
+    ],
+    "pose_report_sha256": "a0ebbaf5204e9ff4912a698db5a16a9f2fd1b0627dcb1af02216c7e4d5a034a3",
+    "source_sha256": "7a78d2d956759b1589ba4461b30eb579d82e49a1edabf727f3262f40d4329b00"
+  },
+  {
+    "atlas_receipt": "d1230d83e79f92efa5892442d2dbd4e25885d5ac58da3c9f3e71f60b4cee45ca",
+    "faction": "sarven",
+    "kind": "swordmaster",
+    "matching_portable_sources": [
+      "sarven-melee/officers-wave2/portable-r8/source/sarven-melee/officers-wave2/blend/sarven_swordmaster.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "3762f9ef844e223434ae95fe23988bfe2e3de5d6d16360b377b33957517f079e",
+    "source_sha256": "6b1964fbb59888af277ae59c337bafee360396985166ceb29229264dbbb515e5"
+  },
+  {
+    "atlas_receipt": "08cfaf83085f80782471833db502dcfd4827a76b5e6df2e72e1acac3c80ca876",
+    "faction": "erenwald",
+    "kind": "war_captain",
+    "matching_portable_sources": [
+      "erenwald-melee/next-wave/portable-wave2/erenwald/officers/models/war_captain-erenwald.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.0
+    ],
+    "pose_report_sha256": "120c368f7cbe83c4351e8a8a0f6d8fc38cb5cebb6826f3e8e2a494f79394caa5",
+    "source_sha256": "de6f80c36832c90ea929f4b2fd8ec5d3d98676bfe24853c9829dc7fd0c228a59"
+  },
+  {
+    "atlas_receipt": "2a089165da937e1b824dadb8fe4d69008b98c1471d2ef5565160e05847e8b2fd",
+    "faction": "sarven",
+    "kind": "war_captain",
+    "matching_portable_sources": [
+      "sarven-melee/officers-wave2/portable-r8/source/sarven-melee/officers-wave2/blend/sarven_war_captain.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "09869645efaab74acc081f3513b49ad7944fa52bcc6ca223b066d5af65cb42c5",
+    "source_sha256": "4c6c397bc6c77ac02317fedfdb1907198f74feca7803d2116631ad8820ca6111"
+  }
+]

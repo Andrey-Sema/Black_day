@@ -1,0 +1,24 @@
+{
+  "main_pngs_byte_exact": 18,
+  "only_alternate_pngs_changed": 18,
+  "new_alternates": [
+    "unit_drill_captain_attack2_atlas.png",
+    "unit_drill_captain_attack2_mask.png",
+    "unit_drill_captain_back_attack2_atlas.png",
+    "unit_drill_captain_back_attack2_mask.png",
+    "unit_drill_captain_front_attack2_atlas.png",
+    "unit_drill_captain_front_attack2_mask.png",
+    "unit_swordmaster_attack2_atlas.png",
+    "unit_swordmaster_attack2_mask.png",
+    "unit_swordmaster_back_attack2_atlas.png",
+    "unit_swordmaster_back_attack2_mask.png",
+    "unit_swordmaster_front_attack2_atlas.png",
+    "unit_swordmaster_front_attack2_mask.png",
+    "unit_war_captain_attack2_atlas.png",
+    "unit_war_captain_attack2_mask.png",
+    "unit_war_captain_back_attack2_atlas.png",
+    "unit_war_captain_back_attack2_mask.png",
+    "unit_war_captain_front_attack2_atlas.png",
+    "unit_war_captain_front_attack2_mask.png"
+  ]
+}

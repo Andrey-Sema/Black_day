@@ -1,0 +1,53 @@
+{
+  "swordmaster": {
+    "front": {
+      "opaque_union_pixels": 409,
+      "differing_silhouette_pixels": 87,
+      "visibly_different_pixels": 182
+    },
+    "side": {
+      "opaque_union_pixels": 356,
+      "differing_silhouette_pixels": 53,
+      "visibly_different_pixels": 164
+    },
+    "back": {
+      "opaque_union_pixels": 428,
+      "differing_silhouette_pixels": 82,
+      "visibly_different_pixels": 156
+    }
+  },
+  "drill_captain": {
+    "front": {
+      "opaque_union_pixels": 412,
+      "differing_silhouette_pixels": 83,
+      "visibly_different_pixels": 196
+    },
+    "side": {
+      "opaque_union_pixels": 360,
+      "differing_silhouette_pixels": 66,
+      "visibly_different_pixels": 142
+    },
+    "back": {
+      "opaque_union_pixels": 436,
+      "differing_silhouette_pixels": 84,
+      "visibly_different_pixels": 176
+    }
+  },
+  "war_captain": {
+    "front": {
+      "opaque_union_pixels": 446,
+      "differing_silhouette_pixels": 119,
+      "visibly_different_pixels": 195
+    },
+    "side": {
+      "opaque_union_pixels": 360,
+      "differing_silhouette_pixels": 85,
+      "visibly_different_pixels": 157
+    },
+    "back": {
+      "opaque_union_pixels": 432,
+      "differing_silhouette_pixels": 95,
+      "visibly_different_pixels": 180
+    }
+  }
+}
