@@ -121,10 +121,9 @@ func _make_runner() -> SimRunner:
 ## The owner refused the battle or stopped in it, and nobody asked for C++ alone: the script
 ## simulation fights on. Never silently: a line stays on the screen and a report is saved.
 func _show_reserve(reason: String) -> void:
-	_set_native_error(reason, true)
-	_native_error = ""  # unlike a strict refusal it does not hold the battle
-	_native_error_label.text = UiText.t(RESERVE_NOTICE)
-	_native_error_label.add_theme_color_override("font_color", Color("ffcf70"))
+	_native_error_id += 1
+	_mark_native(RESERVE_NOTICE, Color("ffcf70"))
+	Log.warn("native", "the reserve engine fights on: %s" % reason)
 	_reserve_report = true
 
 
@@ -181,6 +180,12 @@ func _clear_native_error() -> void:
 func _set_native_error(reason: String, started: bool = false) -> void:
 	_native_error = reason
 	_native_error_id += 1
+	var message := reason if started else "Native battle refused: %s" % reason
+	_mark_native(message, Color("ff7777"))
+	_log_native_error(message)
+
+
+func _mark_native(message: String, colour: Color) -> void:
 	if _native_error_label == null:
 		_native_error_label = Label.new()
 		_native_error_label.position = Vector2(16, 64)
@@ -188,11 +193,9 @@ func _set_native_error(reason: String, started: bool = false) -> void:
 		_native_error_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_native_error_label.add_theme_constant_override("outline_size", 4)
 		_hud.add_child(_native_error_label)
-	_native_error_label.add_theme_color_override("font_color", Color("ff7777"))
-	var message := reason if started else "Native battle refused: %s" % reason
+	_native_error_label.add_theme_color_override("font_color", colour)
 	_native_error_label.text = UiText.t(message)
 	_native_error_label.show()
-	_log_native_error(message)
 
 
 func _log_native_error(message: String) -> void:

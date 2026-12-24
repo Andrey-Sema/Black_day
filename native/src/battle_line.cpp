@@ -357,9 +357,9 @@ bool NativeSiegeSession::Core::draw_front(const I &p, bool apply, std::vector<Or
 		bodies_in_line += s.members.size();
 		const auto &d = roster[size_t(u->def_id)];
 		const auto spacing = std::max(d.spacing*layouts[o.layout].spacing,d.radius*2);
-		const auto start = s.wall_section<0 || !from.is_equal_approx(s.anchor) ? from :
+		const auto begins = s.wall_section<0 || !from.is_equal_approx(s.anchor) ? from :
 				curtain::inner_foot(map,w.sections[size_t(s.wall_section)],u->radius+4);
-		ranks.push_back({i,s.members.size(),0,start,{},u->radius,spacing});
+		ranks.push_back({i,s.members.size(),0,begins,{},u->radius,spacing});
 	}
 	if (ranks.empty()) return BD_NO;
 	auto facing = Vec(lateral.y,-lateral.x);
