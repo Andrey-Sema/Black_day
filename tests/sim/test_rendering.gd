@@ -95,8 +95,8 @@ func test_a_damaged_section_redraws_only_its_own_canvas() -> void:
 	await frames(1)
 
 
-## The condition bars are for the preparations; a battle shows the damage by the art alone.
-func test_condition_bars_show_only_while_the_player_prepares() -> void:
+## With the bars off (GameOptions.battle_bars) the damage shows by the art alone.
+func test_the_fortress_bars_can_be_switched_off() -> void:
 	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(4, 1, 0))
 	var layer := LandscapeLayer.new()
 	tree.root.add_child(layer)
@@ -111,14 +111,12 @@ func test_condition_bars_show_only_while_the_player_prepares() -> void:
 	assert_true(held > 0, "the fortress holds its bars back")
 	layer._live.queue_redraw()
 	await frames(1)
-	assert_eq(painted.size(), 0, "none in a battle")
-	layer.conditions = true
-	await frames(1)
-	assert_eq(painted.size(), layer._chunks.size(), "all of them, at once, in the preparations")
+	assert_eq(painted.size(), layer._chunks.size(), "shown by default")
 	painted.clear()
 	layer.conditions = false
 	await frames(2)
-	assert_eq(painted.size(), 0, "gone when the assault begins")
+	assert_true(SiegeView.conditions, "the switch holds only while the layer draws")
+	assert_eq(painted.size(), 0, "none once switched off")
 	layer.queue_free()
 	await frames(1)
 

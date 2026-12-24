@@ -444,7 +444,8 @@ func _process(delta: float) -> void:
 		_scene_season = CountryScene.named(scene_id).season
 	var frozen := world.front != null and world.front.weather == "winter"
 	_landscape.season = "winter" if frozen else _scene_season
-	_landscape.conditions = management
+	_landscape.conditions = management or _hud.options.battle_bars
+	BattlePainter.bars = _landscape.conditions
 	_landscape.castle = db.story.castle(scene_id) if db.story != null else 0
 	if history != null:
 		terrain_started = Time.get_ticks_usec()

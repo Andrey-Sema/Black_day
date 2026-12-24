@@ -208,3 +208,18 @@ func test_actual_battle_graphics_apply_updates_the_live_structure_layer() -> voi
 	scene.queue_free()
 	await frames(3)
 	DirAccess.remove_absolute(TEMP_OPTIONS)
+
+
+func test_battle_health_bars_show_until_switched_off() -> void:
+	var state := GameOptions.load_local(TEMP_OPTIONS)
+	assert_true(state.battle_bars, "shown by default")
+	var popup := OptionsPopup.new()
+	tree.root.add_child(popup)
+	popup.build(state)
+	popup.open()
+	popup._bars.button_pressed = false
+	assert_true(popup.has_changes())
+	popup._save()
+	assert_false(GameOptions.load_local(TEMP_OPTIONS).battle_bars, "saved to disk")
+	popup.free()
+	DirAccess.remove_absolute(TEMP_OPTIONS)

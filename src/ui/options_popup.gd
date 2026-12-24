@@ -23,6 +23,7 @@ const GOLD := UiTheme.GOLD
 const MUTED := UiTheme.MUTED
 const LINE := Color("8d714a")
 const CONTROL_WIDTH: float = OptionRows.CONTROL_WIDTH
+const BARS_HINT := "Over walls, engines and soldiers. Preparations always show the fortress's."
 const NATIVE_HINT := "Battles the new core admits run on it; the rest stay on the old simulation."
 
 var options: GameOptions
@@ -33,8 +34,9 @@ var _tactics := OptionButton.new()
 var _captions := CheckButton.new()
 var _palette := CheckButton.new()
 var _fps := CheckButton.new()
+var _bars := CheckButton.new()
 var _frames := OptionButton.new()
-var _ground: OptionButton
+var _ground := OptionButton.new()
 var _structure_debris := HSlider.new()
 var _tutorial := CheckButton.new()
 var _oaths: Array[CheckButton] = []
@@ -203,7 +205,6 @@ func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 			["System default", "30", "60", "90"],
 			state.android_frame_limit
 		)
-		_ground = OptionButton.new()
 		_picker(
 			body,
 			"Ground detail",
@@ -221,7 +222,6 @@ func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 			["Monitor (V-Sync)", "60", "120", "144", "240", "Unlimited"],
 			state.frame_limit
 		)
-		_ground = OptionButton.new()
 		_picker(
 			body,
 			"Ground detail",
@@ -234,6 +234,7 @@ func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 	_toggle(body, _native, "C++ battle core (experimental)", NATIVE_HINT, state.native_battles)
 	OptionRows.add_heading(body, "Readability")
 	_toggle(body, _fps, "Show frames per second", "A small counter in the corner.", state.show_fps)
+	_toggle(body, _bars, "Health bars in battle", BARS_HINT, state.battle_bars)
 	_toggle(
 		body,
 		_palette,
@@ -448,18 +449,14 @@ func _show_values(source: GameOptions) -> void:
 	_difficulty.select(source.challenge + 1)
 	_tactics.select(source.enemy_tactics)
 	_frames.select(source.android_frame_limit if OS.has_feature("android") else source.frame_limit)
-	if _ground != null:
-		_ground.select(
-			(
-				source.android_ground_detail
-				if OS.has_feature("android")
-				else source.desktop_ground_detail
-			)
-		)
+	_ground.select(
+		source.android_ground_detail if OS.has_feature("android") else source.desktop_ground_detail
+	)
 	_structure_debris.value = source.structure_debris_level
 	_window.select(int(source.window_mode))
 	_talk.select(source.talk_intensity)
 	_fps.set_pressed_no_signal(source.show_fps)
+	_bars.set_pressed_no_signal(source.battle_bars)
 	_confine.set_pressed_no_signal(source.confine_cursor)
 	_captions.set_pressed_no_signal(source.captions)
 	_tutorial.set_pressed_no_signal(not source.tutorial_done)
@@ -550,14 +547,13 @@ func _write(target: GameOptions) -> void:
 	target.enemy_tactics = _tactics.selected
 	if OS.has_feature("android"):
 		target.android_frame_limit = _frames.selected
-		if _ground != null:
-			target.android_ground_detail = _ground.selected
+		target.android_ground_detail = _ground.selected
 	else:
 		target.frame_limit = _frames.selected
-		if _ground != null:
-			target.desktop_ground_detail = _ground.selected
+		target.desktop_ground_detail = _ground.selected
 	target.structure_debris_level = roundi(_structure_debris.value)
 	target.show_fps = _fps.button_pressed
+	target.battle_bars = _bars.button_pressed
 	target.captions = _captions.button_pressed
 	target.tutorial_done = not _tutorial.button_pressed
 	target.color_safe = _palette.button_pressed
@@ -585,12 +581,12 @@ func _mark_pending() -> void:
 
 func _watch_changes() -> void:
 	var refresh := func(_value: Variant = null) -> void: _mark_pending.call_deferred()
-	for picker: OptionButton in [_language, _scale, _difficulty, _tactics, _frames, _talk, _window]:
+	for picker: OptionButton in [
+		_language, _scale, _difficulty, _tactics, _frames, _talk, _window, _ground
+	]:
 		picker.item_selected.connect(refresh)
-	if _ground != null:
-		_ground.item_selected.connect(refresh)
 	var switches: Array[CheckButton] = [
-		_captions, _palette, _fps, _tutorial, _meta, _mumble, _aware, _confine, _hints
+		_captions, _palette, _fps, _bars, _tutorial, _meta, _mumble, _aware, _confine, _hints
 	]
 	switches.append_array(_oaths)
 	for toggle: CheckButton in switches:

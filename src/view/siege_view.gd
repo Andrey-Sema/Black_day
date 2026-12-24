@@ -18,7 +18,7 @@ static var hold_labels: bool = false
 ## (LandscapeLayer), so a hit does not redraw the whole fortress.
 static var held_bars: Array[Callable] = []
 static var hold_bars: bool = false
-## Cleared while a battle is drawn: the condition bars belong to the preparations.
+## Cleared while a battle is drawn without health bars (GameOptions.battle_bars).
 static var conditions: bool = true
 
 
@@ -471,7 +471,8 @@ static func _machine_status(
 		20
 	)
 	var share := float(machine.hp) / machine.max_hp
-	health_bar(canvas, func(on: Node2D) -> void: _bar(on, point + Vector2(-15, 12), 30, share))
+	if conditions:
+		health_bar(canvas, func(on: Node2D) -> void: _bar(on, point + Vector2(-15, 12), 30, share))
 
 
 static func machine_name_at(machine: SiegeMachine, point: Vector2, camp_lift: float) -> Vector2:

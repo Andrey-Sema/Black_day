@@ -78,8 +78,9 @@ var galleries := ArquebusGallery.new()
 var season: String = "summer"
 ## The campaign act whose castle towers dress the ring (CastleDress; 0 outside the story).
 var castle: int = 0
-## Whether the condition bars of the fortress show: while the player prepares, not in battle.
-var conditions: bool = false:
+## Whether the health bars of the fortress and the engines show: always while the player
+## prepares, in a battle as the options say (GameOptions.battle_bars).
+var conditions: bool = true:
 	set(value):
 		if value != conditions:
 			conditions = value
