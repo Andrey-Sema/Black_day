@@ -83,7 +83,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 		):
 			return {}
 		var definition := SiegeSession._definition(s, world.db)
-		if definition.is_empty():
+		if SiegeRefusal.hit(definition.is_empty(), "a rule of %s" % kind):
 			return {}
 		# Wall spacing belongs to the deployment, not the immutable troop type.
 		definition[22] = s.ground_front_spacing()

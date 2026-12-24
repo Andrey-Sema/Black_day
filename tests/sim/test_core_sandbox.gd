@@ -258,3 +258,23 @@ func test_gifts_past_a_full_keep_do_not_lose_the_campaign() -> void:
 	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), db)
 	assert_true(loaded != null, CampaignCodec.trouble)
 	_admit(state, "a keep fuller than full")
+
+
+## A single company of mercenaries used to refuse the whole expedition (before 0.36.1).
+func test_every_squad_for_hire_may_go_on_an_expedition() -> void:
+	var state := TrialPowers.open_scene(db, "ridge_pass", StoryFlow.TRIAL_PROFILE).battle
+	CampaignLedger.mark_trial(state)
+	var kinds := 0
+	for kind: StringName in db.units:
+		if db.get_unit(kind).is_player_offer():
+			state.reinforce(db.get_unit(kind))
+			kinds += 1
+	assert_true(kinds > 20, "%d kinds" % kinds)
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var runner := SimRunner.new(world, false)
+	assert_true(runner.begin_assault(state, GEN), SiegeRefusal.text())
+	runner.start(8)
+	runner.collect()
+	assert_eq(runner.live.stopped, "")
+	assert_eq(world.tick, 8)

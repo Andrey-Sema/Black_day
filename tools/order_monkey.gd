@@ -1,6 +1,7 @@
 extends SceneTree
-## Wide sweep of tests/order_monkey.gd: random orders in every castle, each battle loaded back
-## from its own orders. Exit code 1 when an order stopped the C++ owner or a load differs.
+## Wide sweep of tests/order_monkey.gd: random orders in every scene of Act 1, each battle
+## loaded back from its own orders. Exit code 1 when an order stopped the C++ owner, a battle
+## did not start or a load differs.
 ## godot --headless --path . -s res://tools/order_monkey.gd -- [--from=0] [--to=12] [--ticks=1200]
 
 const SCENES: PackedStringArray = [
@@ -11,6 +12,12 @@ const SCENES: PackedStringArray = [
 	"cinder_yard",
 	"pale_bridge",
 	"bellfoundry",
+	# Expeditions: the player storms.
+	"ridge_pass",
+	"iron_chapel",
+	"watch_ford",
+	"reed_tower",
+	"oak_barrier",
 ]
 const CROWDS: PackedInt32Array = [0, 300, 0, 600]
 

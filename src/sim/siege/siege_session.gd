@@ -153,7 +153,7 @@ static func _definition(
 			continue
 		if d.id == &"drill_captain" and tag in [&"captain", &"drill", &"enemy_only"]:
 			continue
-		if tag == &"mercenary" and squad.team == 0:
+		if tag == &"mercenary":
 			continue  # Town.configure_work: when a hired company has had enough
 		if d.id == &"pavise" and tag == &"pavise":
 			continue
@@ -388,15 +388,15 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 	if kernel == null:
 		return null
 	var works := Campaign.configuration(source)
-	if works.is_empty():
+	if SiegeRefusal.hit(works.is_empty(), "the expedition's rules (Campaign.configuration)"):
 		return null
 	var templates := Ring.fresh(source.db, source.rng_seed, source.army_balance, works)
-	if templates == null:
+	if SiegeRefusal.hit(templates == null, "the enemy castle"):
 		return null
 	templates.siege_tuning = source.siege_tuning
 	templates.castle_balance = source.castle_balance
 	var captured := Roster.capture(source, templates)
-	if captured.is_empty():
+	if SiegeRefusal.hit(captured.is_empty(), "the expedition's roster"):
 		return null
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
 

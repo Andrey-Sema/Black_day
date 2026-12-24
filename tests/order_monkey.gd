@@ -56,7 +56,7 @@ func open(db: GameDB, scene: String, seed_value: int, men: int = 0) -> bool:
 	replay = CampaignBattle.scenario(state, db)
 	world = BattleSetup.from_replay(db, replay)
 	runner = SimRunner.new(world, false)
-	return runner.begin_defense(state, 5)
+	return _begin(runner, 5)
 
 
 ## Plays up to [param ticks]; returns what went wrong, or "".
@@ -87,11 +87,17 @@ func reloads(db: GameDB) -> bool:
 	var other := BattleSetup.from_replay(db, saved)
 	var next := SimRunner.new(other, false)
 	return (
-		next.begin_defense(state, 6)
+		_begin(next, 6)
 		and next.live.restore(
 			other, world.tick, BattleWitness.taken_orders(saved), BattleSave.Proof.claim(world)
 		)
 	)
+
+
+func _begin(owner: SimRunner, generation: int) -> bool:
+	if state.story_assault:
+		return owner.begin_assault(state, generation)
+	return owner.begin_defense(state, generation)
 
 
 func _hire(db: GameDB, men: int) -> void:
@@ -125,13 +131,42 @@ func _id_of(ids: PackedInt32Array) -> int:
 	return ids[_rng.randi() % ids.size()]
 
 
+## Hires, engines and camp buildings of an expedition.
+func _storm_order() -> SimCommand:
+	var assault := world.assault_player
+	var tick := world.tick + 1
+	var machines := world.siege.machines
+	var engine := _rng.randi() % 30 if machines.is_empty() else 0
+	if not machines.is_empty():
+		engine = machines[_rng.randi() % machines.size()].id
+	var spot := _place()
+	var x: float = spot[0]
+	var y: float = spot[1]
+	match _rng.randi() % 5:
+		0:
+			return AssaultPlayerCommand.order_engine(tick, engine, _rng.randi() % 40 - 1)
+		1:
+			return AssaultPlayerCommand.hold_engine(tick, engine)
+		2:
+			return AssaultPlayerCommand.hire(tick, _any(assault.offers.keys()))
+		3:
+			return AssaultPlayerCommand.hire_engine(tick, _any(assault.engine_offers.keys()))
+	return AssaultPlayerCommand.build_camp(tick, _any(StoryFieldCamp.BUILDINGS), Vector2(x, y))
+
+
+func _any(names: Array) -> StringName:
+	return &"nobody" if names.is_empty() else StringName(str(names[_rng.randi() % names.size()]))
+
+
 func _order() -> SimCommand:
+	if world.assault_player != null and _rng.randi() % 3 == 0:
+		return _storm_order()
 	var own := PackedInt32Array()
 	var foes := PackedInt32Array()
 	for squad in world.squads:
 		if not squad.is_alive():
 			continue
-		if squad.team == 0:
+		if squad.team == int(world.attacker_controlled):
 			own.append(squad.id)
 		else:
 			foes.append(squad.id)
