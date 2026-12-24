@@ -106,7 +106,7 @@ def build(b, kind):
     elif kind == "arquebus":
         body(b, 108)
         gallery = B.hoarding(b, M_, square(R), 108, height=19, out=6)
-        B.polygon_roof(b, M_["underlay"], M_[D["roof"]], gallery, 127, 24, overhang=3,
+        B.polygon_roof(b, M_["underlay"], M_[D["roof"]], gallery, 127, 44, overhang=3,
                        kind=D["roof"], ridges=M_["ridge"])
     elif kind == "arrow":
         body(b, 112)
@@ -127,22 +127,24 @@ def build(b, kind):
     elif kind == "trapper":
         body(b, 100)
         gallery = B.hoarding(b, M_, square(R), 100, height=18, out=5)
-        B.polygon_roof(b, M_["underlay"], M_["shingle"], gallery, 118, 26, overhang=3,
+        B.polygon_roof(b, M_["underlay"], M_["shingle"], gallery, 118, 46, overhang=3,
                        kind="shingle", ridges=M_["ridge"])
-    elif kind in ("tar", "flame"):
-        body(b, 102)
-        z = deck(b, 102)
-        with b.scaled((0, 0, z), 2.6):
-            C["_brazier"](b, M_, 0, 0, z)
-    elif kind in ("arcane", "frost", "healing"):
+    elif kind in ("tar", "flame", "arcane", "frost"):
+        # Their crews stand on the deck (TowerCasterArt): it stays open, the banner tells them.
+        body(b, 118)
+        deck(b, 118)
+        cloth = {"tar": "dark", "flame": "ember"}.get(kind, kind)
+        B.banner(b, M_[cloth], M_["gold"], 0, -R - 1.4, 86, w=17, h=36)
+    elif kind == "healing":
         body(b, 118)
         windows(b, 116, (-15, 0, 15))
-        roof(b, 118, 66 if kind != "healing" else 52, kind)
+        roof(b, 118, 52, kind)
 
 
 def main():
     G["materials"]()
-    for name, colour in (("arcane", "5b4a86"), ("frost", "4f7f9e"), ("healing", "5f8a72")):
+    for name, colour in (("arcane", "5b4a86"), ("frost", "4f7f9e"), ("healing", "5f8a72"),
+                         ("ember", "c0662b")):
         M[name] = paint.material(name, colour, vary=.2, mottle=(.8, 1.15), cavity=.7,
                                  cavity_reach=1.2, wear=.25)
         M[name]["quiet"] = True

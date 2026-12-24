@@ -134,11 +134,14 @@ func _capture_casters(world: SimWorld) -> void:
 func _caster_deck(siege: SiegeBattle, tower: SiegeTower, foot: Vector2, light: Color) -> void:
 	# Capture a launch anchor even when it started outside the viewport: during flight
 	# the projectile must never snap when the camera pans or the tower is destroyed.
-	var body := TowerArt.tower_body(foot, tower, TowerArt.module_width(siege, tower))
+	var open_deck := WallTowerArt.shows(siege, tower)
+	var width := INF if open_deck else TowerArt.module_width(siege, tower)
+	var body := TowerArt.tower_body(foot, tower, width)
 	var tone := Color("baa190") if tower.hp * 2 < tower.max_hp(siege.catalog) else Color.WHITE
 	var kind := TowerCasterArt.index(tower.profile.id)
 	var phase := posmod(tower.site, 47)
 	var deck := TowerCasterArt.Deck.new(kind, body, tone * Color(light, 1.0), phase)
+	deck.railed = not open_deck
 	var shot: SiegeShot = _recent_casts.get(tower.point(siege.fortress))
 	if shot != null and shot.look == tower.profile.id:
 		deck.fired_at = shot.start_tick

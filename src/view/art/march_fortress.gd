@@ -380,7 +380,8 @@ static func tower(
 	var foot := tower_foot(siege, entry.site)
 	TowerArt.paint(canvas, foot, entry, siege, light)
 	var layered := FortressArtillery.index(entry)
-	if entry.hp > 0 and (layered < 0 or block.captured):
+	var bannered := layered >= 0 or WallTowerArt.shows(siege, entry)
+	if entry.hp > 0 and (not bannered or block.captured):
 		var heraldry := palette.y if block.captured else palette.x
 		var anchor := TowerArt.banner_anchor(
 			foot,

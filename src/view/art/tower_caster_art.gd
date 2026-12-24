@@ -24,6 +24,7 @@ class Deck:
 	var phase: int
 	var fired_at: int = -1
 	var side: float = 1.0
+	var railed: bool = true  ## its own near parapet is painted before the casters' feet
 
 	func _init(p_kind: int, bounds: Rect2, light: Color, seed: int) -> void:
 		kind = p_kind
@@ -146,6 +147,8 @@ static func paint(canvas: Node2D, deck: Deck, time: float) -> void:
 		)
 		canvas.draw_set_transform(Vector2.ZERO)
 
+	if not deck.railed:
+		return
 	# Restore the near parapet in front of the casters' feet.
 	var rail := Rect2(0.0, RAIL_TOP, TowerArt.CELL.x, RAIL_HEIGHT)
 	var scale_xy := deck.body.size / TowerArt.CELL

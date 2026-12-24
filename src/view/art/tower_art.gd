@@ -210,6 +210,18 @@ static func cast(
 static func paint(
 	canvas: Node2D, foot: Vector2, entry: SiegeTower, siege: SiegeBattle, light: Color
 ) -> void:
+	if WallTowerArt.shows(siege, entry):
+		var whole := entry.hp * 2 >= entry.max_hp(siege.catalog)
+		var shade := (Color.WHITE if whole else Color("baa190")) * Color(light, 1.0)
+		WallTowerArt.paint(canvas, foot, entry, siege, shade)
+		var gun := FortressArtillery.index(entry)
+		if gun >= 0:
+			var side := bearing(siege.fortress, entry)
+			var span := module_width(siege, entry)
+			FortressArtillery.paint_weapon(canvas, foot, gun, span, side, shade)
+		if not whole:
+			_crack(canvas, foot, scale_for(entry) * 3.0)
+		return
 	var stage := StructureDamageArt.stage(entry.hp, entry.max_hp(siege.catalog))
 	if (
 		stage != StructureDamageArt.Stage.INTACT
