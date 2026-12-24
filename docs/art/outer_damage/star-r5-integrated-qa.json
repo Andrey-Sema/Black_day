@@ -1,0 +1,80 @@
+{
+  "base": "a049a925c776f71bc0bb4980bf49eab6caee6a75",
+  "draft_parent": "bd3e02aac62d0273ff3bde06606ba1853eeae1eb",
+  "godot": "4.7.2",
+  "focus_tests_final": {
+    "test_outer_castle_damage": 5,
+    "test_wall_shadow_mesh": 9,
+    "test_wall_damage_marks": 2,
+    "test_structure_damage_art": 9,
+    "test_castle_corner_damage_wave": 11,
+    "test_field_works_art": 6,
+    "test_outer_directional_caps": 2,
+    "total": 44,
+    "fail": 0
+  },
+  "lint_final": {
+    "files": 1090,
+    "fail": 0,
+    "initial_failure": "CastleArt max-file-lines refactored without suppression"
+  },
+  "import": {
+    "source_md5_matches": 7,
+    "metadata_byte_exact": 7,
+    "first_profile_rename_warnings": true,
+    "isolated_exit": 0,
+    "isolated_errors": 0
+  },
+  "headless_matrix": {
+    "cases": 18,
+    "phases": 108,
+    "actor_positions": 324,
+    "final_refactor_retest_cases": 4,
+    "final_refactor_retest_phases": 24,
+    "final_refactor_retest_actor_positions": 72,
+    "real_gl_capture": false
+  },
+  "passability": {
+    "open_w14": 12,
+    "blocked_solid_or_repair": 24,
+    "old_strict_coverage_pass": 94,
+    "old_strict_coverage_total": 96,
+    "old_strict_red": [
+      "W14 even 0.446",
+      "W14 all 0.447"
+    ],
+    "pre_static_pass": 96,
+    "pre_static_total": 96,
+    "inner_lane": 12
+  },
+  "gate_proofs": {
+    "actual_sources": 12,
+    "actual_visibility_exact": 9985248,
+    "new_rgb_heavy": 13825,
+    "known_unsupported_before": 21,
+    "known_unsupported_after": 0,
+    "mixed_cases": 240,
+    "splits": 160,
+    "support_lost": 0,
+    "support_kept": 18659,
+    "garden_kept": 58,
+    "old_actor_count": 64,
+    "new_extra_vram_upper_mib": 40.386
+  },
+  "production_sha256": {
+    "assets/art/damage/walls/castle_2_light.png": "d90910af638ea3a91aca3cb48c79b8dfc8a8b848c4644c7eeb5e4388cc88591c",
+    "assets/art/damage/walls/castle_2_heavy.png": "37def0a1cbc61afea57b075e5df8810a28be1eba5e617f5f6cd35e7a903dacb9",
+    "assets/art/fortress/keeps/2_even.webp": "309bd5b2962a58895a62c3bff524f0f8f1baec39783f823b1b4e22b97a167bd0",
+    "assets/art/fortress/keeps/2_odd.webp": "c799dfe8a13c79b76050c35c97aac5a8caeade1bf6543a23d362e6788611e986",
+    "assets/art/fortress/keeps/2_all.webp": "864ceca069f4c2648a4420dbab444ecac629910b221da9da8a3ec491c7d1b1a8",
+    "assets/art/damage/keeps/castle_2_gate_pairs.png": "7a54e5ed2a041d16d2efde44166b5396d5115a1095c268278b89aa22870b392d",
+    "assets/art/damage/keeps/castle_2_gate_pairs_underlay.png": "2a4de9865139fc398b199916d87f39039c8edfb064893c920c871cde2f64f5df",
+    "assets/art/damage/keeps/castle_2_gate_pairs.json": "e460dd06030915bae0ce56b0c7c43fa1903f656d191d6367f993420715205476",
+    "src/view/art/castle_art.gd": "dcf73e9d04e1ba0aceed5386158a13f0f2cc5de011567f37c3d9e51ca7dbc1e9",
+    "src/view/art/castle_gate_pair_art.gd": "0158b26255f3e0a83db31a8d263a5f816bd8c77de1dad4c5aaf1c4e966f9366a",
+    "tests/unit/test_outer_directional_caps.gd": "4538f6ecbef0956e2e9bc67d07fa1a9b07627fdc878aacbd797c7714daf8c856",
+    "tools/art/castles/outer_damage_shot.gd": "b3e43e27248b9c6040590fa4eaecb63609b627aa147fc459e2189bdf5a19a51f"
+  },
+  "user_point7": "fixed by main 0.37.3, not by R5 art",
+  "castle1": "R1 in branch, R2 separate next; no 3-7"
+}

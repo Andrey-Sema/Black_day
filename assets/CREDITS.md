@@ -1124,11 +1124,11 @@
 | `assets/art/damage/keeps/castle_1_gate_pairs.png` | Black Day, Crown, оригинальный Blender-рецепт независимых пар ворот и сглаженной маски глубины | собственность проекта | 2026-12-24 |
 | `assets/art/damage/keeps/castle_1_gate_pairs_underlay.png` | Black Day, Crown, оригинальный Blender-рецепт независимых пар ворот и сглаженной маски глубины | собственность проекта | 2026-12-24 |
 | `assets/art/damage/keeps/castle_1_gate_pairs.json` | Black Day, Crown, оригинальный Blender-рецепт независимых пар ворот и сглаженной маски глубины | собственность проекта | 2026-12-24 |
-| `assets/art/damage/walls/castle_2_light.png` | Black Day, Star, собственная кирпичная кладка, физическая геометрия Blender и маски глубины | собственность проекта | 2026-12-24 |
-| `assets/art/damage/walls/castle_2_heavy.png` | Black Day, Star, собственная кирпичная кладка, физическая геометрия Blender и маски глубины | собственность проекта | 2026-12-24 |
-| `assets/art/fortress/keeps/2_even.webp` | Black Day, Star, собственная кирпичная кладка, физическая геометрия Blender и маски глубины | собственность проекта | 2026-12-24 |
-| `assets/art/fortress/keeps/2_odd.webp` | Black Day, Star, собственная кирпичная кладка, физическая геометрия Blender и маски глубины | собственность проекта | 2026-12-24 |
-| `assets/art/fortress/keeps/2_all.webp` | Black Day, Star, собственная кирпичная кладка, физическая геометрия Blender и маски глубины | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/castle_2_light.png` | Black Day, Star R5, собственная кирпичная кладка: физические изломы, опоры и обнажённые торцы Blender, раздельные маски глубины | собственность проекта | 2026-12-24 |
+| `assets/art/damage/walls/castle_2_heavy.png` | Black Day, Star R5, собственная кирпичная кладка: физические изломы, опоры и обнажённые торцы Blender, раздельные маски глубины | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/2_even.webp` | Black Day, Star R5, собственная кирпичная кладка: физические изломы, опоры и обнажённые торцы Blender, раздельные маски глубины | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/2_odd.webp` | Black Day, Star R5, собственная кирпичная кладка: физические изломы, опоры и обнажённые торцы Blender, раздельные маски глубины | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/2_all.webp` | Black Day, Star R5, собственная кирпичная кладка: физические изломы, опоры и обнажённые торцы Blender, раздельные маски глубины | собственность проекта | 2026-12-24 |
 | `assets/art/damage/keeps/castle_2_gate_pairs.png` | Black Day, Star, собственная кирпичная кладка, физическая геометрия Blender и маски глубины | собственность проекта | 2026-12-24 |
-| `assets/art/damage/keeps/castle_2_gate_pairs_underlay.png` | Black Day, Star, собственная кирпичная кладка, физическая геометрия Blender и маски глубины | собственность проекта | 2026-12-24 |
-| `assets/art/damage/keeps/castle_2_gate_pairs.json` | Black Day, Star, собственная кирпичная кладка, физическая геометрия Blender и маски глубины | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_gate_pairs_underlay.png` | Black Day, Star R5, собственная кирпичная кладка: физические изломы, опоры и обнажённые торцы Blender, раздельные маски глубины | собственность проекта | 2026-12-24 |
+| `assets/art/damage/keeps/castle_2_gate_pairs.json` | Black Day, Star R5, собственная кирпичная кладка: физические изломы, опоры и обнажённые торцы Blender, раздельные маски глубины | собственность проекта | 2026-12-24 |

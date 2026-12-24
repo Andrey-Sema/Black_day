@@ -1,0 +1,3 @@
+dcf73e9d04e1ba0aceed5386158a13f0f2cc5de011567f37c3d9e51ca7dbc1e9  src/view/art/castle_art.gd
+0158b26255f3e0a83db31a8d263a5f816bd8c77de1dad4c5aaf1c4e966f9366a  src/view/art/castle_gate_pair_art.gd
+4538f6ecbef0956e2e9bc67d07fa1a9b07627fdc878aacbd797c7714daf8c856  tests/unit/test_outer_directional_caps.gd

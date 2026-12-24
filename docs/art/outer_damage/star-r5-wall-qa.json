@@ -1,0 +1,606 @@
+{
+  "scope": "offline texture projection, not a game frame",
+  "logical_size": [
+    2560,
+    1824
+  ],
+  "live": {
+    "light": {
+      "changed": 3666,
+      "E_N_S_gate_seam_modifications": 0,
+      "alpha_diff": 0,
+      "sha": "d90910af638ea3a91aca3cb48c79b8dfc8a8b848c4644c7eeb5e4388cc88591c"
+    },
+    "heavy": {
+      "changed": 11620,
+      "E_N_S_gate_seam_modifications": 0,
+      "alpha_diff": 0,
+      "sha": "3dcb17683e40233259aad2221de3f80c8c6830f485df5cd51f2ea25507efe3bf"
+    }
+  },
+  "legacy_broad_full_alpha": {
+    "even/front/2": {
+      "R4": 0.946,
+      "pre_actor": 0.935,
+      "R5": 0.935
+    },
+    "even/front/4": {
+      "R4": 0.896,
+      "pre_actor": 0.867,
+      "R5": 0.867
+    },
+    "even/front/6": {
+      "R4": 0.939,
+      "pre_actor": 0.912,
+      "R5": 0.912
+    },
+    "even/front/8": {
+      "R4": 0.591,
+      "pre_actor": 0.578,
+      "R5": 0.578
+    },
+    "even/front/10": {
+      "R4": 0.751,
+      "pre_actor": 0.729,
+      "R5": 0.729
+    },
+    "even/front/12": {
+      "R4": 0.905,
+      "pre_actor": 0.89,
+      "R5": 0.89
+    },
+    "even/front/14": {
+      "R4": 0.79,
+      "pre_actor": 0.759,
+      "R5": 0.759
+    },
+    "even/front/16": {
+      "R4": 0.553,
+      "pre_actor": 0.534,
+      "R5": 0.534
+    },
+    "even/front/18": {
+      "R4": 0.834,
+      "pre_actor": 0.818,
+      "R5": 0.818
+    },
+    "even/front/20": {
+      "R4": 0.905,
+      "pre_actor": 0.889,
+      "R5": 0.889
+    },
+    "even/front/22": {
+      "R4": 0.963,
+      "pre_actor": 0.952,
+      "R5": 0.952
+    },
+    "even/front/24": {
+      "R4": 0.659,
+      "pre_actor": 0.651,
+      "R5": 0.651
+    },
+    "even/rear/2": {
+      "R4": 0.973,
+      "pre_actor": 0.953,
+      "R5": 0.953
+    },
+    "even/rear/4": {
+      "R4": 0.926,
+      "pre_actor": 0.91,
+      "R5": 0.91
+    },
+    "even/rear/6": {
+      "R4": 0.976,
+      "pre_actor": 0.95,
+      "R5": 0.95
+    },
+    "even/rear/8": {
+      "R4": 0.555,
+      "pre_actor": 0.54,
+      "R5": 0.54
+    },
+    "even/rear/10": {
+      "R4": 0.617,
+      "pre_actor": 0.605,
+      "R5": 0.605
+    },
+    "even/rear/12": {
+      "R4": 0.63,
+      "pre_actor": 0.627,
+      "R5": 0.605
+    },
+    "even/rear/14": {
+      "R4": 0.676,
+      "pre_actor": 0.672,
+      "R5": 0.446
+    },
+    "even/rear/16": {
+      "R4": 0.553,
+      "pre_actor": 0.527,
+      "R5": 0.527
+    },
+    "even/rear/18": {
+      "R4": 0.815,
+      "pre_actor": 0.797,
+      "R5": 0.797
+    },
+    "even/rear/20": {
+      "R4": 0.957,
+      "pre_actor": 0.934,
+      "R5": 0.934
+    },
+    "even/rear/22": {
+      "R4": 0.983,
+      "pre_actor": 0.968,
+      "R5": 0.968
+    },
+    "even/rear/24": {
+      "R4": 0.739,
+      "pre_actor": 0.733,
+      "R5": 0.733
+    },
+    "odd/front/1": {
+      "R4": 0.494,
+      "pre_actor": 0.489,
+      "R5": 0.489
+    },
+    "odd/front/3": {
+      "R4": 0.94,
+      "pre_actor": 0.927,
+      "R5": 0.927
+    },
+    "odd/front/5": {
+      "R4": 0.919,
+      "pre_actor": 0.905,
+      "R5": 0.905
+    },
+    "odd/front/7": {
+      "R4": 0.817,
+      "pre_actor": 0.795,
+      "R5": 0.795
+    },
+    "odd/front/9": {
+      "R4": 0.537,
+      "pre_actor": 0.521,
+      "R5": 0.521
+    },
+    "odd/front/11": {
+      "R4": 0.78,
+      "pre_actor": 0.755,
+      "R5": 0.755
+    },
+    "odd/front/13": {
+      "R4": 0.954,
+      "pre_actor": 0.939,
+      "R5": 0.939
+    },
+    "odd/front/15": {
+      "R4": 0.666,
+      "pre_actor": 0.641,
+      "R5": 0.641
+    },
+    "odd/front/17": {
+      "R4": 0.705,
+      "pre_actor": 0.672,
+      "R5": 0.672
+    },
+    "odd/front/19": {
+      "R4": 0.918,
+      "pre_actor": 0.897,
+      "R5": 0.897
+    },
+    "odd/front/21": {
+      "R4": 0.919,
+      "pre_actor": 0.899,
+      "R5": 0.899
+    },
+    "odd/front/23": {
+      "R4": 0.912,
+      "pre_actor": 0.892,
+      "R5": 0.892
+    },
+    "odd/rear/1": {
+      "R4": 0.629,
+      "pre_actor": 0.624,
+      "R5": 0.624
+    },
+    "odd/rear/3": {
+      "R4": 0.973,
+      "pre_actor": 0.954,
+      "R5": 0.954
+    },
+    "odd/rear/5": {
+      "R4": 0.934,
+      "pre_actor": 0.911,
+      "R5": 0.911
+    },
+    "odd/rear/7": {
+      "R4": 0.808,
+      "pre_actor": 0.788,
+      "R5": 0.788
+    },
+    "odd/rear/9": {
+      "R4": 0.577,
+      "pre_actor": 0.564,
+      "R5": 0.564
+    },
+    "odd/rear/11": {
+      "R4": 0.732,
+      "pre_actor": 0.715,
+      "R5": 0.708
+    },
+    "odd/rear/13": {
+      "R4": 0.81,
+      "pre_actor": 0.756,
+      "R5": 0.587
+    },
+    "odd/rear/15": {
+      "R4": 0.553,
+      "pre_actor": 0.541,
+      "R5": 0.541
+    },
+    "odd/rear/17": {
+      "R4": 0.651,
+      "pre_actor": 0.639,
+      "R5": 0.639
+    },
+    "odd/rear/19": {
+      "R4": 0.927,
+      "pre_actor": 0.904,
+      "R5": 0.904
+    },
+    "odd/rear/21": {
+      "R4": 0.93,
+      "pre_actor": 0.919,
+      "R5": 0.919
+    },
+    "odd/rear/23": {
+      "R4": 0.953,
+      "pre_actor": 0.934,
+      "R5": 0.934
+    },
+    "all/front/1": {
+      "R4": 0.496,
+      "pre_actor": 0.496,
+      "R5": 0.496
+    },
+    "all/front/2": {
+      "R4": 0.947,
+      "pre_actor": 0.938,
+      "R5": 0.938
+    },
+    "all/front/3": {
+      "R4": 0.946,
+      "pre_actor": 0.938,
+      "R5": 0.938
+    },
+    "all/front/4": {
+      "R4": 0.9,
+      "pre_actor": 0.89,
+      "R5": 0.89
+    },
+    "all/front/5": {
+      "R4": 0.92,
+      "pre_actor": 0.909,
+      "R5": 0.909
+    },
+    "all/front/6": {
+      "R4": 0.941,
+      "pre_actor": 0.916,
+      "R5": 0.916
+    },
+    "all/front/7": {
+      "R4": 0.833,
+      "pre_actor": 0.818,
+      "R5": 0.818
+    },
+    "all/front/8": {
+      "R4": 0.592,
+      "pre_actor": 0.585,
+      "R5": 0.585
+    },
+    "all/front/9": {
+      "R4": 0.546,
+      "pre_actor": 0.535,
+      "R5": 0.535
+    },
+    "all/front/10": {
+      "R4": 0.752,
+      "pre_actor": 0.735,
+      "R5": 0.735
+    },
+    "all/front/11": {
+      "R4": 0.79,
+      "pre_actor": 0.771,
+      "R5": 0.771
+    },
+    "all/front/12": {
+      "R4": 0.914,
+      "pre_actor": 0.906,
+      "R5": 0.906
+    },
+    "all/front/13": {
+      "R4": 0.955,
+      "pre_actor": 0.939,
+      "R5": 0.939
+    },
+    "all/front/14": {
+      "R4": 0.809,
+      "pre_actor": 0.79,
+      "R5": 0.79
+    },
+    "all/front/15": {
+      "R4": 0.666,
+      "pre_actor": 0.648,
+      "R5": 0.648
+    },
+    "all/front/16": {
+      "R4": 0.556,
+      "pre_actor": 0.544,
+      "R5": 0.544
+    },
+    "all/front/17": {
+      "R4": 0.706,
+      "pre_actor": 0.678,
+      "R5": 0.678
+    },
+    "all/front/18": {
+      "R4": 0.843,
+      "pre_actor": 0.833,
+      "R5": 0.833
+    },
+    "all/front/19": {
+      "R4": 0.92,
+      "pre_actor": 0.902,
+      "R5": 0.902
+    },
+    "all/front/20": {
+      "R4": 0.917,
+      "pre_actor": 0.903,
+      "R5": 0.903
+    },
+    "all/front/21": {
+      "R4": 0.923,
+      "pre_actor": 0.907,
+      "R5": 0.907
+    },
+    "all/front/22": {
+      "R4": 0.963,
+      "pre_actor": 0.953,
+      "R5": 0.953
+    },
+    "all/front/23": {
+      "R4": 0.908,
+      "pre_actor": 0.896,
+      "R5": 0.896
+    },
+    "all/front/24": {
+      "R4": 0.661,
+      "pre_actor": 0.656,
+      "R5": 0.656
+    },
+    "all/rear/1": {
+      "R4": 0.624,
+      "pre_actor": 0.621,
+      "R5": 0.621
+    },
+    "all/rear/2": {
+      "R4": 0.978,
+      "pre_actor": 0.964,
+      "R5": 0.964
+    },
+    "all/rear/3": {
+      "R4": 0.976,
+      "pre_actor": 0.965,
+      "R5": 0.965
+    },
+    "all/rear/4": {
+      "R4": 0.927,
+      "pre_actor": 0.911,
+      "R5": 0.911
+    },
+    "all/rear/5": {
+      "R4": 0.934,
+      "pre_actor": 0.917,
+      "R5": 0.917
+    },
+    "all/rear/6": {
+      "R4": 0.988,
+      "pre_actor": 0.97,
+      "R5": 0.97
+    },
+    "all/rear/7": {
+      "R4": 0.81,
+      "pre_actor": 0.797,
+      "R5": 0.797
+    },
+    "all/rear/8": {
+      "R4": 0.555,
+      "pre_actor": 0.548,
+      "R5": 0.548
+    },
+    "all/rear/9": {
+      "R4": 0.592,
+      "pre_actor": 0.581,
+      "R5": 0.581
+    },
+    "all/rear/10": {
+      "R4": 0.629,
+      "pre_actor": 0.625,
+      "R5": 0.625
+    },
+    "all/rear/11": {
+      "R4": 0.74,
+      "pre_actor": 0.728,
+      "R5": 0.718
+    },
+    "all/rear/12": {
+      "R4": 0.649,
+      "pre_actor": 0.647,
+      "R5": 0.607
+    },
+    "all/rear/13": {
+      "R4": 0.832,
+      "pre_actor": 0.778,
+      "R5": 0.592
+    },
+    "all/rear/14": {
+      "R4": 0.672,
+      "pre_actor": 0.67,
+      "R5": 0.447
+    },
+    "all/rear/15": {
+      "R4": 0.558,
+      "pre_actor": 0.546,
+      "R5": 0.546
+    },
+    "all/rear/16": {
+      "R4": 0.561,
+      "pre_actor": 0.542,
+      "R5": 0.542
+    },
+    "all/rear/17": {
+      "R4": 0.654,
+      "pre_actor": 0.643,
+      "R5": 0.643
+    },
+    "all/rear/18": {
+      "R4": 0.816,
+      "pre_actor": 0.798,
+      "R5": 0.798
+    },
+    "all/rear/19": {
+      "R4": 0.927,
+      "pre_actor": 0.911,
+      "R5": 0.911
+    },
+    "all/rear/20": {
+      "R4": 0.957,
+      "pre_actor": 0.934,
+      "R5": 0.934
+    },
+    "all/rear/21": {
+      "R4": 0.932,
+      "pre_actor": 0.921,
+      "R5": 0.921
+    },
+    "all/rear/22": {
+      "R4": 0.983,
+      "pre_actor": 0.973,
+      "R5": 0.973
+    },
+    "all/rear/23": {
+      "R4": 0.955,
+      "pre_actor": 0.944,
+      "R5": 0.944
+    },
+    "all/rear/24": {
+      "R4": 0.745,
+      "pre_actor": 0.74,
+      "R5": 0.74
+    }
+  },
+  "source_pre_static_actor": {
+    "even": {
+      "newly_opaque_true_support_pixels": 4065,
+      "strict_cases": []
+    },
+    "odd": {
+      "newly_opaque_true_support_pixels": 4109,
+      "strict_cases": []
+    },
+    "all": {
+      "newly_opaque_true_support_pixels": 9547,
+      "strict_cases": []
+    }
+  },
+  "actual_visual_lane": {
+    "even/rear/10": {
+      "clear_fraction": 0.9031,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "even/rear/12": {
+      "clear_fraction": 0.9611,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "even/rear/14": {
+      "clear_fraction": 0.8973,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "odd/rear/11": {
+      "clear_fraction": 0.9247,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "odd/rear/13": {
+      "clear_fraction": 0.9579,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "odd/rear/15": {
+      "clear_fraction": 0.8884,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "all/rear/10": {
+      "clear_fraction": 0.9381,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "all/rear/11": {
+      "clear_fraction": 0.9356,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "all/rear/12": {
+      "clear_fraction": 0.9611,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "all/rear/13": {
+      "clear_fraction": 0.9624,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "all/rear/14": {
+      "clear_fraction": 0.8973,
+      "columns_with_clear": 56,
+      "columns": 56
+    },
+    "all/rear/15": {
+      "clear_fraction": 0.8935,
+      "columns_with_clear": 56,
+      "columns": 56
+    }
+  },
+  "warnings": [
+    {
+      "case": "even/rear/14",
+      "R4": 0.676,
+      "pre_actor": 0.672,
+      "R5": 0.446,
+      "added_opaque_true_static": 1516,
+      "prior_threshold": 0.48,
+      "status": "strict legacy metric RED -- true static projection, not corridor"
+    },
+    {
+      "case": "all/rear/14",
+      "R4": 0.672,
+      "pre_actor": 0.67,
+      "R5": 0.447,
+      "added_opaque_true_static": 1493,
+      "prior_threshold": 0.48,
+      "status": "strict legacy metric RED -- true static projection, not corridor"
+    }
+  ],
+  "production_collision_probe": "separate actual Salt Road Godot wall.ground_step and FieldWorks.step evidence; not a native combat tick",
+  "legacy_broad_pass": 94,
+  "legacy_broad_total": 96,
+  "source_pre_static_actor_pass": 96,
+  "source_pre_static_actor_total": 96,
+  "actual_visual_lane_pass": 12,
+  "actual_visual_lane_total": 12
+}

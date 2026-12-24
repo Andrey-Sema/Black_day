@@ -1,0 +1,177 @@
+{
+  "source_sha256": "3dcb17683e40233259aad2221de3f80c8c6830f485df5cd51f2ea25507efe3bf",
+  "final_sha256": "37def0a1cbc61afea57b075e5df8810a28be1eba5e617f5f6cd35e7a903dacb9",
+  "gates": {
+    "front9": {
+      "world_rect": [
+        -50,
+        284,
+        100,
+        114
+      ],
+      "pixels": [
+        150,
+        171
+      ],
+      "physical_changed_cells": 4047,
+      "visible_liner_cells": 1093,
+      "depth_change_max": 30.385009765625,
+      "wound": {
+        "mortar_caps": 1,
+        "bed_caps": 1,
+        "flags_removed": 45,
+        "anchored_stones": 28,
+        "depth": 29.0,
+        "centre": [
+          -13.6,
+          -23.9
+        ],
+        "radius": [
+          20.5,
+          19.8
+        ]
+      },
+      "changed_native_rgb": 3537,
+      "exact_projected_nonzero_ray_support": 4713,
+      "protected_stock_samples": 524,
+      "disputed_native_samples_excluded": 0,
+      "visible_liner_cells_in_gate_band": 1093,
+      "native_rgb_changes_in_gate_own_hp_band": 2598,
+      "liner_luminance_p1_p10_median": [
+        46.51,
+        79.23,
+        104.67
+      ],
+      "near_black_liner_texels": 0
+    },
+    "front16": {
+      "world_rect": [
+        -50,
+        580,
+        100,
+        114
+      ],
+      "pixels": [
+        150,
+        171
+      ],
+      "physical_changed_cells": 4527,
+      "visible_liner_cells": 1073,
+      "depth_change_max": 29.709228515625,
+      "wound": {
+        "mortar_caps": 1,
+        "bed_caps": 1,
+        "flags_removed": 44,
+        "anchored_stones": 28,
+        "depth": 30.2,
+        "centre": [
+          -13.6,
+          -23.9
+        ],
+        "radius": [
+          20.5,
+          21.0
+        ]
+      },
+      "changed_native_rgb": 4623,
+      "exact_projected_nonzero_ray_support": 5163,
+      "protected_stock_samples": 674,
+      "disputed_native_samples_excluded": 0,
+      "visible_liner_cells_in_gate_band": 1073,
+      "native_rgb_changes_in_gate_own_hp_band": 2821,
+      "liner_luminance_p1_p10_median": [
+        51.03,
+        79.7,
+        108.11
+      ],
+      "near_black_liner_texels": 0
+    },
+    "rear9": {
+      "world_rect": [
+        -1586,
+        284,
+        100,
+        114
+      ],
+      "pixels": [
+        150,
+        171
+      ],
+      "physical_changed_cells": 3886,
+      "visible_liner_cells": 1242,
+      "depth_change_max": 33.739990234375,
+      "wound": {
+        "mortar_caps": 1,
+        "bed_caps": 1,
+        "flags_removed": 43,
+        "anchored_stones": 28,
+        "depth": 29.0,
+        "centre": [
+          13.6,
+          -23.9
+        ],
+        "radius": [
+          20.5,
+          19.8
+        ]
+      },
+      "changed_native_rgb": 3330,
+      "exact_projected_nonzero_ray_support": 4269,
+      "protected_stock_samples": 451,
+      "disputed_native_samples_excluded": 0,
+      "visible_liner_cells_in_gate_band": 1236,
+      "native_rgb_changes_in_gate_own_hp_band": 2487,
+      "liner_luminance_p1_p10_median": [
+        50.64,
+        90.66,
+        106.83
+      ],
+      "near_black_liner_texels": 0
+    },
+    "rear16": {
+      "world_rect": [
+        -1586,
+        580,
+        100,
+        114
+      ],
+      "pixels": [
+        150,
+        171
+      ],
+      "physical_changed_cells": 2986,
+      "visible_liner_cells": 754,
+      "depth_change_max": 25.10546875,
+      "wound": {
+        "mortar_caps": 1,
+        "bed_caps": 1,
+        "flags_removed": 47,
+        "anchored_stones": 28,
+        "depth": 30.2,
+        "centre": [
+          -13.6,
+          -23.9
+        ],
+        "radius": [
+          20.5,
+          21.0
+        ]
+      },
+      "changed_native_rgb": 2335,
+      "exact_projected_nonzero_ray_support": 2890,
+      "protected_stock_samples": 1082,
+      "disputed_native_samples_excluded": 0,
+      "visible_liner_cells_in_gate_band": 754,
+      "native_rgb_changes_in_gate_own_hp_band": 1593,
+      "liner_luminance_p1_p10_median": [
+        37.24,
+        61.51,
+        100.18
+      ],
+      "near_black_liner_texels": 0
+    }
+  },
+  "physical_source_alpha_preserved": true,
+  "stock_owner_rgba_exact": true,
+  "changed_only_ray_proven_gate_deck_pixels": 13825
+}

@@ -3,12 +3,21 @@ extends SceneTree
 ## godot --path . --rendering-driver opengl3 --resolution 1600x900 \
 ##   -s res://tools/art/castles/outer_damage_shot.gd -- \
 ##   --story=raven_keep --side=east --zoom=1.05 --out=/tmp/crown-east
-## Repeat for east/west/north/south and zoom 0.65. Same camera/seed/pose in every frame.
-## This is an art-only capture tool: never saves a campaign or changes game rules.
+## Repeat for east/west/north/south, --gate-number=2 and --wall-only, and zoom 0.65.
+## Staged HP and the actual simulation sprites, not an automated combat victory.
+## A disposable user directory is required: normal story deployment writes a test profile.
 
 const STAGES: Array[String] = ["intact", "light", "heavy", "breach", "mixed", "repaired"]
 var _validate_fixture := false
 var _wall_only := false
+var _gate_number := 1
+var _module_choice := -1
+var _module_place := -1
+var _expected_castle := 0
+var _mixed_adjacent := 0
+var _mixed_stress := false
+var _double_breach := false
+var _fixture_tick := -1
 var _attacker: SimSquad
 var _attacker_home := Vector2.ZERO
 var _story := "raven_keep"
@@ -32,6 +41,20 @@ func _initialize() -> void:
 			_validate_fixture = true
 		elif arg == "--wall-only":
 			_wall_only = true
+		elif arg.begins_with("--gate-number="):
+			_gate_number = arg.trim_prefix("--gate-number=").to_int()
+		elif arg.begins_with("--module="):
+			_module_choice = arg.trim_prefix("--module=").to_int()
+		elif arg.begins_with("--module-place="):
+			_module_place = arg.trim_prefix("--module-place=").to_int()
+		elif arg.begins_with("--expect-castle="):
+			_expected_castle = arg.trim_prefix("--expect-castle=").to_int()
+		elif arg == "--double-breach":
+			_double_breach = true
+		elif arg == "--mixed-stress":
+			_mixed_stress = true
+		elif arg.begins_with("--mixed-adjacent="):
+			_mixed_adjacent = arg.trim_prefix("--mixed-adjacent=").to_int()
 		elif arg.begins_with("--story="):
 			_story = arg.trim_prefix("--story=")
 		elif arg.begins_with("--side="):
@@ -44,7 +67,17 @@ func _initialize() -> void:
 		printerr("Actual GL renderer required; a headless image is not acceptance evidence.")
 		quit(2)
 		return
-	if _side not in ["east", "west", "north", "south"] or _zoom <= 0.0:
+	if (
+		_side not in ["east", "west", "north", "south"]
+		or _zoom <= 0.0
+		or _gate_number < 1
+		or _gate_number > 2
+		or (_module_choice >= 0 and _module_place >= 0)
+		or _mixed_adjacent not in [-1, 0, 1]
+		or (_wall_only and _mixed_adjacent != 0)
+		or (_mixed_stress and _mixed_adjacent != -1)
+		or (_double_breach and (not _wall_only or _side not in ["east", "west"]))
+	):
 		quit(2)
 		return
 	if not _validate_fixture and DirAccess.make_dir_recursive_absolute(_out) != OK:
@@ -105,16 +138,38 @@ func _fixture() -> bool:
 		return false
 	var wall := _world.siege.fortress
 	_art = CastleArt.of(wall)
-	if _art == null:
+	var campaign := _sandbox.get("_campaign") as Object
+	var state := campaign.get("state") as Object if campaign != null else null
+	var expected := _expected_castle if _expected_castle > 0 else _world.db.story.castle(_story)
+	if (
+		_art == null
+		or _art._shape_id != expected
+		or state == null
+		or str(state.get("story_id")) != _story
+	):
+		printerr("Fixture did not load the requested story and castle ", _story, "/", expected)
 		return false
+	_fixture_tick = _world.tick
 	_select_run(wall)
 	if _focus < 2 or _focus + 4 >= _modules.size():
 		printerr("Too few modules around selected wall.")
 		return false
-	_camera_position = BattleSpace.project(wall.center(_modules[_focus]))
+	if _double_breach and _modules[_focus - 1].gate:
+		printerr("Double breach needs a preceding non-gate module.")
+		return false
+	if _mixed_adjacent != 0:
+		if (
+			_turrets.size() != 2
+			or _modules[_focus + _mixed_adjacent].gate
+			or (_mixed_stress and _modules[_focus - 2].gate)
+		):
+			printerr("Mixed-adjacent requires a paired gate beside a non-gate module.")
+			return false
+	_camera_position = BattleSpace.project(_ground_rect(wall, _modules[_focus]).get_center())
 	var camera := _sandbox.get("_camera") as BattleCamera
 	camera.zoom = Vector2.ONE * _zoom
 	camera.center_on(_camera_position)
+	_camera_position = camera.position
 	_add_props(wall)
 	print(
 		"castle ",
@@ -130,7 +185,13 @@ func _fixture() -> bool:
 		" tick ",
 		_world.tick,
 		" focus ",
-		_modules[_focus].index
+		_modules[_focus].index,
+		" place ",
+		CastleArt.place(wall, _modules[_focus]),
+		" seed ",
+		_world.rng_seed,
+		" mixed-adjacent ",
+		_mixed_adjacent
 	)
 	return true
 
@@ -144,11 +205,27 @@ func _select_run(wall: SiegeFortress) -> void:
 			if wall.ring.run_of(block) == run:
 				_modules.append(block)
 	_focus = _modules.size() / 2
-	if _side in ["east", "west"] and not _wall_only:
-		for i in range(2, _modules.size() - 4):
-			if _modules[i].gate:
+	if _module_choice >= 0 or _module_place >= 0:
+		_focus = -1
+		for i in _modules.size():
+			var choice := _modules[i]
+			if choice.index == _module_choice or CastleArt.place(wall, choice) == _module_place:
 				_focus = i
 				break
+		if _focus < 0 or (_wall_only and _modules[_focus].gate):
+			_focus = -1
+			return
+	elif _side in ["east", "west"] and not _wall_only:
+		var count := 0
+		_focus = -1
+		for i in range(2, _modules.size() - 4):
+			if _modules[i].gate:
+				count += 1
+				if count == _gate_number:
+					_focus = i
+					break
+		if _focus < 0:
+			return
 	else:
 		while _focus < _modules.size() - 4 and _modules[_focus].gate:
 			_focus += 1
@@ -179,8 +256,11 @@ func _add_props(wall: SiegeFortress) -> void:
 			mounted = WallGarrison.mount_shared(_world, squad, section)
 		if mounted:
 			break
-	_attacker_home = wall.face(_modules[_focus], 1, 95.0)
-	_attacker = _world.spawn_squad(&"spearman", 1, _attacker_home, Vector2.LEFT, 5)
+	var focus := _modules[_focus]
+	var normal := wall.outward(focus)
+	_attacker_home = wall.face(focus, 1, 95.0)
+	# Small enough to display separate bodies across even the narrowest genuine pass.
+	_attacker = _world.spawn_squad(&"spearman", 1, _attacker_home, -normal, 3)
 	var tower := siege.works.build_tower(wall.face(_modules[_focus + 4], 0, 155.0), &"arrow")
 	print(
 		"fixture props: ladder ",
@@ -207,6 +287,8 @@ func _set_stage() -> void:
 			block.hp = block.max_hp * 2 / 5
 		"breach":
 			block.hp = 0
+			if _double_breach:
+				_modules[_focus - 1].hp = 0
 		"mixed":
 			block.hp = 0
 			_modules[_focus - 1].hp = _modules[_focus - 1].max_hp * 3 / 4
@@ -215,22 +297,156 @@ func _set_stage() -> void:
 			if _turrets.size() == 2:
 				_turrets[0].hp = 0
 				_turrets[1].hp = _turrets[1].max_hp(_world.siege.catalog)
-	# Real ground sprites stand in the visible opening in the staged breach frames.
-	if _attacker != null:
-		var at := _world.siege.fortress.center(block) if block.hp == 0 else _attacker_home
-		var delta := at - _attacker.anchor
-		_attacker.anchor = at
-		_attacker.prev_anchor = at
-		for member in _attacker.members:
-			member.pos += delta
-			member.prev_pos = member.pos
+			if _mixed_adjacent != 0:
+				block.hp = block.max_hp * 2 / 5
+				_modules[_focus + _mixed_adjacent].hp = 0
+				_turrets[1].hp = _turrets[1].max_hp(_world.siege.catalog) * 2 / 5
+				if _mixed_stress:
+					for step: int in [1, 2]:
+						_modules[_focus + step].hp = _modules[_focus + step].max_hp
+					_modules[_focus - 2].hp = 0
+					_turrets[0].hp = _turrets[0].max_hp(_world.siege.catalog) * 2 / 5
+	# Make the actual squad's bodies cross the genuine open ground rectangle. Do not
+	# merely move the squad anchor: the paused renderer may still hold last tick's rows.
+	_place_attacker(_attacker_block())
+	var soldiers := _sandbox.get("_soldiers") as SoldierArt
+	soldiers.reset()
+	soldiers.prepare(_world)
+	var camera := _sandbox.get("_camera") as BattleCamera
+	soldiers.render(_world, 1.0, camera.visible_area())
 	# The camera and simulation tick stay fixed. The real landscape key sees the changed HP.
 	(_sandbox.get("_landscape") as CanvasItem).queue_redraw()
 
 
+func _attacker_block() -> SiegeSegment:
+	var adjacent := _mixed_adjacent if STAGES[_stage] == "mixed" else 0
+	return _modules[_focus + adjacent]
+
+
+func _ground_rect(wall: SiegeFortress, block: SiegeSegment) -> Rect2:
+	if wall.ring != null and block.index >= wall.segments.size():
+		return wall.ring.rect(block)
+	return Rect2(
+		wall.x - wall.half_width, block.band.x, wall.half_width * 2.0, block.band.y - block.band.x
+	)
+
+
+func _place_attacker(block: SiegeSegment) -> void:
+	var wall := _world.siege.fortress
+	var normal := wall.outward(block)
+	var tangent := normal.orthogonal()
+	var area := _ground_rect(wall, block)
+	var radius := 0.0
+	for member in _attacker.members:
+		radius = maxf(radius, member.def.radius)
+	var safe := area.grow(-radius - 1.0)
+	var centre := _attacker_home
+	var count := _attacker.members.size()
+	var spread := radius * 2.25
+	if CastleArt.ruined(block):
+		centre = safe.get_center()
+		if STAGES[_stage] == "mixed":
+			centre -= normal * safe.size.dot(normal.abs()) * 0.18
+		spread = minf(spread, safe.size.dot(tangent.abs()) / maxf(1.0, count - 1.0))
+	_attacker.anchor = centre
+	_attacker.prev_anchor = centre
+	_attacker.facing = -normal
+	_attacker.refresh_formation()
+	for i in count:
+		var member := _attacker.members[i]
+		var at := centre + tangent * (i - (count - 1.0) * 0.5) * spread
+		member.pos = at
+		member.prev_pos = at
+		member.velocity = Vector2.ZERO
+		member.z = 0.0
+		member.soldier_dirty = true
+		_world.grid.move(member)
+
+
+## A technical fixture run proves the paused game's renderer actually regrouped at
+## these positions. A correct model/anchor alone would not prove visibility on screen.
+func _validate_attackers_visible() -> bool:
+	if _attacker == null or _world.tick != _fixture_tick:
+		printerr("Staged fixture lost the squad or advanced the real simulation tick.")
+		return false
+	var wall := _world.siege.fortress
+	var block := _attacker_block()
+	var area := _ground_rect(wall, block)
+	var soldiers := _sandbox.get("_soldiers") as SoldierArt
+	for member in _attacker.members:
+		var foot: Vector2 = soldiers.drawn.get(member.id, Vector2.INF)
+		if not member.is_alive() or not foot.is_finite():
+			printerr("Actor ", member.id, " was not drawn in ", STAGES[_stage])
+			return false
+		if foot.distance_to(BattleSpace.project(member.pos)) > 1.5 or member.z != 0.0:
+			printerr("Actor ", member.id, " retained stale rendered position in ", STAGES[_stage])
+			return false
+		if CastleArt.ruined(block):
+			var safe := area.grow(-member.def.radius)
+			var along := member.pos.y if wall.outward(block).x != 0 else member.pos.x
+			if (
+				not safe.has_point(member.pos)
+				or not wall.passage_contains(block, along, member.def.radius)
+			):
+				printerr("Actor ", member.id, " did not enter the actual open module.")
+				return false
+		elif area.has_point(member.pos):
+			printerr("Actor entered solid masonry in the fixture.")
+			return false
+	return true
+
+
+func _validate_capture_state() -> bool:
+	var camera := _sandbox.get("_camera") as BattleCamera
+	if not (
+		camera.position.is_equal_approx(_camera_position)
+		and camera.zoom.is_equal_approx(Vector2.ONE * _zoom)
+	):
+		printerr("Camera moved during capture. Park the pointer away from the viewport edges.")
+		return false
+	if _double_breach and STAGES[_stage] == "breach":
+		if CastleArt.sheet_of(_world.siege.fortress, _attacker_block()) != CastleArt.ALL:
+			printerr("Double breach fixture did not select ALL source.")
+			return false
+		print("double breach ALL source, module ", _attacker_block().index)
+	if _mixed_adjacent != 0 and STAGES[_stage] == "mixed":
+		var gate := _modules[_focus]
+		var wall := _world.siege.fortress
+		var prefix := "rear" if _side == "west" else "front"
+		var key := "%s%d" % [prefix, CastleArt.place(wall, gate)]
+		var slot := CastleArt._gate_damage(_world.siege, key)
+		var slot_ok := slot == 10 if _mixed_stress else slot in [11, 14]
+		if (
+			not slot_ok
+			or (_mixed_stress and CastleArt.sheet_of(wall, _attacker_block()) != CastleArt.ALL)
+			or not _attacker_block().passable()
+			or gate.hp <= 0
+			or gate.hp > gate.max_hp - gate.hp
+		):
+			printerr("Fixture must render a heavy gate, two damaged towers and its open neighbour.")
+			return false
+		print("mixed pair slot ", slot, " adjacent breach module ", _attacker_block().index)
+	return true
+
+
 func _save() -> bool:
+	if not _validate_capture_state():
+		return false
+	if not _validate_attackers_visible():
+		return false
 	if _validate_fixture:
-		print("fixture only: ", STAGES[_stage], " HP ", _modules[_focus].hp, " tick ", _world.tick)
+		print(
+			"fixture only: ",
+			STAGES[_stage],
+			" HP ",
+			_modules[_focus].hp,
+			" tick ",
+			_world.tick,
+			" model/rendered actors ",
+			_attacker.members.size(),
+			"/",
+			_attacker.members.size()
+		)
 		return true
 	var image := root.get_texture().get_image()
 	if image == null or image.is_empty():

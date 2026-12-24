@@ -132,11 +132,33 @@ func module(canvas: Node2D, siege: SiegeBattle, block: SiegeSegment, light: Colo
 		)
 	var owned := areas(wall, block)
 	var patches := _module_tower_patches(siege, block, owned, wall_source)
-	for area in owned:
-		_draw_partition(canvas, sheet, start, area, tint, patches)
+	var join := directional_end_split(
+		wall, block, CastleGatePairArt.directional_caps_enabled(_gates)
+	)
+	if is_finite(join):
+		var lower_patches := _module_tower_patches(siege, block, owned, "all")
+		CastleGatePairArt.draw_cap_partitions(
+			owned,
+			join,
+			func(area: Rect2) -> void: _draw_partition(canvas, sheet, start, area, tint, patches),
+			func(area: Rect2) -> void:
+				_draw_partition(canvas, _sheets[ALL], start, area, tint, lower_patches)
+		)
+	else:
+		for area in owned:
+			_draw_partition(canvas, sheet, start, area, tint, patches)
 	var marks := fallback_crack_marks(block, picture)
 	if marks > 0:
 		_cracks(canvas, wall, block, marks)
+
+
+static func directional_end_split(wall: SiegeFortress, block: SiegeSegment, enabled: bool) -> float:
+	return CastleGatePairArt.directional_end_split(
+		enabled and ruined(block) and _run(wall, block) in [FRONT, SiegeRing.REAR],
+		_beside(wall, block, -1),
+		_beside(wall, block, 1),
+		(block.center() - wall.bounds.position.y) * BattleSpace.DEPTH - WALK_LIFT
+	)
 
 
 func wall_damage_key() -> String:
@@ -328,22 +350,8 @@ func _draw_patch(
 	)
 
 
-## The four disjoint strips around the inner rectangle. Never cover a damaged tower twice.
 static func remainder(outer: Rect2, cut: Rect2) -> Array[Rect2]:
-	var a := outer.position
-	var b := outer.end
-	var c := cut.position
-	var d := cut.end
-	var out: Array[Rect2] = []
-	for box: Rect2 in [
-		Rect2(a.x, a.y, outer.size.x, c.y - a.y),
-		Rect2(a.x, d.y, outer.size.x, b.y - d.y),
-		Rect2(a.x, c.y, c.x - a.x, cut.size.y),
-		Rect2(d.x, c.y, b.x - d.x, cut.size.y),
-	]:
-		if box.has_area():
-			out.append(box)
-	return out
+	return CastleGatePairArt.remainder(outer, cut)
 
 
 ## Changes in a turret invalidate only the modules that paint its rectangle.

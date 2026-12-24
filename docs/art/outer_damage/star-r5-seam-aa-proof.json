@@ -1,0 +1,104 @@
+{
+  "scope": "R5 Star rear16 all-ruin boundary k14; actual Cycles bank AA replacement, not alpha erasure",
+  "before_sha256": "61b1469b9935b10e9932638db843715812b39f2c6ce74e3248139e0f72a27248",
+  "after_sha256": "2a4de9865139fc398b199916d87f39039c8edfb064893c920c871cde2f64f5df",
+  "source_raw_bank_sha256": "25ed3cf1426e7c691cb1059cf550d15365ce00fcfcf8a299dfea5c5099f440f2",
+  "source_physical_ray_sha256": "3c43fb3bd3d4174e066c86f2ee31821fbb0059c86425f11c46c4b16b5c0f797c",
+  "candidate_texels": [
+    {
+      "local_xy": [
+        124,
+        97
+      ],
+      "old_rgba": [
+        118,
+        96,
+        83,
+        255
+      ],
+      "actual_bank_rgba": [
+        138,
+        86,
+        64,
+        51
+      ]
+    },
+    {
+      "local_xy": [
+        125,
+        97
+      ],
+      "old_rgba": [
+        108,
+        83,
+        73,
+        255
+      ],
+      "actual_bank_rgba": [
+        183,
+        116,
+        86,
+        25
+      ]
+    },
+    {
+      "local_xy": [
+        126,
+        97
+      ],
+      "old_rgba": [
+        94,
+        67,
+        59,
+        255
+      ],
+      "actual_bank_rgba": [
+        71,
+        43,
+        32,
+        25
+      ]
+    },
+    {
+      "local_xy": [
+        127,
+        97
+      ],
+      "old_rgba": [
+        79,
+        53,
+        45,
+        255
+      ],
+      "actual_bank_rgba": [
+        139,
+        101,
+        87,
+        25
+      ]
+    }
+  ],
+  "all_four_cut_subrays": true,
+  "actual_selected_ray_hits": 0,
+  "native_stock_owner_values": [
+    255,
+    255,
+    255,
+    255
+  ],
+  "grounded_support_alpha": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "garden_alpha": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "visible_actor_slots_affected": 0,
+  "exact_all_other_rgba_unchanged": true,
+  "fully_erased_texels": 0
+}

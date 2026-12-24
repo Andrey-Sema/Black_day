@@ -15,6 +15,7 @@ class Pair:
 	var area: Rect2
 	var cells: Array[Rect2] = []
 	var layered := false
+	var directional_zero_caps := false
 	var wall_cells: Dictionary[String, Rect2] = {}
 	var visibility: Dictionary[String, String] = {}
 
@@ -30,6 +31,63 @@ class Pair:
 			var available := Rect2(Vector2.ZERO, size)
 			_valid = cells.all(func(cell: Rect2) -> bool: return available.encloses(cell))
 		return _valid
+
+
+## Only a complete layered set with the physically verified art contract opts in.
+static func directional_caps_enabled(gates: Dictionary[String, Pair]) -> bool:
+	if gates.is_empty():
+		return false
+	for pair: Pair in gates.values():
+		if not pair.layered or not pair.directional_zero_caps:
+			return false
+	return true
+
+
+## A null previous neighbor is a run boundary, not standing support.
+static func directional_end_split(
+	enabled: bool, previous: SiegeSegment, next: SiegeSegment, split: float
+) -> float:
+	if not enabled or previous == null or previous.hp <= 0 or previous.dismantled:
+		return INF
+	if next == null or (next.hp > 0 and not next.dismantled):
+		return INF
+	return split
+
+
+## The standing preceding module supports the leading torn end; the trailing
+## half beside the next ruin receives common short, grounded ALL fragments.
+## Both callbacks draw their original separately composed actor masks.
+static func draw_cap_partitions(
+	owned: Array[Rect2], join: float, draw_upper: Callable, draw_lower: Callable
+) -> void:
+	for area in owned:
+		var above := clampf(join - area.position.y, 0.0, area.size.y)
+		if above > 0.0:
+			draw_upper.call(Rect2(area.position, Vector2(area.size.x, above)))
+		if above < area.size.y:
+			draw_lower.call(
+				Rect2(
+					area.position + Vector2(0.0, above), Vector2(area.size.x, area.size.y - above)
+				)
+			)
+
+
+## The four disjoint strips around the inner rectangle. Never cover a damaged tower twice.
+static func remainder(outer: Rect2, cut: Rect2) -> Array[Rect2]:
+	var a := outer.position
+	var b := outer.end
+	var c := cut.position
+	var d := cut.end
+	var out: Array[Rect2] = []
+	for box: Rect2 in [
+		Rect2(a.x, a.y, outer.size.x, c.y - a.y),
+		Rect2(a.x, d.y, outer.size.x, b.y - d.y),
+		Rect2(a.x, c.y, c.x - a.x, cut.size.y),
+		Rect2(d.x, c.y, b.x - d.x, cut.size.y),
+	]:
+		if box.has_area():
+			out.append(box)
+	return out
 
 
 static func cell_index(near: int, far: int) -> int:
@@ -102,6 +160,12 @@ static func decode(
 			):
 				continue
 			pair.layered = true
+			# Only an authored set whose EVEN/ODD plans have a supported tall
+			# leading end and common low trailing end opts into the split.
+			var contract: Variant = document.get("zero_end_contract")
+			pair.directional_zero_caps = (
+				contract is String and contract == "previous_tall_next_low"
+			)
 		if pair.layered and not _independent(pair, out):
 			return {}
 		out[key] = pair

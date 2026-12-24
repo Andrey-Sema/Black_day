@@ -1,0 +1,267 @@
+{
+  "light": {
+    "sites": [
+      [
+        11,
+        1,
+        137.87096774193537
+      ],
+      [
+        11,
+        0,
+        167.29032258064512
+      ],
+      [
+        12,
+        1,
+        221.48387096774195
+      ],
+      [
+        12,
+        0,
+        202.12903225806463
+      ],
+      [
+        13,
+        1,
+        221.48387096774195
+      ],
+      [
+        13,
+        0,
+        202.12903225806463
+      ],
+      [
+        14,
+        1,
+        137.87096774193537
+      ],
+      [
+        14,
+        0,
+        167.29032258064512
+      ]
+    ],
+    "changed_pixels": 3666,
+    "physical_fragment_pixels": 2121,
+    "old_dark_luma": [
+      12.27,
+      40.11,
+      74.01
+    ],
+    "current_dark_luma": [
+      38.53,
+      72.15,
+      121.31
+    ],
+    "alpha_changes": 0,
+    "locked_pixel_changes": 0,
+    "sha256": "d90910af638ea3a91aca3cb48c79b8dfc8a8b848c4644c7eeb5e4388cc88591c"
+  },
+  "heavy": {
+    "sites": [
+      [
+        11,
+        1,
+        137.87096774193537
+      ],
+      [
+        11,
+        0,
+        167.29032258064512
+      ],
+      [
+        12,
+        1,
+        221.48387096774195
+      ],
+      [
+        12,
+        0,
+        202.12903225806463
+      ],
+      [
+        13,
+        1,
+        221.48387096774195
+      ],
+      [
+        13,
+        0,
+        202.12903225806463
+      ],
+      [
+        14,
+        1,
+        137.87096774193537
+      ],
+      [
+        14,
+        0,
+        167.29032258064512
+      ]
+    ],
+    "changed_pixels": 11620,
+    "physical_fragment_pixels": 5942,
+    "old_dark_luma": [
+      2.78,
+      36.83,
+      72.66
+    ],
+    "current_dark_luma": [
+      35.35,
+      67.02,
+      126.15
+    ],
+    "alpha_changes": 0,
+    "locked_pixel_changes": 0,
+    "sha256": "3dcb17683e40233259aad2221de3f80c8c6830f485df5cd51f2ea25507efe3bf"
+  },
+  "even": {
+    "new_physical_pixels": 58106,
+    "orphan_boundary_pixels_removed": 0,
+    "northern_pixels_graded": 48566,
+    "north_before": [
+      7.77,
+      42.56,
+      73.11
+    ],
+    "north_after": [
+      39.54,
+      60.66,
+      79.16
+    ],
+    "south_comparison": [
+      6.49,
+      43.51,
+      75.06
+    ],
+    "locked_pixel_changes": 0,
+    "other_parity_unchanged": true,
+    "support": {
+      "support_pixels": 16109,
+      "removed_ghost_pixels": 214,
+      "cutaway_preserved_pixels": 17330,
+      "protected_gate_overlap": 1221,
+      "gate_actor_bytes_changed": 0,
+      "inner_lane_open_ratios": {
+        "10": 0.645,
+        "12": 0.7401,
+        "14": 0.7527
+      },
+      "tint_offset": [
+        -5,
+        -5,
+        -6
+      ]
+    },
+    "garden_rim": {
+      "upper": 0,
+      "lower": 0,
+      "gate_background": 0
+    },
+    "sha256": "309bd5b2962a58895a62c3bff524f0f8f1baec39783f823b1b4e22b97a167bd0",
+    "cutaway_sha256": "6d73b505638d242420686ebe530fb7a2d933280dde454f2dd5bce2781948bff4"
+  },
+  "odd": {
+    "new_physical_pixels": 54873,
+    "orphan_boundary_pixels_removed": 0,
+    "northern_pixels_graded": 51459,
+    "north_before": [
+      4.35,
+      37.25,
+      72.57
+    ],
+    "north_after": [
+      37.48,
+      57.46,
+      78.72
+    ],
+    "south_comparison": [
+      6.71,
+      42.39,
+      74.11
+    ],
+    "locked_pixel_changes": 0,
+    "other_parity_unchanged": true,
+    "support": {
+      "support_pixels": 14004,
+      "removed_ghost_pixels": 256,
+      "cutaway_preserved_pixels": 14043,
+      "protected_gate_overlap": 39,
+      "gate_actor_bytes_changed": 0,
+      "inner_lane_open_ratios": {
+        "11": 0.7659,
+        "13": 0.7616,
+        "15": 0.7491
+      },
+      "tint_offset": [
+        -5,
+        -5,
+        -6
+      ]
+    },
+    "garden_rim": {
+      "upper": 742,
+      "lower": 105,
+      "gate_background": 102,
+      "gate_actor_bytes_changed": 0,
+      "physical_only": true,
+      "center_gap_unchanged": true
+    },
+    "sha256": "c799dfe8a13c79b76050c35c97aac5a8caeade1bf6543a23d362e6788611e986",
+    "cutaway_sha256": "c0766a82a19138aa77d7ae7850002ae984ceedae1abb46faf1f99a5e12fe0122"
+  },
+  "all": {
+    "new_physical_pixels": 61250,
+    "orphan_boundary_pixels_removed": 0,
+    "northern_pixels_graded": 89987,
+    "north_before": [
+      26.91,
+      57.09,
+      76.65
+    ],
+    "north_after": [
+      51.1,
+      69.3,
+      81.08
+    ],
+    "south_comparison": [
+      22.62,
+      51.87,
+      76.06
+    ],
+    "locked_pixel_changes": 0,
+    "other_parity_unchanged": true,
+    "support": {
+      "support_pixels": 30113,
+      "removed_ghost_pixels": 374,
+      "cutaway_preserved_pixels": 31373,
+      "protected_gate_overlap": 1260,
+      "gate_actor_bytes_changed": 0,
+      "inner_lane_open_ratios": {
+        "10": 0.8214,
+        "11": 0.869,
+        "12": 0.8517,
+        "13": 0.8681,
+        "14": 0.8468,
+        "15": 0.8835
+      },
+      "tint_offset": [
+        -5,
+        -5,
+        -6
+      ]
+    },
+    "garden_rim": {
+      "upper": 0,
+      "lower": 105,
+      "gate_background": 102,
+      "gate_actor_bytes_changed": 0,
+      "physical_only": true,
+      "center_gap_unchanged": true
+    },
+    "sha256": "864ceca069f4c2648a4420dbab444ecac629910b221da9da8a3ec491c7d1b1a8",
+    "cutaway_sha256": "c606dd4cd98fc8d2dbe8d6e8a232132141ae650511fcf10076a17bf0c47f3276"
+  }
+}

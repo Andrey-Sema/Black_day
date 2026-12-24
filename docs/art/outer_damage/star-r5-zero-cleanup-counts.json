@@ -1,0 +1,14 @@
+{
+  "front9:even": 1187,
+  "front16:even": 1320,
+  "rear9:even": 1831,
+  "rear16:even": 1381,
+  "front9:odd": 1418,
+  "front16:odd": 1135,
+  "rear9:odd": 1124,
+  "rear16:odd": 1605,
+  "front9:all": 2647,
+  "front16:all": 3171,
+  "rear9:all": 3122,
+  "rear16:all": 3648
+}

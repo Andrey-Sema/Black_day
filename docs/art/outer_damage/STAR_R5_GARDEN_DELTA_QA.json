@@ -1,0 +1,40 @@
+{
+  "scope": "only real native rim alpha, offline not game screenshot",
+  "unchanged_exact_bytes": [
+    "castle_2_light.png",
+    "castle_2_heavy.png",
+    "2_even.webp",
+    "cutaway_even.png"
+  ],
+  "variants": {
+    "even": {
+      "new_physical_alpha_px": 0,
+      "changed_rgba_px": 0,
+      "changed_cutaway_px": 0,
+      "native_mask_sha256": "1dfd6257abfc74cfe3b399339f8c0573cb03797de3670ab4d58a489902470f3f",
+      "gate_background_only_px": 0,
+      "all_actor_pixels_preserved": true,
+      "changes_confined_to_true_alpha": true
+    },
+    "odd": {
+      "new_physical_alpha_px": 847,
+      "changed_rgba_px": 847,
+      "changed_cutaway_px": 0,
+      "native_mask_sha256": "cd34a68d9a122e175a56f88366c26cea6cdceee0297412205105f086ffe18c57",
+      "gate_background_only_px": 102,
+      "all_actor_pixels_preserved": true,
+      "changes_confined_to_true_alpha": true
+    },
+    "all": {
+      "new_physical_alpha_px": 105,
+      "changed_rgba_px": 105,
+      "changed_cutaway_px": 0,
+      "native_mask_sha256": "5ea742f404a3b1a33e6d0fd03e619cb6fb40c5de2e82bcbd8de99bea56b566d7",
+      "gate_background_only_px": 102,
+      "all_actor_pixels_preserved": true,
+      "changes_confined_to_true_alpha": true
+    }
+  },
+  "zero_gate_actor_modifications": 0,
+  "96_legacy_width_measurements_byte_equal": true
+}
