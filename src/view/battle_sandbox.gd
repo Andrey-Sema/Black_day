@@ -107,7 +107,9 @@ func _ready() -> void:
 			_siege_requests.pending.append(command)
 	)
 	_hud.wall_popup.squads_selected.connect(
-		func(ids: PackedInt32Array) -> void: selection.select_ids(ids)
+		func(ids: PackedInt32Array) -> void:
+			_campaign.stop_recruiting()
+			selection.select_ids(ids)
 	)
 	_hud.tower_popup.work_requested.connect(
 		func(command: SiegeCommand) -> void: _siege_requests.pending.append(command)

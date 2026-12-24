@@ -10519,3 +10519,6 @@ msgstr "Запасной движок: бой продолжается, чуть
 
 msgid "This battle cannot be saved: finish it or start the day again."
 msgstr "Этот бой нельзя сохранить: доиграйте его или начните день заново."
+
+msgid "Right-click again to hire another such squad here. Left-click to finish."
+msgstr "Правый клик ещё раз — нанять и поставить ещё такой же отряд. Левый клик — закончить."

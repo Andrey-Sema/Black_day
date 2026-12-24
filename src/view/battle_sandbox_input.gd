@@ -223,6 +223,8 @@ func _flush_tray() -> void:
 	if hud.touch_blocked():
 		_preset = -1
 		return
+	if not requests.is_empty():
+		_battle._campaign.stop_recruiting()  # another squad was picked
 	var layout := _battle.selection.group_layout()
 	for item: Vector3i in requests:
 		match item.x:
@@ -547,6 +549,7 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		_battle._hud.formations += 1  # the tutorial's formation step
 	var group := label.trim_prefix("group_").to_int() if label.begins_with("group_") else 0
 	if group > 0:
+		_battle._campaign.stop_recruiting()
 		if input.assign_group:
 			_battle.selection.assign_group(group)
 		elif (
@@ -623,6 +626,7 @@ func _handle_selection(
 ) -> void:
 	var viewport_to_battle := _battle.get_global_transform_with_canvas().affine_inverse()
 	var point := viewport_to_battle * viewport_point
+	_battle._campaign.stop_recruiting()
 	if pressed and _siege_requests.place(_battle.world, point):
 		_battle._hud.tower_popup.hide()
 		_battle._hud.sounds.build()
@@ -792,6 +796,7 @@ func _pick_side(side: int, add: bool) -> void:
 	if not CastleSides.known(world) or world.attacker_controlled:
 		return
 	var hud := _battle._hud
+	_battle._campaign.stop_recruiting()
 	var ids := SideButtons.squads_of(world, side)
 	if add or (hud.mobile_controls and hud.touch.mode == TouchBar.Mode.SELECT):
 		_battle.selection.add_ids(ids)

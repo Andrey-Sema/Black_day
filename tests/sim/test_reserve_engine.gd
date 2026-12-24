@@ -53,7 +53,10 @@ func test_a_stopped_owner_hands_the_battle_over_in_the_middle() -> void:
 	assert_false(scene.ticker.paused, "the player notices no pause")
 	assert_eq(scene._native_error, "", "nothing holds the ticks")
 	assert_true(scene._native_error_label.visible, "but the mark stays on the screen")
-	assert_true(SimRoute.owner_label(scene.world).begins_with("Battle: GDScript ("), SimRoute.owner_label(scene.world))
+	assert_true(
+		SimRoute.owner_label(scene.world).begins_with("Battle: GDScript ("),
+		SimRoute.owner_label(scene.world)
+	)
 	_run(scene, 100)
 	scene._review_battle()
 	scene._review_battle()
