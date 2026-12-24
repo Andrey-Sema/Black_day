@@ -50,7 +50,7 @@ def deck(b, h, out=7.0, merlon=7.0, gap=5.0, high=7.0):
     ring = B.machicolations(b, M["dressed"], M["void"], square(R), h, out=out, drop=10.0,
                             spacing=8.0)
     B.outline_core(b, M["dressed"], ring, h + 2.2, h + 7.0, inset=.4)
-    C["_paving"](b, M, B.grown(ring, -2.4), h + 7)
+    C["_paving"](b, M, B.grown(ring, -.6), h + 7)
     B.battlements(b, M["dressed"], ring, h + 7, merlon=merlon, gap=gap, height=high, thick=3.2)
     return h + 7
 
@@ -86,13 +86,22 @@ def loggia(b, h, tall=22.0, posts=4):
 def build(b, kind):
     M_ = M
     if kind in ("catapult", "ballista", "cannon", "mortar", "bombard"):
-        h = {"catapult": 104, "mortar": 98, "bombard": 100}.get(kind, 110)
+        # The weapon layer stands on the deck: FortressArtillery.RISE over screen px a unit (3/4).
+        h = {"catapult": 110, "mortar": 93, "cannon": 125, "bombard": 117}.get(kind, 110)
         body(b, h)
         high = 9.0 if kind in ("cannon", "bombard") else 6.0
         deck(b, h, out=9.0 if kind == "catapult" else 7.0, high=high)
         if kind in ("cannon", "mortar", "bombard"):
             for x in (-17, 17):
                 b.box(M_["iron"], (x, -R - 1.2, 62), (8, 1.2, 8))
+        if kind == "bombard":  # not a layer of its own: the great gun lies on its bed for good
+            z = h + 7
+            b.box(M_["beam"], (-2, 0, z + 3), (50, 22, 6))
+            b.log(M_["iron"], (-20, 0, z + 11), (4, 0, z + 13), 6.5, sides=16)
+            b.log(M_["iron"], (4, 0, z + 13), (40, 0, z + 16), 9.0, sides=16)
+            for x in (6, 17, 28, 39):
+                b.log(M_["iron"], (x, 0, z + 13.2 + (x - 6) / 12), (x + 3, 0, z + 13.4 + (x - 6) / 12),
+                      10.4, sides=16)
         B.banner(b, M_["cloth"], M_["gold"], 0, -R - 1.4, 76, w=13, h=30)
     elif kind == "arquebus":
         body(b, 108)
@@ -101,7 +110,7 @@ def build(b, kind):
                        kind=D["roof"], ridges=M_["ridge"])
     elif kind == "arrow":
         body(b, 112)
-        roof(b, loggia(b, 112), 34, D["roof"])
+        roof(b, loggia(b, 112), 54, D["roof"])
     elif kind == "crossbow":
         body(b, 104)
         z = deck(b, 104)
@@ -128,7 +137,7 @@ def build(b, kind):
     elif kind in ("arcane", "frost", "healing"):
         body(b, 118)
         windows(b, 116, (-15, 0, 15))
-        roof(b, 118, 62 if kind != "healing" else 40, kind)
+        roof(b, 118, 66 if kind != "healing" else 52, kind)
 
 
 def main():
@@ -142,6 +151,9 @@ def main():
         build(b, kind)
         G["done"](b)
     out = Path(ARGS["out"])
+    for catcher in stage.catchers:  # the ground shadow is the game's own (TowerArt.cast)
+        catcher.hide_render = True
+    stage.catchers.clear()
     stage.bake(out, ink=False)
     look.finish(out, out, contrast=1.2, saturation=1.05)
     out.with_suffix(".json").write_text(json.dumps(dict(
