@@ -360,9 +360,9 @@ func cancel(in_battle: bool, story_battle: bool) -> void:
 		menu.open(GameMenu.Mode.MAIN, story_battle)
 
 
-## Dev helper: `godot -- --screenshot=/path.png` saves a frame mid-battle and quits.
+## Dev: `godot -- --screenshot=/path.png` saves a frame (mid-battle or the first morning), quits.
 func maybe_screenshot(path: String, tick: int) -> void:
-	if not path.is_empty() and tick >= SimWorld.TICK_RATE * 26:
+	if not path.is_empty() and (tick >= 520 or tick == 0 and Engine.get_frames_drawn() > 60):
 		get_viewport().get_texture().get_image().save_png(path)
 		get_tree().quit()
 

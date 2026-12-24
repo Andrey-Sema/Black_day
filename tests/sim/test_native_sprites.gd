@@ -210,6 +210,24 @@ func test_camera_only_regroups_preserve_batches_and_refresh_on_world_changes() -
 
 
 ## Every column regroup leaves in the batches, the world units too.
+## New soldiers without a new tick used to switch the kernel off for the whole session.
+func test_soldiers_added_between_ticks_keep_the_kernel() -> void:
+	if not NativeBridge.available() or not NativeBridge.enabled:
+		return
+	var arts := _pair()
+	var native := arts[0]
+	var field := Rect2(0, 0, 4000, 1200)
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 9, field)
+	_add_capacity_soldiers(world, 8)
+	native.render(world, 0.0, field)
+	_add_capacity_soldiers(world, 5)
+	native.render(world, 0.5, field.grow(1000))  # the camera moved: the soldiers are regrouped
+	assert_true(native.is_native(), "the kernel was switched off")
+	assert_eq(native.drawn.size(), world.units.size())
+	for art in arts:
+		art.queue_free()
+
+
 func _same_batches(art: SoldierArt, expected_art: SoldierArt, tick: int) -> bool:
 	for kind: StringName in expected_art._batches:
 		var expected: SoldierArt.Batch = expected_art._batches[kind]

@@ -192,7 +192,10 @@ func glide(
 ## A camera-only regroup takes a SoldierPrefetch job for this cell when one is ready.
 func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 	var fresh := world != art._grouped_world
-	var advance := fresh or world.tick != art._gait_tick
+	# Soldiers added between ticks: stale columns would be refused, and the whole session
+	# would fall back to the GDScript path.
+	var grown := _front.ids.size() != world.units.size()
+	var advance := fresh or grown or world.tick != art._gait_tick
 	var job: SoldierPrefetch.Job = null
 	if advance:
 		_prefetch.settle()
