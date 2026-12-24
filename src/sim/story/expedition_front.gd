@@ -14,7 +14,8 @@ static func withdraw(state: CampaignState, world: SimWorld) -> bool:
 		state.phase = CampaignState.Phase.DEFEAT
 		state.summary = LAST
 		return true
-	var front := CampaignFort.snapshot(world.siege)
+	## The enemy director buys its own batteries; they are not player-owned ruins.
+	var front := CampaignFort.snapshot(world.siege, false)
 	if world.siege.ring_turrets != null:
 		front[CampaignFort.CASTLE] = world.siege.ring_turrets.act_id
 	front["keep_hp"] = world.siege.keep.hp

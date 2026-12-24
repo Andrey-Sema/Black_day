@@ -61,7 +61,7 @@ static func valid_field_flags(fort: Dictionary) -> bool:
 	return not march or west
 
 
-static func snapshot(siege: SiegeBattle) -> Dictionary:
+static func snapshot(siege: SiegeBattle, keep_ruins: bool = true) -> Dictionary:
 	var walls: Array[int] = []
 	var wall_levels := {}
 	var towers := {}
@@ -71,6 +71,8 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 		standing.append(tower)
 	standing.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)
 	for tower in standing:
+		if not keep_ruins and tower.hp == 0:
+			continue
 		towers[str(tower.site)] = {
 			"kind": String(tower.profile.id),
 			"level": tower.level,
@@ -103,7 +105,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 		"towers": towers,
 		"traps": traps,
 		"warehouse": siege.powder_hp,
-		"works": works_of(siege.works),
+		"works": works_of(siege.works, keep_ruins),
 	}
 	if siege.fortress.west_field:
 		data["west_field"] = true
@@ -118,7 +120,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 	return data
 
 
-static func works_of(works: FieldWorks) -> Dictionary:
+static func works_of(works: FieldWorks, keep_ruins: bool = true) -> Dictionary:
 	var walls: Array = []
 	var towers: Array = []
 	var traps: Array = []
@@ -136,6 +138,8 @@ static func works_of(works: FieldWorks) -> Dictionary:
 			)
 		)
 	for tower in works.towers:
+		if not keep_ruins and tower.hp == 0:
+			continue
 		var row := {"kind": String(tower.profile.id), "x": tower.ground.x, "y": tower.ground.y}
 		row.merge(
 			{

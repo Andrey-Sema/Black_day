@@ -103,14 +103,16 @@ func test_fortress_key_follows_damage_stages_not_hit_points() -> void:
 	var section := siege.fortress.segments[0]
 	var key := LandscapeLayer.masonry_key(world)
 	section.hp -= 1
-	assert_eq(section.state(), SiegeSegment.State.INTACT)
-	var chipped := LandscapeLayer.masonry_key(world)
-	assert_true(chipped != key, "the first hit chips the wall")
+	assert_eq(section.state(), SiegeSegment.State.INTACT, "a scratch does not breach the wall")
+	var wall_light := LandscapeLayer.masonry_key(world)
+	assert_true(wall_light != key, "an authored wall shows damage on the first hit")
 	section.hp -= 1
-	assert_eq(LandscapeLayer.masonry_key(world), chipped, "the next only moves the health bar")
+	assert_eq(LandscapeLayer.masonry_key(world), wall_light, "another light hit only moves the bar")
 	section.hp = section.max_hp / 2
 	var damaged := LandscapeLayer.masonry_key(world)
-	assert_true(damaged != chipped, "a damaged wall shows its cracks")
+	assert_true(damaged != wall_light, "the wall changes to heavy damage at half health")
+	section.hp -= 1
+	assert_eq(LandscapeLayer.masonry_key(world), damaged, "another heavy hit only moves the bar")
 	section.heat_until = world.tick + 40
 	assert_true(LandscapeLayer.masonry_key(world) != damaged, "a burning wall shows its fire")
 	section.heat_until = 0

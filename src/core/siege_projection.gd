@@ -153,19 +153,22 @@ static func _fort(s: SiegeBattle, p: Dictionary) -> bool:
 	if not SiegeSession.Field.project(s.works, p):
 		return false
 	var towers: PackedFloat64Array = p.towers
+	var footprint_changed := false
 	for at in range(0, towers.size(), 10):
 		var site := int(towers[at])
 		var tower := SiegeSession.Towers.tower_of(s, site)
 		if tower == null:
-			if towers[at + 2] == 0.0 and site < 0 and site > RingTurrets.FIRST_SITE:
-				continue  # a field tower that fell on an earlier tick
 			return false
-		tower.hp = int(towers[at + 2])
+		var hp := int(towers[at + 2])
+		if tower.on_field() and not tower.ring_turret and (tower.hp == 0) != (hp == 0):
+			footprint_changed = true
+		tower.hp = hp
 		tower.ready_at = int(towers[at + 3])
 		tower.heat_until = int(towers[at + 4])
 		tower.struck_until = int(towers[at + 5])
 		tower.aim = int(towers[at + 6])
-	SiegeSession.Towers.clear_fallen(s.works)
+	if footprint_changed:
+		s.works.revision += 1
 	var traps: PackedFloat64Array = p.traps
 	for at in range(0, traps.size(), 4):
 		var trap := SiegeSession.Towers.trap_of(s, int(traps[at]))

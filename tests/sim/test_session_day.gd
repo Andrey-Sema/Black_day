@@ -135,7 +135,7 @@ func _campaign(seed_value: int, expected: Array, recruit: bool = false) -> void:
 
 
 func test_second_day_capture_and_one_shot_receipt() -> void:
-	_campaign(1785, [3800, 3609])
+	_campaign(1785, [3800, 3756])
 
 
 func test_five_days_reload_and_veteran_progress() -> void:

@@ -104,7 +104,7 @@ static func checksum(world: SimWorld) -> int:
 		)
 	for building in siege.works.buildings:
 		data.append(building.to_row())
-	if not siege.works.is_empty():
+	if not siege.works.is_empty() or not siege.works.towers.is_empty():
 		data.append(siege.works.checksum())
 	for shot in siege.shots:
 		data.append(

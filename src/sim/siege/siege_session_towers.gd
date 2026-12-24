@@ -318,14 +318,6 @@ static func tower_of(siege: SiegeBattle, site: int) -> SiegeTower:
 	return null
 
 
-## Clears away the field towers that fell, as FieldWorks does.
-static func clear_fallen(works: FieldWorks) -> void:
-	for i in range(works.towers.size() - 1, -1, -1):
-		if works.towers[i].hp <= 0:
-			works.towers.remove_at(i)
-			works.revision += 1
-
-
 static func _trap(t: SiegeTrap, id: int) -> PackedFloat64Array:
 	var d := t.profile
 	return PackedFloat64Array(

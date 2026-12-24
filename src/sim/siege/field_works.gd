@@ -59,7 +59,10 @@ func _init(p_catalog: SiegeCatalog, p_fortress: SiegeFortress) -> void:
 
 
 func is_empty() -> bool:
-	return walls.is_empty() and towers.is_empty() and traps.is_empty() and standing_ring == 0
+	if not walls.is_empty() or not traps.is_empty() or standing_ring != 0:
+		return false
+	# Retained paid ruins reserve construction sites, not combat paths.
+	return towers.is_empty() or solids().is_empty()
 
 
 func wall_thickness() -> float:
