@@ -8,6 +8,7 @@ extends RefCounted
 
 const CornerDamage = preload("res://src/view/art/castle_corner_damage_art.gd")
 const INDEX_PATH: String = "res://assets/art/fortress/keeps/keeps.json"
+const ROOFS_PATH: String = "res://assets/art/fortress/keeps/roofs.json"
 const SHEETS: Array[String] = ["intact", "even", "odd", "all", "fallen"]
 const INTACT := 0
 const EVEN := 1
@@ -29,8 +30,6 @@ const INNER_NORTH: float = 72.0
 const INNER_SOUTH: float = 232.0
 ## How far the works of the front and the rear reach into the court beyond their faces.
 const WORKS: float = 160.0
-const INK := Color(0.13, 0.1, 0.08, 0.85)
-const EDGE := Color(0.95, 0.9, 0.78, 0.3)
 
 static var _castles: Dictionary[int, CastleArt] = {}
 static var _index: Dictionary = {}
@@ -46,6 +45,12 @@ var _density: float = 1.0
 var _shape_id: int = 0
 var _gates: Dictionary[String, CastleGatePairArt.Pair] = {}
 var _corner_ruins: Dictionary[String, Rect2] = {}
+## The towers' tops (screen px from origin()) and whose they are: a corner's cell, a gate's
+## key, or "" for a tower that stands or falls with its wall.
+var _roofs: Array[PackedVector2Array] = []
+var _roof_keys := PackedStringArray()
+## While not empty, only what lies in these shapes (canvas px) is drawn.
+var _clip: Array[PackedVector2Array] = []
 
 
 ## The picture of [param wall]'s castle, or null: a fort of another shape is stamped from
@@ -93,9 +98,21 @@ static func _load(id: int) -> CastleArt:
 	var towers: Dictionary = row["towers"]
 	for key: String in towers:
 		art._towers[key] = _rect(towers[key])
+	art._read_roofs(id)
 	art._gates = CastleGatePairArt.read(id, art._density)
 	art._corner_ruins = CornerDamage.read(id, art._density, art._whole, art._towers)
 	return art
+
+
+func _read_roofs(id: int) -> void:
+	var raw: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(ROOFS_PATH))
+	var rows: Array = (raw as Dictionary).get(str(id), []) if raw is Dictionary else []
+	for row: Array in rows:
+		var shape := PackedVector2Array()
+		for i in range(1, row.size() - 1, 2):
+			shape.append(Vector2(DataConvert.to_float(row[i]), DataConvert.to_float(row[i + 1])))
+		_roof_keys.append(str(row[0]))
+		_roofs.append(shape)
 
 
 static func _rect(raw: Variant) -> Rect2:
@@ -130,8 +147,33 @@ func module(canvas: Node2D, siege: SiegeBattle, block: SiegeSegment, light: Colo
 	var patches := _module_tower_patches(siege, block, owned)
 	for area in owned:
 		_draw_partition(canvas, sheet, start, area, tint, patches)
-	if picture == null and not ruined(block) and block.state() != SiegeSegment.State.INTACT:
-		_cracks(canvas, wall, block)
+	if (
+		_clip.is_empty()
+		and picture == null
+		and not ruined(block)
+		and block.state() != SiegeSegment.State.INTACT
+	):
+		CastleCracks.module(canvas, wall, block)
+
+
+## Draws the tops of the standing towers once more, over the soldiers: whoever is behind a
+## tower is hidden by it, whoever is before it is not (tools/art/castles/plan.py, roofs).
+func tops(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
+	var wall := siege.fortress
+	var start := Transform2D(0.0, origin(wall))
+	var gone := CastleRoofs.gone(siege)
+	var blocks := wall.segments + wall.ring.pieces
+	for i in _roofs.size():
+		if gone.has(_roof_keys[i]):
+			continue
+		_clip = [start * _roofs[i]]
+		var bounds := Rect2(_roofs[i][0], Vector2.ZERO)
+		for point in _roofs[i]:
+			bounds = bounds.expand(point)
+		for block in blocks:
+			if not ruined(block) and _paints(areas(wall, block), bounds):
+				module(canvas, siege, block, light)
+	_clip = []
 
 
 func wall_damage_key() -> String:
@@ -292,8 +334,12 @@ func _draw_patch(
 		return
 	var scale := patch.source.size / patch.area.size
 	var from := patch.source.position + (area.position - patch.area.position) * scale
-	canvas.draw_texture_rect_region(
-		patch.sheet, Rect2(start + area.position, area.size), Rect2(from, area.size * scale), tint
+	_blit(
+		canvas,
+		patch.sheet,
+		Rect2(start + area.position, area.size),
+		Rect2(from, area.size * scale),
+		tint
 	)
 
 
@@ -414,12 +460,37 @@ func _draw(canvas: Node2D, sheet: Texture2D, start: Vector2, area: Rect2, tint: 
 		if not piece.has_area():
 			continue
 		var from := _at[i] + (piece.position - _cells[i].position) * _density
-		canvas.draw_texture_rect_region(
+		_blit(
+			canvas,
 			sheet,
 			Rect2(start + piece.position, piece.size),
 			Rect2(from, piece.size * _density),
 			tint
 		)
+
+
+## Draws the texture's part, or only what of it lies in the shapes of _clip.
+func _blit(canvas: Node2D, sheet: Texture2D, area: Rect2, source: Rect2, tint: Color) -> void:
+	if _clip.is_empty():
+		canvas.draw_texture_rect_region(sheet, area, source, tint)
+		return
+	var frame := PackedVector2Array(
+		[
+			area.position,
+			Vector2(area.end.x, area.position.y),
+			area.end,
+			Vector2(area.position.x, area.end.y)
+		]
+	)
+	var onto := Transform2D(0.0, source.size / area.size, 0.0, source.position)
+	for shape in _clip:
+		for part in Geometry2D.intersect_polygons(shape, frame):
+			if Geometry2D.triangulate_polygon(part).is_empty():
+				continue
+			var uvs := PackedVector2Array()
+			for point in part:
+				uvs.append(onto * (point - area.position) / sheet.get_size())
+			canvas.draw_colored_polygon(part, tint, uvs, sheet)
 
 
 ## The open passage of a long wall at [param ground] (WallDoors): the dark way through.
@@ -526,39 +597,3 @@ func tower_area(wall: SiegeFortress, row: RingTurretLayout.Placed) -> Rect2:
 	if apart > 0.0:
 		area.position.y += apart * 2.0
 	return area
-
-
-## Cracks across the walk and the faces of a damaged module: the lower its health, the more.
-static func _cracks(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) -> void:
-	var count := 2 if block.state() == SiegeSegment.State.DAMAGED else 5
-	var area := wall.ring.rect(block) if block.index >= wall.segments.size() else Rect2()
-	if not area.has_area():
-		area = Rect2(
-			wall.x - wall.half_width,
-			block.band.x,
-			wall.half_width * 2.0,
-			block.band.y - block.band.x
-		)
-	crack(canvas, area, wall.height, block.index, count)
-
-
-## [param count] cracks across the walk on [param area], the same ones for the same seed.
-static func crack(canvas: Node2D, area: Rect2, height: float, roll_of: int, count: int) -> void:
-	for k in count:
-		var roll := hash([roll_of, k])
-		var at := BattleSpace.project(
-			(
-				area.position
-				+ area.size * Vector2(0.2 + roll % 61 / 100.0, 0.15 + (roll / 61) % 71 / 100.0)
-			),
-			height
-		)
-		var line := PackedVector2Array([at])
-		var turn := float((roll / 7919) % 628) / 100.0
-		for step in 4:
-			roll = hash(roll)
-			turn += (roll % 100 - 50) / 60.0
-			line.append(line[-1] + Vector2.from_angle(turn) * Vector2(9.0, 6.0))
-		canvas.draw_polyline(line, INK, 2.2, true)
-		line = Transform2D(0.0, Vector2(1.0, 1.4)) * line
-		canvas.draw_polyline(line, EDGE, 0.8, true)

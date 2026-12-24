@@ -102,6 +102,9 @@ func test_a_squad_mans_a_round_bastion_along_its_parapet() -> void:
 		for unit in squad.members:
 			lines[unit.pos.x] = true
 			taken[unit.pos] = true
-			assert_true(ring.rect(ring.rear_section_at(unit.pos.y)).has_point(unit.pos), "on stone")
+			# A module's rectangle is as deep as its round work is on average: the curve itself
+			# reaches a little past it.
+			var stone := ring.rect(ring.rear_section_at(unit.pos.y)).grow(12.0)
+			assert_true(stone.has_point(unit.pos), "on stone")
 		assert_eq(taken.size(), squad.members.size(), "nobody shares a place")
 		assert_true(lines.size() > 2, "they follow the curve")

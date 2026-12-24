@@ -49,7 +49,7 @@ static func apply(state: CampaignState, action: String, amount: int) -> String:
 		"trial_stocks":
 			state.powder = state.powder_cap()
 			state.mana = state.mana_cap()
-			return "Test mode: powder and mana are full."
+			return "Test mode: powder and crystals are full."
 		"trial_heal":
 			for squad in state.roster:
 				var wounded: Array = squad["wounded"]

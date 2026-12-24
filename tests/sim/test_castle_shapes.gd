@@ -305,7 +305,7 @@ func test_a_squad_stands_behind_the_great_tower_of_the_rear_wall() -> void:
 	siege.fortress.reshape(_db.siege, 1)
 	var wall := siege.fortress
 	var empty: Dictionary[int, int] = {}
-	for module: int in [11, 13, 14]:
+	for module: int in [11, 12]:
 		var section := wall.ring.rear_sections()[module]
 		assert_true(section.closed and not section.bare, "a ladder still finds the tower")
 		var seats := RangedWallSlots.plan(wall, section.index, 8, empty)

@@ -30,7 +30,7 @@ const POWERS: Array[Array] = [
 	[KIND.LOSE, "Lose the battle", "The battle is lost at once."],
 ]
 const MORNING: Array[Array] = [
-	["trial_stocks", "Full powder and mana", "Fill the campaign's stores."],
+	["trial_stocks", "Full powder and crystals", "Fill the campaign's stores."],
 	["trial_heal", "Heal the wounded", "Every wounded soldier returns to his squad."],
 	["trial_skip", "Skip this battle", "The assault or the night raid counts as held."],
 ]

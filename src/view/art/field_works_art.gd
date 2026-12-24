@@ -210,7 +210,7 @@ static func _court_wall(
 		return
 	if not painted and wall.hp * 3 <= wall.max_hp * 2:
 		var count := 2 if wall.hp * 3 > wall.max_hp else 5
-		CastleArt.crack(canvas, area, CastleArt.WALK_LIFT / BattleSpace.HEIGHT, wall.id, count)
+		CastleCracks.across(canvas, area, CastleArt.WALK_LIFT / BattleSpace.HEIGHT, wall.id, count)
 	_health(canvas, area, wall)
 
 

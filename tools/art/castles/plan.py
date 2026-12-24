@@ -21,7 +21,7 @@ from shapely import constrained_delaunay_triangles
 from shapely.affinity import rotate
 from shapely.affinity import scale as flip
 from shapely.affinity import translate as shift
-from shapely.geometry import LineString, Point, Polygon, box
+from shapely.geometry import LineString, MultiPoint, Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 from shapely.prepared import prep
@@ -502,7 +502,58 @@ APART = 32  # between the two ranks
 ABREAST = 27  # between two soldiers of a rank, at the least where one rank holds all four
 CLOSE = 22  # between any two soldiers
 NEAR = 76  # from the middle of a module to the middle of its four, along the wall
+HOLE = 90  # an empty piece of a parapet that a player takes for a mistake
 PLAIN = [16, 16, -16, -16, 16, 48, 16, 48]
+
+
+CLEAR = 125  # a soldier before a tower reaches this far up it on screen (HEIGHT included)
+
+
+def onscreen(x, y, z):
+    return x, y * SCREEN_DEPTH - z * SCREEN_HEIGHT
+
+
+def silhouette(tower):
+    """What a tower covers on screen from the walk up, as bake_castle.tower builds it: the
+    body, the eaves or the parapet and the tip of the roof."""
+    x, y, r, h = (tower[k] for k in "xyrh")
+    square, top = tower["shape"] == "square", tower["top"]
+    turns = [(-1, -1), (1, -1), (1, 1), (-1, 1)] if square else [
+        (math.cos(i * math.tau / 24), math.sin(i * math.tau / 24)) for i in range(24)]
+
+    def ring(out, z):
+        return [onscreen(x + dx * (r + out), y + dy * (r + out), z) for dx, dy in turns]
+
+    points = ring(0, HEIGHT) + ring(0, h)
+    if top == "hoarding":
+        points += ring(4.2, h) + ring(7, h + 14)
+        points.append(onscreen(x, y, h + 17 + r * (.9 if square else 1.05)))
+    elif top in ("cone", "pyramid", "spire"):
+        rise = {"cone": 1.15, "pyramid": .95, "spire": 2.3}[top] if square else 1.3
+        points += ring(3.2, h - 3.2 * rise)
+        points.append(onscreen(x, y, h + r * rise))
+    else:
+        points += ring(5 if top in ("machicolate", "beacon") else 0, h + 6)
+    return MultiPoint(points).convex_hull
+
+
+def roofs(castle):
+    """The part of every tower that stands over any soldier before it: CastleRoofs draws it
+    above the soldiers, so the tower hides those behind it. [the tower's name in the battle,
+    x, y, x, y...], screen px from CastleArt.origin()."""
+    rows = []
+    for t in castle.towers:
+        if t.get("corbel"):
+            continue
+        foot = onscreen(0, t["y"] + t["r"], CLEAR)[1]
+        shape = silhouette(t).intersection(box(-9e3, -9e3, 9e3, foot))
+        key = t["key"]
+        if key == "corner":
+            key = ("n" if t["y"] < MIDDLE else "s") + ("w" if t["x"] < AXIS else "e")
+        elif not key[-1:].isdigit() or key[:4] not in ("fron", "rear"):
+            key = ""
+        rows.append([key] + [round(v, 1) for p in shape.exterior.coords[:-1] for v in p])
+    return rows
 
 
 def hidden(tower, x, y):
@@ -514,10 +565,9 @@ def hidden(tower, x, y):
         return True
     if dy > 0 or dx > r + 5:
         return False
-    roof = {"cone": 1.5, "spire": 2.4, "pyramid": 1.4}.get(tower["top"], .25) * tower["r"]
-    top = tower["y"] * SCREEN_DEPTH - (tower["h"] + roof * (1 - dx / (r + 6))) * SCREEN_HEIGHT
-    top -= tower["r"] * SCREEN_DEPTH * .5
-    return top < y * SCREEN_DEPTH - HEIGHT * SCREEN_HEIGHT
+    if "shade" not in tower:
+        tower["shade"] = prep(silhouette(tower))
+    return tower["shade"].contains(Point(onscreen(x, y, HEIGHT)))
 
 
 def stretches(castle, mass, run):
@@ -563,9 +613,9 @@ def stretches(castle, mass, run):
     return [f if f[0][0][axis] <= f[-1][0][axis] else f[::-1] for f in found]
 
 
-def foursomes(places):
+def foursomes(places, most=99):
     """A stretch shared out evenly among soldiers, in fours: two and two, or in one rank where
-    that seats as many; as many fours as stand with elbow room."""
+    that seats as many; as many fours as stand with elbow room, [most] at the most."""
     best = None
     for double in (False, True):
         for files in range(1, len(places) // ABREAST + 1):
@@ -575,7 +625,7 @@ def foursomes(places):
                 line.append(front)
                 if double and behind and all(math.dist(behind, p) >= CLOSE for p in line):
                     line.append(behind)
-            holds = len(line) // 4
+            holds = min(len(line) // 4, most)
             rank = (holds, 4 * holds - len(line), len(places) / files)
             if holds and (best is None or rank > best[0]):
                 best = rank, line
@@ -605,6 +655,15 @@ def share_modules(wanted, modules):
     return max(ends.values(), key=lambda way: way[0])[1] if ends else []
 
 
+def hole(places, taken):
+    """The longest piece of a stretch (px) with nobody near."""
+    longest = now = 0
+    for p, _ in places:
+        now = 0 if any(math.dist(p, q) < 40 for q in taken) else now + 1
+        longest = max(longest, now)
+    return longest
+
+
 def seats(castle, mass, run, count):
     """Where the garrison of a run stands, by module: the four soldiers' px outside the run's
     line, then their px along the module; None for a module without places. Every stretch
@@ -612,12 +671,25 @@ def seats(castle, mass, run, count):
     nearest to them."""
     start = 0 if run == "rear" else WEST
     axis = 1 if run == "rear" else 0
-    fours = [f for places in stretches(castle, mass, run) for f in foursomes(places)]
-    middle = [sum(p[axis] for p in f) / 4 for f in fours]
-    fours = [f for _, f in sorted(zip(middle, fours), key=lambda pair: pair[0])]
-    middle.sort()
     free = [k for k in range(count) if run != "rear" or k not in GATES]
-    pairs = share_modules(middle, [(k, start + (k + .5) * MODULE) for k in free])
+    walls = stretches(castle, mass, run)
+    most = [99] * len(walls)
+    while True:
+        fours = [(f, w) for w, places in enumerate(walls) if most[w]
+                 for f in foursomes(places, most[w])]
+        fours.sort(key=lambda pair: sum(p[axis] for p in pair[0]) / 4)
+        whose, fours = [w for _, w in fours], [f for f, _ in fours]
+        middle = [sum(p[axis] for p in f) / 4 for f in fours]
+        pairs = share_modules(middle, [(k, start + (k + .5) * MODULE) for k in free])
+        # A flank has more room than modules over it: those it gets are spread along all of it.
+        thin = [w for w, places in enumerate(walls) if hole(
+            places, [p for i, _ in pairs if whose[i] == w for p in fours[i]]) >= HOLE]
+        cut = [(w, sum(whose[i] == w for i, _ in pairs)) for w in thin]
+        cut = [(w, n) for w, n in cut if n < min(most[w], whose.count(w))]
+        if not cut:
+            break
+        for w, n in cut:
+            most[w] = n
     rows = [None] * count
     for i, m in pairs:
         k, four = free[m], fours[i]
@@ -1042,6 +1114,9 @@ def write_rules():
     text = "\n".join(lines[:at] + [",\n".join(rows), "  }", "}"]) + "\n"
     json.loads(text)
     path.write_text(text, encoding="utf-8")
+    keeps = path.parents[1] / "assets/art/fortress/keeps/roofs.json"
+    rows = [f'"{n}": ' + json.dumps(roofs(make())) for n, make in enumerate(PLANS.values(), 1)]
+    keeps.write_text("{\n" + ",\n".join(rows) + "\n}\n", encoding="utf-8")
 
 
 def main():

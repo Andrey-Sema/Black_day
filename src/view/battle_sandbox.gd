@@ -19,6 +19,7 @@ var _keep_view: bool = false
 var _pending_endless: bool = false
 var _ground := StonewatchGround.new()
 var _landscape := LandscapeLayer.new()
+var _roofs := CastleRoofs.new()
 ## The story scene whose season the landscape wears, and that season.
 var _season_scene := "-"
 var _scene_season := "summer"
@@ -68,6 +69,7 @@ func _ready() -> void:
 	add_child(_ground)
 	add_child(_landscape)
 	add_child(_soldiers)
+	add_child(_roofs)
 	add_child(_feedback)
 	add_child(_voice)
 	add_child(_hover)
@@ -458,6 +460,7 @@ func _process(delta: float) -> void:
 		_campaign.state if friendly_keep else null,
 		scene_id
 	)
+	_roofs.sync(world, _landscape)
 	if history != null:
 		history.trace_landscape_usec = Time.get_ticks_usec() - terrain_started
 	_mark_stage(FrameHistory.Stage.TERRAIN)

@@ -169,7 +169,7 @@ msgid "Burn"
 msgstr "Поджечь"
 
 msgid "Buy mana"
-msgstr "Купить ману"
+msgstr "Купить кристаллы"
 
 msgid "Buy powder"
 msgstr "Купить порох"
@@ -571,7 +571,7 @@ msgid "Mana"
 msgstr "Мана"
 
 msgid "Mana looms"
-msgstr "Ткацкие станки маны"
+msgstr "Ткацкие станки"
 
 msgid "Market"
 msgstr "Рынок"
@@ -2308,7 +2308,7 @@ msgid "Building → Keep: buildings in the courtyard give lasting bonuses, powde
 msgstr "«Строительство → Крепость»: постройки во дворе дают постоянные бонусы, порох питает пушки и мины. Выберите постройку, чтобы снести её и вернуть часть цены."
 
 msgid "Doctrines: mana crystals dropped by slain mages and flyers buy lasting upgrades of the army, the keep and your house."
-msgstr "Доктрины: кристаллы маны с убитых магов и летунов покупают постоянные улучшения армии, крепости и вашего дома."
+msgstr "Доктрины: кристаллы с убитых магов и летунов покупают постоянные улучшения армии, крепости и вашего дома."
 
 msgid "Ready? Press Start assault. The enemy gold (top left) pays for its waves; enemy tents are marked red. Hold the keep until the last wave breaks."
 msgstr "Готовы? Нажмите «Начать штурм». Золото врага (слева вверху) оплачивает его волны; шатры врага отмечены красным. Удержите крепость до последней волны."
@@ -3795,7 +3795,7 @@ msgid "Blood on my robes. That will never wash out."
 msgstr "Кровь на мантии. Её уже не отстирать."
 
 msgid "The well is dry! I need mana!"
-msgstr "Источник иссяк! Нужна мана!"
+msgstr "Источник иссяк! Силы кончились!"
 
 msgid "A tactical retreat for the preservation of knowledge!"
 msgstr "Тактическое отступление ради сохранения знаний!"
@@ -6050,16 +6050,16 @@ msgid "Doctrines"
 msgstr "Доктрины"
 
 msgid "Spend mana crystals on lasting upgrades of the army, keep and house."
-msgstr "Кристаллы маны — на постоянные улучшения армии, замка и рода."
+msgstr "Кристаллы — на постоянные улучшения армии, замка и рода."
 
 msgid "Only the market sells mana crystals, a few packs a day."
-msgstr "Кристаллы маны продаёт только рынок, по нескольку партий в день."
+msgstr "Кристаллы продаёт только рынок, по нескольку партий в день."
 
 msgid "Crystals come from battles won, bosses, enemy mages and flyers slain, the guild and the market. Ranks are bought one after another and last the whole campaign. Ranks marked HARD work only in hard battles."
 msgstr "Кристаллы дают победы, боссы, убитые вражеские маги и летуны, гильдия и рынок. Ступени покупаются по порядку и действуют всю кампанию. Ступени с пометкой ТЯЖ. работают только в боях тяжёлой сложности."
 
 msgid "Mana crystals: %d"
-msgstr "Кристаллы маны: %d"
+msgstr "Кристаллы: %d"
 
 msgid "Buy %d crystals (%d gold)"
 msgstr "Купить %d кристалла (%d золота)"
@@ -6095,7 +6095,7 @@ msgid "This rank costs %d crystals."
 msgstr "Эта ступень стоит %d кристаллов."
 
 msgid "Only the market sells mana crystals."
-msgstr "Кристаллы маны продаёт только рынок."
+msgstr "Кристаллы продаёт только рынок."
 
 msgid "The market has no more crystals today."
 msgstr "Сегодня на рынке кристаллов больше нет."
@@ -6398,7 +6398,7 @@ msgid "the enemy brings %d ladders fewer"
 msgstr "враг приносит на %d лестницу меньше"
 
 msgid "+%d mana crystals"
-msgstr "+%d кристаллов маны"
+msgstr "+%d кристаллов"
 
 msgid "Battering ram"
 msgstr "Таран"
@@ -6434,7 +6434,7 @@ msgid "Enemy mages"
 msgstr "Вражеские маги"
 
 msgid "Enemy mages hit hard from behind their lines. Every mage and flyer slain drops mana crystals for your doctrines."
-msgstr "Вражеские маги сильно бьют из-за спин своих. За каждого убитого мага и летуна вы получаете кристаллы маны для доктрин."
+msgstr "Вражеские маги сильно бьют из-за спин своих. За каждого убитого мага и летуна вы получаете кристаллы для доктрин."
 
 msgid "Enemy captain"
 msgstr "Вражеский капитан"
@@ -6659,7 +6659,7 @@ msgid "Buy a shipment of gunpowder."
 msgstr "Купить партию пороха."
 
 msgid "Buy a pack of mana crystals."
-msgstr "Купить связку кристаллов маны."
+msgstr "Купить связку кристаллов."
 
 msgid "Raise the market a level."
 msgstr "Поднять уровень рынка."
@@ -6692,7 +6692,7 @@ msgid "Level %d · +%d gold at dawn"
 msgstr "Уровень %d · +%d золота на рассвете"
 
 msgid "The market feeds the town and sells powder and mana crystals."
-msgstr "Рынок кормит город и продаёт порох и кристаллы маны."
+msgstr "Рынок кормит город и продаёт порох и кристаллы."
 
 msgid "Powder · %d g"
 msgstr "Порох · %d з"
@@ -7686,7 +7686,7 @@ msgid "+%d crystals · unlock doctrine ranks"
 msgstr "+%d кристаллов · для уровней доктрин"
 
 msgid "Mana crystals"
-msgstr "Кристаллы маны"
+msgstr "Кристаллы"
 
 msgid "Reserved powder"
 msgstr "Порох по предзаказу"
@@ -9293,7 +9293,7 @@ msgid "Branch complete"
 msgstr "Ветвь изучена полностью"
 
 msgid "Price in mana crystals"
-msgstr "Цена в кристаллах маны"
+msgstr "Цена в кристаллах"
 
 msgid "Selection and groups"
 msgstr "Выделение и группы"
@@ -10394,8 +10394,8 @@ msgstr "Бой сразу проигран."
 msgid "Between battles"
 msgstr "Между боями"
 
-msgid "Full powder and mana"
-msgstr "Полный порох и мана"
+msgid "Full powder and crystals"
+msgstr "Полный порох и кристаллы"
 
 msgid "Fill the campaign's stores."
 msgstr "Заполнить запасы кампании."
@@ -10448,8 +10448,8 @@ msgstr "Казна полна: %d золота."
 msgid "Test mode: +%d gold."
 msgstr "Режим тестирования: +%d золота."
 
-msgid "Test mode: powder and mana are full."
-msgstr "Режим тестирования: порох и мана полны."
+msgid "Test mode: powder and crystals are full."
+msgstr "Режим тестирования: порох и кристаллы пополнены."
 
 msgid "Test mode: every wounded soldier is back."
 msgstr "Режим тестирования: все раненые вернулись."
