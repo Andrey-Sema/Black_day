@@ -140,7 +140,9 @@ func palettes(blue: int, red: int, color_safe: bool = false) -> void:
 	_color_safe = color_safe
 	SiegeCrewArt.cloth = Heraldry.SAFE_CLOTH[1] if color_safe else Heraldry.BANNER[red]
 	for kind in _batches:
-		Heraldry.dress(_batches[kind].node.material, kind, palette_pair, _color_safe)
+		Heraldry.dress(
+			_batches[kind].node.material as ShaderMaterial, kind, palette_pair, _color_safe
+		)
 
 
 func reset() -> void:

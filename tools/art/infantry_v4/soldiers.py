@@ -78,7 +78,7 @@ def sapper(s, j):
         w.strap(w.TRUNK, [(-52, 0.32), (-52, 0.42), (0, 0.455), (52, 0.40), (95, 0.20), (130, 0.03)], (0.020,), 0.022)), "leather")
     w.belt(s, 0.0, 0.040, 0.056)
     shirt = w.skirt(s, j, "Shirt tails", "cloth", 0.160, -0.080, 0.80, 14, 0.055)
-    w.skirt(s, j, "Apron", "leather", 0.180, -0.140, 1.04, 7, 0.030, arc=(-146, -34), off=0.056)
+    w.skirt(s, j, "Apron", "leather", 0.180, -0.140, 1.04, 7, 0.030, arc=(-134, -46), off=0.056)
     w.hem(s, j, shirt, "trim", 13, 14 * 8, 0.011)
     w.sleeve(s, j, "cloth2", 0.106, 0.070, 0.085, to=0.80)
     w.ring(s, j, 0.50, 0.090)
@@ -173,6 +173,7 @@ def bow_kit(view):
     return {
         "main": "L",
         "stance": low,
+        "back": 0.033,  # the hood stands higher than a helmet from behind
         "ready": aim,
         "strikes": (loosed, second),
         "reload": (

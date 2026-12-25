@@ -147,6 +147,8 @@ def act(kit, view, action, col, variant):
     """Numbers for one frame. kit(view) gives stance, ready, strikes and extras of a weapon."""
     k = kit("side" if view == "side" else "front")
     base = stand(view, **k["stance"])
+    if view == "back":
+        base["z"] -= k.get("back", 0.0)
     a = tau * col / 6
 
     def lifted(p, amount):
