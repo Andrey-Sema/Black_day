@@ -27,7 +27,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 81;
+	static constexpr int64_t OWNER_VERSION = 82;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	static godot::String last_refusal();
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,

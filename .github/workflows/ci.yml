@@ -138,6 +138,11 @@ jobs:
           godot --headless --path . --import > /dev/null 2>&1
           godot --headless --path . -s res://tools/order_census.gd | tee census.log
           godot --headless --path . -s res://tools/order_census.gd -- --march | tee -a census.log
+          # A worn fort: breaches, the player's works on the field, and the night raid.
+          for bout in "--day=2" "--day=2 --night"; do
+            godot --headless --path . -s res://tools/order_census.gd -- $bout | tee -a census.log
+            godot --headless --path . -s res://tools/order_census.gd -- $bout --march | tee -a census.log
+          done
 
       - name: Check native kernels with AddressSanitizer and UndefinedBehaviorSanitizer
         run: |

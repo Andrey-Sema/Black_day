@@ -273,8 +273,14 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 			}
 		}
 	}
-	if (!bypass_wall) via = s.team == 1 && (expedition.imported || defense.active) ? map.route(s.anchor,via,a.radius,danger,true) :
-			map.detour(s.anchor, via, a.radius);
+	if (!bypass_wall) {
+		const auto straight = via;
+		via = s.team == 1 && (expedition.imported || defense.active) ? map.route(s.anchor,via,a.radius,danger,true) :
+				map.detour(s.anchor, via, a.radius);
+		// The straight way through a breach can meet a work far out in the field whose corners
+		// nobody reaches from the yard. "No way round" is no reason to stand: go up to it first.
+		if (sally && via.is_equal_approx(s.anchor)) via = straight;
+	}
 	if (orders[i].direct && !bypass_wall && ((defense.active && s.team == 0) ||
 			(expedition.imported && s.team == 1 && point == orders[i].destination))) {
 		if (siege_shadow::side(s.anchor.x,map.x) != siege_shadow::side(point.x,map.x)) orders[i].detour = 0;

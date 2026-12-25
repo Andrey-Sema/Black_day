@@ -103,30 +103,42 @@ static func marches(scene: String, day: int = 1, raid: bool = false) -> int:
 			next += 1
 		if sent.is_empty() or not _advance(runner, 1500):
 			break
-		var before := {}
-		for squad: SimSquad in sent:
-			before[squad] = squad.anchor
-		if not _advance(runner, 60):
-			break
-		for squad: SimSquad in sent:
-			# A fight holds a squad where it is: that is no fault of the way.
-			var still := squad.anchor.distance_to(before[squad] as Vector2) < 2.0
+		var slow := _standing(runner, sent, 60)
+		# One that goes through a gap man by man waits for its own: only who stands on is lost.
+		if not slow.is_empty():
+			slow = _standing(runner, slow, 600)
+		for squad: SimSquad in slow:
+			var from: Vector2 = (sent[squad] as Array)[0]
 			var to: Vector2 = (sent[squad] as Array)[1]
-			if (
-				squad.is_alive()
-				and still
-				and squad.anchor.distance_to(to) > 420.0
-				and not _fights(world, squad)
-			):
-				var from: Vector2 = (sent[squad] as Array)[0]
-				var way := "from %s to %s stands at %s" % [from, to, squad.anchor]
-				print("  %s: %s %d %s" % [scene, squad.def.id, squad.id, way])
-				sum += 1
+			var way := "from %s to %s stands at %s" % [from, to, squad.anchor]
+			print("  %s: %s %d %s" % [scene, squad.def.id, squad.id, way])
+			sum += 1
 	if not runner.live.stopped.is_empty():
 		print("%s: stopped: %s" % [scene, runner.live.stopped])
 		sum += 1
 	print("%s marches: %d of %d places, %d astray" % [scene, next, places.size(), sum])
 	return sum
+
+
+## Those of [param sent] (squad -> [from, to]) that did not move for [param ticks] far from their
+## place. A fight holds a squad where it is: that is no fault of the way.
+static func _standing(runner: SimRunner, sent: Dictionary, ticks: int) -> Dictionary:
+	var before := {}
+	for squad: SimSquad in sent:
+		before[squad] = squad.anchor
+	var still := {}
+	if not _advance(runner, ticks):
+		return still
+	for squad: SimSquad in sent:
+		var to: Vector2 = (sent[squad] as Array)[1]
+		if (
+			squad.is_alive()
+			and squad.anchor.distance_to(before[squad] as Vector2) < 2.0
+			and squad.anchor.distance_to(to) > 420.0
+			and not _fights(runner.world, squad)
+		):
+			still[squad] = sent[squad]
+	return still
 
 
 static func _fights(world: SimWorld, squad: SimSquad) -> bool:
