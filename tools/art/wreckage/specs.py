@@ -8,14 +8,16 @@ heavy: the part of the roof and wall that is gone; `sky` is the piece of it abov
     of the house, where nothing is left at all.
 ruin: the broken upper line of the walls that still stand, left to right.
 keep: pieces that stand above that line (a chimney, a gable), each a polygon.
-cracks: polylines on the wall. dead: ellipses (x, y, rx, ry) where a fire has gone out.
+cracks: polylines on the wall. burnt: how light the standing part stays under the soot. dead: ellipses (x, y, rx, ry) where a fire has gone out.
 pile: where the heavy stage's debris lies at the foot, (x0, x1).
 share: of the debris, up to the first number blocks, up to the second roofing, the rest timber.
 timber: a hut, not masonry: it breaks in splinters and has no wall core to show.
-atlas: the picture is this cell (x, y, width, height) of a camp atlas; only its ruin is made
+atlas: the picture is this cell (x, y, width, height) of a camp atlas (`sheet`, or CAMP);
+    only its ruin is made
     (the damaged stages of the expedition's huts were turned down, STRUCTURE_DAMAGE.md).
 """
 
+CAMP_WORKS = "assets/art/fortress/camp/"
 CAMP = "assets/art/fortress/camp/factions/erenwald_bodies.png"
 
 SPECS = {
@@ -173,4 +175,36 @@ SPECS = {
         ruin=[(0, 160), (26, 142), (56, 158), (90, 140), (112, 92), (130, 54), (158, 56),
               (186, 84), (206, 108), (216, 158), (250, 168), (286, 130), (320, 150)],
         keep=[], cracks=[], dead=[], pile=(0, 0)),
+    "works_barracks": dict(
+        sheet=CAMP_WORKS + "works_barracks.png", atlas=(0, 0, 320, 221), timber=True, share=(.03, .4),
+        stone="8c8272", roof="6e3029", wood="7d5331", cover="cloth", light=[], heavy=[], sky=[],
+        ruin=[(0, 170), (16, 96), (30, 8), (48, 26), (58, 62), (74, 104), (92, 140),
+              (126, 156), (150, 150), (158, 126), (172, 160), (230, 172), (272, 156),
+              (286, 132), (304, 160), (320, 186)],
+        keep=[], cracks=[], burnt=.62, dead=[(12, 110, 14, 22)], pile=(0, 0)),
+    "works_infirmary": dict(
+        sheet=CAMP_WORKS + "works_infirmary.png", atlas=(0, 0, 320, 227), timber=True, share=(.03, .4),
+        stone="8c8272", roof="8a7a64", wood="7d5331", cover="cloth", light=[], heavy=[], sky=[],
+        ruin=[(0, 170), (30, 60), (50, 2), (72, 34), (84, 84), (98, 136), (120, 160),
+              (180, 166), (230, 150), (262, 160), (278, 132), (300, 150), (320, 190)],
+        keep=[], cracks=[], burnt=.62, dead=[], pile=(0, 0)),
+    "works_market": dict(
+        sheet=CAMP_WORKS + "works_market.png", atlas=(0, 0, 320, 219), timber=True, share=(.03, .4),
+        stone="8c8272", roof="66656c", wood="7d5331", cover="cloth", light=[], heavy=[], sky=[],
+        ruin=[(0, 150), (28, 118), (40, 90), (54, 132), (100, 146), (150, 152),
+              (204, 146), (236, 108), (256, 52), (276, 2), (296, 46), (320, 130)],
+        keep=[], cracks=[], burnt=.62, dead=[(28, 98, 16, 22)], pile=(0, 0)),
+    "works_guild": dict(
+        sheet=CAMP_WORKS + "works_guild.png", atlas=(0, 0, 320, 230), timber=True, share=(.03, .4),
+        stone="8c8272", roof="54364a", wood="7d5331", cover="cloth", light=[], heavy=[], sky=[],
+        ruin=[(0, 130), (14, 74), (36, 40), (60, 4), (78, 44), (90, 92), (112, 142),
+              (160, 158), (196, 140), (214, 120), (236, 150), (276, 178), (300, 150),
+              (320, 190)],
+        keep=[], cracks=[], burnt=.62, dead=[], pile=(0, 0)),
+    "works_warehouse": dict(
+        sheet=CAMP_WORKS + "works_warehouse.png", atlas=(0, 0, 320, 183), timber=True, share=(.03, .4),
+        stone="8c8272", roof="6e604d", wood="7d5331", cover="cloth", light=[], heavy=[], sky=[],
+        ruin=[(0, 110), (20, 46), (40, 36), (58, 72), (90, 104), (130, 118), (176, 126),
+              (214, 112), (246, 100), (276, 112), (320, 146)],
+        keep=[], cracks=[], burnt=.62, dead=[], pile=(0, 0)),
 }

@@ -5,6 +5,14 @@ extends RefCounted
 const CAMP_ROOT := "res://assets/art/fortress/camp/"
 const WORKSHOP := preload(CAMP_ROOT + "camp_works.png")
 const WORKS_RUINS := preload(CAMP_ROOT + "workshop_ruins.png")
+## What is left of each kind of works; the smithy and unknown kinds keep WORKS_RUINS.
+const RUINS_BY_KIND: Dictionary[String, Texture2D] = {
+	"barracks": preload(CAMP_ROOT + "works_barracks_ruin.png"),
+	"infirmary": preload(CAMP_ROOT + "works_infirmary_ruin.png"),
+	"market": preload(CAMP_ROOT + "works_market_ruin.png"),
+	"guild": preload(CAMP_ROOT + "works_guild_ruin.png"),
+	"warehouse": preload(CAMP_ROOT + "works_warehouse_ruin.png"),
+}
 const STAKES: Dictionary[String, Texture2D] = {
 	"barons": preload(CAMP_ROOT + "stakes_barons.png"),
 	"empire": preload(CAMP_ROOT + "stakes_empire.png"),
@@ -182,7 +190,7 @@ static func machine_texture(camp: EnemyCamp, machine: SiegeMachine, faction: Str
 		return expedition
 	if machine.profile.id == &"camp_works":
 		if not machine.active():
-			return WORKS_RUINS
+			return RUINS_BY_KIND.get(_building_kind(camp, machine), WORKS_RUINS)
 		return BUILDINGS.get(_building_kind(camp, machine), WORKSHOP)
 	if not CAMPS.has(faction):
 		var pavilion := faction if CampArt.SPRITES.has(faction) else "barons"
