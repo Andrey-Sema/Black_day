@@ -26,3 +26,8 @@ func test_squads_reach_every_part_of_the_field_of_the_white_mill() -> void:
 func test_squads_reach_every_part_of_the_field_of_the_linden_gate() -> void:
 	if _native():
 		assert_eq(OrderCensus.marches("linden_gate"), 0)
+
+
+func test_every_refusal_has_a_reason_on_a_worn_fort() -> void:
+	if _native():
+		assert_eq(OrderCensus.survey("white_mill", 2), 0)

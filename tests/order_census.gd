@@ -19,10 +19,11 @@ var _world: SimWorld
 var _owner: SiegeSession
 
 
-## Opens the first morning of [param scene] and counts at its start, with the gates open, and in
+## Opens a battle of [param scene] (its first morning, or a later day or night on a worn and
+## built-up fort) and counts at its start, with the gates open, and in
 ## the middle of the fight. Prints the table; returns how many refusals nobody can explain.
-static func survey(scene: String) -> int:
-	var runner := _morning(GameDB.load_default(SimWorld.TICK_RATE), scene)
+static func survey(scene: String, day: int = 1, raid: bool = false) -> int:
+	var runner := _open(GameDB.load_default(SimWorld.TICK_RATE), scene, day, raid)
 	if runner == null:
 		return 1
 	var sum := 0
@@ -43,8 +44,16 @@ static func survey(scene: String) -> int:
 		sum += census.total()
 		print(
 			(
-				"%s %s: asked %d, taken %d, unexplained %d"
-				% [scene, moment, census.asked, census.accepted, census.total()]
+				"%s day %d%s %s: asked %d, taken %d, unexplained %d"
+				% [
+					scene,
+					day,
+					" night" if raid else "",
+					moment,
+					census.asked,
+					census.accepted,
+					census.total()
+				]
 			)
 		)
 		for key in census.unexplained:
@@ -55,14 +64,14 @@ static func survey(scene: String) -> int:
 ## Sends every squad to a place of its own over the whole field and counts those that stand still
 ## far from it: an order taken must also be carried out. Hardy and fast, so that the enemy does
 ## not answer for the way.
-static func marches(scene: String) -> int:
+static func marches(scene: String, day: int = 1, raid: bool = false) -> int:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	for kind: StringName in db.units:
 		var def := db.get_unit(kind)
 		if def.is_player_offer() or def.id == &"captain":
 			def.max_hp = 60000
 			def.speed *= 2.0
-	var runner := _morning(db, scene)
+	var runner := _open(db, scene, day, raid)
 	if runner == null:
 		return 1
 	var world := runner.world
@@ -137,13 +146,21 @@ static func _advance(runner: SimRunner, ticks: int) -> bool:
 	return runner.live.stopped.is_empty() and runner.live.winner == SimWorld.NO_WINNER
 
 
-static func _morning(db: GameDB, scene: String) -> SimRunner:
+static func _open(db: GameDB, scene: String, day: int, raid: bool) -> SimRunner:
 	var state := TrialPowers.open_scene(db, scene, StoryFlow.TRIAL_PROFILE).battle
 	CampaignLedger.mark_trial(state)
 	state.earn(CampaignLedger.TRIAL_REASON, 900000)
 	_hire_everybody(db, state)
-	if not CampaignBattle.begin(state, false):
-		print("%s: no morning" % scene)
+	while state.day < day and state.day < state.duration:
+		TrialPowers.apply(state, "trial_skip", 0)
+		state.raided = true
+		state.advance()
+	if day > 1:
+		_wear(db, state)
+	if raid:
+		TrialPowers.apply(state, "trial_skip", 0)
+	if state.day != day or not CampaignBattle.begin(state, raid):
+		print("%s: no battle on day %d" % [scene, day])
 		return null
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var runner := SimRunner.new(world, false)
@@ -161,6 +178,37 @@ static func _hire_everybody(db: GameDB, state: CampaignState) -> void:
 		var def := db.get_unit(kind)
 		if def.is_player_offer() and state.roster.size() < state.squad_cap():
 			state.reinforce(def)
+
+
+## The fort of a later day: a breach in the front, in the north and in the west, and the
+## player's own towers, ditches and walls on the field.
+static func _wear(db: GameDB, state: CampaignState) -> void:
+	const A := SiegeCommand.Action
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
+	CampaignFort.restore(siege, state.fort)
+	var wall := siege.fortress
+	wall.segments[wall.gate_index + 2].damage(1 << 20)
+	if wall.ring != null:
+		for i: int in [2, wall.ring.pieces.size() / 2]:
+			var piece := wall.ring.pieces[i]
+			if not piece.gate:
+				piece.damage(1 << 20)
+	CampaignFort.store(state, siege)
+	state.metal = 9
+	var x := wall.x
+	var works: Array[Array] = [
+		[A.BUILD_TOWER, &"arrow", Vector2(x + 500, 300)],
+		[A.BUILD_TRAP, &"moat", Vector2(x + 420, 800)],
+		[A.BUILD_TRAP, &"stakes", Vector2(x + 620, 560)],
+		[A.BUILD_WALL, &"wall", Vector2(x + 820, 700)],
+	]
+	for work in works:
+		var kind: SiegeCommand.Action = work[0]
+		var profile: StringName = work[1]
+		var at: Vector2 = work[2]
+		var refusal := CampaignFort.change(state, db, kind, -1, profile, -1, at)
+		if not refusal.is_empty():
+			print("  not built: %s: %s" % [profile, refusal])
 
 
 ## The first three squads of foot go up on the front wall.

@@ -212,6 +212,19 @@ func test_mornings_give_gold_stocks_and_free_nights() -> void:
 	assert_true(CampaignCodec.decode(CampaignCodec.encode(state), db) != null)
 
 
+## A skipped day left no news of yesterday, and the C++ owner refused every morning after it.
+func test_the_morning_after_a_skipped_day_runs_on_cpp() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var state := _morning("white_mill")
+	for i in 2:
+		TrialPowers.apply(state, "trial_skip", 0)
+	assert_true(state.advance())
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	assert_true(SimRunner.new(world, false).begin_defense(state, 9), SiegeRefusal.text())
+
+
 func _morning(id: String) -> CampaignState:
 	var profile := TrialPowers.open_scene(db, id, "test_mode")
 	if profile == null:
