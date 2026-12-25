@@ -33,6 +33,24 @@ func test_raven_uses_union_only_on_the_opening_human_camp() -> void:
 	assert_eq(EnemyCampArt.machine_texture(world.camp, hall, "barons"), EnemyCampArt.WORKS_RUINS)
 
 
+## Rubble tells which works fell, and never changes the ground the works stood on.
+func test_fallen_camp_works_leave_the_ruin_of_their_kind() -> void:
+	var state := StoryProfile.new().prepare(db, "raven_keep")
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	for kind: String in EnemyCampArt.BUILDINGS:
+		var works := world.siege.add_machine(&"camp_works", 0, Vector2.ZERO)
+		world.camp.buildings.append(kind)
+		world.camp.building_ids.append(works.id)
+		var whole := EnemyCampArt.machine_texture(world.camp, works, "barons")
+		assert_eq(whole, EnemyCampArt.BUILDINGS[kind], kind)
+		works.destroy()
+		var ruin := EnemyCampArt.machine_texture(world.camp, works, "barons")
+		assert_eq(ruin, EnemyCampArt.RUINS_BY_KIND.get(kind, EnemyCampArt.WORKS_RUINS), kind)
+		if kind != "smithy":
+			assert_eq(ruin.get_size(), whole.get_size(), kind)
+
+
 func test_ridge_uses_erenwald_only_on_actual_player_expedition_works() -> void:
 	var story := StoryProfile.new()
 	story.completed.append(db.story.start)

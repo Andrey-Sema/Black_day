@@ -37,7 +37,7 @@ def picture(name):
     if "atlas" not in spec:
         return Image.open(SOURCE / f"{name}.png").convert("RGBA")
     x, y, w, h = spec["atlas"]
-    return Image.open(ROOT / CAMP).convert("RGBA").crop((x, y, x + w, y + h))
+    return Image.open(ROOT / spec.get("sheet", CAMP)).convert("RGBA").crop((x, y, x + w, y + h))
 
 
 def save(a, path):
@@ -245,6 +245,10 @@ def ruin(source, spec, cells, rng):
         keep = np.maximum(keep, mask((w, h), stepped(polygon, rng, 11)))
     standing[..., 3] *= keep
     quenched(standing, spec)
+    if "burnt" in spec:
+        grey = standing[..., :3].mean(axis=2, keepdims=True)
+        ash = np.linspace(.75, 1.2, h, dtype=np.float32)[:, None, None]  # the top burnt most
+        standing[..., :3] = (standing[..., :3] * .72 + grey * .28) * spec["burnt"] * ash
     body = standing[..., 3]
     # The top of a broken wall has a thickness the painting never showed: a pale band of its
     # core above the cut, inked on both sides.

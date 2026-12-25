@@ -670,6 +670,11 @@
 | `assets/art/fortress/camp/factions/erenwald_dress.png` | оригинальный реквизит и декоративная пехота Эренвальда по игровым референсам, Blender 4.3.2 / Cycles, сборка `tools/art/pack_campaign_camp.py` | собственность проекта | 2026-12-20 |
 | `assets/art/fortress/camp/factions/sarven_bodies.png` | оригинальный обозный набор Сарвенской унии, Blender 4.3.2 / Cycles, фактура [сканов CC0 Poly Haven](../tools/art/bd/textures/README.md), сборка `tools/art/pack_campaign_camp.py` | собственность проекта; исходные сканы CC0 | 2026-12-20 |
 | `assets/art/fortress/camp/factions/sarven_dress.png` | оригинальный реквизит и декоративная пехота Сарвенской унии по игровым референсам, Blender 4.3.2 / Cycles, сборка `tools/art/pack_campaign_camp.py` | собственность проекта | 2026-12-20 |
+| `assets/art/fortress/camp/works_barracks_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/fortress/camp/works_guild_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/fortress/camp/works_infirmary_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/fortress/camp/works_market_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/fortress/camp/works_warehouse_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
 
 | `assets/art/units/painted/views/archer_back.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
 | `assets/art/units/painted/views/archer_front.png` | Black Day, принятая живопись персонажа; вариация ракурса OpenAI ImageGen по оригиналу проекта, разделение и ретушь | собственность проекта | 2026-12-23 |
