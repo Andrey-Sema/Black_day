@@ -51,7 +51,7 @@ func test_the_table_of_cells_is_that_of_the_pictures() -> void:
 	assert_eq(ArmyCells.TABLE.size(), kinds.size())
 	for kind in kinds:
 		assert_eq(
-			Array(ArmyCells.TABLE.get(kind, [])), Array(ArmySpriteCatalog.measure(kind)), kind
+			str(ArmyCells.TABLE.get(kind)), str(ArmySpriteCatalog.measure(kind)), String(kind)
 		)
 
 
