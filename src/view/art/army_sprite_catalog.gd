@@ -5,6 +5,7 @@ extends RefCounted
 const ROOT: String = "res://assets/art/units/army/unit_"
 const OFFICER_ROOT := "res://assets/art/units/army/captains/unit_"
 const TROOP_ATTACK_ROOT := "res://assets/art/units/army/attack2/unit_"
+const VIEW_ROOT := "res://assets/art/units/army/views/unit_"
 const OFFICER_PREFIX := "player_"
 const OFFICER_KINDS: Array[StringName] = [
 	&"garrison",
@@ -163,7 +164,7 @@ static var _pairs: Dictionary[String, bool] = {}
 static var _portraits: Dictionary[String, Texture2D] = {}
 static var _troop_variants := -1
 ## Tests point this at generated atlases (set_view_root).
-static var _view_root := "res://assets/art/units/army/views/unit_"
+static var _view_root := VIEW_ROOT
 ## Rows of each view looked up, 0 for a view without art.
 static var _view_found: Dictionary[String, int] = {}
 
@@ -210,7 +211,39 @@ static func _image_size(path: String) -> Vector2:
 	return image.get_size() if image != null else Vector2.ZERO
 
 
+## What ArmyCells knows about [param kind]; empty for a type it does not have and for the
+## generated views of tests.
+static func _known(kind: StringName) -> PackedInt32Array:
+	if _view_root != VIEW_ROOT or not ArmyCells.TABLE.has(kind):
+		return PackedInt32Array()
+	return PackedInt32Array(ArmyCells.TABLE[kind])
+
+
+## ArmyCells.TABLE's row for [param kind], from its pictures: slow, it reads them all.
+static func measure(kind: StringName) -> Array[int]:
+	var bodies: Array[Image] = []
+	for path in sheets(kind, false):
+		bodies.append((load(path) as Texture2D).get_image())
+	var part := _part(kind, bodies)
+	return [
+		part.position.x,
+		part.position.y,
+		part.size.x,
+		part.size.y,
+		int(_attack2_found(kind) >= 0),
+		_view_found_height(kind, 0),
+		_view_found_height(kind, 1)
+	]
+
+
 static func attack2_row(kind: StringName) -> int:
+	var known := _known(kind)
+	if not known.is_empty():
+		return row_count(kind) if known[4] == 1 else -1
+	return _attack2_found(kind)
+
+
+static func _attack2_found(kind: StringName) -> int:
 	if not painted(kind):
 		return -1
 	var prefix := OFFICER_ROOT if _officer_painted(kind) else TROOP_ATTACK_ROOT
@@ -264,7 +297,7 @@ static func painted(kind: StringName) -> bool:
 
 ## Where view atlases are looked for; "" restores the shipped place. Tests only.
 static func set_view_root(root: String) -> void:
-	_view_root = root if root != "" else "res://assets/art/units/army/views/unit_"
+	_view_root = root if root != "" else VIEW_ROOT
 	_view_found.clear()
 
 
@@ -297,6 +330,11 @@ static func view_hits(kind: StringName) -> Vector2i:
 
 ## Rows of the front (0) or back (1) view of [param kind]; 0 without its art.
 static func view_height(kind: StringName, view: int) -> int:
+	var known := _known(kind)
+	return known[5 + view] if not known.is_empty() else _view_found_height(kind, view)
+
+
+static func _view_found_height(kind: StringName, view: int) -> int:
 	if not painted(kind):
 		return 0
 	var view_name := kind + VIEW_SUFFIXES[view]
@@ -346,13 +384,16 @@ static func texture(kind: StringName, mask: bool) -> Texture2D:
 	return load(path) as Texture2D
 
 
-## The part of the cell of [param kind] that some frame paints or its shadow covers. Known once
-## render_texture() has built the atlas; the whole cell before that and for unpainted types.
+## The part of the cell of [param kind] that some frame paints or its shadow covers. A type
+## that ArmyCells does not have: known once render_texture() has built it, the whole cell before.
 static func trim(kind: StringName) -> Rect2i:
-	return _trims.get(kind, Rect2i(Vector2i.ZERO, _cell_of(kind)))
+	var known := _known(kind)
+	if not known.is_empty():
+		return Rect2i(known[0], known[1], known[2], known[3])
+	return _trims.get(kind, Rect2i(Vector2i.ZERO, cell_of(kind)))
 
 
-static func _cell_of(kind: StringName) -> Vector2i:
+static func cell_of(kind: StringName) -> Vector2i:
 	if painted(kind):
 		return Vector2i(CELL)
 	return Vector2i(320, 256 if kind == &"arquebusier" else 384)
@@ -362,37 +403,60 @@ static func _cell_of(kind: StringName) -> Vector2i:
 ## the body atlas of one draw and the textile coverage sampler of another. The cells are cut to
 ## trim(): more than half of a full cell is empty, and it would cost video memory and fill.
 static func render_texture(kind: StringName) -> ImageTexture:
-	var bodies: Array[Image] = [texture(kind, false).get_image()]
-	var masks: Array[Image] = [texture(kind, true).get_image()]
-	assert(bodies[0].get_size() == masks[0].get_size(), "Soldier body and team mask must match.")
+	var pictures: Array[Image] = []
+	for path in sheets(kind, false) + sheets(kind, true):
+		pictures.append(sheet_image(path))
+	if _known(kind).is_empty():
+		_trims[kind] = _part(kind, pictures.slice(0, pictures.size() / 2))
+	return ImageTexture.create_from_image(
+		joined(pictures, cell_of(kind), trim(kind), atlas_row_count(kind))
+	)
+
+
+## The files render_texture() is made of, in the order of its rows: the painted figures, or
+## their dye [param mask]s.
+static func sheets(kind: StringName, mask: bool) -> PackedStringArray:
+	var end := "_mask.png" if mask else "_atlas.png"
+	if not painted(kind):
+		return [SliceRig.ROOT + kind + ("_atlas_mask.png" if mask else "_atlas.png")]
+	var officer := _officer_painted(kind)
+	var out := PackedStringArray([(OFFICER_ROOT if officer else ROOT) + kind + end])
 	if attack2_row(kind) >= 0:
-		var root := OFFICER_ROOT if _officer_painted(kind) else TROOP_ATTACK_ROOT
-		bodies.append((load(root + kind + "_attack2_atlas.png") as Texture2D).get_image())
-		masks.append((load(root + kind + "_attack2_mask.png") as Texture2D).get_image())
-	var views := view_rows(kind)
+		out.append((OFFICER_ROOT if officer else TROOP_ATTACK_ROOT) + kind + "_attack2" + end)
 	for view in VIEW_SUFFIXES.size():
-		if views[view] >= 0:
-			var path := _view_root + kind + VIEW_SUFFIXES[view]
-			bodies.append(_view_image(path + "_atlas.png"))
-			masks.append(_view_image(path + "_mask.png"))
-	var cell := _cell_of(kind)
-	var part := Rect2i(Vector2i.ZERO, cell)
-	if painted(kind):
-		part = _used(bodies, cell).grow(TRIM_PAD)
-		part = part.merge(SHADOW_MOUNTED if kind in CAVALRY else SHADOW)
-		part = part.intersection(Rect2i(Vector2i.ZERO, cell))
-	_trims[kind] = part
-	var size := part.size * Vector2i(SliceRig.FRAMES, atlas_row_count(kind))
-	var joined := Image.create_empty(size.x * 2, size.y, false, Image.FORMAT_RGBA8)
-	_lay(joined, bodies, cell, part, 0)
-	_lay(joined, masks, cell, part, size.x)
-	return ImageTexture.create_from_image(joined)
+		if view_height(kind, view) > 0:
+			out.append(_view_root + kind + VIEW_SUFFIXES[view] + end)
+	return out
 
 
-## The smallest part of a cell that holds the art of every frame of [param sheets].
-static func _used(sheets: Array[Image], cell: Vector2i) -> Rect2i:
+## The pixels of one of sheets().
+static func sheet_image(path: String) -> Image:
+	return _view_image(path)
+
+
+## The battle atlas of [param pictures] (the figures, then as many masks). Only pictures are
+## touched here: SoldierAtlases runs it on the worker pool.
+static func joined(pictures: Array[Image], cell: Vector2i, part: Rect2i, rows: int) -> Image:
+	var size := part.size * Vector2i(SliceRig.FRAMES, rows)
+	var out := Image.create_empty(size.x * 2, size.y, false, Image.FORMAT_RGBA8)
+	var half := pictures.size() / 2
+	_lay(out, pictures.slice(0, half), cell, part, 0)
+	_lay(out, pictures.slice(half), cell, part, size.x)
+	return out
+
+
+static func _part(kind: StringName, bodies: Array[Image]) -> Rect2i:
+	var whole := Rect2i(Vector2i.ZERO, cell_of(kind))
+	if not painted(kind):
+		return whole
+	var part := _used(bodies, whole.size).grow(TRIM_PAD)
+	return part.merge(SHADOW_MOUNTED if kind in CAVALRY else SHADOW).intersection(whole)
+
+
+## The smallest part of a cell that holds the art of every frame of [param pages].
+static func _used(pages: Array[Image], cell: Vector2i) -> Rect2i:
 	var out := Rect2i()
-	for sheet in sheets:
+	for sheet in pages:
 		for y in range(0, sheet.get_height(), cell.y):
 			for x in range(0, sheet.get_width(), cell.x):
 				var used := sheet.get_region(Rect2i(Vector2i(x, y), cell)).get_used_rect()
@@ -401,15 +465,13 @@ static func _used(sheets: Array[Image], cell: Vector2i) -> Rect2i:
 	return out
 
 
-## Copies [param part] of every cell of [param sheets], row after row, from column [param left].
-static func _lay(
-	joined: Image, sheets: Array[Image], cell: Vector2i, part: Rect2i, left: int
-) -> void:
+## Copies [param part] of every cell of [param pages], row after row, from column [param left].
+static func _lay(onto: Image, pages: Array[Image], cell: Vector2i, part: Rect2i, left: int) -> void:
 	var top := 0
-	for sheet in sheets:
+	for sheet in pages:
 		sheet.convert(Image.FORMAT_RGBA8)
 		for y in range(0, sheet.get_height(), cell.y):
 			for column in SliceRig.FRAMES:
 				var from := Rect2i(Vector2i(column * cell.x, y) + part.position, part.size)
-				joined.blit_rect(sheet, from, Vector2i(left + column * part.size.x, top))
+				onto.blit_rect(sheet, from, Vector2i(left + column * part.size.x, top))
 			top += part.size.y

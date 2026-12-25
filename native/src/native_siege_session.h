@@ -38,7 +38,8 @@ public:
 	bool undo(int64_t generation);
 #ifdef DEBUG_ENABLED
 	// Tests: the next tick with orders fails after it has changed everything it changes.
-	void fail_next() { fail_next_ = true; }
+	// With [dead] every tick fails from now on, orders or not.
+	void fail_next(bool dead) { fail_next_ = true; dead_ = dead; }
 #endif
 	I snapshot() const;
 	bool display_open(int64_t generation);
@@ -589,6 +590,7 @@ private:
 	bool armed_ = false;
 #ifdef DEBUG_ENABLED
 	bool fail_next_ = false;
+	bool dead_ = false;
 #endif
 	static constexpr size_t DISPLAY_HIGH_WATER = 65536;
 	static constexpr int64_t DISPLAY_VERSION = 1;

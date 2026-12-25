@@ -61,6 +61,7 @@ var _speeds_before: Dictionary[int, Vector2] = {}
 var _batches: Dictionary[StringName, Batch] = {}
 ## Keep only immutable paired textures across a reset until the next render. Main thread only.
 var _previous_atlases: Dictionary[StringName, Texture2D] = {}
+var _atlases := SoldierAtlases.new()  ## of types that come after the battle began
 var _color_safe: bool = false
 var _light := Color.WHITE
 ## Who stands behind the northern wall (frame.b = 2, drawn faint).
@@ -125,6 +126,8 @@ func _init(instance_limit: int = LIMIT) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_atlases.clear()
 	if what == NOTIFICATION_PREDELETE and _native != null:
 		# A prefetch job reads this art's columns: let it finish before they go.
 		_native.drain()
@@ -160,13 +163,15 @@ func reset() -> void:
 	_speeds_before.clear()
 	if _native != null:
 		_native.reset()
+	_atlases.clear()
 	_def_batch.clear()
 	_def_size.clear()
 	_grouped_world = null
 	_facing.clear()
 	for kind: StringName in _batches:
 		var batch := _batches[kind]
-		_previous_atlases[kind] = batch.node.texture
+		if batch.node.texture != null:
+			_previous_atlases[kind] = batch.node.texture
 		batch.node.visible = false
 		batch.node.queue_free()
 	_batches.clear()
@@ -196,11 +201,13 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 		for batch: Batch in _batches.values():
 			var material := batch.node.material as ShaderMaterial
 			material.set_shader_parameter("battle_light", _light)
+	_atlases.step(history)
 	var cull := cull_of(shown)
 	if world != _grouped_world or world.tick != _grouped_tick or cull != _grouped_cull:
 		_regroup(world, cull)
 		_attack_art.style(_batch_list, _alt_strikes, world.db.rules.morale.wound_percent)
-		_views.style(world, _batch_list)
+		if _native == null or not SoldierStream.style(_native, self, world):
+			_views.style(world, _batch_list)
 		_moving.clear()
 		for batch in _batch_list:
 			# The death frame and the visible bodies only change on a tick or camera regroup.
@@ -456,8 +463,7 @@ func _unit_frame(unit: SimUnit, tick: int, hold: int) -> Color:
 
 
 static func one_shot(tick: int, until: int, duration: int) -> int:
-	var elapsed := duration - (until - tick)
-	return clampi((elapsed * SliceRig.FRAMES) / duration, 0, SliceRig.FRAMES - 1)
+	return clampi((duration - until + tick) * SliceRig.FRAMES / duration, 0, SliceRig.FRAMES - 1)
 
 
 func _queue_corpses(world: SimWorld, cull: Rect2) -> void:
@@ -503,12 +509,8 @@ func _batch(kind: StringName) -> Batch:
 	batch.officer = String(kind).begins_with(ArmySpriteCatalog.OFFICER_PREFIX)
 	var node := MultiMeshInstance2D.new()
 	batch.node = node
-	node.texture = _previous_atlases.get(kind)
-	if node.texture == null:
-		var start := Time.get_ticks_usec() if history != null else 0
-		node.texture = ArmySpriteCatalog.render_texture(kind)
-		if history != null:
-			history.event(FrameHistory.Event.NEW_ATLAS, start)
+	var kept: Texture2D = _previous_atlases.get(kind)
+	_atlases.dress(node, kind, kept, _grouped_world != null, history)
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var material := ShaderMaterial.new()
 	material.shader = SHADER

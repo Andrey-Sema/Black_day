@@ -24,6 +24,14 @@ func _initialize() -> void:
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
 
 
+## [param filter]: parts of paths, separated by commas; empty: every file.
+static func _wanted(path: String, filter: String) -> bool:
+	for part in filter.split(","):
+		if path.contains(part):
+			return true
+	return false
+
+
 func _run() -> void:
 	var filter := ""
 	var shard := 0
@@ -72,7 +80,7 @@ func _run() -> void:
 	var passed := 0
 	var failed := 0
 	for path in files:
-		if filter != "" and not path.contains(filter):
+		if not _wanted(path, filter):
 			continue
 		var script := load(path) as GDScript
 		if script == null:

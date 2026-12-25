@@ -7,7 +7,7 @@ extends RefCounted
 
 const CLASS: StringName = &"NativeSprites"
 ## What the GDScript reference does now (NativeSprites.version). Older builds are not used.
-const VERSION: int = 8
+const VERSION: int = 9
 const MIN_VERSION: int = 5  ## version 5: regroup, then select per atlas
 ## regroup_select returns, per atlas, the picked soldiers and select's nine columns.
 const REGROUP_COLUMNS: int = 10
@@ -40,6 +40,9 @@ var gpu_motion: bool = false
 var uploads: int = 0
 var row_frames: int = 0
 var _veils: bool = false
+var _styles: bool = false  ## version 9: SoldierViews.style in C++
+var _viewed_world: SimWorld  ## of the last views_tick
+var _viewed_tick: int = -1
 var _sprites: Object
 ## Per world unit, gathered once per tick (in the world's order), in two sets: the one the
 ## last regroup used (_front; a SoldierPrefetch job on the pool may be reading it) and the
@@ -77,6 +80,7 @@ class Columns:
 	var intervals := PackedInt32Array()
 	## Per soldier: CAVALRY, RANGED and ELITE bits (NativeSprites.select).
 	var kinds := PackedByteArray()
+	var headings := PackedVector2Array()  ## SoldierViews.heading
 	## The world and tick these were gathered for (null: none, or already used).
 	var world: SimWorld = null
 	var tick: int = -1
@@ -141,6 +145,15 @@ static func create() -> SoldierArtNative:
 	path.fused = built >= 6
 	path.streaming = built >= 7
 	path._veils = built >= 8
+	path._styles = built >= 9
+	if built >= 9:
+		sprites.call(
+			&"setup_views",
+			SoldierViews.ENTER_SLOPE,
+			SoldierViews.LEAVE_SLOPE,
+			SoldierViews.TURN_TICKS,
+			SoldierViews.HIT_ROW
+		)
 	path.gpu_motion = path.streaming and OS.get_cmdline_user_args().has("--sprite-gpu")
 	return path
 
@@ -150,6 +163,7 @@ func reset() -> void:
 	_sprites.call(&"reset")
 	_front.world = null
 	_back.world = null
+	_viewed_world = null
 
 
 ## Where the northern wall hides soldiers (version 8 on; an older library draws them as usual).
@@ -455,9 +469,8 @@ static func valid_columns(columns: Array, expected: int, start: int = 0) -> bool
 
 
 func _prepared_for(world: SimWorld) -> bool:
-	return (
-		_back.world == world and _back.tick == world.tick and _back.ids.size() == world.units.size()
-	)
+	var fits := _back.ids.size() == world.units.size()
+	return fits and _back.world == world and _back.tick == world.tick
 
 
 ## Packs the per-soldier columns. [param worker]: called off the main thread, so it must not
@@ -483,6 +496,7 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 	c.cooldowns.resize(count)
 	c.intervals.resize(count)
 	c.kinds.resize(count)
+	c.headings.resize(count)
 	# Locals share the arrays (packed arrays are references): faster than c.x[k] writes.
 	var out_ids := c.ids
 	var out_starts := c.starts
@@ -501,6 +515,7 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 	var out_cooldowns := c.cooldowns
 	var out_intervals := c.intervals
 	var out_kinds := c.kinds
+	var out_headings := c.headings
 	var attacking := SimUnit.State.ATTACKING
 	# Soldiers come squad by squad: what depends only on the type or the squad is looked up
 	# when it changes, not for every soldier.
@@ -514,6 +529,7 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 	var last_squad := -2
 	var squad: SimSquad = null
 	var squad_x := NAN
+	var front := Vector2.ZERO
 	for k in count:
 		var unit := units[k]
 		var def := unit.def
@@ -542,6 +558,7 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 			last_squad = unit.squad_id
 			squad = world.get_squad(last_squad)
 			squad_x = squad.facing.x if squad != null else NAN
+			front = squad.facing if squad != null else Vector2.ZERO
 		out_ids[k] = unit.id
 		var offset := Vector2.ZERO
 		if unit.z > 0.0 and world.siege != null:
@@ -553,10 +570,15 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 		out_speeds[k] = speed
 		# SoldierFacing.wanted: the gap along the field to the target he is striking.
 		var along := NAN
+		var walks := unit.velocity.length() > speed * SoldierFacing.WALK_SHARE
+		var toward := unit.velocity if walks else front
 		if unit.state == attacking and unit.target_id >= 0:
 			var target := world.get_unit(unit.target_id)
 			if target != null:
 				along = target.pos.x - unit.pos.x
+				var gap := target.pos - unit.pos
+				toward = gap if gap.length() > SoldierFacing.TARGET_DEADZONE else toward
+		out_headings[k] = toward
 		out_alongs[k] = along
 		out_squad_x[k] = squad_x
 		if captain:

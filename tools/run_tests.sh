@@ -11,6 +11,7 @@
 #   --quick    skip the long simulations (5 s or more): minutes instead of most of an hour, for work
 #              in progress. Before a merge, run the whole suite.
 #   --filter=  only test files whose path contains this text, e.g. --filter=sim/test_siege
+#              (several: --filter=sim/test_siege,unit/test_edges)
 set -uo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"

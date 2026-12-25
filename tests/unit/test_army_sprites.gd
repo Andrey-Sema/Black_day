@@ -44,6 +44,17 @@ func test_render_texture_pairs_every_pose_with_its_exact_team_mask() -> void:
 		assert_true(actual_mask.get_data() == mask.get_data(), "%s keeps all dye weights" % kind)
 
 
+## Out of date: godot --headless --path . -s res://tools/art/army_cells.gd
+func test_the_table_of_cells_is_that_of_the_pictures() -> void:
+	const Cells := preload("res://tools/art/army_cells.gd")
+	var kinds := Cells.kinds()
+	assert_eq(ArmyCells.TABLE.size(), kinds.size())
+	for kind in kinds:
+		assert_eq(
+			Array(ArmyCells.TABLE.get(kind, [])), Array(ArmySpriteCatalog.measure(kind)), kind
+		)
+
+
 ## The cells of a battle atlas are cut to what is painted: at least a fifth of the video memory
 ## of a type on foot, and nothing of the ground shadow (in soldiers.gdshader) is lost.
 func test_battle_atlases_carry_no_empty_margins() -> void:

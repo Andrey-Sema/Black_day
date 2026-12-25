@@ -41,5 +41,8 @@ func test_a_squad_may_return_to_a_wall_the_enemy_holds_in_part() -> void:
 	var full := GameDB.load_default(SimWorld.TICK_RATE)
 	assert_true(monkey.open(full, "salt_road", 211, 600), SiegeRefusal.text())
 	assert_eq(monkey.play(2520), "")
-	assert_true(monkey.world.tick >= 2500, "reached the return")
+	assert_true(
+		monkey.world.tick >= 2500,
+		"over at tick %d, winner %d" % [monkey.world.tick, monkey.runner.live.winner]
+	)
 	assert_true(monkey.taken.size() > 200, "orders were really given")

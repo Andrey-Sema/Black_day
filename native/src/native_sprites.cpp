@@ -82,7 +82,13 @@ void NativeSprites::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("placed_count"), &NativeSprites::placed_count);
 	ClassDB::bind_method(D_METHOD("end_frame"), &NativeSprites::end_frame);
 	ClassDB::bind_method(D_METHOD("climbing", "id"), &NativeSprites::climbing);
+	ClassDB::bind_method(D_METHOD("climbers"), &NativeSprites::climbers);
 	ClassDB::bind_method(D_METHOD("version"), &NativeSprites::version);
+	ClassDB::bind_method(D_METHOD("setup_views", "enter_slope", "leave_slope", "turn_ticks", "hit_row"),
+			&NativeSprites::setup_views);
+	ClassDB::bind_method(D_METHOD("views_tick", "ids", "headings", "fresh"), &NativeSprites::views_tick);
+	ClassDB::bind_method(D_METHOD("view_batch", "ids", "frames", "facings", "rows", "hits", "attack2_row"),
+			&NativeSprites::view_batch);
 	ClassDB::bind_method(D_METHOD("veil", "from", "step", "depth", "faces"), &NativeSprites::veil);
 }
 

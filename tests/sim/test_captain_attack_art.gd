@@ -294,6 +294,7 @@ func _check_look() -> bool:
 		fail("could not find officer in the authored native atlas batch")
 		return false
 	assert_eq(batch.attack2_row, ATTACK2)
-	assert_eq(batch.node.texture.get_size(), Vector2(2304.0, 1152.0))
+	var tile := ArmySpriteCatalog.trim(LOOK).size
+	assert_eq(batch.node.texture.get_size(), Vector2(tile * Vector2i(SliceRig.FRAMES * 2, 8)))
 	assert_false(actor.player_selectable)
 	return true

@@ -16,6 +16,7 @@
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
 
 #include <cstdint>
 #include <unordered_map>
@@ -64,6 +65,8 @@ public:
 	int64_t placed_count() const { return placed_; }
 	// WallCrossing.prune: forgets the soldiers not drawn this frame.
 	void end_frame();
+	// Soldiers on a ladder in the last frames.
+	int64_t climbers() const { return int64_t(climbs_.size()); }
 	bool climbing(int64_t id) const { return climbs_.count(id) != 0; }
 
 	// SoldierArt._regroup over the soldiers gathered once per tick (one entry per world unit,
@@ -114,10 +117,23 @@ public:
 	static constexpr int64_t kSelectColumns = 9;
 	static constexpr int64_t kRegroupColumns = kSelectColumns + 1;
 
+	// SoldierViews.style (soldiers seen from the front and the back): the rules' constants...
+	void setup_views(double enter_slope, double leave_slope, int64_t turn_ticks, int64_t hit_row);
+	// ...once per tick (or a new world: [fresh]) where each gathered soldier looks...
+	bool views_tick(const godot::PackedInt32Array &ids, const godot::PackedVector2Array &headings,
+			bool fresh);
+	// ...and per atlas with such rows: [frames, facings, views] of its soldiers. [rows] are the
+	// first rows of the two views (-1: none), [hits] whether they have a hit row. Empty when the
+	// columns do not fit; the script does it then.
+	godot::Array view_batch(const godot::PackedInt32Array &ids, const godot::PackedColorArray &frames,
+			const godot::PackedFloat32Array &facings, const godot::Vector2i &rows,
+			const godot::Vector2i &hits, int64_t attack2_row);
+
 	// 6: regroup_select. SoldierArtNative still drives a version 5 library with regroup and
 	// select (NativeSprites.MIN_VERSION there).
 	// 8: veil.
-	int64_t version() const { return 8; }
+	// 9: front and back views; gather_rows takes 9 numbers a squad and returns 18 columns.
+	int64_t version() const { return 9; }
 	// Read the already published siege rows, never the live combat arena.
 	godot::Array gather_rows(const godot::PackedFloat64Array &actors,
 			const godot::PackedFloat64Array &groups, const godot::PackedFloat32Array &deck) const;
@@ -129,6 +145,20 @@ protected:
 	static void _bind_methods();
 
 private:
+	// SoldierViews' packed state of a soldier, by id, and the tick (a count of views_tick) it is
+	// of; where he is among the gathered.
+	struct Seen {
+		int32_t state = 0;
+		int32_t at = -1;
+		int64_t stamp = -2, listed = -2;
+	};
+	static constexpr int32_t kMaxSeen = 1 << 22;
+	std::vector<Seen> looks_;
+	std::vector<godot::Vector2> headings_;
+	int64_t view_stamp_ = 0;
+	double enter_slope_ = 0, leave_slope_ = 0;
+	int64_t view_turn_ticks_ = 1, view_hit_row_ = 0;
+
 	// The gathered columns select() reads, by soldier.
 	struct Inputs {
 		const int32_t *id;

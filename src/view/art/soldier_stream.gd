@@ -19,6 +19,8 @@ static func glide(
 		path._sprites.call(&"stream_frame", path.gpu_motion)
 	else:
 		path._sprites.call(&"begin_frame")
+	# Somebody climbs, or did until this frame: only then climb rows are looked for.
+	var climbers := not path._styles or _climbers(path) > 0
 	for batch in art._moving:
 		batch.count = batch.body_count
 		var output: PackedFloat32Array = path._sprites.call(
@@ -56,7 +58,7 @@ static func glide(
 			return false
 		batch.count = placed
 		batch.buffer = output
-		if SoldierViews.climb_records(batch, tick):
+		if (climbers or _climbers(path) > 0) and SoldierViews.climb_records(batch, tick):
 			changed = true
 		if path.gpu_motion:
 			var material := batch.node.material as ShaderMaterial
@@ -71,6 +73,42 @@ static func glide(
 	return true
 
 
+## SoldierViews.style over the atlases with front or back views; false: the script does it.
+static func style(path: SoldierArtNative, art: SoldierArt, world: SimWorld) -> bool:
+	if not path._styles:
+		return false
+	if world != path._viewed_world or world.tick != path._viewed_tick:
+		var fresh := world != path._viewed_world
+		if not path._sprites.call(&"views_tick", path._front.ids, path._front.headings, fresh):
+			path._styles = false
+			return false
+		path._viewed_world = world
+		path._viewed_tick = world.tick
+	for batch in art._batch_list:
+		if batch.view_rows == ArmySpriteCatalog.NO_VIEWS:
+			continue
+		var drawn: Array = path._sprites.call(
+			&"view_batch",
+			batch.ids,
+			batch.frames,
+			batch.facings,
+			batch.view_rows,
+			batch.view_hits,
+			batch.attack2_row
+		)
+		if drawn.size() != 3:
+			path._styles = false
+			return false
+		batch.frames = drawn[0]
+		batch.facings = drawn[1]
+		batch.views = drawn[2]
+	return true
+
+
+static func _climbers(path: SoldierArtNative) -> int:
+	return path._sprites.call(&"climbers")
+
+
 ## The siege owner publishes actors in squad and live slot order. Supply
 ## atlas metadata once per squad. Other worlds use the object gather above.
 static func prepare_rows(
@@ -79,7 +117,7 @@ static func prepare_rows(
 	if not path.streaming or actors.is_empty() or actors.size() != 23 * world.units.size():
 		return false
 	var groups := PackedFloat64Array()
-	groups.resize(world.squads.size() * 8)
+	groups.resize(world.squads.size() * (9 if path._styles else 8))
 	var deck := PackedFloat32Array()
 	var at := 0
 	var first := 0
@@ -108,6 +146,8 @@ static func prepare_rows(
 		groups[at + 5] = def.speed
 		groups[at + 6] = def.attack_interval_ticks
 		groups[at + 7] = kind
+		if path._styles:
+			groups[at + 8] = squad.facing.y
 		if not squad.wall_modules.is_empty() and world.siege != null:
 			if deck.is_empty():
 				deck.resize(world.units.size())
@@ -117,10 +157,10 @@ static func prepare_rows(
 					deck[first + k] = (
 						BattleSpace.rampart_deck_offset(unit, squad, world.siege.fortress).y
 					)
-		at += 8
+		at += 9 if path._styles else 8
 		first += squad.members.size()
 	var rows: Array = path._sprites.call(&"gather_rows", actors, groups, deck)
-	if rows.size() != 17:
+	if rows.size() != (18 if path._styles else 17):
 		return false
 	path._back.ids = rows[0] as PackedInt32Array
 	path._back.starts = rows[1] as PackedVector2Array
@@ -139,6 +179,8 @@ static func prepare_rows(
 	path._back.cooldowns = rows[14] as PackedInt32Array
 	path._back.intervals = rows[15] as PackedInt32Array
 	path._back.kinds = rows[16] as PackedByteArray
+	if path._styles:
+		path._back.headings = rows[17] as PackedVector2Array
 	path._back.world = world
 	path._back.tick = world.tick
 	path.row_frames += 1

@@ -34,7 +34,9 @@ func test_applied_window_and_failed_owner() -> void:
 		changed[key] += 1
 		assert_true((Probe.verdict(before, changed).sim_path as String) != Probe.CPP)
 		assert_eq(Probe.verdict(before, changed).sim_cpp_ticks, 0)
-	runner.live._packet = PackedInt64Array([999, 1])
+	# The orders of one pause are taken back (test_orders_taken_back.gd); a tick that breaks
+	# without them stops the owner.
+	runner.live.owner._native.call(&"fail_next", true)
 	runner.start(2)
 	runner.collect()
 	assert_eq(world.cpp_ticks, 6)
