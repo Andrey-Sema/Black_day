@@ -13,9 +13,7 @@ static func goal(world: SimWorld) -> String:
 		return ""
 	var seconds := script.seconds_left(world)
 	return (
-		UiText.t(
-			"Lead everyone to the fork in the west · %d:%02d left · away %d of %d, at least %d"
-		)
+		UiText.t("Lead everyone to the fork in the west · %d:%02d left\nAway %d of %d, at least %d")
 		% [seconds / 60, seconds % 60, script.away, script.people, script.needed()]
 	)
 

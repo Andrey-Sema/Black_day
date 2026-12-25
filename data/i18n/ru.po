@@ -10625,8 +10625,8 @@ msgstr "Прибыл генерал Унии со своей армией"
 msgid "The keep has fallen! Whoever is on the road has %d seconds"
 msgstr "Донжон пал! У тех, кто в пути, осталось %d с"
 
-msgid "Lead everyone to the fork in the west · %d:%02d left · away %d of %d, at least %d"
-msgstr "Уведите всех к развилке на западе · осталось %d:%02d · ушли %d из %d, нужно хотя бы %d"
+msgid "Lead everyone to the fork in the west · %d:%02d left\nAway %d of %d, at least %d"
+msgstr "Уведите всех к развилке на западе · осталось %d:%02d\nУшли %d из %d, нужно хотя бы %d"
 
 msgid "The fork: everyone here"
 msgstr "Развилка: все сюда"

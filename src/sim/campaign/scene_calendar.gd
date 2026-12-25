@@ -52,9 +52,11 @@ static func configure(state: CampaignState, db: GameDB, settings: Dictionary) ->
 	var levels := db.rules.director.challenge_budget_percent
 	var percent := db.rules.director.by_challenge(levels, state.challenge) * 100 / levels[0]
 	var vanguard := DataConvert.to_int(row.get("vanguard"), 1000) * percent / 100
-	var west := vanguard * db.rules.director.west_front_share_percent / 100
-	settings["west_budget"] = west
-	settings["story_budget"] = vanguard - west
+	# The road west is the way out: a purse of one coin opens that front and hires nobody.
+	settings["west_budget"] = 1
+	settings["story_budget"] = vanguard - 1
+	settings["extra_squads"] = 0
+	settings["extra_ladders"] = 0
 	settings[ScriptedBattle.KEY] = ScriptedBattle.setting(row, percent, db)
 
 

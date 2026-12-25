@@ -185,7 +185,7 @@ func _trace(world: SimWorld) -> void:
 	var script := world.siege.scripted
 	print(
 		(
-			"    %4ds ours %d enemies %d dead %d keep %d walls %d%% away %d"
+			"    %4ds ours %d enemies %d dead %d keep %d walls %d%% away %d west %d"
 			% [
 				world.tick / SimWorld.TICK_RATE,
 				_count(world, 0),
@@ -193,10 +193,20 @@ func _trace(world: SimWorld) -> void:
 				world.corpses.size(),
 				world.siege.keep.hp,
 				_walls(world),
-				script.away if script != null else 0
+				script.away if script != null else 0,
+				_west(world)
 			]
 		)
 	)
+
+
+## Attackers west of the castle, on the way out.
+static func _west(world: SimWorld) -> int:
+	var total := 0
+	for unit in world.units:
+		var there := unit.pos.x < world.siege.fortress.yard.position.x
+		total += int(unit.team == 1 and unit.hp > 0 and there)
+	return total
 
 
 static func _count(world: SimWorld, team: int) -> int:

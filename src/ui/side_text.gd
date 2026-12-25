@@ -26,7 +26,9 @@ static func plan(world: SimWorld) -> String:
 ## The next wave with its countdown and the columns in sight.
 static func battle(world: SimWorld) -> String:
 	var lines := PackedStringArray()
-	if SideForecast.known(world) and world.commander.west_front:
+	# A written battle's columns do not follow the director's shares.
+	var forecast := SideForecast.known(world) and ScriptText.sides(world).is_empty()
+	if forecast and world.commander.west_front:
 		var d := world.commander
 		if d.waves < d.wave_count:
 			var seconds := ceili(float(maxi(0, d.next_wave - world.tick)) / SimWorld.TICK_RATE)
