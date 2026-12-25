@@ -34,9 +34,10 @@ func test_an_order_spoilt_by_the_one_before_it_does_not_stop_the_battle() -> voi
 	assert_eq(monkey.world.tick, 20)
 
 
-## A routed squad came back to a stretch of wall next to one the enemy still held: the search
-## for a place allowed it, the climb refused it, and the battle stopped at tick 2499 (0.36.0).
-func test_a_squad_may_return_to_a_wall_the_enemy_holds_in_part() -> void:
+## A big garrison under random orders to the end of the battle. (In 0.36.0 this one stopped when
+## a routed squad came back to a wall the enemy held in part. Later rules changed its course and
+## no squad does that here now; Core::take_post is what keeps such a battle going.)
+func test_a_long_battle_under_random_orders_does_not_stop() -> void:
 	var monkey := OrderMonkey.new()
 	var full := GameDB.load_default(SimWorld.TICK_RATE)
 	assert_true(monkey.open(full, "salt_road", 211, 600), SiegeRefusal.text())
