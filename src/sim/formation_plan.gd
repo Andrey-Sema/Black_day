@@ -302,13 +302,17 @@ static func _square(
 		var side_squads: Array[SimSquad] = sides[side]
 		if side_squads.is_empty():
 			continue
-		var outward := facing.rotated(side * PI * 0.5)
+		var outward := SteadyAngle.rotated(facing, side * PI * 0.5)
 		plan.append_array(_line(side_squads, center + outward * radius, outward, queued))
 	return plan
 
 
 static func _square_angle(offset: Vector2, facing: Vector2) -> float:
-	return fposmod(facing.angle_to(offset) + PI * 0.25, TAU) if not offset.is_zero_approx() else 0.0
+	return (
+		fposmod(SteadyAngle.between(facing, offset) + PI * 0.25, TAU)
+		if not offset.is_zero_approx()
+		else 0.0
+	)
 
 
 static func _width_of(squads: Array[SimSquad]) -> float:

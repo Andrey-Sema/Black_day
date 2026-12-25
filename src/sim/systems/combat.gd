@@ -174,7 +174,7 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit, keep_cle
 	var error := spread * share * sqrt(world.rng.randf())
 	if world.commander != null and world.commander.obscures(world, target.pos):
 		error += rules.smoke_spread
-	aim += Vector2.from_angle(world.rng.randf() * TAU) * error
+	aim += SteadyAngle.direction(world.rng.randf() * TAU) * error
 	if world.siege != null and shooter.team == 0:
 		aim += miss_offset(world, rules.miss_percent, target)
 	if (
@@ -216,7 +216,7 @@ static func miss_offset(world: SimWorld, percent: int, target: SimUnit) -> Vecto
 		chance = chance * rules.moving_miss_percent / 100
 	if world.rng.randi_range(0, 9999) >= chance:
 		return Vector2.ZERO
-	return Vector2.from_angle(world.rng.randf() * TAU) * rules.miss_scatter
+	return SteadyAngle.direction(world.rng.randf() * TAU) * rules.miss_scatter
 
 
 ## Where to aim so a projectile flying at [param speed] meets a target moving straight on.

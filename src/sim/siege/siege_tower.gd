@@ -38,7 +38,7 @@ var ring_width: float
 var aim: int = 0:
 	set(value):
 		aim = value
-		_facing = _outward.rotated(deg_to_rad(float(value)))
+		_facing = SteadyAngle.rotated(_outward, deg_to_rad(float(value)))
 var _facing := Vector2.RIGHT
 var _outward := Vector2.RIGHT
 
@@ -66,7 +66,7 @@ func set_ground(at: Vector2, wall: SiegeFortress) -> void:
 
 func orient(outward: Vector2) -> void:
 	_outward = outward
-	_facing = _outward.rotated(deg_to_rad(float(aim)))
+	_facing = SteadyAngle.rotated(_outward, deg_to_rad(float(aim)))
 
 
 func on_field() -> bool:
@@ -95,7 +95,10 @@ func auto_can_face(target_offset: Vector2) -> bool:
 
 func track(target_offset: Vector2) -> void:
 	if target_offset.length_squared() >= 1.0:
-		aim = posmod(roundi(rad_to_deg(_outward.angle_to(target_offset))) + 180, 360) - 180
+		aim = (
+			posmod(roundi(rad_to_deg(SteadyAngle.between(_outward, target_offset))) + 180, 360)
+			- 180
+		)
 
 
 func weapon_side() -> float:

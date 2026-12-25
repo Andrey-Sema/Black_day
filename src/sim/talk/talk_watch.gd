@@ -171,7 +171,9 @@ static func count_heads(talk: BattleTalk, world: SimWorld, squad: SimSquad) -> v
 		theirs += 1
 		var offset := unit.pos - squad.anchor
 		if offset.length() <= BattleTalk.SURROUND_RANGE:
-			sides |= 1 << (posmod(roundi(offset.angle() / (PI * 0.5)), 4))
+			sides |= (
+				1 << (posmod(roundi(SteadyAngle.atan2_steady(offset.y, offset.x) / (PI * 0.5)), 4))
+			)
 	if theirs >= 6 and ours * 2 <= theirs and squad.talk_flags & BattleTalk.SAID_OUTNUMBERED == 0:
 		squad.talk_flags |= BattleTalk.SAID_OUTNUMBERED
 		talk.note(squad, &"outnumbered")

@@ -74,12 +74,12 @@ static func march_reached(world: SimWorld, squad: SimSquad) -> bool:
 
 ## [param wanted] facing, reached from [param from] by at most MAX_TURN.
 static func turned(from: Vector2, wanted: Vector2) -> Vector2:
-	var angle := from.angle_to(wanted)
+	var angle := SteadyAngle.between(from, wanted)
 	if absf(angle) <= MAX_TURN:
 		return wanted
 	# Normalized: a facing turned tick after tick would otherwise drift off unit length
 	# (siege_sweep seed 17, 0.20.0: validate() flagged a sapper squad's facing).
-	return from.rotated(signf(angle) * MAX_TURN).normalized()
+	return SteadyAngle.rotated(from, signf(angle) * MAX_TURN).normalized()
 
 
 static func _decide(world: SimWorld, squad: SimSquad) -> void:
