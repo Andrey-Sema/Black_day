@@ -66,7 +66,7 @@ func test_grenades_and_ward_runes() -> void:
 
 func test_three_hero_powers_and_progress_round_trip() -> void:
 	var state := CampaignState.start(db, 41, 1, 0)
-	state.heraldry = 1
+	state.heraldry = 2
 	var row: Dictionary
 	for entry in state.roster:
 		if entry["kind"] == "captain":
@@ -74,7 +74,7 @@ func test_three_hero_powers_and_progress_round_trip() -> void:
 	assert_eq(HeroProgress.equip(state, DataConvert.to_int(row["id"]), 3, db), "")
 	HeroProgress.experience(row, 65)
 	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), db)
-	assert_eq(loaded.heraldry, 1)
+	assert_eq(loaded.heraldry, 2)
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(loaded))
 	var captain: SimSquad
 	for squad in world.squads:

@@ -213,6 +213,9 @@ msgstr "Не удалось прочитать сохранение."
 msgid "Checkpoint is invalid."
 msgstr "Сохранение повреждено."
 
+msgid "Chocolate / burgundy"
+msgstr "Шоколад / бургунди"
+
 msgid "Chocolate / cherry"
 msgstr "Шоколад / вишня"
 

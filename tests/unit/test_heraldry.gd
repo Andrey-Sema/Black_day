@@ -1,12 +1,13 @@
 extends TestCase
-## Two liveries: the player wears one, the enemy the other, and the colour-blind pair is apart.
+## The player wears one livery, the enemy that of the other state; the colour-blind pair is apart.
 
 
-func test_the_enemy_always_wears_the_other_livery() -> void:
-	assert_eq(Heraldry.NAMES.size(), 2)
-	for own in Heraldry.NAMES.size():
-		assert_eq(Heraldry.other(Heraldry.other(own)), own)
-		assert_true(Heraldry.other(own) != own)
+func test_the_enemy_wears_the_livery_of_the_other_state() -> void:
+	assert_eq(Heraldry.other(0), 1, "Erenwald meets the Union")
+	assert_eq(Heraldry.other(1), 0, "the Union meets Erenwald")
+	assert_eq(Heraldry.other(2), 0, "and so does its cherry livery")
+	for colours: Array[Color] in [Heraldry.CLOTH, Heraldry.SECOND, Heraldry.TRIM, Heraldry.BANNER]:
+		assert_eq(colours.size(), Heraldry.NAMES.size())
 
 
 func test_the_sculpted_soldiers_wear_two_cloths_and_the_painted_ones_the_banner() -> void:
