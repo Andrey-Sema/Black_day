@@ -72,7 +72,7 @@ const PARTS: Dictionary[StringName, Array] = {
 }
 
 ## The attackers' cloth: SoldierArt.palettes sets it with the soldiers' livery.
-static var cloth := Heraldry.BANNER[1]
+static var cloth := Heraldry.BANNER[Heraldry.UNION]
 static var _sheets: Dictionary[String, Texture2D] = {}
 
 

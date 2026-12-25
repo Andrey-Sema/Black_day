@@ -23,7 +23,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.keycode >= KEY_1 and key.keycode <= KEY_3:
+	if key.keycode >= KEY_1 and key.keycode <= KEY_4:
 		_palette = key.keycode - KEY_1
 	elif key.keycode == KEY_SPACE:
 		var count := SiegeEffects.FRAMES if _first_pack else SliceRig.Pose.size()
@@ -42,7 +42,7 @@ func _update() -> void:
 	else:
 		var pose: String = SliceRig.Pose.keys()[_pose]
 		_status.text = (
-			"%s • %s   |   1–3 palettes, Space changes pose, F shows battle sprites"
+			"%s • %s   |   1–4 palettes, Space changes pose, F shows battle sprites"
 			% [Heraldry.NAMES[_palette], pose]
 		)
 	queue_redraw()

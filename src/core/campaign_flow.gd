@@ -258,7 +258,7 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 				notice = HeroProgress.choose_mastery(state, choice[0].to_int(), choice[1], db)
 		"banner":
 			if state.can_manage():
-				state.heraldry = clampi(argument.to_int(), 0, 2)
+				state.heraldry = clampi(argument.to_int(), 0, 3)
 				notice = ""
 		"stock":
 			notice = state.stock(argument)

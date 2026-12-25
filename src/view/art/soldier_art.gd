@@ -42,7 +42,7 @@ const CULL_GRID: float = 128.0
 const CULL_MARGIN: float = 104.0
 
 var history: FrameHistory
-var palette_pair := Vector2i(0, 1)
+var palette_pair := Vector2i(0, Heraldry.UNION)
 var crossing := WallCrossing.new()
 ## Where each soldier was drawn this frame; selection rings and health bars use it too.
 var drawn: Dictionary[int, Vector2] = {}

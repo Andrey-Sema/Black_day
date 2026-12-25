@@ -143,7 +143,7 @@ static func _decode_state(
 				state.idle_buildings[str(kind)] = DataConvert.to_int((idle as Dictionary)[kind])
 	state.difficulty = _read_range(data, "difficulty", 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = _read_range(data, "oaths", 0, 7)
-	state.heraldry = _read_range(data, "heraldry", 0, 2)
+	state.heraldry = _read_range(data, "heraldry", 0, 3)
 	state.day = _read_range(data, "day", 1, CampaignState.MAX_DAYS)
 	var phase := _read_range(data, "phase", 0, CampaignState.Phase.VICTORY)
 	state.story_id = str(data.get("story", ""))

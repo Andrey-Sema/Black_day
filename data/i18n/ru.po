@@ -207,6 +207,9 @@ msgstr "К выбранным отрядам"
 msgid "Chalk Port"
 msgstr "Меловой порт"
 
+msgid "Black / bone / gold leaf"
+msgstr "Чёрный / кость / сусальное золото"
+
 msgid "Checkpoint cannot be read."
 msgstr "Не удалось прочитать сохранение."
 

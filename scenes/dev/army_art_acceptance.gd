@@ -76,7 +76,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_elapsed = 0.0
 		KEY_C:
 			_color_safe = not _color_safe
-			_layer.palettes(0, 1, _color_safe)
+			_layer.palettes(0, Heraldry.UNION, _color_safe)
 		KEY_P:
 			_frozen = not _frozen
 		KEY_TAB:
