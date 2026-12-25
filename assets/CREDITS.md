@@ -1037,10 +1037,10 @@
 | `assets/art/damage/buildings/chapel_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Chapel-Damage-R3, Blender и проектные исходники | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/chapel_light.png` | Black Day, утверждённая графика разрушений Black-Day-Chapel-Damage-R3, Blender и проектные исходники | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/chapel_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Chapel-Damage-R3, Blender и проектные исходники | собственность проекта | 2026-12-24 |
-| `assets/art/damage/buildings/expedition_erenwald_barracks_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
-| `assets/art/damage/buildings/expedition_erenwald_infirmary_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
-| `assets/art/damage/buildings/expedition_erenwald_warehouse_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
-| `assets/art/damage/buildings/expedition_erenwald_workshop_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/expedition_erenwald_barracks_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/expedition_erenwald_infirmary_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/expedition_erenwald_warehouse_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/expedition_erenwald_workshop_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
 | `assets/art/damage/towers/watch_light.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
 | `assets/art/damage/towers/watch_heavy.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
 | `assets/art/damage/towers/watch_ruin.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
