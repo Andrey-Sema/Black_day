@@ -115,8 +115,8 @@ def stand(view, **more):
         base.update(hips=(-12, 3, 0), chest=(-20, 2, 0), head=(16, -9, 0), toes=0.0, knees=0.05)
         base.update(footR=(0.06, -0.15, 0, 0), footL=(0.05, 0.16, 0, 0))
     else:
-        # A little lower: the camera shows the crown at the height it has from the side.
-        base.update(z=-0.045, footR=(0.185, 0.0, 0, 0), footL=(0.185, 0.03, 0, 0), toes=14.0)
+        # A little lower from the front: the crown is then as high on the screen as from the side.
+        base.update(z=-0.045 if view == "front" else 0.0, footR=(0.185, 0.0, 0, 0), footL=(0.185, 0.03, 0, 0), toes=14.0)
     base.update(more)
     return base
 
