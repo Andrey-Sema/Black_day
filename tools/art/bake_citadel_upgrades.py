@@ -852,6 +852,79 @@ def tiltyard(b, M):
     return {}
 
 
+def tiltyard_base(b, M):
+    """The lists at their first level: a canopied box for the judge, a tall quintain with its
+    shield and sandbag, a rack of striped lances and the painted tilt before them. Few large
+    things, so the trade reads at the 108 px the game draws (the old picture was one low rail)."""
+    B = _B()
+    # The judge's box: a boarded stage on posts, blue hangings, a striped canopy.
+    x0, x1, y0, y1, deck = 6.0, 50.0, 6.0, 24.0, 13.0
+    b.box(M["planks"], ((x0 + x1) / 2, (y0 + y1) / 2, deck), (x1 - x0, y1 - y0, 1.6))
+    b.box(M["plaster"], ((x0 + x1) / 2, y1 - 1.0, deck + 14.0), (x1 - x0, .8, 27.0))
+    for i in range(9):
+        x = x0 + (i + .5) * (x1 - x0) / 9
+        b.box(M["planks"], (x, y0 - .4, deck / 2), ((x1 - x0) / 9 * .93, 1.2, deck - .6))
+    for x in (x0 + 1, x1 - 1):
+        for y, tall in ((y0 - 1.0, 41.0), (y1, 47.0)):
+            b.box(M["oak"], (x, y, tall / 2), (2.4, 2.4, tall))
+    b.box(M["oak"], ((x0 + x1) / 2, y0 - 1.4, deck + 8.4), (x1 - x0, 1.6, 1.8))
+    b.box(M["oak"], ((x0 + x1) / 2, y0 - 1.4, deck + .6), (x1 - x0 + 2, 2.2, 2.2))
+    for i in range(5):  # the hanging over the rail
+        x = x0 + 5.6 + i * (x1 - x0 - 11.2) / 4
+        b.box(M["blue"], (x, y0 - 2.4, deck + 3.8), (7.4, .6, 7.4))
+        b.box(M["gold"], (x, y0 - 2.8, deck + .8), (7.4, .5, 1.3))
+        b.box(M["white"], (x, y0 - 2.8, deck + 4.4), (2.4, .5, 2.4), (0, math.pi / 4, 0))
+    chair = (x0 + x1) / 2
+    b.box(M["red"], (chair, y0 + 8.0, deck + 12.0), (8.0, 1.2, 20.0))
+    b.box(M["gold"], (chair, y0 + 8.0, deck + 22.4), (9.0, 1.6, 1.4))
+    slope = math.atan2(8.0 * B.ROUND * .6, y1 - y0)
+    count = 9
+    for i in range(count):
+        cloth = M["white"] if i % 2 else M["red"]
+        wide = (x1 - x0 + 8.0) / count
+        x = x0 - 4.0 + (i + .5) * wide
+        b.box(cloth, (x, (y0 + y1) / 2 - 1.0, 45.0), (wide, y1 - y0 + 8.0, .8), (slope, 0, 0))
+        b.box(cloth, (x, y0 - 4.8, 39.0), (wide - .15, .6, 5.4))
+        b.box(cloth, (x, y0 - 4.8, 36.0), (wide * .5, .6, 2.6))
+    for x in (x0 + 1, x1 - 1):
+        B.pennant(b, M["blue"], M["oak"], x, y1, 46.0, 15.0, length=13.0, depth=4.6)
+    # The quintain: a post, a swinging arm, the shield to hit and the sandbag that hits back.
+    qx, qy = -33.0, 2.0
+    b.log(M["oak"], (qx, qy, 0), (qx, qy, 42.0), 1.9, 12)
+    b.box(M["iron"], (qx, qy, 40.0), (4.6, 4.6, 2.0))
+    for side in (-1, 1):
+        b.beam(M["oak"], (qx + side * 9.0, qy, 0), (qx, qy, 13.0), 2.0)
+    b.beam(M["oak"], (qx - 15.0, qy, 37.0), (qx + 13.0, qy, 37.0), 2.6)
+    heater(b, M, qx - 12.0, qy - 2.2, 30.0, 8.2, M["blue"], M["gold"])
+    b.box(M["rope"], (qx + 11.6, qy, 32.0), (.7, .7, 9.0))
+    b.box(M["canvas"], (qx + 11.6, qy, 24.0), (6.0, 5.0, 8.6), (0, .06, .1))
+    b.box(M["rope"], (qx + 11.6, qy, 28.6), (4.0, 3.6, 1.2))
+    # Lances, painted in turn, leaning on their rack.
+    for i in range(5):
+        x = -15.0 + i * 3.6
+        lance = M["red"] if i % 2 == 0 else M["white"]
+        b.beam(lance, (x, Y0 - 2.0, 0), (x + 2.2, 5.0, 47.0), 1.35)
+        b.beam(M["steel"], (x + 2.2, 5.0, 47.0), (x + 2.5, 5.4, 51.5), 1.5)
+        b.box(M["steel"], (x + .5, Y0 - .6, 11.0), (2.6, 2.6, 2.2))
+    b.box(M["dark"], (-7.0, Y0 - .4, 19.0), (20.0, 1.6, 2.0))
+    for x in (-17.0, 3.0):
+        b.box(M["dark"], (x, Y0 - .4, 10.0), (1.8, 1.8, 20.0))
+    # The tilt along the front: painted boards between posts with gilded heads.
+    front = Y0 - 13.0
+    for i in range(8):
+        x = -49.0 + i * 14.0
+        b.box(M["dark"], (x, front, 7.6), (2.6, 2.6, 15.2))
+        B.ball(b, M["gold"], (x, front, 17.0), 2.2)
+    for i in range(14):
+        x = -45.5 + i * 7.0
+        cloth = M["white"] if i % 2 else M["red"]
+        for k in (-1, 0, 1):  # three painted boards to a panel, each its own tone
+            b.box(cloth, (x + k * 2.25, front - .8 - .15 * (k == 0), 8.4), (2.1, 1.1, 7.6))
+    for z in (3.6, 13.0):
+        b.box(M["oak"], (0, front - 1.0, z), (99.0, 1.6, 1.8))
+    return {}
+
+
 def school_hall(b, M, dressed):
     """A closed schoolhouse. The projecting gable and arched entrance stay in the same
     place; a slate belfry and a second practice station mark the research upgrade."""
@@ -1122,7 +1195,8 @@ BUILDS = [("smithy", smithy), ("warehouse", warehouse), ("guild", guild),
           ("infirmary", infirmary), ("barracks", barracks), ("tenement", tenement),
           ("quarry", quarry), ("tiltyard", tiltyard), ("school", school),
           ("war_school", war_school), ("cathedral", cathedral), ("armory", armory),
-          ("mercenary_camp", mercenary_camp), ("school_base", school_base)]
+          ("mercenary_camp", mercenary_camp), ("school_base", school_base),
+          ("tiltyard_base", tiltyard_base)]
 
 
 # -------------------------------------------------------------------------------- bake ---
@@ -1195,7 +1269,7 @@ def bake():
     K.DEPTH, K.COS = CAM_DEPTH, CAM_COS
     build.ROUND = 1 / (Z_SCALE * CAM_COS)
     # The original painted level is opt-in. A normal upgrade bake still writes only rank II.
-    builds = [x for x in BUILDS if (x[0] != "school_base" if ONLY is None else x[0] in ONLY)]
+    builds = [x for x in BUILDS if (not x[0].endswith("_base") if ONLY is None else x[0] in ONLY)]
     rows = math.ceil(len(builds) / COLUMNS)
     columns = min(COLUMNS, len(builds))
     stage = Stage(columns, rows, CELL_W, CELL_H, FOOT, samples=SAMPLES)
@@ -1299,7 +1373,24 @@ def pack(raw):
         foot = top + (bottom - top) * FOOT_DOWN
         crop = (round(fx - half), round(top), round(fx + half), round(bottom))
         shot = _grade(cell.crop(crop))
-        if name == "school_base":
+        if name == "tiltyard_base":
+            # The canvas and the 96% ground line of the painted lists it replaces.
+            path = OUT_DIR / "tiltyard.png"
+            shot = shot.crop(shot.getchannel("A").getbbox())
+            # Bare timber has none of the pale walls the grade counts on: lift its shades to
+            # the honey oak of the painted yard, reds a little more than blues.
+            lift = [[round(255 * (v / 255) ** g) for v in range(256)] for g in (.68, .72, .78)]
+            shot = Image.merge("RGBA", [*(band.point(t) for band, t in
+                                          zip(shot.split()[:3], lift)), shot.getchannel("A")])
+            size = (443, 291)
+            scale = min((size[0] - 10) / shot.width, (size[1] * FOOT_DOWN - 4) / shot.height)
+            shot = shot.resize((round(shot.width * scale), round(shot.height * scale)),
+                               Image.LANCZOS)
+            whole = Image.new("RGBA", size)
+            whole.alpha_composite(shot, ((size[0] - shot.width) // 2,
+                                         round(size[1] * FOOT_DOWN) - shot.height))
+            shot = whole
+        elif name == "school_base":
             # Preserve the guild-sized canvas, 108 px plot and 96% ground line used by
             # CitadelBuildings and UiIcons. Trim only transparency; never stretch the hall.
             path = OUT_DIR / "school.png"
@@ -1318,9 +1409,9 @@ def pack(raw):
             ay += (fy - foot) / density
             entry[key] = [round(ax * density / shot.width, 4), round(ay * density / shot.width, 4)]
         result[name] = entry
-        if name != "school_base":
+        if not name.endswith("_base"):
             shots.append((name, shot))
-        width = 108 if name == "school_base" else shot.width / density
+        width = 108 if name.endswith("_base") else shot.width / density
         print(f"{path.name}: {shot.size}, world width {width:.0f} px")
     (raw.with_suffix(".anchors.json")).write_text(json.dumps(result, indent=1))
     print(json.dumps(result))

@@ -259,7 +259,7 @@
 | `assets/art/fortress/citadel/barracks.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/guild.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/school.png` | Школа лука и пороха, оригинальная модель Blender `tools/art/bake_citadel_upgrades.py` и `bd/build.py`, сканы CC0 из `bd/textures` | ассет проекта | 2026-12-13 |
-| `assets/art/fortress/citadel/tiltyard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/tiltyard.png` | ристалище, оригинальная модель Blender `tools/art/bake_citadel_upgrades.py` (`tiltyard_base`) на фреймворке `bd` | ассет проекта | 2026-12-25 |
 | `assets/art/fortress/citadel/income_house.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/citadel/income_house_slate.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/citadel/infirmary.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
@@ -1173,6 +1173,45 @@
 | `assets/art/damage/buildings/barracks_light.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/barracks_heavy.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/barracks_ruin.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/guild_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/guild_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/guild_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/house_2_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/house_2_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/house_2_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_slate_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_slate_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_slate_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/infirmary_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/infirmary_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/infirmary_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_2_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_2_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_2_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/mercenary_camp_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/mercenary_camp_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/mercenary_camp_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/quarry_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/quarry_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/quarry_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/smithy_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/smithy_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/smithy_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/tiltyard_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/tiltyard_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/tiltyard_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/war_school_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/war_school_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/war_school_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/warehouse_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/warehouse_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/warehouse_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
 | `assets/art/fortress/keeps/1_wall_towers.webp` | Black Day, башни игрока в стене замка crown, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
 | `assets/art/fortress/keeps/2_wall_towers.webp` | Black Day, башни игрока в стене замка star, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
 | `assets/art/fortress/keeps/3_wall_towers.webp` | Black Day, башни игрока в стене замка wards, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |

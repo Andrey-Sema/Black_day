@@ -34,6 +34,8 @@ var _engines: String = ""
 ## --shots=zoom,dx,dy,path;...: more pictures of the same battle after the first.
 var _more: PackedStringArray = []
 var _next_at: int = -1
+## --night: the same battle under the night raid's light (BattleAtmosphere).
+var _night := false
 var _sandbox: Node2D
 
 
@@ -63,6 +65,8 @@ func _initialize() -> void:
 			_engines = arg.trim_prefix("--engines=")
 		elif arg.begins_with("--shots="):
 			_more = arg.trim_prefix("--shots=").split(";", false)
+		elif arg == "--night":
+			_night = true
 		elif arg == "--raided":
 			_raided = true
 		elif arg.begins_with("--wait="):
@@ -182,6 +186,8 @@ func _aim() -> void:
 	if world == null or world.siege == null:
 		push_warning("field_shot: no siege on the field")
 		return
+	if _night and world.commander != null:
+		world.commander.raid = true
 	var wall := world.siege.fortress
 	var camera: BattleCamera = _sandbox.get("_camera")
 	print(
