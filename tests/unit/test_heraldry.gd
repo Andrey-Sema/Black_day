@@ -3,9 +3,9 @@ extends TestCase
 
 
 func test_the_enemy_wears_the_livery_of_the_other_state() -> void:
-	for erenwald in [0, 1]:
+	for erenwald: int in [0, 1]:
 		assert_eq(Heraldry.other(erenwald), 2, "burgundy against Erenwald")
-	for union in [2, 3]:
+	for union: int in [2, 3]:
 		assert_eq(Heraldry.other(union), 0, "black and bone against the Union")
 	for colours: Array[Color] in [Heraldry.CLOTH, Heraldry.SECOND, Heraldry.TRIM, Heraldry.BANNER]:
 		assert_eq(colours.size(), Heraldry.NAMES.size())
