@@ -23,8 +23,12 @@ const WILD_DEPTH: float = 0.45
 const VERGE: float = 34.0
 ## Clear ground kept behind the field's northern edge (projected px).
 const RIM := 12.0
-## Half the width of the clearing the road cuts through the western and eastern woods.
-const ROAD_CLEARING: float = 90.0
+## Trees along the glade the road runs through reach this far into the side woods.
+const GLADE_TREES: float = 760.0
+## The side woods' edges run this far past the field's corners.
+const SIDE_REACH: float = 1500.0
+## No tree of a wood's edge stands deeper in it than this: the canopy there is painted.
+const TREE_INTO: float = 14.0
 ## Half the width a set piece keeps clear of fields (field px).
 const SET_CLEARANCE: float = 190.0
 const SEASON_TINT: Dictionary[String, Color] = {
@@ -33,9 +37,7 @@ const SEASON_TINT: Dictionary[String, Color] = {
 	"winter": Color(0.92, 0.97, 1.04),
 	"ash": Color(0.80, 0.78, 0.72),
 }
-## The season's grade of the painted field itself (rgb multiplies, alpha drains colour):
-## the valley painting is a summer meadow, so autumn browns it, winter chills and fades it,
-## and ash leaves it grey and scorched.
+## The season's grade of the painted summer field (rgb multiplies, alpha drains colour).
 const SEASON_GRADE: Dictionary[String, Color] = {
 	"summer": Color(1.0, 1.0, 1.0, 0.0),
 	"autumn": Color(1.05, 0.99, 0.86, 0.12),
@@ -69,8 +71,9 @@ class Plan:
 	## Per parcel: angle, crop index, ragged edge (0..1), cover (0..1).
 	var kinds: Array[Vector4] = []
 	var items: Array[Item] = []
-	## Animals grazing (CountryLife walks them): projected point and kind in z (0 sheep, 1 cow,
-	## 2 horse, 3 goat; CountryLife.HERD_KINDS).
+	## Trodden paths, worn earth and yard grass (CountrysideYards): drawn flat under the items.
+	var ground: Array[Item] = []
+	## Animals grazing: projected point and kind in z (CountryLife.HERD_KINDS).
 	var herds: Array[Vector3] = []
 	## Where flocks of birds circle (projected px).
 	var roosts: PackedVector2Array = []
@@ -84,10 +87,15 @@ class Plan:
 	## Brook: on, x (projected), pond depth past the north edge, width.
 	var brook := Vector4.ZERO
 	var forest: String = "forest"
+	## How the stands of other trees lie in it, and its glades (CountrysideWilds).
+	var woods_turn: float = 0.0
+	var glades: PackedVector4Array = []
 	## The fortress layout's river or hill (FrontArt.moat_for): nothing stands in its water.
 	var moat := Vector4.ZERO
-	## The siege field (projected px).
+	## The siege field (projected px), its gate and terrain (FrontArt.layout_for).
 	var field: Rect2
+	var gate := Vector2.ZERO
+	var front := Vector4.ZERO
 	## Ankle-high ground detail (CountrysideDetails), drawn under the props; it may lie on the
 	## field.
 	var details: Array[Item] = []
@@ -96,6 +104,9 @@ class Plan:
 	## A castle's locality (Locality): its farm roads, how much farther out the village rows
 	## stand (projected px, north and south) and where each kind of set piece stands first.
 	var roads: Array[CastleWays.Way] = []
+	## Fenced closes (CountrysideYards.paddock): no field's hedge runs through one.
+	var closes: Array[Rect2] = []
+	var lanes: Array[CountryGround.Lane] = []
 	var outskirts := Vector2.ZERO
 	var wild_depth: float = WILD_DEPTH
 	var anchors: Dictionary[String, Vector2] = {}
@@ -186,6 +197,8 @@ static func landscape(
 	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 	var front := FrontArt.layout_for(terrain, wall.bounds)
 	plan.field = field
+	plan.gate = gate
+	plan.front = front
 	plan.keep_span = keep_span(wall, gate)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(scene.id + terrain)
@@ -210,15 +223,24 @@ static func landscape(
 	if place != null:
 		place.lay(plan, rng, front, scene)
 	else:
+		# The streets of the side gates run out into the country: no field lies across them.
+		var street := CampaignDeployment.north_postern(wall).x
+		if is_finite(street):
+			taken.append_array([Vector2(street - gate.x, 1.0), Vector2(street - gate.x, -1.0)])
 		for north: bool in [true, false]:
 			_farm_band(plan, rng, field, gate, front, scene, north, taken)
+	plan.lanes = CountryGround.lanes_of(plan)
 	if not plan.keep_span.is_finite():  # a two-front field's woods reach its west edge
 		_west_farms(plan, rng, field, scene)
-	_tree_lines(plan, rng, field, gate, front, scene)
+	CountrysideWilds.open(plan, scene)
+	_tree_lines(plan, rng, field, front, scene)
 	for piece in scene.sets if place == null else []:
 		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
 	CountrysideProps.dress(plan, rng, gate, front, scene)
-	CountrysideDetails.scatter(plan, rng, gate, wall.x, front, scene)
+	CountryGround.clear(plan)
+	CountryGround.dress_water(plan, rng, scene)
+	CountrysideWilds.dress(plan, scene)
+	CountrysideDetails.scatter(plan, rng, wall.x, front, scene)
 	return plan
 
 
@@ -239,6 +261,7 @@ static func populate(
 	plan.parcels = base.parcels.duplicate()
 	plan.kinds = base.kinds.duplicate()
 	plan.items = base.items.duplicate()
+	plan.ground = base.ground.duplicate()
 	if retained == null:
 		plan.details = base.details.duplicate()
 	plan.herds = base.herds.duplicate()
@@ -251,10 +274,15 @@ static func populate(
 	plan.cover = base.cover
 	plan.brook = base.brook
 	plan.forest = base.forest
+	plan.woods_turn = base.woods_turn
+	plan.glades = base.glades
 	plan.moat = base.moat
 	plan.field = base.field
 	plan.keep_span = base.keep_span
+	plan.gate = base.gate
+	plan.front = base.front
 	plan.roads = base.roads
+	plan.lanes = base.lanes
 	plan.outskirts = base.outskirts
 	plan.wild_depth = base.wild_depth
 	plan.anchors = base.anchors
@@ -262,12 +290,13 @@ static func populate(
 	var front := FrontArt.layout_for(terrain, wall.bounds)
 	plan.village = CountrysideVillage.build(plan, gate, front, scene, village, plundered)
 	if plan.keep_span.is_finite():
-		_clear_west_woods(plan, plan.field)
+		CountryGround.clear_west_woods(plan)
 	if retained == null:
 		plan.details.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	else:
 		plan.details = retained.details.duplicate()
 	plan.items.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
+	CountryGround.settle_herds(plan)
 	return plan
 
 
@@ -313,6 +342,11 @@ static func _farm_band(
 			continue
 		var crop := scene.farms[rng.randi() % scene.farms.size()]
 		var near := edge + sign * (verge + depth * 0.5)
+		if (
+			CountryGround.off_water(plan, Vector2(center_x, near), Vector2(width, reach)).size.x
+			< width
+		):
+			continue
 		_parcel(plan, rng, Vector2(center_x, near), Vector2(width, depth), crop, 0.25)
 		_hedge_round(plan, rng, Vector2(center_x, near), Vector2(width, depth), north, scene)
 		var room := reach - depth - 22.0
@@ -366,11 +400,15 @@ static func _parcel(
 		for i in rng.randi_range(2, 4):
 			var spot := center + Vector2(rng.randf_range(-0.4, 0.4) * size.x, 0.0)
 			spot.y += rng.randf_range(-0.3, 0.3) * size.y
-			_small(plan, rng, "stooks", spot)
+			CountrysideSets._small(plan, rng, "stooks", spot)
 	elif crop in ["furrows", "greens"] and rng.randf() < 0.3:
-		_small(plan, rng, "scarecrow", center + Vector2(rng.randf_range(-40, 40), 0))
+		CountrysideSets._small(
+			plan, rng, "scarecrow", center + Vector2(rng.randf_range(-40, 40), 0)
+		)
 	elif crop == "wheat" and rng.randf() < 0.35:
-		_small(plan, rng, "haystack", center + Vector2(size.x * 0.32, size.y * 0.25))
+		CountrysideSets._small(
+			plan, rng, "haystack", center + Vector2(size.x * 0.32, size.y * 0.25)
+		)
 	return true
 
 
@@ -387,6 +425,13 @@ static func _hedge_round(
 		kind = "drystone"
 	elif rng.randf() < 0.3:
 		kind = "wattle"
+	if CountrysideYards.joins(kind + "_x"):
+		var sides := "n" if north else "s"
+		sides += "w" if rng.randf() < 0.6 else ""
+		sides += "e" if rng.randf() < 0.6 else ""
+		var plot := Rect2(center - size * 0.5, size).grow(7.0)
+		CountrysideYards.fence_round(plan, kind, plot, sides)
+		return
 	var outer := center.y + (-1.0 if north else 1.0) * (size.y * 0.5 + 6.0)
 	_fence_run(plan, rng, kind + "_x", center.x - size.x * 0.5, center.x + size.x * 0.5, outer)
 	for side: float in [-1.0, 1.0]:
@@ -400,7 +445,7 @@ static func _hedge_round(
 					plan.add(Item.new("fences", cells[0], at, rng.randf_range(0.92, 1.05)))
 	if rng.randf() < 0.45:
 		var corner := Vector2(center.x + size.x * 0.5 * (1.0 if rng.randf() < 0.5 else -1.0), outer)
-		tree(plan, rng, corner, scene, 0.9)
+		CountrysideWilds.tree(plan, rng, corner, scene, 0.9)
 
 
 static func _fence_run(
@@ -419,62 +464,58 @@ static func _fence_run(
 
 ## Two ragged rows of trees where the woods begin, in front of the painted forest.
 static func _tree_lines(
-	plan: Plan,
-	rng: RandomNumberGenerator,
-	field: Rect2,
-	gate: Vector2,
-	front: Vector4,
-	scene: CountryScene
+	plan: Plan, rng: RandomNumberGenerator, field: Rect2, front: Vector4, scene: CountryScene
 ) -> void:
 	for side in 4:
 		var horizontal := side < 2
-		var from := (field.position.x - 1400.0) if horizontal else (field.position.y - 600.0)
-		var to := (field.end.x + 1400.0) if horizontal else (field.end.y + 600.0)
+		var from := (field.position.x - 1400.0) if horizontal else (field.position.y - SIDE_REACH)
+		var to := (field.end.x + 1400.0) if horizontal else (field.end.y + SIDE_REACH)
 		var along := from
 		while along < to:
 			along += rng.randf_range(34.0, 62.0)
 			var depth := forest_edge(plan, along, side)
 			if horizontal:
 				depth *= wildness(plan, along)
-			elif absf(along - gate.y) < ROAD_CLEARING:
-				continue  # the road leaves the field through the woods
 			for row in 2:
 				var inset := rng.randf_range(4.0, 26.0) + row * 22.0
 				var spot := _edge_point(field, side, along, maxf(depth - inset, RIM + 1.0))
-				if in_water(plan, spot, front) or (row == 1 and rng.randf() < 0.4):
+				if row == 1 and rng.randf() < 0.4:
 					continue
-				tree(plan, rng, spot + Vector2(rng.randf_range(-10, 10), 0), scene, 1.0)
+				spot.x += rng.randf_range(-10, 10)
+				_edge_tree(plan, rng, spot, front, scene)
+	_glade_trees(plan, rng, front, scene)
 
 
-## A tree that suits the scene's woods and season.
-static func tree(
-	plan: Plan, rng: RandomNumberGenerator, foot: Vector2, scene: CountryScene, size: float
+## Trees down both sides of the road's glade through the western and the eastern woods.
+static func _glade_trees(
+	plan: Plan, rng: RandomNumberGenerator, front: Vector4, scene: CountryScene
 ) -> void:
-	var kinds: Array[String] = ["oak", "oak", "beech", "poplar", "birch"]
-	match scene.forest:
-		"forest_pine":
-			kinds = ["pine", "pine", "pine", "birch", "oak"]
-		"forest_autumn":
-			kinds = ["oak_autumn", "beech_autumn", "birch_autumn", "oak", "dead"]
-		"crags":
-			kinds = ["pine", "pine", "oak", "dead"]
-	if scene.season == "winter":
-		kinds = ["pine_snow", "pine_snow", "pine", "dead"]
-	elif scene.season == "ash":
-		kinds = ["charred", "dead", "charred", "oak_autumn"]
-	var cells := EnvironmentKit.cells("trees", kinds[rng.randi() % kinds.size()])
-	if cells.is_empty():
+	for east: bool in [true, false]:
+		var from := plan.field.end.x if east else plan.field.position.x
+		var out := 0.0
+		while out < plan.forest_depth.w + GLADE_TREES:
+			out += rng.randf_range(26.0, 48.0)
+			var x := from + out if east else from - out
+			for side: float in [-1.0, 1.0]:
+				var road := CountryGround.road_y(plan, x)
+				var probe := Vector2(x, road + side * 80.0)
+				var into := CountryGround.into_side_woods(plan, probe)
+				if into > 0.0:
+					var reach := CountryGround.glade(plan, probe, into) + rng.randf_range(-6, 14)
+					_edge_tree(plan, rng, Vector2(x, road + side * reach), front, scene)
+
+
+## A tree of a wood's edge, unless the spot is out on open ground, deep in another wood, on a
+## road or in water.
+static func _edge_tree(
+	plan: Plan, rng: RandomNumberGenerator, spot: Vector2, front: Vector4, scene: CountryScene
+) -> void:
+	var depth := CountryGround.woods_at(plan, spot)
+	if depth > TREE_INTO or depth < -70.0 or in_water(plan, spot, front):
 		return
-	var cell := cells[rng.randi() % cells.size()]
-	plan.add(Item.new("trees", cell, foot, size * rng.randf_range(0.88, 1.16)))
-
-
-static func _small(plan: Plan, rng: RandomNumberGenerator, prop: String, foot: Vector2) -> Item:
-	var cells := EnvironmentKit.cells("small", prop)
-	if cells.is_empty():
-		return null
-	var cell := cells[rng.randi() % cells.size()]
-	return plan.add(Item.new("small", cell, foot, rng.randf_range(0.9, 1.1)))
+	if plan.field.grow(RIM).has_point(spot) or CountryGround.road_gap(plan, spot) < 12.0:
+		return
+	CountrysideWilds.tree(plan, rng, spot, scene, 1.0)
 
 
 static func _edge_point(field: Rect2, side: int, along: float, depth: float) -> Vector2:
@@ -486,19 +527,6 @@ static func _edge_point(field: Rect2, side: int, along: float, depth: float) -> 
 		2:
 			return Vector2(field.position.x - depth, along)
 	return Vector2(field.end.x + depth, along)
-
-
-## On a two-front field the western woods reach the field's edge: farm props of the long
-## bands that ran on west past it (fences, scarecrows, stones) would stand in the trees, and the
-## long edges' tree lines would run on over the canopy.
-static func _clear_west_woods(plan: Plan, field: Rect2) -> void:
-	var open := func(item: Item) -> bool:
-		var edge := field.position.x - forest_edge(plan, item.foot.y, 2)
-		if item.sheet == "trees":
-			return item.foot.x >= edge - VERGE * 2.0
-		return item.foot.x >= edge + VERGE or absf(item.foot.y - plan.keep_span.z) < ROAD_CLEARING
-	plan.items.assign(plan.items.filter(open))
-	plan.details.assign(plan.details.filter(open))
 
 
 ## 1 near the keep, less where the woods close in on the eastern approach.

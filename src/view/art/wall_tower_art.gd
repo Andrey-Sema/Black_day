@@ -3,6 +3,7 @@ extends RefCounted
 ## The towers the player builds into the walls, in the stone and under the roof of their castle
 ## (tools/art/castles/wall_towers.py): one picture a castle. The cannon and the ballista stand
 ## on an open deck and share one picture; its near parapet is drawn again over them.
+## A cannon on open ground stands on the same tower.
 
 const PATH: String = "res://assets/art/fortress/keeps/%d_wall_towers.webp"
 const WEAPONS := preload("res://assets/art/fortress/keeps/wall_tower_weapons.webp")
@@ -43,11 +44,12 @@ static func sheet(wall: SiegeFortress) -> Texture2D:
 	return _sheets[id]
 
 
-## Whether [param entry] is built into the wall of a castle that has the picture of its kind.
+## Whether [param entry] is a cannon, or is built into the wall, of a castle that has the
+## picture of its kind.
 static func shows(siege: SiegeBattle, entry: SiegeTower) -> bool:
 	return (
 		entry.profile.id in KINDS
-		and is_finite(TowerArt.module_width(siege, entry))
+		and (entry.profile.id == &"cannon" or is_finite(TowerArt.module_width(siege, entry)))
 		and sheet(siege.fortress) != null
 	)
 
@@ -61,7 +63,7 @@ static func paint(
 	var tint := Color(light, 1.0)
 	if entry.hp <= 0:
 		var block := siege.fortress.segment(entry.section)
-		if block != null and block.hp > 0:
+		if entry.on_field() or (block != null and block.hp > 0):
 			_cell(canvas, foot, picture, RUIN, tint)
 		return
 	var worn := int(entry.hp * 2 < entry.max_hp(siege.catalog))

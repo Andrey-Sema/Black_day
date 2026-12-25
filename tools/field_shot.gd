@@ -27,8 +27,13 @@ var _build: PackedStringArray = []
 ## --man=archer:16: squads of this unit and size on every stretch of wall that takes them, to
 ## check how a garrison stands along the bows, the points and the salients of the castle.
 var _man: String = ""
+## --hurt=0.3: courtyard buildings left with this share of their hit points.
+var _hurt: float = -1.0
 ## --engines=ram:-90,40;bombard:220,-60: enemy engines at work, world px from the eastern gate.
 var _engines: String = ""
+## --shots=zoom,dx,dy,path;...: more pictures of the same battle after the first.
+var _more: PackedStringArray = []
+var _next_at: int = -1
 var _sandbox: Node2D
 
 
@@ -50,10 +55,14 @@ func _initialize() -> void:
 				_ranks[parts[0]] = parts[1].to_int() if parts.size() > 1 else 2
 		elif arg.begins_with("--build="):
 			_build = arg.trim_prefix("--build=").split(",", false)
+		elif arg.begins_with("--hurt="):
+			_hurt = arg.trim_prefix("--hurt=").to_float()
 		elif arg.begins_with("--man="):
 			_man = arg.trim_prefix("--man=")
 		elif arg.begins_with("--engines="):
 			_engines = arg.trim_prefix("--engines=")
+		elif arg.begins_with("--shots="):
+			_more = arg.trim_prefix("--shots=").split(";", false)
 		elif arg == "--raided":
 			_raided = true
 		elif arg.begins_with("--wait="):
@@ -85,10 +94,18 @@ func _process(_delta: float) -> bool:
 	if _frames == 40 + _ticks / 4 + 10:
 		(_sandbox.get("ticker") as FixedTicker).paused = true
 		_aim()
-	if _frames == 40 + _ticks / 4 + 30 + _wait:
+	if _frames == 40 + _ticks / 4 + 30 + _wait or _frames == _next_at:
 		root.get_texture().get_image().save_png(_out)
 		print("saved ", _out)
-		return true
+		if _more.is_empty():
+			return true
+		var shot := _more[0].split(",")
+		_more.remove_at(0)
+		_zoom = shot[0].to_float()
+		_view = Vector2(shot[1].to_float(), shot[2].to_float())
+		_out = shot[3]
+		_aim()
+		_next_at = _frames + 8
 	return false
 
 
@@ -111,6 +128,9 @@ func _village() -> void:
 		var point := CampaignBuildings.default_site(siege, kind, count)
 		siege.works.buildings.append(SiegeBuilding.new(kind, point, 100))
 		siege.works.revision += 1
+	if _hurt >= 0.0:
+		for building in siege.works.buildings:
+			building.hp = roundi(building.max_hp * _hurt)
 	if not _ranks.is_empty():
 		var world: SimWorld = _sandbox.get("world")
 		if world != null and world.siege != null:

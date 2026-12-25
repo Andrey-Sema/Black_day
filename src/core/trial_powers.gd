@@ -65,9 +65,22 @@ static func apply(state: CampaignState, action: String, amount: int) -> String:
 static func _skip(state: CampaignState) -> String:
 	if state.phase == PHASE.MORNING:
 		state.phase = PHASE.NIGHT
+		_quiet_day(state)
 		state.summary = "Test mode: the assault was skipped."
 		return state.summary
 	if state.phase == PHASE.NIGHT and not state.raided:
 		state.raided = true
 		return "Test mode: there will be no raid tonight."
 	return ""
+
+
+## What a day leaves for the next one even when nobody fought: the enemy has seen the walls
+## and his camp has stood a day. Without them the C++ owner refuses the next morning.
+static func _quiet_day(state: CampaignState) -> void:
+	if state.story_assault or state.day >= state.duration:
+		return
+	var walls: Array = state.fort.get("walls", [])
+	var seen := AssaultIntel.new()
+	seen.lanes.resize(walls.size())
+	state.assault_intel = seen.write()
+	state.enemy_camp["day"] = state.day

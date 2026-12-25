@@ -61,7 +61,7 @@ func test_a_campaign_request_counts_as_a_change_without_a_tick() -> void:
 	assert_true(refresh.due(&"campaign", key.call() as Array), "the panel shows the new gold")
 	world.step()
 	assert_true(refresh.due(&"campaign", key.call() as Array), "and refreshes on a new tick")
-	flow.notice = "Order unavailable in this simulation."
+	flow.notice = OrderReasons.UNKNOWN
 	assert_true(refresh.due(&"campaign", key.call() as Array), "or a new notice")
 	panel.free()
 	refresh.queue_free()

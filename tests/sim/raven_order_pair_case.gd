@@ -95,11 +95,11 @@ func _paired_run(
 			assert_true(scene.replay.commands.is_empty())
 		await _door(gate_id)
 		if native:
-			# One gate order has already been accepted. A move through the
-			# adjacent solid module is refused, without opening the live gate,
-			# changing its revision or erasing the first command.
+			# One gate order has already been accepted. A climb onto the
+			# module under a corner tower is refused, without opening the live
+			# gate, changing its revision or erasing the first command.
 			var before := sim.live.owner.snapshot()
-			_click(exterior + Vector2(0, 260))
+			assert_false(scene._submit_order(SiegeCommand.create(1, A.MOUNT, 0, ids)))
 			assert_eq(scene.replay.commands.size(), 1)
 			assert_true(sim.live.owner.snapshot() == before)
 			assert_false(gate.leaves_open)
@@ -137,8 +137,8 @@ func _paired_run(
 			_wire(2, "move", "siege", 2)
 			assert_true((scene.replay.commands.back() as SiegeCommand).operation == A.CLOSE_GATE)
 		if native and variant == "open" and t == 1:
-			# A third click is unsupported but cannot cancel the accepted pair.
-			assert_false(scene._submit_order(MoveCommand.create(1, ids, exterior + Vector2(-7, 0))))
+			# A third order that is refused cannot cancel the accepted pair.
+			assert_false(scene._submit_order(SiegeCommand.create(1, A.MOUNT, 0, ids)))
 			assert_eq(scene.replay.commands.size(), 2)
 		sim.start(1)
 		sim.collect()

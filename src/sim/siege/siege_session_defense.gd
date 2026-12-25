@@ -41,14 +41,15 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 					or Quay.fits(w)
 				)
 			)
+			and SiegeRefusal.hit(true, "day: this front")
 		)
 		or (w.front == null and w.water != null)
-		or not w.army_balance
+		or SiegeRefusal.hit(not w.army_balance, "day: old army rules")
 		or not w.siege_tuning
 		or not w.castle_balance
 		or not w.corpses.is_empty()
 		or not w.projectiles.active.is_empty()
-		or w.bounds != w.db.siege.march_field(true, true)
+		or SiegeRefusal.hit(w.bounds != w.db.siege.march_field(true, true), "day: the field's size")
 	):
 		return {}
 	var d := w.commander
@@ -56,17 +57,18 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 	var o := w.opening
 	var p := w.supplies
 	if d.raid:
-		if not _night(w):
+		if SiegeRefusal.hit(not _night(w), "night: the raid's terms"):
 			return {}
 	elif (
 		not d.west_front
 		or (w.front == null and not s.machines.is_empty())
-		or not _day_camp(w)
+		or SiegeRefusal.hit(not _day_camp(w), "day: the enemy's camp")
 		or (
 			w.front == null
 			and not _opening(d, o, ordinary_trial)
 			and not (ordinary_trial and _veteran(w))
 			and not ((ordinary_trial or d.camp_day >= 2) and Escort.fits(w))
+			and SiegeRefusal.hit(true, "day: difficulty %d, oaths %d" % [d.difficulty, d.oaths])
 		)
 	):
 		return {}
@@ -99,11 +101,13 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or not s.tasks.is_empty()
 		or not s.shots.is_empty()
 		or s.gate_sealed
-		or not Doctrines.tower_damage_fits(s)
-		or not Doctrines.fortification_fits(w)
+		or SiegeRefusal.hit(not Doctrines.tower_damage_fits(s), "day: tower damage")
+		or SiegeRefusal.hit(not Doctrines.fortification_fits(w), "day: fort doctrine")
 		or s.engine_rate
 		or s.powder_heat
-		or not preload("res://src/sim/siege/siege_session_keep.gd").fits(w)
+		or SiegeRefusal.hit(
+			not preload("res://src/sim/siege/siege_session_keep.gd").fits(w), "day: the keep"
+		)
 		or s.keep.held_ticks
 		or not s.night_repair_enabled()
 		or (p.armor and not Town.first(w))
@@ -113,8 +117,8 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or p.bounty
 		or p.crystals
 		or p.shooter_gold
-		or not Doctrines.fits(p.doctrine)
-		or not Town.courtyard(w)
+		or SiegeRefusal.hit(not Doctrines.fits(p.doctrine), "day: doctrine")
+		or SiegeRefusal.hit(not Town.courtyard(w), "day: the courtyard")
 		or p.found_gold
 		or w.camp.opened
 	):
@@ -311,6 +315,8 @@ static func _day_camp(w: SimWorld) -> bool:
 	var d := w.commander
 	var p := w.supplies
 	var c := w.camp
+	if SiegeRefusal.hit(d.camp_day > 1 and d.intel == null, "camp: no news of yesterday"):
+		return false
 	if c.asleep or c.spent or not c.tent_ids.is_empty() or not c.building_ids.is_empty():
 		return false
 	if d.camp_day == 1:
@@ -329,7 +335,9 @@ static func _day_camp(w: SimWorld) -> bool:
 		and (
 			not d.difficulty or (d.difficulty == AssaultDirector.Difficulty.VETERAN and not d.hard)
 		)
-		and c.day == d.camp_day - 1
+		and not SiegeRefusal.hit(
+			c.day != d.camp_day - 1, "camp: of day %d on day %d" % [c.day, d.camp_day]
+		)
 		and (p.buildings.is_empty() or Town.first(w))
 		and EnemyCamp.valid(c.write(w))
 	)

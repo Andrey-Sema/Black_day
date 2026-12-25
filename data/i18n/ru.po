@@ -10483,3 +10483,42 @@ msgstr "земля или стена"
 
 msgid "ground only"
 msgstr "только земля"
+
+msgid "Nobody here can take orders."
+msgstr "Здесь некому отдавать приказы."
+
+msgid "This squad is fleeing and hears no orders."
+msgstr "Этот отряд бежит и не слышит приказов."
+
+msgid "That place is outside the battlefield."
+msgstr "Это место за пределами поля боя."
+
+msgid "Every gate is shut. Open one to let the squad out."
+msgstr "Все ворота закрыты. Откройте одни, чтобы выпустить отряд."
+
+msgid "The castle guard acts on its own."
+msgstr "Охрана замка действует сама."
+
+msgid "Soldiers on the wall choose their own targets. Bring them down to attack."
+msgstr "Бойцы на стене сами выбирают цели. Чтобы атаковать, спустите их."
+
+msgid "On the wall a squad keeps its places."
+msgstr "На стене отряд сохраняет свои места."
+
+msgid "The target is gone."
+msgstr "Цели больше нет."
+
+msgid "The enemy is on the wall. Send the squad up to that section."
+msgstr "Враг на стене. Отправьте отряд на этот участок стены."
+
+msgid "The squad cannot carry out this order."
+msgstr "Отряд не может выполнить этот приказ."
+
+msgid "Reserve engine: the battle goes on, a little slower. A report was saved."
+msgstr "Запасной движок: бой продолжается, чуть медленнее. Отчёт сохранён."
+
+msgid "This battle cannot be saved: finish it or start the day again."
+msgstr "Этот бой нельзя сохранить: доиграйте его или начните день заново."
+
+msgid "Right-click again to hire another such squad here. Left-click to finish."
+msgstr "Правый клик ещё раз — нанять и поставить ещё такой же отряд. Левый клик — закончить."

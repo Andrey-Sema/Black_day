@@ -136,21 +136,26 @@ func test_chunk_redraws_on_gate_and_breach_not_surface_damage() -> void:
 
 
 ## Star's side walls slant: their modules' shadows meet end to end, without wedges.
+## The shadows of two modules on one slope share their corner exactly: a few pixels between
+## them were bright rays on the grass behind the wall.
 func test_a_slanting_wall_casts_one_band() -> void:
-	_wall.reshape(_db.siege, 2)
-	var ring := _wall.ring
-	for run: int in [SiegeRing.TOP, SiegeRing.BOTTOM]:
-		var last := PackedVector2Array()
+	for act in range(1, 8):
+		_wall.reshape(_db.siege, act)
+		var ring := _wall.ring
 		var slanted := 0
 		for section in ring.pieces:
-			if ring.run_of(section) != run:
+			if ring.run_of(section) == SiegeRing.REAR:
 				continue
 			var foot := StonewatchStructures.side_foot(ring, section)
 			slanted += int(not is_equal_approx(foot[0].y, foot[1].y))
-			if not last.is_empty():
-				assert_true(absf(foot[0].y - last[1].y) < 12.0, "module %d" % section.index)
-			last = foot
-		assert_true(slanted > 15, "most of the run slants")
+			var next := StonewatchStructures._beside(ring, section, 1)
+			if next == null:
+				continue
+			var gap := StonewatchStructures.side_foot(ring, next)[0] - foot[1]
+			if absf(gap.x) < 1.0 and StonewatchStructures._joins(ring, gap.y):
+				assert_true(gap.length() < 0.01, "act %d module %d: %s" % [act, section.index, gap])
+		if act == 2:
+			assert_true(slanted > 30, "most of the star slants")
 
 
 func test_a_stepped_wall_keeps_its_straight_modules() -> void:

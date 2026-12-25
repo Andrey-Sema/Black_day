@@ -1,9 +1,10 @@
 class_name StonewatchGround
 extends Node2D
-## Gate-centred illustrated valley, and the countryside round it (Countryside): crop parcels,
-## woods and a haze closing the map, all at 1:1 scale. Wind follows the same clock as the
-## troops.
+## The meadow, roads and court of a siege field, and the countryside round it (Countryside):
+## crop parcels, woods and a haze closing the map, all at 1:1 scale. Wind follows the same
+## clock as the troops.
 
+## The field as the minimap shows it (the shader paints its own meadow).
 const VALLEY := preload("res://assets/art/terrain/march/valley.png")
 const SURFACE := preload("res://src/view/art/stonewatch_ground.gdshader")
 const SCREE := preload("res://assets/art/terrain/landscape/scree.png")
@@ -16,6 +17,7 @@ const CROPS := preload("res://assets/art/environment/ground/crops.png")
 const WOODS: Dictionary[String, Texture2D] = {
 	"forest": preload("res://assets/art/environment/ground/forest.png"),
 	"forest_pine": preload("res://assets/art/environment/ground/forest_pine.png"),
+	"forest_birch": preload("res://assets/art/environment/ground/forest_birch.png"),
 	"forest_autumn": preload("res://assets/art/environment/ground/forest_autumn.png"),
 	"crags": preload("res://assets/art/environment/ground/crags.png"),
 }
@@ -57,7 +59,6 @@ func _ready() -> void:
 	process_priority = 100
 	hide()
 	_surface.shader = SURFACE
-	_surface.set_shader_parameter("valley", VALLEY)
 	_surface.set_shader_parameter("water", WATER)
 	_surface.set_shader_parameter("track", TRACK)
 	_surface.set_shader_parameter("grass", GRASS)
@@ -145,6 +146,7 @@ func render(
 	if _country.set_scene(wall, terrain, scene_id, _moat, court, _village, field) or rebuild:
 		_scene = scene_id
 		_take_countryside(layout)
+		_dressing.keep_off(_country.plan)
 		_take_streets(siege)
 	var seconds := time / SimWorld.TICK_RATE
 	_surface.set_shader_parameter("battle_seconds", seconds)
@@ -167,6 +169,7 @@ func _take_streets(siege: SiegeBattle) -> void:
 	var widths := PackedFloat32Array()
 	var ways := CastleWays.of(siege.fortress, siege.court)
 	if _country.plan != null:
+		_meet_lanes(ways, _country.plan.roads)
 		ways.append_array(_country.plan.roads)
 	for way in ways:
 		var from := BattleSpace.project(way.from)
@@ -187,6 +190,20 @@ func _take_streets(siege: SiegeBattle) -> void:
 		_surface.set_shader_parameter("court_strips", lines.size())
 		lines.resize(COURT_STRIPS)
 		_surface.set_shader_parameter("court_lines", lines)
+
+
+## The streets out of the long walls' passages end at the village lane they come to: neither
+## short of it nor past it.
+static func _meet_lanes(ways: Array[CastleWays.Way], roads: Array[CastleWays.Way]) -> void:
+	for way in ways:
+		if way.paved or not is_equal_approx(way.from.x, way.to.x):
+			continue
+		for road in roads:
+			var span := road.to.x - road.from.x
+			var share := (way.from.x - road.from.x) / span if absf(span) > 1.0 else -1.0
+			var y := lerpf(road.from.y, road.to.y, share)
+			if share >= 0.0 and share <= 1.0 and (y - way.from.y) * (way.to.y - way.from.y) > 0.0:
+				way.to.y = y
 
 
 ## Where the court ends under the side walls, projected: the north line and the south one of
@@ -222,6 +239,19 @@ func _take_countryside(layout: Vector4) -> void:
 	_surface.set_shader_parameter("forest_wave", plan.forest_wave)
 	_surface.set_shader_parameter("wild_depth", plan.wild_depth)
 	_surface.set_shader_parameter("forest", WOODS.get(plan.forest, WOODS["forest"]))
+	var mixed := CountrysideWilds.mixed(plan, CountryScene.named(_scene))
+	_surface.set_shader_parameter("woods_mixed", float(mixed))
+	_surface.set_shader_parameter("woods_turn", plan.woods_turn)
+	if mixed:
+		var kin: Array = CountrysideWilds.TILES[CountrysideWilds.woods_of(
+			plan, CountryScene.named(_scene)
+		)]
+		_surface.set_shader_parameter("forest_second", WOODS[str(kin[0])])
+		_surface.set_shader_parameter("forest_third", WOODS[str(kin[1])])
+	var glades := plan.glades.duplicate()
+	_surface.set_shader_parameter("glade_count", glades.size())
+	glades.resize(CountrysideWilds.MOST_GLADES)
+	_surface.set_shader_parameter("glades", glades)
 	var tint := plan.tint
 	_surface.set_shader_parameter("outskirts_tint", Vector3(tint.r, tint.g, tint.b))
 	_surface.set_shader_parameter("ground_cover", plan.cover)
@@ -229,6 +259,16 @@ func _take_countryside(layout: Vector4) -> void:
 	_dressing.set_season(CountryScene.named(_scene).season, grade)
 	_surface.set_shader_parameter("field_grade", Vector4(grade.r, grade.g, grade.b, grade.a))
 	_surface.set_shader_parameter("brook", plan.brook)
+	var ends := PackedVector4Array()
+	var bends := PackedVector2Array()
+	for lane in plan.lanes:
+		ends.append(Vector4(lane.from.x, lane.from.y, lane.to.x, lane.to.y))
+		bends.append(Vector2(lane.bow, lane.fade))
+	_surface.set_shader_parameter("lane_count", ends.size())
+	ends.resize(CountryGround.MOST_LANES)
+	bends.resize(CountryGround.MOST_LANES)
+	_surface.set_shader_parameter("side_lanes", ends)
+	_surface.set_shader_parameter("lane_bends", bends)
 	var scene := CountryScene.named(_scene)
 	_surface.set_shader_parameter("hay_meadow", scene.hay_meadow)
 	var cliffs := scene.cliffs

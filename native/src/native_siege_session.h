@@ -27,7 +27,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 79;
+	static constexpr int64_t OWNER_VERSION = 82;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	static godot::String last_refusal();
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
@@ -136,6 +136,8 @@ private:
 		bool awaits_ram(size_t index) const;
 		void direct_sides();
 		godot::Vector2 flank_way(godot::Vector2 from, int wall, godot::Vector2 goal) const;
+		std::optional<godot::Vector2> east_way(godot::Vector2 from, godot::Vector2 goal, double body) const;
+		bool awaits_gate(size_t i) const;
 		godot::Vector2 sally_way(godot::Vector2 from, godot::Vector2 goal, double body) const;
 		bool sally_open(const siege_shadow::Map &geometry, godot::Vector2 beside, double body) const;
 		static bool each_order(const I &p, const std::function<bool(const I &)> &body);

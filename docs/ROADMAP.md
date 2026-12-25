@@ -7,6 +7,7 @@
 Связанные документы:
 [GDD](GDD.md) · [Архитектура](ARCHITECTURE.md) · [Стиль кода](CODE_STYLE.md) ·
 [Качество и защита от багов](QUALITY.md) · [Баланс](BALANCE.md) · [Источники](SOURCES.md) ·
+[Устойчивость ядра](CORE_STABILITY.md) ·
 [Арт-бриф](art/ART_BRIEF_vertical_slice.md) · [Перенос осад в C++](performance/ROADMAP_SIEGE_CPP.md)
 
 Обозначения: ✅ сделано · 🔨 в работе · ⬜ не начато

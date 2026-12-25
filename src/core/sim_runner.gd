@@ -17,6 +17,9 @@ extends RefCounted
 ## dropped: the battle slows down instead of falling ever further behind.
 const MAX_BACKLOG: int = FixedTicker.MAX_TICKS_PER_FRAME
 
+## World meta: this battle is fought by the script simulation because the owner could not.
+const RESERVE: StringName = PlayerCaptainDeployment.RESERVE
+
 const Live = preload("res://src/core/siege_live.gd")
 var live: Live
 var world: SimWorld
@@ -70,6 +73,20 @@ func _begin_owner(state: CampaignState, generation: int, defense: bool) -> bool:
 		return false
 	live = candidate
 	return true
+
+
+## Takes the battle from an owner that stopped and goes on with the script simulation from the
+## last world it showed (docs/CORE_STABILITY.md). Between jobs only. One way: the owner is gone.
+func hand_over() -> void:
+	assert(not is_running(), "SimRunner.hand_over while a job is running")
+	var reason := live.stopped if live != null else ""
+	live = null
+	world.cpp_owner = null
+	world.cpp_generation = 0
+	world.cpp_failed = false
+	world.set_meta(RESERVE, true)
+	if not reason.is_empty():
+		world.set_meta(&"native_refusal", reason)
 
 
 func is_running() -> bool:

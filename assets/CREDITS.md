@@ -121,6 +121,7 @@
 | `assets/art/units/unit_dragon_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_arquebus_muzzle.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_siege_ram_flame.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
+| `assets/art/vfx/fx_smoke_puffs.png` | процедурные клубы дыма (numpy), `tools/art/make_smoke.py` | собственность проекта | 2026-12-24 |
 | `assets/art/vfx/structure_debris.svg` | оригинальные осколки и следы разрушения Black Day, нарисованы Codex | ассет проекта | 2026-12-24 |
 | `assets/art/units/army/unit_militia_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_militia_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
@@ -247,7 +248,7 @@
 | `assets/art/fortress/march/stakes.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/watch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/watch_broken.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
-| `assets/art/terrain/march/valley.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/terrain/march/valley.png` | луг для мини-карты: собственная картинка, `tools/art/paint_minimap_valley.py` | ассет проекта | 2026-12-24 |
 | `assets/art/fortress/march/wall_walk.png` | оригинальная иллюстрация ImageGen для Black Day, четыре участка парапета | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/citadel/barracks.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/guild.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
@@ -334,14 +335,14 @@
 | `assets/art/vfx/projectiles/ballista_bolt.png` | оригинальный спрайт Black Day, вырезан из атласа PR #39, собранного `tools/art/build_projectile_atlas.py` | ассет проекта | 2026-11-28 |
 | `assets/art/vfx/projectiles/stone.png` | оригинальный спрайт Black Day, вырезан из атласа PR #39, собранного `tools/art/build_projectile_atlas.py` | ассет проекта | 2026-11-28 |
 | `assets/art/fx/projectiles.png` | оригинальный общий атлас Black Day из PR #39, генератор `tools/art/build_projectile_atlas.py` | ассет проекта | 2026-11-28 |
-| `assets/art/fortress/march/traps/ash.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/caltrops.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/crater.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/ice.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/mine.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/moat.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/pitch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/traps/stakes.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/march/traps/ash.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/caltrops.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/crater.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/ice.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/mine.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/moat.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/pitch.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/march/traps/stakes.png` | собственные модели Blender (Cycles), `tools/art/bake_fieldworks.py` | собственность проекта | 2026-12-24 |
 | `assets/art/fortress/march/traps/ward.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/march/gatehouse.png` | авторская геометрия свода и колодца, две надвратные башни с аркой (`tools/art/gate_towers.py`), кладка, мощёный ход, дерево ворот и железо, запекание Codex в Blender из `tools/art/bake_gatehouse.py` | ассет проекта | 2026-12-06 |
 | `assets/art/fortress/march/ring_curtain.png` | авторская кладка Black Day, полноразмерная боковая стена и угловой стык, `tools/art/bake_gatehouse.py --ring-curtain` | ассет проекта | 2026-12-06 |
@@ -391,15 +392,15 @@
 | `assets/art/terrain/landscape/mill_sails.png` | оригинальный рисунок лопастей ImageGen для долины Stonewatch, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/terrain/landscape/cider_barn.png` | оригинальная иллюстрация ImageGen для долины Stonewatch, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/terrain/landscape/furrows.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/terrain/landscape/hedgerow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/terrain/landscape/limestone.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/terrain/landscape/meadow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/hedgerow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex; зелень приведена к летней, `tools/art/grade_field_decals.py` | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/limestone.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex; зелень приведена к летней, `tools/art/grade_field_decals.py` | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/meadow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex; зелень приведена к летней, `tools/art/grade_field_decals.py` | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/oak_grove.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/poplars.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/terrain/landscape/reeds.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/reeds.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex; зелень приведена к летней, `tools/art/grade_field_decals.py` | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/ruined_shed.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/fallow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/terrain/landscape/ferns.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/ferns.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex; зелень приведена к летней, `tools/art/grade_field_decals.py` | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/garden.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/scree.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/wet_grass.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
@@ -620,23 +621,27 @@
 | `assets/art/fortress/citadel/house_3.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-04 |
 | `assets/art/fortress/citadel/market_2.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-04 |
 | `assets/audio/flutter.ogg` | синтез Black Day, `tools/audio/make_flutter.py` (шум, numpy) | собственность проекта | 2026-12-04 |
-| `assets/art/environment/trees.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
+| `assets/art/environment/trees.png` | собственные модели Blender (Cycles), `tools/art/bake_woods.py` | собственность проекта | 2026-12-24 |
+| `assets/art/environment/wilds.png` | собственные модели Blender (Cycles), `tools/art/bake_wilds.py` | собственность проекта | 2026-12-24 |
 | `assets/art/environment/small.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/fences.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
-| `assets/art/environment/buildings.png` | оригинальные модели Black Day на фреймворке `tools/art/bd` (Cycles, тушь Freestyle), `tools/art/bake_buildings.py`; текстуры-сканы CC0 Poly Haven из `tools/art/bd/textures` | собственность проекта | 2026-12-05 |
+| `assets/art/environment/buildings.png` | собственные модели Black Day на фреймворке `tools/art/bd` (Cycles, тушь Freestyle), `tools/art/bake_homesteads.py` (`bake_buildings.py`, `bake_hamlet.py`); текстуры-сканы CC0 Poly Haven из `tools/art/bd/textures` | собственность проекта | 2026-12-24 |
+| `assets/art/environment/yard.png` | собственные модели Black Day на фреймворке `tools/art/bd` (Cycles, тушь Freestyle), `tools/art/bake_yard.py`; тропы и вытоптанная земля — процедурно (numpy); текстуры-сканы CC0 Poly Haven из `tools/art/bd/textures` | собственность проекта | 2026-12-24 |
+| `assets/art/environment/animals.png` | собственные модели Blender (Cycles), `tools/art/bake_beasts.py` | собственность проекта | 2026-12-24 |
 | `assets/art/environment/landmarks.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py --only=landmarks` | собственность проекта | 2026-12-05 |
 | `assets/art/environment/details.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/props.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | Курятник и свинарник (две клетки `assets/art/environment/props.png`) | Blender/Cycles, исходная сцена и рецепт в [PR #79](https://github.com/Andrey-Sema/Black_day/pull/79); сканы Poly Haven: [реестр](../tools/art/bd/textures/README.md) | сборка проекта; сканы CC0 | 2026-12-05 |
-| `assets/art/environment/village.png` | процедурная рисованная графика (PIL + numpy), `tools/art/paint_village.py` | собственность проекта | 2026-12-05 |
+| `assets/art/environment/village.png` | собственные модели Black Day на фреймворке `tools/art/bd` (Cycles, тушь Freestyle), `tools/art/bake_homesteads.py`, `tools/art/homestead_houses.py`; текстуры-сканы CC0 Poly Haven из `tools/art/bd/textures` | собственность проекта | 2026-12-24 |
 | `assets/art/environment/kit.json` | разметка листов, `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
-| Хутор, рыбацкий дом, кузница, амбар и сенной сарай (пять ячеек `assets/art/environment/buildings.png`) | оригинальные модели Black Day на фреймворке `tools/art/bd` (Cycles, тушь Freestyle), `tools/art/bake_hamlet.py`; текстуры-сканы CC0 Poly Haven из `tools/art/bd/textures` ([реестр](../tools/art/bd/textures/README.md)) | собственность проекта | 2026-12-22 |
+| Хутор, рыбацкий дом, кузница, амбар и сенной сарай (ячейки `assets/art/environment/buildings.png` и `village.png`) | оригинальные модели Black Day на фреймворке `tools/art/bd` (Cycles, тушь Freestyle), `tools/art/bake_hamlet.py`; текстуры-сканы CC0 Poly Haven из `tools/art/bd/textures` ([реестр](../tools/art/bd/textures/README.md)) | собственность проекта | 2026-12-22 |
 | Собаки, олени, бегущие овца и корова (восемь ячеек `assets/art/environment/small.png`) | собственные модели Blender (Cycles), `tools/art/bake_environment.py --only=small` | собственность проекта | 2026-12-22 |
 | `assets/art/environment/atlas.png` | упаковка всех листов окрестностей в один атлас, `tools/art/pack_environment_atlas.py` (без новых изображений) | собственность проекта | 2026-12-22 |
 | `assets/art/environment/ground/crops.png` | процедурные бесшовные плитки (numpy), `tools/art/bake_ground_tiles.py` | собственность проекта | 2026-12-04 |
-| `assets/art/environment/ground/forest.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |
-| `assets/art/environment/ground/forest_pine.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |
-| `assets/art/environment/ground/forest_autumn.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |
+| `assets/art/environment/ground/forest.png` | собственные модели Blender (Cycles), `tools/art/bake_woods.py` | собственность проекта | 2026-12-24 |
+| `assets/art/environment/ground/forest_birch.png` | собственные модели Blender (Cycles), `tools/art/bake_woods.py` | собственность проекта | 2026-12-24 |
+| `assets/art/environment/ground/forest_pine.png` | собственные модели Blender (Cycles), `tools/art/bake_woods.py` | собственность проекта | 2026-12-24 |
+| `assets/art/environment/ground/forest_autumn.png` | собственные модели Blender (Cycles), `tools/art/bake_woods.py` | собственность проекта | 2026-12-24 |
 | `assets/art/environment/ground/crags.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |
 | `assets/art/fortress/march/ring_front_64.png`, `ring_curtain_64.png` | короткая кладка 64×64 из авторской геометрии Black Day, `tools/art/bake_gatehouse.py --ring-curtain --half-module` (для фронта добавить `--ring-front`) | ассеты проекта | 2026-12-06 |
 | `assets/art/fortress/march/ring_front_gatehouse_64.png`, `ring_rear_gatehouse_64.png` | короткие ворота Black Day, проём исходной ширины, `tools/art/bake_gatehouse.py --gatehouse --half-module` (для тыла добавить `--ring-rear`) | ассеты проекта | 2026-12-06 |

@@ -101,6 +101,7 @@ static func _load(id: int) -> CastleArt:
 	art._read_roofs(id)
 	art._gates = CastleGatePairArt.read(id, art._density)
 	art._corner_ruins = CornerDamage.read(id, art._density, art._whole, art._towers)
+	art._whole = CornerDamage.with_ruins(art._whole, art._corner_ruins)
 	return art
 
 

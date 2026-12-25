@@ -16,8 +16,12 @@ const FIELD_CLUMP: float = 2.6
 const OUTSIDE_CLUMP: float = 3.4
 ## Trees and bushes keep this far off the field (projected px): they stand taller than a soldier.
 const TALL_CLEAR: float = 20.0
-## The road through the gate stays clear of grass (projected px either side of it).
+## The road through a court without streets stays clear of grass (projected px).
 const ROAD_CLEAR: float = 46.0
+## Grass and flowers keep this far off the edge of a road and this deep in open country off
+## the painted edge of the woods (projected px).
+const VERGE_CLEAR: float = 5.0
+const WOODS_CLEAR: float = 30.0
 ## Details by season: kit prop and weight; "lush" drifts take the first entries, "dry" the last.
 const MIX: Dictionary[String, Array] = {
 	"summer":
@@ -79,10 +83,6 @@ const COURT_ORCHARD: float = 60.0
 const COURT_MUSTER := Vector2(130.0, 215.0)
 ## A slope holds this many times the detail of the open field.
 const SLOPE_CLUMP: float = 1.4
-## The painted valley's own tracks wander (they are not the shader's road): a pixel this sandy
-## is a track, and no grass grows on it.
-const TRACK_BLUE: float = 0.36
-const TRACK_SHARE: float = 0.64
 const SEASON_TINT: Dictionary[String, Color] = {
 	"summer": Color(1.0, 1.0, 1.0),
 	"autumn": Color(1.05, 0.96, 0.82),
@@ -90,13 +90,10 @@ const SEASON_TINT: Dictionary[String, Color] = {
 	"ash": Color(0.85, 0.82, 0.78),
 }
 
-static var _valley: Image
-
 
 static func scatter(
 	plan: CountrysideLayout.Plan,
 	rng: RandomNumberGenerator,
-	gate: Vector2,
 	wall_x: float,
 	front: Vector4,
 	scene: CountryScene
@@ -122,7 +119,7 @@ static func scatter(
 			var most := FIELD_CLUMP * (SLOPE_CLUMP if slope else 1.0)
 			for i in _clump(rng, clumps, spot, most):
 				var at := spot + Vector2(rng.randf_range(-18, 18), rng.randf_range(-9, 9))
-				if _open_field(plan, at, gate, front) and not _on_track(at, gate, wall_x, field):
+				if _open_field(plan, at, front):
 					var kinds := stony if _on_slope(plan, at, front) else mix
 					_detail(plan, rng, at, _pick(rng, kinds, drifts.get_noise_2dv(at)), tint)
 			x += FIELD_CELL.x
@@ -156,7 +153,9 @@ static func _outside(
 			var drift := noises[0].get_noise_2dv(spot)
 			for i in _clump(rng, noises[1], spot, OUTSIDE_CLUMP):
 				var at := spot + Vector2(rng.randf_range(-18, 18), rng.randf_range(-9, 9))
-				if not _on_parcel(plan, at, 6.0) and not field.has_point(at):
+				if field.has_point(at) or not _in_open_country(plan, at, front):
+					continue
+				if not _on_parcel(plan, at, -7.0) and not plan.is_reserved(at):
 					_detail(plan, rng, at, _pick(rng, mix, drift), tint)
 			if drift > 0.35 and rng.randf() < 0.012 and not _on_parcel(plan, spot, -30.0):
 				if not field.grow(TALL_CLEAR).has_point(spot) and not plan.is_reserved(spot):
@@ -188,7 +187,11 @@ static func _undergrowth(
 			var spot := Vector2(along, y + rng.randf_range(-6.0, 10.0))
 			if CountrysideLayout.in_water(plan, spot, front) or scene.season in ["winter", "ash"]:
 				continue
-			if field.grow(TALL_CLEAR).has_point(spot):
+			if field.grow(TALL_CLEAR).has_point(spot) or CountryGround.road_gap(plan, spot) < 14.0:
+				continue
+			if CountryGround.woods_at(plan, spot) > CountrysideLayout.TREE_INTO:
+				continue
+			if _on_parcel(plan, spot, 0.0) or plan.is_reserved(spot):
 				continue
 			if rng.randf() < 0.55:
 				var bush := CountrysideLayout.Item.new(
@@ -205,7 +208,7 @@ static func _pasture_tree(
 	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, spot: Vector2, scene: CountryScene
 ) -> void:
 	if rng.randf() < 0.5:
-		CountrysideLayout.tree(plan, rng, spot, scene, rng.randf_range(0.9, 1.15))
+		CountrysideWilds.tree(plan, rng, spot, scene, rng.randf_range(0.9, 1.15))
 		return
 	var kind := "bush_autumn" if scene.season == "autumn" else "bush"
 	if scene.season == "summer" and rng.randf() < 0.3:
@@ -275,12 +278,8 @@ static func _jitter(rng: RandomNumberGenerator, cell: Vector2) -> Vector2:
 	return Vector2(rng.randf() * cell.x, rng.randf() * cell.y)
 
 
-static func _open_field(
-	plan: CountrysideLayout.Plan, spot: Vector2, gate: Vector2, front: Vector4
-) -> bool:
-	var local := spot.x - gate.x
-	var bend := 32.0 * smoothstep(22.0, 387.0, local)
-	if absf(spot.y - gate.y - bend) < ROAD_CLEAR:
+static func _open_field(plan: CountrysideLayout.Plan, spot: Vector2, front: Vector4) -> bool:
+	if CountryGround.road_gap(plan, spot) < VERGE_CLEAR:
 		return false
 	return not CountrysideLayout.in_water(plan, spot, front)
 
@@ -292,51 +291,32 @@ static func _on_slope(plan: CountrysideLayout.Plan, spot: Vector2, front: Vector
 	return plan.moat.x == 2 and spot.x > plan.moat.y and spot.x < plan.moat.z
 
 
-## Whether the painted valley shows a track at [param spot]: the valley is laid over the field
-## as in stonewatch_ground.gdshader (fragment), so the same point is sampled.
-static func _on_track(spot: Vector2, gate: Vector2, wall_x: float, field: Rect2) -> bool:
-	if _valley == null:
-		_valley = StonewatchGround.VALLEY.get_image()
-		if _valley.is_compressed():
-			_valley.decompress()
-	var span := field.size + Vector2(380.0, 300.0)
-	var uv := (spot - Vector2(wall_x, gate.y)) / span + Vector2(0.275, 0.5)
-	if uv.x < 0.0 or uv.y < 0.0 or uv.x >= 1.0 or uv.y >= 1.0:
-		return false
-	var size := _valley.get_size()
-	var centre := Vector2i(Vector2(size) * uv)
-	for dy: int in [-3, 0, 3]:
-		for dx: int in [-3, 0, 3]:
-			var at := (centre + Vector2i(dx, dy)).clamp(Vector2i.ZERO, size - Vector2i.ONE)
-			var colour := _valley.get_pixelv(at)
-			if colour.b > TRACK_BLUE and colour.b > colour.g * TRACK_SHARE:
-				return true
-	return false
-
-
-## Out past the field but short of the woods (or the crags of a pass), and not in water.
+## Out past the field but short of the woods (or the crags of a pass), off the roads and not in
+## water.
 static func _in_open_country(plan: CountrysideLayout.Plan, spot: Vector2, front: Vector4) -> bool:
-	var field := plan.field
 	if CountrysideLayout.in_water(plan, spot, front):
-		return false
-	if CastleWays.distance(plan.roads, spot / Vector2(1.0, BattleSpace.DEPTH)) < 6.0:
 		return false
 	if front.x == 3 and spot.x > front.y:
 		return false
-	var depth := 0.0
-	if spot.y < field.position.y:
-		depth = field.position.y - spot.y
-		var edge := CountrysideLayout.forest_edge(plan, spot.x, 0)
-		return depth < edge * CountrysideLayout.wildness(plan, spot.x) - 12.0
-	if spot.y > field.end.y:
-		depth = spot.y - field.end.y
-		var edge := CountrysideLayout.forest_edge(plan, spot.x, 1)
-		return depth < edge * CountrysideLayout.wildness(plan, spot.x) - 12.0
-	if spot.x < field.position.x:
-		var edge := CountrysideLayout.forest_edge(plan, spot.y, 2)
-		return field.position.x - spot.x < edge - 12.0
-	var east := CountrysideLayout.forest_edge(plan, spot.y, 3)
-	return spot.x - field.end.x < east - 12.0
+	if CountryGround.woods_at(plan, spot) > -WOODS_CLEAR or _in_brook(plan, spot):
+		return false
+	return CountryGround.road_gap(plan, spot) >= VERGE_CLEAR
+
+
+## Whether [param spot] lies in the brook north of the field or its pond (the shader's
+## paint_brook).
+static func _in_brook(plan: CountrysideLayout.Plan, spot: Vector2) -> bool:
+	if plan.brook.x < 0.5:
+		return false
+	var pond := Vector2(plan.brook.y, plan.field.position.y - plan.brook.z)
+	if ((spot - pond) / CountryGround.POND).length() < 1.0:
+		return true
+	return spot.y < pond.y and absf(spot.x - brook_x(plan, spot.y)) < plan.brook.w + 12.0
+
+
+## The middle of the brook at height [param y] (the shader's brook_course).
+static func brook_x(plan: CountrysideLayout.Plan, y: float) -> float:
+	return plan.brook.y + 26.0 * sin(y * 0.013) + 12.0 * sin(y * 0.041)
 
 
 ## Whether [param spot] lies on a crop parcel shrunk by [param inset] (projected px).
@@ -409,7 +389,7 @@ static func _court_green(
 		return
 	var before := plan.items.size()
 	if rng.randf() < 0.62:
-		CountrysideLayout.tree(plan, rng, spot, scene, rng.randf_range(0.62, 0.9))
+		CountrysideWilds.tree(plan, rng, spot, scene, rng.randf_range(0.62, 0.9))
 	else:
 		var cells := EnvironmentKit.cells("small", "bush")
 		if not cells.is_empty():

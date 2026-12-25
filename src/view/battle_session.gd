@@ -7,6 +7,8 @@ extends Node2D
 
 enum NativeStopPause { NONE, PLAYER, FORCED }
 
+const RESERVE_NOTICE := "Reserve engine: the battle goes on, a little slower. A report was saved."
+
 ## The application launch policy. The test runner owns its separate kernel gate.
 static var native_launch_default := launch_requires_native(
 	OS.get_cmdline_args(), OS.get_cmdline_user_args()
@@ -27,6 +29,8 @@ var selection := Selection.new(0)  ## the player's squads (team 0)
 var _native_error: String = ""
 var _native_error_id: int = 0
 var _native_error_label: Label
+## A battle went over to the script simulation: save the report at the next safe frame.
+var _reserve_report: bool = false
 var _native_stop_pause: NativeStopPause = NativeStopPause.NONE
 var _generation := 0
 var _hud := BattleHud.new()
@@ -105,9 +109,32 @@ func _make_runner() -> SimRunner:
 	world.set_meta(&"native_waits", scenario == 0 and enabled and _preparing(_campaign.state))
 	if handed > 0 and not _preparing(_campaign.state):
 		CampaignTrace.battle(world, _campaign.state, reason, handed)
-	if required and not reason.is_empty():
-		_set_native_error(reason)
+	if not reason.is_empty() and not _preparing(_campaign.state):
+		if required:
+			_set_native_error(reason)
+		elif enabled and scenario == 0:
+			world.set_meta(SimRunner.RESERVE, true)
+			_show_reserve(reason)
 	return simulation
+
+
+## The owner refused the battle or stopped in it, and nobody asked for C++ alone: the script
+## simulation fights on. Never silently: a line stays on the screen and a report is saved.
+func _show_reserve(reason: String) -> void:
+	_native_error_id += 1
+	_mark_native(RESERVE_NOTICE, Color("ffcf70"))
+	Log.warn("native", "the reserve engine fights on: %s" % reason)
+	_reserve_report = true
+
+
+func _report_reserve() -> void:
+	_review.report(world, replay, _hud.options, PackedStringArray(["reserve_engine"]))
+
+
+func _go_on_without_owner() -> void:
+	runner.hand_over()
+	runner.after_job = _soldiers.prepare
+	_show_reserve(str(world.get_meta(&"native_refusal", "")))
 
 
 static func launch_requires_native(
@@ -135,8 +162,6 @@ func _requires_native(state: CampaignState) -> bool:
 		return false
 	if state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]:
 		return false
-	if PlayerCaptainDeployment.requires_owner(state):
-		return true
 	if not require_native:
 		return false
 	var node: Dictionary = db.story.nodes.get(state.story_id, {})
@@ -155,18 +180,22 @@ func _clear_native_error() -> void:
 func _set_native_error(reason: String, started: bool = false) -> void:
 	_native_error = reason
 	_native_error_id += 1
+	var message := reason if started else "Native battle refused: %s" % reason
+	_mark_native(message, Color("ff7777"))
+	_log_native_error(message)
+
+
+func _mark_native(message: String, colour: Color) -> void:
 	if _native_error_label == null:
 		_native_error_label = Label.new()
 		_native_error_label.position = Vector2(16, 64)
 		_native_error_label.add_theme_font_size_override("font_size", 20)
-		_native_error_label.add_theme_color_override("font_color", Color("ff7777"))
 		_native_error_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		_native_error_label.add_theme_constant_override("outline_size", 4)
 		_hud.add_child(_native_error_label)
-	var message := reason if started else "Native battle refused: %s" % reason
+	_native_error_label.add_theme_color_override("font_color", colour)
 	_native_error_label.text = UiText.t(message)
 	_native_error_label.show()
-	_log_native_error(message)
 
 
 func _log_native_error(message: String) -> void:
@@ -185,7 +214,10 @@ func _submit_order(command: SimCommand) -> bool:
 	if runner.queue_command(command):
 		return true
 	if runner.live != null:
-		_campaign.notice = "Order unavailable in this simulation."
+		var reason := OrderReasons.of(world, command)
+		_campaign.notice = OrderReasons.UNKNOWN if reason.is_empty() else reason
+		if reason.is_empty():
+			Log.warn("orders", "refused without a reason: %s" % command.get_kind())
 	return false
 
 
@@ -632,16 +664,24 @@ func _review_battle() -> void:
 	if runner.live != null and not runner.live.stopped.is_empty():
 		world.set_meta(&"native_refusal", runner.live.stopped)
 		var strict := DataConvert.to_bool(world.get_meta(&"require_native_act1", false))
-		if strict and _native_stop_pause == NativeStopPause.NONE:
+		if not strict:
+			_go_on_without_owner()
+			return
+		if _native_stop_pause == NativeStopPause.NONE:
 			_native_stop_pause = NativeStopPause.PLAYER if ticker.paused else NativeStopPause.FORCED
 		ticker.paused = true
 		_campaign.notice = runner.live.stopped
-		if strict and _native_error.is_empty():
+		if _native_error.is_empty():
 			_set_native_error(runner.live.stopped, true)
 		return
+	if _reserve_report:
+		_reserve_report = false
+		_report_reserve()
 	if scenario == 0 and _campaign.state.verified and not Integrity.is_clean():
 		_campaign.state.verified = false
 	var trusted := (scenario != 0 or _campaign.state.verified) and Integrity.is_clean()
+	# Such a battle cannot be replayed from its orders by one simulation: no record, no forgery.
+	trusted = trusted and not world.has_meta(SimRunner.RESERVE)
 	_review.update(runner, replay, _hud.options, _battle_active(), trusted, _records)
 	if _review.forged > 0:
 		_review.forged = 0
@@ -659,6 +699,10 @@ func _save_battle() -> void:
 	if runner.live != null and not runner.live.stopped.is_empty():
 		return
 	if world.get_winner() != SimWorld.NO_WINNER:
+		return
+	if runner.live == null and world.cpp_ticks > 0:
+		# Fought by two simulations: its orders alone do not lead back here.
+		_hud.menu.say("This battle cannot be saved: finish it or start the day again.")
 		return
 	var owner := _story.battle_owner(_campaign.state) if scenario == 0 else ""
 	if scenario == 0 and not _campaign.state.story_id.is_empty() and owner.is_empty():

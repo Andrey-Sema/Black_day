@@ -1,15 +1,14 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform sampler2D valley : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 landmarks;
 uniform vec2 extent;
 uniform sampler2D paving : source_color, filter_linear, repeat_enable;
-uniform sampler2D grass : source_color, filter_linear, repeat_enable;
-uniform sampler2D track : source_color, filter_linear, repeat_enable;
-uniform sampler2D scree : source_color, filter_linear, repeat_enable;
+uniform sampler2D grass : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D track : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D scree : source_color, filter_linear_mipmap, repeat_enable;
 uniform float battle_seconds;
-uniform sampler2D water : source_color, filter_linear, repeat_enable;
+uniform sampler2D water : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 terrain_shape;
 // The fortress layout's ground: (1 river / 2 hill, near x, far x, causeway half) projected.
 uniform vec4 moat = vec4(0.0);
@@ -40,6 +39,14 @@ uniform vec4 field_rect = vec4(0.0, 0.0, 4096.0, 1098.0);
 uniform vec4 parcels[56];
 uniform vec4 parcel_kinds[56];
 uniform int parcel_count = 0;
+// The other kinds of trees in the woods and how their stands lie (CountrysideWilds.company).
+uniform sampler2D forest_second : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D forest_third : source_color, filter_linear_mipmap, repeat_enable;
+uniform float woods_mixed = 0.0;
+uniform float woods_turn = 0.0;
+// Glades in the woods: centre and half size (projected px); a negative height holds a pool.
+uniform vec4 glades[4];
+uniform int glade_count = 0;
 // Where the woods begin past each edge (projected px): north, south, west, east depth.
 uniform vec4 forest_depth = vec4(380.0, 340.0, 520.0, 700.0);
 uniform float forest_wave = 70.0;
@@ -68,18 +75,39 @@ const int WATER_LANDFORM = 1;
 const int WORKS_LANDFORM = 2;
 const int SLOPE_LANDFORM = 3;
 const float DEPTH = 0.66;
-const vec3 PASTURE_MEAN = vec3(0.39, 0.47, 0.22);
+const float PASTURE_LUMA = 0.433;
+// The meadow's turf: moist hollows, the common sward and sunburnt rises (meadow_at).
+const vec3 LUSH = vec3(0.355, 0.425, 0.185);
+const vec3 SWARD = vec3(0.435, 0.468, 0.218);
+const vec3 DRY = vec3(0.535, 0.498, 0.262);
+const vec3 TURF_HUE = vec3(1.03, 1.1, 0.56);
+const vec3 EARTH_HUE = vec3(1.14, 1.0, 0.7);
+// Side roads off the main one: ends (projected px, the first on the main road), how far each
+// bows sideways and how much of it fades out at the far end (1: it joins no other road).
+uniform vec4 side_lanes[4];
+uniform vec2 lane_bends[4];
+uniform int lane_count = 0;
+// A small step east and south on rolling_light's askew lattice.
+const vec2 EASTWARD = vec2(0.028, 0.021);
+const vec2 SOUTHWARD = vec2(-0.021, 0.028);
 varying vec2 field_position;
 
-// Smooth value noise in 0..1: breaks straight edges and mirror symmetry.
+// Value noise in 0..1: breaks straight edges and mirror symmetry. The lattice is hashed in
+// whole numbers. A hash through sin() is not the same number twice: its argument runs into
+// the thousands, a driver may add it up in another order for each corner of a cell, and the
+// last bit of difference turns the result over - every cell then has its own corners, and
+// the meadow and the woods break into squares (seen on a player's card, 0.37.5).
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
+	uint n = (q.x ^ q.y) * 1597334673u;
+	n = (n ^ (n >> 15u)) * 2246822519u;
+	return float((n ^ (n >> 13u)) >> 8u) / 16777216.0;
 }
 
 float noise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
+	f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
 	float a = hash(i);
 	float b = hash(i + vec2(1.0, 0.0));
 	float c = hash(i + vec2(0.0, 1.0));
@@ -103,12 +131,28 @@ float fbm(vec2 p) {
 // Rolling ground lit from the north-west, as every bake: spurs, hollows and gullies. Returns
 // how much brighter (positive) or darker a point is than flat ground, about -0.05..0.05.
 float rolling_light(vec2 p) {
-	vec2 q = p * vec2(0.0042, 0.0068);
+	// The lattice lies askew, so no hollow has an upright or a level side.
+	vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * (p * vec2(0.0042, 0.0068));
 	float here = noise(q) * 0.7 + noise(q * 2.1 + 5.3) * 0.3;
-	vec2 dq = vec2(0.035, 0.0);
-	float east = noise(q + dq) * 0.7 + noise((q + dq) * 2.1 + 5.3) * 0.3 - here;
-	float south = noise(q + dq.yx) * 0.7 + noise((q + dq.yx) * 2.1 + 5.3) * 0.3 - here;
+	float east = noise(q + EASTWARD) * 0.7 + noise((q + EASTWARD) * 2.1 + 5.3) * 0.3 - here;
+	float south = noise(q + SOUTHWARD) * 0.7 + noise((q + SOUTHWARD) * 2.1 + 5.3) * 0.3 - here;
 	return -east * 0.55 - south * 0.45;
+}
+
+// Where the main road runs (projected y at [param x]): from the castle's gate across the field
+// and on through the clearing in the woods, one winding line (CountrysideLayout.road_y).
+float road_line(float x) {
+	float local = x - landmarks.x;
+	if (local < 0.0) {
+		float wander = 22.0 * sin(x * 0.0041 + 1.3) + 9.0 * sin(x * 0.0113);
+		return landmarks.y + 7.0 + wander * smoothstep(0.0, 260.0, field_rect.x - x);
+	}
+	float winding = 44.0 * sin(local * 0.0019 - 0.6) + 13.0 * sin(local * 0.0058 + 1.1);
+	winding *= smoothstep(300.0, 1200.0, local);
+	if (int(terrain_shape.x) == 1) {
+		winding *= smoothstep(120.0, 520.0, abs(x - terrain_shape.y));
+	}
+	return landmarks.y + 32.0 * smoothstep(22.0, 387.0, local) + winding;
 }
 
 // How much snow, ash or water of the ground cover lies at a point (0..1): a thin dusting
@@ -394,14 +438,6 @@ vec3 paint_moat(vec3 ground, vec2 p, float gate_y, float roughness, float woods)
 	return mix(ground, slope, band);
 }
 
-float farm_track(vec2 p, float start, float span, float rise, float width, float roughness) {
-	float distance = (p.x - start) / span;
-	float curve = pow(clamp(distance, 0.0, 1.0), 1.26);
-	float bank = abs(p.y - rise * curve - 6.0 * sin(distance * 8.0));
-	float fade = smoothstep(-0.09, 0.06, distance) * (1.0 - smoothstep(.84, 1.08, distance));
-	return (1.0 - smoothstep(width * .42, width, bank + roughness)) * fade;
-}
-
 float verge_lane(vec2 p, vec2 from, vec2 to, float bend, float roughness) {
 	float along = (p.y - from.y) / (to.y - from.y);
 	float t = clamp(along, 0.0, 1.0);
@@ -419,8 +455,8 @@ float yard_wear(vec2 p, vec2 center, vec2 span, float roughness) {
 	return (1.0 - smoothstep(.28, 1.0, edge)) * .55;
 }
 
-// A summer hay meadow laid out around the keep's farm. The mowing follows two broad
-// parcels rather than world axes. Leave the gate road and garrison apron to the actual road.
+// A summer hay meadow laid out around the keep's farm: broad drifts of taller and shorter
+// grass, never ruled swaths (they read as stripes across the whole field). Leave the gate road and garrison apron to the actual road.
 vec3 paint_hay_meadow(vec3 base, vec2 p, vec2 local, vec3 blades) {
 	float road_band = smoothstep(60.0, 125.0, abs(local.y));
 	float apron = smoothstep(70.0, 290.0, local.x);
@@ -432,20 +468,19 @@ vec3 paint_hay_meadow(vec3 base, vec2 p, vec2 local, vec3 blades) {
 	float moisture = noise(vec2(local.x * .00096, swale * .0027) + vec2(4.1, 7.3));
 	float damp = smoothstep(.26, .75, moisture);
 	float midtone = dot(base, vec3(.30, .55, .15));
-	vec3 wet = mix(base, vec3(midtone * .86, midtone * 1.075, midtone * .72), .69);
-	vec3 dry = mix(base, vec3(midtone * 1.12, midtone * 1.04, midtone * .76), .48);
+	vec3 wet = mix(base, vec3(midtone * .94, midtone * 1.13, midtone * .49), .6);
+	vec3 dry = mix(base, vec3(midtone * 1.12, midtone * 1.06, midtone * .54), .48);
 	vec3 meadow = mix(dry, wet, damp);
 	meadow *= .98 + .075 * (moisture - .5);
-	// Irregular headlands interrupt the swaths. At both ends they peter into rough grass.
+	// Irregular headlands: at both ends the hay peters out into rough grass.
 	float head = mix(370.0, 680.0, north) + 55.0 * sin(local.y * .008);
 	float reach = mix(1280.0, 1780.0, north) + 90.0 * sin(local.y * .009);
 	float depth = smoothstep(120.0, 195.0, abs(swale)) * (1.0 - smoothstep(.85 * yard, 1.15 * yard, abs(local.y)));
-	float strips = smoothstep(head - 48.0, head + 72.0, local.x)
+	float hay = smoothstep(head - 48.0, head + 72.0, local.x)
 		* (1.0 - smoothstep(reach - 85.0, reach + 65.0, local.x)) * depth;
-	float arc = p.y + mix(.14, -.18, north) * local.x + 25.0 * sin(local.x * .0032);
-	float furrow = (.5 + .5 * cos(arc * .20 + sin(arc * .024) * .62));
+	float drift = noise(p * vec2(.011, .019) + 2.7) * .6 + noise(p * vec2(.034, .052)) * .4;
 	float stubble = dot(blades, vec3(.30, .55, .15));
-	meadow += strips * (.52 + .48 * damp) * ((furrow - .34) * .060 + (stubble - .32) * .07)
+	meadow += hay * (.52 + .48 * damp) * ((drift - .5) * .075 + (stubble - .32) * .07)
 		* vec3(1.0, .89, .55);
 	// Meadow and crop taper into undisturbed turf; no new collision or cover is implied.
 	meadow = mix(base, meadow, .77 * road_band * apron);
@@ -461,23 +496,50 @@ vec3 paint_hay_meadow(vec3 base, vec2 p, vec2 local, vec3 blades) {
 	return mix(meadow, soil, ends * (.53 * worn + .19 * bed));
 }
 
-vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness, float wind) {
+// Trodden earth of the country's roads: pale and packed, its stones and clods from the track
+// tile, toned down.
+vec3 packed_earth(vec2 p) {
+	vec3 clods = texture(track, p / vec2(236.0, 158.0)).rgb;
+	float grit = dot(clods, vec3(.3, .55, .15)) / .392;
+	float damp = noise(p * vec2(.011, .019) + 9.1);
+	return mix(vec3(.50, .415, .285), vec3(.585, .505, .36), damp) * mix(1.0, grit, .62);
+}
+
+// A country road: [param across] is how far a point lies from its middle, [param reach] half
+// its width (projected px). Two worn ruts, a grassy crown between them, ragged shoulders where
+// the turf comes back in tufts.
+vec3 paint_road(vec3 ground, vec2 p, float across, float reach, float share) {
+	float ragged = (noise(p * .043) - .5) * 9.0 + (noise(p * .17) - .5) * 5.0;
+	float side = abs(across) + ragged;
+	if (side > reach + 14.0 || share <= 0.0) {
+		return ground;
+	}
+	vec3 earth = packed_earth(p);
+	float rut = abs(abs(across + (noise(p * .021) - .5) * 5.0) - reach * .47);
+	earth *= 1.0 - .17 * (1.0 - smoothstep(.8, 3.6, rut));
+	earth *= 1.0 + .07 * (1.0 - smoothstep(1.0, 2.6, abs(rut - 4.6)));
+	float crown = (1.0 - smoothstep(reach * .1, reach * .34, abs(across)))
+		* smoothstep(.42, .7, noise(p * vec2(.035, .06)));
+	float body = 1.0 - smoothstep(reach - 5.0, reach + 2.5, side);
+	// The shoulders: worn, yellowed turf.
+	float worn = (1.0 - smoothstep(reach - 2.0, reach + 13.0, side)) * share;
+	ground = mix(ground, ground * vec3(1.1, 1.0, .86), worn * .6);
+	return mix(ground, earth, body * (1.0 - .55 * crown) * share * .94);
+}
+
+vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness) {
 	// Smaller layers break up the large illustration at troop zoom.
-	float relief = sin(p.x * .006 - p.y * .016) * .58 + sin(p.x * .019 + p.y * .014) * .42;
-	float edge = smoothstep(22.0, 78.0, abs(local.y));
-	float meadow = smoothstep(-.45, .72, relief) * edge;
-	float gust = .0028 * wind * sin(battle_seconds * 1.8 + p.x * .022 + p.y * .019);
+	float relief = noise(p * vec2(.0043, .0071) + 3.7) * 2.2 - 1.1;
+	float meadow = smoothstep(-.45, .72, relief);
+	float gust = .0028 * sin(battle_seconds * 1.8 + p.x * .022 + p.y * .019);
 	vec3 blades = texture(grass, p / vec2(237.0, 184.0) + vec2(gust, 0.0)).rgb;
 	if (hay_meadow) {
 		return paint_hay_meadow(ground, p, local, blades);
 	}
-	ground *= mix(vec3(.98, .995, .96), vec3(.83, .94, .89), meadow);
-	ground = mix(ground, blades * vec3(.92, .99, .84), .10 + meadow * .21);
+	ground *= mix(vec3(1.0), vec3(.9, .97, .93), meadow);
+	ground = mix(ground, blades * vec3(1.02, 1.04, 1.15), .08 + meadow * .13);
 
 	float flank = min(extent.y * .5, 570.0);
-	float north = farm_track(local, 280.0, 506.0, -flank * .61, 24.0, roughness);
-	float south = farm_track(local, 596.0, 820.0, flank * .66, 21.0, roughness);
-	float garden = farm_track(vec2(-local.x, local.y), 122.0, 346.0, flank * .64, 18.0, roughness);
 	float yards = 0.0;
 	if (valley_yards && local.x > 470.0 && local.x < 1235.0) {
 		if (local.y < -flank * .56) {
@@ -492,9 +554,7 @@ vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness, float wind) 
 			yards = max(approach, apron);
 		}
 	}
-	// Rutted shortcuts join the gate road and fade into harvested ground.
-	vec3 dirt = texture(track, p / vec2(178.0, 124.0)).rgb * vec3(1.13, 1.05, .88);
-	return mix(ground, dirt, max(max(north, south) * .84, max(garden * .69, yards)));
+	return mix(ground, packed_earth(p), yards);
 }
 
 // Paving laid stone by stone. The tile's alpha is each stone's rank (0.1..0.95, joints 1.0,
@@ -544,14 +604,23 @@ vec3 paint_court(vec3 ground, vec2 p, float roughness) {
 	return lay_stones(ground, p, vec2(249.0, 111.0), vec3(1.04, 1.025, .92), cover);
 }
 
-// Grass outside the painted valley: the pasture tile, drawn halfway toward the
-// valley's colour beside it so the two meet without a seam or a yellow cast.
-vec3 pasture_of(vec2 w, vec3 valley_tone) {
-	vec3 turf = crop(4, w / 256.0);
-	vec3 toned = valley_tone * turf / PASTURE_MEAN;
-	float grey = dot(toned, vec3(0.3, 0.55, 0.15));
-	toned = mix(vec3(grey), toned, 0.85) * vec3(0.96, 1.0, 0.96);
-	return mix(turf, toned, 0.55) * 0.96;
+// The meadow, the same on the battlefield and round it: turf at its own scale (two layers of
+// the pasture tile, turned and mixed so its period never shows), lush in the hollows, burnt
+// on the rises, with a darker mottling of coarse grass.
+vec3 meadow_at(vec2 p) {
+	vec2 w = vec2(p.x, p.y / DEPTH);
+	vec3 one = crop(4, w / 256.0);
+	vec3 two = crop(4, mat2(vec2(.62, .52), vec2(-.52, .62)) * w / 256.0 + .37);
+	float drift = fbm(p * vec2(.00155, .0024) + 21.0);
+	vec3 turf = mix(one, two, smoothstep(.38, .62, noise(p * .0083 + 4.0)));
+	float grain = dot(turf, vec3(.3, .55, .15)) / PASTURE_LUMA;
+	float moist = smoothstep(.24, .5, drift);
+	float burnt = smoothstep(.5, .78, drift + (noise(p * .013) - .5) * .14);
+	vec3 tone = mix(mix(LUSH, SWARD, moist), DRY, burnt * .75);
+	float coarse = smoothstep(.55, .8, fbm(p * vec2(.0085, .0135) + 5.0));
+	tone *= 1.0 - .11 * coarse;
+	tone *= clamp(1.0 + rolling_light(p) * 1.5, .9, 1.1);
+	return tone * mix(1.0, grain, .95);
 }
 
 // The edge of the woods past one side of the field: the same wave as
@@ -566,7 +635,7 @@ float forest_edge(float along, float depth, float side) {
 
 vec3 paint_parcels(vec3 ground, vec2 p) {
 	vec2 w = vec2(p.x, p.y / DEPTH);
-	for (int i = 0; i < 40; i++) {
+	for (int i = 0; i < 56; i++) {
 		if (i >= parcel_count) {
 			break;
 		}
@@ -584,7 +653,12 @@ vec3 paint_parcels(vec3 ground, vec2 p) {
 		float c = cos(info.x);
 		float s = sin(info.x);
 		vec2 local = vec2(c * d.x + s * d.y, -s * d.x + c * d.y);
-		vec2 q = abs(edge_space) - box.zw;
+		// No two closes alike: each side is cut in towards one of its ends.
+		vec4 cut = fract(vec4(box.x * .0131, box.y * .0173, box.z * .091, (box.x + box.y) * .0077));
+		cut = (cut - .5) * .34 * smoothstep(80.0, 150.0, box.z);
+		vec2 at = edge_space / box.zw;
+		vec2 q = max(edge_space - box.zw * (1.0 - abs(cut.xy) - cut.xy * at.yx),
+			-edge_space - box.zw * (1.0 - abs(cut.zw) - cut.zw * at.yx));
 		float ragged = (noise(w * 0.045 + float(i) * 7.3) - 0.5) * 22.0 * info.z;
 		float edge = max(q.x, q.y) + ragged;
 		if (field_finish == 1) {
@@ -602,6 +676,10 @@ vec3 paint_parcels(vec3 ground, vec2 p) {
 			float curved = length(max(rounded, vec2(0.0))) + min(max(rounded.x, rounded.y), 0.0) - 22.0;
 			edge = curved + ragged + 8.0 * sin(edge_space.x * .018 + edge_space.y * .031 + float(i));
 			cover = 1.0 - smoothstep(-22.0, 8.0, edge);
+		} else {
+			vec2 rounded = q + min(vec2(34.0, 26.0), box.zw * .3);
+			edge = max(edge, edge + length(max(rounded, vec2(0.0))) - max(0.0, max(rounded.x, rounded.y)));
+			cover = 1.0 - smoothstep(-4.0 - 14.0 * info.z, 1.5, edge);
 		}
 		if (cover <= 0.0) {
 			continue;
@@ -615,8 +693,8 @@ vec3 paint_parcels(vec3 ground, vec2 p) {
 	return ground;
 }
 
-// Mill country: heavy wet turf follows the dip under the two mill fields. Shallow lines
-// of stubble peter out at the headland rather than imposing a texture on the whole map.
+// Mill country: heavy wet turf follows the dip under the two mill fields, with worn, dry
+// patches on the shoulder above it.
 vec3 paint_mill_verge(vec3 ground, vec2 p, vec2 local) {
 	float lip = field_rect.y + 122.0 + 31.0 * sin(local.x * .0031 + 1.0);
 	float folding = abs(p.y - lip + 18.0 * sin(local.x * .008));
@@ -625,16 +703,15 @@ vec3 paint_mill_verge(vec3 ground, vec2 p, vec2 local) {
 	float damp = depth * end;
 	float slope = noise(p * vec2(.0035, .006));
 	float warm = dot(ground, vec3(.30, .55, .15));
-	vec3 wet_turf = mix(ground, warm * vec3(.77, 1.02, .75), .72);
+	vec3 wet_turf = mix(ground, warm * vec3(.88, 1.13, .5), .72);
 	ground = mix(ground, wet_turf, damp * (.58 + .22 * slope));
-	// The local tractorless strips bend above the old drainage line. The furrows are
-	// low-contrast worked ground, not fences or new physical terrain.
+	// Dry ground above the old drainage line, in patches: ruled rows read as stripes.
 	float shoulder = smoothstep(lip + 22.0, lip + 81.0, p.y)
 		* (1.0 - smoothstep(lip + 126.0, lip + 200.0, p.y));
 	float headland = smoothstep(500.0, 720.0, local.x + slope * 40.0)
 		* (1.0 - smoothstep(1300.0, 1510.0, local.x - slope * 80.0));
-	float row = sin((p.y + 29.0 * sin(local.x * .0038) + local.x * .095) * .34);
-	float rows = (.56 + .44 * smoothstep(-.38, .78, row)) * (.70 + .30 * slope);
+	float worn = smoothstep(.36, .66, noise(p * vec2(.013, .024)) * .65 + noise(p * .047) * .35);
+	float rows = (.30 + .70 * worn) * (.70 + .30 * slope);
 	vec3 cut = mix(ground, vec3(warm * 1.22, warm * 1.11, warm * .68), .64);
 	return mix(ground, cut, shoulder * headland * rows * .69);
 }
@@ -645,12 +722,14 @@ vec3 paint_burnt_copse(vec3 ground, vec3 ash, vec2 p, vec2 local, float lie) {
 	vec2 north = (p - burn_sites.xy) / vec2(410.0, 320.0);
 	vec2 south = (p - burn_sites.zw) / vec2(520.0, 325.0);
 	float center = min(length(north), length(south));
-	float drift = noise(p * vec2(.004, .007));
-	float soil = noise(p * vec2(.033, .068));
+	// Every lattice lies askew and has finer ones over it: straight ones showed as bricks.
+	mat2 askew = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	vec2 q = askew * (p * vec2(.004, .007));
+	float drift = noise(q) * .68 + noise(askew * q * 2.7 + 3.1) * .32;
+	float soil = fbm(q * 7.3 + 11.7);
 	float burn = 1.0 - smoothstep(.27, 1.64, center + (drift - .48) * .56);
 	float dirt = smoothstep(.26, .68, drift + (soil - .5) * .12);
-	float road_y = 32.0 * smoothstep(22.0, 387.0, local.x);
-	float clear = smoothstep(43.0, 116.0, abs(local.y - road_y));
+	float clear = smoothstep(43.0, 116.0, abs(p.y - road_line(p.x)));
 	float east = smoothstep(55.0, 290.0, local.x);
 	float apron = max(east, smoothstep(400.0, 620.0, abs(local.y)));
 	float value = dot(ground, vec3(.30, .55, .15));
@@ -661,7 +740,7 @@ vec3 paint_burnt_copse(vec3 ground, vec3 ash, vec2 p, vec2 local, float lie) {
 	ground = mix(ground, ash, lie * (.51 + .48 * burn));
 	vec3 charcoal = mix(ground, burnt, black * .82);
 	// Ash has pale swirls over the black, but not inside the trees or packed lane.
-	float streak = noise(vec2((p.x + p.y * .44) * .010, p.y * .004));
+	float streak = fbm(askew * (p * vec2(.007, .011)) + 5.9);
 	float lee = smoothstep(.41, .72, drift * .64 + streak * .44 + soil * .20);
 	float silt = burn * lee * lie * apron * clear;
 	return mix(charcoal, (value * 1.03 + .218) * vec3(1.0, .95, .86), silt * .88);
@@ -676,8 +755,7 @@ vec3 paint_landform(vec3 ground, vec2 p) {
 	vec2 offset = p - landform_origin;
 	float dx = p.x - landmarks.x;
 	// Keep the gates, castle court and main road legible. No texture implies an obstacle.
-	float road_y = landmarks.y + 32.0 * smoothstep(24.0, 408.0, dx);
-	float road = smoothstep(38.0, 115.0, abs(p.y - road_y));
+	float road = smoothstep(38.0, 115.0, abs(p.y - road_line(p.x)));
 	float core = smoothstep(55.0, 305.0, dx);
 	float verge = smoothstep(8.0, 115.0, beyond_field(p));
 	float allow = max(core, verge) * road;
@@ -690,15 +768,16 @@ vec3 paint_landform(vec3 ground, vec2 p) {
 	float grain = .69 * damp + .31 * crumbs;
 	float strength = landform_amount.x * field * allow;
 	float tone = dot(ground, vec3(.30, .55, .15));
-	vec3 turf = mix(ground * landform_turf, tone * landform_turf, .42);
-	vec3 earth = mix(ground * landform_earth, tone * landform_earth, .58);
+	// The scene's own tints, on the meadow's hue and the earth's: a bare tone turned bluish.
+	vec3 turf = mix(ground * landform_turf, tone * landform_turf * TURF_HUE, .42);
+	vec3 earth = mix(ground * landform_earth, tone * landform_earth * EARTH_HUE, .58);
 	float edge = smoothstep(.34, .72, grain);
 
 	if (landform == WATER_LANDFORM) {
 		// Flood meadow rather than additional water: peat, straw and subdued rills.
 		float ribbon = abs(contour.y + .24 * contour.x);
 		float water_mark = 1.0 - smoothstep(.17, .51, ribbon + (damp - .45) * .19);
-		float rill = sin((offset.y + 33.0 * sin(offset.x * .0043)) * .24);
+		float rill = noise(offset * vec2(.014, .045) + 5.3) * 2.0 - 1.0;
 		float straw = smoothstep(.50, .86, grain + rill * .10);
 		vec3 washed = mix(turf * (.84 + .16 * damp), earth * (1.04 + .08 * crumbs), straw * .75);
 		return mix(ground, washed, strength * (.23 + .77 * water_mark));
@@ -726,6 +805,10 @@ vec3 paint_landform(vec3 ground, vec2 p) {
 	return mix(ground, floor_tone, strength * (.56 + .44 * leaves));
 }
 
+float brook_course(float y) {
+	return brook.y + 26.0 * sin(y * 0.013) + 12.0 * sin(y * 0.041);
+}
+
 vec3 paint_brook(vec3 ground, vec2 p) {
 	if (brook.x < 0.5) {
 		return ground;
@@ -733,16 +816,21 @@ vec3 paint_brook(vec3 ground, vec2 p) {
 	float top = field_rect.y;
 	float pond_y = top - brook.z;
 	float north = forest_edge(p.x, forest_depth.x, 0.0);
-	vec2 to_pond = (p - vec2(brook.y, pond_y)) / vec2(92.0, 40.0);
-	float pond = 1.0 - length(to_pond);
-	float course = brook.y + 26.0 * sin(p.y * 0.013) + 12.0 * sin(p.y * 0.041);
-	float stream = brook.w - abs(p.x - course);
+	// The pond fills a hollow: two lobes, coves and a low bank, and the brook widens into it.
+	vec2 to_pond = (p - vec2(brook.y, pond_y)) / vec2(112.0, 40.0);
+	vec2 lobe = (p - vec2(brook.y + 74.0, pond_y + 15.0)) / vec2(78.0, 27.0);
+	float round_it = atan(to_pond.y, to_pond.x);
+	float coves = .15 * sin(round_it * 3.0 + brook.y) + .09 * sin(round_it * 5.0 + 1.7);
+	float pond = max(1.0 - length(to_pond) + coves, 1.0 - length(lobe));
+	pond += (noise(p * 0.028) - 0.5) * 0.45;
+	float mouth = 20.0 * smoothstep(110.0, 10.0, pond_y - p.y);
+	float stream = brook.w + mouth - abs(p.x - brook_course(p.y)) + (noise(p * 0.06) - 0.5) * 7.0;
 	stream = p.y < pond_y && p.y > top - north - 40.0 ? stream : -99.0;
 	float wet = max(stream / brook.w, pond);
 	// The source, pond and waterline remain at the same coordinates.
 	if (field_finish == 1) {
 		float mire = smoothstep(-2.65, .07, wet);
-		float bank_seed = noise(p * vec2(.091, .119));
+		float bank_seed = noise(p * vec2(.041, .059));
 		vec3 damp = ground * vec3(.65, .75, .58);
 		ground = mix(ground, damp, mire * (.40 + .25 * bank_seed));
 	} else if (landform == WATER_LANDFORM) {
@@ -755,39 +843,33 @@ vec3 paint_brook(vec3 ground, vec2 p) {
 		return ground;
 	}
 	vec3 gravel = texture(paving, p / vec2(112.0, 78.0)).rgb * vec3(.7, .64, .5);
-	ground = mix(ground, gravel, smoothstep(-0.4, 0.0, wet) * 0.7);
+	gravel = mix(gravel, packed_earth(p) * vec3(.62, .66, .55), .7);
+	ground = mix(ground, gravel, smoothstep(-0.4, 0.0, wet) * 0.8);
 	vec2 uv = p / vec2(190.0, 124.0);
 	vec3 current = texture(water, uv + vec2(0.0, battle_seconds * 0.05)).rgb;
-	vec3 shade = current * vec3(.55, .80, .84) + vec3(.02, .06, .055);
+	// A country brook: the sky on dark, weedy water, the bed showing at the edges.
+	float ripple = dot(current, vec3(.3, .55, .15));
+	vec3 shade = vec3(.15, .225, .2) + ripple * vec3(.24, .34, .33);
+	shade = mix(gravel * .8, shade, smoothstep(.05, .6, wet));
 	if (field_finish == 1) {
 		vec3 bed = mix(ground * vec3(.68, .75, .58), gravel * .74, .41);
-		vec3 deep = shade * vec3(.48, .61, .61) + vec3(.035, .063, .045);
+		vec3 deep = shade * vec3(.9, .94, .92);
 		shade = mix(bed, deep, smoothstep(.13, .72, wet));
 		float flecks = smoothstep(.53, .81, noise(p * vec2(.067, .121)));
 		shade += .033 * flecks * smoothstep(.18, .74, wet);
 	} else if (landform == WATER_LANDFORM) {
 		vec3 bottom = mix(ground * vec3(.70, .76, .57), gravel * landform_earth * .72, .46);
-		vec3 deep = shade * vec3(.56, .73, .68) + vec3(.022, .055, .039);
+		vec3 deep = shade * vec3(.92, .97, .93);
 		shade = mix(bottom, deep, smoothstep(.08, .67, wet));
 	}
 	return mix(ground, shade, smoothstep(0.0, 0.25, wet));
-}
-
-// Outside the field: pasture the colour of the painted valley beside it, crop parcels, a brook,
-// the woods and a haze that closes the map.
-// Where the road runs past the field (projected y at [param x]): straight out of the field's
-// edge, then wandering through the clearing in the woods.
-float road_line(float x, float off_field) {
-	float lean = x < landmarks.x ? 7.0 : 32.0;
-	float wander = 22.0 * sin(x * 0.0041 + 1.3) + 9.0 * sin(x * 0.0113);
-	return landmarks.y + lean + wander * smoothstep(0.0, 260.0, off_field);
 }
 
 // How deep [param p] lies on the streets: x on laid stone, y on the cart tracks outside, both
 // as px inside the edge (negative beyond it).
 vec2 on_ways(vec2 p) {
 	vec2 deep = vec2(-1.0e4);
-	for (int i = 0; i < 24; i++) {
+	for (int i = 0; i < 28; i++) {
 		if (i >= way_count) {
 			break;
 		}
@@ -808,69 +890,123 @@ vec2 on_ways(vec2 p) {
 	return deep;
 }
 
-// The country's cart tracks past the field: packed earth, two ruts, grass between them.
-vec3 paint_tracks(vec3 ground, vec2 p, float outside) {
-	if (way_count == 0 || outside < -40.0) {
-		return ground;
+// The country's roads: the main one, the cart tracks of the farms and villages (`ways`, given
+// as [param deep] px inside their edge) and the lanes between them.
+vec3 paint_tracks(vec3 ground, vec2 p, float deep) {
+	if (way_count > 0) {
+		ground = paint_road(ground, p, 20.0 - deep, 16.0, 1.0);
 	}
-	float deep = on_ways(p).y + (noise(p * 0.053) - 0.5) * 9.0;
-	if (deep < -8.0) {
-		return ground;
+	for (int i = 0; i < 4; i++) {
+		if (i >= lane_count) {
+			break;
+		}
+		vec2 from = side_lanes[i].xy;
+		vec2 to = side_lanes[i].zw;
+		float t = (p.y - from.y) / (to.y - from.y);
+		if (t < -.05 || t > 1.05) {
+			continue;
+		}
+		float bow = lane_bends[i].x;
+		float s = clamp(t, 0.0, 1.0);
+		float turn = sin(s * 3.14159);
+		float middle = mix(from.x, to.x, s * s * (3.0 - 2.0 * s))
+			+ (bow * turn + 9.0 * sin(p.y * .021)) * turn;
+		// How far across the lane, not along the screen: a slanting lane keeps its width.
+		float slope = ((to.x - from.x) * 6.0 * s * (1.0 - s)
+			+ bow * 3.14159 * sin(s * 6.28318)) / (to.y - from.y);
+		float across = (p.x - middle) / sqrt(1.0 + slope * slope);
+		float ends = smoothstep(-.02, .0, t) * (1.0 - smoothstep(1.0, 1.02, t));
+		ends *= 1.0 - lane_bends[i].y * smoothstep(.45, .95, t + (noise(p * .03) - .5) * .3);
+		// Carts cut the corner: the lane opens out where it joins a road.
+		float corner = min(abs(p.y - from.y), abs(p.y - to.y) + 60.0 * lane_bends[i].y);
+		float wide = 14.0 + 40.0 * pow(clamp(1.0 - (corner - 14.0) / 44.0, 0.0, 1.0), 2.0);
+		ground = paint_road(ground, p, across, wide, ends);
 	}
-	vec3 earth = texture(track, p / vec2(181.0, 116.0)).rgb * vec3(1.08, 1.0, .87);
-	earth *= 1.0 - 0.16 * smoothstep(3.0, 0.0, abs(deep - 9.0));
-	float grown = smoothstep(14.0, 20.0, deep) * noise(p * 0.07) * 0.55;
-	float cover = smoothstep(-7.0, 3.0, deep) * (0.86 - grown);
-	return mix(ground, earth, cover * smoothstep(-40.0, 0.0, outside));
+	float local = p.x - landmarks.x;
+	float start = local < 0.0 ? smoothstep(-40.0, 10.0, field_rect.x - p.x)
+		: smoothstep(300.0, 430.0, local);
+	return paint_road(ground, p, p.y - road_line(p.x), 22.0, start);
 }
 
-vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
+// Which trees grow here: CountrysideWilds.company().
+float stand_of(vec2 p) {
+	return 0.62 * sin(p.x * 0.0027 + woods_turn)
+		+ 0.5 * sin(p.y * 0.0063 - p.x * 0.0013 + woods_turn * 2.3);
+}
+
+// How far inside a glade a point lies (CountrysideWilds.glade_reach).
+float glade_reach(vec4 g, vec2 p) {
+	vec2 half_size = vec2(g.z, abs(g.w));
+	vec2 off = (p - g.xy) / half_size;
+	float turn = atan(off.y, off.x);
+	float ragged = 1.0 + 0.13 * sin(turn * 3.0 + g.x) + 0.08 * sin(turn * 5.0 + g.y);
+	return (ragged - length(off)) * half_size.y;
+}
+
+// A still pool in a glade, lilies on it.
+vec3 paint_pools(vec3 ground, vec2 p) {
+	for (int i = 0; i < 4; i++) {
+		if (i >= glade_count || glades[i].w > 0.0) {
+			continue;
+		}
+		vec4 g = glades[i];
+		float wet = glade_reach(vec4(g.x, g.y, g.z * .56, g.w * .56), p) / (abs(g.w) * .3);
+		wet += (noise(p * .06) - .5) * .35;
+		ground *= 1.0 - .42 * smoothstep(-.7, .0, wet);
+		vec3 sky = texture(water, p / vec2(210.0, 136.0) + vec2(battle_seconds * .004)).rgb;
+		vec3 shade = vec3(.10, .155, .14) + dot(sky, vec3(.3, .55, .15)) * vec3(.2, .3, .3);
+		shade = mix(ground * .7, shade, smoothstep(.0, .5, wet));
+		vec2 cell = floor(p / vec2(11.0, 7.0));
+		vec2 at = fract(p / vec2(11.0, 7.0)) - .5 - .2 * vec2(sin(cell.x * 2.1 + cell.y), cos(cell.y * 1.7));
+		float lily = step(.62, noise(cell * .73 + 3.0)) * (1.0 - smoothstep(.27, .33, length(at)));
+		shade = mix(shade, vec3(.30, .40, .17), lily * smoothstep(.1, .3, wet) * .9);
+		ground = mix(ground, shade, smoothstep(-.05, .12, wet));
+	}
+	return ground;
+}
+
+// How deep a point lies in the woods round the map (projected px; negative in the open):
+// CountrysideLayout.woods_at keeps the same line. The road goes in through a glade that
+// narrows and wanders, and closes with the canopy's own edge.
+float woods_depth(vec2 p) {
 	vec2 field_end = field_rect.xy + field_rect.zw;
-	float north = field_rect.y - p.y;
-	float south = p.y - field_end.y;
 	float west = field_rect.x - p.x;
 	float east = p.x - field_end.x;
-	float outside = max(max(north, south), max(west, east));
-	vec2 w = vec2(p.x, p.y / DEPTH);
-	float patchy = noise(p * 0.0042) * 0.5 + noise(p * 0.011) * 0.5;
-	vec3 meadow = pasture_of(w, valley_tone) * outskirts_tint * (0.88 + 0.2 * patchy);
-	// The painted valley and the pasture meet in a broad, ragged band (a straight 26 px seam
-	// showed as a ruled line down the map); only colour crosses the field's edge.
-	float seam = outside + (noise(p * 0.011) - 0.5) * 110.0 + (noise(p * 0.043) - 0.5) * 30.0;
-	if (seam > -150.0) {
-		ground = mix(ground, meadow, smoothstep(-110.0, 90.0, seam));
-	}
-	ground = paint_parcels(ground, p);
-	ground = paint_landform(ground, p);
-	ground = paint_brook(ground, p);
-	ground = paint_tracks(ground, p, outside);
-	// The road runs on past the field, west and east, a rutted track that wanders a little.
-	float off_field = max(west, east);
-	float road_y = road_line(p.x, off_field);
-	if (off_field > -40.0) {
-		float track_edge = abs(p.y - road_y) - 15.0 + (noise(p * 0.09) - 0.5) * 6.0;
-		float ruts = abs(abs(p.y - road_y) - 6.0);
-		vec3 dirt = texture(track, p / vec2(178.0, 124.0)).rgb * vec3(1.08, 1.0, .86);
-		dirt *= 0.92 + 0.1 * smoothstep(0.5, 2.5, ruts);
-		float on_road = (1.0 - smoothstep(-3.0, 5.0, track_edge)) * smoothstep(-40.0, 10.0, off_field);
-		on_road *= 1.0 - smoothstep(80.0, 300.0, max(north, south));
-		ground = mix(ground, dirt, on_road * 0.88);
-	}
-	float wood = -1.0e5;
-	// East of the keep's farmland the woods close in on the approach (CountrysideLayout).
+	// East of the keep's farmland the woods close in on the approach.
 	float wild = 1.0 - (1.0 - wild_depth) * smoothstep(2500.0, 3700.0, p.x);
-	wood = max(wood, north - forest_edge(p.x, forest_depth.x, 0.0) * wild);
-	wood = max(wood, south - forest_edge(p.x, forest_depth.y, 1.0) * wild);
-	// The road leaves the field west and east through a clearing in the woods that narrows
-	// as it goes in, its sides broken by bays and single trees.
+	float wood = field_rect.y - p.y - forest_edge(p.x, forest_depth.x, 0.0) * wild;
+	wood = max(wood, p.y - field_end.y - forest_edge(p.x, forest_depth.y, 1.0) * wild);
 	float into = max(west - forest_edge(p.y, forest_depth.z, 2.0),
 		east - forest_edge(p.y, forest_depth.w, 3.0));
-	float half_clearing = mix(62.0, 30.0, smoothstep(0.0, 260.0, into));
-	float clearing_reach = abs(p.y - road_y) + (noise(p * 0.012) - 0.5) * 26.0
-		+ (noise(p * 0.05) - 0.5) * 10.0;
-	float clearing = (1.0 - smoothstep(half_clearing * 0.55, half_clearing, clearing_reach)) * 900.0;
-	wood = max(wood, west - forest_edge(p.y, forest_depth.z, 2.0) - clearing);
-	wood = max(wood, east - forest_edge(p.y, forest_depth.w, 3.0) - clearing);
+	float side = p.y < road_line(p.x) ? 0.0 : 2.1;
+	float glade = mix(112.0, 62.0, smoothstep(0.0, 420.0, into))
+		+ 20.0 * sin(p.x * 0.0123 + side) + 11.0 * sin(p.x * 0.031 + side * 2.0);
+	float beside = abs(p.y - road_line(p.x)) - glade;
+	wood = max(wood, min(into, beside));
+	for (int i = 0; i < 4; i++) {
+		if (i < glade_count) {
+			wood = min(wood, -glade_reach(glades[i], p));
+		}
+	}
+	return wood;
+}
+
+vec3 paint_outskirts(vec3 ground, vec2 p, float cart, out float woods) {
+	vec3 meadow = ground;
+	ground = paint_parcels(ground, p);
+	if (brook.x > 0.5) {
+		// The fields leave the brook its banks.
+		float bank = abs(p.x - brook_course(p.y)) - brook.w - 26.0 + (noise(p * 0.05) - 0.5) * 16.0;
+		float runs = step(p.y, field_rect.y - brook.z + 60.0);
+		ground = mix(ground, meadow, runs * (1.0 - smoothstep(-8.0, 6.0, bank)));
+	}
+	ground = paint_landform(ground, p);
+	ground = paint_brook(ground, p);
+	ground = paint_tracks(ground, p, cart);
+	ground = paint_pools(ground, p);
+	float wood = woods_depth(p);
+	// The outline breaks round the crowns.
+	wood += (noise(p * 0.047) - 0.5) * 22.0 + (noise(p * 0.013) - 0.5) * 24.0;
 	// The wood's edge shades the meadow before it.
 	ground *= 1.0 - 0.2 * smoothstep(-80.0, -8.0, wood) * (1.0 - smoothstep(-8.0, 10.0, wood));
 	if (wood > -40.0) {
@@ -879,14 +1015,25 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 		vec3 trees = texture(forest, tile_uv).rgb;
 		vec3 other = texture(forest, tile_uv * 0.83 + vec2(0.37, 0.61)).rgb;
 		float blend = smoothstep(0.35, 0.65, noise(p * 0.0021));
-		trees = mix(trees, other, blend) * (0.86 + 0.26 * noise(p * 0.0057));
+		trees = mix(trees, other, blend);
+		if (woods_mixed > 0.5) {
+			// Stands of other trees; where two kinds meet, single crowns mingle.
+			float kin = stand_of(p) + (noise(p * 0.031) - 0.5) * 0.8 + (noise(p * 0.009) - 0.5) * 0.3;
+			vec2 near_uv = tile_uv + vec2(0.13, 0.29);
+			trees = mix(trees, texture(forest_second, near_uv).rgb, smoothstep(0.32, 0.40, kin));
+			trees = mix(trees, texture(forest_third, tile_uv + vec2(0.57, 0.71)).rgb, smoothstep(0.32, 0.40, -kin));
+		}
+		trees *= (0.86 + 0.26 * noise(p * 0.0057));
 		trees *= mix(vec3(1.0), outskirts_tint, 0.5);
 		// The edge of the wood stands in sun; deeper in, the canopy closes and darkens.
 		float deep = smoothstep(60.0, 520.0, wood);
 		trees *= 1.0 - 0.28 * deep;
 		// The woods grow over rolling ground: its hollows and spurs show through the canopy.
 		trees *= clamp(1.0 + rolling_light(p * 0.8) * 4.5 * smoothstep(-10.0, 120.0, wood), 0.82, 1.16);
-		ground = mix(ground, trees, smoothstep(-30.0, 14.0, wood));
+		// The gaps between the outermost crowns stay meadow: the edge is made of trees.
+		float crowns = smoothstep(.1, .3, dot(trees, vec3(.3, .55, .15)));
+		float lies = smoothstep(-12.0, 4.0, wood - (1.0 - crowns) * 34.0);
+		ground = mix(ground, trees, lies);
 	}
 	woods = smoothstep(-30.0, 14.0, wood);
 	float far = smoothstep(260.0, 1100.0, wood);
@@ -908,9 +1055,9 @@ float within_court(vec2 p) {
 
 // The ground of a castle's court: mown turf in soft shades, worn to earth beside the streets
 // and where the garrison forms up, and the streets' laid stone.
-vec3 paint_castle(vec3 ground, vec2 p, vec3 turf, float roughness) {
+vec3 paint_castle(vec3 ground, vec2 p, vec3 turf, vec2 deep, float roughness) {
 	float court = within_court(p);
-	vec2 deep = on_ways(p) + (noise(p * 0.053) - 0.5) * 9.0;
+	deep += (noise(p * 0.053) - 0.5) * 9.0;
 	float drift = noise(p * vec2(.0052, .0078)) * .65 + noise(p * vec2(.017, .024)) * .35;
 	vec3 blades = texture(grass, p / vec2(237.0, 184.0)).rgb;
 	vec3 lawn = mix(turf, blades * vec3(.95, 1.0, .86), .34);
@@ -923,39 +1070,21 @@ vec3 paint_castle(vec3 ground, vec2 p, vec3 turf, float roughness) {
 	float shoulder = smoothstep(-34.0, 0.0, deep.x) * (.35 + .4 * smoothstep(.35, .7, drift));
 	lawn = mix(lawn, earth, max(trodden, shoulder));
 	ground = mix(ground, lawn, court);
-	float cart = smoothstep(-7.0, 3.0, deep.y) * (1.0 - court);
-	ground = mix(ground, earth, cart * .82);
 	float worn = noise(p * 0.031);
 	float cover = smoothstep(-5.0, 5.0, deep.x) * (1.0 - worn * .22);
-	cover = max(cover, smoothstep(2.0, 12.0, deep.y) * (.3 + .3 * worn) * (1.0 - court));
 	return lay_stones(ground, p, vec2(246.0, 106.0), vec3(1.06, 1.04, 0.96), cover);
 }
 
 void fragment() {
-	// The road passes through the gate. The painted valley covers the field; outside it the
-	// countryside (paint_outskirts) takes over, with no mirrored copy of the painting.
-	vec2 uv = (field_position - landmarks.xy) / (extent + vec2(380.0, 300.0)) + vec2(0.275, 0.50);
-	vec2 sample_uv = clamp(uv, vec2(0.0), vec2(1.0));
-	vec3 ground = texture(valley, sample_uv).rgb;
-	// The painting's own woodland rows along the edges were stretched across the field: near
-	// the edges the pasture tile takes their place, in the valley's colour.
-	float tone_side = hay_meadow ? smoothstep(.23, .77, sample_uv.y) : step(.5, sample_uv.y);
-	vec2 tone_uv = vec2(sample_uv.x, mix(.3, .7, tone_side));
-	vec3 valley_tone = textureLod(valley, tone_uv, 5.0).rgb;
+	// One meadow lies under everything; the season grades it, the scene's finishes, fields,
+	// roads, woods and water are laid over it.
+	vec3 ground = meadow_at(field_position);
+	vec3 turf = ground;
 	vec2 ground_w = vec2(field_position.x, field_position.y / DEPTH);
-	vec3 pasture = pasture_of(ground_w, valley_tone);
-	float rim = min(field_position.y - field_rect.y, field_rect.y + field_rect.w - field_position.y);
-	// Past the painting's own edges (west of it the field runs on) the pasture takes over too.
-	vec2 past = max(-uv, uv - vec2(1.0));
-	float beyond = smoothstep(-0.02, 0.01, max(past.x, past.y));
-	ground = mix(ground, pasture, max((1.0 - smoothstep(36.0, 170.0, rim)) * 0.9, beyond));
 	// Paving and packed earth meet inside the footprint of the gate's stone sill.
 	vec2 local = field_position - landmarks.xy;
-	// Wind animates the detail layer, while the painted terrain and the outskirts stay fixed.
-	float edge_y = extent.y * .5;
-	float wind = 1.0 - smoothstep(edge_y - 96.0, edge_y, abs(local.y));
 	float rough = 2.9 * sin(local.x * .052) + 2.15 * sin(local.x * .142 + local.y * .07);
-	ground = paint_meadow(ground, field_position, local, rough, wind);
+	ground = paint_meadow(ground, field_position, local, rough);
 	if (field_finish == 1) {
 		ground = paint_mill_verge(ground, field_position, local);
 	}
@@ -990,13 +1119,14 @@ void fragment() {
 		stone_cover = causeway * step(0.0, local.x);
 	}
 	ground = lay_stones(ground, local, vec2(246.0, 106.0), vec3(1.1, 1.06, .95), stone_cover);
+	vec2 deep = on_ways(field_position);
 	if (way_count > 0) {
-		ground = paint_castle(ground, field_position, pasture * field_grade.rgb, rough);
+		ground = paint_castle(ground, field_position, turf * field_grade.rgb, deep, rough);
 	}
 	ground = paint_court(ground, field_position, rough);
 	float woods = 0.0;
 	vec3 castle = ground;
-	ground = paint_outskirts(ground, field_position, valley_tone, woods);
+	ground = paint_outskirts(ground, field_position, deep.y, woods);
 	if (way_count > 0) {
 		// The rooms of the side walls lie past the field's painted band.
 		float within = within_court(field_position);
@@ -1022,7 +1152,6 @@ void fragment() {
 	ground = paint_front(ground, field_position, landmarks.y, rough, woods);
 	// A broad, slow-moving shadow crosses the meadow without changing the shapes of its details.
 	float cloud = field_position.x * 0.004 + field_position.y * 0.009;
-	float shadow = smoothstep(0.24, 0.93, sin(cloud - battle_seconds * 0.19));
-	ground *= 1.0 - 0.063 * mix(smoothstep(0.24, 0.93, sin(cloud)), shadow, wind);
+	ground *= 1.0 - 0.063 * smoothstep(0.24, 0.93, sin(cloud - battle_seconds * 0.19));
 	COLOR = vec4(ground, 1.0);
 }

@@ -143,7 +143,7 @@ func test_countryside_life_picks_its_moving_parts_again_for_a_new_plan() -> void
 	mill.anchor = Vector2(0, -40)
 	var house := CountrysideLayout.Item.new("buildings", 1, Vector2(400, 260))
 	house.life = "smoke"
-	house.anchor = Vector2(0, -90)
+	house.anchor = Vector2(0, -140)
 	plan.items = [mill, CountrysideLayout.Item.new("trees", 0, Vector2(300, 300)), house]
 	plan.herds = [Vector3(500, 400, 0), Vector3(520, 410, 1)]
 	life.take(plan)
@@ -164,9 +164,9 @@ func test_countryside_life_picks_its_moving_parts_again_for_a_new_plan() -> void
 	life.take(plan)
 	for i in plan.herds.size():
 		var kind: Array = CountryLife.HERD_KINDS[roundi(plan.herds[i].z)]
-		var cells := EnvironmentKit.cells(str(kind[0]), str(kind[1]))
+		var cells := EnvironmentKit.cells("animals", "%s_stand" % kind[0])
 		assert_eq(life._herd_cells[i], cells[0] if not cells.is_empty() else -1)
-		assert_eq(life._herd_sizes[i], DataConvert.to_float(kind[2]))
+		assert_eq(life._herd_sizes[i], DataConvert.to_float(kind[1]))
 	for b in CountryLife.BIRDS_PER_FLOCK:
 		assert_eq(life._bird_phases[b], float(b) * TAU / CountryLife.BIRDS_PER_FLOCK)
 		assert_eq(life._bird_radii[b], 34.0 + 10.0 * (b % 4))

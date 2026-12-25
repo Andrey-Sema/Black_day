@@ -3,6 +3,8 @@ extends RefCounted
 ## tower rectangle; only the fallen sprite may include a small piece of ground below it.
 
 const ROOT := StructureDamageArt.ROOT + "keeps/"
+## How far a ruin may reach past the sides of its tower.
+const SPILL: float = 4.0
 
 
 static func read(
@@ -14,7 +16,17 @@ static func read(
 	var raw: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(path))
 	if not raw is Dictionary:
 		return {}
-	return decode(raw as Dictionary, id, density, whole, authored)
+	# The sheets are cut to their ink, a pixel or two closer with every bake: a ruin that spills
+	# over its tower's sides may pass their edge.
+	var room := whole.grow_individual(SPILL, 0.0, SPILL, 0.0)
+	return decode(raw as Dictionary, id, density, room, authored)
+
+
+## [param whole] with the ground its fallen corner towers cover.
+static func with_ruins(whole: Rect2, ruins: Dictionary[String, Rect2]) -> Rect2:
+	for side in ruins:
+		whole = whole.merge(ruins[side])
+	return whole
 
 
 static func decode(
@@ -43,8 +55,8 @@ static func decode(
 			or not area.encloses(old)
 			or not whole.encloses(area)
 			or area.position.y != old.position.y
-			or old.position.x - area.position.x > 4.0
-			or area.end.x - old.end.x > 4.0
+			or old.position.x - area.position.x > SPILL
+			or area.end.x - old.end.x > SPILL
 			or area.end.y - old.end.y > 72.0
 		):
 			continue

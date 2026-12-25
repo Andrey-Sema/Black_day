@@ -151,6 +151,67 @@ func test_a_new_hire_is_selected_for_placement() -> void:
 	assert_eq(flow.take_focus(world), PackedInt32Array([squad.id]), "and stays selected")
 
 
+## The author's report: every squad had to be hired and dragged to its place one by one.
+func test_right_clicks_hire_one_squad_after_another() -> void:
+	var menu: CommanderMenu = null
+	var flow := CampaignFlow.new()
+	flow.db = db
+	flow.state = CampaignState.start(db, 45, 1, 0)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(flow.state, db))
+	var men := flow.state.roster.size()
+	flow.receive("hire", "archer")
+	flow.process(world, menu)
+	world = BattleSetup.from_replay(db, CampaignBattle.scenario(flow.state, db))
+	var selected := flow.take_focus(world)
+	var spot := Vector2(world.siege.fortress.x - 500.0, 700.0)
+	flow.post(world, selected, spot)
+	flow.process(world, menu)
+	assert_eq(flow.state.roster.size(), men + 1, "the first click only places the squad")
+	for index in range(1, 3):  # two quick clicks before the new squad shows on the screen
+		flow.post(world, selected, spot + Vector2(0, 300 * index))
+	assert_true(flow.process(world, menu))
+	assert_eq(flow.state.roster.size(), men + 3, "every further click hires")
+	assert_empty(flow.state.audit())
+	world = BattleSetup.from_replay(db, CampaignBattle.scenario(flow.state, db))
+	for index in 3:
+		var id := flow.state.next_id - 3 + index
+		var squad := world.get_squad(world.supplies.deployment[id])
+		assert_eq(squad.def.id, &"archer")
+		var place := spot + Vector2(0, 300 * index)
+		assert_true(
+			squad.anchor.distance_to(place) < 1.0, "%d: %s, not %s" % [index, squad.anchor, place]
+		)
+	selected = flow.take_focus(world)
+	flow.stop_recruiting()  # a left click
+	flow.post(world, selected, spot + Vector2(0, 900))
+	flow.process(world, menu)
+	assert_eq(flow.state.roster.size(), men + 3, "after a left click the squad only moves")
+
+
+func test_a_recruit_without_gold_leaves_the_others_alone() -> void:
+	var menu: CommanderMenu = null
+	var flow := CampaignFlow.new()
+	flow.db = db
+	flow.state = CampaignState.start(db, 45, 1, 0)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(flow.state, db))
+	flow.receive("hire", "archer")
+	flow.process(world, menu)
+	world = BattleSetup.from_replay(db, CampaignBattle.scenario(flow.state, db))
+	var selected := flow.take_focus(world)
+	var spot := Vector2(world.siege.fortress.x - 500.0, 700.0)
+	flow.post(world, selected, spot)
+	flow.process(world, menu)
+	flow.state.pay("hire", flow.state.gold)
+	var men := flow.state.roster.size()
+	flow.post(world, selected, spot + Vector2(0, 200))
+	flow.process(world, menu)
+	assert_eq(flow.state.roster.size(), men)
+	assert_false(flow.notice.is_empty(), "the player reads why")
+	world = BattleSetup.from_replay(db, CampaignBattle.scenario(flow.state, db))
+	var squad := world.get_squad(world.supplies.deployment[flow.state.next_id - 1])
+	assert_true(squad.anchor.distance_to(spot) < 1.0, "the last squad keeps its place")
+
+
 func test_the_battle_reward_grows_with_a_clean_defence() -> void:
 	var economy := db.rules.economy
 	assert_eq(CampaignBattle.rating(economy, 0), CampaignBattle.Rating.EXCELLENT)

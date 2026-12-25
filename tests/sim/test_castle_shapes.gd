@@ -385,3 +385,18 @@ func test_a_squad_climbs_at_the_corners_of_the_castle_and_comes_down_again() -> 
 				assert_true(wall.ring.holds(Rect2(member.pos, Vector2.ZERO)), name)
 				member.hp = 0
 				member.state = SimUnit.State.DEAD
+
+
+## The author's screenshot: a squad on the ends of the front wall stood inside the corner towers.
+func test_nobody_is_posted_inside_the_corner_towers_of_the_front() -> void:
+	var catalog := GameDB.load_default(SimWorld.TICK_RATE).siege
+	for act in range(1, 8):
+		var wall := SiegeFortress.new(catalog, catalog.march_field(true, true))
+		var last := wall.segments.size() - 1
+		assert_false(wall.segments[0].bare, "the plain curtain is free to its ends")
+		wall.reshape(catalog, act)
+		for id: int in [0, last]:
+			assert_false(WallPlaces.eligible(wall.segment(id)), "castle %d, module %d" % [act, id])
+		assert_true(WallPlaces.eligible(wall.segment(1)), "castle %d: beside the tower" % act)
+		wall.reshape(catalog, 0)
+		assert_true(WallPlaces.eligible(wall.segment(last)))

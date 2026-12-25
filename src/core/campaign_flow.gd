@@ -30,6 +30,12 @@ var changes: int = 0
 var retry: String = ""
 ## Roster ids to select once the preparation world is rebuilt (a new hire, posted squads).
 var focus: PackedInt32Array = []
+## Hiring one after another: the kind whose card was picked last ("" when done). The first right
+## click places the new squad, every further one hires another there (stop_recruiting ends it).
+var recruiting: StringName = &""
+var _recruit: int = -1  ## roster id of the last squad hired that way
+var _recruits: PackedInt32Array = []  ## all of them since the card was picked
+var _recruit_waits: bool = false  ## it has no place chosen by the player yet
 
 
 func reset(database: GameDB, seed_id: int, menu: CommanderMenu) -> void:
@@ -195,7 +201,7 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 			return _advance(menu)
 		"load", "retry":
 			return _restore(action)
-		"hire", "post", "post_line", "post_wall", "compact_wall", "repeat_hires":
+		"hire", "hire_at", "post", "post_line", "post_wall", "compact_wall", "repeat_hires":
 			return _deploy(action, argument)
 		"repair_all", "fortify", "prepare":
 			notice = _work(action)
@@ -330,11 +336,12 @@ func _deploy(action: String, argument: String) -> bool:
 		notice = state.repeat_hires(db)
 		return state.can_manage()
 	if action == "hire":
-		notice = state.hire(db, StringName(argument))
-		if not notice.is_empty():
+		return _hire(StringName(argument))
+	if action == "hire_at":
+		var order := argument.split(" ", false, 1)
+		if order.size() != 2 or not _hire(StringName(order[0])):
 			return false
-		focus = PackedInt32Array([state.next_id - 1])
-		notice = "Right-click where the new squad should stand."
+		_deploy("post_wall" if order[1].ends_with(" wall") else "post", _hired_place(order[1]))
 		return true
 	var values := argument.split(" ", false)
 	var first := 4 if action == "post_line" else 2
@@ -351,7 +358,36 @@ func _deploy(action: String, argument: String) -> bool:
 	else:
 		notice = CampaignDeployment.post(state, db, ids, point, section, action == "compact_wall")
 	focus = ids
+	if notice.is_empty() and _recruit in ids and not recruiting.is_empty():
+		_recruit_waits = false
+		notice = "Right-click again to hire another such squad here. Left-click to finish."
 	return state.can_manage()
+
+
+func _hire(kind: StringName) -> bool:
+	notice = state.hire(db, kind)
+	if not notice.is_empty():
+		return false
+	if recruiting != kind:
+		stop_recruiting()
+	recruiting = kind
+	_recruit = state.next_id - 1
+	_recruits.append(_recruit)
+	_recruit_waits = true
+	focus = PackedInt32Array([_recruit])
+	notice = "Right-click where the new squad should stand."
+	return true
+
+
+func _hired_place(place: String) -> String:
+	return "%s %d" % [place.trim_suffix(" wall"), _recruit]
+
+
+func stop_recruiting() -> void:
+	recruiting = &""
+	_recruit = -1
+	_recruits.clear()
+	_recruit_waits = false
 
 
 ## True only for work already applied to the fort. A refused order still updates notice.
@@ -433,7 +469,14 @@ func post(
 		return
 	var argument := "%d 0" % section if section >= 0 else "%.1f %.1f" % [point.x, point.y]
 	var action := "compact_wall" if compact else ("post_wall" if section >= 0 else "post")
-	receive(action, argument + _roster_ids(world, squad_ids))
+	var listed := _roster_ids(world, squad_ids)
+	# The world on the screen may still select an earlier recruit: a fast series of clicks.
+	if not recruiting.is_empty() and listed.strip_edges().to_int() in _recruits:
+		if not _recruit_waits:
+			receive("hire_at", "%s %s%s" % [recruiting, argument, " wall" if section >= 0 else ""])
+			return
+		listed = " %d" % _recruit
+	receive(action, argument + listed)
 
 
 ## Asks to post them along the line from [param from] to [param to].

@@ -125,7 +125,7 @@ static func lay(
 		"pines":
 			_cluster(plan, rng, at, ["pine", "pine"], 8, 120.0)
 		"willows":
-			_cluster(plan, rng, at, ["willow", "willow", "poplar"], 4, 110.0)
+			_cluster(plan, rng, at - Vector2(120, 0), ["willow", "willow", "poplar"], 4, 60.0)
 			_scatter(plan, rng, at, "reeds", 4, 90.0)
 			_fisher(plan, rng, at, away, scene)
 		"beacons":
@@ -144,22 +144,17 @@ static func _farmstead(
 	# Two kinds of farm, by the set's own dice: a long house with its hay barn and granary, or
 	# a cottage and barn with the village forge (living countryside: no two farms alike).
 	if rng.randf() < 0.5:
-		_baked(_building(plan, "farmstead", at, BUILDING_SIZE), "smoke", "smoke")
-		_building(plan, "hay_barn", at + Vector2(140, away * 40), BUILDING_SIZE)
-		_building(plan, "granary", at + Vector2(-120, away * 46), BUILDING_SIZE)
+		_home(plan, "farmhouse", at, 16.0)
+		_building(plan, "hay_barn", at + Vector2(150, away * 40), BUILDING_SIZE)
+		_building(plan, "granary", at + Vector2(-130, away * 46), BUILDING_SIZE)
 	else:
-		var house := "cottage_slate" if scene.season == "winter" else "cottage"
-		_baked(_building(plan, house, at, BUILDING_SIZE), "smoke", "smoke")
-		_building(plan, "barn", at + Vector2(118, away * 34), BUILDING_SIZE)
-		var forge_at := at + Vector2(-130, away * 30)
-		_baked(_building(plan, "forge", forge_at, BUILDING_SIZE), "smoke", "smoke")
-		# The hearth's light rides on an unseen twin (size 0), like the foundry's.
-		_baked(_building(plan, "forge", forge_at, 0.0), "glow", "glow", BUILDING_SIZE)
+		_home(plan, "cottage_stone" if scene.season == "winter" else "cottage_thatch", at, 16.0)
+		_building(plan, "great_barn", at + Vector2(136, away * 34), BUILDING_SIZE)
+		_home(plan, "smithy", at + Vector2(-138, away * 30), 14.0)
 	_small(plan, rng, "haystack", at + Vector2(-80, away * 30))
 	_small(plan, rng, "haystack", at + Vector2(-58, away * 46))
 	_small(plan, rng, "cart", at + Vector2(52, -away * 30))
-	_small(plan, rng, "log_pile", at + Vector2(-52, -away * 10))
-	_fence(plan, "wattle_x", at.x - 110.0, at.x + 190.0, at.y - away * 62.0)
+	_small(plan, rng, "woodpile", at + Vector2(-52, -away * 10))
 	for i in 4:
 		plan.herds.append(Vector3(at.x + 220 + i * 18, at.y + away * rng.randf_range(-20, 40), 0))
 	plan.herds.append(Vector3(at.x + 30, at.y - away * 44, DOG))
@@ -173,7 +168,7 @@ static func _fisher(
 	away: float,
 	scene: CountryScene
 ) -> void:
-	var spot := at + Vector2(rng.randf_range(-30, 30), away * 64)
+	var spot := at + Vector2(rng.randf_range(10, 60), away * 64)
 	if CountrysideLayout.in_water(plan, spot, Vector4.ZERO):
 		spot = at + Vector2(0, away * 110)
 	var hut := _building(plan, "fisher_hut", spot, BUILDING_SIZE * 0.95)
@@ -189,14 +184,12 @@ static func _mill_yard(
 	scene: CountryScene
 ) -> void:
 	_baked(_building(plan, "windmill", at, BUILDING_SIZE * 1.15), "sails", "axle")
-	_baked(
-		_building(plan, "cottage", at + Vector2(-120, away * 20), BUILDING_SIZE), "smoke", "smoke"
-	)
+	_home(plan, "cottage_thatch", at + Vector2(-130, away * 20), 16.0)
 	_small(plan, rng, "cart", at + Vector2(60, -away * 36))
 	_small(plan, rng, "stooks", at + Vector2(130, -away * 30))
-	_small(plan, rng, "barrels", at + Vector2(-60, -away * 40))
+	_small(plan, rng, "crates_sacks", at + Vector2(-60, -away * 40))
 	_building(plan, "granary", at + Vector2(110, away * 52), BUILDING_SIZE * 0.9)
-	CountrysideLayout.tree(plan, rng, at + Vector2(-210, away * 10), scene, 1.1)
+	CountrysideWilds.tree(plan, rng, at + Vector2(-210, away * 10), scene, 1.1)
 
 
 static func _orchard(
@@ -205,24 +198,25 @@ static func _orchard(
 	var kinds: Array[String] = ["beech", "oak", "beech"]
 	if scene.season == "autumn":
 		kinds = ["beech_autumn", "oak_autumn", "beech"]
+	at = CountrysideYards.off_roads(plan, at, Vector2(225, 96))
 	for row in 4:
 		for column in 7:
-			var spot := at + Vector2((column - 3) * 58.0 + row * 16.0, (row - 1.5) * 38.0)
+			var spot := at + Vector2((column - 3) * 58.0 + (row - 1.5) * 16.0, (row - 1.5) * 38.0)
 			spot += Vector2(rng.randf_range(-5, 5), rng.randf_range(-3, 3))
 			if rng.randf() > 0.08:  # an old tree fallen here and there
 				_tree(plan, rng, spot, kinds, 0.74)
 	_small(plan, rng, "beehives", at + Vector2(150, 20))
-	_fence(plan, "wattle_x", at.x - 140.0, at.x + 140.0, at.y + 70.0)
+	CountrysideYards.paddock(plan, "wattle", Rect2(at - Vector2(216, 88), Vector2(432, 176)))
 
 
 static func _grazing(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
+	at = CountrysideYards.off_roads(plan, at, Vector2(185, 82))
 	for i in 7:
 		var spot := at + Vector2(rng.randf_range(-130, 130), rng.randf_range(-50, 50))
 		plan.herds.append(Vector3(spot.x, spot.y, 0 if i < 5 else 1))
 	plan.herds.append(Vector3(at.x - 150.0, at.y + rng.randf_range(-30, 30), DOG))
 	_scatter(plan, rng, at, "bush", 3, 150.0)
-	_fence(plan, "wattle_x", at.x - 170.0, at.x + 170.0, at.y + 78.0)
-	_fence(plan, "wattle_x", at.x - 170.0, at.x + 170.0, at.y - 78.0)
+	CountrysideYards.paddock(plan, "paling", Rect2(at - Vector2(182, 78), Vector2(364, 156)))
 
 
 static func _graves(
@@ -233,15 +227,15 @@ static func _graves(
 	_small(plan, rng, "graves", at + Vector2(-50, 22))
 	_tree(plan, rng, at + Vector2(-90, -10), ["dead"], 1.0)
 	_tree(plan, rng, at + Vector2(100, -16), ["pine" if scene.season != "ash" else "charred"], 0.9)
-	_fence(plan, "drystone_x", at.x - 110.0, at.x + 110.0, at.y + 52.0)
+	CountrysideYards.paddock(plan, "drystone", Rect2(at - Vector2(122, 36), Vector2(244, 92)))
 	plan.roosts.append(at + Vector2(0, -80))
 
 
 static func _caravan(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
 	for i in 3:
 		_small(plan, rng, "cart", at + Vector2(i * 64.0 - 64.0, (i % 2) * 8.0))
-	_small(plan, rng, "barrels", at + Vector2(-120, 12))
-	_small(plan, rng, "barrels", at + Vector2(120, -8))
+	_small(plan, rng, "crates_sacks", at + Vector2(-120, 12))
+	_small(plan, rng, "crates_sacks", at + Vector2(120, -8))
 	var fire := _small(plan, rng, "campfire", at + Vector2(10, 44))
 	_life(fire, "fire", Vector2(0, -4))
 	_building(plan, "tent_ridge", at + Vector2(-60, 60), 1.0)
@@ -259,7 +253,7 @@ static func _watchtower(
 	_building(plan, "watchtower", at, BUILDING_SIZE)
 	var fire := _small(plan, rng, "campfire", at + Vector2(58, 26))
 	_life(fire, "fire", Vector2(0, -4))
-	_small(plan, rng, "barrels", at + Vector2(-56, 20))
+	_small(plan, rng, "crates_sacks", at + Vector2(-56, 20))
 	_fence(plan, "palisade_x", at.x - 90.0, at.x + 110.0, at.y + 60.0)
 	_tree(plan, rng, at + Vector2(-140, -20), ["pine" if scene.forest != "forest" else "oak"], 1.0)
 
@@ -284,9 +278,9 @@ static func _chapel(
 
 
 static func _apiary(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
-	_baked(_building(plan, "cottage_slate", at, BUILDING_SIZE), "smoke", "smoke")
-	_small(plan, rng, "beehives", at + Vector2(90, 26))
-	_small(plan, rng, "beehives", at + Vector2(140, 10))
+	_home(plan, "beekeeper", at, 18.0)
+	_small(plan, rng, "beehives", at + Vector2(104, 26))
+	_small(plan, rng, "beehives", at + Vector2(150, 10))
 	_scatter(plan, rng, at + Vector2(110, 20), "bush_flowering", 4, 80.0)
 	_small(plan, rng, "well", at + Vector2(-80, 30))
 
@@ -324,16 +318,16 @@ static func _foundry(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, a
 	_baked(works, "smoke", "smoke")
 	# The forge's light rides on an unseen twin (size 0): one item has one moving part.
 	_baked(_building(plan, "foundry", at, 0.0), "glow", "glow", BUILDING_SIZE)
-	_small(plan, rng, "log_pile", at + Vector2(-140, 20))
-	_small(plan, rng, "log_pile", at + Vector2(-150, -10))
+	_small(plan, rng, "woodpile", at + Vector2(-140, 20))
+	_small(plan, rng, "woodpile", at + Vector2(-150, -10))
 	_small(plan, rng, "cart", at + Vector2(140, 30))
-	_small(plan, rng, "barrels", at + Vector2(120, -20))
+	_small(plan, rng, "crates_sacks", at + Vector2(120, -20))
 
 
 static func _abatis(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
 	_scatter(plan, rng, at, "stump", 7, 160.0)
-	_small(plan, rng, "log_pile", at + Vector2(-60, 10))
-	_small(plan, rng, "log_pile", at + Vector2(70, -16))
+	_small(plan, rng, "woodpile", at + Vector2(-60, 10))
+	_small(plan, rng, "woodpile", at + Vector2(70, -16))
 	_cluster(plan, rng, at + Vector2(0, -60), ["oak", "dead"], 4, 160.0)
 
 
@@ -352,7 +346,7 @@ static func _camp(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: 
 		_building(plan, tents[i], spot, 1.1)
 	var fire := _small(plan, rng, "campfire", at + Vector2(0, 50))
 	_life(fire, "fire", Vector2(0, -4))
-	_small(plan, rng, "barrels", at + Vector2(170, 30))
+	_small(plan, rng, "crates_sacks", at + Vector2(170, 30))
 	_fence(plan, "palisade_x", at.x - 200.0, at.x + 200.0, at.y + 92.0)
 
 
@@ -371,12 +365,11 @@ static func _harbor(
 	_building(plan, "rowboats", Vector2(shore - 20.0, root + 230.0), 1.5).life = "bob"
 	_building(plan, "cog", Vector2(shore + 380.0, root + 260.0), 1.9).life = "bob"
 	var land := CountrysideLayout.coast_x(plan, front, root + 40.0)
-	var home := _building(plan, "cottage", Vector2(land - 170.0, root + 50.0), BUILDING_SIZE)
-	_baked(home, "smoke", "smoke")
-	_building(plan, "cottage_slate", Vector2(land - 330.0, root + 20.0), BUILDING_SIZE)
-	_small(plan, rng, "barrels", Vector2(land - 50.0, root + 20.0))
-	_small(plan, rng, "barrels", Vector2(land - 80.0, root + 45.0))
-	_small(plan, rng, "log_pile", Vector2(land - 90.0, root + 95.0))
+	_home(plan, "fisher_hut", Vector2(land - 170.0, root + 50.0), 14.0)
+	_home(plan, "cottage_stone", Vector2(land - 330.0, root + 20.0), 16.0)
+	_small(plan, rng, "crates_sacks", Vector2(land - 50.0, root + 20.0))
+	_small(plan, rng, "crates_sacks", Vector2(land - 80.0, root + 45.0))
+	_small(plan, rng, "woodpile", Vector2(land - 90.0, root + 95.0))
 	_small(plan, rng, "cart", Vector2(land - 250.0, root + 95.0))
 	plan.roosts.append(Vector2(shore + 200.0, root + 120.0))
 
@@ -433,6 +426,10 @@ static func _tree(
 static func _small(
 	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, prop: String, at: Vector2
 ) -> CountrysideLayout.Item:
+	if CountrysideYards.joins(prop):
+		return CountrysideYards.put(
+			plan, prop, at, CountrysideYards.SIZE * rng.randf_range(0.95, 1.05)
+		)
 	var cells := EnvironmentKit.cells("small", prop)
 	var cell := cells[rng.randi() % cells.size()] if not cells.is_empty() else 0
 	return plan.add(CountrysideLayout.Item.new("small", cell, at, rng.randf_range(0.95, 1.1)))
@@ -441,21 +438,37 @@ static func _small(
 static func _building(
 	plan: CountrysideLayout.Plan, prop: String, at: Vector2, size: float
 ) -> CountrysideLayout.Item:
-	# Houses and farms are on the framework's sheet (bake_buildings.py, bake_hamlet.py), the
-	# rest on the kit's landmarks.
-	var sheet := "buildings"
-	var cells := EnvironmentKit.cells(sheet, prop)
-	if cells.is_empty():
-		sheet = "landmarks"
-		cells = EnvironmentKit.cells(sheet, prop)
+	# The houses are the village's (bake_homesteads.py), the works and towers on their own sheet,
+	# the rest on the kit's landmarks.
+	var sheet := ""
+	var cells := PackedInt32Array()
+	for name: String in ["village", "buildings", "landmarks"]:
+		if cells.is_empty():
+			sheet = name
+			cells = EnvironmentKit.cells(name, prop)
 	return plan.add(
 		CountrysideLayout.Item.new(sheet, cells[0] if not cells.is_empty() else 0, at, size)
 	)
 
 
+## A house that lives: its smoke and firelight, and the path from its door [param out] px
+## towards the viewer.
+static func _home(
+	plan: CountrysideLayout.Plan, prop: String, at: Vector2, out: float
+) -> CountrysideLayout.Item:
+	var house := _building(plan, prop, at, BUILDING_SIZE)
+	CountrysideYards.enliven(plan, house)
+	var door: float = CountrysideVillage.DOORS.get(prop, 0.0)
+	CountrysideYards.door_path(plan, house, door, house.foot.y + 7.0 + out)
+	return house
+
+
 static func _fence(
 	plan: CountrysideLayout.Plan, prop: String, from: float, to: float, y: float
 ) -> void:
+	if CountrysideYards.joins(prop):
+		CountrysideYards.fence_x(plan, prop.trim_suffix("_x"), from, to, y)
+		return
 	var cells := EnvironmentKit.cells("fences", prop)
 	if cells.is_empty():
 		return

@@ -118,6 +118,10 @@ struct Map {
 		double w = max(0.0, half - r);
 		return vec(clip(b.x, x - w, x + w), clip(b.y, first->lo + r, last->hi - r));
 	}
+	// The line of the front wall ends at the castle's corners: past them the field is open.
+	bool past_front(double y, double r) const {
+		return sides && !back.empty() && (y < band.position.y - (half + r) || y > double(band.get_end().y) + half + r);
+	}
 	V front_step(V a, V b, double r) const {
 		double inner = x - (half + r), outer = x + (half + r);
 		bool inside = a.x <= inner, outside = a.x >= outer;
@@ -125,6 +129,7 @@ struct Map {
 		double edge = inside ? inner : outer;
 		double y = a.y;
 		if (inside || outside) y += (double(b.y) - a.y) * ((edge - a.x) / (double(b.x) - a.x));
+		if (past_front(y, r) && past_front(b.y, r)) return b;
 		const Segment &s = at(y);
 		if (!s.admits(opening, y, r)) {
 			if (!inside && !outside) return vec(x + side(a.x, x) * (half + r), a.y);
@@ -142,6 +147,7 @@ struct Map {
 		}
 		if (dir == side(b.x, x)) return b;
 		double crossing = y_at(a, b, x);
+		if (past_front(crossing, r) && (a.x >= x || outside(a)) && (b.x >= x || outside(b))) return b;
 		const Segment &direct = at(crossing);
 		if (direct.admits(opening, crossing, r)) {
 			double offset = dir * (half + r);
@@ -356,10 +362,42 @@ struct Map {
 		return waypoint;
 	}
 
+	// Both ends on one field right outside the castle, with its towers between them: straight off
+	// the wall, along it clear of everything, and in again. Not finite for any other way.
+	static constexpr double BERTH = 90;
+	// The height of the road along the northern (-1) or the southern (1) wall, clear of every
+	// swell and corner tower.
+	double road(int aside) const {
+		constexpr double ROOM = 44;
+		const Rect ground = yard();
+		double at = aside < 0 ? ground.position.y - BERTH : double(ground.get_end().y) + BERTH;
+		for (const Rect &box : bastions) {
+			if (aside < 0 && box.position.y < north) at = min(at, box.position.y - ROOM);
+			if (aside > 0 && box.get_end().y > south) at = max(at, double(box.get_end().y) + ROOM);
+		}
+		return aside < 0 ? max(at, double(bounds.position.y) + 30) : min(at, double(bounds.get_end().y) - 30);
+	}
+	V along_wall(V a, V b, double r) const {
+		constexpr double NEAR = 4, LEVEL = 48;
+		const V none = vec(inf, inf);
+		const bool front_field = a.x >= x + half + r && b.x >= x;
+		const int aside = front_field ? 0 : beside(a);
+		if (!front_field && (!aside || (aside != beside(b) && b.x >= rear && b.x < x))) return none;
+		// Someone level with his place already goes straight in: it may lie against the masonry.
+		if (abs(front_field ? double(b.y) - a.y : double(b.x) - a.x) < LEVEL || first_contact(a, b, r) >= 1) return none;
+		const double rim = front_field ? x + half + BERTH : road(aside);
+		const V out = front_field ? vec(max(rim, double(a.x)), a.y) : vec(a.x, aside < 0 ? min(rim, double(a.y)) : max(rim, double(a.y)));
+		if (dist(a, out) > NEAR) return out;
+		const V in = front_field ? vec(a.x, b.y) : vec(b.x, a.y);
+		return dist(a, in) > NEAR ? in : b;
+	}
+
 	V goal(V a, V b, double r) const {
 		if (sides) {
 			const V across = side_goal(a, b, r);
 			if (across.is_finite()) return across;
+			const V along = along_wall(a, b, r);
+			if (along.is_finite()) return along;
 		}
 		b = front_goal(a, b, r);
 		if (back.empty()) return b;
