@@ -7,10 +7,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
 
-SIZE = (192, 144)
+from sheet import SIDE_ROWS, SIZE, VIEW_ROWS
+
 LUMA = np.array([0.3, 0.6, 0.1], np.float32)
-VIEW_ROWS = ("idle", "walk", "ready", "attack", "reload", "climb", "hit")
-SIDE_ROWS = ("idle", "walk", "ready", "attack", "reload", "hit", "death")
 RANGED = {"archer", "crossbowman", "arquebusier", "slinger"}
 
 
@@ -96,10 +95,10 @@ def pack(frames, out, kind):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("frames", type=Path, help="folder <faction>-<type> written by bake.py")
+    p.add_argument("frames", type=Path, help="folder <type> written by bake.py")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
-    bad = pack(a.frames, a.out, a.frames.name.split("-", 1)[1])
+    bad = pack(a.frames, a.out, a.frames.name)
     print("\n".join(bad) or f"packed {a.frames.name}")
     sys.exit(bool(bad))
