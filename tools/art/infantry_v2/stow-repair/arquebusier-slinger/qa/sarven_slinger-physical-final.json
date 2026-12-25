@@ -1,0 +1,85 @@
+{
+  "original_sha256": "5be4933aa3e8241fd9f4e9546fa79307c932d83a527fa9c34e5b3aeddc6befc5",
+  "new_sha256": "1d35fafeda335ad512016fed4f20d689d0ad5031e4ae8450fd15bcc2372452c4",
+  "original_pose_matrices_identical": true,
+  "max_pose_matrix_delta": 0.0,
+  "original_pose_slots": 54,
+  "climb_visible_slots": 6,
+  "prop": "Braided split sling and shallow leather pocket",
+  "anchor": "Arched slinger's stone satchel",
+  "contact_by_frame": [
+    {
+      "frame": 0,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.04029,
+        "triangle_overlaps": 64
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.0024,
+        "triangle_overlaps": 96
+      },
+      "connected": true
+    },
+    {
+      "frame": 1,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.07121,
+        "triangle_overlaps": 85
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.03064,
+        "triangle_overlaps": 104
+      },
+      "connected": true
+    },
+    {
+      "frame": 2,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.07442,
+        "triangle_overlaps": 83
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.22889,
+        "triangle_overlaps": 98
+      },
+      "connected": true
+    },
+    {
+      "frame": 3,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.02932,
+        "triangle_overlaps": 63
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.63114,
+        "triangle_overlaps": 90
+      },
+      "connected": true
+    },
+    {
+      "frame": 4,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.07442,
+        "triangle_overlaps": 83
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.22889,
+        "triangle_overlaps": 98
+      },
+      "connected": true
+    },
+    {
+      "frame": 5,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.07121,
+        "triangle_overlaps": 85
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.03064,
+        "triangle_overlaps": 104
+      },
+      "connected": true
+    }
+  ],
+  "all_frames_physically_supported": true
+}

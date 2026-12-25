@@ -1,0 +1,84 @@
+{
+  "allowed_stow_bones": [
+    "prop.L"
+  ],
+  "allowed_stow_pose_changes": [
+    [
+      "prop.L",
+      0,
+      0.1790296584367752
+    ],
+    [
+      "prop.L",
+      1,
+      0.1790296882390976
+    ],
+    [
+      "prop.L",
+      2,
+      0.1790296882390976
+    ],
+    [
+      "prop.L",
+      3,
+      0.17902962863445282
+    ],
+    [
+      "prop.L",
+      4,
+      0.1790296882390976
+    ],
+    [
+      "prop.L",
+      5,
+      0.1790296882390976
+    ]
+  ],
+  "bones_per_sample": 17,
+  "changed_matrices": {
+    "climb": {
+      "0": [
+        [
+          "prop.L",
+          0.1790296584367752
+        ]
+      ],
+      "1": [
+        [
+          "prop.L",
+          0.1790296882390976
+        ]
+      ],
+      "2": [
+        [
+          "prop.L",
+          0.1790296882390976
+        ]
+      ],
+      "3": [
+        [
+          "prop.L",
+          0.17902962863445282
+        ]
+      ],
+      "4": [
+        [
+          "prop.L",
+          0.1790296882390976
+        ]
+      ],
+      "5": [
+        [
+          "prop.L",
+          0.1790296882390976
+        ]
+      ]
+    }
+  },
+  "max_matrix_component_delta": 0.1790296882390976,
+  "max_nonstow_delta": 0,
+  "new_source_sha256": "5c08b88199f17b709bf8457035c031578edcf1cc8c8befab4449f442c8984734",
+  "no_unexpected_pose_change": true,
+  "old_source_sha256": "f9c0baf4cbdd91a069d23bc79be5178bc697239ef46b79e4c806da79aa5a19e2",
+  "samples": 54
+}

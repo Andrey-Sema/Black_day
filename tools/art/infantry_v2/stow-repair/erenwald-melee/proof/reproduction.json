@@ -1,0 +1,30 @@
+{
+  "all_12_packed_texture_bytes_match": true,
+  "all_24_raw_raster_match": true,
+  "raw_rgba_cells_exact": {
+    "back-climb-0.png": "cf0b3a1c71adc9f2099ee5111d652514f1dcac315938ab88854c0739311f0dd6",
+    "back-climb-0_mask.png": "73029acfe8f7186c1a2976bb3e519db9c691f388e93898682416737130d4882c",
+    "back-climb-1.png": "0f47b2cd619da05d1808078261e5e5c512050964606ade1912ee41e809ab0123",
+    "back-climb-1_mask.png": "3a0f44216d8e7ca2fe767f5601c372da06cc2efaa41d45aa3d2ca1e1bf90bccf",
+    "back-climb-2.png": "b96b372fa84a9c866a6994976ac5a07b89af62ef4283ccad9d7d13348daf28d3",
+    "back-climb-2_mask.png": "22f6df4c01293f265dd6092694b74214eabebbd9528a7833d767e1d5a03b05ce",
+    "back-climb-3.png": "3da8d0ca21bad033ec5562fc9ad7f3d41d598242db042af2ae52a72e22b099b7",
+    "back-climb-3_mask.png": "5e249c4e640551af7f1847976bff78516c50eb90187f4cfa52c2583163716f33",
+    "back-climb-4.png": "b35ccf26afe3612c64c4afa6a0464c26ec725d2399088a7562937ab737de26ca",
+    "back-climb-4_mask.png": "524fcf7e11625d125a72e10029e02a9526b363c0e1034373781155073c16167a",
+    "back-climb-5.png": "0d8372a1f4559d2763f51b3d995b86817e6b00e436fdbf7e9bcd90a9318fb9e9",
+    "back-climb-5_mask.png": "958629f39aa3543bf5dcadc09805a5a49d55c393b5219ab5a6a372225e12392d",
+    "front-climb-0.png": "e69ab83b91c8f3ef063f74151473b8f88485cfde7c3e034cff3ec1f857d8247a",
+    "front-climb-0_mask.png": "dd204650a935124561875ee8ba0f812e4b800736bcaed627a8ccfbd9eb023360",
+    "front-climb-1.png": "2a4190d15a4dd5839ee8227af96e713ee074cfe3d8de3211c3f844a6eb92b2e0",
+    "front-climb-1_mask.png": "67259a9c743c03447d1bbdc70b81b0b0eba323274cfc0056f42e05030ccc3804",
+    "front-climb-2.png": "a523c97ec8ccd04f9f7a9a4e7ecc788d64c2062aff2d4f609b4eaaa63d30ab9e",
+    "front-climb-2_mask.png": "2fb10198e239551cb3438b68bd51eba101c6fb9994a2763b225cfeb588d4d116",
+    "front-climb-3.png": "c581ed2e214e1eccea95e08ff6a0651f420bcf57cd798850a58ff882254b8442",
+    "front-climb-3_mask.png": "ded50ff6c93de53cbdff2e83ee8ef65f45d3ec37f8f0860c18b8698784fd6000",
+    "front-climb-4.png": "164866860cca2e5939daa2014e631e48f912491754b1a8d76793019924f4469d",
+    "front-climb-4_mask.png": "182f52f24d1e056a398c0e16a1210f145873730e725c4002facb93c34d1aebdf",
+    "front-climb-5.png": "999860c3bb6d4f88cf34008c4e44f12620975311aeca1f7bd8f6d14acaedae6c",
+    "front-climb-5_mask.png": "f935ea3c836ba9adea2f72bd2f4c159a2437df0dcfa0633ab56be5d2f769841d"
+  }
+}

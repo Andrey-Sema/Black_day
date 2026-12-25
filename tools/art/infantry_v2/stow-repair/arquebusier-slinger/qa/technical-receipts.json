@@ -1,0 +1,60 @@
+[
+  {
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "receipt": "b66d4d0a43ab711c7e3c9730af19f737abe24961fd48b5fb6526eed315f7c4ea",
+    "technical_pass": true,
+    "frames_checked": 144,
+    "flags": [],
+    "old_source_sha256": "16cc2ef911e19f8e8873cc52bf4afdd0f4aafb2710a35ec7fdecc09d2809c412",
+    "new_source_sha256": "ff0fdabc3c9a0c75f3236209e571ef2eab47ddbf894f0df0c496533b3d132991",
+    "keeper_contact": true,
+    "pose_slots_exact": 54,
+    "max_pose_delta": 0.0
+  },
+  {
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "receipt": "681532c5df67c12a74362afeb11c02199b27f2edceb3f46d08dc80995260712b",
+    "technical_pass": true,
+    "frames_checked": 144,
+    "flags": [],
+    "old_source_sha256": "f885bb68f16083e075118a870376ac22b54908bc8371e4462ec9594816106e16",
+    "new_source_sha256": "d8a8a853454f0be99ac9fc31fca5ae132803d5442c50d58e71248d3be7bd07d1",
+    "keeper_contact": true,
+    "pose_slots_exact": 54,
+    "max_pose_delta": 0.0
+  },
+  {
+    "faction": "erenwald",
+    "kind": "slinger",
+    "receipt": "18847d10756fc537a7c3e68d999cddffd40121edc0af9f3e84bc36f5cff586f4",
+    "technical_pass": true,
+    "frames_checked": 144,
+    "flags": [
+      {
+        "detail": "team cloth 50.1%, guide 25\u201350%",
+        "severity": "review",
+        "test": "back/clothing"
+      }
+    ],
+    "old_source_sha256": "e0e1cf0afa4581413142594d27caeae3ad2f77da7315cbf31430ffca15146ad0",
+    "new_source_sha256": "0cadb334e4a9024d5bb2c234f2449b5702b436ccc1ce56d57a447f056c6794d0",
+    "keeper_contact": true,
+    "pose_slots_exact": 54,
+    "max_pose_delta": 0.0
+  },
+  {
+    "faction": "sarven",
+    "kind": "slinger",
+    "receipt": "47c14e2eac21115746c118c83eb026ea556bc34977676baf095318ac0023947c",
+    "technical_pass": true,
+    "frames_checked": 144,
+    "flags": [],
+    "old_source_sha256": "5be4933aa3e8241fd9f4e9546fa79307c932d83a527fa9c34e5b3aeddc6befc5",
+    "new_source_sha256": "1d35fafeda335ad512016fed4f20d689d0ad5031e4ae8450fd15bcc2372452c4",
+    "keeper_contact": true,
+    "pose_slots_exact": 54,
+    "max_pose_delta": 0.0
+  }
+]

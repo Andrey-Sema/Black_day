@@ -1,0 +1,944 @@
+[
+  {
+    "allowed_prop_climb_bones": [],
+    "atlas_receipt": "b66d4d0a43ab711c7e3c9730af19f737abe24961fd48b5fb6526eed315f7c4ea",
+    "changed_climb_matrices": 0,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "matrix_proof_sha256": "f275fad2d47a6b996b481a527e93042f3f45a3f443336d6c2a04aecc1a9525f0",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "26353b537c4ba2af089d0acccf0d02c6db00eb273b5290d0e10d49bd74a5fdeb",
+    "old_review_advisories": [],
+    "original_source_sha256": "16cc2ef911e19f8e8873cc52bf4afdd0f4aafb2710a35ec7fdecc09d2809c412",
+    "physical_contact": {
+      "minimum_intersecting_triangles": {
+        "anchor|keeper": 36,
+        "keeper|prop": 104
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 442.25821,
+      "poses": 6
+    },
+    "physical_proof_sha256": "40213af0cf1104e8c030344d926aba9792b41027c8cbc2e81853df654e6342f3",
+    "pixel_proof_sha256": "b555d3bc04dc2e6ec682f964d02d9592510b158cf4bf9b61b0d9a13775e1acf0",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 11,
+          "max_any_pixel_delta_per_cell": 164,
+          "max_gt8_pixel_delta_per_cell": 16
+        },
+        "mask": {
+          "changed_cells": 7,
+          "max_any_pixel_delta_per_cell": 11,
+          "max_gt8_pixel_delta_per_cell": 11
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      }
+    },
+    "portable_source": "elite-support/old-ranged-stow-followup/portable-stow-repair/editable/arquebusier/erenwald_arquebusier.blend",
+    "pose_report_sha256": "262ddcabc803958e6c6d6fdb88ea9650a6be2d3c67c58235f9a2e07e88c970a0",
+    "preserved_previous_score": 122,
+    "repo_source": "tools/art/infantry_v2/stow-repair/arquebusier-slinger/editable/arquebusier/erenwald_arquebusier.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        9,
+        12,
+        111,
+        132
+      ],
+      "cropped_rgba8_bytes": 16879104,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "b66d4d0a43ab711c7e3c9730af19f737abe24961fd48b5fb6526eed315f7c4ea"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "ff0fdabc3c9a0c75f3236209e571ef2eab47ddbf894f0df0c496533b3d132991",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/arquebusier-erenwald-physical-contact.json",
+        "sha256": "885cd3157d866a4ee4052ff405f00ac8e8fe54b7a434d5bb9f8a862be1a8a056",
+        "source_report_sha256": "40213af0cf1104e8c030344d926aba9792b41027c8cbc2e81853df654e6342f3"
+      },
+      "action-compare": {
+        "path": "proof/arquebusier-erenwald-action-compare.json",
+        "sha256": "f275fad2d47a6b996b481a527e93042f3f45a3f443336d6c2a04aecc1a9525f0",
+        "source_report_sha256": "f275fad2d47a6b996b481a527e93042f3f45a3f443336d6c2a04aecc1a9525f0"
+      },
+      "pixel-delta": {
+        "path": "proof/arquebusier-erenwald-pixel-delta.json",
+        "sha256": "b555d3bc04dc2e6ec682f964d02d9592510b158cf4bf9b61b0d9a13775e1acf0",
+        "source_report_sha256": "b555d3bc04dc2e6ec682f964d02d9592510b158cf4bf9b61b0d9a13775e1acf0"
+      }
+    }
+  },
+  {
+    "allowed_prop_climb_bones": [],
+    "atlas_receipt": "681532c5df67c12a74362afeb11c02199b27f2edceb3f46d08dc80995260712b",
+    "changed_climb_matrices": 0,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "matrix_proof_sha256": "0340522149b1ee7f9f84d503b6fb2708a00614b05e2d85675f0c33c18c11c9ea",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "9204cc0e7879a1addc8f3dbac56dfb5e850250225897e4723dde9d8232c263f1",
+    "old_review_advisories": [],
+    "original_source_sha256": "f885bb68f16083e075118a870376ac22b54908bc8371e4462ec9594816106e16",
+    "physical_contact": {
+      "minimum_intersecting_triangles": {
+        "anchor|keeper": 86,
+        "keeper|prop": 113
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 442.01818,
+      "poses": 6
+    },
+    "physical_proof_sha256": "55fc2ac4660fb55331f82ae2d877c04b865767ac121bcd6da759f6d58db200cf",
+    "pixel_proof_sha256": "ad1ec55d75360f7191579a0a9f842ed02ab8ac8a223830a8fd5765e27109bc7d",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 8,
+          "max_any_pixel_delta_per_cell": 94,
+          "max_gt8_pixel_delta_per_cell": 8
+        },
+        "mask": {
+          "changed_cells": 5,
+          "max_any_pixel_delta_per_cell": 3,
+          "max_gt8_pixel_delta_per_cell": 3
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      }
+    },
+    "portable_source": "elite-support/old-ranged-stow-followup/portable-stow-repair/editable/arquebusier/sarven_arquebusier.blend",
+    "pose_report_sha256": "1057771096ddeca8882e2dff122aff79efa611c3cb0a149cdc5c1bb34ad5ba79",
+    "preserved_previous_score": 121,
+    "repo_source": "tools/art/infantry_v2/stow-repair/arquebusier-slinger/editable/arquebusier/sarven_arquebusier.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        9,
+        21,
+        111,
+        123
+      ],
+      "cropped_rgba8_bytes": 15728256,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "681532c5df67c12a74362afeb11c02199b27f2edceb3f46d08dc80995260712b"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "d8a8a853454f0be99ac9fc31fca5ae132803d5442c50d58e71248d3be7bd07d1",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/arquebusier-sarven-physical-contact.json",
+        "sha256": "d943e9cec6725fb67ed1937e12910e4156814ff67c89e8d02bc3a5da538cd147",
+        "source_report_sha256": "55fc2ac4660fb55331f82ae2d877c04b865767ac121bcd6da759f6d58db200cf"
+      },
+      "action-compare": {
+        "path": "proof/arquebusier-sarven-action-compare.json",
+        "sha256": "0340522149b1ee7f9f84d503b6fb2708a00614b05e2d85675f0c33c18c11c9ea",
+        "source_report_sha256": "0340522149b1ee7f9f84d503b6fb2708a00614b05e2d85675f0c33c18c11c9ea"
+      },
+      "pixel-delta": {
+        "path": "proof/arquebusier-sarven-pixel-delta.json",
+        "sha256": "ad1ec55d75360f7191579a0a9f842ed02ab8ac8a223830a8fd5765e27109bc7d",
+        "source_report_sha256": "ad1ec55d75360f7191579a0a9f842ed02ab8ac8a223830a8fd5765e27109bc7d"
+      }
+    }
+  },
+  {
+    "allowed_prop_climb_bones": [],
+    "atlas_receipt": "8f17509cf3b28d95fc497728e244e67c8ebe85d1319195e115e2c9ac25f53871",
+    "changed_climb_matrices": 0,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "matrix_proof_sha256": "f1d799967774bfb9a5699384e0254152113ffd37c0c7088d6e2c08d53ef11daa",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "dcf5e5aa89ec099987682a07ceb3b138ef743d136797429bf8f40d2694a111f5",
+    "old_review_advisories": [],
+    "original_source_sha256": "d061295edf78a41f0e22729019bc6ca3a11d72a387bed1ee04c12ff5a8e0ab3d",
+    "physical_contact": {
+      "all_components": true,
+      "min_armour_triangles": 84,
+      "min_prop_triangles": 138,
+      "min_seam_triangles": 136,
+      "poses": 6
+    },
+    "physical_proof_sha256": "bcd52b5b5c148ee513beef54e73b1a3c4aaaeade943c214c1402d1b9d65c6ff6",
+    "pixel_proof_sha256": "6b04079351a34b6e1603ad0f9958663381f2f00de3b79502f114f4c72457417a",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 302,
+          "max_gt8_pixel_delta_per_cell": 36
+        },
+        "mask": {
+          "changed_cells": 9,
+          "max_any_pixel_delta_per_cell": 16,
+          "max_gt8_pixel_delta_per_cell": 11
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      }
+    },
+    "portable_source": "ranged/stow-followup/review/editable/crossbowman/erenwald_crossbowman.blend",
+    "pose_report_sha256": "28eb449490e00ae1d870e3586a8da0af8a03e972141d392a7a100bfd430cb0b0",
+    "preserved_previous_score": 122,
+    "repo_source": "tools/art/infantry_v2/stow-repair/ranged/editable/crossbowman/erenwald_crossbowman.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "8f17509cf3b28d95fc497728e244e67c8ebe85d1319195e115e2c9ac25f53871"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "0ab28dd3be5ba986d28d27026509fa4233568ed4d3fb680f648f259c4e2ab020",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/crossbowman-erenwald-physical-contact.json",
+        "sha256": "bcd52b5b5c148ee513beef54e73b1a3c4aaaeade943c214c1402d1b9d65c6ff6",
+        "source_report_sha256": "bcd52b5b5c148ee513beef54e73b1a3c4aaaeade943c214c1402d1b9d65c6ff6"
+      },
+      "action-compare": {
+        "path": "proof/crossbowman-erenwald-action-compare.json",
+        "sha256": "f1d799967774bfb9a5699384e0254152113ffd37c0c7088d6e2c08d53ef11daa",
+        "source_report_sha256": "f1d799967774bfb9a5699384e0254152113ffd37c0c7088d6e2c08d53ef11daa"
+      },
+      "pixel-delta": {
+        "path": "proof/crossbowman-erenwald-pixel-delta.json",
+        "sha256": "6b04079351a34b6e1603ad0f9958663381f2f00de3b79502f114f4c72457417a",
+        "source_report_sha256": "6b04079351a34b6e1603ad0f9958663381f2f00de3b79502f114f4c72457417a"
+      }
+    }
+  },
+  {
+    "allowed_prop_climb_bones": [],
+    "atlas_receipt": "13b4557e40e2b3e68c9c7bc63da6ccd402ea24953e56f9fa0e447ebf85637bf5",
+    "changed_climb_matrices": 0,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "matrix_proof_sha256": "21f8176ce809938f07821298d8c29ed2e245a503ffaed21293dd7f2dbe1b6eb1",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "2c921953d506140e4ce9c20d0246cef2f31114a4fbd2ad4d0ff184f30a1fdbf9",
+    "old_review_advisories": [],
+    "original_source_sha256": "5bb4230a73e6100aa5005e85bf44eea82c7af9a70fa354a2d0828804987ee3bb",
+    "physical_contact": {
+      "all_components": true,
+      "min_armour_triangles": 218,
+      "min_prop_triangles": 340,
+      "min_seam_triangles": 136,
+      "poses": 6
+    },
+    "physical_proof_sha256": "8296c9f86b5cfbd25f1ecb850b2e8759db144fd1fd0285d79372e8a12de73038",
+    "pixel_proof_sha256": "6f83926bb5392efbbdcab9479eed8b39e48d79281a221223d757aa015a3f822e",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 389,
+          "max_gt8_pixel_delta_per_cell": 70
+        },
+        "mask": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 24,
+          "max_gt8_pixel_delta_per_cell": 18
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      }
+    },
+    "portable_source": "ranged/stow-followup/review/editable/crossbowman/sarven_crossbowman.blend",
+    "pose_report_sha256": "776b6d3d1a4842d874951c48c529ee2a31f5d003dcba7e7697f60f62cb0561fe",
+    "preserved_previous_score": 121,
+    "repo_source": "tools/art/infantry_v2/stow-repair/ranged/editable/crossbowman/sarven_crossbowman.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "13b4557e40e2b3e68c9c7bc63da6ccd402ea24953e56f9fa0e447ebf85637bf5"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "e1527fb1e93451aae0efc732650672dd14131e365005e22e03d1c70f6709fceb",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/crossbowman-sarven-physical-contact.json",
+        "sha256": "8296c9f86b5cfbd25f1ecb850b2e8759db144fd1fd0285d79372e8a12de73038",
+        "source_report_sha256": "8296c9f86b5cfbd25f1ecb850b2e8759db144fd1fd0285d79372e8a12de73038"
+      },
+      "action-compare": {
+        "path": "proof/crossbowman-sarven-action-compare.json",
+        "sha256": "21f8176ce809938f07821298d8c29ed2e245a503ffaed21293dd7f2dbe1b6eb1",
+        "source_report_sha256": "21f8176ce809938f07821298d8c29ed2e245a503ffaed21293dd7f2dbe1b6eb1"
+      },
+      "pixel-delta": {
+        "path": "proof/crossbowman-sarven-pixel-delta.json",
+        "sha256": "6f83926bb5392efbbdcab9479eed8b39e48d79281a221223d757aa015a3f822e",
+        "source_report_sha256": "6f83926bb5392efbbdcab9479eed8b39e48d79281a221223d757aa015a3f822e"
+      }
+    }
+  },
+  {
+    "allowed_prop_climb_bones": [],
+    "atlas_receipt": "48bec05d7f27ce12042d626746fa141cd997a1d7d4f94564b265a2eb88b27ac2",
+    "changed_climb_matrices": 0,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "matrix_proof_sha256": "26add06d6cb246e7f6632bf716fdd8c919e6fa61cae6dbcb8870d7afff128afd",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "f080bac730595e7e0a63e636ad14e4ffbdf5484ff76271e20f87fbf8e83b3840",
+    "old_review_advisories": [],
+    "original_source_sha256": "2989b0b3f3b2fa83a105643dea4c4a9cd8cfb60bec7e17644bfcdcc2390a8607",
+    "physical_contact": {
+      "all_components": true,
+      "min_armour_triangles": 46,
+      "min_prop_triangles": 72,
+      "min_seam_triangles": 32,
+      "poses": 6
+    },
+    "physical_proof_sha256": "2490bfd8a211973f848c991565255f8ba87f791cf24e4b144056e78e3ba47ee8",
+    "pixel_proof_sha256": "2f431eb5ef24d3f02a722fd4d629255a92df810bf9526c621a441d9acab9c588",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 138,
+          "max_gt8_pixel_delta_per_cell": 12
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      }
+    },
+    "portable_source": "ranged/stow-followup/review/editable/pavise/erenwald_pavise.blend",
+    "pose_report_sha256": "40b94505393dab36fd4af3a0db179bbd435cbe6fbe66e69d37f823011da38986",
+    "preserved_previous_score": 123,
+    "repo_source": "tools/art/infantry_v2/stow-repair/ranged/editable/pavise/erenwald_pavise.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        9,
+        26,
+        111,
+        118
+      ],
+      "cropped_rgba8_bytes": 15088896,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "48bec05d7f27ce12042d626746fa141cd997a1d7d4f94564b265a2eb88b27ac2"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "374ac060d53260c9c8c920632e229535db81adbb5e85ad621f290c04e664c4a2",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/pavise-erenwald-physical-contact.json",
+        "sha256": "2490bfd8a211973f848c991565255f8ba87f791cf24e4b144056e78e3ba47ee8",
+        "source_report_sha256": "2490bfd8a211973f848c991565255f8ba87f791cf24e4b144056e78e3ba47ee8"
+      },
+      "action-compare": {
+        "path": "proof/pavise-erenwald-action-compare.json",
+        "sha256": "26add06d6cb246e7f6632bf716fdd8c919e6fa61cae6dbcb8870d7afff128afd",
+        "source_report_sha256": "26add06d6cb246e7f6632bf716fdd8c919e6fa61cae6dbcb8870d7afff128afd"
+      },
+      "pixel-delta": {
+        "path": "proof/pavise-erenwald-pixel-delta.json",
+        "sha256": "2f431eb5ef24d3f02a722fd4d629255a92df810bf9526c621a441d9acab9c588",
+        "source_report_sha256": "2f431eb5ef24d3f02a722fd4d629255a92df810bf9526c621a441d9acab9c588"
+      }
+    }
+  },
+  {
+    "allowed_prop_climb_bones": [],
+    "atlas_receipt": "3c1f4d1481a0894f426e84c6b2e8908a70eae355b33735d2ec46dfe9bca9292d",
+    "changed_climb_matrices": 0,
+    "faction": "sarven",
+    "kind": "pavise",
+    "matrix_proof_sha256": "7440c76abe410bfc113378938f58ce63a5b5995885e8708a16d2c8e5c4d4ee0b",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "1a4ec5e8c5e0307901f94f6aaebf9b4b72d3e79c41b77c374c996f465dd324f0",
+    "old_review_advisories": [],
+    "original_source_sha256": "082e13728a4807a4b6d4735fbd52588a3fb4a59fb83f2cb358f6fc7c72640f4f",
+    "physical_contact": {
+      "all_components": true,
+      "min_armour_triangles": 46,
+      "min_prop_triangles": 72,
+      "min_seam_triangles": 16,
+      "poses": 6
+    },
+    "physical_proof_sha256": "e88b377bcb63182583b41156f7702f1b0e6cba888cd8c83bf1f65b1efad0efb5",
+    "pixel_proof_sha256": "27446cac88e504f714cd2d4ffe31834f45166fff28e315c8ef4b93314f20fba8",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 158,
+          "max_gt8_pixel_delta_per_cell": 13
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      }
+    },
+    "portable_source": "ranged/stow-followup/review/editable/pavise/sarven_pavise.blend",
+    "pose_report_sha256": "1698ef7130d9e014c9b6bb44fe76e5724f2d246360cbb14b9a83f5b83d74532a",
+    "preserved_previous_score": 123,
+    "repo_source": "tools/art/infantry_v2/stow-repair/ranged/editable/pavise/sarven_pavise.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        9,
+        27,
+        111,
+        117
+      ],
+      "cropped_rgba8_bytes": 14961024,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "3c1f4d1481a0894f426e84c6b2e8908a70eae355b33735d2ec46dfe9bca9292d"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "f85bd26b597216c38644321e8b32ac4439ed1c28bc9f46bc5741fd3fb40a8a74",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/pavise-sarven-physical-contact.json",
+        "sha256": "e88b377bcb63182583b41156f7702f1b0e6cba888cd8c83bf1f65b1efad0efb5",
+        "source_report_sha256": "e88b377bcb63182583b41156f7702f1b0e6cba888cd8c83bf1f65b1efad0efb5"
+      },
+      "action-compare": {
+        "path": "proof/pavise-sarven-action-compare.json",
+        "sha256": "7440c76abe410bfc113378938f58ce63a5b5995885e8708a16d2c8e5c4d4ee0b",
+        "source_report_sha256": "7440c76abe410bfc113378938f58ce63a5b5995885e8708a16d2c8e5c4d4ee0b"
+      },
+      "pixel-delta": {
+        "path": "proof/pavise-sarven-pixel-delta.json",
+        "sha256": "27446cac88e504f714cd2d4ffe31834f45166fff28e315c8ef4b93314f20fba8",
+        "source_report_sha256": "27446cac88e504f714cd2d4ffe31834f45166fff28e315c8ef4b93314f20fba8"
+      }
+    }
+  },
+  {
+    "allowed_prop_climb_bones": [
+      "prop.L"
+    ],
+    "atlas_receipt": "6d2068c7ec0b02b21e85d8e34cdf54467fd65cae09c075256fff2af0eb7b2379",
+    "changed_climb_matrices": 6,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "matrix_proof_sha256": "857d13215fd852b5381f0dadbe9b17e6e64d893515012b3ea4e1b7451c79aa5e",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "67faa18d61982a274a1c103fa8ab668bc16e4a140c8421265dbd9f3a52ceb894",
+    "old_review_advisories": [],
+    "original_source_sha256": "f9c0baf4cbdd91a069d23bc79be5178bc697239ef46b79e4c806da79aa5a19e2",
+    "physical_contact": {
+      "minimum_intersecting_triangles": {
+        "anchor|keeper": 61,
+        "keeper|prop": 36
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 428.69318,
+      "poses": 6
+    },
+    "physical_proof_sha256": "dd8031f0dea9b224d78132cb857ffbf283444b959c67054bc39c5c4a3164c211",
+    "pixel_proof_sha256": "3e80a1507da194bb1fdd27805c9c737be120cb8d995903b43489b05096b00f5f",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 1238,
+          "max_gt8_pixel_delta_per_cell": 744
+        },
+        "mask": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 496,
+          "max_gt8_pixel_delta_per_cell": 356
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      }
+    },
+    "portable_source": "erenwald-melee/stow-followup/erenwald-rondashier/portable/scenes/rondashier-erenwald.blend",
+    "pose_report_sha256": "b7190aac57a28e10355533e8dc9cbddcc143f8fa6b99e2b079567770ebbed364",
+    "preserved_previous_score": 121,
+    "repo_source": "tools/art/infantry_v2/stow-repair/erenwald-melee/scenes/rondashier-erenwald.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        8,
+        25,
+        112,
+        119
+      ],
+      "cropped_rgba8_bytes": 15353856,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "6d2068c7ec0b02b21e85d8e34cdf54467fd65cae09c075256fff2af0eb7b2379"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "5c08b88199f17b709bf8457035c031578edcf1cc8c8befab4449f442c8984734",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/rondashier-erenwald-physical-contact.json",
+        "sha256": "c9c54748fd96d67a29f7937c50dbbddaff9b62990031b871bf171e9975066125",
+        "source_report_sha256": "dd8031f0dea9b224d78132cb857ffbf283444b959c67054bc39c5c4a3164c211"
+      },
+      "action-compare": {
+        "path": "proof/rondashier-erenwald-action-compare.json",
+        "sha256": "857d13215fd852b5381f0dadbe9b17e6e64d893515012b3ea4e1b7451c79aa5e",
+        "source_report_sha256": "857d13215fd852b5381f0dadbe9b17e6e64d893515012b3ea4e1b7451c79aa5e"
+      },
+      "pixel-delta": {
+        "path": "proof/rondashier-erenwald-pixel-delta.json",
+        "sha256": "3e80a1507da194bb1fdd27805c9c737be120cb8d995903b43489b05096b00f5f",
+        "source_report_sha256": "3e80a1507da194bb1fdd27805c9c737be120cb8d995903b43489b05096b00f5f"
+      }
+    }
+  },
+  {
+    "allowed_prop_climb_bones": [
+      "prop.L"
+    ],
+    "atlas_receipt": "e3ef265895e59770493bcde9d4c02eae023f00f1a8cf91a9e08cd5871f1c6efd",
+    "changed_climb_matrices": 6,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "matrix_proof_sha256": "1260a46c9634cb0613ec9894c7fe8400729d7229a527c179b482f3a1bea55e5d",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "ad187625ae4b713a224911a169d41c3b31b8bf5d09de4e2c19775c302388dddd",
+    "old_review_advisories": [
+      {
+        "detail": "team cloth 24.3%, guide 25–50%",
+        "severity": "review",
+        "test": "side/clothing"
+      }
+    ],
+    "original_source_sha256": "62d500d50a7c9ba97240279049eab33f13161e54632e124b75d1c12ebbfec535",
+    "physical_contact": {
+      "minimum_intersecting_triangles": {
+        "anchor|patch": 22,
+        "keeper|prop": 107,
+        "keeper|tabs": 12,
+        "patch|tabs": 37
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 372.14741,
+      "poses": 6
+    },
+    "physical_proof_sha256": "bf6241327fc7a2070585e9b7f3ed45fb0038acbd1e878a5924bf635ee1ec42e6",
+    "pixel_proof_sha256": "840ffdd8ddd8cbf373036f340f29922ba8049e1a40fa6e41f7756b4041d95478",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 1276,
+          "max_gt8_pixel_delta_per_cell": 745
+        },
+        "mask": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 683,
+          "max_gt8_pixel_delta_per_cell": 568
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 101,
+          "max_any_pixel_delta_per_cell": 176,
+          "max_gt8_pixel_delta_per_cell": 27
+        },
+        "mask": {
+          "changed_cells": 63,
+          "max_any_pixel_delta_per_cell": 35,
+          "max_gt8_pixel_delta_per_cell": 16
+        }
+      }
+    },
+    "portable_source": "sarven-melee/stow-followup/portable/source/rondashier/sarven_rondashier.blend",
+    "pose_report_sha256": "1d7dea292643d2cbd7437fbfabc47f63328f68a9cc785493a0b5307195f596bc",
+    "preserved_previous_score": 121,
+    "repo_source": "tools/art/infantry_v2/stow-repair/sarven-melee/source/rondashier/sarven_rondashier.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        7,
+        31,
+        113,
+        113
+      ],
+      "cropped_rgba8_bytes": 14709888,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "e3ef265895e59770493bcde9d4c02eae023f00f1a8cf91a9e08cd5871f1c6efd"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "efa20493594e8b2b42a61f07476358398290d291a45c206f953e761a34dbedfe",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/rondashier-sarven-physical-contact.json",
+        "sha256": "dac09a3bbef71915a4e69157311fbbad6f8a067ab9046ecf187889bc8682f09b",
+        "source_report_sha256": "bf6241327fc7a2070585e9b7f3ed45fb0038acbd1e878a5924bf635ee1ec42e6"
+      },
+      "action-compare": {
+        "path": "proof/rondashier-sarven-action-compare.json",
+        "sha256": "1260a46c9634cb0613ec9894c7fe8400729d7229a527c179b482f3a1bea55e5d",
+        "source_report_sha256": "1260a46c9634cb0613ec9894c7fe8400729d7229a527c179b482f3a1bea55e5d"
+      },
+      "pixel-delta": {
+        "path": "proof/rondashier-sarven-pixel-delta.json",
+        "sha256": "840ffdd8ddd8cbf373036f340f29922ba8049e1a40fa6e41f7756b4041d95478",
+        "source_report_sha256": "840ffdd8ddd8cbf373036f340f29922ba8049e1a40fa6e41f7756b4041d95478"
+      }
+    }
+  },
+  {
+    "allowed_prop_climb_bones": [],
+    "atlas_receipt": "18847d10756fc537a7c3e68d999cddffd40121edc0af9f3e84bc36f5cff586f4",
+    "changed_climb_matrices": 0,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "matrix_proof_sha256": "58ec57d4e26df185ae189748544676b85fef364287896491bdef3d4b866a80b7",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "4c798ecac006907d9f28ee9d44481a790c71aa37e92cc7d3f70f6967293b3e00",
+    "old_review_advisories": [
+      {
+        "detail": "team cloth 50.1%, guide 25–50%",
+        "severity": "review",
+        "test": "back/clothing"
+      }
+    ],
+    "original_source_sha256": "e0e1cf0afa4581413142594d27caeae3ad2f77da7315cbf31430ffca15146ad0",
+    "physical_contact": {
+      "minimum_intersecting_triangles": {
+        "anchor|keeper": 88,
+        "keeper|prop": 93
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 340.14913,
+      "poses": 6
+    },
+    "physical_proof_sha256": "84646fb211c96f5932a42c5a304c70b5892cf6025dd8d39c632a593f102e6df5",
+    "pixel_proof_sha256": "d27672637a0b6e8f1e63555da0857a4b17ea06620ee535660d9f26add5829d4f",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 101,
+          "max_gt8_pixel_delta_per_cell": 24
+        },
+        "mask": {
+          "changed_cells": 6,
+          "max_any_pixel_delta_per_cell": 26,
+          "max_gt8_pixel_delta_per_cell": 14
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      }
+    },
+    "portable_source": "elite-support/old-ranged-stow-followup/portable-stow-repair/editable/slinger/erenwald_slinger.blend",
+    "pose_report_sha256": "708f18f514cb1707149d2f83d31551508a9f8d1708c4bc2863b4a5ea132c575f",
+    "preserved_previous_score": 120,
+    "repo_source": "tools/art/infantry_v2/stow-repair/arquebusier-slinger/editable/slinger/erenwald_slinger.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        9,
+        28,
+        111,
+        116
+      ],
+      "cropped_rgba8_bytes": 14833152,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "18847d10756fc537a7c3e68d999cddffd40121edc0af9f3e84bc36f5cff586f4"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "0cadb334e4a9024d5bb2c234f2449b5702b436ccc1ce56d57a447f056c6794d0",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/slinger-erenwald-physical-contact.json",
+        "sha256": "871fc0c7946dc49ab5c7237d711dac71e81b9934d4dcee0901cd0cfbe4a7fd32",
+        "source_report_sha256": "84646fb211c96f5932a42c5a304c70b5892cf6025dd8d39c632a593f102e6df5"
+      },
+      "action-compare": {
+        "path": "proof/slinger-erenwald-action-compare.json",
+        "sha256": "58ec57d4e26df185ae189748544676b85fef364287896491bdef3d4b866a80b7",
+        "source_report_sha256": "58ec57d4e26df185ae189748544676b85fef364287896491bdef3d4b866a80b7"
+      },
+      "pixel-delta": {
+        "path": "proof/slinger-erenwald-pixel-delta.json",
+        "sha256": "d27672637a0b6e8f1e63555da0857a4b17ea06620ee535660d9f26add5829d4f",
+        "source_report_sha256": "d27672637a0b6e8f1e63555da0857a4b17ea06620ee535660d9f26add5829d4f"
+      }
+    }
+  },
+  {
+    "allowed_prop_climb_bones": [],
+    "atlas_receipt": "47c14e2eac21115746c118c83eb026ea556bc34977676baf095318ac0023947c",
+    "changed_climb_matrices": 0,
+    "faction": "sarven",
+    "kind": "slinger",
+    "matrix_proof_sha256": "20bc21effa11304fd6c1af5af9a02c880f99476c86072d4d8f543abb16be1711",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "356b2d6da98a3b450b358877df35f0c27b65bd0435536d01516fd8a9fca67aa9",
+    "old_review_advisories": [],
+    "original_source_sha256": "5be4933aa3e8241fd9f4e9546fa79307c932d83a527fa9c34e5b3aeddc6befc5",
+    "physical_contact": {
+      "minimum_intersecting_triangles": {
+        "anchor|keeper": 90,
+        "keeper|prop": 63
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 342.35597,
+      "poses": 6
+    },
+    "physical_proof_sha256": "8d47cda5f51ed3d362ae9a2d6992a840f2f1a8a37f6749229480c1c1973718cd",
+    "pixel_proof_sha256": "88a8a60768915a092b364a9fcd8e829eeda77ccc4561ec17c38239b2b9cf9cce",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 145,
+          "max_gt8_pixel_delta_per_cell": 15
+        },
+        "mask": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 31,
+          "max_gt8_pixel_delta_per_cell": 17
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        },
+        "mask": {
+          "changed_cells": 0,
+          "max_any_pixel_delta_per_cell": 0,
+          "max_gt8_pixel_delta_per_cell": 0
+        }
+      }
+    },
+    "portable_source": "elite-support/old-ranged-stow-followup/portable-stow-repair/editable/slinger/sarven_slinger.blend",
+    "pose_report_sha256": "0546bc8142e0b02b62dcf9f081acbb28c32074bbd30e19828a1970f92c7a2815",
+    "preserved_previous_score": 121,
+    "repo_source": "tools/art/infantry_v2/stow-repair/arquebusier-slinger/editable/slinger/sarven_slinger.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "47c14e2eac21115746c118c83eb026ea556bc34977676baf095318ac0023947c"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "1d35fafeda335ad512016fed4f20d689d0ad5031e4ae8450fd15bcc2372452c4",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/slinger-sarven-physical-contact.json",
+        "sha256": "1bc56f7c2945db8a131293b4c0cefd94eadfe948aacf4a3e91328dde1ac9074d",
+        "source_report_sha256": "8d47cda5f51ed3d362ae9a2d6992a840f2f1a8a37f6749229480c1c1973718cd"
+      },
+      "action-compare": {
+        "path": "proof/slinger-sarven-action-compare.json",
+        "sha256": "20bc21effa11304fd6c1af5af9a02c880f99476c86072d4d8f543abb16be1711",
+        "source_report_sha256": "20bc21effa11304fd6c1af5af9a02c880f99476c86072d4d8f543abb16be1711"
+      },
+      "pixel-delta": {
+        "path": "proof/slinger-sarven-pixel-delta.json",
+        "sha256": "88a8a60768915a092b364a9fcd8e829eeda77ccc4561ec17c38239b2b9cf9cce",
+        "source_report_sha256": "88a8a60768915a092b364a9fcd8e829eeda77ccc4561ec17c38239b2b9cf9cce"
+      }
+    }
+  },
+  {
+    "allowed_prop_climb_bones": [
+      "prop.R"
+    ],
+    "atlas_receipt": "97c4f66ecb7ebbfe7750afeebd7929c1d32f2ff41eca9c6db6614cfbec34367f",
+    "changed_climb_matrices": 6,
+    "faction": "sarven",
+    "kind": "spearman",
+    "matrix_proof_sha256": "7438f83aeb9a6f1d9146fe8eb5f88581b0ef06a3f7f2569c55fa7cdf6aa3fe7b",
+    "max_nonstow_matrix_delta": 0,
+    "old_atlas_receipt": "899cf128d8cb1713b27eda084a935cd9752ab6a7ac20c5b5b3ae72ddb2c87a1e",
+    "old_review_advisories": [],
+    "original_source_sha256": "34d66d2b46ca9257337be9e23965bb3dc03fdafa987ff237b2546726b00b0596",
+    "physical_contact": {
+      "minimum_intersecting_triangles": {
+        "anchor|patch": 6,
+        "keeper|prop": 264,
+        "keeper|tabs": 11,
+        "patch|tabs": 38
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 259.82592,
+      "poses": 6
+    },
+    "physical_proof_sha256": "760d249f0869fd98bf7a3ba06a47d78d314b16f34612e515bb88e86a9164b4fd",
+    "pixel_proof_sha256": "ba09db2ab0aecb28233221ffef73edcde665b08889e5a261cbe88c5bbbb1288d",
+    "pixel_summary": {
+      "climb": {
+        "body": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 1186,
+          "max_gt8_pixel_delta_per_cell": 480
+        },
+        "mask": {
+          "changed_cells": 12,
+          "max_any_pixel_delta_per_cell": 552,
+          "max_gt8_pixel_delta_per_cell": 363
+        }
+      },
+      "nonclimb": {
+        "body": {
+          "changed_cells": 90,
+          "max_any_pixel_delta_per_cell": 176,
+          "max_gt8_pixel_delta_per_cell": 24
+        },
+        "mask": {
+          "changed_cells": 89,
+          "max_any_pixel_delta_per_cell": 47,
+          "max_gt8_pixel_delta_per_cell": 18
+        }
+      }
+    },
+    "portable_source": "sarven-melee/stow-followup/portable/source/spearman/sarven_spearman.blend",
+    "pose_report_sha256": "6f6e2006b23b5a5f6b3268eb5daf4ff24407654598d83b6133fcd2ec38f1e8e3",
+    "preserved_previous_score": 122,
+    "repo_source": "tools/art/infantry_v2/stow-repair/sarven-melee/source/spearman/sarven_spearman.blend",
+    "runtime": {
+      "body_frames": 144,
+      "crop": [
+        9,
+        8,
+        126,
+        136
+      ],
+      "cropped_rgba8_bytes": 19740672,
+      "full_rgba8_bytes": 31850496,
+      "pngs": 12,
+      "receipt": "97c4f66ecb7ebbfe7750afeebd7929c1d32f2ff41eca9c6db6614cfbec34367f"
+    },
+    "source_action_frames": 54,
+    "source_sha256": "7067c10d71a350939de07465a422713856dcd29f2bd5c5a5cc4c64e3fa137bbe",
+    "published_proofs": {
+      "physical-contact": {
+        "path": "proof/spearman-sarven-physical-contact.json",
+        "sha256": "606bd9cc32e618345c5c9ac98a7fd6a69736333f892d46ddc1123cdea2791f25",
+        "source_report_sha256": "760d249f0869fd98bf7a3ba06a47d78d314b16f34612e515bb88e86a9164b4fd"
+      },
+      "action-compare": {
+        "path": "proof/spearman-sarven-action-compare.json",
+        "sha256": "7438f83aeb9a6f1d9146fe8eb5f88581b0ef06a3f7f2569c55fa7cdf6aa3fe7b",
+        "source_report_sha256": "7438f83aeb9a6f1d9146fe8eb5f88581b0ef06a3f7f2569c55fa7cdf6aa3fe7b"
+      },
+      "pixel-delta": {
+        "path": "proof/spearman-sarven-pixel-delta.json",
+        "sha256": "ba09db2ab0aecb28233221ffef73edcde665b08889e5a261cbe88c5bbbb1288d",
+        "source_report_sha256": "ba09db2ab0aecb28233221ffef73edcde665b08889e5a261cbe88c5bbbb1288d"
+      }
+    }
+  }
+]

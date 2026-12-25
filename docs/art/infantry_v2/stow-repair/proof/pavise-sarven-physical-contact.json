@@ -1,0 +1,210 @@
+{
+  "source_sha256": "f85bd26b597216c38644321e8b32ac4439ed1c28bc9f46bc5741fd3fb40a8a74",
+  "keeper_links": [
+    {
+      "frame": 0,
+      "links": [
+        {
+          "keeper": "Climb-only pavise carry tabs",
+          "contacts": [
+            {
+              "prop_intersections": 86,
+              "armor_intersections": 147
+            },
+            {
+              "prop_intersections": 82,
+              "armor_intersections": 146
+            }
+          ],
+          "seam_intersections": [
+            38,
+            42
+          ]
+        },
+        {
+          "keeper": "Climb-only hip carry frog",
+          "contacts": [
+            {
+              "prop_intersections": 88,
+              "armor_intersections": 48
+            }
+          ],
+          "seam_intersections": [
+            83
+          ]
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "links": [
+        {
+          "keeper": "Climb-only pavise carry tabs",
+          "contacts": [
+            {
+              "prop_intersections": 86,
+              "armor_intersections": 143
+            },
+            {
+              "prop_intersections": 90,
+              "armor_intersections": 154
+            }
+          ],
+          "seam_intersections": [
+            16,
+            30
+          ]
+        },
+        {
+          "keeper": "Climb-only hip carry frog",
+          "contacts": [
+            {
+              "prop_intersections": 78,
+              "armor_intersections": 48
+            }
+          ],
+          "seam_intersections": [
+            68
+          ]
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "links": [
+        {
+          "keeper": "Climb-only pavise carry tabs",
+          "contacts": [
+            {
+              "prop_intersections": 92,
+              "armor_intersections": 144
+            },
+            {
+              "prop_intersections": 90,
+              "armor_intersections": 154
+            }
+          ],
+          "seam_intersections": [
+            16,
+            30
+          ]
+        },
+        {
+          "keeper": "Climb-only hip carry frog",
+          "contacts": [
+            {
+              "prop_intersections": 72,
+              "armor_intersections": 46
+            }
+          ],
+          "seam_intersections": [
+            70
+          ]
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "links": [
+        {
+          "keeper": "Climb-only pavise carry tabs",
+          "contacts": [
+            {
+              "prop_intersections": 92,
+              "armor_intersections": 149
+            },
+            {
+              "prop_intersections": 86,
+              "armor_intersections": 146
+            }
+          ],
+          "seam_intersections": [
+            40,
+            44
+          ]
+        },
+        {
+          "keeper": "Climb-only hip carry frog",
+          "contacts": [
+            {
+              "prop_intersections": 88,
+              "armor_intersections": 48
+            }
+          ],
+          "seam_intersections": [
+            83
+          ]
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "links": [
+        {
+          "keeper": "Climb-only pavise carry tabs",
+          "contacts": [
+            {
+              "prop_intersections": 92,
+              "armor_intersections": 144
+            },
+            {
+              "prop_intersections": 90,
+              "armor_intersections": 154
+            }
+          ],
+          "seam_intersections": [
+            16,
+            30
+          ]
+        },
+        {
+          "keeper": "Climb-only hip carry frog",
+          "contacts": [
+            {
+              "prop_intersections": 72,
+              "armor_intersections": 46
+            }
+          ],
+          "seam_intersections": [
+            70
+          ]
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "links": [
+        {
+          "keeper": "Climb-only pavise carry tabs",
+          "contacts": [
+            {
+              "prop_intersections": 86,
+              "armor_intersections": 143
+            },
+            {
+              "prop_intersections": 90,
+              "armor_intersections": 154
+            }
+          ],
+          "seam_intersections": [
+            16,
+            30
+          ]
+        },
+        {
+          "keeper": "Climb-only hip carry frog",
+          "contacts": [
+            {
+              "prop_intersections": 78,
+              "armor_intersections": 48
+            }
+          ],
+          "seam_intersections": [
+            68
+          ]
+        }
+      ]
+    }
+  ],
+  "all_six_connected": true
+}

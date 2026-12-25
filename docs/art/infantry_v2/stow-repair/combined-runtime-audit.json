@@ -1,0 +1,973 @@
+{
+  "appearance_receipts": [
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        26,
+        111,
+        118
+      ],
+      "cropped_rgba8_bytes": 15088896,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "arbalester",
+      "pngs": 12,
+      "receipt": "317bd5599192e662400378229acb5fa824759e6cc2862ac1f34c9dde2633dcbc"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "arbalester",
+      "pngs": 12,
+      "receipt": "62bcc0b9ca982e4389cf971ba3bce8845d018714f47317c25eb0f4736ce1b0ab"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        9,
+        111,
+        135
+      ],
+      "cropped_rgba8_bytes": 17262720,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "archer",
+      "pngs": 12,
+      "receipt": "0d06f0ad2dd29af585632137df98b80f469c1cb63512f1a7aaaa177f911392ab"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        16,
+        111,
+        128
+      ],
+      "cropped_rgba8_bytes": 16367616,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "archer",
+      "pngs": 12,
+      "receipt": "4a33c34fb69373a5fbd107d0a3824e44d892dd56a38c508037b4ed8d6f236231"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        9,
+        12,
+        111,
+        132
+      ],
+      "cropped_rgba8_bytes": 16879104,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "arquebusier",
+      "pngs": 12,
+      "receipt": "b66d4d0a43ab711c7e3c9730af19f737abe24961fd48b5fb6526eed315f7c4ea"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        9,
+        21,
+        111,
+        123
+      ],
+      "cropped_rgba8_bytes": 15728256,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "arquebusier",
+      "pngs": 12,
+      "receipt": "681532c5df67c12a74362afeb11c02199b27f2edceb3f46d08dc80995260712b"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        11,
+        117,
+        133
+      ],
+      "cropped_rgba8_bytes": 17926272,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "billman",
+      "pngs": 12,
+      "receipt": "a6d2728f16858e44b8a5c470c0acd3eeb508b07ce04c05bdd68d2815e78dfc65"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        3,
+        10,
+        126,
+        134
+      ],
+      "cropped_rgba8_bytes": 19450368,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "billman",
+      "pngs": 12,
+      "receipt": "18eadc8ab50b9ec4fc21a94eedf7cc0b1187ebadfe12270baa2ffd57856f4e94"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "crossbowman",
+      "pngs": 12,
+      "receipt": "8f17509cf3b28d95fc497728e244e67c8ebe85d1319195e115e2c9ac25f53871"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "crossbowman",
+      "pngs": 12,
+      "receipt": "13b4557e40e2b3e68c9c7bc63da6ccd402ea24953e56f9fa0e447ebf85637bf5"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        1,
+        13,
+        119,
+        131
+      ],
+      "cropped_rgba8_bytes": 17958528,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "drill_captain",
+      "pngs": 12,
+      "receipt": "bf66bea9ebf99390e9081000259c7980347e38466d00b2c8bf0445da46423201"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        5,
+        28,
+        115,
+        116
+      ],
+      "cropped_rgba8_bytes": 15367680,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "drill_captain",
+      "pngs": 12,
+      "receipt": "ef24a97103cffabfe165556bfcf28b0665ce61089b29d30c59144557253fd7a7"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "drummer",
+      "pngs": 12,
+      "receipt": "7f5662f747e8494a0f65703c664cbaf2d774214c83a73948b77142d53f126b52"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "drummer",
+      "pngs": 12,
+      "receipt": "f5a887f271565ced558da2e0e76e735abbbe6fff0a18a6ff0b9057e7a2bc939c"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        17,
+        120,
+        127
+      ],
+      "cropped_rgba8_bytes": 17556480,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "gallowglass",
+      "pngs": 12,
+      "receipt": "c8f3cf92e557675b2851d4906ccf56199a8f102e14be5fa79834ed0bb6b34d41"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        1,
+        128,
+        143
+      ],
+      "cropped_rgba8_bytes": 21086208,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "gallowglass",
+      "pngs": 12,
+      "receipt": "7ebecde31053106f84d937339e89eb998d1d112fa15997edef19f72ef585cae0"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        1,
+        14,
+        119,
+        130
+      ],
+      "cropped_rgba8_bytes": 17821440,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "greatsword",
+      "pngs": 12,
+      "receipt": "558ddf6bcb31507bfdb8dc7749f0f0d2c6a18c769ed12dc8c274570fea0a8048"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        20,
+        111,
+        124
+      ],
+      "cropped_rgba8_bytes": 15856128,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "greatsword",
+      "pngs": 12,
+      "receipt": "33388cb1e21617ae6442c3fcb8b5cc96c0eb14df520644302b601f03d6d08c81"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "grenadier",
+      "pngs": 12,
+      "receipt": "88932896ccf4a8434e4e06fd8601c5cf854204819e1614d9564e5ed7d63e8378"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "grenadier",
+      "pngs": 12,
+      "receipt": "130eb122ecd9ece9d031032545dbabf2efb8744ef84b4e0508a57a2089eb5207"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        6,
+        9,
+        129,
+        135
+      ],
+      "cropped_rgba8_bytes": 20062080,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "halberdier",
+      "pngs": 12,
+      "receipt": "abbe531e0120665c36791d9b00f6c11a883e09d1c354cfd7d8f30c52c8c66f0f"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        9,
+        126,
+        135
+      ],
+      "cropped_rgba8_bytes": 19595520,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "halberdier",
+      "pngs": 12,
+      "receipt": "13f3df9fd43a4acc9d54be9b8e7375a3987a2c5ad6eee15f73a1e926a89ceedc"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        6,
+        10,
+        115,
+        134
+      ],
+      "cropped_rgba8_bytes": 17752320,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "janissary",
+      "pngs": 12,
+      "receipt": "1f7b6c3aef740c1f6404e88311a480100dd9f6aa20f88b154a2c7740669d25cf"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        8,
+        114,
+        136
+      ],
+      "cropped_rgba8_bytes": 17860608,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "janissary",
+      "pngs": 12,
+      "receipt": "8bd18d91e081ee9674e07ed2773d61811729780e99e4404aeaad380b2c864ad6"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        7,
+        3,
+        115,
+        141
+      ],
+      "cropped_rgba8_bytes": 18679680,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "landsknecht",
+      "pngs": 12,
+      "receipt": "589e9bee1913eb6ba178aff533c13135e7fbae71bc98085559796b946b25081b"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        7,
+        2,
+        128,
+        142
+      ],
+      "cropped_rgba8_bytes": 20938752,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "landsknecht",
+      "pngs": 12,
+      "receipt": "9dd5754715de8a4e71011d995ef0f83dd19681fed7ae468d3e49432c1f192fcb"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        1,
+        111,
+        143
+      ],
+      "cropped_rgba8_bytes": 18285696,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "longbowman",
+      "pngs": 12,
+      "receipt": "7ff622d3c3d74034da0d2f6d12a868f94f001d511b607d7a6fa2e9941f02723b"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        1,
+        111,
+        143
+      ],
+      "cropped_rgba8_bytes": 18285696,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "longbowman",
+      "pngs": 12,
+      "receipt": "dd9d5ab87ccb6bfaa38e1a17b74389fc8624da3e3039d8097f95f2854a23e014"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "medic",
+      "pngs": 12,
+      "receipt": "e61bd90de16c3630204efab2141a79112e8be9b16e70efd3de9c8c4a0edd25d9"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "medic",
+      "pngs": 12,
+      "receipt": "3ed1afcf71e54ba1223d1330f64ba0d4ba0bdc60b0f72ce9f85c29d6f4842702"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "militia",
+      "pngs": 12,
+      "receipt": "727503f4fd0eb9090c2329a06e410213cf8f67df6a0ee067d692ea6c312c44cf"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        31,
+        111,
+        113
+      ],
+      "cropped_rgba8_bytes": 14449536,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "militia",
+      "pngs": 12,
+      "receipt": "381f767c2b99fb44ba58e08525d7f54093c639d5213af5a61f51cfda93452be0"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        26,
+        111,
+        118
+      ],
+      "cropped_rgba8_bytes": 15088896,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "musketeer",
+      "pngs": 12,
+      "receipt": "95fdb3de474fef3218c9ce35af31d79e7295d7c461455b47ec33566c6658aac6"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        26,
+        111,
+        118
+      ],
+      "cropped_rgba8_bytes": 15088896,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "musketeer",
+      "pngs": 12,
+      "receipt": "a1277b4958730bdb0c2d1a75887a5334f08ffbad2414cc1286aa8112bab61a27"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        9,
+        26,
+        111,
+        118
+      ],
+      "cropped_rgba8_bytes": 15088896,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "pavise",
+      "pngs": 12,
+      "receipt": "48bec05d7f27ce12042d626746fa141cd997a1d7d4f94564b265a2eb88b27ac2"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        9,
+        27,
+        111,
+        117
+      ],
+      "cropped_rgba8_bytes": 14961024,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "pavise",
+      "pngs": 12,
+      "receipt": "3c1f4d1481a0894f426e84c6b2e8908a70eae355b33735d2ec46dfe9bca9292d"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        4,
+        132,
+        140
+      ],
+      "cropped_rgba8_bytes": 21288960,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "pikeman",
+      "pngs": 12,
+      "receipt": "286c9ae67823dc9ae3ee5f8d44bd4f7d369ffb0fc0eb94b6da95ece70b465c29"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        5,
+        0,
+        141,
+        144
+      ],
+      "cropped_rgba8_bytes": 23390208,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "pikeman",
+      "pngs": 12,
+      "receipt": "2e3dd239b03fae656ba01b32f5980fd3fffce0c3d1485998ea7e6746cb5047a9"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        8,
+        25,
+        112,
+        119
+      ],
+      "cropped_rgba8_bytes": 15353856,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "rondashier",
+      "pngs": 12,
+      "receipt": "6d2068c7ec0b02b21e85d8e34cdf54467fd65cae09c075256fff2af0eb7b2379"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        7,
+        31,
+        113,
+        113
+      ],
+      "cropped_rgba8_bytes": 14709888,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "rondashier",
+      "pngs": 12,
+      "receipt": "e3ef265895e59770493bcde9d4c02eae023f00f1a8cf91a9e08cd5871f1c6efd"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        6,
+        20,
+        114,
+        124
+      ],
+      "cropped_rgba8_bytes": 16284672,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "routier",
+      "pngs": 12,
+      "receipt": "dc0c42951a09c72afb177c722551e20b1032a6767652d61fce39c8e1f28664f4"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        25,
+        111,
+        119
+      ],
+      "cropped_rgba8_bytes": 15216768,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "routier",
+      "pngs": 12,
+      "receipt": "82a56e7bec2841c334bbbb6259cc0bf07560283156e39ee0703821e92ee14aee"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        25,
+        111,
+        119
+      ],
+      "cropped_rgba8_bytes": 15216768,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "saboteur",
+      "pngs": 12,
+      "receipt": "cdabb150244ddc5c3f7e63c7c57eb7cc158eb7b154a002a01d146e3e19e18bf7"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        31,
+        111,
+        113
+      ],
+      "cropped_rgba8_bytes": 14449536,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "saboteur",
+      "pngs": 12,
+      "receipt": "4e48199dd8d81e28df168b667f9530fed496d73b6acf33093af6b0ac16802d10"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        27,
+        111,
+        117
+      ],
+      "cropped_rgba8_bytes": 14961024,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "sapper",
+      "pngs": 12,
+      "receipt": "d84babe0c5060b490d825141b036ebd0af3c3b95362dfdd87d99e791f4a7cd0a"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        27,
+        111,
+        117
+      ],
+      "cropped_rgba8_bytes": 14961024,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "sapper",
+      "pngs": 12,
+      "receipt": "3056de6d39cfed50e4eb8fc08921e3718e1d05a96faa26b9b064eb4853edfe0e"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        6,
+        18,
+        114,
+        126
+      ],
+      "cropped_rgba8_bytes": 16547328,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "shield_captain",
+      "pngs": 12,
+      "receipt": "0ef6b56bfaef07c2791824c8661903539680b55196b0391db8b42ed7341c59d6"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        5,
+        24,
+        115,
+        120
+      ],
+      "cropped_rgba8_bytes": 15897600,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "shield_captain",
+      "pngs": 12,
+      "receipt": "dddfb4d30494926b246c3e4efefb15b4a3f81dc275fd77fc30999eec20e158fe"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        9,
+        28,
+        111,
+        116
+      ],
+      "cropped_rgba8_bytes": 14833152,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "slinger",
+      "pngs": 12,
+      "receipt": "18847d10756fc537a7c3e68d999cddffd40121edc0af9f3e84bc36f5cff586f4"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "cropped_rgba8_bytes": 14705280,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "slinger",
+      "pngs": 12,
+      "receipt": "47c14e2eac21115746c118c83eb026ea556bc34977676baf095318ac0023947c"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        9,
+        17,
+        118,
+        127
+      ],
+      "cropped_rgba8_bytes": 17263872,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "spearman",
+      "pngs": 12,
+      "receipt": "e092f70e64791c8aa0c62f552eadba8f5cde75548e746a0a5ed8118cda01970e"
+    },
+    {
+      "body_frames": 144,
+      "corrected": true,
+      "crop": [
+        9,
+        8,
+        126,
+        136
+      ],
+      "cropped_rgba8_bytes": 19740672,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "spearman",
+      "pngs": 12,
+      "receipt": "97c4f66ecb7ebbfe7750afeebd7929c1d32f2ff41eca9c6db6614cfbec34367f"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        0,
+        6,
+        120,
+        138
+      ],
+      "cropped_rgba8_bytes": 19077120,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "standard",
+      "pngs": 12,
+      "receipt": "aceb0b90227fec825d1c5237083c3f80266cf1f8145b99792806023f14c4081a"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        0,
+        5,
+        120,
+        139
+      ],
+      "cropped_rgba8_bytes": 19215360,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "standard",
+      "pngs": 12,
+      "receipt": "72f43e3e2c94d08e1fbd008794fd61f5c2ebb30d7e1420469962173a27ca18a7"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        3,
+        13,
+        117,
+        131
+      ],
+      "cropped_rgba8_bytes": 17656704,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "swordmaster",
+      "pngs": 12,
+      "receipt": "5a5d4d7a28a89573b9a5375d0539c92e25d1d09d561f2ee127e86ca06284c951"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        5,
+        20,
+        115,
+        124
+      ],
+      "cropped_rgba8_bytes": 16427520,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "swordmaster",
+      "pngs": 12,
+      "receipt": "d1230d83e79f92efa5892442d2dbd4e25885d5ac58da3c9f3e71f60b4cee45ca"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        2,
+        18,
+        118,
+        126
+      ],
+      "cropped_rgba8_bytes": 17127936,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "swordsman",
+      "pngs": 12,
+      "receipt": "db081aebcabdc865d948ae3f5e777a3f433c2a206c4748b574fd686bdc7e2103"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        4,
+        31,
+        116,
+        113
+      ],
+      "cropped_rgba8_bytes": 15100416,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "swordsman",
+      "pngs": 12,
+      "receipt": "fb2a3475012ddf38c7eb62489cd09e93b89d492d6ba4f3f18a8cc592b3349d4d"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        0,
+        14,
+        120,
+        130
+      ],
+      "cropped_rgba8_bytes": 17971200,
+      "faction": "erenwald",
+      "full_rgba8_bytes": 31850496,
+      "kind": "war_captain",
+      "pngs": 12,
+      "receipt": "08cfaf83085f80782471833db502dcfd4827a76b5e6df2e72e1acac3c80ca876"
+    },
+    {
+      "body_frames": 144,
+      "corrected": false,
+      "crop": [
+        8,
+        19,
+        112,
+        125
+      ],
+      "cropped_rgba8_bytes": 16128000,
+      "faction": "sarven",
+      "full_rgba8_bytes": 31850496,
+      "kind": "war_captain",
+      "pngs": 12,
+      "receipt": "2a089165da937e1b824dadb8fe4d69008b98c1471d2ef5565160e05847e8b2fd"
+    }
+  ],
+  "appearances": 60,
+  "body_frames": 8640,
+  "corrected_appearances": 11,
+  "cropped_rgba8_bytes": 1001064960,
+  "full_rgba8_bytes": 1911029760,
+  "new_troop_types": 0,
+  "pngs": 720,
+  "stage_scope": "projected combined previous #388 runtime plus independent corrected stage, not an engine import",
+  "types": 30
+}

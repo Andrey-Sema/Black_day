@@ -1,0 +1,222 @@
+{
+  "spearman": {
+    "old_sha256": "34d66d2b46ca9257337be9e23965bb3dc03fdafa987ff237b2546726b00b0596",
+    "new_sha256": "7067c10d71a350939de07465a422713856dcd29f2bd5c5a5cc4c64e3fa137bbe",
+    "source_action_frames": 54,
+    "maximum_nonstow_pose_component_delta": 0.0,
+    "climb": [
+      {
+        "frame": 0,
+        "prop_to_keeper_mm": [
+          2.3e-05,
+          "Leather binding separate from glove.002"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          2e-06,
+          1e-06
+        ],
+        "patch_to_original_strap_mm": 2e-06,
+        "min_prop_to_hand_mm": 232.860267
+      },
+      {
+        "frame": 1,
+        "prop_to_keeper_mm": [
+          1.7e-05,
+          "Leather binding separate from glove.002"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          2e-06,
+          2e-06
+        ],
+        "patch_to_original_strap_mm": 4e-06,
+        "min_prop_to_hand_mm": 234.721109
+      },
+      {
+        "frame": 2,
+        "prop_to_keeper_mm": [
+          0.0,
+          "Leather binding separate from glove.002"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          2e-06,
+          0.0
+        ],
+        "patch_to_original_strap_mm": 2e-06,
+        "min_prop_to_hand_mm": 262.14847
+      },
+      {
+        "frame": 3,
+        "prop_to_keeper_mm": [
+          1.5e-05,
+          "Leather binding separate from glove.002"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          3e-06,
+          3e-06
+        ],
+        "patch_to_original_strap_mm": 4e-06,
+        "min_prop_to_hand_mm": 272.811651
+      },
+      {
+        "frame": 4,
+        "prop_to_keeper_mm": [
+          0.0,
+          "Leather binding separate from glove.002"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          2e-06,
+          0.0
+        ],
+        "patch_to_original_strap_mm": 2e-06,
+        "min_prop_to_hand_mm": 262.14847
+      },
+      {
+        "frame": 5,
+        "prop_to_keeper_mm": [
+          1.7e-05,
+          "Leather binding separate from glove.002"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          2e-06,
+          2e-06
+        ],
+        "patch_to_original_strap_mm": 4e-06,
+        "min_prop_to_hand_mm": 234.721109
+      }
+    ]
+  },
+  "rondashier": {
+    "old_sha256": "62d500d50a7c9ba97240279049eab33f13161e54632e124b75d1c12ebbfec535",
+    "new_sha256": "efa20493594e8b2b42a61f07476358398290d291a45c206f953e761a34dbedfe",
+    "source_action_frames": 54,
+    "maximum_nonstow_pose_component_delta": 0.0,
+    "climb": [
+      {
+        "frame": 0,
+        "prop_to_keeper_mm": [
+          0.007401,
+          "True shield hand grip"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          4e-06
+        ],
+        "patch_to_original_strap_mm": 7e-06,
+        "min_prop_to_hand_mm": 346.815854
+      },
+      {
+        "frame": 1,
+        "prop_to_keeper_mm": [
+          0.007401,
+          "True shield hand grip"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          2e-06
+        ],
+        "patch_to_original_strap_mm": 0.0,
+        "min_prop_to_hand_mm": 357.279152
+      },
+      {
+        "frame": 2,
+        "prop_to_keeper_mm": [
+          0.007401,
+          "True shield hand grip"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_original_strap_mm": 2e-06,
+        "min_prop_to_hand_mm": 384.823352
+      },
+      {
+        "frame": 3,
+        "prop_to_keeper_mm": [
+          0.007401,
+          "True shield hand grip"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          4e-06,
+          7e-06
+        ],
+        "patch_to_original_strap_mm": 9e-06,
+        "min_prop_to_hand_mm": 373.610973
+      },
+      {
+        "frame": 4,
+        "prop_to_keeper_mm": [
+          0.007401,
+          "True shield hand grip"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_original_strap_mm": 2e-06,
+        "min_prop_to_hand_mm": 384.823352
+      },
+      {
+        "frame": 5,
+        "prop_to_keeper_mm": [
+          0.007401,
+          "True shield hand grip"
+        ],
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          2e-06
+        ],
+        "patch_to_original_strap_mm": 0.0,
+        "min_prop_to_hand_mm": 357.279152
+      }
+    ]
+  }
+}

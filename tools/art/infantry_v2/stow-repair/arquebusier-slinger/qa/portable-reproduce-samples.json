@@ -1,0 +1,146 @@
+[
+  {
+    "role": "arquebusier",
+    "faction": "erenwald",
+    "view": "front",
+    "cell": "climb_2",
+    "channel": "atlas",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "e0895b423198737cb06b134d3103fc720ff2a9c3c3d3b54616e8f4c029aba4b0"
+  },
+  {
+    "role": "arquebusier",
+    "faction": "erenwald",
+    "view": "front",
+    "cell": "climb_2",
+    "channel": "mask",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "d96089a8575b4e216f8479fa4cd80983033de30ba518ec2d8b360ae6cc8aeb96"
+  },
+  {
+    "role": "arquebusier",
+    "faction": "erenwald",
+    "view": "back",
+    "cell": "climb_2",
+    "channel": "atlas",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "1bc03b800d40eb71e24f8cacb952428a2cc82a9cf9e00f7bfbaf84dc40780d2c"
+  },
+  {
+    "role": "arquebusier",
+    "faction": "erenwald",
+    "view": "back",
+    "cell": "climb_2",
+    "channel": "mask",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "830cc49d4728eb63bb44a5722f888cb1b537c8d854a2aae8ef0ee3c40c795b24"
+  },
+  {
+    "role": "arquebusier",
+    "faction": "sarven",
+    "view": "front",
+    "cell": "climb_2",
+    "channel": "atlas",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "17d03ee806fc2d9380b30c6b1b8ea8893b5cbac0e17f929a445e59686e86781c"
+  },
+  {
+    "role": "arquebusier",
+    "faction": "sarven",
+    "view": "front",
+    "cell": "climb_2",
+    "channel": "mask",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "47d20867db6bc8aafe43d13f73e44281e7bb43c7acb77197379e8607a51038e1"
+  },
+  {
+    "role": "arquebusier",
+    "faction": "sarven",
+    "view": "back",
+    "cell": "climb_2",
+    "channel": "atlas",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "74bd0a89feccc546069d44e0093e9be55b59259ffc7a61b427ef39f2e2dab35d"
+  },
+  {
+    "role": "arquebusier",
+    "faction": "sarven",
+    "view": "back",
+    "cell": "climb_2",
+    "channel": "mask",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "593ac372651906fcaecc4e7d0ecdcc2d8a85f9c9e29a1f65aea40cca724af3b6"
+  },
+  {
+    "role": "slinger",
+    "faction": "erenwald",
+    "view": "front",
+    "cell": "climb_2",
+    "channel": "atlas",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "109d1de6de1b4e9bc4fd05429633febc5cfe80ba57c889654002ff73a42a1a77"
+  },
+  {
+    "role": "slinger",
+    "faction": "erenwald",
+    "view": "front",
+    "cell": "climb_2",
+    "channel": "mask",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "01eaf97bc504f57474c90758bdf0a476525f32274991869f367cbf1cdd7be250"
+  },
+  {
+    "role": "slinger",
+    "faction": "erenwald",
+    "view": "back",
+    "cell": "climb_2",
+    "channel": "atlas",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "fd863eb337bcf0b4e799a388556ec6014a4f68f91bcc21e05399691553e03d77"
+  },
+  {
+    "role": "slinger",
+    "faction": "erenwald",
+    "view": "back",
+    "cell": "climb_2",
+    "channel": "mask",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "6e4ceb3be14da0bf52c3cb9a08db397b2613a0992dc7e8f1413408bc3feb098e"
+  },
+  {
+    "role": "slinger",
+    "faction": "sarven",
+    "view": "front",
+    "cell": "climb_2",
+    "channel": "atlas",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "c5470b37eeddb70e7f11c1f6b66adc6c1bb0c8668a34b606c965bcdaa43fe6da"
+  },
+  {
+    "role": "slinger",
+    "faction": "sarven",
+    "view": "front",
+    "cell": "climb_2",
+    "channel": "mask",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "b05b5c18373cb86085fbf6118d061b639994fadf8c0f42145c1e02c8ee23f2f1"
+  },
+  {
+    "role": "slinger",
+    "faction": "sarven",
+    "view": "back",
+    "cell": "climb_2",
+    "channel": "atlas",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "61a9fd004b0f65e9731fb0a2689c3d32184aa45eef479c249e42479c7b6f5630"
+  },
+  {
+    "role": "slinger",
+    "faction": "sarven",
+    "view": "back",
+    "cell": "climb_2",
+    "channel": "mask",
+    "packed_pixel_bytes_identical": true,
+    "canonical_rgba_sha256": "09319855b51a62e89a3a7a06900fe05a4ba1cc32ab49a88ffeb746f94f0deb2b"
+  }
+]

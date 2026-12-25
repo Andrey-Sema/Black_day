@@ -1,0 +1,278 @@
+{
+  "connected_all_six": true,
+  "frames": [
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 444.11042,
+        "R": 618.1165
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 90
+        },
+        "anchor|prop": {
+          "near_mm": 67.76324,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 134
+        }
+      },
+      "frame": 0,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 134
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 90
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 442.44096,
+        "R": 588.4701
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 94
+        },
+        "anchor|prop": {
+          "near_mm": 77.60169,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 146
+        }
+      },
+      "frame": 1,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 146
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 94
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 443.59747,
+        "R": 535.10916
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 100
+        },
+        "anchor|prop": {
+          "near_mm": 81.08885,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 140
+        }
+      },
+      "frame": 2,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 140
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 100
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 442.01818,
+        "R": 510.86891
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 86
+        },
+        "anchor|prop": {
+          "near_mm": 70.08249,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 113
+        }
+      },
+      "frame": 3,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 113
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 86
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 443.59747,
+        "R": 535.10916
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 100
+        },
+        "anchor|prop": {
+          "near_mm": 81.08885,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 140
+        }
+      },
+      "frame": 4,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 140
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 100
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 442.44096,
+        "R": 588.4701
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 94
+        },
+        "anchor|prop": {
+          "near_mm": 77.60169,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 146
+        }
+      },
+      "frame": 5,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 146
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 94
+          }
+        ]
+      ]
+    }
+  ],
+  "groups": {
+    "anchor": [
+      "Campaign bandolier, caps and pouch"
+    ],
+    "keeper": [
+      "Climb-only stitched costume keeper"
+    ],
+    "prop": [
+      "Sarven dark arquebus silhouette"
+    ]
+  },
+  "source": "elite-support/old-ranged-stow-followup/portable-stow-repair/editable/arquebusier/sarven_arquebusier.blend",
+  "source_sha256": "d8a8a853454f0be99ac9fc31fca5ae132803d5442c50d58e71248d3be7bd07d1",
+  "terminal": "anchor",
+  "tolerance_mm": 2.0
+}

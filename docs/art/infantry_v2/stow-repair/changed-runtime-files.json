@@ -1,0 +1,1289 @@
+[
+  {
+    "bytes": 231589,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "2cd9bda8a5b5ded2bfd33d11c7b1fcf6b8e20e272c48201074a6472f6e9923d8",
+    "old_sha256": "2cd9bda8a5b5ded2bfd33d11c7b1fcf6b8e20e272c48201074a6472f6e9923d8",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_atlas.png"
+  },
+  {
+    "bytes": 87441,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "1fbff11031b31be8624a6ad3d2b785ca2236d492778fb94b4624858ab299199b",
+    "old_sha256": "1fbff11031b31be8624a6ad3d2b785ca2236d492778fb94b4624858ab299199b",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_mask.png"
+  },
+  {
+    "bytes": 42713,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "31e2a15a22d63bfffac528bb35c1f8a604d4c86c4ee9d057ac49c6d3ea9ee50a",
+    "old_sha256": "31e2a15a22d63bfffac528bb35c1f8a604d4c86c4ee9d057ac49c6d3ea9ee50a",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_attack2_atlas.png"
+  },
+  {
+    "bytes": 17240,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "ace7755847c8aafe4ba0d0db50c814a605938ce027a4e1fab1fc024b051fcae6",
+    "old_sha256": "ace7755847c8aafe4ba0d0db50c814a605938ce027a4e1fab1fc024b051fcae6",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_attack2_mask.png"
+  },
+  {
+    "bytes": 222787,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "d5a970d80798046ca624aa42b4e8baea3e7bf6268fab4fa335c681ef13913ac9",
+    "old_sha256": "72758655802a244dd6f4e14531c4d7521664020e0080cbe67af3897bf7d6732d",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_front_atlas.png"
+  },
+  {
+    "bytes": 87297,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "ecb37e958413f800df38b8be201733592115684319d218ec78c629ea86d2f188",
+    "old_sha256": "4fe63043482d70a6f814458e751f990d7ac11f9576e056dd922a9d43e113167c",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_front_mask.png"
+  },
+  {
+    "bytes": 41086,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "f78de57067a9ac9ace5f70a8c16d8ef047c4f925f872f797dc47739b390378cd",
+    "old_sha256": "f78de57067a9ac9ace5f70a8c16d8ef047c4f925f872f797dc47739b390378cd",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 16753,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "fcc70e281ca6d7a00610960d9649fea594a95a9d76782ca2adb3151fb687083e",
+    "old_sha256": "fcc70e281ca6d7a00610960d9649fea594a95a9d76782ca2adb3151fb687083e",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_front_attack2_mask.png"
+  },
+  {
+    "bytes": 211527,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "09aa887f962f266fd8fc8f9e9f09d002cf8a7845920bcdb3ebbf1f0c8925d093",
+    "old_sha256": "3e5772cb96138d276809164e5f951940f050d83532aa9dd160f4d1a387e858f6",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_back_atlas.png"
+  },
+  {
+    "bytes": 87928,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "80fb71f40c94b02d7d2c8db8ea6734fb93a43e6329b3ac2aed31ac3415a655e7",
+    "old_sha256": "d78fcd3ea6fc9cab153c50e209ad7bd9370e5d7aef301333378b8224d9c2f77d",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_back_mask.png"
+  },
+  {
+    "bytes": 42098,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "6fd9667f741e0c8f55597fbd4812db1e877049b1ff9aee13d2d949b937e87ad3",
+    "old_sha256": "6fd9667f741e0c8f55597fbd4812db1e877049b1ff9aee13d2d949b937e87ad3",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 17704,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "f097f1a8fc66b797535a435988f2daaf32992b00f61b3fcf9f80b01515276d6a",
+    "old_sha256": "f097f1a8fc66b797535a435988f2daaf32992b00f61b3fcf9f80b01515276d6a",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_back_attack2_mask.png"
+  },
+  {
+    "bytes": 18,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "new_sha256": "4c444c65b74975449354bb60158ea8371e5d263afe69ab694d2292929a9149ee",
+    "old_sha256": "4c444c65b74975449354bb60158ea8371e5d263afe69ab694d2292929a9149ee",
+    "path": "assets/art/units/army/factions/erenwald/unit_arquebusier_crop.json"
+  },
+  {
+    "bytes": 215137,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "49c32c21cfc1d014b2e30e3933b4fef8ed0b714c33e60261336751bbc8ebafed",
+    "old_sha256": "49c32c21cfc1d014b2e30e3933b4fef8ed0b714c33e60261336751bbc8ebafed",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_atlas.png"
+  },
+  {
+    "bytes": 83681,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "5dd319d5a62164268e1d80f3a61105538507792890768d7a71d7a5f0a06ec7b5",
+    "old_sha256": "5dd319d5a62164268e1d80f3a61105538507792890768d7a71d7a5f0a06ec7b5",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_mask.png"
+  },
+  {
+    "bytes": 39605,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "dc00b325eb55719349072b20a9847e5e61bf5f87bc5c91f32cc33f3c61afc324",
+    "old_sha256": "dc00b325eb55719349072b20a9847e5e61bf5f87bc5c91f32cc33f3c61afc324",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_attack2_atlas.png"
+  },
+  {
+    "bytes": 16554,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "5ecc1724f889ff1088e3d77fce4566d53a7e7f9d2269482e642cfe4b186cf948",
+    "old_sha256": "5ecc1724f889ff1088e3d77fce4566d53a7e7f9d2269482e642cfe4b186cf948",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_attack2_mask.png"
+  },
+  {
+    "bytes": 213507,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "15f18fc66657a1b180e5f6c55b92dbf79bf349df097e4798ead06a0ee5af40e1",
+    "old_sha256": "c9cf95090ceaeebb813327a4219967f7995d4735740973fa4163aea6feb1afed",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_front_atlas.png"
+  },
+  {
+    "bytes": 85452,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "26eccb4c2e28c0858d68d378e204a4ce8a72777dbbc1c75bc6a758b4d4de3f17",
+    "old_sha256": "26eccb4c2e28c0858d68d378e204a4ce8a72777dbbc1c75bc6a758b4d4de3f17",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_front_mask.png"
+  },
+  {
+    "bytes": 39843,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "7911470530f824ab81b3612a95584cce9262e3e93573348c852982ca13133a88",
+    "old_sha256": "7911470530f824ab81b3612a95584cce9262e3e93573348c852982ca13133a88",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 16793,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "cdc38e0033967390a84a2722079412192efb43d6cc78cc1da4f98f0ca7146379",
+    "old_sha256": "cdc38e0033967390a84a2722079412192efb43d6cc78cc1da4f98f0ca7146379",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_front_attack2_mask.png"
+  },
+  {
+    "bytes": 201653,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "5a0eed8724e8e6cb5f642bc5d88092a82d2c3daee0caa76123dee86612eddc1a",
+    "old_sha256": "af9291a8261a09bd8508daaeaefce1a50e91a484e8a8f6c5be85c92310e9421a",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_back_atlas.png"
+  },
+  {
+    "bytes": 82043,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "27d33ad4fcd06453429fa3a14e728f25f298465f6efc5e084ea4c84bc780d1b9",
+    "old_sha256": "2621cfc94a137b9526a706b7bde2a9c1c15cce0c8ff5a22a27e5005940724282",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_back_mask.png"
+  },
+  {
+    "bytes": 40433,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "6be37b6313842fcc17d793d337956598a76bd9cc7d1fcdf2ab866ef392fd1471",
+    "old_sha256": "6be37b6313842fcc17d793d337956598a76bd9cc7d1fcdf2ab866ef392fd1471",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 16257,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "1f3c58cf8741b9f0899bd181401aa0fe968bfbc8fffd99c464db139134951bdb",
+    "old_sha256": "1f3c58cf8741b9f0899bd181401aa0fe968bfbc8fffd99c464db139134951bdb",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_back_attack2_mask.png"
+  },
+  {
+    "bytes": 18,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "new_sha256": "f3b005ee7f5a60c103d04d6b29301f0f5e6e137ef20b25a20d13192e640670d5",
+    "old_sha256": "f3b005ee7f5a60c103d04d6b29301f0f5e6e137ef20b25a20d13192e640670d5",
+    "path": "assets/art/units/army/factions/sarven/unit_arquebusier_crop.json"
+  },
+  {
+    "bytes": 233451,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "1e83f5e26bbdb913db39b14d20eb86da266e370adda08691e34df27bd7ab659f",
+    "old_sha256": "1e83f5e26bbdb913db39b14d20eb86da266e370adda08691e34df27bd7ab659f",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_atlas.png"
+  },
+  {
+    "bytes": 90048,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "322d5a3cc2dc342de25a43cf2288a3a55c208e805271cf0471b4a7d91e2262a1",
+    "old_sha256": "322d5a3cc2dc342de25a43cf2288a3a55c208e805271cf0471b4a7d91e2262a1",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_mask.png"
+  },
+  {
+    "bytes": 43138,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "fbd68e1063d1eba71ea4741ba2b915012eef74c2fb3185ca11b6c161e18679cd",
+    "old_sha256": "fbd68e1063d1eba71ea4741ba2b915012eef74c2fb3185ca11b6c161e18679cd",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_attack2_atlas.png"
+  },
+  {
+    "bytes": 17678,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "d2a960ee7955e8b15528778ea14184595339d2e7449970c57f72fda59202b694",
+    "old_sha256": "d2a960ee7955e8b15528778ea14184595339d2e7449970c57f72fda59202b694",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_attack2_mask.png"
+  },
+  {
+    "bytes": 235108,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "6a76a698ed46a3e18d5876f2cf1a2fc54f6e9cab7e3ed3ab3a08273997701f42",
+    "old_sha256": "d5e7d438adbfd2802d0eba0f4856c7f0aa42f9bd5163304e00682e4612f6c2db",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_front_atlas.png"
+  },
+  {
+    "bytes": 93129,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "b5e71616b0c7510bf80c7c99a16a97a0bce25e66cc277967fc832c8645065f92",
+    "old_sha256": "87344c2f537891ab1e53cf62363cb358c5ffffbd1d62b8c04aa405217d013a49",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_front_mask.png"
+  },
+  {
+    "bytes": 42685,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "a74a710f092ffb053c9851faf2c53e0da01b95403a5785b2a9ac2911f748177a",
+    "old_sha256": "a74a710f092ffb053c9851faf2c53e0da01b95403a5785b2a9ac2911f748177a",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 18377,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "083b64a502b3c4a6eb91bcab159bf4664fc563d3541923d68a9c59f2f98aa2f8",
+    "old_sha256": "083b64a502b3c4a6eb91bcab159bf4664fc563d3541923d68a9c59f2f98aa2f8",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_front_attack2_mask.png"
+  },
+  {
+    "bytes": 215772,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "e2107ed6ee622f85f3338c4f8634d8b0a67c3bcd4592e01aba6d6a516797403d",
+    "old_sha256": "d92103eddfc4b0a0855a05226e870feb4724f71ebab1587f876439d03ea75539",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_back_atlas.png"
+  },
+  {
+    "bytes": 90970,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "dc4d7ddd2c47001df2ee1987a2613f75b61e9b81e79c481b4e0cd22200044203",
+    "old_sha256": "63d6c3c1ebb8db9b954d020a71a3d8a89fb36d3f6523b6f67cb8166f29da946c",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_back_mask.png"
+  },
+  {
+    "bytes": 44179,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "878b87023100577a92d6ba7f09fcdae082f9d12e5afb328f7c8a8540435a8a7b",
+    "old_sha256": "878b87023100577a92d6ba7f09fcdae082f9d12e5afb328f7c8a8540435a8a7b",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 18904,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "94e6f91da7904a39bd28677c658424931d5de464210967be382dbb0e9df6c1dd",
+    "old_sha256": "94e6f91da7904a39bd28677c658424931d5de464210967be382dbb0e9df6c1dd",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_back_attack2_mask.png"
+  },
+  {
+    "bytes": 18,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "new_sha256": "cb59b92946ade3d13d2c20cd8af477928430f3dcf79165f7d48c4e7f2b16a191",
+    "old_sha256": "cb59b92946ade3d13d2c20cd8af477928430f3dcf79165f7d48c4e7f2b16a191",
+    "path": "assets/art/units/army/factions/erenwald/unit_crossbowman_crop.json"
+  },
+  {
+    "bytes": 213813,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "128cf3bf6911f21403fd637c32135e775c8bc694dafa95b4b09490de3f8a4455",
+    "old_sha256": "128cf3bf6911f21403fd637c32135e775c8bc694dafa95b4b09490de3f8a4455",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_atlas.png"
+  },
+  {
+    "bytes": 82628,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "9a37f680f6ac28c3eb20a944cd752e71049facaf125869862a82f435576ce1c8",
+    "old_sha256": "9a37f680f6ac28c3eb20a944cd752e71049facaf125869862a82f435576ce1c8",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_mask.png"
+  },
+  {
+    "bytes": 39737,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "b79d4405a50a37e3c6570a0c32f5ec4c5e59cc3bddc50d6c1023bc0043dd904b",
+    "old_sha256": "b79d4405a50a37e3c6570a0c32f5ec4c5e59cc3bddc50d6c1023bc0043dd904b",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_attack2_atlas.png"
+  },
+  {
+    "bytes": 16459,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "5750f61efee853f24e800211b11a1eb75460e1526b266d72055c01c98cfc6850",
+    "old_sha256": "5750f61efee853f24e800211b11a1eb75460e1526b266d72055c01c98cfc6850",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_attack2_mask.png"
+  },
+  {
+    "bytes": 218699,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "4e570a34ca2acdea66f1482e77233a3ffbf1b11e32c789cfd9875558569cac1a",
+    "old_sha256": "0ead7a96a2bbd058b42195b99e0b9e71704e330e0bfd5e191d4de7930e5c10e9",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_front_atlas.png"
+  },
+  {
+    "bytes": 88607,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "9d88098ed6c761385e14c2d8e5841137fb33a7e51aa9459ccc1f60b0d64d8409",
+    "old_sha256": "8fefdcc76abc065036e788d54b5da478f616ac2c0baf3445306f5e621c80da68",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_front_mask.png"
+  },
+  {
+    "bytes": 40963,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "3bf366bc02be5946a9926d0b58cdd7ca59106dd43a7cef0cd2d597cf926a5006",
+    "old_sha256": "3bf366bc02be5946a9926d0b58cdd7ca59106dd43a7cef0cd2d597cf926a5006",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 17814,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "1e7de0609df2cfb8c02bf8e7ab8ec1e9406e037ccd4ad769d0ca6534bc63f8c5",
+    "old_sha256": "1e7de0609df2cfb8c02bf8e7ab8ec1e9406e037ccd4ad769d0ca6534bc63f8c5",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_front_attack2_mask.png"
+  },
+  {
+    "bytes": 201807,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "f6b90cbd2571eb612a3a1123f38f05c980dff22c822fc0cfca29700854a63fb0",
+    "old_sha256": "34353dd93405c925f4e1a3e4d72116ebf4ee4fbc0ee244e6a4adee0e7e38d8d3",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_back_atlas.png"
+  },
+  {
+    "bytes": 83850,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "e63c530b38f31b2aa989c1e913de71426fffa7f8b5e5e198aac090819f0a3416",
+    "old_sha256": "140f4b8872c7f5319f2bb84872718fd6f9edd51b366de4621e751919731701b2",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_back_mask.png"
+  },
+  {
+    "bytes": 41440,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "1b90f309dd791deed2cbcd57a4fa2af6400fa8dbbf378892f1cfe54cf44ffc3b",
+    "old_sha256": "1b90f309dd791deed2cbcd57a4fa2af6400fa8dbbf378892f1cfe54cf44ffc3b",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 17386,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "19473d56e8f45d22365f1f7c9389f6aacc33e02f217d8c9bac1e7317865bc352",
+    "old_sha256": "19473d56e8f45d22365f1f7c9389f6aacc33e02f217d8c9bac1e7317865bc352",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_back_attack2_mask.png"
+  },
+  {
+    "bytes": 18,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "new_sha256": "cb59b92946ade3d13d2c20cd8af477928430f3dcf79165f7d48c4e7f2b16a191",
+    "old_sha256": "cb59b92946ade3d13d2c20cd8af477928430f3dcf79165f7d48c4e7f2b16a191",
+    "path": "assets/art/units/army/factions/sarven/unit_crossbowman_crop.json"
+  },
+  {
+    "bytes": 249692,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "69107d46496801c0c7107903c423bcec28e8ce06dbafb4075c1fe318ef2bac83",
+    "old_sha256": "69107d46496801c0c7107903c423bcec28e8ce06dbafb4075c1fe318ef2bac83",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_atlas.png"
+  },
+  {
+    "bytes": 91406,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "34fae82c6ffd80a280d97c69c650ebb66a9ccbf5cff8ee93404497101ea5aba2",
+    "old_sha256": "34fae82c6ffd80a280d97c69c650ebb66a9ccbf5cff8ee93404497101ea5aba2",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_mask.png"
+  },
+  {
+    "bytes": 40523,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "a9e1da8d78b3473ad951a65f13c684e47fc2f1158bd97a1412e741ade3adbb07",
+    "old_sha256": "a9e1da8d78b3473ad951a65f13c684e47fc2f1158bd97a1412e741ade3adbb07",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_attack2_atlas.png"
+  },
+  {
+    "bytes": 13898,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "b8dad259e58ba1c9dd62921892f429dd7a872f7a84b043ad57605be995086df3",
+    "old_sha256": "b8dad259e58ba1c9dd62921892f429dd7a872f7a84b043ad57605be995086df3",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_attack2_mask.png"
+  },
+  {
+    "bytes": 220533,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "3aaaffeddb6a76da5e1f717a5fa3b3a05e7db9dd1a79f0cc9cabae171a8b743c",
+    "old_sha256": "50ef6467bb9a2cc4dccf8f47d83affd6cc2ebd2a1ffd29986c5514909eaa7389",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_front_atlas.png"
+  },
+  {
+    "bytes": 83384,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "305e973e12528f04882eca4c97b80e1a1bb09c78fc83ffc67956124ac7979f8a",
+    "old_sha256": "305e973e12528f04882eca4c97b80e1a1bb09c78fc83ffc67956124ac7979f8a",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_front_mask.png"
+  },
+  {
+    "bytes": 35990,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "d696961cea25ed31c2b22fba191faf8f4f95c80898273fe8e9cf92e0a0170eae",
+    "old_sha256": "d696961cea25ed31c2b22fba191faf8f4f95c80898273fe8e9cf92e0a0170eae",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 13694,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "c78b978e038cd3786248aaf9f86e17a51e453d0b710d9f9c36f4ad238baba2f9",
+    "old_sha256": "c78b978e038cd3786248aaf9f86e17a51e453d0b710d9f9c36f4ad238baba2f9",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_front_attack2_mask.png"
+  },
+  {
+    "bytes": 236928,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "41acfd7c4252524b7af7238a53c9071b527ee063bd5565c48a5e0a4bfdf6a8a9",
+    "old_sha256": "210cd6f3c82daced9297e56cd77e3c8efb03b2f2ad37b4344d77bd87671ae3ef",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_back_atlas.png"
+  },
+  {
+    "bytes": 84986,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "93bf15f626a3587943662b4143f8d2caba6a4d8ee3f5b37bdc3f6c6c37165672",
+    "old_sha256": "93bf15f626a3587943662b4143f8d2caba6a4d8ee3f5b37bdc3f6c6c37165672",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_back_mask.png"
+  },
+  {
+    "bytes": 48357,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "ab26c30416e1a72823ab4a297a0e7ac23bb16ecb76ae75fd07227bb2e94d29b3",
+    "old_sha256": "ab26c30416e1a72823ab4a297a0e7ac23bb16ecb76ae75fd07227bb2e94d29b3",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 15997,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "ccc7668838ef61e82cb537e76b55bdd276e7b42e9eb2f38250b4bcf2f58292f4",
+    "old_sha256": "ccc7668838ef61e82cb537e76b55bdd276e7b42e9eb2f38250b4bcf2f58292f4",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_back_attack2_mask.png"
+  },
+  {
+    "bytes": 18,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "pavise",
+    "new_sha256": "ba5ce1979d4ee7deccc728b454abcfcaf0a9643c3b061869a2b01c2402d3e28e",
+    "old_sha256": "ba5ce1979d4ee7deccc728b454abcfcaf0a9643c3b061869a2b01c2402d3e28e",
+    "path": "assets/art/units/army/factions/erenwald/unit_pavise_crop.json"
+  },
+  {
+    "bytes": 241839,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "66c5b16dfecc11b9d0657d7eff3891d480d20616bd5d4440ab0c1880be2fa244",
+    "old_sha256": "66c5b16dfecc11b9d0657d7eff3891d480d20616bd5d4440ab0c1880be2fa244",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_atlas.png"
+  },
+  {
+    "bytes": 94517,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "9329c4eaa6df5bbcbcbc4a314029a12ec886abaa0aa291d36c15da91390ca8d5",
+    "old_sha256": "9329c4eaa6df5bbcbcbc4a314029a12ec886abaa0aa291d36c15da91390ca8d5",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_mask.png"
+  },
+  {
+    "bytes": 40197,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "3704fdbdf9b1466d3f352bf708781c5311bd30cbab2520836445405fd2498956",
+    "old_sha256": "3704fdbdf9b1466d3f352bf708781c5311bd30cbab2520836445405fd2498956",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_attack2_atlas.png"
+  },
+  {
+    "bytes": 14799,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "e03a66d79ff5397ce6dca70fe56207a3395653a341a06bdfb735004c79519b84",
+    "old_sha256": "e03a66d79ff5397ce6dca70fe56207a3395653a341a06bdfb735004c79519b84",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_attack2_mask.png"
+  },
+  {
+    "bytes": 216448,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "68f31dbfb929266529d5955a9cce0c548d0165dc8f14a524a8841bac8d3d5738",
+    "old_sha256": "64d24b3d9c0656b95dfd2846a62df71d0a568856d461c2eaa3adb1b8708b1755",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_front_atlas.png"
+  },
+  {
+    "bytes": 80972,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "ee74723122911a6f78a974618c6093cd1513d270fe738223ff48583f6f90e3db",
+    "old_sha256": "ee74723122911a6f78a974618c6093cd1513d270fe738223ff48583f6f90e3db",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_front_mask.png"
+  },
+  {
+    "bytes": 35011,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "80ebeab7892a6ef6fd06722a6a5a4a398993d6a7939af2033c41bebe0b94d8bf",
+    "old_sha256": "80ebeab7892a6ef6fd06722a6a5a4a398993d6a7939af2033c41bebe0b94d8bf",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 12839,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "fbebd086273b4e1242136d0fa55e997fcc47a1ea484fb32a6588635b8f5f732e",
+    "old_sha256": "fbebd086273b4e1242136d0fa55e997fcc47a1ea484fb32a6588635b8f5f732e",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_front_attack2_mask.png"
+  },
+  {
+    "bytes": 230870,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "3dd5eb9da8788fe6fafd587c640df8182a6cf5ef35b3a7e0879d3f5e8adae25d",
+    "old_sha256": "ccdaec63b1196600859d82875c1dab70ba79b55bf12ff79ee5274999800be5a7",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_back_atlas.png"
+  },
+  {
+    "bytes": 82474,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "61b86e0560aea7c2d98a17206afd7a999d80fffa05d5a3da653e6ec24b886b27",
+    "old_sha256": "61b86e0560aea7c2d98a17206afd7a999d80fffa05d5a3da653e6ec24b886b27",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_back_mask.png"
+  },
+  {
+    "bytes": 46319,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "a8c92b4ec5b25cacc2218de8dde2622ae659ac3dbe60dbfc5fd4bfe060ac6df5",
+    "old_sha256": "a8c92b4ec5b25cacc2218de8dde2622ae659ac3dbe60dbfc5fd4bfe060ac6df5",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 15298,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "f5c86bfe30e7728b7be07a32c3854fa9b65d9ded0b541dda7c9d8c48e41f5876",
+    "old_sha256": "f5c86bfe30e7728b7be07a32c3854fa9b65d9ded0b541dda7c9d8c48e41f5876",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_back_attack2_mask.png"
+  },
+  {
+    "bytes": 18,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "pavise",
+    "new_sha256": "49e9ad2a1dc6f65653d5517a052badd28befd477a3d9017ab5dad7ed7d941e8e",
+    "old_sha256": "49e9ad2a1dc6f65653d5517a052badd28befd477a3d9017ab5dad7ed7d941e8e",
+    "path": "assets/art/units/army/factions/sarven/unit_pavise_crop.json"
+  },
+  {
+    "bytes": 206156,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "adad18b0d15115c7b5532edb37e24c8f4bda1061c49ce18f15176cd7b316130e",
+    "old_sha256": "adad18b0d15115c7b5532edb37e24c8f4bda1061c49ce18f15176cd7b316130e",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_atlas.png"
+  },
+  {
+    "bytes": 92896,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "e59ff71b44b1be2e5ed237e45bf9cc6bc0e94e7cfd51ca63ddb36ad337846c19",
+    "old_sha256": "e59ff71b44b1be2e5ed237e45bf9cc6bc0e94e7cfd51ca63ddb36ad337846c19",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_mask.png"
+  },
+  {
+    "bytes": 35946,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "ea3f45e02c28a80bd8a583cef2681fc124b754009fec4b78bc5f1e6249ea9963",
+    "old_sha256": "ea3f45e02c28a80bd8a583cef2681fc124b754009fec4b78bc5f1e6249ea9963",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_attack2_atlas.png"
+  },
+  {
+    "bytes": 16227,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "d27223275e92b3b4c580cf2aaf2a579462c49b38f166fcb7a1207823e200fb16",
+    "old_sha256": "d27223275e92b3b4c580cf2aaf2a579462c49b38f166fcb7a1207823e200fb16",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_attack2_mask.png"
+  },
+  {
+    "bytes": 213000,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "2dd4e8b6bf37a5d55e211f8a330f61b4881d7107e3df15186a68ca3c8405dcae",
+    "old_sha256": "cf97acf730a623f9584cd261736f80be5e24a8dcfc03db36050fea71e83754a1",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_front_atlas.png"
+  },
+  {
+    "bytes": 99335,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "3423b4485fd3b429d890831c7b4cfda5f262d0251824ed2e13b5f2454593e5f7",
+    "old_sha256": "57bf9fcfdd23b77af45e0022224b79c3a138235e0b6a7c069460e707f00acdbb",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_front_mask.png"
+  },
+  {
+    "bytes": 39807,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "78b358952af0cd55bdec5abc6afc284119ee481ee8c05081142cb680bdaec9d2",
+    "old_sha256": "78b358952af0cd55bdec5abc6afc284119ee481ee8c05081142cb680bdaec9d2",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 18210,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "ab4e1637794b9cd5d233ba188a226aad0b324dba0e3a1c10336c3be11d75c8af",
+    "old_sha256": "ab4e1637794b9cd5d233ba188a226aad0b324dba0e3a1c10336c3be11d75c8af",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_front_attack2_mask.png"
+  },
+  {
+    "bytes": 215149,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "f48ad7091e94f4d61c26aabb64a5b84a4b54242d05bc3a060b7e45d981b94fc5",
+    "old_sha256": "8a92eb70a2a3d9cc4154695ec628ae4e8b565bd2cfeb6b3cefd62b5d5c4ac02a",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_back_atlas.png"
+  },
+  {
+    "bytes": 103687,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "5078b09350df0ad141a679e151a7931339b57770f78e13a79f758a32d061513d",
+    "old_sha256": "aaf5d2d5fbcfc92624544bd30e800b2c1d23a0e6366a9ba4aee8ec39d252ca78",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_back_mask.png"
+  },
+  {
+    "bytes": 40202,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "6dfe1ed5ad3c792e2ec6ac15dca8539474c0b897b0e7f490639d29f2b8be7a37",
+    "old_sha256": "6dfe1ed5ad3c792e2ec6ac15dca8539474c0b897b0e7f490639d29f2b8be7a37",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 18617,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "d210eb07fba3a859c3489961fff589eb81e8bf1bb9481d0557230a26f9a1061e",
+    "old_sha256": "d210eb07fba3a859c3489961fff589eb81e8bf1bb9481d0557230a26f9a1061e",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_back_attack2_mask.png"
+  },
+  {
+    "bytes": 18,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "new_sha256": "8e85c9b6ad3d4ac8bb7ce359c05557237c77406939be17e485ffc6e34f5d22c6",
+    "old_sha256": "8e85c9b6ad3d4ac8bb7ce359c05557237c77406939be17e485ffc6e34f5d22c6",
+    "path": "assets/art/units/army/factions/erenwald/unit_rondashier_crop.json"
+  },
+  {
+    "bytes": 206486,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "18f97d88269de744b20f416ebe598b48a02eb2aace4c746a8cecfc51c2f05bad",
+    "old_sha256": "11ca56bda76659c29c37cdbe8572cafcc60b6fb9a09f654e057fcdb628611ae1",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_atlas.png"
+  },
+  {
+    "bytes": 95991,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "6c5c7c1b46a9969263e5df05ea4ab57231f478e07ded92abe88d17898df8883a",
+    "old_sha256": "8f012d90529d47135276a80e2a75fc368ecb9976e74bf9a48f71dea4b428a53a",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_mask.png"
+  },
+  {
+    "bytes": 35822,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "84b33c59d871028b8c79933090c31d295e6c0d55899f3d021394adc791be8cd4",
+    "old_sha256": "6adc88828d2c3e36be7ad2fcea69e4f4b43d6cf50e2650b13f5e3a099307bc53",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_attack2_atlas.png"
+  },
+  {
+    "bytes": 15306,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "c3a517e7570753ec0a6774e94226828274f01222f49226bee19685b2752bbac7",
+    "old_sha256": "1d802af58d94932d4c245f67b0bf753767010f170d821e2625cc8e9ad38c7423",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_attack2_mask.png"
+  },
+  {
+    "bytes": 202784,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "36f9e70088f83759fcf74fb68e09d43e3e1ab680324ecf45e23295a88cda2dce",
+    "old_sha256": "79875b733604954ff757497dae55accbea253f7745681ae99d0e4fc8eb0052a5",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_front_atlas.png"
+  },
+  {
+    "bytes": 94825,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "d2cf525a5c9aa2c6dfbf135fb15934a5601fb262462be1bfcd90dd450a18f740",
+    "old_sha256": "61fc293548d321ce9b4eb94b4884bd698ed72ac56613f27b39a3f349207dadfb",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_front_mask.png"
+  },
+  {
+    "bytes": 36691,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "354a372ae534ab6d69f429faa3c0a0b03385f57baceea97746472756a3239b65",
+    "old_sha256": "02f9902c7b306c1668b6986174a7d0d9529723e5cf16d522ba763ed9a9d57ade",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 16123,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "dd60dc7f237ad11f15a08081740423212c98d60fb576f81a12ea016f503bac9b",
+    "old_sha256": "dd60dc7f237ad11f15a08081740423212c98d60fb576f81a12ea016f503bac9b",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_front_attack2_mask.png"
+  },
+  {
+    "bytes": 200183,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "11117a3fa1bfd04bea78bb097af4a297c72447baa65ce87f655599c82014051d",
+    "old_sha256": "eda57ed992d2ce11c3cf12b5d9f0bfb144a7026f26eb482a30276d31eae4437e",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_back_atlas.png"
+  },
+  {
+    "bytes": 84635,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "39f66fee137557c0e0ff3dda13911ec10fed10ee77673434feef36fa95a76a05",
+    "old_sha256": "705182feb4f72d0018027ad4fd35cb875e73df5626d4c388cdef1f121d5aad8c",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_back_mask.png"
+  },
+  {
+    "bytes": 37950,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "763a080fa42a4aa2df4f11548d06cca1f97003b221979f1b959d1f579ba88e8c",
+    "old_sha256": "b0ba99584d13e7398a33078926453a0e9a931d444e4db085c2dc3a7570a2c1ac",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 14729,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "7e3f9b8de65038943ab27f059b448c814954752b50881165cbb43f02bf8f8e88",
+    "old_sha256": "b216b749ad8e3d861e292a36bdeaa05daf69d9fba62f2a5682fd4293850e359a",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_back_attack2_mask.png"
+  },
+  {
+    "bytes": 18,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "rondashier",
+    "new_sha256": "8e6df03e5dbc69fce788f012b471f4db81c2cd602ca5cea154fbece65e97e8ca",
+    "old_sha256": "8e6df03e5dbc69fce788f012b471f4db81c2cd602ca5cea154fbece65e97e8ca",
+    "path": "assets/art/units/army/factions/sarven/unit_rondashier_crop.json"
+  },
+  {
+    "bytes": 206299,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "49d987cbaec8116374c1ef3eb01ffa76755b28f32a008295c6400ee2399d6cea",
+    "old_sha256": "49d987cbaec8116374c1ef3eb01ffa76755b28f32a008295c6400ee2399d6cea",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_atlas.png"
+  },
+  {
+    "bytes": 76299,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "40561394cb5faa3bf348120edfdfba4e695a03b6ee2970890f689d1cbc611fbd",
+    "old_sha256": "40561394cb5faa3bf348120edfdfba4e695a03b6ee2970890f689d1cbc611fbd",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_mask.png"
+  },
+  {
+    "bytes": 32127,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "5cca43b3e47b0e95782eab82a5586dbafcba801a58fcb392a0e8a7217dbe3728",
+    "old_sha256": "5cca43b3e47b0e95782eab82a5586dbafcba801a58fcb392a0e8a7217dbe3728",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_attack2_atlas.png"
+  },
+  {
+    "bytes": 12615,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "5f24313760e38bc0c8dd220c30729729bb4a0497d4602c77e3818ad84a444152",
+    "old_sha256": "5f24313760e38bc0c8dd220c30729729bb4a0497d4602c77e3818ad84a444152",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_attack2_mask.png"
+  },
+  {
+    "bytes": 266001,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "9b65b37b5942341fc366ff736375ab25de4c1c7f1a67b2d6c9cab2f82371cbe3",
+    "old_sha256": "6fcd641dd02626a784580c7bb5c57c781f50633f434ae818393d6ce6d976789a",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_front_atlas.png"
+  },
+  {
+    "bytes": 95831,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "eca8a7241d60ab6cb33ad6d3c49ef37e2de8a301a25b226061b38f22ac3ffb5d",
+    "old_sha256": "eca8a7241d60ab6cb33ad6d3c49ef37e2de8a301a25b226061b38f22ac3ffb5d",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_front_mask.png"
+  },
+  {
+    "bytes": 43949,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "bcc22719f42bc6f2aa1ca9d6f0e1b7a724842caa6a972fa30e58a05845f7accb",
+    "old_sha256": "bcc22719f42bc6f2aa1ca9d6f0e1b7a724842caa6a972fa30e58a05845f7accb",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 16732,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "de69897572dd0c6ec876d1b180b5de7d5397f51bf4d7817b65e42675f950713a",
+    "old_sha256": "de69897572dd0c6ec876d1b180b5de7d5397f51bf4d7817b65e42675f950713a",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_front_attack2_mask.png"
+  },
+  {
+    "bytes": 231213,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "8f2aff3b11dfa4816621fc3d183a9ed2285bc7188850cfbc66a904bc46933bc5",
+    "old_sha256": "e709691a324605de9a56937cc54b69ee9c06d5550fb13901bfbb04f10d371450",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_back_atlas.png"
+  },
+  {
+    "bytes": 90118,
+    "changed": true,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "9b1dde1ca7523e8ca81d32ecc308a1c151631ec52bb196eda381bdc7502f2bad",
+    "old_sha256": "7fcbdd4f7719a7c11237489dd62146bc927400c34d19962d7f7d7f8d1105b6f2",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_back_mask.png"
+  },
+  {
+    "bytes": 43283,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "74c4404e35a8b1aa642aa473343fc8c78a556d92dd42fa371ecff5a2158311e3",
+    "old_sha256": "74c4404e35a8b1aa642aa473343fc8c78a556d92dd42fa371ecff5a2158311e3",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 16513,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "b1d3cfbf2c02c9969737db49da2d21af6f559b8ec48b6736c372f357d5315fcf",
+    "old_sha256": "b1d3cfbf2c02c9969737db49da2d21af6f559b8ec48b6736c372f357d5315fcf",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_back_attack2_mask.png"
+  },
+  {
+    "bytes": 18,
+    "changed": false,
+    "faction": "erenwald",
+    "kind": "slinger",
+    "new_sha256": "c2f17beae3a84af3505e4e6b24fe067b278790574269f26c6e94910c7fcf4507",
+    "old_sha256": "c2f17beae3a84af3505e4e6b24fe067b278790574269f26c6e94910c7fcf4507",
+    "path": "assets/art/units/army/factions/erenwald/unit_slinger_crop.json"
+  },
+  {
+    "bytes": 209441,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "2fd83a47b2b42624d83c0c79e8b0ff200cbc820029c278735693362507a04cad",
+    "old_sha256": "2fd83a47b2b42624d83c0c79e8b0ff200cbc820029c278735693362507a04cad",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_atlas.png"
+  },
+  {
+    "bytes": 79613,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "cbb11425ad757d920f64e08aa449b12c919750dfb4909c113e46de8125cce1fc",
+    "old_sha256": "cbb11425ad757d920f64e08aa449b12c919750dfb4909c113e46de8125cce1fc",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_mask.png"
+  },
+  {
+    "bytes": 32760,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "fe6aeea9fb0f8038c8d11c57b53e8908e479060e6921d18c6293ef6d11045416",
+    "old_sha256": "fe6aeea9fb0f8038c8d11c57b53e8908e479060e6921d18c6293ef6d11045416",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_attack2_atlas.png"
+  },
+  {
+    "bytes": 13498,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "aa7f5baa6b5f08705ce25d5f288ab19fb8d3e1b54c3142af2d285b7a66305122",
+    "old_sha256": "aa7f5baa6b5f08705ce25d5f288ab19fb8d3e1b54c3142af2d285b7a66305122",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_attack2_mask.png"
+  },
+  {
+    "bytes": 266207,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "d2b06e87a19c89026e72a946b635610eb00dd1c48533e01319d3111eb48ba78a",
+    "old_sha256": "c5b77ecd7ee362afece221328bfb5149d3dbd42583e2a5e868c02592ddf02c42",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_front_atlas.png"
+  },
+  {
+    "bytes": 100403,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "742e67743a93871996b0c2317abde698c32f406741bd310085e73d78d039b49d",
+    "old_sha256": "c02108f458c07630e9cdf9f295bd75b4ebaac902162bb6d61f546178231d4c7a",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_front_mask.png"
+  },
+  {
+    "bytes": 44447,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "0ac405a8c5e78c63351e85fc1cc900f78384eb411f109968bce51692b5ed9e1f",
+    "old_sha256": "0ac405a8c5e78c63351e85fc1cc900f78384eb411f109968bce51692b5ed9e1f",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 17900,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "c1b0c5204b4692fa41d3b77f81d3c6978367ddf5b40b1893952f50f37eab20ed",
+    "old_sha256": "c1b0c5204b4692fa41d3b77f81d3c6978367ddf5b40b1893952f50f37eab20ed",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_front_attack2_mask.png"
+  },
+  {
+    "bytes": 228231,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "c658cd903eaa1607dbbb676657e184ac390ee787c8a98e24774ef62fd6c13c8a",
+    "old_sha256": "50e8619e07bea3eaa7d00d585914e55e3d7e4f5fcc65387aa25413129c1e5863",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_back_atlas.png"
+  },
+  {
+    "bytes": 89050,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "3482a24c2ced313fd1e6fedd567efaedd7b6776b1e0e7fdcb9ed4f39f30b6f98",
+    "old_sha256": "7d20b8b483d994ed29310996cd0034156121c47e233e49434cff1a698ea0365a",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_back_mask.png"
+  },
+  {
+    "bytes": 43526,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "c7f559f3fe86a7082066e9116ac90ae6a4d8d2707b15ee1a993d2ff90771a23b",
+    "old_sha256": "c7f559f3fe86a7082066e9116ac90ae6a4d8d2707b15ee1a993d2ff90771a23b",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 16254,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "545d04b46e89faadf6a76e236e063ff8d83c95bf0dc427e405af499acb6b59c5",
+    "old_sha256": "545d04b46e89faadf6a76e236e063ff8d83c95bf0dc427e405af499acb6b59c5",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_back_attack2_mask.png"
+  },
+  {
+    "bytes": 18,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "slinger",
+    "new_sha256": "cb59b92946ade3d13d2c20cd8af477928430f3dcf79165f7d48c4e7f2b16a191",
+    "old_sha256": "cb59b92946ade3d13d2c20cd8af477928430f3dcf79165f7d48c4e7f2b16a191",
+    "path": "assets/art/units/army/factions/sarven/unit_slinger_crop.json"
+  },
+  {
+    "bytes": 182802,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "2781a2efceed1c8cff7d4b8efe37d155d30986fe619b6245e193dce5d9170e99",
+    "old_sha256": "2f82d37ee7d9027006f32c902efc65f7039b5097cef77b2b869096671e814155",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_atlas.png"
+  },
+  {
+    "bytes": 82698,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "98327c622576d16890f4a1ce4e7874802a1f6febf28d166b46811921119f6a9a",
+    "old_sha256": "3f54913cc50e1f8680b43bbe56bcbdfea261e190c95f243186d849457813f2ae",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_mask.png"
+  },
+  {
+    "bytes": 33366,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "a0a44d6b28bba706edda4fd7df7d2de75f0cec3d2da9c9ffd5c74435779b3f59",
+    "old_sha256": "df34a6539411b9aa7c404c83ebede470263a3977a398e19a81f52bdbd733babf",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_attack2_atlas.png"
+  },
+  {
+    "bytes": 15178,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "ec61c8d6e068f0c48df5271a42e2358895cb9f3d31cd1fcaebe6d01fc9064a79",
+    "old_sha256": "bfc4d813d0bc9c5d52169ddbf5ae142b6215c89ea99b8352bf1ff46cb2bcd111",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_attack2_mask.png"
+  },
+  {
+    "bytes": 180481,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "5e29a06eb2d2bdd49639a9835654711319f11006b99827170564734ae68f69cd",
+    "old_sha256": "b774abbf4485119a051bd849fd416cdd3f475b58d465892090b69e3887c767c6",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_front_atlas.png"
+  },
+  {
+    "bytes": 86256,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "99690a9c06553178d32b31e0a9b4f4ca76eaa2b421ade13dc00fc6a246380151",
+    "old_sha256": "f00e5100b833e22ea82ceb1c18420fa596b3a4898b74b2128169ec3a253697b9",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_front_mask.png"
+  },
+  {
+    "bytes": 32555,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "77088ff561dd31822c209ecdd859f8e13b8c63942603309bff071a870e866003",
+    "old_sha256": "77088ff561dd31822c209ecdd859f8e13b8c63942603309bff071a870e866003",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_front_attack2_atlas.png"
+  },
+  {
+    "bytes": 15367,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "e02a5f3f0cf3fe086d5297da8ab17436793a9bef74c89f198540a062f80532be",
+    "old_sha256": "e02a5f3f0cf3fe086d5297da8ab17436793a9bef74c89f198540a062f80532be",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_front_attack2_mask.png"
+  },
+  {
+    "bytes": 179399,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "ec545cce08fc9f189c7f4be37081433a2073f1b2fde5cbde4a55d5b01422cd93",
+    "old_sha256": "458680e04c91bd65fb20ff01db0e2f3234fb16e1d8fc682e586d578c8b36588d",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_back_atlas.png"
+  },
+  {
+    "bytes": 87564,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "e8d746ce8ff5dbb6b46505e3f4a69e9b4b80ba9f84e17c1660d9a19a458bf19f",
+    "old_sha256": "dc076f3c4e2742858a640dd9c1fb55bc0a31cc664649101540e5e73ae134e2d9",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_back_mask.png"
+  },
+  {
+    "bytes": 34033,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "81d4fd7d19afb699df397f7f93d8ff6550dbab386f8ef27d814929b175bd29ec",
+    "old_sha256": "8412af0956758c7183fcb0d03491bbbed8c4708a696ee809870a610f240b8712",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_back_attack2_atlas.png"
+  },
+  {
+    "bytes": 16186,
+    "changed": true,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "923c9a40a45edb486b27208f65483b73bdf376bb81b49105aa17fda8be40e5a4",
+    "old_sha256": "fd749b3df414d3e479820ea59b69df85dac17a3f6ea69d7fe446e2c52b1c1843",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_back_attack2_mask.png"
+  },
+  {
+    "bytes": 17,
+    "changed": false,
+    "faction": "sarven",
+    "kind": "spearman",
+    "new_sha256": "b40ee33f5268ae7eaf200d803e9c53c4fd455e3ef62f6fa6237d8a961598b95d",
+    "old_sha256": "b40ee33f5268ae7eaf200d803e9c53c4fd455e3ef62f6fa6237d8a961598b95d",
+    "path": "assets/art/units/army/factions/sarven/unit_spearman_crop.json"
+  }
+]

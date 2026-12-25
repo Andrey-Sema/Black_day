@@ -1,0 +1,108 @@
+{
+  "source_sha256": "e1527fb1e93451aae0efc732650672dd14131e365005e22e03d1c70f6709fceb",
+  "keeper_links": [
+    {
+      "frame": 0,
+      "links": [
+        {
+          "keeper": "Climb-only contract stock carry loop",
+          "contacts": [
+            {
+              "prop_intersections": 348,
+              "armor_intersections": 220
+            }
+          ],
+          "seam_intersections": [
+            144
+          ]
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "links": [
+        {
+          "keeper": "Climb-only contract stock carry loop",
+          "contacts": [
+            {
+              "prop_intersections": 350,
+              "armor_intersections": 236
+            }
+          ],
+          "seam_intersections": [
+            144
+          ]
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "links": [
+        {
+          "keeper": "Climb-only contract stock carry loop",
+          "contacts": [
+            {
+              "prop_intersections": 346,
+              "armor_intersections": 234
+            }
+          ],
+          "seam_intersections": [
+            136
+          ]
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "links": [
+        {
+          "keeper": "Climb-only contract stock carry loop",
+          "contacts": [
+            {
+              "prop_intersections": 340,
+              "armor_intersections": 218
+            }
+          ],
+          "seam_intersections": [
+            136
+          ]
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "links": [
+        {
+          "keeper": "Climb-only contract stock carry loop",
+          "contacts": [
+            {
+              "prop_intersections": 346,
+              "armor_intersections": 234
+            }
+          ],
+          "seam_intersections": [
+            136
+          ]
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "links": [
+        {
+          "keeper": "Climb-only contract stock carry loop",
+          "contacts": [
+            {
+              "prop_intersections": 350,
+              "armor_intersections": 236
+            }
+          ],
+          "seam_intersections": [
+            144
+          ]
+        }
+      ]
+    }
+  ],
+  "all_six_connected": true
+}

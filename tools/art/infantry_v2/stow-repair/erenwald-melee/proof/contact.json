@@ -1,0 +1,541 @@
+{
+  "after": [
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 29.67518,
+        "triangle_pairs": 0
+      },
+      "handle_to_tab": {
+        "nearest_sample_mm": 0.56906,
+        "triangle_pairs": 20
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 81.50901,
+        "triangle_pairs": 0
+      },
+      "phase": 0,
+      "secondary_loop_to_tab": {
+        "nearest_sample_mm": 67.00507,
+        "triangle_pairs": 0
+      },
+      "shield_to_armor": {
+        "nearest_sample_mm": 93.50903,
+        "triangle_pairs": 0
+      },
+      "tab_to_armor": {
+        "nearest_sample_mm": 0.12345,
+        "triangle_pairs": 36
+      }
+    },
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 29.67509,
+        "triangle_pairs": 0
+      },
+      "handle_to_tab": {
+        "nearest_sample_mm": 0.56896,
+        "triangle_pairs": 20
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 81.50895,
+        "triangle_pairs": 0
+      },
+      "phase": 1,
+      "secondary_loop_to_tab": {
+        "nearest_sample_mm": 67.00508,
+        "triangle_pairs": 0
+      },
+      "shield_to_armor": {
+        "nearest_sample_mm": 93.50897,
+        "triangle_pairs": 0
+      },
+      "tab_to_armor": {
+        "nearest_sample_mm": 0.12348,
+        "triangle_pairs": 36
+      }
+    },
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 29.67511,
+        "triangle_pairs": 0
+      },
+      "handle_to_tab": {
+        "nearest_sample_mm": 0.56897,
+        "triangle_pairs": 20
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 81.50896,
+        "triangle_pairs": 0
+      },
+      "phase": 2,
+      "secondary_loop_to_tab": {
+        "nearest_sample_mm": 67.00505,
+        "triangle_pairs": 0
+      },
+      "shield_to_armor": {
+        "nearest_sample_mm": 93.50897,
+        "triangle_pairs": 0
+      },
+      "tab_to_armor": {
+        "nearest_sample_mm": 0.12348,
+        "triangle_pairs": 36
+      }
+    },
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 29.67511,
+        "triangle_pairs": 0
+      },
+      "handle_to_tab": {
+        "nearest_sample_mm": 0.56894,
+        "triangle_pairs": 20
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 81.50893,
+        "triangle_pairs": 0
+      },
+      "phase": 3,
+      "secondary_loop_to_tab": {
+        "nearest_sample_mm": 67.00505,
+        "triangle_pairs": 0
+      },
+      "shield_to_armor": {
+        "nearest_sample_mm": 93.50893,
+        "triangle_pairs": 0
+      },
+      "tab_to_armor": {
+        "nearest_sample_mm": 0.12345,
+        "triangle_pairs": 36
+      }
+    },
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 29.67511,
+        "triangle_pairs": 0
+      },
+      "handle_to_tab": {
+        "nearest_sample_mm": 0.56897,
+        "triangle_pairs": 20
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 81.50896,
+        "triangle_pairs": 0
+      },
+      "phase": 4,
+      "secondary_loop_to_tab": {
+        "nearest_sample_mm": 67.00505,
+        "triangle_pairs": 0
+      },
+      "shield_to_armor": {
+        "nearest_sample_mm": 93.50897,
+        "triangle_pairs": 0
+      },
+      "tab_to_armor": {
+        "nearest_sample_mm": 0.12348,
+        "triangle_pairs": 36
+      }
+    },
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 29.67509,
+        "triangle_pairs": 0
+      },
+      "handle_to_tab": {
+        "nearest_sample_mm": 0.56896,
+        "triangle_pairs": 20
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 81.50895,
+        "triangle_pairs": 0
+      },
+      "phase": 5,
+      "secondary_loop_to_tab": {
+        "nearest_sample_mm": 67.00508,
+        "triangle_pairs": 0
+      },
+      "shield_to_armor": {
+        "nearest_sample_mm": 93.50897,
+        "triangle_pairs": 0
+      },
+      "tab_to_armor": {
+        "nearest_sample_mm": 0.12348,
+        "triangle_pairs": 36
+      }
+    }
+  ],
+  "before": [
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 201.00479,
+        "triangle_pairs": 0
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 250.01284,
+        "triangle_pairs": 0
+      },
+      "phase": 0,
+      "shield_to_armor": {
+        "nearest_sample_mm": 259.20939,
+        "triangle_pairs": 0
+      }
+    },
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 199.82268,
+        "triangle_pairs": 0
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 243.25414,
+        "triangle_pairs": 0
+      },
+      "phase": 1,
+      "shield_to_armor": {
+        "nearest_sample_mm": 253.53023,
+        "triangle_pairs": 0
+      }
+    },
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 201.1622,
+        "triangle_pairs": 0
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 243.1556,
+        "triangle_pairs": 0
+      },
+      "phase": 2,
+      "shield_to_armor": {
+        "nearest_sample_mm": 253.24392,
+        "triangle_pairs": 0
+      }
+    },
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 204.05929,
+        "triangle_pairs": 0
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 250.22253,
+        "triangle_pairs": 0
+      },
+      "phase": 3,
+      "shield_to_armor": {
+        "nearest_sample_mm": 259.18776,
+        "triangle_pairs": 0
+      }
+    },
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 201.1622,
+        "triangle_pairs": 0
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 243.1556,
+        "triangle_pairs": 0
+      },
+      "phase": 4,
+      "shield_to_armor": {
+        "nearest_sample_mm": 253.24392,
+        "triangle_pairs": 0
+      }
+    },
+    {
+      "handle_to_armor": {
+        "nearest_sample_mm": 199.82268,
+        "triangle_pairs": 0
+      },
+      "lining_to_armor": {
+        "nearest_sample_mm": 243.25414,
+        "triangle_pairs": 0
+      },
+      "phase": 5,
+      "shield_to_armor": {
+        "nearest_sample_mm": 253.53023,
+        "triangle_pairs": 0
+      }
+    }
+  ],
+  "new_source_sha256": "5c08b88199f17b709bf8457035c031578edcf1cc8c8befab4449f442c8984734",
+  "old_source_sha256": "f9c0baf4cbdd91a069d23bc79be5178bc697239ef46b79e4c806da79aa5a19e2",
+  "pose_matrix_changes": {
+    "climb:0:prop.L": 0.1790296584367752,
+    "climb:1:prop.L": 0.1790296882390976,
+    "climb:2:prop.L": 0.1790296882390976,
+    "climb:3:prop.L": 0.17902962863445282,
+    "climb:4:prop.L": 0.1790296882390976,
+    "climb:5:prop.L": 0.1790296882390976
+  },
+  "unchanged_matrices": 912,
+  "visibility_actions": [
+    {
+      "action": "idle",
+      "phase": 0,
+      "visible": false
+    },
+    {
+      "action": "idle",
+      "phase": 1,
+      "visible": false
+    },
+    {
+      "action": "idle",
+      "phase": 2,
+      "visible": false
+    },
+    {
+      "action": "idle",
+      "phase": 3,
+      "visible": false
+    },
+    {
+      "action": "idle",
+      "phase": 4,
+      "visible": false
+    },
+    {
+      "action": "idle",
+      "phase": 5,
+      "visible": false
+    },
+    {
+      "action": "walk",
+      "phase": 0,
+      "visible": false
+    },
+    {
+      "action": "walk",
+      "phase": 1,
+      "visible": false
+    },
+    {
+      "action": "walk",
+      "phase": 2,
+      "visible": false
+    },
+    {
+      "action": "walk",
+      "phase": 3,
+      "visible": false
+    },
+    {
+      "action": "walk",
+      "phase": 4,
+      "visible": false
+    },
+    {
+      "action": "walk",
+      "phase": 5,
+      "visible": false
+    },
+    {
+      "action": "ready",
+      "phase": 0,
+      "visible": false
+    },
+    {
+      "action": "ready",
+      "phase": 1,
+      "visible": false
+    },
+    {
+      "action": "ready",
+      "phase": 2,
+      "visible": false
+    },
+    {
+      "action": "ready",
+      "phase": 3,
+      "visible": false
+    },
+    {
+      "action": "ready",
+      "phase": 4,
+      "visible": false
+    },
+    {
+      "action": "ready",
+      "phase": 5,
+      "visible": false
+    },
+    {
+      "action": "attack",
+      "phase": 0,
+      "visible": false
+    },
+    {
+      "action": "attack",
+      "phase": 1,
+      "visible": false
+    },
+    {
+      "action": "attack",
+      "phase": 2,
+      "visible": false
+    },
+    {
+      "action": "attack",
+      "phase": 3,
+      "visible": false
+    },
+    {
+      "action": "attack",
+      "phase": 4,
+      "visible": false
+    },
+    {
+      "action": "attack",
+      "phase": 5,
+      "visible": false
+    },
+    {
+      "action": "reload",
+      "phase": 0,
+      "visible": false
+    },
+    {
+      "action": "reload",
+      "phase": 1,
+      "visible": false
+    },
+    {
+      "action": "reload",
+      "phase": 2,
+      "visible": false
+    },
+    {
+      "action": "reload",
+      "phase": 3,
+      "visible": false
+    },
+    {
+      "action": "reload",
+      "phase": 4,
+      "visible": false
+    },
+    {
+      "action": "reload",
+      "phase": 5,
+      "visible": false
+    },
+    {
+      "action": "climb",
+      "phase": 0,
+      "visible": true
+    },
+    {
+      "action": "climb",
+      "phase": 1,
+      "visible": true
+    },
+    {
+      "action": "climb",
+      "phase": 2,
+      "visible": true
+    },
+    {
+      "action": "climb",
+      "phase": 3,
+      "visible": true
+    },
+    {
+      "action": "climb",
+      "phase": 4,
+      "visible": true
+    },
+    {
+      "action": "climb",
+      "phase": 5,
+      "visible": true
+    },
+    {
+      "action": "hit",
+      "phase": 0,
+      "visible": false
+    },
+    {
+      "action": "hit",
+      "phase": 1,
+      "visible": false
+    },
+    {
+      "action": "hit",
+      "phase": 2,
+      "visible": false
+    },
+    {
+      "action": "hit",
+      "phase": 3,
+      "visible": false
+    },
+    {
+      "action": "hit",
+      "phase": 4,
+      "visible": false
+    },
+    {
+      "action": "hit",
+      "phase": 5,
+      "visible": false
+    },
+    {
+      "action": "death",
+      "phase": 0,
+      "visible": false
+    },
+    {
+      "action": "death",
+      "phase": 1,
+      "visible": false
+    },
+    {
+      "action": "death",
+      "phase": 2,
+      "visible": false
+    },
+    {
+      "action": "death",
+      "phase": 3,
+      "visible": false
+    },
+    {
+      "action": "death",
+      "phase": 4,
+      "visible": false
+    },
+    {
+      "action": "death",
+      "phase": 5,
+      "visible": false
+    },
+    {
+      "action": "attack 2",
+      "phase": 0,
+      "visible": false
+    },
+    {
+      "action": "attack 2",
+      "phase": 1,
+      "visible": false
+    },
+    {
+      "action": "attack 2",
+      "phase": 2,
+      "visible": false
+    },
+    {
+      "action": "attack 2",
+      "phase": 3,
+      "visible": false
+    },
+    {
+      "action": "attack 2",
+      "phase": 4,
+      "visible": false
+    },
+    {
+      "action": "attack 2",
+      "phase": 5,
+      "visible": false
+    }
+  ]
+}

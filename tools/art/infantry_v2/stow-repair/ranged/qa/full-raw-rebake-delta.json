@@ -1,0 +1,365 @@
+[
+  {
+    "id": "erenwald_crossbowman",
+    "raw_matches": 269,
+    "changed_climb_only": [
+      {
+        "frame": "back/climb_0.png",
+        "raster_sha256": "576adc37e6612b1805807e2a1f972f3f5671c1684581741f5c5ee53ceec1c188",
+        "old_raster_sha256": "cb8a8a362f73fedacd5723368ec56292a18f39ae7aef424a40fed5ca69c71018"
+      },
+      {
+        "frame": "back/climb_0_mask.png",
+        "raster_sha256": "5065741da710b8fa1e4236ad7c021f45371fc0a6ec8748a01875cf80e8f7535d",
+        "old_raster_sha256": "529260513531dff2c1457ecaeaa198fc891c8e21437657cc61f0622796ba999c"
+      },
+      {
+        "frame": "back/climb_1.png",
+        "raster_sha256": "838baa329ad5e6425c1bbbe1737612d9f0a3443d2f18b5ea516c132ba2d64c67",
+        "old_raster_sha256": "f0e1c4aba4e736b869fbefa4a72d9f1ee799e2604c99583cb78f78d87e77635f"
+      },
+      {
+        "frame": "back/climb_1_mask.png",
+        "raster_sha256": "0ca0ca91ffeef91273c9ef7153e299c119789461258a6df069778e31dde4ea1c",
+        "old_raster_sha256": "d29a4083190a1a004454b7467f3210954cbc7929cfe49501aa2b53fcc6e4494f"
+      },
+      {
+        "frame": "back/climb_2.png",
+        "raster_sha256": "7ba6d5551fcb184f6c0cd23fec685cc29fe6cffb8927319b11fe52ab559d29be",
+        "old_raster_sha256": "c6d1414a66350ce52e1586081718419be742b1a8ffd4e6025c4cdaf1e7c5334d"
+      },
+      {
+        "frame": "back/climb_2_mask.png",
+        "raster_sha256": "e71af81242439b2d24a7467cf0d9cdbbd92e0fd9a424e40ddb6e11b52bfb3fb3",
+        "old_raster_sha256": "794aaa9b2d4da085a901718b9df7e9e3532473ab8aa21e9d9a99652645e2d084"
+      },
+      {
+        "frame": "back/climb_3.png",
+        "raster_sha256": "37334845af5a189476720a5180e09e3e8eaab84372d1b77fa6b2e97067e8ceb3",
+        "old_raster_sha256": "77b4b41b6cf07e6f1bfa54ee7292494b4736052be0e32ea49f9dff7bd6fb687a"
+      },
+      {
+        "frame": "back/climb_3_mask.png",
+        "raster_sha256": "c9411b17ab4209434157f069de8fef866e085b8b54de828f9a49e3c69d18d54e",
+        "old_raster_sha256": "3f305157d9678c30b306ab163a736049916021805e25e8bfc41077623a12a806"
+      },
+      {
+        "frame": "back/climb_4.png",
+        "raster_sha256": "b92a0f7fdea63c2923ec73464b54f8fc760b7e28b60e6e66b6e87bc12063492c",
+        "old_raster_sha256": "6629d3f723b67b29b92050c1739a4e37a6461c559fe8799f290346194af8f724"
+      },
+      {
+        "frame": "back/climb_4_mask.png",
+        "raster_sha256": "25f27946be2b5bea8b49fb91e3ffe79fa43e1ccb1440747d4985fbccf6085ba4",
+        "old_raster_sha256": "34e36a10f40823e8ffc2eab7a755a1d198dd761f85d644e9b340e60fdd4ca2c1"
+      },
+      {
+        "frame": "back/climb_5.png",
+        "raster_sha256": "4382e7d3cdbf9f69ef89a3997419e46e121e97d600346965016912d15a10c710",
+        "old_raster_sha256": "19d1aafa6e0359d6850ffe90ed579517ee2a5e774a9ff9b2d35a957208185f94"
+      },
+      {
+        "frame": "back/climb_5_mask.png",
+        "raster_sha256": "5edac43b809b63e662e12ebe90fddf0e482a509578d0b40e590d1b54843ac1b6",
+        "old_raster_sha256": "fd106e33d541094364d7bbf1f7ac48f92c7510884edfb440952d0ac9398ccbd2"
+      },
+      {
+        "frame": "front/climb_0.png",
+        "raster_sha256": "41a05d8c3d126b4cddc7231ba350ff0cd5bb3345876204136b1ef8feb815591d",
+        "old_raster_sha256": "7e9f990a9a105bce6b4c71d9915274c74654fef064b662d21f81eaffb5441d23"
+      },
+      {
+        "frame": "front/climb_0_mask.png",
+        "raster_sha256": "3567fbe3fa16173b4681ecfb13fb43617e57a3914fea0ed0e9646ca8c6f64851",
+        "old_raster_sha256": "dfd4caea99517f8f3f7aaac5261cfee4d5394a2dd9a093ea57a0de465a926d7d"
+      },
+      {
+        "frame": "front/climb_1.png",
+        "raster_sha256": "61bec99e6909d2deb53a30f8135d78a7bce3fa8d774921b1faae4d0ddd50b606",
+        "old_raster_sha256": "ce375d6feea767511b2321fa7590e66b9765d5ae25c7d8a78fc9001b36e12698"
+      },
+      {
+        "frame": "front/climb_2.png",
+        "raster_sha256": "6d85706ab24df6bfc9098f253d41e7764074591e1fbfca44c33af8009708a7f6",
+        "old_raster_sha256": "b7980fc11cca058d597e9603534b742c9491b755fbf7b30e3ac214b839023e77"
+      },
+      {
+        "frame": "front/climb_3.png",
+        "raster_sha256": "a60e2b59f58abc2f17ba2f761ae283d60181387916ef6f3d79ce5d561404f487",
+        "old_raster_sha256": "f13515c6353197f11000ba6795dddf67c3ef65614e1516d300d37683065c93c3"
+      },
+      {
+        "frame": "front/climb_4.png",
+        "raster_sha256": "df106d01ad0a71d6c1446ad82d938e822bc431f2c081d0580cbecc6e0ac00927",
+        "old_raster_sha256": "ce341ec304697b90983f0817c2c73c652f28d232cebae90a27cbad67f693ae56"
+      },
+      {
+        "frame": "front/climb_5.png",
+        "raster_sha256": "3887f462cef78b559ebe03aef29efa1b0303735041a94fdfb788e779356b5e27",
+        "old_raster_sha256": "cf077e62fd62f036c8f522d5c740ff1a1cf4dcfe0c9425ed9d4c4c1491ab0c64"
+      }
+    ],
+    "unchanged_nonclimb": 264
+  },
+  {
+    "id": "sarven_crossbowman",
+    "raw_matches": 264,
+    "changed_climb_only": [
+      {
+        "frame": "back/climb_0.png",
+        "raster_sha256": "c4c4a8d0a2696185feff41d04f7ed82a10dd01f92b743700ea00518d37a4d730",
+        "old_raster_sha256": "89f5e6128d4b2bcc7fc612bcc236842762525decb20f199625886b8696a92add"
+      },
+      {
+        "frame": "back/climb_0_mask.png",
+        "raster_sha256": "68f1ffa0e7231c62806fc71e147e958b50227a0e487ead7ea125dc738502ea25",
+        "old_raster_sha256": "5c8ca5456a1a81c855888ae3192acb6511243a8b9eb6f9dedd2ca866041ea5c3"
+      },
+      {
+        "frame": "back/climb_1.png",
+        "raster_sha256": "9b69a2ab9b0f1d93903375af73e4833b91c36136797e980b632314e5ccf21a21",
+        "old_raster_sha256": "db0dfc8b5751240e62bd410fec28384213c802d55f8086ebcdf6c47a6c855813"
+      },
+      {
+        "frame": "back/climb_1_mask.png",
+        "raster_sha256": "3acad0a84a43d7773c211b9f8395c4eaa9ab759fc22591b2b64b24995599ca03",
+        "old_raster_sha256": "bff2062a899b76debfe614f9277af3bc52ac72ea7c85cee9d37c7c90ecbfe552"
+      },
+      {
+        "frame": "back/climb_2.png",
+        "raster_sha256": "f3bbd1a325555aa53254d230740d875437093a204d6df25582f452dc24af11e3",
+        "old_raster_sha256": "dda6cde15e6ee50e0151ece7215a80ff7efc5241bb2372faf78f06fa00eed11d"
+      },
+      {
+        "frame": "back/climb_2_mask.png",
+        "raster_sha256": "08b2c539ff12c49d3811c9b1fcf8bcb353cea734664cb1ffa25457716ebd87c8",
+        "old_raster_sha256": "970507bd13fccae8799bbdb76ba95c19e72a3c7084fd7ba78e882e930bd95ee7"
+      },
+      {
+        "frame": "back/climb_3.png",
+        "raster_sha256": "534b5e57083868bda3a2c1fa010f174e48ffcf5065ddecfafd4f8a9a74a6b684",
+        "old_raster_sha256": "b85a9c78383cf738b53798db4483e8930e957c89003b9e655053ffe827353971"
+      },
+      {
+        "frame": "back/climb_3_mask.png",
+        "raster_sha256": "06ffccfdc5668b09ddeaf3fdf31ae92f2dcec4d5915c8dc40a5cb3922c2e8cef",
+        "old_raster_sha256": "4eb42be0570d2c29c337324bd42c55be83f0eeae95a13580cc25e71bf13d2c5e"
+      },
+      {
+        "frame": "back/climb_4.png",
+        "raster_sha256": "b932a67e1ad1fc25579bc71ca032d8fd28e3462eb473973320d96005aa4a1c8f",
+        "old_raster_sha256": "6ca049dce708ebc36d489f62c617b104e7d12d8c8e96d0617a90fb4939272e52"
+      },
+      {
+        "frame": "back/climb_4_mask.png",
+        "raster_sha256": "f4441e8ceeb1f6212cec0850308469af641f829fa93d617c48e77bea40b2ddf6",
+        "old_raster_sha256": "ff2fb9ef7910edee6cbb479d6ff0093f25cf48ef23f6b0ecf2c70137777db4cb"
+      },
+      {
+        "frame": "back/climb_5.png",
+        "raster_sha256": "4eaa27253ee2df5254f8a28570e0a8ae3a8eb8bb922f7a493add6f0eaa062121",
+        "old_raster_sha256": "5498a9b91a392e0f4fb12b0ffa3bde19d3b9bd570d744caee0d655a753220aab"
+      },
+      {
+        "frame": "back/climb_5_mask.png",
+        "raster_sha256": "42c091f9b510279e9bee234d986a1739d71c9a4fd9030e0e6514e51ee6ae3771",
+        "old_raster_sha256": "6903ca24e8cad0037c7c6785a9ba678414ab3a42c41744e9e9dd9cef179549d7"
+      },
+      {
+        "frame": "front/climb_0.png",
+        "raster_sha256": "e1825e6b92bc2f3c679c1add67f1ea5fbe7191f78b10bb3fb5e99678b0aaaf22",
+        "old_raster_sha256": "45dd5690db3d8f72ace2631308ad9910ef2d32d07107ff548316ad01bef2dd26"
+      },
+      {
+        "frame": "front/climb_0_mask.png",
+        "raster_sha256": "0b0b1855b0188329ab7d7dedc903075819e9bcd8e6e6349d06af071efa837dac",
+        "old_raster_sha256": "6ad2460fb330f41aaa262885d6c48a0c81dadab6f3514897733f0c408fbba8e0"
+      },
+      {
+        "frame": "front/climb_1.png",
+        "raster_sha256": "2d7a49c2ce334917a82b347f8696500317cda286bd3f9448c8e9ce5e156c2cfb",
+        "old_raster_sha256": "008fac3a834aee9ae5a8e75c5541ad8f6f9f71750a8035ee81cbe86f02e13c2a"
+      },
+      {
+        "frame": "front/climb_1_mask.png",
+        "raster_sha256": "fe1ecb44b373e50c9ae36eb3c221dc5159d2e927f458eb31b972612288ee78ff",
+        "old_raster_sha256": "0a69afdb1e4de8c70e0598ca9e43f5a59b1a81b6b3fa4325f360ef7721018f51"
+      },
+      {
+        "frame": "front/climb_2.png",
+        "raster_sha256": "ee3f22e2409c1c2cf03f6eec052869d1f4afcc3cf565de2562a33082dc8ce12c",
+        "old_raster_sha256": "cd15a1cd621e7d93a4c47928f74f062c95d626407ae251412e6d32f49609de02"
+      },
+      {
+        "frame": "front/climb_2_mask.png",
+        "raster_sha256": "6ac6c0ddd26da2a598fcf09d56b976ab433e07743d303cc18537675d7af6b569",
+        "old_raster_sha256": "d117b9f53b3c9381155f221b7cace27d544a50743bfa91f78d1aced84644065a"
+      },
+      {
+        "frame": "front/climb_3.png",
+        "raster_sha256": "8c4b8f75d00f438865b736a0cbed0d4f1503a23e4840cc654577f491a9ab2dcb",
+        "old_raster_sha256": "173c2e9ae8426a86b5114d39dbf532054af9fd3e7a7c58d4bd2bdc22cfa8a707"
+      },
+      {
+        "frame": "front/climb_3_mask.png",
+        "raster_sha256": "945b3dcb2804d19e8870319d788c5d0e32392e90aa45e03f7701d4b3497437c4",
+        "old_raster_sha256": "ec6dfe83b7f12ee6398123248265f84bdadc743f18bdbe8c21c4b3744a50f3dc"
+      },
+      {
+        "frame": "front/climb_4.png",
+        "raster_sha256": "2b829f7070d1d2fdd66c1f05fdad095e376cace3500d988a0a91701bdb193f23",
+        "old_raster_sha256": "8f35e6f4d7b8124acb106588cf100e7f0bf8252d5a2bd5f22f802f9671b60e86"
+      },
+      {
+        "frame": "front/climb_4_mask.png",
+        "raster_sha256": "7177bb1c58a4f0db3c10c55bcf1cb10564b955d76a448c602395c71569d8b07d",
+        "old_raster_sha256": "00cb5086836aab581223435c05eeb6c53625ba0a2f41630726d0f7a4b06a7c96"
+      },
+      {
+        "frame": "front/climb_5.png",
+        "raster_sha256": "ba6621d79f5d7be9ad32bc1172658937368fb95116935db5c210e0cd60e567e7",
+        "old_raster_sha256": "426473d3b538b000f7382d505e45e3e4d9c40ab6c3e7b2e978c9afbe689ebb52"
+      },
+      {
+        "frame": "front/climb_5_mask.png",
+        "raster_sha256": "aa0ca8fbdbda50953f5c3c85b7a528b7a7b3f9bb8fba5bca05d728f056aeed95",
+        "old_raster_sha256": "9394db3e23e61f4759286c7cedb19ee091616d72511b60f540fa67b0507f9d5b"
+      }
+    ],
+    "unchanged_nonclimb": 264
+  },
+  {
+    "id": "erenwald_pavise",
+    "raw_matches": 276,
+    "changed_climb_only": [
+      {
+        "frame": "back/climb_0.png",
+        "raster_sha256": "fe89fc11968127fe2d86dc43345007796dda675ec30d550292b9c0597e06f154",
+        "old_raster_sha256": "1cd9f0d8c2c9ecbd459f7edb619624989ab44f3a2a7e3d7d99fb883698f34a3b"
+      },
+      {
+        "frame": "back/climb_1.png",
+        "raster_sha256": "fba84b5fc138be3138cd913ce26ceabb0bac54e1b18fd0ed960266b2b876da48",
+        "old_raster_sha256": "ded161a53a9fb742065879e32cbf14b3af0e7ac838402ba3085a8dde5fa3d2a7"
+      },
+      {
+        "frame": "back/climb_2.png",
+        "raster_sha256": "c40816c8601ab4a511f584c9fe861c69514394c982e3e1e45ff991ed4a6c7095",
+        "old_raster_sha256": "d6493a091ac9ddf4d51b55148c0127107ad19ed60248a86c39ddfd47a196f4d5"
+      },
+      {
+        "frame": "back/climb_3.png",
+        "raster_sha256": "92163a30f7a23f0504992803fab2a936b61615a2c8abc50ddbf051c08b15f785",
+        "old_raster_sha256": "5861f154ae1a191e98a982dc12569ba9c13c8e1783fccb3accc15700864f2bd4"
+      },
+      {
+        "frame": "back/climb_4.png",
+        "raster_sha256": "c595b94233484e6d395ddf4f93efa74b62eeae101defafed042a1a475e54d30e",
+        "old_raster_sha256": "f0436d7ea965ad6cf2008f8ee0d3eee932c90b8d1a5768f1fa2da2f765c2fb0b"
+      },
+      {
+        "frame": "back/climb_5.png",
+        "raster_sha256": "d313befc0d3f7e1d0622e42d7a8060b577c829219b5aceebb3c529194725cc53",
+        "old_raster_sha256": "17d9945bc8e535dfe923c9d2fdd2cde1ad08756a4d534d3392473cd06f2136f8"
+      },
+      {
+        "frame": "front/climb_0.png",
+        "raster_sha256": "700b0adb4af6f78ebb9ee42a953a12abcd37cc95b2b2f8779bb01008761b251c",
+        "old_raster_sha256": "b3a59e7b583b9459f289e86da6c297b1594ccf1cf654a91501888f4f1bac331b"
+      },
+      {
+        "frame": "front/climb_1.png",
+        "raster_sha256": "3ea7da9c15e50761443afe12be0b07b8b0a6e857b5b52845a0b684085cd6cf12",
+        "old_raster_sha256": "24fa0fa9d160f0c4e0847d57c4aa5f5828b31f81e9c88cca74b3eff28abdfacd"
+      },
+      {
+        "frame": "front/climb_2.png",
+        "raster_sha256": "26604d24a2040a35e8b1b96449e549dca250f6c39d2a7128a5819461c91c0382",
+        "old_raster_sha256": "ddf9ebf315a68fce218476fc3911241d53bcf54238a82dc338331b757ae1233b"
+      },
+      {
+        "frame": "front/climb_3.png",
+        "raster_sha256": "886b77fc0df7a52f5d5ac1fe1f1cdeb44ad8bc3c6bb1eebafc81ae4300f49b08",
+        "old_raster_sha256": "f950bcd76117373e3c8f3e33ad3a8b61077d55216956c0484266936c9ea4bf75"
+      },
+      {
+        "frame": "front/climb_4.png",
+        "raster_sha256": "c60b174b66460f5c3f6662d5044d21f9fdeae9c00c9170e5fc00f4c6f38b0af8",
+        "old_raster_sha256": "293e35b4284d5697bfa3c323a55b4642292d357554215574ad1acba1be1a1aa2"
+      },
+      {
+        "frame": "front/climb_5.png",
+        "raster_sha256": "841deb221e630b85dec2c6e8721c678f27147a79026d9ec35691bf320482a9fc",
+        "old_raster_sha256": "760d9d047331bdbc8f6b69a05b429080faf2e6eca42c0a6112e8dda95d94c31d"
+      }
+    ],
+    "unchanged_nonclimb": 264
+  },
+  {
+    "id": "sarven_pavise",
+    "raw_matches": 276,
+    "changed_climb_only": [
+      {
+        "frame": "back/climb_0.png",
+        "raster_sha256": "445898032a0614fc5ed190901caad6df01335a4769621d02e1c7fa4ff7088e42",
+        "old_raster_sha256": "fa1782664b2232cd7dcbe117e4c73d4d6c996e554d11f023ff9a593a7c398afe"
+      },
+      {
+        "frame": "back/climb_1.png",
+        "raster_sha256": "161c72dd2007f09b9d4f9f1c911e5c6c1e2a9f2d0e4714785133ff7be0efe6cf",
+        "old_raster_sha256": "9cf6fc6a167bb0f55fd3ec5c1959679e1793a5f13defdf50b4a7ebe79167a02c"
+      },
+      {
+        "frame": "back/climb_2.png",
+        "raster_sha256": "f7e7603ed97f28ef467980889291fdefdc0caca9cd53e5249f169351ecda9eeb",
+        "old_raster_sha256": "ce6b7899622f38ee0d3281704f0e1e770ba250ff4381a54543f199aa9beba437"
+      },
+      {
+        "frame": "back/climb_3.png",
+        "raster_sha256": "4c7b863f3821bea98b7dc13e12bd983184fe383fd3077fc53bb61458f600fad0",
+        "old_raster_sha256": "29aa475500aed91ac184d6fb783c0c0e783fb5dbb55e89f647c22663d83832aa"
+      },
+      {
+        "frame": "back/climb_4.png",
+        "raster_sha256": "37551d1face12d454e8f686849b4de79d66df48fa3db65c28493911307716b21",
+        "old_raster_sha256": "6d3991835dd1409cddc2396eea96382c6a627e3d122a28932a901ffb23bf672d"
+      },
+      {
+        "frame": "back/climb_5.png",
+        "raster_sha256": "21cd5e1060743f2ae9e560b653ee83732ecade40280d6f2eef58df43f5944392",
+        "old_raster_sha256": "461f19bb115f452b36fd6c2bec3f464f9d42cc896e436ef30e32be2fb2817333"
+      },
+      {
+        "frame": "front/climb_0.png",
+        "raster_sha256": "991351dbb1978e455a071539a492c813deac7ae73ad9fb6cf137f234e7f47ff7",
+        "old_raster_sha256": "077f4f6ea24a55c071be42b965c2cde11dff8f0348734f3b37a0598c6304e1db"
+      },
+      {
+        "frame": "front/climb_1.png",
+        "raster_sha256": "d5eb6f6911eb00cb4773ada1edba04b6c65b9ba202c70ed72892dc4d52bcd05b",
+        "old_raster_sha256": "10633bb415a04c37f37306a0a0cfca7860e61b1eeb2c715cf1ab658b197cfe5a"
+      },
+      {
+        "frame": "front/climb_2.png",
+        "raster_sha256": "d51e4d859fc9dd2a6703948d4fe50fe8e8202ca8a7529cb2eb8a78734c3aed93",
+        "old_raster_sha256": "4de1313bed5c6a8d79af3ed41421d1121b3c01a47a2908d4513961967d88614a"
+      },
+      {
+        "frame": "front/climb_3.png",
+        "raster_sha256": "8be24958887e9939d297e6b82352446cf987ff9ab5705b7d80f9175bbaab26aa",
+        "old_raster_sha256": "8dc81419207cf45ae048264556cfb864e5523a71b7d7b697d64b803bfe94b8e3"
+      },
+      {
+        "frame": "front/climb_4.png",
+        "raster_sha256": "3c1abb9e6bad865a7e250fc5aa2869b6017c7acee428417576078ae5ef57c7bb",
+        "old_raster_sha256": "45282479d427467a1146f5fa734a01bcc588180af73a941fc16e67d3fe93b55b"
+      },
+      {
+        "frame": "front/climb_5.png",
+        "raster_sha256": "5e39947602c6ba1d1931e9538d66e44bcd7a189ed2f2ae1345e562c1c8f85f48",
+        "old_raster_sha256": "cf24f23488691eb08504fe170d2b8b02521b0532fe4ac3fa6504f216ed712fdb"
+      }
+    ],
+    "unchanged_nonclimb": 264
+  }
+]

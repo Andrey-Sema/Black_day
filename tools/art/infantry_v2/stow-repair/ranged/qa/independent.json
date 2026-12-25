@@ -1,0 +1,5783 @@
+{
+  "appearances": [
+    {
+      "crouch_source": {
+        "max_foot_shift_m": 2e-06,
+        "pelvis_drop_m": [
+          0.165,
+          0.1218,
+          0.0786,
+          0.0402,
+          0.01748,
+          0.005
+        ],
+        "pose_report_sha256": "28eb449490e00ae1d870e3586a8da0af8a03e972141d392a7a100bfd430cb0b0",
+        "source_sha256": "0ab28dd3be5ba986d28d27026509fa4233568ed4d3fb680f648f259c4e2ab020"
+      },
+      "faction": "erenwald",
+      "flags": [],
+      "frames_checked": 144,
+      "kind": "crossbowman",
+      "manual_required": [
+        "pelvis and knees",
+        "two arms and articulated wrist",
+        "real grip, reload and ladder",
+        "role and faction silhouettes on 0.49 grayscale",
+        "art rubric 120/140"
+      ],
+      "ranged": true,
+      "records": [
+        {
+          "files": {
+            "unit_crossbowman_atlas.png": {
+              "bytes": 233451,
+              "sha256": "1e83f5e26bbdb913db39b14d20eb86da266e370adda08691e34df27bd7ab659f"
+            },
+            "unit_crossbowman_mask.png": {
+              "bytes": 90048,
+              "sha256": "322d5a3cc2dc342de25a43cf2288a3a55c208e805271cf0471b4a7d91e2262a1"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.28366,
+          "recovery_idle_iou": 0.98785,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                664,
+                828,
+                859,
+                923,
+                802
+              ],
+              "bounds": [
+                [
+                  51,
+                  37,
+                  108,
+                  123
+                ],
+                [
+                  51,
+                  37,
+                  108,
+                  123
+                ],
+                [
+                  50,
+                  36,
+                  108,
+                  123
+                ],
+                [
+                  50,
+                  36,
+                  106,
+                  123
+                ],
+                [
+                  50,
+                  36,
+                  103,
+                  124
+                ],
+                [
+                  50,
+                  36,
+                  102,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "death": {
+              "adjacent_effective_pixels": [
+                1924,
+                2166,
+                2179,
+                1931,
+                1335
+              ],
+              "bounds": [
+                [
+                  37,
+                  41,
+                  88,
+                  123
+                ],
+                [
+                  31,
+                  45,
+                  92,
+                  125
+                ],
+                [
+                  24,
+                  54,
+                  99,
+                  129
+                ],
+                [
+                  20,
+                  62,
+                  102,
+                  131
+                ],
+                [
+                  18,
+                  69,
+                  103,
+                  133
+                ],
+                [
+                  18,
+                  72,
+                  102,
+                  133
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                1037,
+                1060,
+                1056,
+                961,
+                783
+              ],
+              "bounds": [
+                [
+                  40,
+                  43,
+                  91,
+                  124
+                ],
+                [
+                  43,
+                  42,
+                  92,
+                  124
+                ],
+                [
+                  46,
+                  40,
+                  95,
+                  124
+                ],
+                [
+                  49,
+                  38,
+                  98,
+                  124
+                ],
+                [
+                  49,
+                  37,
+                  100,
+                  124
+                ],
+                [
+                  50,
+                  37,
+                  102,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                96,
+                170,
+                71,
+                71,
+                170
+              ],
+              "bounds": [
+                [
+                  50,
+                  36,
+                  102,
+                  124
+                ],
+                [
+                  49,
+                  37,
+                  102,
+                  124
+                ],
+                [
+                  50,
+                  37,
+                  102,
+                  124
+                ],
+                [
+                  50,
+                  37,
+                  102,
+                  124
+                ],
+                [
+                  50,
+                  37,
+                  102,
+                  124
+                ],
+                [
+                  49,
+                  37,
+                  102,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  51,
+                  37,
+                  108,
+                  123
+                ],
+                [
+                  51,
+                  37,
+                  108,
+                  123
+                ],
+                [
+                  51,
+                  37,
+                  108,
+                  123
+                ],
+                [
+                  51,
+                  37,
+                  108,
+                  123
+                ],
+                [
+                  51,
+                  37,
+                  108,
+                  123
+                ],
+                [
+                  51,
+                  37,
+                  108,
+                  123
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                484,
+                361,
+                337,
+                569,
+                612
+              ],
+              "bounds": [
+                [
+                  50,
+                  36,
+                  102,
+                  123
+                ],
+                [
+                  50,
+                  36,
+                  99,
+                  123
+                ],
+                [
+                  50,
+                  36,
+                  101,
+                  123
+                ],
+                [
+                  50,
+                  36,
+                  103,
+                  123
+                ],
+                [
+                  50,
+                  36,
+                  110,
+                  123
+                ],
+                [
+                  50,
+                  36,
+                  109,
+                  123
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                1318,
+                1298,
+                1161,
+                1066,
+                1389
+              ],
+              "bounds": [
+                [
+                  48,
+                  37,
+                  100,
+                  123
+                ],
+                [
+                  50,
+                  38,
+                  101,
+                  122
+                ],
+                [
+                  49,
+                  39,
+                  103,
+                  123
+                ],
+                [
+                  49,
+                  38,
+                  104,
+                  125
+                ],
+                [
+                  49,
+                  39,
+                  103,
+                  125
+                ],
+                [
+                  50,
+                  38,
+                  101,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "side"
+        },
+        {
+          "files": {
+            "unit_crossbowman_attack2_atlas.png": {
+              "bytes": 43138,
+              "sha256": "fbd68e1063d1eba71ea4741ba2b915012eef74c2fb3185ca11b6c161e18679cd"
+            },
+            "unit_crossbowman_attack2_mask.png": {
+              "bytes": 17678,
+              "sha256": "d2a960ee7955e8b15528778ea14184595339d2e7449970c57f72fda59202b694"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                687,
+                904,
+                950,
+                901,
+                802
+              ],
+              "bounds": [
+                [
+                  51,
+                  37,
+                  107,
+                  123
+                ],
+                [
+                  51,
+                  37,
+                  106,
+                  123
+                ],
+                [
+                  49,
+                  36,
+                  104,
+                  123
+                ],
+                [
+                  50,
+                  36,
+                  103,
+                  123
+                ],
+                [
+                  50,
+                  36,
+                  102,
+                  124
+                ],
+                [
+                  50,
+                  36,
+                  102,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "side"
+        },
+        {
+          "files": {
+            "unit_crossbowman_front_atlas.png": {
+              "bytes": 235108,
+              "sha256": "6a76a698ed46a3e18d5876f2cf1a2fc54f6e9cab7e3ed3ab3a08273997701f42"
+            },
+            "unit_crossbowman_front_mask.png": {
+              "bytes": 93129,
+              "sha256": "b5e71616b0c7510bf80c7c99a16a97a0bce25e66cc277967fc832c8645065f92"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.25279,
+          "recovery_idle_iou": 0.98585,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                489,
+                695,
+                682,
+                773,
+                706
+              ],
+              "bounds": [
+                [
+                  39,
+                  39,
+                  82,
+                  126
+                ],
+                [
+                  42,
+                  39,
+                  82,
+                  126
+                ],
+                [
+                  48,
+                  39,
+                  86,
+                  126
+                ],
+                [
+                  45,
+                  38,
+                  88,
+                  125
+                ],
+                [
+                  42,
+                  38,
+                  88,
+                  125
+                ],
+                [
+                  41,
+                  37,
+                  90,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "climb": {
+              "adjacent_effective_pixels": [
+                1144,
+                936,
+                1110,
+                1093,
+                929
+              ],
+              "bounds": [
+                [
+                  46,
+                  34,
+                  97,
+                  126
+                ],
+                [
+                  46,
+                  34,
+                  97,
+                  124
+                ],
+                [
+                  46,
+                  34,
+                  97,
+                  122
+                ],
+                [
+                  46,
+                  34,
+                  97,
+                  126
+                ],
+                [
+                  46,
+                  34,
+                  97,
+                  124
+                ],
+                [
+                  46,
+                  34,
+                  97,
+                  122
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                840,
+                905,
+                849,
+                706,
+                503
+              ],
+              "bounds": [
+                [
+                  40,
+                  42,
+                  84,
+                  125
+                ],
+                [
+                  40,
+                  41,
+                  85,
+                  125
+                ],
+                [
+                  40,
+                  40,
+                  87,
+                  125
+                ],
+                [
+                  40,
+                  39,
+                  88,
+                  125
+                ],
+                [
+                  41,
+                  38,
+                  89,
+                  125
+                ],
+                [
+                  41,
+                  38,
+                  90,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                65,
+                179,
+                79,
+                79,
+                179
+              ],
+              "bounds": [
+                [
+                  41,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  41,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  41,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  41,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  41,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  41,
+                  38,
+                  90,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  39,
+                  39,
+                  82,
+                  126
+                ],
+                [
+                  39,
+                  39,
+                  82,
+                  126
+                ],
+                [
+                  39,
+                  39,
+                  82,
+                  126
+                ],
+                [
+                  39,
+                  39,
+                  82,
+                  126
+                ],
+                [
+                  39,
+                  39,
+                  82,
+                  126
+                ],
+                [
+                  39,
+                  39,
+                  82,
+                  126
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                569,
+                528,
+                547,
+                564,
+                548
+              ],
+              "bounds": [
+                [
+                  47,
+                  38,
+                  86,
+                  125
+                ],
+                [
+                  46,
+                  38,
+                  87,
+                  125
+                ],
+                [
+                  46,
+                  38,
+                  89,
+                  125
+                ],
+                [
+                  46,
+                  38,
+                  87,
+                  125
+                ],
+                [
+                  45,
+                  38,
+                  84,
+                  125
+                ],
+                [
+                  39,
+                  38,
+                  82,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                1076,
+                1302,
+                1221,
+                1069,
+                1279
+              ],
+              "bounds": [
+                [
+                  41,
+                  40,
+                  90,
+                  128
+                ],
+                [
+                  41,
+                  41,
+                  90,
+                  126
+                ],
+                [
+                  41,
+                  41,
+                  90,
+                  124
+                ],
+                [
+                  41,
+                  40,
+                  90,
+                  128
+                ],
+                [
+                  41,
+                  41,
+                  90,
+                  126
+                ],
+                [
+                  41,
+                  41,
+                  90,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "front"
+        },
+        {
+          "files": {
+            "unit_crossbowman_front_attack2_atlas.png": {
+              "bytes": 42685,
+              "sha256": "a74a710f092ffb053c9851faf2c53e0da01b95403a5785b2a9ac2911f748177a"
+            },
+            "unit_crossbowman_front_attack2_mask.png": {
+              "bytes": 18377,
+              "sha256": "083b64a502b3c4a6eb91bcab159bf4664fc563d3541923d68a9c59f2f98aa2f8"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                598,
+                750,
+                824,
+                893,
+                801
+              ],
+              "bounds": [
+                [
+                  37,
+                  40,
+                  84,
+                  126
+                ],
+                [
+                  40,
+                  39,
+                  83,
+                  126
+                ],
+                [
+                  46,
+                  39,
+                  84,
+                  126
+                ],
+                [
+                  44,
+                  38,
+                  87,
+                  125
+                ],
+                [
+                  42,
+                  38,
+                  88,
+                  125
+                ],
+                [
+                  41,
+                  37,
+                  90,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "front"
+        },
+        {
+          "files": {
+            "unit_crossbowman_back_atlas.png": {
+              "bytes": 215772,
+              "sha256": "e2107ed6ee622f85f3338c4f8634d8b0a67c3bcd4592e01aba6d6a516797403d"
+            },
+            "unit_crossbowman_back_mask.png": {
+              "bytes": 90970,
+              "sha256": "dc4d7ddd2c47001df2ee1987a2613f75b61e9b81e79c481b4e0cd22200044203"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.35985,
+          "recovery_idle_iou": 0.98915,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                345,
+                465,
+                522,
+                583,
+                462
+              ],
+              "bounds": [
+                [
+                  46,
+                  37,
+                  89,
+                  126
+                ],
+                [
+                  46,
+                  36,
+                  86,
+                  125
+                ],
+                [
+                  42,
+                  37,
+                  81,
+                  125
+                ],
+                [
+                  40,
+                  38,
+                  83,
+                  125
+                ],
+                [
+                  40,
+                  40,
+                  86,
+                  124
+                ],
+                [
+                  38,
+                  40,
+                  87,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "climb": {
+              "adjacent_effective_pixels": [
+                1113,
+                718,
+                1124,
+                1128,
+                715
+              ],
+              "bounds": [
+                [
+                  30,
+                  31,
+                  82,
+                  123
+                ],
+                [
+                  30,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  30,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  30,
+                  31,
+                  82,
+                  123
+                ],
+                [
+                  30,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  30,
+                  35,
+                  82,
+                  120
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                1009,
+                1031,
+                1061,
+                925,
+                716
+              ],
+              "bounds": [
+                [
+                  44,
+                  50,
+                  88,
+                  124
+                ],
+                [
+                  43,
+                  49,
+                  88,
+                  124
+                ],
+                [
+                  42,
+                  47,
+                  88,
+                  124
+                ],
+                [
+                  40,
+                  43,
+                  88,
+                  124
+                ],
+                [
+                  39,
+                  42,
+                  87,
+                  124
+                ],
+                [
+                  38,
+                  40,
+                  87,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                60,
+                146,
+                65,
+                65,
+                146
+              ],
+              "bounds": [
+                [
+                  38,
+                  40,
+                  87,
+                  124
+                ],
+                [
+                  38,
+                  40,
+                  87,
+                  124
+                ],
+                [
+                  38,
+                  40,
+                  87,
+                  124
+                ],
+                [
+                  38,
+                  41,
+                  87,
+                  124
+                ],
+                [
+                  38,
+                  40,
+                  87,
+                  124
+                ],
+                [
+                  38,
+                  40,
+                  87,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  46,
+                  35,
+                  89,
+                  126
+                ],
+                [
+                  46,
+                  35,
+                  89,
+                  126
+                ],
+                [
+                  46,
+                  35,
+                  89,
+                  126
+                ],
+                [
+                  46,
+                  35,
+                  89,
+                  126
+                ],
+                [
+                  46,
+                  35,
+                  89,
+                  126
+                ],
+                [
+                  46,
+                  35,
+                  89,
+                  126
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                157,
+                138,
+                115,
+                165,
+                277
+              ],
+              "bounds": [
+                [
+                  41,
+                  39,
+                  82,
+                  125
+                ],
+                [
+                  41,
+                  39,
+                  82,
+                  125
+                ],
+                [
+                  39,
+                  39,
+                  82,
+                  125
+                ],
+                [
+                  41,
+                  39,
+                  82,
+                  125
+                ],
+                [
+                  43,
+                  39,
+                  83,
+                  125
+                ],
+                [
+                  46,
+                  35,
+                  88,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                1133,
+                1078,
+                1007,
+                1123,
+                1064
+              ],
+              "bounds": [
+                [
+                  38,
+                  40,
+                  87,
+                  127
+                ],
+                [
+                  38,
+                  41,
+                  87,
+                  122
+                ],
+                [
+                  38,
+                  41,
+                  87,
+                  125
+                ],
+                [
+                  38,
+                  40,
+                  87,
+                  127
+                ],
+                [
+                  38,
+                  41,
+                  87,
+                  122
+                ],
+                [
+                  38,
+                  41,
+                  87,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "back"
+        },
+        {
+          "files": {
+            "unit_crossbowman_back_attack2_atlas.png": {
+              "bytes": 44179,
+              "sha256": "878b87023100577a92d6ba7f09fcdae082f9d12e5afb328f7c8a8540435a8a7b"
+            },
+            "unit_crossbowman_back_attack2_mask.png": {
+              "bytes": 18904,
+              "sha256": "94e6f91da7904a39bd28677c658424931d5de464210967be382dbb0e9df6c1dd"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                579,
+                755,
+                788,
+                769,
+                616
+              ],
+              "bounds": [
+                [
+                  45,
+                  33,
+                  91,
+                  126
+                ],
+                [
+                  45,
+                  34,
+                  88,
+                  125
+                ],
+                [
+                  44,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  41,
+                  38,
+                  84,
+                  125
+                ],
+                [
+                  40,
+                  40,
+                  86,
+                  124
+                ],
+                [
+                  38,
+                  40,
+                  87,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "back"
+        }
+      ],
+      "safe_uniform_crop": {
+        "alpha_roundtrip_pairs": 144,
+        "crop_rgba8_join_24_rows_bytes": 11722752,
+        "cropped_pivot": [
+          48,
+          92
+        ],
+        "full_rgba8_join_24_rows_bytes": 31850496,
+        "rect": [
+          16,
+          29,
+          96,
+          106
+        ],
+        "relative_cell_area": 0.368056
+      },
+      "technical_pass": true
+    },
+    {
+      "crouch_source": {
+        "max_foot_shift_m": 2e-06,
+        "pelvis_drop_m": [
+          0.165,
+          0.1218,
+          0.0786,
+          0.0402,
+          0.01748,
+          0.005
+        ],
+        "pose_report_sha256": "776b6d3d1a4842d874951c48c529ee2a31f5d003dcba7e7697f60f62cb0561fe",
+        "source_sha256": "e1527fb1e93451aae0efc732650672dd14131e365005e22e03d1c70f6709fceb"
+      },
+      "faction": "sarven",
+      "flags": [],
+      "frames_checked": 144,
+      "kind": "crossbowman",
+      "manual_required": [
+        "pelvis and knees",
+        "two arms and articulated wrist",
+        "real grip, reload and ladder",
+        "role and faction silhouettes on 0.49 grayscale",
+        "art rubric 120/140"
+      ],
+      "ranged": true,
+      "records": [
+        {
+          "files": {
+            "unit_crossbowman_atlas.png": {
+              "bytes": 213813,
+              "sha256": "128cf3bf6911f21403fd637c32135e775c8bc694dafa95b4b09490de3f8a4455"
+            },
+            "unit_crossbowman_mask.png": {
+              "bytes": 82628,
+              "sha256": "9a37f680f6ac28c3eb20a944cd752e71049facaf125869862a82f435576ce1c8"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.29183,
+          "recovery_idle_iou": 0.98486,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                580,
+                747,
+                811,
+                828,
+                721
+              ],
+              "bounds": [
+                [
+                  52,
+                  34,
+                  99,
+                  123
+                ],
+                [
+                  53,
+                  34,
+                  99,
+                  123
+                ],
+                [
+                  52,
+                  33,
+                  99,
+                  123
+                ],
+                [
+                  52,
+                  33,
+                  97,
+                  123
+                ],
+                [
+                  51,
+                  33,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  33,
+                  94,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "death": {
+              "adjacent_effective_pixels": [
+                1823,
+                2096,
+                2114,
+                1871,
+                1259
+              ],
+              "bounds": [
+                [
+                  39,
+                  41,
+                  83,
+                  123
+                ],
+                [
+                  31,
+                  49,
+                  92,
+                  125
+                ],
+                [
+                  23,
+                  62,
+                  99,
+                  129
+                ],
+                [
+                  17,
+                  70,
+                  102,
+                  131
+                ],
+                [
+                  15,
+                  78,
+                  103,
+                  133
+                ],
+                [
+                  15,
+                  80,
+                  102,
+                  133
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                961,
+                987,
+                985,
+                868,
+                692
+              ],
+              "bounds": [
+                [
+                  42,
+                  42,
+                  83,
+                  124
+                ],
+                [
+                  45,
+                  39,
+                  86,
+                  124
+                ],
+                [
+                  48,
+                  37,
+                  88,
+                  124
+                ],
+                [
+                  49,
+                  35,
+                  90,
+                  124
+                ],
+                [
+                  50,
+                  34,
+                  92,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                71,
+                158,
+                81,
+                81,
+                158
+              ],
+              "bounds": [
+                [
+                  51,
+                  33,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  33,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  33,
+                  94,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  52,
+                  34,
+                  100,
+                  123
+                ],
+                [
+                  52,
+                  34,
+                  100,
+                  123
+                ],
+                [
+                  52,
+                  34,
+                  100,
+                  123
+                ],
+                [
+                  52,
+                  34,
+                  100,
+                  123
+                ],
+                [
+                  52,
+                  34,
+                  100,
+                  123
+                ],
+                [
+                  52,
+                  34,
+                  100,
+                  123
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                399,
+                216,
+                249,
+                439,
+                505
+              ],
+              "bounds": [
+                [
+                  52,
+                  33,
+                  95,
+                  123
+                ],
+                [
+                  52,
+                  33,
+                  92,
+                  123
+                ],
+                [
+                  52,
+                  33,
+                  93,
+                  123
+                ],
+                [
+                  52,
+                  33,
+                  95,
+                  123
+                ],
+                [
+                  52,
+                  33,
+                  100,
+                  123
+                ],
+                [
+                  52,
+                  33,
+                  100,
+                  123
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                1227,
+                1201,
+                1032,
+                936,
+                1281
+              ],
+              "bounds": [
+                [
+                  48,
+                  34,
+                  92,
+                  123
+                ],
+                [
+                  51,
+                  35,
+                  93,
+                  122
+                ],
+                [
+                  52,
+                  36,
+                  95,
+                  123
+                ],
+                [
+                  52,
+                  35,
+                  96,
+                  125
+                ],
+                [
+                  52,
+                  36,
+                  95,
+                  125
+                ],
+                [
+                  52,
+                  35,
+                  93,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "side"
+        },
+        {
+          "files": {
+            "unit_crossbowman_attack2_atlas.png": {
+              "bytes": 39737,
+              "sha256": "b79d4405a50a37e3c6570a0c32f5ec4c5e59cc3bddc50d6c1023bc0043dd904b"
+            },
+            "unit_crossbowman_attack2_mask.png": {
+              "bytes": 16459,
+              "sha256": "5750f61efee853f24e800211b11a1eb75460e1526b266d72055c01c98cfc6850"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                661,
+                825,
+                857,
+                824,
+                745
+              ],
+              "bounds": [
+                [
+                  52,
+                  34,
+                  98,
+                  123
+                ],
+                [
+                  51,
+                  34,
+                  97,
+                  123
+                ],
+                [
+                  49,
+                  33,
+                  94,
+                  123
+                ],
+                [
+                  52,
+                  33,
+                  95,
+                  123
+                ],
+                [
+                  51,
+                  33,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  33,
+                  94,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "side"
+        },
+        {
+          "files": {
+            "unit_crossbowman_front_atlas.png": {
+              "bytes": 218699,
+              "sha256": "4e570a34ca2acdea66f1482e77233a3ffbf1b11e32c789cfd9875558569cac1a"
+            },
+            "unit_crossbowman_front_mask.png": {
+              "bytes": 88607,
+              "sha256": "9d88098ed6c761385e14c2d8e5841137fb33a7e51aa9459ccc1f60b0d64d8409"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.31137,
+          "recovery_idle_iou": 0.99036,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                438,
+                558,
+                582,
+                659,
+                584
+              ],
+              "bounds": [
+                [
+                  44,
+                  37,
+                  82,
+                  126
+                ],
+                [
+                  46,
+                  36,
+                  82,
+                  126
+                ],
+                [
+                  46,
+                  36,
+                  82,
+                  126
+                ],
+                [
+                  45,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  42,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  41,
+                  34,
+                  82,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "climb": {
+              "adjacent_effective_pixels": [
+                1107,
+                962,
+                1109,
+                1088,
+                956
+              ],
+              "bounds": [
+                [
+                  46,
+                  42,
+                  88,
+                  126
+                ],
+                [
+                  46,
+                  42,
+                  88,
+                  124
+                ],
+                [
+                  46,
+                  42,
+                  88,
+                  122
+                ],
+                [
+                  46,
+                  42,
+                  88,
+                  126
+                ],
+                [
+                  46,
+                  42,
+                  88,
+                  124
+                ],
+                [
+                  46,
+                  42,
+                  88,
+                  122
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                733,
+                758,
+                714,
+                521,
+                367
+              ],
+              "bounds": [
+                [
+                  40,
+                  39,
+                  82,
+                  125
+                ],
+                [
+                  40,
+                  38,
+                  83,
+                  125
+                ],
+                [
+                  40,
+                  37,
+                  83,
+                  125
+                ],
+                [
+                  40,
+                  36,
+                  83,
+                  125
+                ],
+                [
+                  41,
+                  35,
+                  83,
+                  125
+                ],
+                [
+                  41,
+                  35,
+                  82,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                57,
+                154,
+                66,
+                66,
+                154
+              ],
+              "bounds": [
+                [
+                  41,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  41,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  41,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  41,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  41,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  41,
+                  35,
+                  82,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  46,
+                  37,
+                  82,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  82,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  82,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  82,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  82,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  82,
+                  126
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                462,
+                347,
+                386,
+                437,
+                463
+              ],
+              "bounds": [
+                [
+                  46,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  46,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  46,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  46,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  46,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  45,
+                  35,
+                  82,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                944,
+                1183,
+                1106,
+                952,
+                1175
+              ],
+              "bounds": [
+                [
+                  41,
+                  37,
+                  83,
+                  128
+                ],
+                [
+                  41,
+                  38,
+                  83,
+                  126
+                ],
+                [
+                  41,
+                  38,
+                  82,
+                  124
+                ],
+                [
+                  41,
+                  37,
+                  82,
+                  128
+                ],
+                [
+                  41,
+                  38,
+                  83,
+                  126
+                ],
+                [
+                  41,
+                  38,
+                  83,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "front"
+        },
+        {
+          "files": {
+            "unit_crossbowman_front_attack2_atlas.png": {
+              "bytes": 40963,
+              "sha256": "3bf366bc02be5946a9926d0b58cdd7ca59106dd43a7cef0cd2d597cf926a5006"
+            },
+            "unit_crossbowman_front_attack2_mask.png": {
+              "bytes": 17814,
+              "sha256": "1e7de0609df2cfb8c02bf8e7ab8ec1e9406e037ccd4ad769d0ca6534bc63f8c5"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                531,
+                684,
+                757,
+                777,
+                672
+              ],
+              "bounds": [
+                [
+                  42,
+                  37,
+                  83,
+                  126
+                ],
+                [
+                  44,
+                  36,
+                  83,
+                  126
+                ],
+                [
+                  47,
+                  36,
+                  82,
+                  126
+                ],
+                [
+                  44,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  42,
+                  35,
+                  82,
+                  125
+                ],
+                [
+                  41,
+                  34,
+                  82,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "front"
+        },
+        {
+          "files": {
+            "unit_crossbowman_back_atlas.png": {
+              "bytes": 201807,
+              "sha256": "f6b90cbd2571eb612a3a1123f38f05c980dff22c822fc0cfca29700854a63fb0"
+            },
+            "unit_crossbowman_back_mask.png": {
+              "bytes": 83850,
+              "sha256": "e63c530b38f31b2aa989c1e913de71426fffa7f8b5e5e198aac090819f0a3416"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.35974,
+          "recovery_idle_iou": 0.99015,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                307,
+                422,
+                448,
+                430,
+                340
+              ],
+              "bounds": [
+                [
+                  46,
+                  37,
+                  84,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  82,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  82,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  83,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  86,
+                  124
+                ],
+                [
+                  46,
+                  37,
+                  87,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "climb": {
+              "adjacent_effective_pixels": [
+                1131,
+                785,
+                1147,
+                1142,
+                782
+              ],
+              "bounds": [
+                [
+                  38,
+                  31,
+                  82,
+                  123
+                ],
+                [
+                  38,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  38,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  38,
+                  31,
+                  82,
+                  123
+                ],
+                [
+                  38,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  38,
+                  35,
+                  82,
+                  120
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                1003,
+                1056,
+                991,
+                857,
+                614
+              ],
+              "bounds": [
+                [
+                  46,
+                  54,
+                  88,
+                  124
+                ],
+                [
+                  45,
+                  49,
+                  88,
+                  124
+                ],
+                [
+                  45,
+                  45,
+                  88,
+                  124
+                ],
+                [
+                  45,
+                  41,
+                  88,
+                  124
+                ],
+                [
+                  45,
+                  39,
+                  87,
+                  124
+                ],
+                [
+                  46,
+                  38,
+                  87,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                57,
+                146,
+                59,
+                59,
+                146
+              ],
+              "bounds": [
+                [
+                  46,
+                  38,
+                  87,
+                  124
+                ],
+                [
+                  46,
+                  38,
+                  87,
+                  124
+                ],
+                [
+                  46,
+                  38,
+                  87,
+                  124
+                ],
+                [
+                  46,
+                  39,
+                  87,
+                  124
+                ],
+                [
+                  46,
+                  38,
+                  87,
+                  124
+                ],
+                [
+                  46,
+                  38,
+                  87,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  46,
+                  37,
+                  83,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  83,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  83,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  83,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  83,
+                  126
+                ],
+                [
+                  46,
+                  37,
+                  83,
+                  126
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                107,
+                66,
+                73,
+                114,
+                205
+              ],
+              "bounds": [
+                [
+                  46,
+                  37,
+                  82,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  83,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  82,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  83,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  82,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  83,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                1018,
+                987,
+                924,
+                1051,
+                961
+              ],
+              "bounds": [
+                [
+                  44,
+                  38,
+                  87,
+                  127
+                ],
+                [
+                  45,
+                  39,
+                  87,
+                  122
+                ],
+                [
+                  46,
+                  39,
+                  87,
+                  125
+                ],
+                [
+                  46,
+                  38,
+                  87,
+                  127
+                ],
+                [
+                  45,
+                  39,
+                  87,
+                  122
+                ],
+                [
+                  45,
+                  39,
+                  87,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "back"
+        },
+        {
+          "files": {
+            "unit_crossbowman_back_attack2_atlas.png": {
+              "bytes": 41440,
+              "sha256": "1b90f309dd791deed2cbcd57a4fa2af6400fa8dbbf378892f1cfe54cf44ffc3b"
+            },
+            "unit_crossbowman_back_attack2_mask.png": {
+              "bytes": 17386,
+              "sha256": "19473d56e8f45d22365f1f7c9389f6aacc33e02f217d8c9bac1e7317865bc352"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                485,
+                638,
+                628,
+                611,
+                481
+              ],
+              "bounds": [
+                [
+                  45,
+                  37,
+                  86,
+                  126
+                ],
+                [
+                  45,
+                  37,
+                  84,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  81,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  84,
+                  125
+                ],
+                [
+                  46,
+                  37,
+                  86,
+                  124
+                ],
+                [
+                  46,
+                  37,
+                  87,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "back"
+        }
+      ],
+      "safe_uniform_crop": {
+        "alpha_roundtrip_pairs": 144,
+        "crop_rgba8_join_24_rows_bytes": 11234304,
+        "cropped_pivot": [
+          51,
+          92
+        ],
+        "full_rgba8_join_24_rows_bytes": 31850496,
+        "rect": [
+          13,
+          29,
+          92,
+          106
+        ],
+        "relative_cell_area": 0.35272
+      },
+      "technical_pass": true
+    },
+    {
+      "crouch_source": {
+        "max_foot_shift_m": 2e-06,
+        "pelvis_drop_m": [
+          0.165,
+          0.1218,
+          0.0786,
+          0.0402,
+          0.01748,
+          0.005
+        ],
+        "pose_report_sha256": "40b94505393dab36fd4af3a0db179bbd435cbe6fbe66e69d37f823011da38986",
+        "source_sha256": "374ac060d53260c9c8c920632e229535db81adbb5e85ad621f290c04e664c4a2"
+      },
+      "faction": "erenwald",
+      "flags": [],
+      "frames_checked": 144,
+      "kind": "pavise",
+      "manual_required": [
+        "pelvis and knees",
+        "two arms and articulated wrist",
+        "real grip, reload and ladder",
+        "role and faction silhouettes on 0.49 grayscale",
+        "art rubric 120/140"
+      ],
+      "ranged": false,
+      "records": [
+        {
+          "files": {
+            "unit_pavise_atlas.png": {
+              "bytes": 249692,
+              "sha256": "69107d46496801c0c7107903c423bcec28e8ce06dbafb4075c1fe318ef2bac83"
+            },
+            "unit_pavise_mask.png": {
+              "bytes": 91406,
+              "sha256": "34fae82c6ffd80a280d97c69c650ebb66a9ccbf5cff8ee93404497101ea5aba2"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.29548,
+          "recovery_idle_iou": 0.99181,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                555,
+                754,
+                770,
+                820,
+                772
+              ],
+              "bounds": [
+                [
+                  57,
+                  31,
+                  101,
+                  124
+                ],
+                [
+                  56,
+                  31,
+                  99,
+                  124
+                ],
+                [
+                  55,
+                  31,
+                  95,
+                  124
+                ],
+                [
+                  54,
+                  31,
+                  95,
+                  124
+                ],
+                [
+                  53,
+                  31,
+                  95,
+                  124
+                ],
+                [
+                  51,
+                  31,
+                  95,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "death": {
+              "adjacent_effective_pixels": [
+                2757,
+                3047,
+                3048,
+                2728,
+                2097
+              ],
+              "bounds": [
+                [
+                  38,
+                  30,
+                  94,
+                  123
+                ],
+                [
+                  32,
+                  34,
+                  94,
+                  125
+                ],
+                [
+                  21,
+                  46,
+                  99,
+                  129
+                ],
+                [
+                  14,
+                  60,
+                  102,
+                  131
+                ],
+                [
+                  11,
+                  70,
+                  103,
+                  133
+                ],
+                [
+                  11,
+                  74,
+                  102,
+                  133
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                1261,
+                1342,
+                1276,
+                1137,
+                892
+              ],
+              "bounds": [
+                [
+                  41,
+                  33,
+                  94,
+                  124
+                ],
+                [
+                  44,
+                  33,
+                  93,
+                  124
+                ],
+                [
+                  47,
+                  33,
+                  93,
+                  124
+                ],
+                [
+                  50,
+                  33,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                82,
+                157,
+                81,
+                81,
+                157
+              ],
+              "bounds": [
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  52,
+                  31,
+                  95,
+                  124
+                ],
+                [
+                  52,
+                  31,
+                  95,
+                  124
+                ],
+                [
+                  52,
+                  31,
+                  95,
+                  124
+                ],
+                [
+                  52,
+                  31,
+                  95,
+                  124
+                ],
+                [
+                  52,
+                  31,
+                  95,
+                  124
+                ],
+                [
+                  52,
+                  31,
+                  95,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                82,
+                157,
+                81,
+                81,
+                157
+              ],
+              "bounds": [
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                1224,
+                991,
+                1043,
+                949,
+                1015
+              ],
+              "bounds": [
+                [
+                  48,
+                  34,
+                  93,
+                  123
+                ],
+                [
+                  51,
+                  33,
+                  93,
+                  122
+                ],
+                [
+                  51,
+                  33,
+                  93,
+                  123
+                ],
+                [
+                  51,
+                  34,
+                  93,
+                  125
+                ],
+                [
+                  51,
+                  35,
+                  93,
+                  125
+                ],
+                [
+                  52,
+                  35,
+                  93,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "side"
+        },
+        {
+          "files": {
+            "unit_pavise_attack2_atlas.png": {
+              "bytes": 40523,
+              "sha256": "a9e1da8d78b3473ad951a65f13c684e47fc2f1158bd97a1412e741ade3adbb07"
+            },
+            "unit_pavise_attack2_mask.png": {
+              "bytes": 13898,
+              "sha256": "b8dad259e58ba1c9dd62921892f429dd7a872f7a84b043ad57605be995086df3"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                546,
+                650,
+                785,
+                838,
+                768
+              ],
+              "bounds": [
+                [
+                  56,
+                  34,
+                  101,
+                  124
+                ],
+                [
+                  55,
+                  34,
+                  104,
+                  124
+                ],
+                [
+                  54,
+                  34,
+                  103,
+                  124
+                ],
+                [
+                  53,
+                  34,
+                  96,
+                  124
+                ],
+                [
+                  52,
+                  34,
+                  95,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  95,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "side"
+        },
+        {
+          "files": {
+            "unit_pavise_front_atlas.png": {
+              "bytes": 220533,
+              "sha256": "3aaaffeddb6a76da5e1f717a5fa3b3a05e7db9dd1a79f0cc9cabae171a8b743c"
+            },
+            "unit_pavise_front_mask.png": {
+              "bytes": 83384,
+              "sha256": "305e973e12528f04882eca4c97b80e1a1bb09c78fc83ffc67956124ac7979f8a"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.28185,
+          "recovery_idle_iou": 0.99488,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                360,
+                477,
+                545,
+                637,
+                591
+              ],
+              "bounds": [
+                [
+                  34,
+                  44,
+                  89,
+                  125
+                ],
+                [
+                  32,
+                  44,
+                  89,
+                  125
+                ],
+                [
+                  27,
+                  43,
+                  89,
+                  125
+                ],
+                [
+                  25,
+                  41,
+                  89,
+                  125
+                ],
+                [
+                  32,
+                  40,
+                  89,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  89,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "climb": {
+              "adjacent_effective_pixels": [
+                1069,
+                891,
+                1055,
+                1038,
+                886
+              ],
+              "bounds": [
+                [
+                  46,
+                  35,
+                  83,
+                  126
+                ],
+                [
+                  46,
+                  35,
+                  83,
+                  124
+                ],
+                [
+                  46,
+                  35,
+                  83,
+                  122
+                ],
+                [
+                  46,
+                  35,
+                  83,
+                  126
+                ],
+                [
+                  46,
+                  35,
+                  83,
+                  124
+                ],
+                [
+                  46,
+                  35,
+                  83,
+                  122
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                1385,
+                1417,
+                1320,
+                963,
+                606
+              ],
+              "bounds": [
+                [
+                  27,
+                  42,
+                  94,
+                  125
+                ],
+                [
+                  29,
+                  41,
+                  93,
+                  125
+                ],
+                [
+                  32,
+                  40,
+                  92,
+                  125
+                ],
+                [
+                  35,
+                  39,
+                  91,
+                  125
+                ],
+                [
+                  36,
+                  38,
+                  91,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                41,
+                92,
+                31,
+                31,
+                92
+              ],
+              "bounds": [
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  28,
+                  37,
+                  89,
+                  125
+                ],
+                [
+                  28,
+                  37,
+                  89,
+                  125
+                ],
+                [
+                  28,
+                  37,
+                  89,
+                  125
+                ],
+                [
+                  28,
+                  37,
+                  89,
+                  125
+                ],
+                [
+                  28,
+                  37,
+                  89,
+                  125
+                ],
+                [
+                  28,
+                  37,
+                  89,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                41,
+                92,
+                31,
+                31,
+                92
+              ],
+              "bounds": [
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  90,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                927,
+                792,
+                908,
+                783,
+                788
+              ],
+              "bounds": [
+                [
+                  37,
+                  40,
+                  90,
+                  128
+                ],
+                [
+                  37,
+                  41,
+                  90,
+                  126
+                ],
+                [
+                  37,
+                  41,
+                  90,
+                  124
+                ],
+                [
+                  37,
+                  40,
+                  90,
+                  128
+                ],
+                [
+                  37,
+                  41,
+                  90,
+                  126
+                ],
+                [
+                  37,
+                  41,
+                  90,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "front"
+        },
+        {
+          "files": {
+            "unit_pavise_front_attack2_atlas.png": {
+              "bytes": 35990,
+              "sha256": "d696961cea25ed31c2b22fba191faf8f4f95c80898273fe8e9cf92e0a0170eae"
+            },
+            "unit_pavise_front_attack2_mask.png": {
+              "bytes": 13694,
+              "sha256": "c78b978e038cd3786248aaf9f86e17a51e453d0b710d9f9c36f4ad238baba2f9"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                379,
+                452,
+                466,
+                603,
+                582
+              ],
+              "bounds": [
+                [
+                  30,
+                  45,
+                  89,
+                  125
+                ],
+                [
+                  33,
+                  45,
+                  89,
+                  125
+                ],
+                [
+                  36,
+                  43,
+                  89,
+                  125
+                ],
+                [
+                  33,
+                  41,
+                  89,
+                  125
+                ],
+                [
+                  33,
+                  40,
+                  89,
+                  125
+                ],
+                [
+                  37,
+                  38,
+                  89,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "front"
+        },
+        {
+          "files": {
+            "unit_pavise_back_atlas.png": {
+              "bytes": 236928,
+              "sha256": "41acfd7c4252524b7af7238a53c9071b527ee063bd5565c48a5e0a4bfdf6a8a9"
+            },
+            "unit_pavise_back_mask.png": {
+              "bytes": 84986,
+              "sha256": "93bf15f626a3587943662b4143f8d2caba6a4d8ee3f5b37bdc3f6c6c37165672"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.30659,
+          "recovery_idle_iou": 0.99491,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                212,
+                347,
+                439,
+                433,
+                344
+              ],
+              "bounds": [
+                [
+                  39,
+                  28,
+                  94,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  96,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  101,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  103,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  96,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  91,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "climb": {
+              "adjacent_effective_pixels": [
+                492,
+                524,
+                456,
+                457,
+                526
+              ],
+              "bounds": [
+                [
+                  45,
+                  31,
+                  82,
+                  123
+                ],
+                [
+                  45,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  45,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  45,
+                  31,
+                  82,
+                  123
+                ],
+                [
+                  45,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  45,
+                  35,
+                  82,
+                  120
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                1256,
+                1309,
+                1207,
+                910,
+                603
+              ],
+              "bounds": [
+                [
+                  34,
+                  38,
+                  101,
+                  124
+                ],
+                [
+                  35,
+                  37,
+                  99,
+                  124
+                ],
+                [
+                  36,
+                  36,
+                  96,
+                  124
+                ],
+                [
+                  37,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  37,
+                  33,
+                  92,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                28,
+                84,
+                35,
+                35,
+                84
+              ],
+              "bounds": [
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  39,
+                  28,
+                  100,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  100,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  100,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  100,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  100,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  100,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                28,
+                84,
+                35,
+                35,
+                84
+              ],
+              "bounds": [
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                1051,
+                999,
+                962,
+                1048,
+                1007
+              ],
+              "bounds": [
+                [
+                  38,
+                  33,
+                  91,
+                  127
+                ],
+                [
+                  38,
+                  32,
+                  91,
+                  122
+                ],
+                [
+                  38,
+                  32,
+                  91,
+                  125
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  127
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  122
+                ],
+                [
+                  38,
+                  33,
+                  91,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "back"
+        },
+        {
+          "files": {
+            "unit_pavise_back_attack2_atlas.png": {
+              "bytes": 48357,
+              "sha256": "ab26c30416e1a72823ab4a297a0e7ac23bb16ecb76ae75fd07227bb2e94d29b3"
+            },
+            "unit_pavise_back_attack2_mask.png": {
+              "bytes": 15997,
+              "sha256": "ccc7668838ef61e82cb537e76b55bdd276e7b42e9eb2f38250b4bcf2f58292f4"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                274,
+                354,
+                409,
+                487,
+                358
+              ],
+              "bounds": [
+                [
+                  39,
+                  28,
+                  98,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  95,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  92,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  95,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  95,
+                  124
+                ],
+                [
+                  39,
+                  28,
+                  91,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "back"
+        }
+      ],
+      "safe_uniform_crop": {
+        "alpha_roundtrip_pairs": 144,
+        "crop_rgba8_join_24_rows_bytes": 12180096,
+        "cropped_pivot": [
+          55,
+          95
+        ],
+        "full_rgba8_join_24_rows_bytes": 31850496,
+        "rect": [
+          9,
+          26,
+          97,
+          109
+        ],
+        "relative_cell_area": 0.382415
+      },
+      "technical_pass": true
+    },
+    {
+      "crouch_source": {
+        "max_foot_shift_m": 2e-06,
+        "pelvis_drop_m": [
+          0.165,
+          0.1218,
+          0.0786,
+          0.0402,
+          0.01748,
+          0.005
+        ],
+        "pose_report_sha256": "1698ef7130d9e014c9b6bb44fe76e5724f2d246360cbb14b9a83f5b83d74532a",
+        "source_sha256": "f85bd26b597216c38644321e8b32ac4439ed1c28bc9f46bc5741fd3fb40a8a74"
+      },
+      "faction": "sarven",
+      "flags": [],
+      "frames_checked": 144,
+      "kind": "pavise",
+      "manual_required": [
+        "pelvis and knees",
+        "two arms and articulated wrist",
+        "real grip, reload and ladder",
+        "role and faction silhouettes on 0.49 grayscale",
+        "art rubric 120/140"
+      ],
+      "ranged": false,
+      "records": [
+        {
+          "files": {
+            "unit_pavise_atlas.png": {
+              "bytes": 241839,
+              "sha256": "66c5b16dfecc11b9d0657d7eff3891d480d20616bd5d4440ab0c1880be2fa244"
+            },
+            "unit_pavise_mask.png": {
+              "bytes": 94517,
+              "sha256": "9329c4eaa6df5bbcbcbc4a314029a12ec886abaa0aa291d36c15da91390ca8d5"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.30541,
+          "recovery_idle_iou": 0.98761,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                582,
+                801,
+                813,
+                822,
+                805
+              ],
+              "bounds": [
+                [
+                  57,
+                  32,
+                  101,
+                  124
+                ],
+                [
+                  56,
+                  32,
+                  100,
+                  124
+                ],
+                [
+                  55,
+                  32,
+                  96,
+                  124
+                ],
+                [
+                  54,
+                  32,
+                  96,
+                  124
+                ],
+                [
+                  53,
+                  32,
+                  96,
+                  124
+                ],
+                [
+                  51,
+                  32,
+                  96,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "death": {
+              "adjacent_effective_pixels": [
+                2592,
+                2955,
+                2928,
+                2692,
+                1832
+              ],
+              "bounds": [
+                [
+                  39,
+                  30,
+                  93,
+                  123
+                ],
+                [
+                  31,
+                  34,
+                  94,
+                  125
+                ],
+                [
+                  23,
+                  47,
+                  99,
+                  129
+                ],
+                [
+                  16,
+                  61,
+                  102,
+                  131
+                ],
+                [
+                  15,
+                  72,
+                  103,
+                  133
+                ],
+                [
+                  13,
+                  75,
+                  102,
+                  133
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                1266,
+                1310,
+                1242,
+                1090,
+                835
+              ],
+              "bounds": [
+                [
+                  42,
+                  33,
+                  93,
+                  124
+                ],
+                [
+                  45,
+                  33,
+                  93,
+                  124
+                ],
+                [
+                  48,
+                  33,
+                  93,
+                  124
+                ],
+                [
+                  49,
+                  33,
+                  93,
+                  124
+                ],
+                [
+                  50,
+                  34,
+                  93,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                93,
+                160,
+                82,
+                82,
+                160
+              ],
+              "bounds": [
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  52,
+                  32,
+                  96,
+                  124
+                ],
+                [
+                  52,
+                  32,
+                  96,
+                  124
+                ],
+                [
+                  52,
+                  32,
+                  96,
+                  124
+                ],
+                [
+                  52,
+                  32,
+                  96,
+                  124
+                ],
+                [
+                  52,
+                  32,
+                  96,
+                  124
+                ],
+                [
+                  52,
+                  32,
+                  96,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                93,
+                160,
+                82,
+                82,
+                160
+              ],
+              "bounds": [
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ],
+                [
+                  51,
+                  34,
+                  94,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                1296,
+                1002,
+                1076,
+                985,
+                1070
+              ],
+              "bounds": [
+                [
+                  48,
+                  34,
+                  94,
+                  123
+                ],
+                [
+                  51,
+                  33,
+                  94,
+                  122
+                ],
+                [
+                  52,
+                  33,
+                  94,
+                  123
+                ],
+                [
+                  52,
+                  34,
+                  94,
+                  125
+                ],
+                [
+                  52,
+                  35,
+                  94,
+                  125
+                ],
+                [
+                  52,
+                  35,
+                  94,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "side"
+        },
+        {
+          "files": {
+            "unit_pavise_attack2_atlas.png": {
+              "bytes": 40197,
+              "sha256": "3704fdbdf9b1466d3f352bf708781c5311bd30cbab2520836445405fd2498956"
+            },
+            "unit_pavise_attack2_mask.png": {
+              "bytes": 14799,
+              "sha256": "e03a66d79ff5397ce6dca70fe56207a3395653a341a06bdfb735004c79519b84"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                594,
+                735,
+                850,
+                877,
+                786
+              ],
+              "bounds": [
+                [
+                  56,
+                  33,
+                  101,
+                  124
+                ],
+                [
+                  55,
+                  33,
+                  103,
+                  124
+                ],
+                [
+                  55,
+                  33,
+                  104,
+                  124
+                ],
+                [
+                  54,
+                  33,
+                  96,
+                  124
+                ],
+                [
+                  52,
+                  33,
+                  96,
+                  124
+                ],
+                [
+                  51,
+                  33,
+                  96,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "side"
+        },
+        {
+          "files": {
+            "unit_pavise_front_atlas.png": {
+              "bytes": 216448,
+              "sha256": "68f31dbfb929266529d5955a9cce0c548d0165dc8f14a524a8841bac8d3d5738"
+            },
+            "unit_pavise_front_mask.png": {
+              "bytes": 80972,
+              "sha256": "ee74723122911a6f78a974618c6093cd1513d270fe738223ff48583f6f90e3db"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.27486,
+          "recovery_idle_iou": 0.99618,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                323,
+                439,
+                515,
+                595,
+                561
+              ],
+              "bounds": [
+                [
+                  36,
+                  44,
+                  88,
+                  125
+                ],
+                [
+                  34,
+                  43,
+                  88,
+                  125
+                ],
+                [
+                  30,
+                  41,
+                  88,
+                  125
+                ],
+                [
+                  28,
+                  39,
+                  88,
+                  125
+                ],
+                [
+                  35,
+                  38,
+                  88,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  88,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "climb": {
+              "adjacent_effective_pixels": [
+                1067,
+                924,
+                1050,
+                1027,
+                918
+              ],
+              "bounds": [
+                [
+                  46,
+                  36,
+                  82,
+                  126
+                ],
+                [
+                  46,
+                  36,
+                  82,
+                  124
+                ],
+                [
+                  46,
+                  36,
+                  82,
+                  122
+                ],
+                [
+                  46,
+                  36,
+                  82,
+                  126
+                ],
+                [
+                  46,
+                  36,
+                  82,
+                  124
+                ],
+                [
+                  46,
+                  36,
+                  82,
+                  122
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                1273,
+                1327,
+                1211,
+                830,
+                550
+              ],
+              "bounds": [
+                [
+                  29,
+                  40,
+                  94,
+                  125
+                ],
+                [
+                  32,
+                  39,
+                  93,
+                  125
+                ],
+                [
+                  34,
+                  38,
+                  92,
+                  125
+                ],
+                [
+                  37,
+                  37,
+                  91,
+                  125
+                ],
+                [
+                  38,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                41,
+                97,
+                32,
+                32,
+                97
+              ],
+              "bounds": [
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  31,
+                  38,
+                  88,
+                  125
+                ],
+                [
+                  31,
+                  38,
+                  88,
+                  125
+                ],
+                [
+                  31,
+                  38,
+                  88,
+                  125
+                ],
+                [
+                  31,
+                  38,
+                  88,
+                  125
+                ],
+                [
+                  31,
+                  38,
+                  88,
+                  125
+                ],
+                [
+                  31,
+                  38,
+                  88,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                41,
+                97,
+                32,
+                32,
+                97
+              ],
+              "bounds": [
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  90,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                970,
+                818,
+                1021,
+                896,
+                808
+              ],
+              "bounds": [
+                [
+                  39,
+                  38,
+                  90,
+                  128
+                ],
+                [
+                  39,
+                  39,
+                  90,
+                  126
+                ],
+                [
+                  39,
+                  39,
+                  90,
+                  124
+                ],
+                [
+                  39,
+                  38,
+                  90,
+                  128
+                ],
+                [
+                  39,
+                  39,
+                  90,
+                  126
+                ],
+                [
+                  39,
+                  39,
+                  90,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "front"
+        },
+        {
+          "files": {
+            "unit_pavise_front_attack2_atlas.png": {
+              "bytes": 35011,
+              "sha256": "80ebeab7892a6ef6fd06722a6a5a4a398993d6a7939af2033c41bebe0b94d8bf"
+            },
+            "unit_pavise_front_attack2_mask.png": {
+              "bytes": 12839,
+              "sha256": "fbebd086273b4e1242136d0fa55e997fcc47a1ea484fb32a6588635b8f5f732e"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                309,
+                424,
+                429,
+                549,
+                530
+              ],
+              "bounds": [
+                [
+                  33,
+                  44,
+                  88,
+                  125
+                ],
+                [
+                  36,
+                  43,
+                  88,
+                  125
+                ],
+                [
+                  38,
+                  41,
+                  88,
+                  125
+                ],
+                [
+                  35,
+                  39,
+                  88,
+                  125
+                ],
+                [
+                  35,
+                  38,
+                  88,
+                  125
+                ],
+                [
+                  39,
+                  36,
+                  88,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "front"
+        },
+        {
+          "files": {
+            "unit_pavise_back_atlas.png": {
+              "bytes": 230870,
+              "sha256": "3dd5eb9da8788fe6fafd587c640df8182a6cf5ef35b3a7e0879d3f5e8adae25d"
+            },
+            "unit_pavise_back_mask.png": {
+              "bytes": 82474,
+              "sha256": "61b86e0560aea7c2d98a17206afd7a999d80fffa05d5a3da653e6ec24b886b27"
+            }
+          },
+          "frames": 42,
+          "hit_foot_contact": [
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 0,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 1,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 2,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 3,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 4,
+              "lost_all_line_contact": false
+            },
+            {
+              "foot_band_overlap": 1.0,
+              "frame": 5,
+              "lost_all_line_contact": false
+            }
+          ],
+          "hit_review": null,
+          "idle_sole_px": 121,
+          "idle_team_cloth": 0.34318,
+          "recovery_idle_iou": 0.99667,
+          "rows": {
+            "attack": {
+              "adjacent_effective_pixels": [
+                217,
+                348,
+                394,
+                382,
+                297
+              ],
+              "bounds": [
+                [
+                  40,
+                  29,
+                  92,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  94,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  98,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  100,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  93,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  89,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "climb": {
+              "adjacent_effective_pixels": [
+                534,
+                562,
+                504,
+                503,
+                557
+              ],
+              "bounds": [
+                [
+                  46,
+                  31,
+                  82,
+                  123
+                ],
+                [
+                  46,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  46,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  46,
+                  31,
+                  82,
+                  123
+                ],
+                [
+                  46,
+                  35,
+                  82,
+                  120
+                ],
+                [
+                  46,
+                  35,
+                  82,
+                  120
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "hit": {
+              "adjacent_effective_pixels": [
+                1310,
+                1367,
+                1245,
+                922,
+                655
+              ],
+              "bounds": [
+                [
+                  35,
+                  39,
+                  99,
+                  124
+                ],
+                [
+                  35,
+                  38,
+                  96,
+                  124
+                ],
+                [
+                  36,
+                  36,
+                  94,
+                  124
+                ],
+                [
+                  37,
+                  35,
+                  91,
+                  124
+                ],
+                [
+                  38,
+                  34,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            },
+            "idle": {
+              "adjacent_effective_pixels": [
+                32,
+                97,
+                40,
+                40,
+                97
+              ],
+              "bounds": [
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "ready": {
+              "adjacent_effective_pixels": [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "bounds": [
+                [
+                  40,
+                  29,
+                  97,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  97,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  97,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  97,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  97,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  97,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 1,
+              "distinct_rgba": 1
+            },
+            "reload": {
+              "adjacent_effective_pixels": [
+                32,
+                97,
+                40,
+                40,
+                97
+              ],
+              "bounds": [
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ],
+                [
+                  38,
+                  33,
+                  89,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 4,
+              "distinct_rgba": 4
+            },
+            "walk": {
+              "adjacent_effective_pixels": [
+                1096,
+                941,
+                990,
+                1079,
+                935
+              ],
+              "bounds": [
+                [
+                  38,
+                  33,
+                  88,
+                  127
+                ],
+                [
+                  38,
+                  32,
+                  89,
+                  122
+                ],
+                [
+                  38,
+                  32,
+                  88,
+                  125
+                ],
+                [
+                  38,
+                  33,
+                  88,
+                  127
+                ],
+                [
+                  38,
+                  34,
+                  88,
+                  122
+                ],
+                [
+                  38,
+                  34,
+                  89,
+                  125
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 0,
+          "view": "back"
+        },
+        {
+          "files": {
+            "unit_pavise_back_attack2_atlas.png": {
+              "bytes": 46319,
+              "sha256": "a8c92b4ec5b25cacc2218de8dde2622ae659ac3dbe60dbfc5fd4bfe060ac6df5"
+            },
+            "unit_pavise_back_attack2_mask.png": {
+              "bytes": 15298,
+              "sha256": "f5c86bfe30e7728b7be07a32c3854fa9b65d9ded0b541dda7c9d8c48e41f5876"
+            }
+          },
+          "frames": 6,
+          "hit_review": null,
+          "idle_sole_px": null,
+          "rows": {
+            "attack2": {
+              "adjacent_effective_pixels": [
+                266,
+                379,
+                402,
+                475,
+                338
+              ],
+              "bounds": [
+                [
+                  40,
+                  29,
+                  95,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  93,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  90,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  93,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  92,
+                  124
+                ],
+                [
+                  40,
+                  29,
+                  89,
+                  124
+                ]
+              ],
+              "distinct_opaque_shapes": 6,
+              "distinct_rgba": 6
+            }
+          },
+          "variant": 1,
+          "view": "back"
+        }
+      ],
+      "safe_uniform_crop": {
+        "alpha_roundtrip_pairs": 144,
+        "crop_rgba8_join_24_rows_bytes": 11819520,
+        "cropped_pivot": [
+          53,
+          94
+        ],
+        "full_rgba8_join_24_rows_bytes": 31850496,
+        "rect": [
+          11,
+          27,
+          95,
+          108
+        ],
+        "relative_cell_area": 0.371094
+      },
+      "technical_pass": true
+    }
+  ],
+  "summary": {
+    "appearances_checked": 4,
+    "appearances_technical_pass": 4,
+    "complete_pairs_technical_pass": 2,
+    "frames_checked": 576,
+    "manual_review_flags": 0,
+    "note": "Technical checks do not certify visual acceptance or terminal FPS.",
+    "sheets": {
+      "crossbowman": [
+        "crossbowman-close.png",
+        "crossbowman-small.png",
+        "crossbowman-gray.png",
+        "crossbowman-walk-climb.gif",
+        "crossbowman-attacks.gif",
+        "crossbowman-impact.gif"
+      ],
+      "pavise": [
+        "pavise-close.png",
+        "pavise-small.png",
+        "pavise-gray.png",
+        "pavise-walk-climb.gif",
+        "pavise-attacks.gif",
+        "pavise-impact.gif"
+      ]
+    },
+    "technical_errors": 0
+  }
+}

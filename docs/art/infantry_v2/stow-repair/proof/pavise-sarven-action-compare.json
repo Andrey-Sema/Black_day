@@ -1,0 +1,12 @@
+{
+  "allowed_stow_bones": [],
+  "allowed_stow_pose_changes": [],
+  "bones_per_sample": 17,
+  "changed_matrices": {},
+  "max_matrix_component_delta": 0,
+  "max_nonstow_delta": 0,
+  "new_source_sha256": "f85bd26b597216c38644321e8b32ac4439ed1c28bc9f46bc5741fd3fb40a8a74",
+  "no_unexpected_pose_change": true,
+  "old_source_sha256": "082e13728a4807a4b6d4735fbd52588a3fb4a59fb83f2cb358f6fc7c72640f4f",
+  "samples": 54
+}

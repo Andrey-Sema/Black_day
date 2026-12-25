@@ -1,0 +1,278 @@
+{
+  "connected_all_six": true,
+  "frames": [
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 428.69318,
+        "R": 722.69022
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 61
+        },
+        "anchor|prop": {
+          "near_mm": 29.63066,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 36
+        }
+      },
+      "frame": 0,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 36
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 61
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 451.40803,
+        "R": 602.32419
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 61
+        },
+        "anchor|prop": {
+          "near_mm": 29.63056,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 36
+        }
+      },
+      "frame": 1,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 36
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 61
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 585.00743,
+        "R": 471.34128
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 61
+        },
+        "anchor|prop": {
+          "near_mm": 29.63058,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 36
+        }
+      },
+      "frame": 2,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 36
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 61
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 707.10409,
+        "R": 448.53649
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 61
+        },
+        "anchor|prop": {
+          "near_mm": 29.63058,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 36
+        }
+      },
+      "frame": 3,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 36
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 61
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 585.00743,
+        "R": 471.34128
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 61
+        },
+        "anchor|prop": {
+          "near_mm": 29.63058,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 36
+        }
+      },
+      "frame": 4,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 36
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 61
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 451.40803,
+        "R": 602.32419
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 0,
+          "overlap_pairs": 61
+        },
+        "anchor|prop": {
+          "near_mm": 29.63056,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 36
+        }
+      },
+      "frame": 5,
+      "path": [
+        [
+          [
+            "prop",
+            "keeper"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 36
+          }
+        ],
+        [
+          [
+            "keeper",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 61
+          }
+        ]
+      ]
+    }
+  ],
+  "groups": {
+    "anchor": [
+      "Brigandine \u00b7 indigo shell over chest and scapula"
+    ],
+    "keeper": [
+      "Climb shield carry tab stitched to brigandine"
+    ],
+    "prop": [
+      "Rondache leather handle \u2219 spaced from back"
+    ]
+  },
+  "source": "erenwald-melee/stow-followup/erenwald-rondashier/portable/scenes/rondashier-erenwald.blend",
+  "source_sha256": "5c08b88199f17b709bf8457035c031578edcf1cc8c8befab4449f442c8984734",
+  "terminal": "anchor",
+  "tolerance_mm": 2.0
+}

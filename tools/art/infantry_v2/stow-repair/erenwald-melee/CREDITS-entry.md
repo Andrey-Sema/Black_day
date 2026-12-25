@@ -1,0 +1,1 @@
+- Erenwald rondashier, front/back climb-only correction: original Black Day Blender 4.3.2 procedural art; no downloaded materials or meshes. Sources: editable scene and seat_shield.py; older accepted source frozen in Wave 1. Only 12 art + 12 mask cells change.

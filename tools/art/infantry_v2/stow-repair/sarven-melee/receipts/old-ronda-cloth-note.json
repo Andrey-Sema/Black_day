@@ -1,0 +1,13 @@
+{
+  "published_review": {
+    "detail": "team cloth 24.3%, guide 25\u201350%",
+    "severity": "review",
+    "test": "side/clothing"
+  },
+  "new_review": {
+    "detail": "team cloth 24.3%, guide 25\u201350%",
+    "severity": "review",
+    "test": "side/clothing"
+  },
+  "note": "Same preexisting 24.3% side cloth advisory; no new mask defect."
+}

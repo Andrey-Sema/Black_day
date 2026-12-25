@@ -1,0 +1,514 @@
+[
+  {
+    "id": "erenwald_crossbowman",
+    "appearance_receipt": "8f17509cf3b28d95fc497728e244e67c8ebe85d1319195e115e2c9ac25f53871",
+    "editable_sha256": "0ab28dd3be5ba986d28d27026509fa4233568ed4d3fb680f648f259c4e2ab020",
+    "source_receipt_sha256": "d93e856b3f9fac83e31e628a04155ea9a75b8d5a2c914f85ffa37bd1dd540d14",
+    "same_pngs": 8,
+    "changed_art_cells": [
+      [
+        "back",
+        "climb",
+        0,
+        279
+      ],
+      [
+        "back",
+        "climb",
+        1,
+        302
+      ],
+      [
+        "back",
+        "climb",
+        2,
+        292
+      ],
+      [
+        "back",
+        "climb",
+        3,
+        302
+      ],
+      [
+        "back",
+        "climb",
+        4,
+        288
+      ],
+      [
+        "back",
+        "climb",
+        5,
+        293
+      ],
+      [
+        "front",
+        "climb",
+        0,
+        35
+      ],
+      [
+        "front",
+        "climb",
+        1,
+        17
+      ],
+      [
+        "front",
+        "climb",
+        2,
+        41
+      ],
+      [
+        "front",
+        "climb",
+        3,
+        38
+      ],
+      [
+        "front",
+        "climb",
+        4,
+        41
+      ],
+      [
+        "front",
+        "climb",
+        5,
+        18
+      ]
+    ],
+    "changed_mask_cells": [
+      [
+        "back",
+        "climb",
+        0,
+        11
+      ],
+      [
+        "back",
+        "climb",
+        1,
+        16
+      ],
+      [
+        "back",
+        "climb",
+        2,
+        13
+      ],
+      [
+        "back",
+        "climb",
+        3,
+        10
+      ],
+      [
+        "back",
+        "climb",
+        4,
+        13
+      ],
+      [
+        "back",
+        "climb",
+        5,
+        16
+      ],
+      [
+        "front",
+        "climb",
+        0,
+        10
+      ],
+      [
+        "front",
+        "climb",
+        2,
+        4
+      ],
+      [
+        "front",
+        "climb",
+        4,
+        4
+      ]
+    ],
+    "atlas_sha256": {
+      "unit_crossbowman_atlas.png": "1e83f5e26bbdb913db39b14d20eb86da266e370adda08691e34df27bd7ab659f",
+      "unit_crossbowman_attack2_atlas.png": "fbd68e1063d1eba71ea4741ba2b915012eef74c2fb3185ca11b6c161e18679cd",
+      "unit_crossbowman_attack2_mask.png": "d2a960ee7955e8b15528778ea14184595339d2e7449970c57f72fda59202b694",
+      "unit_crossbowman_back_atlas.png": "e2107ed6ee622f85f3338c4f8634d8b0a67c3bcd4592e01aba6d6a516797403d",
+      "unit_crossbowman_back_attack2_atlas.png": "878b87023100577a92d6ba7f09fcdae082f9d12e5afb328f7c8a8540435a8a7b",
+      "unit_crossbowman_back_attack2_mask.png": "94e6f91da7904a39bd28677c658424931d5de464210967be382dbb0e9df6c1dd",
+      "unit_crossbowman_back_mask.png": "dc4d7ddd2c47001df2ee1987a2613f75b61e9b81e79c481b4e0cd22200044203",
+      "unit_crossbowman_front_atlas.png": "6a76a698ed46a3e18d5876f2cf1a2fc54f6e9cab7e3ed3ab3a08273997701f42",
+      "unit_crossbowman_front_attack2_atlas.png": "a74a710f092ffb053c9851faf2c53e0da01b95403a5785b2a9ac2911f748177a",
+      "unit_crossbowman_front_attack2_mask.png": "083b64a502b3c4a6eb91bcab159bf4664fc563d3541923d68a9c59f2f98aa2f8",
+      "unit_crossbowman_front_mask.png": "b5e71616b0c7510bf80c7c99a16a97a0bce25e66cc277967fc832c8645065f92",
+      "unit_crossbowman_mask.png": "322d5a3cc2dc342de25a43cf2288a3a55c208e805271cf0471b4a7d91e2262a1"
+    }
+  },
+  {
+    "id": "sarven_crossbowman",
+    "appearance_receipt": "13b4557e40e2b3e68c9c7bc63da6ccd402ea24953e56f9fa0e447ebf85637bf5",
+    "editable_sha256": "e1527fb1e93451aae0efc732650672dd14131e365005e22e03d1c70f6709fceb",
+    "source_receipt_sha256": "d022ff60cbb65952b67e1a90f36126fe502b8eeb820203b19ee8ee5669894447",
+    "same_pngs": 8,
+    "changed_art_cells": [
+      [
+        "back",
+        "climb",
+        0,
+        389
+      ],
+      [
+        "back",
+        "climb",
+        1,
+        362
+      ],
+      [
+        "back",
+        "climb",
+        2,
+        379
+      ],
+      [
+        "back",
+        "climb",
+        3,
+        379
+      ],
+      [
+        "back",
+        "climb",
+        4,
+        382
+      ],
+      [
+        "back",
+        "climb",
+        5,
+        363
+      ],
+      [
+        "front",
+        "climb",
+        0,
+        77
+      ],
+      [
+        "front",
+        "climb",
+        1,
+        51
+      ],
+      [
+        "front",
+        "climb",
+        2,
+        48
+      ],
+      [
+        "front",
+        "climb",
+        3,
+        50
+      ],
+      [
+        "front",
+        "climb",
+        4,
+        48
+      ],
+      [
+        "front",
+        "climb",
+        5,
+        55
+      ]
+    ],
+    "changed_mask_cells": [
+      [
+        "back",
+        "climb",
+        0,
+        17
+      ],
+      [
+        "back",
+        "climb",
+        1,
+        21
+      ],
+      [
+        "back",
+        "climb",
+        2,
+        18
+      ],
+      [
+        "back",
+        "climb",
+        3,
+        14
+      ],
+      [
+        "back",
+        "climb",
+        4,
+        18
+      ],
+      [
+        "back",
+        "climb",
+        5,
+        21
+      ],
+      [
+        "front",
+        "climb",
+        0,
+        24
+      ],
+      [
+        "front",
+        "climb",
+        1,
+        10
+      ],
+      [
+        "front",
+        "climb",
+        2,
+        11
+      ],
+      [
+        "front",
+        "climb",
+        3,
+        4
+      ],
+      [
+        "front",
+        "climb",
+        4,
+        11
+      ],
+      [
+        "front",
+        "climb",
+        5,
+        10
+      ]
+    ],
+    "atlas_sha256": {
+      "unit_crossbowman_atlas.png": "128cf3bf6911f21403fd637c32135e775c8bc694dafa95b4b09490de3f8a4455",
+      "unit_crossbowman_attack2_atlas.png": "b79d4405a50a37e3c6570a0c32f5ec4c5e59cc3bddc50d6c1023bc0043dd904b",
+      "unit_crossbowman_attack2_mask.png": "5750f61efee853f24e800211b11a1eb75460e1526b266d72055c01c98cfc6850",
+      "unit_crossbowman_back_atlas.png": "f6b90cbd2571eb612a3a1123f38f05c980dff22c822fc0cfca29700854a63fb0",
+      "unit_crossbowman_back_attack2_atlas.png": "1b90f309dd791deed2cbcd57a4fa2af6400fa8dbbf378892f1cfe54cf44ffc3b",
+      "unit_crossbowman_back_attack2_mask.png": "19473d56e8f45d22365f1f7c9389f6aacc33e02f217d8c9bac1e7317865bc352",
+      "unit_crossbowman_back_mask.png": "e63c530b38f31b2aa989c1e913de71426fffa7f8b5e5e198aac090819f0a3416",
+      "unit_crossbowman_front_atlas.png": "4e570a34ca2acdea66f1482e77233a3ffbf1b11e32c789cfd9875558569cac1a",
+      "unit_crossbowman_front_attack2_atlas.png": "3bf366bc02be5946a9926d0b58cdd7ca59106dd43a7cef0cd2d597cf926a5006",
+      "unit_crossbowman_front_attack2_mask.png": "1e7de0609df2cfb8c02bf8e7ab8ec1e9406e037ccd4ad769d0ca6534bc63f8c5",
+      "unit_crossbowman_front_mask.png": "9d88098ed6c761385e14c2d8e5841137fb33a7e51aa9459ccc1f60b0d64d8409",
+      "unit_crossbowman_mask.png": "9a37f680f6ac28c3eb20a944cd752e71049facaf125869862a82f435576ce1c8"
+    }
+  },
+  {
+    "id": "erenwald_pavise",
+    "appearance_receipt": "48bec05d7f27ce12042d626746fa141cd997a1d7d4f94564b265a2eb88b27ac2",
+    "editable_sha256": "374ac060d53260c9c8c920632e229535db81adbb5e85ad621f290c04e664c4a2",
+    "source_receipt_sha256": "9a387953f0d1c97c01502d0b6972dba898bc07cd91e49d5201f490271892836e",
+    "same_pngs": 10,
+    "changed_art_cells": [
+      [
+        "back",
+        "climb",
+        0,
+        14
+      ],
+      [
+        "back",
+        "climb",
+        1,
+        11
+      ],
+      [
+        "back",
+        "climb",
+        2,
+        15
+      ],
+      [
+        "back",
+        "climb",
+        3,
+        7
+      ],
+      [
+        "back",
+        "climb",
+        4,
+        11
+      ],
+      [
+        "back",
+        "climb",
+        5,
+        8
+      ],
+      [
+        "front",
+        "climb",
+        0,
+        131
+      ],
+      [
+        "front",
+        "climb",
+        1,
+        134
+      ],
+      [
+        "front",
+        "climb",
+        2,
+        138
+      ],
+      [
+        "front",
+        "climb",
+        3,
+        127
+      ],
+      [
+        "front",
+        "climb",
+        4,
+        138
+      ],
+      [
+        "front",
+        "climb",
+        5,
+        125
+      ]
+    ],
+    "changed_mask_cells": [],
+    "atlas_sha256": {
+      "unit_pavise_atlas.png": "69107d46496801c0c7107903c423bcec28e8ce06dbafb4075c1fe318ef2bac83",
+      "unit_pavise_attack2_atlas.png": "a9e1da8d78b3473ad951a65f13c684e47fc2f1158bd97a1412e741ade3adbb07",
+      "unit_pavise_attack2_mask.png": "b8dad259e58ba1c9dd62921892f429dd7a872f7a84b043ad57605be995086df3",
+      "unit_pavise_back_atlas.png": "41acfd7c4252524b7af7238a53c9071b527ee063bd5565c48a5e0a4bfdf6a8a9",
+      "unit_pavise_back_attack2_atlas.png": "ab26c30416e1a72823ab4a297a0e7ac23bb16ecb76ae75fd07227bb2e94d29b3",
+      "unit_pavise_back_attack2_mask.png": "ccc7668838ef61e82cb537e76b55bdd276e7b42e9eb2f38250b4bcf2f58292f4",
+      "unit_pavise_back_mask.png": "93bf15f626a3587943662b4143f8d2caba6a4d8ee3f5b37bdc3f6c6c37165672",
+      "unit_pavise_front_atlas.png": "3aaaffeddb6a76da5e1f717a5fa3b3a05e7db9dd1a79f0cc9cabae171a8b743c",
+      "unit_pavise_front_attack2_atlas.png": "d696961cea25ed31c2b22fba191faf8f4f95c80898273fe8e9cf92e0a0170eae",
+      "unit_pavise_front_attack2_mask.png": "c78b978e038cd3786248aaf9f86e17a51e453d0b710d9f9c36f4ad238baba2f9",
+      "unit_pavise_front_mask.png": "305e973e12528f04882eca4c97b80e1a1bb09c78fc83ffc67956124ac7979f8a",
+      "unit_pavise_mask.png": "34fae82c6ffd80a280d97c69c650ebb66a9ccbf5cff8ee93404497101ea5aba2"
+    }
+  },
+  {
+    "id": "sarven_pavise",
+    "appearance_receipt": "3c1f4d1481a0894f426e84c6b2e8908a70eae355b33735d2ec46dfe9bca9292d",
+    "editable_sha256": "f85bd26b597216c38644321e8b32ac4439ed1c28bc9f46bc5741fd3fb40a8a74",
+    "source_receipt_sha256": "9a387953f0d1c97c01502d0b6972dba898bc07cd91e49d5201f490271892836e",
+    "same_pngs": 10,
+    "changed_art_cells": [
+      [
+        "back",
+        "climb",
+        0,
+        20
+      ],
+      [
+        "back",
+        "climb",
+        1,
+        13
+      ],
+      [
+        "back",
+        "climb",
+        2,
+        7
+      ],
+      [
+        "back",
+        "climb",
+        3,
+        11
+      ],
+      [
+        "back",
+        "climb",
+        4,
+        2
+      ],
+      [
+        "back",
+        "climb",
+        5,
+        13
+      ],
+      [
+        "front",
+        "climb",
+        0,
+        151
+      ],
+      [
+        "front",
+        "climb",
+        1,
+        120
+      ],
+      [
+        "front",
+        "climb",
+        2,
+        111
+      ],
+      [
+        "front",
+        "climb",
+        3,
+        158
+      ],
+      [
+        "front",
+        "climb",
+        4,
+        105
+      ],
+      [
+        "front",
+        "climb",
+        5,
+        123
+      ]
+    ],
+    "changed_mask_cells": [],
+    "atlas_sha256": {
+      "unit_pavise_atlas.png": "66c5b16dfecc11b9d0657d7eff3891d480d20616bd5d4440ab0c1880be2fa244",
+      "unit_pavise_attack2_atlas.png": "3704fdbdf9b1466d3f352bf708781c5311bd30cbab2520836445405fd2498956",
+      "unit_pavise_attack2_mask.png": "e03a66d79ff5397ce6dca70fe56207a3395653a341a06bdfb735004c79519b84",
+      "unit_pavise_back_atlas.png": "3dd5eb9da8788fe6fafd587c640df8182a6cf5ef35b3a7e0879d3f5e8adae25d",
+      "unit_pavise_back_attack2_atlas.png": "a8c92b4ec5b25cacc2218de8dde2622ae659ac3dbe60dbfc5fd4bfe060ac6df5",
+      "unit_pavise_back_attack2_mask.png": "f5c86bfe30e7728b7be07a32c3854fa9b65d9ded0b541dda7c9d8c48e41f5876",
+      "unit_pavise_back_mask.png": "61b86e0560aea7c2d98a17206afd7a999d80fffa05d5a3da653e6ec24b886b27",
+      "unit_pavise_front_atlas.png": "68f31dbfb929266529d5955a9cce0c548d0165dc8f14a524a8841bac8d3d5738",
+      "unit_pavise_front_attack2_atlas.png": "80ebeab7892a6ef6fd06722a6a5a4a398993d6a7939af2033c41bebe0b94d8bf",
+      "unit_pavise_front_attack2_mask.png": "fbebd086273b4e1242136d0fa55e997fcc47a1ea484fb32a6588635b8f5f732e",
+      "unit_pavise_front_mask.png": "ee74723122911a6f78a974618c6093cd1513d270fe738223ff48583f6f90e3db",
+      "unit_pavise_mask.png": "9329c4eaa6df5bbcbcbc4a314029a12ec886abaa0aa291d36c15da91390ca8d5"
+    }
+  }
+]

@@ -1,0 +1,492 @@
+[
+  {
+    "id": "erenwald_arquebusier",
+    "changed_paths": [
+      "unit_arquebusier_back_atlas.png",
+      "unit_arquebusier_back_mask.png",
+      "unit_arquebusier_front_atlas.png",
+      "unit_arquebusier_front_mask.png"
+    ],
+    "unchanged_body_and_mask_cells": 264,
+    "unrelated_rebaked_samples_exact": 16,
+    "ladder_cells": [
+      {
+        "view": "front",
+        "column": 0,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 1,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 2,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 3,
+        "rgba_changed": [
+          false,
+          true
+        ]
+      },
+      {
+        "view": "front",
+        "column": 4,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 5,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "back",
+        "column": 0,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 1,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 2,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 3,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 4,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 5,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      }
+    ],
+    "hashes": {
+      "unit_arquebusier_atlas.png": "2cd9bda8a5b5ded2bfd33d11c7b1fcf6b8e20e272c48201074a6472f6e9923d8",
+      "unit_arquebusier_attack2_atlas.png": "31e2a15a22d63bfffac528bb35c1f8a604d4c86c4ee9d057ac49c6d3ea9ee50a",
+      "unit_arquebusier_attack2_mask.png": "ace7755847c8aafe4ba0d0db50c814a605938ce027a4e1fab1fc024b051fcae6",
+      "unit_arquebusier_back_atlas.png": "09aa887f962f266fd8fc8f9e9f09d002cf8a7845920bcdb3ebbf1f0c8925d093",
+      "unit_arquebusier_back_attack2_atlas.png": "6fd9667f741e0c8f55597fbd4812db1e877049b1ff9aee13d2d949b937e87ad3",
+      "unit_arquebusier_back_attack2_mask.png": "f097f1a8fc66b797535a435988f2daaf32992b00f61b3fcf9f80b01515276d6a",
+      "unit_arquebusier_back_mask.png": "80fb71f40c94b02d7d2c8db8ea6734fb93a43e6329b3ac2aed31ac3415a655e7",
+      "unit_arquebusier_front_atlas.png": "d5a970d80798046ca624aa42b4e8baea3e7bf6268fab4fa335c681ef13913ac9",
+      "unit_arquebusier_front_attack2_atlas.png": "f78de57067a9ac9ace5f70a8c16d8ef047c4f925f872f797dc47739b390378cd",
+      "unit_arquebusier_front_attack2_mask.png": "fcc70e281ca6d7a00610960d9649fea594a95a9d76782ca2adb3151fb687083e",
+      "unit_arquebusier_front_mask.png": "ecb37e958413f800df38b8be201733592115684319d218ec78c629ea86d2f188",
+      "unit_arquebusier_mask.png": "1fbff11031b31be8624a6ad3d2b785ca2236d492778fb94b4624858ab299199b"
+    }
+  },
+  {
+    "id": "sarven_arquebusier",
+    "changed_paths": [
+      "unit_arquebusier_back_atlas.png",
+      "unit_arquebusier_back_mask.png",
+      "unit_arquebusier_front_atlas.png"
+    ],
+    "unchanged_body_and_mask_cells": 264,
+    "unrelated_rebaked_samples_exact": 16,
+    "ladder_cells": [
+      {
+        "view": "front",
+        "column": 0,
+        "rgba_changed": [
+          false,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 1,
+        "rgba_changed": [
+          false,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 2,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 3,
+        "rgba_changed": [
+          false,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 4,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 5,
+        "rgba_changed": [
+          false,
+          false
+        ]
+      },
+      {
+        "view": "back",
+        "column": 0,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 1,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 2,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 3,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "back",
+        "column": 4,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 5,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      }
+    ],
+    "hashes": {
+      "unit_arquebusier_atlas.png": "49c32c21cfc1d014b2e30e3933b4fef8ed0b714c33e60261336751bbc8ebafed",
+      "unit_arquebusier_attack2_atlas.png": "dc00b325eb55719349072b20a9847e5e61bf5f87bc5c91f32cc33f3c61afc324",
+      "unit_arquebusier_attack2_mask.png": "5ecc1724f889ff1088e3d77fce4566d53a7e7f9d2269482e642cfe4b186cf948",
+      "unit_arquebusier_back_atlas.png": "5a0eed8724e8e6cb5f642bc5d88092a82d2c3daee0caa76123dee86612eddc1a",
+      "unit_arquebusier_back_attack2_atlas.png": "6be37b6313842fcc17d793d337956598a76bd9cc7d1fcdf2ab866ef392fd1471",
+      "unit_arquebusier_back_attack2_mask.png": "1f3c58cf8741b9f0899bd181401aa0fe968bfbc8fffd99c464db139134951bdb",
+      "unit_arquebusier_back_mask.png": "27d33ad4fcd06453429fa3a14e728f25f298465f6efc5e084ea4c84bc780d1b9",
+      "unit_arquebusier_front_atlas.png": "15f18fc66657a1b180e5f6c55b92dbf79bf349df097e4798ead06a0ee5af40e1",
+      "unit_arquebusier_front_attack2_atlas.png": "7911470530f824ab81b3612a95584cce9262e3e93573348c852982ca13133a88",
+      "unit_arquebusier_front_attack2_mask.png": "cdc38e0033967390a84a2722079412192efb43d6cc78cc1da4f98f0ca7146379",
+      "unit_arquebusier_front_mask.png": "26eccb4c2e28c0858d68d378e204a4ce8a72777dbbc1c75bc6a758b4d4de3f17",
+      "unit_arquebusier_mask.png": "5dd319d5a62164268e1d80f3a61105538507792890768d7a71d7a5f0a06ec7b5"
+    }
+  },
+  {
+    "id": "erenwald_slinger",
+    "changed_paths": [
+      "unit_slinger_back_atlas.png",
+      "unit_slinger_back_mask.png",
+      "unit_slinger_front_atlas.png"
+    ],
+    "unchanged_body_and_mask_cells": 264,
+    "unrelated_rebaked_samples_exact": 16,
+    "ladder_cells": [
+      {
+        "view": "front",
+        "column": 0,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 1,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 2,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 3,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 4,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "front",
+        "column": 5,
+        "rgba_changed": [
+          true,
+          false
+        ]
+      },
+      {
+        "view": "back",
+        "column": 0,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 1,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 2,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 3,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 4,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 5,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      }
+    ],
+    "hashes": {
+      "unit_slinger_atlas.png": "49d987cbaec8116374c1ef3eb01ffa76755b28f32a008295c6400ee2399d6cea",
+      "unit_slinger_attack2_atlas.png": "5cca43b3e47b0e95782eab82a5586dbafcba801a58fcb392a0e8a7217dbe3728",
+      "unit_slinger_attack2_mask.png": "5f24313760e38bc0c8dd220c30729729bb4a0497d4602c77e3818ad84a444152",
+      "unit_slinger_back_atlas.png": "8f2aff3b11dfa4816621fc3d183a9ed2285bc7188850cfbc66a904bc46933bc5",
+      "unit_slinger_back_attack2_atlas.png": "74c4404e35a8b1aa642aa473343fc8c78a556d92dd42fa371ecff5a2158311e3",
+      "unit_slinger_back_attack2_mask.png": "b1d3cfbf2c02c9969737db49da2d21af6f559b8ec48b6736c372f357d5315fcf",
+      "unit_slinger_back_mask.png": "9b1dde1ca7523e8ca81d32ecc308a1c151631ec52bb196eda381bdc7502f2bad",
+      "unit_slinger_front_atlas.png": "9b65b37b5942341fc366ff736375ab25de4c1c7f1a67b2d6c9cab2f82371cbe3",
+      "unit_slinger_front_attack2_atlas.png": "bcc22719f42bc6f2aa1ca9d6f0e1b7a724842caa6a972fa30e58a05845f7accb",
+      "unit_slinger_front_attack2_mask.png": "de69897572dd0c6ec876d1b180b5de7d5397f51bf4d7817b65e42675f950713a",
+      "unit_slinger_front_mask.png": "eca8a7241d60ab6cb33ad6d3c49ef37e2de8a301a25b226061b38f22ac3ffb5d",
+      "unit_slinger_mask.png": "40561394cb5faa3bf348120edfdfba4e695a03b6ee2970890f689d1cbc611fbd"
+    }
+  },
+  {
+    "id": "sarven_slinger",
+    "changed_paths": [
+      "unit_slinger_back_atlas.png",
+      "unit_slinger_back_mask.png",
+      "unit_slinger_front_atlas.png",
+      "unit_slinger_front_mask.png"
+    ],
+    "unchanged_body_and_mask_cells": 264,
+    "unrelated_rebaked_samples_exact": 16,
+    "ladder_cells": [
+      {
+        "view": "front",
+        "column": 0,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "front",
+        "column": 1,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "front",
+        "column": 2,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "front",
+        "column": 3,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "front",
+        "column": 4,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "front",
+        "column": 5,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 0,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 1,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 2,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 3,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 4,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      },
+      {
+        "view": "back",
+        "column": 5,
+        "rgba_changed": [
+          true,
+          true
+        ]
+      }
+    ],
+    "hashes": {
+      "unit_slinger_atlas.png": "2fd83a47b2b42624d83c0c79e8b0ff200cbc820029c278735693362507a04cad",
+      "unit_slinger_attack2_atlas.png": "fe6aeea9fb0f8038c8d11c57b53e8908e479060e6921d18c6293ef6d11045416",
+      "unit_slinger_attack2_mask.png": "aa7f5baa6b5f08705ce25d5f288ab19fb8d3e1b54c3142af2d285b7a66305122",
+      "unit_slinger_back_atlas.png": "c658cd903eaa1607dbbb676657e184ac390ee787c8a98e24774ef62fd6c13c8a",
+      "unit_slinger_back_attack2_atlas.png": "c7f559f3fe86a7082066e9116ac90ae6a4d8d2707b15ee1a993d2ff90771a23b",
+      "unit_slinger_back_attack2_mask.png": "545d04b46e89faadf6a76e236e063ff8d83c95bf0dc427e405af499acb6b59c5",
+      "unit_slinger_back_mask.png": "3482a24c2ced313fd1e6fedd567efaedd7b6776b1e0e7fdcb9ed4f39f30b6f98",
+      "unit_slinger_front_atlas.png": "d2b06e87a19c89026e72a946b635610eb00dd1c48533e01319d3111eb48ba78a",
+      "unit_slinger_front_attack2_atlas.png": "0ac405a8c5e78c63351e85fc1cc900f78384eb411f109968bce51692b5ed9e1f",
+      "unit_slinger_front_attack2_mask.png": "c1b0c5204b4692fa41d3b77f81d3c6978367ddf5b40b1893952f50f37eab20ed",
+      "unit_slinger_front_mask.png": "742e67743a93871996b0c2317abde698c32f406741bd310085e73d78d039b49d",
+      "unit_slinger_mask.png": "cbb11425ad757d920f64e08aa449b12c919750dfb4909c113e46de8125cce1fc"
+    }
+  }
+]

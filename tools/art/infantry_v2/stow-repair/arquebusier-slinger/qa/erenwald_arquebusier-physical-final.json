@@ -1,0 +1,85 @@
+{
+  "original_sha256": "16cc2ef911e19f8e8873cc52bf4afdd0f4aafb2710a35ec7fdecc09d2809c412",
+  "new_sha256": "ff0fdabc3c9a0c75f3236209e571ef2eab47ddbf894f0df0c496533b3d132991",
+  "original_pose_matrices_identical": true,
+  "max_pose_matrix_delta": 0.0,
+  "original_pose_slots": 54,
+  "climb_visible_slots": 6,
+  "prop": "Erenwald long ash arquebus silhouette",
+  "anchor": "Campaign bandolier, caps and pouch",
+  "contact_by_frame": [
+    {
+      "frame": 0,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.01907,
+        "triangle_overlaps": 115
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.34029,
+        "triangle_overlaps": 44
+      },
+      "connected": true
+    },
+    {
+      "frame": 1,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.01044,
+        "triangle_overlaps": 106
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.69162,
+        "triangle_overlaps": 36
+      },
+      "connected": true
+    },
+    {
+      "frame": 2,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.19274,
+        "triangle_overlaps": 104
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.5573,
+        "triangle_overlaps": 38
+      },
+      "connected": true
+    },
+    {
+      "frame": 3,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.05732,
+        "triangle_overlaps": 116
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.32148,
+        "triangle_overlaps": 44
+      },
+      "connected": true
+    },
+    {
+      "frame": 4,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.19274,
+        "triangle_overlaps": 104
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.5573,
+        "triangle_overlaps": 38
+      },
+      "connected": true
+    },
+    {
+      "frame": 5,
+      "prop_to_keeper": {
+        "sampled_surface_gap_mm": 0.01044,
+        "triangle_overlaps": 106
+      },
+      "keeper_to_existing_carry_kit": {
+        "sampled_surface_gap_mm": 0.69162,
+        "triangle_overlaps": 36
+      },
+      "connected": true
+    }
+  ],
+  "all_frames_physically_supported": true
+}

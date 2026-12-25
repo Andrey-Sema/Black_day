@@ -1,0 +1,34 @@
+[
+  {
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "directory": "factions/erenwald",
+    "ranged": true,
+    "source": "production-r50-crossbow-erenwald",
+    "pose_report": "qa/erenwald_crossbowman_pose.json"
+  },
+  {
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "directory": "factions/sarven",
+    "ranged": true,
+    "source": "production-r49-crossbow",
+    "pose_report": "qa/sarven_crossbowman_pose.json"
+  },
+  {
+    "faction": "erenwald",
+    "kind": "pavise",
+    "directory": "factions/erenwald",
+    "ranged": false,
+    "source": "production-r48-pavise",
+    "pose_report": "qa/erenwald_pavise_pose.json"
+  },
+  {
+    "faction": "sarven",
+    "kind": "pavise",
+    "directory": "factions/sarven",
+    "ranged": false,
+    "source": "production-r48-pavise",
+    "pose_report": "qa/sarven_pavise_pose.json"
+  }
+]

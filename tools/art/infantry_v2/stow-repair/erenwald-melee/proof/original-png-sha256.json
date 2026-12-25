@@ -1,0 +1,14 @@
+{
+  "unit_rondashier_atlas.png": "adad18b0d15115c7b5532edb37e24c8f4bda1061c49ce18f15176cd7b316130e",
+  "unit_rondashier_attack2_atlas.png": "ea3f45e02c28a80bd8a583cef2681fc124b754009fec4b78bc5f1e6249ea9963",
+  "unit_rondashier_attack2_mask.png": "d27223275e92b3b4c580cf2aaf2a579462c49b38f166fcb7a1207823e200fb16",
+  "unit_rondashier_back_atlas.png": "8a92eb70a2a3d9cc4154695ec628ae4e8b565bd2cfeb6b3cefd62b5d5c4ac02a",
+  "unit_rondashier_back_attack2_atlas.png": "6dfe1ed5ad3c792e2ec6ac15dca8539474c0b897b0e7f490639d29f2b8be7a37",
+  "unit_rondashier_back_attack2_mask.png": "d210eb07fba3a859c3489961fff589eb81e8bf1bb9481d0557230a26f9a1061e",
+  "unit_rondashier_back_mask.png": "aaf5d2d5fbcfc92624544bd30e800b2c1d23a0e6366a9ba4aee8ec39d252ca78",
+  "unit_rondashier_front_atlas.png": "cf97acf730a623f9584cd261736f80be5e24a8dcfc03db36050fea71e83754a1",
+  "unit_rondashier_front_attack2_atlas.png": "78b358952af0cd55bdec5abc6afc284119ee481ee8c05081142cb680bdaec9d2",
+  "unit_rondashier_front_attack2_mask.png": "ab4e1637794b9cd5d233ba188a226aad0b324dba0e3a1c10336c3be11d75c8af",
+  "unit_rondashier_front_mask.png": "57bf9fcfdd23b77af45e0022224b79c3a138235e0b6a7c069460e707f00acdbb",
+  "unit_rondashier_mask.png": "e59ff71b44b1be2e5ed237e45bf9cc6bc0e94e7cfd51ca63ddb36ad337846c19"
+}

@@ -1,0 +1,18 @@
+{
+  "rondashier_front_climb_0_0.png": {
+    "canonical_sha256": "8a07d5d24fb03a420ba6d3cf7cfdf6f7532cbe3c1ed82b486863810a32cdd6cd",
+    "exact": true
+  },
+  "rondashier_front_climb_0_0_mask.png": {
+    "canonical_sha256": "5f927cf7fc67dc0978595b60fda4c48275568c3ed55124f8a8db969e0680b81c",
+    "exact": true
+  },
+  "spearman_back_climb_3_0.png": {
+    "canonical_sha256": "7151722acd8df4e70b6e9764a0ba3e74942082a500de7194622e0bb7783bac32",
+    "exact": true
+  },
+  "spearman_back_climb_3_0_mask.png": {
+    "canonical_sha256": "67095228ddef386c5a1a5c67f723c3dfe1ab646f780fcbaec6f0394f0e624bc7",
+    "exact": true
+  }
+}

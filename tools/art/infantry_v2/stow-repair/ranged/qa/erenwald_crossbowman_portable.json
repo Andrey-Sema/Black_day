@@ -1,0 +1,7 @@
+{
+  "original_source_sha256": "ef40f4fb2edf2da3b142cb812379d8d5604b70ca5ad6514fced5bc4a0987ea0d",
+  "source_sha256": "0ab28dd3be5ba986d28d27026509fa4233568ed4d3fb680f648f259c4e2ab020",
+  "portable_render_output": "//renders/",
+  "unpacked_file_dependencies": [],
+  "operation": "render output metadata only; animation/meshes/materials unchanged"
+}

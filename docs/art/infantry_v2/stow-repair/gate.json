@@ -1,0 +1,118 @@
+{
+  "appearances": [
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "arquebusier",
+      "reasons": [],
+      "receipt": "b66d4d0a43ab711c7e3c9730af19f737abe24961fd48b5fb6526eed315f7c4ea",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "arquebusier",
+      "reasons": [],
+      "receipt": "681532c5df67c12a74362afeb11c02199b27f2edceb3f46d08dc80995260712b",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "crossbowman",
+      "reasons": [],
+      "receipt": "8f17509cf3b28d95fc497728e244e67c8ebe85d1319195e115e2c9ac25f53871",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "crossbowman",
+      "reasons": [],
+      "receipt": "13b4557e40e2b3e68c9c7bc63da6ccd402ea24953e56f9fa0e447ebf85637bf5",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "pavise",
+      "reasons": [],
+      "receipt": "48bec05d7f27ce12042d626746fa141cd997a1d7d4f94564b265a2eb88b27ac2",
+      "technical": true,
+      "total": 123
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "pavise",
+      "reasons": [],
+      "receipt": "3c1f4d1481a0894f426e84c6b2e8908a70eae355b33735d2ec46dfe9bca9292d",
+      "technical": true,
+      "total": 123
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "rondashier",
+      "reasons": [],
+      "receipt": "6d2068c7ec0b02b21e85d8e34cdf54467fd65cae09c075256fff2af0eb7b2379",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "rondashier",
+      "reasons": [],
+      "receipt": "e3ef265895e59770493bcde9d4c02eae023f00f1a8cf91a9e08cd5871f1c6efd",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "slinger",
+      "reasons": [],
+      "receipt": "18847d10756fc537a7c3e68d999cddffd40121edc0af9f3e84bc36f5cff586f4",
+      "technical": true,
+      "total": 120
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "slinger",
+      "reasons": [],
+      "receipt": "47c14e2eac21115746c118c83eb026ea556bc34977676baf095318ac0023947c",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "spearman",
+      "reasons": [],
+      "receipt": "97c4f66ecb7ebbfe7750afeebd7929c1d32f2ff41eca9c6db6614cfbec34367f",
+      "technical": true,
+      "total": 122
+    }
+  ],
+  "corrected_appearances": 11,
+  "new_troop_types": 0,
+  "verified_body_frames": 1584,
+  "verified_pngs": 132
+}

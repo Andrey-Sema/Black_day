@@ -1,0 +1,101 @@
+[
+  {
+    "atlas_receipt": "b66d4d0a43ab711c7e3c9730af19f737abe24961fd48b5fb6526eed315f7c4ea",
+    "faction": "erenwald",
+    "kind": "arquebusier",
+    "source": "tools/art/infantry_v2/stow-repair/arquebusier-slinger/editable/arquebusier/erenwald_arquebusier.blend",
+    "source_sha256": "ff0fdabc3c9a0c75f3236209e571ef2eab47ddbf894f0df0c496533b3d132991",
+    "superseded_source_sha256": "16cc2ef911e19f8e8873cc52bf4afdd0f4aafb2710a35ec7fdecc09d2809c412",
+    "supersedes": "26353b537c4ba2af089d0acccf0d02c6db00eb273b5290d0e10d49bd74a5fdeb"
+  },
+  {
+    "atlas_receipt": "681532c5df67c12a74362afeb11c02199b27f2edceb3f46d08dc80995260712b",
+    "faction": "sarven",
+    "kind": "arquebusier",
+    "source": "tools/art/infantry_v2/stow-repair/arquebusier-slinger/editable/arquebusier/sarven_arquebusier.blend",
+    "source_sha256": "d8a8a853454f0be99ac9fc31fca5ae132803d5442c50d58e71248d3be7bd07d1",
+    "superseded_source_sha256": "f885bb68f16083e075118a870376ac22b54908bc8371e4462ec9594816106e16",
+    "supersedes": "9204cc0e7879a1addc8f3dbac56dfb5e850250225897e4723dde9d8232c263f1"
+  },
+  {
+    "atlas_receipt": "8f17509cf3b28d95fc497728e244e67c8ebe85d1319195e115e2c9ac25f53871",
+    "faction": "erenwald",
+    "kind": "crossbowman",
+    "source": "tools/art/infantry_v2/stow-repair/ranged/editable/crossbowman/erenwald_crossbowman.blend",
+    "source_sha256": "0ab28dd3be5ba986d28d27026509fa4233568ed4d3fb680f648f259c4e2ab020",
+    "superseded_source_sha256": "d061295edf78a41f0e22729019bc6ca3a11d72a387bed1ee04c12ff5a8e0ab3d",
+    "supersedes": "dcf5e5aa89ec099987682a07ceb3b138ef743d136797429bf8f40d2694a111f5"
+  },
+  {
+    "atlas_receipt": "13b4557e40e2b3e68c9c7bc63da6ccd402ea24953e56f9fa0e447ebf85637bf5",
+    "faction": "sarven",
+    "kind": "crossbowman",
+    "source": "tools/art/infantry_v2/stow-repair/ranged/editable/crossbowman/sarven_crossbowman.blend",
+    "source_sha256": "e1527fb1e93451aae0efc732650672dd14131e365005e22e03d1c70f6709fceb",
+    "superseded_source_sha256": "5bb4230a73e6100aa5005e85bf44eea82c7af9a70fa354a2d0828804987ee3bb",
+    "supersedes": "2c921953d506140e4ce9c20d0246cef2f31114a4fbd2ad4d0ff184f30a1fdbf9"
+  },
+  {
+    "atlas_receipt": "48bec05d7f27ce12042d626746fa141cd997a1d7d4f94564b265a2eb88b27ac2",
+    "faction": "erenwald",
+    "kind": "pavise",
+    "source": "tools/art/infantry_v2/stow-repair/ranged/editable/pavise/erenwald_pavise.blend",
+    "source_sha256": "374ac060d53260c9c8c920632e229535db81adbb5e85ad621f290c04e664c4a2",
+    "superseded_source_sha256": "2989b0b3f3b2fa83a105643dea4c4a9cd8cfb60bec7e17644bfcdcc2390a8607",
+    "supersedes": "f080bac730595e7e0a63e636ad14e4ffbdf5484ff76271e20f87fbf8e83b3840"
+  },
+  {
+    "atlas_receipt": "3c1f4d1481a0894f426e84c6b2e8908a70eae355b33735d2ec46dfe9bca9292d",
+    "faction": "sarven",
+    "kind": "pavise",
+    "source": "tools/art/infantry_v2/stow-repair/ranged/editable/pavise/sarven_pavise.blend",
+    "source_sha256": "f85bd26b597216c38644321e8b32ac4439ed1c28bc9f46bc5741fd3fb40a8a74",
+    "superseded_source_sha256": "082e13728a4807a4b6d4735fbd52588a3fb4a59fb83f2cb358f6fc7c72640f4f",
+    "supersedes": "1a4ec5e8c5e0307901f94f6aaebf9b4b72d3e79c41b77c374c996f465dd324f0"
+  },
+  {
+    "atlas_receipt": "6d2068c7ec0b02b21e85d8e34cdf54467fd65cae09c075256fff2af0eb7b2379",
+    "faction": "erenwald",
+    "kind": "rondashier",
+    "source": "tools/art/infantry_v2/stow-repair/erenwald-melee/scenes/rondashier-erenwald.blend",
+    "source_sha256": "5c08b88199f17b709bf8457035c031578edcf1cc8c8befab4449f442c8984734",
+    "superseded_source_sha256": "f9c0baf4cbdd91a069d23bc79be5178bc697239ef46b79e4c806da79aa5a19e2",
+    "supersedes": "67faa18d61982a274a1c103fa8ab668bc16e4a140c8421265dbd9f3a52ceb894"
+  },
+  {
+    "atlas_receipt": "e3ef265895e59770493bcde9d4c02eae023f00f1a8cf91a9e08cd5871f1c6efd",
+    "faction": "sarven",
+    "kind": "rondashier",
+    "source": "tools/art/infantry_v2/stow-repair/sarven-melee/source/rondashier/sarven_rondashier.blend",
+    "source_sha256": "efa20493594e8b2b42a61f07476358398290d291a45c206f953e761a34dbedfe",
+    "superseded_source_sha256": "62d500d50a7c9ba97240279049eab33f13161e54632e124b75d1c12ebbfec535",
+    "supersedes": "ad187625ae4b713a224911a169d41c3b31b8bf5d09de4e2c19775c302388dddd"
+  },
+  {
+    "atlas_receipt": "18847d10756fc537a7c3e68d999cddffd40121edc0af9f3e84bc36f5cff586f4",
+    "faction": "erenwald",
+    "kind": "slinger",
+    "source": "tools/art/infantry_v2/stow-repair/arquebusier-slinger/editable/slinger/erenwald_slinger.blend",
+    "source_sha256": "0cadb334e4a9024d5bb2c234f2449b5702b436ccc1ce56d57a447f056c6794d0",
+    "superseded_source_sha256": "e0e1cf0afa4581413142594d27caeae3ad2f77da7315cbf31430ffca15146ad0",
+    "supersedes": "4c798ecac006907d9f28ee9d44481a790c71aa37e92cc7d3f70f6967293b3e00"
+  },
+  {
+    "atlas_receipt": "47c14e2eac21115746c118c83eb026ea556bc34977676baf095318ac0023947c",
+    "faction": "sarven",
+    "kind": "slinger",
+    "source": "tools/art/infantry_v2/stow-repair/arquebusier-slinger/editable/slinger/sarven_slinger.blend",
+    "source_sha256": "1d35fafeda335ad512016fed4f20d689d0ad5031e4ae8450fd15bcc2372452c4",
+    "superseded_source_sha256": "5be4933aa3e8241fd9f4e9546fa79307c932d83a527fa9c34e5b3aeddc6befc5",
+    "supersedes": "356b2d6da98a3b450b358877df35f0c27b65bd0435536d01516fd8a9fca67aa9"
+  },
+  {
+    "atlas_receipt": "97c4f66ecb7ebbfe7750afeebd7929c1d32f2ff41eca9c6db6614cfbec34367f",
+    "faction": "sarven",
+    "kind": "spearman",
+    "source": "tools/art/infantry_v2/stow-repair/sarven-melee/source/spearman/sarven_spearman.blend",
+    "source_sha256": "7067c10d71a350939de07465a422713856dcd29f2bd5c5a5cc4c64e3fa137bbe",
+    "superseded_source_sha256": "34d66d2b46ca9257337be9e23965bb3dc03fdafa987ff237b2546726b00b0596",
+    "supersedes": "899cf128d8cb1713b27eda084a935cd9752ab6a7ac20c5b5b3ae72ddb2c87a1e"
+  }
+]
