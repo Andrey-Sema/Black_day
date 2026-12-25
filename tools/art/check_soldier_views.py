@@ -37,6 +37,9 @@ TWO_CLOTHS = {
 # the back view is then measured to the bare helmet, which every sculpted head has at one height.
 PLUMED = {"greatsword", "swordmaster", "arquebusier", "standard", "drummer", "drill_captain", "war_captain"}
 HELMET_Y = 47
+PLUME_SWAY = 5  # px: how much higher a plume may stand when seen from another side
+# Two cloths share the figure, and a cloak covers most of a back.
+CLOTH_SHARE = {True: 0.75, False: 0.5}
 KEY_FRAMES = ((IDLE, 0), (WALK, 2), (READY, 0), (STRIKE, 0), (STRIKE, 2), (CLIMB, 0), (HIT, 0))
 GRASS = (110, 120, 95, 255)
 
@@ -142,8 +145,8 @@ def check_stance(unit, view, atlas, mask):
     side = side_atlas(unit)
     if side.is_file():
         own = crown(cell(load(side), IDLE, 0))
-        if unit in PLUMED and view == "back":
-            own = min(max(own, crown(stance)), HELMET_Y)
+        if unit in PLUMED:
+            own = min(max(own, crown(stance)), HELMET_Y) if crown(stance) > own else max(own - PLUME_SWAY, crown(stance))
         if abs(crown(stance) - own) > CROWN_SLACK:
             found.append(f"head at {crown(stance)}, the side view has it at {own}")
     else:
@@ -154,8 +157,9 @@ def check_stance(unit, view, atlas, mask):
     solid = stance[..., 3] >= 128
     # Red is the main cloth, blue the second one: either tells the side.
     cloth = cell(mask, IDLE, 0)[..., [0, 2]].max(-1)[solid].mean() / 255
-    if not 0.25 <= cloth <= 0.5:
-        found.append(f"team cloth covers {cloth:.0%} of the stance, 25-50% is required")
+    most = CLOTH_SHARE[unit in TWO_CLOTHS]
+    if not 0.25 <= cloth <= most:
+        found.append(f"team cloth covers {cloth:.0%} of the stance, 25-{most:.0%} is required")
     return found
 
 
@@ -207,7 +211,8 @@ def main():
     broken = 0
     for unit in args.units:
         for view in ("front", "back"):
-            found = check_torso(unit, view)
+            # A sculpted soldier has no painted torso under him.
+            found = [] if unit in TWO_CLOTHS else check_torso(unit, view)
             if not args.torso:
                 found += check_view(unit, view)
             broken += len(found)

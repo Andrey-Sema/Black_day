@@ -31,7 +31,7 @@ def spear(s, up=1.00, down=0.80):
                                    lambda t, a: 1 + 0.18 * cos(9 * a) * t), "cloth")
 
 
-def pike(s, up=1.36, down=0.84):
+def pike(s, up=1.24, down=0.84):
     pole(s, up, down, 0.021, "wood")
     langets(s, up, 0.30)
     s.add("weapon", "Pike head", slab([(0, up - 0.02), (-0.034, up + 0.06), (-0.020, up + 0.13), (0, up + 0.28), (0.020, up + 0.13), (0.034, up + 0.06)],

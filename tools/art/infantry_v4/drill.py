@@ -146,6 +146,9 @@ def pole_kit(view, second=0.34, swing=False, lean=0.52, low=0.0, headdress=None)
                 k["strikes"][0],
             )
     k["hurt"] = {"hand": (0.10, 0.16, -0.24), "axis": (0.20, 0.30, 0.93), "second": second}
+    if not side:
+        # One hand lets go: the shaft swings clear of the head and off the ground.
+        k["hurt"] = {"hand": (0.24, 0.10, -0.12), "axis": (0.42, 0.05, 0.90), "free": (0.26, 0.12, -0.14)}
     k["limp"] = {"hand": (0.14, 0.24, -0.30), "axis": (0.10, 0.26, -0.96), "second": None, "free": (0.24, 0.10, -0.24)}
     k["slung"] = Matrix.Translation((0.03, 0.250, 0.10)) @ Matrix.Rotation(0.16, 4, "Y")
     k.update(headdress or {})
@@ -181,7 +184,7 @@ def banner_kit(view):
         k["strikes"][0].update(axis=(0.02, 0.72, 0.68), hand=(-0.02, 0.32, -0.14))
         k["strikes"][1].update(axis=(0.02, 0.92, 0.36), hand=(-0.02, 0.32, -0.10))
     else:
-        k["strikes"][0].update(axis=(-0.34, 0.50, 0.78), hand=(0.04, 0.26, -0.16))
+        k["strikes"][0].update(axis=(-0.55, 0.22, 0.80), hand=(0.04, 0.26, -0.16))
         k["strikes"][1].update(axis=(0.46, 0.40, 0.76), hand=(0.06, 0.26, -0.16))
     return k
 
@@ -220,11 +223,13 @@ def greatsword_kit(view, second=-0.21):
             "strikes": (
                 {"hand": (-0.06, 0.36, -0.18), "axis": (-0.70, 0.60, -0.34), "second": second, "y": 0.07, "z": -0.09, "chest": (18, 16, 0), "head": (-4, -10, 0),
                  "face": ACROSS, **SQUARE},
-                {"hand": (-0.04, 0.36, -0.28), "axis": (0.40, 0.60, -0.68), "second": second, "y": 0.06, "z": -0.11, "chest": (0, 24, 0), "head": (0, -16, 0),
+                {"hand": (-0.04, 0.36, -0.28), "axis": (0.60, 0.62, -0.42), "second": second, "y": 0.06, "z": -0.11, "chest": (0, 24, 0), "head": (0, -16, 0),
                  "face": ACROSS, **SQUARE},
             ),
         }
     k["hurt"] = {"hand": (0.12, 0.18, -0.20), "axis": (0.35, 0.05, 0.93), "second": second}
+    if not side:
+        k["hurt"] = {"hand": (0.26, 0.08, -0.12), "axis": (0.70, 0.05, 0.70), "second": None, "free": (0.26, 0.12, -0.14)}
     k["limp"] = {"hand": (0.16, 0.24, -0.22), "axis": (0.10, 0.80, -0.60), "second": None, "free": (0.24, 0.10, -0.24)}
     k["slung"] = Matrix.Translation((0.10, 0.275, 0.42)) @ Matrix.Rotation(pi + 0.42, 4, "Y")
     return k
@@ -251,7 +256,7 @@ def shield_kit(view, board=None):
         k["ready"] = {**k["ready"], **guard}
         k["strikes"] = tuple({**p, **hold} for p in k["strikes"])
     k["stance"].update(hold)
-    k["hurt"] = {**k["hurt"], **hold, "free": (hold["free"][0] + 0.06, hold["free"][1], hold["free"][2] + 0.02)}
+    k["hurt"] = {**k["hurt"], **hold, "free": (hold["free"][0] + (0.06 if view == "side" else 0.18), hold["free"][1], hold["free"][2] + (0.02 if view == "side" else 0.10))}
     k["limp"] = {**k["limp"], "free": (0.20, 0.24, -0.20), "face2": (0.3, 0.95, 0.0)}
     k["slung2"] = Matrix.Translation((0.0, 0.215, 0.140))
     return k
@@ -275,6 +280,7 @@ def axe_kit(view):
     k = pick_kit(view)
     if view == "side":
         k["stance"] = {"hand": (0.02, 0.38, -0.25), "axis": (0.10, 0.48, 0.87), "free": (0.03, 0.20, -0.42), "second": None}
+    k["limp"]["slide"] = 0.95
     return k
 
 
