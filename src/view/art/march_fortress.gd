@@ -525,7 +525,7 @@ static func _cloth(tick: float, heraldry: int, phase: int, light: Color) -> Arra
 		var wave := sin(tick * 0.26 + phase * 1.3 - u * 6.4)
 		var next := Vector2(u * 36, u * (wave * 4.2 + 1.8))
 		var height := lerpf(12.0, 0.6, u)
-		var cloth := Heraldry.CLOTH[heraldry].lightened(0.15 + wave * 0.12) * Color(light, 1.0)
+		var cloth := Heraldry.BANNER[heraldry].lightened(0.15 + wave * 0.12) * Color(light, 1.0)
 		points.append_array([last, next, next + Vector2(0, height), last + Vector2(0, last_height)])
 		colors.append_array([cloth, cloth, cloth, cloth])
 		trim.append(next + Vector2(0, height * .65))

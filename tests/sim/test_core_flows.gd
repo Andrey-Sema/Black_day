@@ -21,7 +21,7 @@ func test_campaign_flow_handles_every_request_and_a_full_day() -> void:
 		["hire", "archer"],
 		["gear", "%d 1" % captain],
 		["gear", "broken"],
-		["banner", "2"],
+		["banner", "1"],
 		["stock", "powder"],
 		["ransom", ""],
 		["fortify", ""],
@@ -31,7 +31,7 @@ func test_campaign_flow_handles_every_request_and_a_full_day() -> void:
 		flow.receive(str(request[0]), str(request[1]))
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(flow.state, db))
 	flow.process(world, menu)
-	assert_eq(flow.state.heraldry, 2)
+	assert_eq(flow.state.heraldry, 1)
 	assert_true(flow.state.buildings.has("barracks"))
 	flow.receive("dismiss", str(_roster_id(flow.state, "archer")))
 	flow.process(world, menu)

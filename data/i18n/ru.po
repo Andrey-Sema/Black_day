@@ -213,6 +213,9 @@ msgstr "Не удалось прочитать сохранение."
 msgid "Checkpoint is invalid."
 msgstr "Сохранение повреждено."
 
+msgid "Chocolate / cherry"
+msgstr "Шоколад / вишня"
+
 msgid "Choose an action to change its binding"
 msgstr "Выберите действие для переназначения"
 
@@ -245,9 +248,6 @@ msgstr "Контрподкоп"
 
 msgid "Covered ram"
 msgstr "Таран"
-
-msgid "Crimson / gold"
-msgstr "Багряный / золотой"
 
 msgid "Critical"
 msgstr "На грани"
@@ -729,9 +729,6 @@ msgstr "Петардист"
 msgid "Pikeman"
 msgstr "Пикинёр"
 
-msgid "Pine / charcoal"
-msgstr "Хвойный / угольный"
-
 msgid "Place trap"
 msgstr "Поставить ловушку"
 
@@ -872,9 +869,6 @@ msgstr "Сапёр"
 
 msgid "Sapper tower"
 msgstr "Башня ловушек"
-
-msgid "Sapphire / ivory"
-msgstr "Сапфир / слоновая кость"
 
 msgid "Save group modifier"
 msgstr "Модификатор записи группы"
@@ -1169,9 +1163,6 @@ msgstr "Ветеран"
 
 msgid "Victory"
 msgstr "Победа"
-
-msgid "Violet / silver"
-msgstr "Лиловый / серебряный"
 
 msgid "Volley"
 msgstr "Залп"
@@ -2538,6 +2529,9 @@ msgstr "Волна за волной, пока не падёт цитадель.
 
 msgid "Play the attacker: take the fortress by storm."
 msgstr "Играть за нападающих: взять крепость штурмом."
+
+msgid "Purple velvet / gold leaf"
+msgstr "Пурпурный бархат / сусальное золото"
 
 msgid "Quit"
 msgstr "Выход"

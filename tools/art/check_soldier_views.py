@@ -26,6 +26,8 @@ HEAD_WIDTH = 12  # px: a row this wide belongs to a helmet or a hood
 HIT_SHIFT = 3.0  # px the silhouette must move at the first frame of the hit
 TORSO_ASPECT = 0.78  # wider than this, the torso was painted with its arms on
 TORSO_HEIGHT = 360
+# Sculpted types (ArmySpriteCatalog.TWO_CLOTHS): a second dyed cloth in the blue channel.
+TWO_CLOTHS = {"swordsman", "archer", "sapper"}
 KEY_FRAMES = ((IDLE, 0), (WALK, 2), (READY, 0), (STRIKE, 0), (STRIKE, 2), (CLIMB, 0), (HIT, 0))
 GRASS = (110, 120, 95, 255)
 
@@ -103,7 +105,7 @@ def check_view(unit, view):
     found = []
     if (atlas[..., 3] != mask[..., 3]).any():
         found.append("mask alpha differs from the atlas")
-    if mask[..., 2].any():
+    if mask[..., 2].any() and unit not in TWO_CLOTHS:
         found.append("mask has blue")
     for row in range(ROWS):
         for column in range(COLUMNS):
@@ -139,7 +141,8 @@ def check_stance(unit, atlas, mask):
     if soles != {SOLE_Y}:
         found.append(f"soles of the stance at {sorted(soles)}, not {SOLE_Y}")
     solid = stance[..., 3] >= 128
-    cloth = cell(mask, IDLE, 0)[..., 0][solid].mean() / 255
+    # Red is the main cloth, blue the second one: either tells the side.
+    cloth = cell(mask, IDLE, 0)[..., [0, 2]].max(-1)[solid].mean() / 255
     if not 0.25 <= cloth <= 0.5:
         found.append(f"team cloth covers {cloth:.0%} of the stance, 25-50% is required")
     return found

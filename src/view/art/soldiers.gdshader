@@ -11,6 +11,8 @@ uniform vec4 cloth_blue : source_color;
 uniform vec4 trim_blue : source_color;
 uniform vec4 cloth_red : source_color;
 uniform vec4 trim_red : source_color;
+uniform vec4 second_blue : source_color;
+uniform vec4 second_red : source_color;
 varying flat vec4 soldier;
 varying flat float facing;
 
@@ -38,11 +40,16 @@ float foot_shadow(vec2 position, float row) {
 
 // Team cloth keeps the painted folds: the value is stretched around the cloth's middle tone
 // (deeper folds, no flat clipped patches), and what lies above full strength turns into a
-// pale sheen instead of clipping to one flat colour.
+// lighter tone of the same dye, as velvet does, instead of clipping to one flat colour.
 vec3 dyed(vec3 color, float luma) {
 	float value = max(0.82 + (luma - 0.56) * 1.6, 0.18);
-	vec3 lit = color * min(value, 1.0);
-	return lit + vec3(1.0, 0.97, 0.9) * max(value - 1.0, 0.0) * 0.45;
+	return color * min(value, 1.0) + (color * 0.7 + 0.3) * max(value - 1.0, 0.0) * 0.75;
+}
+
+// Metal trim: deep in the shade, its own colour in the light, a warm glint at the top.
+vec3 gilded(vec3 color, float luma) {
+	float t = clamp((luma - 0.06) / 0.8, 0.0, 1.0);
+	return t < 0.6 ? color * (0.3 + 1.1667 * t) : mix(color, vec3(1.0, 0.93, 0.66), (t - 0.6) / 0.4 * 0.75);
 }
 
 vec2 tile_uv(vec2 local_uv, vec2 tile, vec2 margin) {
@@ -56,7 +63,8 @@ void fragment() {
 	int frame = int(soldier.x * 255.0 + 0.5);
 	int columns = int(atlas_grid.x + 0.5);
 	vec2 tile = vec2(float(frame % columns), float(frame / columns));
-	// Left half is the body atlas, right half is the corresponding dye weights.
+	// Left half is the body atlas, right half its dye weights: red - main cloth, blue - second
+	// cloth, green - metal trim.
 	vec2 atlas_pixel_size = TEXTURE_PIXEL_SIZE * vec2(2.0, 1.0);
 	vec2 margin = atlas_pixel_size * atlas_grid * 0.5;
 	// QuadMesh uses a bottom-up V axis when drawn through MultiMeshInstance2D.
@@ -64,13 +72,14 @@ void fragment() {
 	vec2 uv = tile_uv(local_uv, tile, margin);
 	vec2 body_uv = uv * vec2(0.5, 1.0);
 	vec4 body = texture(TEXTURE, body_uv);
-	vec2 mask = texture(TEXTURE, body_uv + vec2(0.5, 0.0)).rg;
+	vec3 mask = texture(TEXTURE, body_uv + vec2(0.5, 0.0)).rgb;
 	vec3 cloth = mix(cloth_blue.rgb, cloth_red.rgb, soldier.y);
 	vec3 trim = mix(trim_blue.rgb, trim_red.rgb, soldier.y);
-	float shade = clamp(dot(body.rgb, vec3(0.3, 0.6, 0.1)) * 1.5, 0.0, 1.0);
 	float luma = dot(body.rgb, vec3(0.3, 0.6, 0.1));
-	vec3 painted = mix(body.rgb, dyed(cloth, luma), mask.r * 0.88);
-	painted = mix(painted, mix(trim, vec3(0.99, 0.83, 0.39), soldier.w * 0.55) * shade, mask.g);
+	vec3 second = mix(second_blue.rgb, second_red.rgb, soldier.y);
+	vec3 painted = mix(body.rgb, dyed(cloth, luma), mask.r * 0.92);
+	painted = mix(painted, dyed(second, luma), mask.b * 0.92);
+	painted = mix(painted, gilded(mix(trim, vec3(0.99, 0.83, 0.39), soldier.w * 0.55), luma), mask.g * 0.95);
 	// The sun stands in the north-west (upper left on screen) as for the walls and houses: the
 	// silhouette's edge towards it catches the light, the edge away from it darkens, so
 	// figures in a crowd separate and read as round. 2.5 atlas px is about one screen px at

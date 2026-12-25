@@ -138,8 +138,9 @@ func is_native() -> bool:
 func palettes(blue: int, red: int, color_safe: bool = false) -> void:
 	palette_pair = Vector2i(blue, red)
 	_color_safe = color_safe
-	for batch: Batch in _batches.values():
-		_apply_palette(batch.node.material as ShaderMaterial)
+	SiegeCrewArt.cloth = Heraldry.SAFE_CLOTH[1] if color_safe else Heraldry.BANNER[red]
+	for kind in _batches:
+		Heraldry.dress(_batches[kind].node.material, kind, palette_pair, _color_safe)
 
 
 func reset() -> void:
@@ -509,7 +510,7 @@ func _batch(kind: StringName) -> Batch:
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
-	_apply_palette(material)
+	Heraldry.dress(material, kind, palette_pair, _color_safe)
 	node.material = material
 	var cell := ArmySpriteCatalog.CELL
 	var foot := ArmySpriteCatalog.FOOT
@@ -542,15 +543,6 @@ func _batch(kind: StringName) -> Batch:
 	# renderer culls a MultiMesh by: give each batch bounds covering any battlefield.
 	RenderingServer.canvas_item_set_custom_rect(node.get_canvas_item(), true, VISIBLE_BOUNDS)
 	return batch
-
-
-func _apply_palette(material: ShaderMaterial) -> void:
-	var blue := Color("0072b2") if _color_safe else Heraldry.CLOTH[palette_pair.x]
-	var red := Color("ef8a17") if _color_safe else Heraldry.CLOTH[palette_pair.y]
-	material.set_shader_parameter("cloth_blue", blue)
-	material.set_shader_parameter("trim_blue", Heraldry.TRIM[palette_pair.x])
-	material.set_shader_parameter("cloth_red", SiegeCrewArt.dyed(red))
-	material.set_shader_parameter("trim_red", Heraldry.TRIM[palette_pair.y])
 
 
 static func _reserve(batch: Batch, required: int, limit: int) -> void:

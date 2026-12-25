@@ -35,6 +35,8 @@ const VIEW_ROWS_HIT: int = 7
 const VIEW_SUFFIXES: Array[String] = ["_front", "_back"]
 ## view_rows() of a type with neither view.
 const NO_VIEWS := Vector2i(-1, -1)
+## Types sculpted anew (tools/art/infantry_v4): their mask has a second dyed cloth in blue.
+const TWO_CLOTHS: Array[StringName] = [&"swordsman", &"archer", &"sapper"]
 const CAVALRY: Array[StringName] = [
 	&"scout_rider", &"gendarme", &"winged_hussar", &"dragoon", &"reiter", &"captain_mounted"
 ]

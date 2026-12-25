@@ -14,8 +14,8 @@ def swordsman(s, j):
     w.burgonet(s)
     plate = [(0, 0.000, -0.030, 0.222, 0.172), (0, -0.010, 0.080, 0.232, 0.190), (0, -0.018, 0.190, 0.262, 0.212),
              (0, -0.004, 0.320, 0.272, 0.192), (0, 0.004, 0.420, 0.214, 0.156), (0, 0.004, 0.470, 0.100, 0.105)]
-    s.add("chest", "Breastplate", loft(plate, n=72, rows=34), "steel")
-    s.add("chest", "Breast ridge", w.edge(plate, -90, 0.03, 0.40, 0.007), "steel")
+    s.add("chest", "Breastplate", loft(plate, n=72, rows=34), "plate")
+    s.add("chest", "Breast ridge", w.edge(plate, -90, 0.03, 0.40, 0.011), "plate")
     coat = w.grown(plate, 0.010)[:5]
 
     def folds(t, a):

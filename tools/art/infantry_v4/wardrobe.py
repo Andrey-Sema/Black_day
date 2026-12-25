@@ -18,6 +18,7 @@ def paints():
         "shade": m("Eye shadow", (0.085, 0.040, 0.025), 0.9, 0.0),
         "hair": m("Dark hair", (0.085, 0.040, 0.020), 0.8, 0.15, crease=0.3, grain=0.35, scale=70),
         "steel": m("Browned steel", (0.168, 0.124, 0.100), 0.36, 0.85, crease=0.14, grain=0.10, sheen=(1.0, 0.86, 0.74)),
+        "plate": m("Polished steel", (0.300, 0.262, 0.235), 0.22, 1.0, crease=0.12, grain=0.05, sheen=(1.0, 0.92, 0.82)),
         "dark": m("Blued steel", (0.062, 0.072, 0.088), 0.30, 0.9, crease=0.15),
         "blade": m("Blade", (0.130, 0.150, 0.180), 0.30, 0.9, crease=0.5, grain=0.04),
         "brass": m("Brass", (0.52, 0.29, 0.085), 0.35, 0.7, crease=0.2),
@@ -25,7 +26,7 @@ def paints():
         "cloth2": m("Second cloth", (0.37, 0.37, 0.37), 0.95, 0.05, "b", crease=0.08, grain=0.05, nap=True),
         "trim": m("Trim", (0.20, 0.20, 0.20), 0.34, 0.8, "g", crease=0.16, grain=0.10),
         "cream": m("Linen", (0.56, 0.41, 0.24), 0.95, 0.05, crease=0.18, grain=0.05),
-        "leather": m("Leather", (0.290, 0.112, 0.034), 0.55, 0.4, crease=0.10, grain=0.10),
+        "leather": m("Leather", (0.215, 0.078, 0.027), 0.55, 0.4, crease=0.10, grain=0.10),
         "belt": m("Dark leather", (0.085, 0.036, 0.018), 0.55, 0.4, crease=0.2, grain=0.15),
         "boot": m("Boots", (0.165, 0.072, 0.030), 0.65, 0.3, crease=0.12, grain=0.18),
         "hose": m("Hose", (0.115, 0.098, 0.078), 0.95, 0.05, crease=0.15, grain=0.08),
@@ -346,8 +347,8 @@ def legs(s, rest, hose="hose", boot="boot", shaft=0.62, r=(0.108, 0.088, 0.072),
 
 
 def sword(s, frame="weapon"):
-    w = 0.043
-    blade = [(-w, 0.05), (-w * 0.92, 0.42), (-w * 0.62, 0.66), (0, 0.78), (w * 0.62, 0.66), (w * 0.92, 0.42), (w, 0.05)]
+    w = 0.046
+    blade = [(-w, 0.05), (-w * 0.94, 0.50), (-w * 0.66, 0.76), (0, 0.89), (w * 0.66, 0.76), (w * 0.94, 0.50), (w, 0.05)]
     s.add(frame, "Blade", slab(blade, 0.024, 0.30), "blade", sharp=12)
     s.add(frame, "Guard", tube([(-0.125, 0, 0.062), (-0.07, 0, 0.050), (0.07, 0, 0.050), (0.125, 0, 0.062)],
                                [0.017, 0.013, 0.013, 0.017]), "dark")

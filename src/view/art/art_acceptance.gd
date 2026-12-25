@@ -23,7 +23,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.keycode >= KEY_1 and key.keycode <= KEY_4:
+	if key.keycode >= KEY_1 and key.keycode <= KEY_2:
 		_palette = key.keycode - KEY_1
 	elif key.keycode == KEY_SPACE:
 		var count := SiegeEffects.FRAMES if _first_pack else SliceRig.Pose.size()
@@ -42,7 +42,7 @@ func _update() -> void:
 	else:
 		var pose: String = SliceRig.Pose.keys()[_pose]
 		_status.text = (
-			"%s • %s   |   1–4 palettes, Space changes pose, F shows battle sprites"
+			"%s • %s   |   1–2 palettes, Space changes pose, F shows battle sprites"
 			% [Heraldry.NAMES[_palette], pose]
 		)
 	queue_redraw()
@@ -71,7 +71,7 @@ func _draw() -> void:
 			mask,
 			Rect2(at + Vector2(0, 460), Vector2(width, height)),
 			clip,
-			Heraldry.CLOTH[_palette].lightened(0.35)
+			Heraldry.BANNER[_palette].lightened(0.35)
 		)
 	for i in FortressArt.TOWER.size():
 		draw_texture_rect(FortressArt.TOWER[i], Rect2(1430 + i * 92, 94, 87, 440), false)

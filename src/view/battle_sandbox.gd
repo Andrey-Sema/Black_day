@@ -523,9 +523,8 @@ func _apply_preferences() -> void:
 	_feedback.set_structure_debris_level(_hud.options.structure_debris_level)
 	if replay == null:
 		return
-	var configuration: Dictionary = replay.setup.get("campaign", {})
 	var blue := _campaign.state.heraldry if scenario == 0 else 0
-	var red := clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3)
+	var red := Heraldry.other(blue)
 	if world.assault_player != null:
 		_soldiers.palettes(red, blue, _hud.options.color_safe)
 	else:
