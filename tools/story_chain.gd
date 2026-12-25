@@ -10,7 +10,7 @@ extends SceneTree
 ##   [--bot=thrifty|veteran] [--keep=auto] (buys keep works with its renown)
 ##   [--max-scenes=N] stops after N attempts per challenge (0 = entire unlocked route).
 
-const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Story", 0: "Standard", 1: "Hard"}
+const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Easy", 0: "Medium", 1: "Hard"}
 
 var db: GameDB
 var thrifty: bool = false

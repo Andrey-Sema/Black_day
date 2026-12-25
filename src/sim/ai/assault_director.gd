@@ -49,14 +49,11 @@ var raid_smoke_squad: int = -1
 var feint_squad: int = -1
 var feint_until: int = 0
 var main_section: int = 0
-## Squads each wave may add from leftover gold (rules.director.extra_squads by difficulty,
-## story missions override it per challenge through the campaign settings).
+## Squads each wave may add from leftover gold (by difficulty, in the story by challenge).
 var extra_squads: int = 0
 ## Ladders each wave adds beside its main engine (rules.director.extra_ladders).
 var extra_ladders: int = 0
-## Enemy captains of this assault (EnemyCaptains.plan, rolled once): the wave each one marches
-## with, by captain kind. [member captain_assault] is the assault they were planned for
-## (endless sieges plan again for every wave).
+## Enemy captains (EnemyCaptains.plan, rolled once for [member captain_assault]): kind and wave.
 var captain_kinds: Array[StringName] = []
 var captain_waves: PackedInt32Array = []
 var captain_assault: int = -1
@@ -70,15 +67,18 @@ var ruses: AssaultRuses = AssaultRuses.new()
 ## The campaign day and the keep's buildings the attackers' camp copies (EnemyCamp).
 var camp_day: int = 1
 var camp_keep: Array = []
-## Story challenge of this assault + 1 (story 0, standard 1, hard 2) for camp.vigor_*, -1 outside
-## story missions.
+## Story challenge of this assault + 1 (easy 0) for camp.vigor_*, -1 outside story missions.
 var vigor_level: int = -1
+## Ticks between two waves: the rules', or the scene's own ("wave_gap").
+var wave_gap_ticks: int
+var purse_hidden: bool = false  # a scene's "hidden_purse"
 ## Story scenes won before this one (CampWorks.harden: the war hardens as the story goes on).
 var escalation: int = 0
 
 
 func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_raid: bool) -> void:
 	rules = p_rules
+	wave_gap_ticks = rules.wave_interval_ticks
 	difficulty = clampi(level, 0, Difficulty.OATHBOUND)
 	hard = difficulty == Difficulty.OATHBOUND
 	oaths = effective_oaths(difficulty, active_oaths)
@@ -193,7 +193,7 @@ func _send_wave(world: SimWorld) -> void:
 	_reinforce(world, mix, main_section, limit, 450.0)
 	ruses.launch(world, squads_from, machines_from, [front, reserve, &"swordsman"])
 	waves += 1
-	next_wave = world.tick + SideStats.slow_clock(world, rules.wave_interval_ticks)
+	next_wave = world.tick + SideStats.slow_clock(world, wave_gap_ticks)
 	if difficulty == Difficulty.RECRUIT:
 		announce(world, "Wave %d: gate assault, %s; %d/%d gold", [waves, reason, spent, budget])
 	else:

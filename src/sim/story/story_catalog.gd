@@ -21,6 +21,15 @@ const MIN_BUDGET: int = 800
 const MAX_BUDGET: int = 6500
 const MIN_SECONDS: int = 49
 const MAX_SECONDS: int = 190
+## Optional terms of a scene's daylight battle, copied to its replay: "clock" is the whole
+## length of the battle in seconds, march and level included (without it: "seconds", stretched
+## by the level and the enemy's march); "wave_gap" the seconds between two waves;
+## "hidden_purse" keeps the enemy's gold from the player until a doctrine tells it.
+const BATTLE_TERMS: Array[String] = ["clock", "wave_gap", "hidden_purse"]
+const TERM_LIMITS: Dictionary[String, Vector2i] = {
+	"clock": Vector2i(60, 1200),
+	"wave_gap": Vector2i(10, 600),
+}
 ## Longest scene in days (0.19.0: an act's last scene is a ten-day siege).
 const MAX_DAYS: int = 10
 
@@ -163,9 +172,25 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 		return false
 	return (
 		(not row.has("opening") or StoryOpening.entry_valid(str(row.get("id")), row["opening"]))
+		and _terms_valid(row)
 		and _front_valid(row, db)
 		and _valid_scene(row, db, opponent(act))
 	)
+
+
+## The number [param key] of [param source], inside its limits; 0 when the scene has none.
+static func term(source: Dictionary, key: String) -> int:
+	if not source.has(key):
+		return 0
+	var limit := TERM_LIMITS[key]
+	return clampi(DataConvert.to_int(source[key]), limit.x, limit.y)
+
+
+static func _terms_valid(row: Dictionary) -> bool:
+	for key: String in TERM_LIMITS:
+		if row.has(key) and DataConvert.to_int(row[key]) != term(row, key):
+			return false
+	return not row.has("hidden_purse") or row["hidden_purse"] is bool
 
 
 func _front_valid(row: Dictionary, db: GameDB) -> bool:

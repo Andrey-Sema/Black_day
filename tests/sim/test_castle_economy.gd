@@ -11,11 +11,11 @@ func before_each() -> void:
 
 func test_new_opening_gold_does_not_repeat_on_checkpoint_load() -> void:
 	var state := CampaignState.start(db, 541, 0, 0)
-	assert_eq(state.gold, 7290)
+	assert_eq(state.gold, 8000)
 	assert_eq(state.ledger.entries.size(), 1)
 	var resumed := CampaignCodec.decode(CampaignCodec.encode(state), db)
 	assert_true(resumed != null)
-	assert_eq(resumed.gold, 7290)
+	assert_eq(resumed.gold, 8000)
 	assert_eq(resumed.ledger.entries.size(), 1)
 	state.open_balance("start", 2515)
 	var old := CampaignCodec.decode(CampaignCodec.encode(state), db)
@@ -23,7 +23,7 @@ func test_new_opening_gold_does_not_repeat_on_checkpoint_load() -> void:
 	assert_eq(old.gold, 2515)
 	assert_empty(old.audit())
 	var story := StoryProfile.new().prepare(db, db.story.start)
-	assert_eq(story.gold, 7290)
+	assert_eq(story.gold, 8000)
 	var endless := BattleSetup.from_replay(db, BattleSetup.endless_replay(542, 0, 0))
 	assert_eq(endless.commander.camp.gold, 2400)
 

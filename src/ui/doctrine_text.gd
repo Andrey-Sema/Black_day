@@ -48,6 +48,7 @@ const EFFECT_TEXT: Dictionary[String, String] = {
 	"camp_tents": "the enemy camp has %d tents fewer",
 	"camp_buildings": "the enemy camp has %d buildings fewer",
 	"enemy_ladders": "the enemy brings %d ladders fewer",
+	"enemy_purse": "the enemy's hidden gold is known",
 }
 ## What each branch is about, under its name.
 const BLURBS: Dictionary[String, String] = {
@@ -72,7 +73,8 @@ static func effect_lines(catalog: DoctrineCatalog, branch: String, index: int) -
 		return parts
 	for key: String in rank.effects:
 		var template: String = EFFECT_TEXT[key] if EFFECT_TEXT.has(key) else key
-		parts.append(TranslationServer.translate(template) % rank.effects[key])
+		var words := str(TranslationServer.translate(template))
+		parts.append(words % rank.effects[key] if "%d" in words else words)
 	for key: String in rank.texts:
 		var name := rank.texts[key]
 		if key == "free_squad":

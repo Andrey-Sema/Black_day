@@ -21,8 +21,9 @@ func test_a_long_scene_builds_up_to_its_climax() -> void:
 		var settings: Dictionary = CampaignBattle.scenario(state, db).setup["campaign"]
 		budgets.append(DataConvert.to_int(settings["story_budget"]))
 	var stage := db.story.stages[id]
-	assert_eq(budgets[0], director.story_first_day_gold[stage])
-	assert_eq(budgets[5], director.story_last_day_gold[stage])
+	var share := director.by_challenge(director.challenge_budget_percent, state.challenge)
+	assert_eq(budgets[0], director.story_first_day_gold[stage] * share / 100)
+	assert_eq(budgets[5], director.story_last_day_gold[stage] * share / 100)
 	for day in range(1, 6):
 		assert_true(budgets[day] > budgets[day - 1], "day %d is harder: %s" % [day + 1, budgets])
 	state.duration = 1

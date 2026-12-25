@@ -56,7 +56,7 @@
         {"name": "Rumours", "effects": {"enemy_morale": 4}},
         {"name": "Forged orders", "effects": {"enemy_budget": 5}},
         {"name": "Damp powder", "effects": {"enemy_aim": 12}},
-        {"name": "Tainted wells", "effects": {"enemy_damage": 5}},
+        {"name": "Tainted wells", "effects": {"enemy_damage": 5, "enemy_purse": 1}},
         {"name": "Bribed carpenters", "effects": {"camp_tents": 1, "enemy_budget": 6}},
         {"name": "Spoiled rations", "effects": {"enemy_health": 8, "enemy_morale": 7}},
         {"name": "Traitor in the camp", "effects": {"camp_buildings": 1, "enemy_ladders": 1}},

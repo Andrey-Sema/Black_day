@@ -5,6 +5,7 @@ extends TestCase
 ## hired from the panel (RaidHireCommand), which lands by the well and joins the army.
 ## "Continue" after those orders restores the owner to the same snapshot, and the raid still
 ## finishes with a valid world and settles from the owner's receipt.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
 const GEN := 62811
@@ -209,7 +210,7 @@ func _finish(
 func test_raid_orders_on_cpp_and_continue() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.old_levels(GameDB.load_default(20))
 	var state := _raid_state(db)
 	var runner := _raid(db, state, GEN) if state != null else null
 	if runner == null or not _step(runner, 120):
@@ -224,7 +225,7 @@ func test_raid_orders_on_cpp_and_continue() -> void:
 func test_raid_hire_on_cpp_joins_the_army() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(20)
+	var db := Lean.old_levels(GameDB.load_default(20))
 	var state := _raid_state(db)
 	var runner := _raid(db, state, GEN) if state != null else null
 	if runner == null or not _step(runner, 60):
@@ -327,7 +328,7 @@ func _resume_saved_hire(
 func test_raid_owner_refuses_incomplete_matchups_before_first_tick() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_levels(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := _raid_state(db)
 	if state == null or not CampaignBattle.begin(state, true):
 		fail("the first Raven Keep raid must be available")

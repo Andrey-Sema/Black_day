@@ -3,6 +3,12 @@ extends RefCounted
 ## Building blocks of the options window: the banner, section headings and setting rows
 ## (the name and a line on what it does on the left, the control on the right).
 
+## The numbers are the rules' own (tests/unit/test_challenge_levels.gd compares them).
+const CHALLENGE_HINT: String = (
+	"Easy: 8000 gold for the first battle and room for mistakes. Medium: 6500 gold, the enemy"
+	+ " has 20% more, traitors and saboteurs strike more often. Hard: 6000 gold, the enemy has"
+	+ " 56% more, two fronts and dread. A scene keeps the level it started with."
+)
 const COVER := "res://assets/art/ui/title/title_backdrop_mobile.png"
 const GOLD := UiTheme.GOLD
 const MUTED := UiTheme.MUTED

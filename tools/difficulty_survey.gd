@@ -30,7 +30,7 @@ extends SceneTree
 ## --raids=off: the bot skips the night raids (to weigh what the raids of 0.19.0 cost).
 ## --rule=section.field=1,2,3 overrides a rules.json number or list for this run (tuning).
 
-const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Story", 0: "Standard", 1: "Hard"}
+const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Easy", 0: "Medium", 1: "Hard"}
 const GRAVE_RADIUS: float = 120.0
 const GRAVE_MIN: int = 20
 const DIFFICULTY_NAMES: Array[String] = ["Recruit", "Veteran", "Oathbound"]

@@ -207,8 +207,15 @@ static func _from_replay(db: GameDB, replay: Replay) -> SimWorld:
 				world.report("the campaign's battle was not set up: %s" % CampaignCodec.trouble)
 			# Waves march in from the field edge: the clock covers that walk. The enemy marches
 			# slower than its unit rows say (SideStats): the whole assault takes longer.
-			world.siege.assault_end = SideStats.slow_clock(
-				world, world.siege.assault_end + db.rules.director.approach_ticks
+			var clock := (
+				StoryCatalog.term(campaign as Dictionary, "clock") if campaign is Dictionary else 0
+			)
+			world.siege.assault_end = (
+				clock * SimWorld.TICK_RATE
+				if clock > 0
+				else SideStats.slow_clock(
+					world, world.siege.assault_end + db.rules.director.approach_ticks
+				)
 			)
 	if world.siege != null and world.siege.ring_turrets != null:
 		world.siege.ring_turrets.arm(world)

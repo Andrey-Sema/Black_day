@@ -5,6 +5,8 @@ extends RefCounted
 ## percent (250 = 2.5 %). "Hard" is the Hard challenge or the Oathbound difficulty
 ## (CampaignState.hard()).
 
+## Traitors and saboteurs per story challenge (easy, medium, hard), percent of their chances.
+var challenge_event_percent: Array[int] = []
 ## Hard: attackers get this much more gold on top of every other bonus.
 var hard_enemy_gold: int
 ## Hard: squads the keep holds before barracks and keep works (normal: economy.squad_cap).

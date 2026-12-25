@@ -19,7 +19,8 @@ extends RefCounted
 ##     hero_cleave (more foes swept).
 ##   Fortress: wall_guard, tower_damage, tower_reach, tower_health, keep_health (all %).
 ##   Enemy: enemy_budget (% less gold for the assault), enemy_damage, enemy_health, enemy_aim
-##     (all % worse), enemy_morale (flat), camp_tents, camp_buildings, enemy_ladders (fewer).
+##     (all % worse), enemy_morale (flat), camp_tents, camp_buildings, enemy_ladders (fewer),
+##     enemy_purse (his gold is shown where a scene hides it).
 
 const PATH: String = "res://data/doctrine.json"
 const RANKS: int = 10
@@ -69,6 +70,7 @@ const EFFECTS: Dictionary[String, int] = {
 	"camp_tents": 3,
 	"camp_buildings": 3,
 	"enemy_ladders": 3,
+	"enemy_purse": 1,
 }
 const TEXT_EFFECTS: Array[String] = ["free_squad", "free_building"]
 ## Effects that act inside a battle (copied into the battle's replay, BattleSupplies).
@@ -103,6 +105,7 @@ const BATTLE_EFFECTS: Array[String] = [
 	"camp_tents",
 	"camp_buildings",
 	"enemy_ladders",
+	"enemy_purse",
 ]
 
 

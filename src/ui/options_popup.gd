@@ -280,9 +280,9 @@ func _build_system(body: VBoxContainer, state: GameOptions) -> void:
 	_picker(
 		body,
 		"Campaign challenge",
-		"How hard the battles of a campaign are.",
+		OptionRows.CHALLENGE_HINT,
 		_difficulty,
-		["Story", "Standard difficulty", "Hard"],
+		["Easy", "Medium", "Hard"],
 		state.challenge + 1
 	)
 	_rows[_tactics] = OptionRows.enemy_tactics(body, _tactics, state.enemy_tactics)

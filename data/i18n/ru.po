@@ -460,7 +460,7 @@ msgid "Halberdier"
 msgstr "Алебардщик"
 
 msgid "Hard"
-msgstr "Высокая"
+msgstr "Тяжёлая"
 
 msgid "Harpy"
 msgstr "Гарпия"
@@ -974,9 +974,6 @@ msgstr "Колья"
 
 msgid "Standard"
 msgstr "Знаменосец"
-
-msgid "Standard difficulty"
-msgstr "Стандартная"
 
 msgid "Start assault"
 msgstr "Начать штурм"
@@ -9244,8 +9241,8 @@ msgstr "Подписи на экране к важным звукам."
 msgid "The language of the menus, the story and the soldiers."
 msgstr "Язык меню, сюжета и реплик бойцов."
 
-msgid "How hard the battles of a campaign are."
-msgstr "Насколько тяжелы бои кампании."
+msgid "Easy: 8000 gold for the first battle and room for mistakes. Medium: 6500 gold, the enemy has 20% more, traitors and saboteurs strike more often. Hard: 6000 gold, the enemy has 56% more, two fronts and dread. A scene keeps the level it started with."
+msgstr "Лёгкая: 8000 золота на первый бой и право ошибаться. Средняя: 6500 золота, у врага на 20% больше, чаще случаются измены и диверсии. Тяжёлая: 6000 золота, у врага на 56% больше, два фронта и ужас. Бой идёт на той сложности, с которой начат."
 
 msgid "The map scrolls when the cursor touches the edge of the window."
 msgstr "Карта прокручивается, когда курсор касается края окна."
@@ -10579,3 +10576,15 @@ msgstr "Этот бой нельзя сохранить: доиграйте ег
 
 msgid "Right-click again to hire another such squad here. Left-click to finish."
 msgstr "Правый клик ещё раз — нанять и поставить ещё такой же отряд. Левый клик — закончить."
+
+msgid "Easy"
+msgstr "Лёгкая"
+
+msgid "Medium"
+msgstr "Средняя"
+
+msgid "Waves %d/%d · the enemy's gold: %s"
+msgstr "Волны %d/%d · золото врага: %s"
+
+msgid "the enemy's hidden gold is known"
+msgstr "скрытое золото врага становится известно"

@@ -13,6 +13,8 @@ const LIST_LENGTHS: Dictionary[String, int] = {
 	"director.extra_squads": 3,
 	"director.extra_ladders": 3,
 	"director.challenge_budget_percent": 3,
+	"economy.challenge_gold_percent": 3,
+	"events.challenge_event_percent": 3,
 	"director.story_assault_bonus": StoryCatalog.ACT_COUNT,
 	"director.story_defense_grant": StoryCatalog.ACT_COUNT,
 	"director.expedition_towers": 14,

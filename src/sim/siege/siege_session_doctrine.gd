@@ -23,6 +23,8 @@ const LIST: Array[String] = [
 	"camp_buildings",
 	# Already taken off the director's extra ladders (DoctrineDrill.deceive).
 	"enemy_ladders",
+	# Shown to the player only (AssaultDirector.purse_hidden): no rule of the battle reads it.
+	"enemy_purse",
 	# Heroes' drill, set before the roster is captured (DoctrineDrill.equip).
 	"hero_damage",
 	"hero_armor",

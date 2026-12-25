@@ -1,6 +1,8 @@
 class_name UiText
 extends RefCounted
 
+const UNKNOWN_PURSE: String = "?????"
+
 ## Templates with placeholders of the current locale, longest first: [RegEx, template].
 static var _templates: Array[Array] = []
 static var _templates_locale: String = ""
@@ -160,6 +162,11 @@ static func wave(director: AssaultDirector, record: int = 0, gift: int = 0) -> S
 		return t("Endless siege · Wave %d") % director.waves
 	if director.raid:
 		return t("Raid • one wave · %d enemy gold") % (director.budget + gift)
+	if director.purse_hidden:
+		return (
+			t("Waves %d/%d · the enemy's gold: %s")
+			% [director.waves, director.wave_count, UNKNOWN_PURSE]
+		)
 	return (
 		t("Waves %d/%d · %d enemy gold available")
 		% [director.waves, director.wave_count, director.budget - director.spent + gift]

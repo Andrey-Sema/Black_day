@@ -90,7 +90,7 @@ func test_no_raid_means_no_reserved_gold_even_with_the_night_raid_oath() -> void
 	state.phase = CampaignState.Phase.ASSAULT
 	var settings: Dictionary = CampaignBattle.scenario(state, db).setup["campaign"]
 	assert_eq(DataConvert.to_int(settings["story_budget_limit"]), 140000)
-	assert_eq(DataConvert.to_int(settings["story_budget"]), 32300)
+	assert_eq(DataConvert.to_int(settings["story_budget"]), 31008, "96% of 32300, the medium level")
 
 
 func test_loot_caps_follow_the_act_on_every_campaign_branch() -> void:

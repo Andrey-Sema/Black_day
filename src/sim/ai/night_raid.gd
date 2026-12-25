@@ -46,7 +46,7 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	d.extra_squads = d._per_difficulty(d.rules.extra_squads)
 	d._reinforce(world, follow_up, d.main_section, d.budget, 195.0)
 	d.waves += 1
-	d.next_wave = world.tick + SideStats.slow_clock(world, d.rules.wave_interval_ticks)
+	d.next_wave = world.tick + SideStats.slow_clock(world, d.wave_gap_ticks)
 	AssaultDirector.announce(
 		world,
 		"Night raid: %s, %s; %d/%d gold",

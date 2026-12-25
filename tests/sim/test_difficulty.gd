@@ -118,7 +118,7 @@ func test_opening_is_harder_but_still_easier_than_the_second_scene() -> void:
 		assert_true(world.commander.budget < next.commander.budget)
 		assert_true(world.commander.extra_squads <= director.opening_extra_squads)
 		if challenge == 0:
-			assert_eq(world.commander.budget, 9350)
+			assert_eq(world.commander.budget, 9350 * 96 / 100)
 
 
 func _mission(id: String, challenge: int) -> CampaignState:

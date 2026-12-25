@@ -107,6 +107,10 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 			director.challenge_extra_ladders, state.challenge
 		)
 		settings["palette"] = mission["palette"]
+		if not raid:
+			for key: String in StoryCatalog.BATTLE_TERMS:
+				if mission.has(key):
+					settings[key] = mission[key]
 		if mission.has("faction"):
 			for key: String in ["faction", "weather", "terrain", "objective", "boss"]:
 				settings[key] = mission.get(key, false)
@@ -164,7 +168,14 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		)
 	DoctrineDrill.fortify(world)  # after the keep's health carried from the last battle
 	world.siege.incidents = SiegeIncidents.new(world.db.rules.events, configuration)
-	world.siege.incidents.traitor_frequency_percent = 70 if world.castle_balance else 100
+	var fate := 100
+	if configuration.has("mission"):
+		var level := clampi(DataConvert.to_int(configuration.get("challenge")), -1, 1) + 1
+		fate = world.db.rules.events.challenge_event_percent[level]
+	world.siege.incidents.traitor_frequency_percent = (
+		(70 if world.castle_balance else 100) * fate / 100
+	)
+	world.siege.incidents.sabotage_percent = fate
 	KeepRelief.install(world, configuration)
 	CampaignCamp.install(world, configuration)
 	world.siege.incidents.install(world)
@@ -313,6 +324,14 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 				)
 				* SimWorld.TICK_RATE
 			)
+		if configuration.has("wave_gap"):
+			world.commander.wave_gap_ticks = (
+				StoryCatalog.term(configuration, "wave_gap") * SimWorld.TICK_RATE
+			)
+		world.commander.purse_hidden = (
+			DataConvert.to_bool(configuration.get("hidden_purse"))
+			and Doctrine.amount(doctrine, "enemy_purse") == 0
+		)
 	if DataConvert.to_bool(configuration.get("hard")):
 		world.commander.hard = true
 		world.commander.oaths |= AssaultDirector.HARD_OATHS

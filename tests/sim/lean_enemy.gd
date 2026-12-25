@@ -13,7 +13,16 @@ static func load_db() -> GameDB:
 	return thin(GameDB.load_default(SimWorld.TICK_RATE))
 
 
+## The purses of both sides as they were before the levels of 0.38.0, for recorded days.
+static func old_levels(db: GameDB) -> GameDB:
+	db.rules.director.challenge_budget_percent = [80, 100, 125]
+	db.rules.economy.start_gold = 7290
+	db.rules.economy.challenge_gold_percent = [100, 100, 100]
+	return db
+
+
 static func thin(db: GameDB) -> GameDB:
+	old_levels(db)
 	var director := db.rules.director
 	for purses: Array[int] in [director.story_first_day_gold, director.story_last_day_gold]:
 		for i in purses.size():

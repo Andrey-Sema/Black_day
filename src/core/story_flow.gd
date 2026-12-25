@@ -195,7 +195,7 @@ func _open_trial(campaign: CampaignFlow, id: String) -> bool:
 
 func _equip(campaign: CampaignFlow) -> void:
 	if options != null:
-		profile.battle.challenge = options.challenge
+		ChallengeLevel.choose(profile.battle, options.challenge)
 		profile.battle.enemy_tactics = options.enemy_tactics
 		profile.battle.oaths |= options.oaths
 		if profile.battle.story_assault:

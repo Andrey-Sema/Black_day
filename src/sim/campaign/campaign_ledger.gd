@@ -48,7 +48,7 @@ const SPENDING: Array[String] = [
 ## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
 const MAX_GRANTS: int = 8
 ## economy.start_gold of the earlier versions.
-const PAST_STARTS: Array[int] = [2295, 2515, 2915]
+const PAST_STARTS: Array[int] = [2295, 2515, 2915, 7290]
 ## Bound rebuild work for a signed save. Long story scenes last ten days, with over 250
 ## individual transactions on heavily prepared days. Never discard the earlier transactions.
 const MAX_ENTRIES: int = 4096
@@ -148,7 +148,8 @@ static func _check(
 	match reason:
 		"start":
 			# The tests' recorded campaigns keep the opening of their own version.
-			var opening := amount if amount in PAST_STARTS else economy.start_gold
+			var known := amount in PAST_STARTS or amount in economy.challenge_starts()
+			var opening := amount if known else economy.start_gold
 			limit = Vector2i(opening, opening)
 		"carry":
 			limit = Vector2i(0, mini(economy.gold_limit, _most_carried(economy, progress)))

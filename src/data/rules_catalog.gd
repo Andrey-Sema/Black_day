@@ -323,10 +323,13 @@ class Director:
 ## Campaign resources, prices and daily flow.
 class Economy:
 	extends RefCounted
+	const PURSE_STEP: int = 50
 	## Length of a standalone campaign (story scenes set their own, at most MAX_DAYS).
 	var days: int
 	var gold_limit: int
 	var start_gold: int
+	## The player's share of start_gold and story_base_gold per challenge (easy, medium, hard).
+	var challenge_gold_percent: Array[int] = []
 	var start_powder: int
 	var squad_cap: int
 	## Squads the player may hire during a night raid (RaidHireCommand).
@@ -421,6 +424,17 @@ class Economy:
 	var relic_powder: int
 	var relic_gold: int
 	var relic_training_xp: int
+
+	## [param base] gold as the player gets it on challenge -1 (easy), 0 (medium) or 1 (hard).
+	func by_challenge(base: int, challenge: int) -> int:
+		var level := clampi(challenge + 1, 0, challenge_gold_percent.size() - 1)
+		return roundi(base * challenge_gold_percent[level] / 100.0 / PURSE_STEP) * PURSE_STEP
+
+	func challenge_starts() -> Array[int]:
+		var starts: Array[int] = []
+		for challenge: int in [-1, 0, 1]:
+			starts.append(by_challenge(start_gold, challenge))
+		return starts
 
 
 var combat: Skirmish = Skirmish.new()

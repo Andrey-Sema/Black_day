@@ -266,7 +266,7 @@ func test_stronger_kills_pay_a_larger_bounty() -> void:
 
 func test_opening_grant_and_legacy_salvage_preserve_existing_ceilings() -> void:
 	var state := CampaignState.start(db, 50, 0, 0)
-	assert_eq(state.gold, 7290)
+	assert_eq(state.gold, 8000)
 	assert_eq(state.economy.story_base_gold, 6540)
 	var supplies := BattleSupplies.new({}, state.economy)
 	supplies.bounty = 500
