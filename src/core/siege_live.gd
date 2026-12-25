@@ -241,6 +241,20 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 		w.siege.message("Quarry workers put out %d fires", [object_id])
 	elif kind == SiegeDisplayEvent.MERCENARIES_LEFT:
 		w.siege.message("Mercenaries have had enough and leave the field")
+	else:
+		_written(w, kind, object_id)
+
+
+## The words of a battle written out by the author (ScriptedBattle).
+static func _written(w: SimWorld, kind: int, value: int) -> void:
+	if kind == SiegeDisplayEvent.EVACUATE:
+		w.siege.message("Bruno: the castle is lost. Lead everyone to the fork in the west!")
+	elif kind == SiegeDisplayEvent.SQUAD_AWAY:
+		w.siege.message("A squad got away safely")
+	elif kind == SiegeDisplayEvent.GENERAL_ARRIVES:
+		w.siege.message("The Union's general has arrived with his army")
+	elif kind == SiegeDisplayEvent.KEEP_LOST:
+		w.siege.message("The keep has fallen! Whoever is on the road has %d seconds", [value])
 
 
 func queue(w: SimWorld, cmd: SimCommand) -> bool:

@@ -45,6 +45,7 @@ struct DefensePlan {
 	// A column bought for [gold] at the wall of [side] (curtain::Run), from the field edge.
 	// Returns the gold spent: 0 when nothing can march there.
 	int64_t strike(const NativeDefense &, const BattleState &, const siege_shadow::Map &, int side, int64_t gold);
+	void column(const NativeDefense &, const BattleState &, const siege_shadow::Map &, int side, int64_t kind, int64_t count, int64_t turn);
 	// A wave whose drill or ruse no doctrine here covers attacks in a plain line instead:
 	// a battle under way must not stop for it.
 	bool plain = false;

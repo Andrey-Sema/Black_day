@@ -77,6 +77,8 @@ var ring_turrets: RingTurrets
 ## Campaign battle events: traitors at the gate, saboteurs (null outside the campaign).
 var incidents: SiegeIncidents
 var castle_events: CastleSiegeEvents
+## Columns by the clock and the order to leave the castle; null in an ordinary battle.
+var scripted: ScriptedBattle
 var powder_position: Vector2
 var powder_hp: int
 var powder_heat: int = 0

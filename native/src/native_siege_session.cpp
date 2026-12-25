@@ -52,6 +52,7 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("raid_hires", "generation", "definitions", "offers"), &NativeSiegeSession::raid_hires);
 	ClassDB::bind_method(D_METHOD("raid_matchups", "generation", "factors"), &NativeSiegeSession::raid_matchups);
 	ClassDB::bind_method(D_METHOD("keep_relief", "generation", "data"), &NativeSiegeSession::keep_relief);
+	ClassDB::bind_method(D_METHOD("battle_script", "generation", "definitions", "data"), &NativeSiegeSession::battle_script);
 	ClassDB::bind_method(D_METHOD("side_fronts", "generation", "data"), &NativeSiegeSession::side_fronts);
 	ClassDB::bind_method(D_METHOD("town_work", "generation", "data"), &NativeSiegeSession::town_work);
 	ClassDB::bind_method(D_METHOD("keep_defense", "generation", "data"), &NativeSiegeSession::keep_defense);
@@ -251,7 +252,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		if (v[VS_HORSE] > 1) d.bonus_vs.push_back({BattleEvents::CAVALRY,v[VS_HORSE]});
 		if (v[VS_FOOT] > 1) d.bonus_vs.push_back({BattleEvents::INFANTRY,v[VS_FOOT]});
 		if (v[VS_RANGED] > 1) d.bonus_vs.push_back({BattleEvents::RANGED,v[VS_RANGED]});
-		const bool civilian = defense.evacuation.enabled && i+defense.civilian_tail()*ROW == data.size() &&
+		const bool civilian = (script.importing || (defense.evacuation.enabled && i+defense.civilian_tail()*ROW == data.size())) &&
 				!v[TEAM] && !v[TAGS] && v[COUNT] == 8;
 		if (!civilian && !beast && d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return BD_NO;
 		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return BD_NO;
@@ -735,6 +736,10 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			put({s.key.id,s.wall_walk_target,bits(s.wall_walk_end.x),bits(s.wall_walk_end.y),int64_t(s.wall_walk_path.size())});
 			values.insert(values.end(),s.wall_walk_path.begin(),s.wall_walk_path.end());
 		}
+	}
+	if (w.tick > 0 && c.script.enabled) {
+		for (const auto &m : c.script.marches) values.push_back(m.squads);
+		for (const auto value : c.script_record()) values.push_back(value);
 	}
 	if (w.tick > 0 && !c.player_officer_links.empty()) {
 		put({0x4f464652,int64_t(c.player_officer_links.size())});

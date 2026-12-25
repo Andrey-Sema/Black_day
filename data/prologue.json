@@ -1,0 +1,132 @@
+{
+	"_doc": "Scenes before the campaign's start (docs/tasks/PROLOGUE.md; StoryCatalog.prologue). 'calendar': the days with a battle; the other days are quiet. clock: the battle's length in seconds. vanguard: the gold of the ordinary director's own waves. marches: at (second), from (east, north, south), kind (a unit of the enemy's camp or ram, ladder, catapult, general), men (soldiers; for engines, pieces) on the easy level; medium brings a fifth more, hard about half more. exit_at: the second at which everyone must leave for the fork in the west; share: percent of the people that must get there; grace: seconds left after the keep has fallen; residents: groups of eight townsfolk; crowd: most attackers alive at once, the rest wait at the field's edge.",
+	"entries": [
+		{
+			"id": "bruno_drill",
+			"name": "Bruno's exercise",
+			"act": 1,
+			"castle": 6,
+			"at": [0, 1],
+			"next": [],
+			"drill": true,
+			"purse": 4000,
+			"seed": 4101,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 1000,
+			"seconds": 120,
+			"days": 1,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{"speaker": "bruno", "line": "The roads are restless, my lord. Before someone comes in earnest, let us rehearse: my own men will play the enemy, and you will hold the castle."},
+				{"speaker": "bruno", "line": "Blunt blades, padded arrows. Whoever falls gets up in the evening. The walls and the treasury will not suffer."},
+				{"speaker": "bruno", "line": "You may refuse, of course. But I taught you to hold a sword, and I ask you: do not meet your first siege unprepared."}
+			],
+			"calendar": [
+				{
+					"day": 1,
+					"clock": 240,
+					"vanguard": 800,
+					"crowd": 300,
+					"marches": [
+						{"at": 25, "from": "east", "kind": "militia", "men": 32},
+						{"at": 40, "from": "east", "kind": "ladder", "men": 1},
+						{"at": 60, "from": "north", "kind": "militia", "men": 16},
+						{"at": 90, "from": "east", "kind": "ram", "men": 1},
+						{"at": 95, "from": "east", "kind": "spearman", "men": 24},
+						{"at": 110, "from": "south", "kind": "militia", "men": 16}
+					]
+				}
+			]
+		},
+		{
+			"id": "union_siege",
+			"name": "The Union at the gates",
+			"act": 1,
+			"castle": 6,
+			"at": [0, 1],
+			"next": [],
+			"seed": 4102,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 1425,
+			"seconds": 180,
+			"days": 8,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{"speaker": "bruno", "line": "This is no exercise. The banners of the Union stand on the eastern road, and more are coming round from the north and the south."},
+				{"speaker": "captain", "line": "How many are they, and who pays them?"},
+				{"speaker": "bruno", "line": "Nobody knows. Our scouts did not come back. Hold on, my lord: they cannot keep the first rush up for long, and will fall back to lick their wounds."}
+			],
+			"calendar": [
+				{
+					"day": 1,
+					"clock": 360,
+					"hidden_purse": true,
+					"vanguard": 600,
+					"crowd": 700,
+					"marches": [
+						{"at": 15, "from": "east", "kind": "greatsword", "men": 50},
+						{"at": 30, "from": "east", "kind": "archer", "men": 24},
+						{"at": 40, "from": "east", "kind": "ram", "men": 1},
+						{"at": 50, "from": "east", "kind": "catapult", "men": 2},
+						{"at": 70, "from": "north", "kind": "swordsman", "men": 48},
+						{"at": 85, "from": "north", "kind": "ladder", "men": 1},
+						{"at": 90, "from": "north", "kind": "crossbowman", "men": 12},
+						{"at": 110, "from": "south", "kind": "swordsman", "men": 32},
+						{"at": 125, "from": "south", "kind": "ladder", "men": 1},
+						{"at": 130, "from": "south", "kind": "archer", "men": 16},
+						{"at": 165, "from": "east", "kind": "greatsword", "men": 50},
+						{"at": 175, "from": "east", "kind": "archer", "men": 24},
+						{"at": 180, "from": "east", "kind": "ladder", "men": 1}
+					]
+				},
+				{
+					"day": 8,
+					"clock": 720,
+					"hidden_purse": true,
+					"vanguard": 2000,
+					"crowd": 1500,
+					"exit_at": 300,
+					"share": 50,
+					"grace": 90,
+					"residents": 6,
+					"marches": [
+						{"at": 15, "from": "east", "kind": "swordsman", "men": 80},
+						{"at": 25, "from": "east", "kind": "ram", "men": 2},
+						{"at": 30, "from": "east", "kind": "archer", "men": 40},
+						{"at": 45, "from": "north", "kind": "swordsman", "men": 56},
+						{"at": 60, "from": "north", "kind": "ladder", "men": 2},
+						{"at": 70, "from": "south", "kind": "spearman", "men": 56},
+						{"at": 85, "from": "south", "kind": "ladder", "men": 2},
+						{"at": 120, "from": "east", "kind": "greatsword", "men": 60},
+						{"at": 130, "from": "east", "kind": "crossbowman", "men": 30},
+						{"at": 160, "from": "north", "kind": "billman", "men": 48},
+						{"at": 170, "from": "north", "kind": "archer", "men": 24},
+						{"at": 190, "from": "south", "kind": "swordsman", "men": 48},
+						{"at": 200, "from": "south", "kind": "archer", "men": 24},
+						{"at": 300, "from": "east", "kind": "general", "men": 1},
+						{"at": 330, "from": "east", "kind": "greatsword", "men": 500},
+						{"at": 360, "from": "east", "kind": "ram", "men": 4},
+						{"at": 365, "from": "east", "kind": "catapult", "men": 4},
+						{"at": 375, "from": "east", "kind": "halberdier", "men": 420},
+						{"at": 380, "from": "north", "kind": "swordsman", "men": 400},
+						{"at": 390, "from": "north", "kind": "ladder", "men": 4},
+						{"at": 400, "from": "south", "kind": "swordsman", "men": 400},
+						{"at": 410, "from": "south", "kind": "ladder", "men": 4},
+						{"at": 420, "from": "east", "kind": "crossbowman", "men": 300},
+						{"at": 430, "from": "north", "kind": "billman", "men": 320},
+						{"at": 440, "from": "south", "kind": "billman", "men": 320},
+						{"at": 450, "from": "north", "kind": "archer", "men": 240},
+						{"at": 460, "from": "south", "kind": "archer", "men": 240},
+						{"at": 480, "from": "east", "kind": "greatsword", "men": 440}
+					]
+				}
+			]
+		}
+	]
+}

@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 16000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 84
+const VERSION: int = 85
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -409,7 +409,8 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	var kernel := _open()
 	if kernel == null:
 		return null
-	var works := Defense.configuration(source, ordinary_trial)
+	# A battle written out by the author brings its own terms, the first day's included.
+	var works := Defense.configuration(source, ordinary_trial or source.siege.scripted != null)
 	if SiegeRefusal.hit(works.is_empty(), "the day's rules (Defense.configuration)"):
 		return null
 	var templates := Ring.fresh(source.db, source.rng_seed, source.army_balance, works)
@@ -434,6 +435,7 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	)
 	var Raid := preload("res://src/sim/siege/siege_session_raid_hire.gd")
 	var Castle := preload("res://src/sim/siege/siege_session_castle.gd")
+	var Written := preload("res://src/sim/siege/siege_session_script.gd")
 	if (
 		s == null
 		or SiegeRefusal.hit(
@@ -444,6 +446,10 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 		)
 		or SiegeRefusal.hit(
 			not Castle.configure(s, source, templates, captured.roster as Array), "castle events"
+		)
+		or SiegeRefusal.hit(
+			not Written.configure(s, source, templates, captured.roster as Array),
+			"the written battle"
 		)
 		or not preload("res://src/sim/siege/siege_session_sides.gd").configure(
 			kernel, generation, source
@@ -457,8 +463,14 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	):
 		return null
 	# A restored raid goes through this same setup before its first replayed tick.
-	if not s._quotes.is_empty() or source.siege.castle_events != null:
-		var factors := Care.raid_matchups(templates, s._types, s._quotes)
+	if (
+		not s._quotes.is_empty()
+		or source.siege.castle_events != null
+		or source.siege.scripted != null
+	):
+		var factors := Care.raid_matchups(
+			templates, s._types, s._quotes, source.siege.scripted != null
+		)
 		if (
 			factors.is_empty()
 			or not kernel.has_method(&"raid_matchups")

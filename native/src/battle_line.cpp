@@ -221,6 +221,8 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 	const auto manned = [&](int64_t id) { return id > 0 && size_t(id) <= w.squads.size() && w.squads[size_t(id-1)].wall_section >= 0; };
 	bool all_up = defense.commanded;
 	for (int64_t j = 4; j < p.size(); j += 2) all_up = all_up && manned(p[j]);
+	// Told to leave the castle for good, everyone comes down, whoever else is called.
+	all_up |= script.leaving(point);
 	for (int64_t j = 4; j < p.size(); j += 2) {
 		const int64_t id = p[j];
 		if (id <= 0 || size_t(id) > w.squads.size() || p[j+1] != p[5]) return BD_NO;
@@ -263,6 +265,9 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 	const Vec facing = center.distance_squared_to(origin) > 1.0 ? (center-origin).normalized() :
 			(direction.is_zero_approx() ? w.squads[ranks.front().index].facing : direction.normalized());
 	arrange(ranks,center,origin,facing,lo,hi,p[5]);
+	// A long line would end outside the circle of safety: all who leave go inside it.
+	if (script.leaving(point)) for (auto &r : ranks)
+		r.point = center + (r.point-center).limit_length(real_t(script.radius*0.5));
 	const auto reaches = [&](const Rank &r) {
 		const auto &s = w.squads[r.index];
 		const bool descent = s.wall_section >= 0;

@@ -55,6 +55,12 @@ func _joins(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 		):
 			return false
 		_seen += 1
+	if w.siege.scripted != null:
+		if not p.has("script") or not w.siege.scripted.mirror(p.script as PackedInt64Array):
+			return false
+		if w.siege.scripted.open:
+			for squad in w.squads:
+				squad.autonomous_guard = false  # the gate guard leaves with the others
 	return not p.has("castle") or Castle.mirror(w.siege.castle_events, record)
 
 

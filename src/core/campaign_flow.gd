@@ -526,6 +526,8 @@ func _restore(action: String) -> bool:
 
 func _advance(menu: CommanderMenu) -> bool:
 	notice = ""
+	if state.phase == PHASE.MORNING and SceneCalendar.quiet(state):
+		SceneCalendar.rest(state)
 	if state.phase == PHASE.MORNING:
 		if state.fit_count() == 0:
 			notice = "Hire a fit squad before starting the battle."

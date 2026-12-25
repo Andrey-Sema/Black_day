@@ -12,6 +12,9 @@ const PLAN_HINT := (
 
 ## Every wave of the coming assault, a line each; empty when there is nothing to foresee.
 static func plan(world: SimWorld) -> String:
+	var written := ScriptText.sides(world)
+	if not written.is_empty():
+		return UiText.t("Columns are expected from: %s") % written
 	if not SideForecast.known(world) or not world.commander.west_front:
 		return ""
 	var lines := PackedStringArray()

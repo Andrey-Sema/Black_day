@@ -218,12 +218,12 @@ godot::Vector2 NativeSiegeSession::Core::castle_convoy(int64_t ordinal, int64_t 
 // DefenderGround.muster, then the spawn with its garrison drill. [param landed] is false when
 // no formation fits yet: the reference waits and tries again.
 bool NativeSiegeSession::Core::castle_muster(const CastleEvents::Spawn &spawn, godot::Vector2 desired,
-		godot::Rect2 keep_clear, godot::Vector2 facing, bool &landed) {
+		godot::Rect2 keep_clear, godot::Vector2 facing, godot::Rect2 courtyard, bool &landed) {
 	landed = false;
 	const auto &def = roster[spawn.type];
 	if (int64_t(w.actors.size()) + def.size > MAX_ACTORS) return true; // a full field: they wait
 	formation::Landing q;
-	q.courtyard = castle.courtyard;
+	q.courtyard = courtyard;
 	q.inside = map.west;
 	q.keep_clear = keep_clear;
 	q.radius = def.radius;
@@ -293,7 +293,7 @@ bool NativeSiegeSession::Core::castle_step() {
 		const auto at = castle_convoy(ordinal, w.tick);
 		if (std::isfinite(at.x) && at.is_equal_approx(e.well[0])) {
 			bool landed = false;
-			if (!castle_muster(e.cavalry, e.well[size_t(ordinal)], e.well_clear, vec(1, 0), landed)) return BD_NO;
+			if (!castle_muster(e.cavalry, e.well[size_t(ordinal)], e.well_clear, vec(1, 0), e.courtyard, landed)) return BD_NO;
 			if (landed) {
 				// SimSquad.Stance.HOLD_GROUND: the owner's default stance (Orders.stance 2).
 				e.cavalry_ids.push_back(w.squads.back().key.id);
@@ -322,7 +322,7 @@ bool NativeSiegeSession::Core::castle_step() {
 	while (e.guard_next > 0 && w.tick % 5 == 0) {
 		const auto index = size_t(2 - e.guard_next);
 		bool landed = false;
-		if (!castle_muster(e.guard[index], e.origin[index], godot::Rect2(), vec(1, 0), landed)) return BD_NO;
+		if (!castle_muster(e.guard[index], e.origin[index], godot::Rect2(), vec(1, 0), e.courtyard, landed)) return BD_NO;
 		if (!landed) break;
 		const size_t i = w.squads.size() - 1;
 		auto &s = w.squads[i];

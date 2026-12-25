@@ -34,6 +34,8 @@ var _engines: Array[Vector2] = []
 ## Pairs of the place on the wall and the direction out of it, and the kind of each arrow.
 var _arrows := PackedVector2Array()
 var _arrow_kinds := PackedInt32Array()
+## Where an evacuation leads (ScriptText.exit); Vector2.INF without one.
+var _exit := Vector2.INF
 var _world_id: int = 0
 var _world_tick: int = -1
 var _squad_ids: PackedInt32Array = []
@@ -146,6 +148,7 @@ func _capture_world(world: SimWorld) -> void:
 		for machine in siege.machines:
 			if machine.active():
 				_engines.append(machine.pos)
+	_exit = ScriptText.exit(world)
 	_capture_arrows(world)
 	for squad in world.squads:
 		_points.append(squad.anchor)
@@ -240,6 +243,8 @@ func _draw_marks(canvas: Control) -> void:
 		var radius := 4.0 if _selected[index] else 2.5
 		var color := TEAM_COLORS[posmod(_teams[index], TEAM_COLORS.size())]
 		canvas.draw_circle(_to_map(_points[index]), radius, color)
+	if _exit != Vector2.INF:
+		canvas.draw_arc(_to_map(_exit), 9.0, 0.0, TAU, 24, ScriptText.ZONE, 2.5, true)
 	for point in _heroes:
 		HeroMarker.draw_on(canvas, _to_map(point), 5.5)
 	for i in _arrow_kinds.size():

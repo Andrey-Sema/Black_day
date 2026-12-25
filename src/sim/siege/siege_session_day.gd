@@ -7,6 +7,7 @@ const RECEIPT := 2
 const DefenseDay = preload("res://src/sim/siege/siege_session_defense_day.gd")
 const Logistics = preload("res://src/sim/siege/siege_session_logistics.gd")
 const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
+const Written = preload("res://src/sim/siege/siege_session_script.gd")
 
 var session: SiegeSession
 var _db: GameDB
@@ -88,7 +89,12 @@ func settle(state: CampaignState, generation: int) -> bool:
 	# Immutable mission data (tower profiles, campaign roster IDs, prices) is
 	# reconstructed once. This world is not stepped, rendered or saved.
 	var result := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
-	if not _army(result, r) or not _fort(result, r) or not _castle(result, r):
+	if (
+		not _army(result, r)
+		or not _fort(result, r)
+		or not _castle(result, r)
+		or not _written(result, r)
+	):
 		return false
 	var supplies := result.supplies
 	supplies.powder = r.powder
@@ -197,6 +203,9 @@ static func _slot(
 			return null
 		BattleSupplies.drill_garrison(world, s)
 		return s
+	if Written.resident(world, kind, team):
+		s = world.spawn_squad(kind, 0, world.bounds.get_center(), Vector2.LEFT, count)
+		return s if s != null and s.id == id else null
 	if (
 		kind == &"refugees"
 		and (team != 0 or world.front == null or world.front.objective != "evacuate")
@@ -237,6 +246,13 @@ static func _slot(
 	else:
 		world.assault_player.hired.append(s)
 	return s
+
+
+static func _written(world: SimWorld, r: Dictionary) -> bool:
+	var script := world.siege.scripted
+	if script == null or not r.has("script"):
+		return script == null and not r.has("script")
+	return script.mirror(r.script as PackedInt64Array)
 
 
 ## The castle's events of the day (CastleSiegeEvents.settle pays and enlists from them).

@@ -495,7 +495,7 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	_advance.visible = state.can_manage()
 	_retry.visible = state.phase == PHASE.DEFEAT and not ironman
 	if state.phase == PHASE.MORNING:
-		_advance.text = "Launch the assault" if state.story_assault else "Start assault"
+		_advance.text = UiText.morning_step(state)
 	elif state.phase == PHASE.NIGHT:
 		if CampaignBattle.raid_due(state):
 			_advance.text = "Defend against raid"

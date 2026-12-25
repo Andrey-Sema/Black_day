@@ -72,7 +72,8 @@ static func expected_sites(state: CampaignState, kind: String) -> int:
 ## Story Recruit changes timing and purchases through the authored director packet.
 ## Keep distinct Hard, faction-special, and additional oath combinations fail-closed.
 static func challenge_fits(state: CampaignState, w: SimWorld) -> bool:
-	if state.challenge == 0:
+	# A written battle is hard by its columns alone (SceneCalendar.configure).
+	if state.challenge == 0 or w.siege.scripted != null:
 		return true
 	var d := w.commander
 	return (

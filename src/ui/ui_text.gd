@@ -314,7 +314,7 @@ static func _campaign_preview(
 				% [keep.hp, keep.max_hp, seconds / 60, seconds % 60]
 			)
 		)
-	var text := wave(world.commander, 0, gift)
+	var text := wave(world.commander, 0, gift + ScriptText.gold(world))
 	if world.front != null:
 		text += "\n" + front_label(world.front)
 	if fighting and state.building_count("tenement") > 0:
@@ -335,7 +335,16 @@ static func campaign_notice(state: CampaignState, said: String) -> String:
 	var lines: PackedStringArray = []
 	for line in shown.split("\n"):
 		lines.append(t(line))
+	if state.phase == CampaignState.Phase.MORNING and SceneCalendar.quiet(state):
+		lines.append(t("Days before the enemy returns: %d") % SceneCalendar.days_left(state))
 	return "\n".join(lines)
+
+
+## The button that ends the morning's preparations.
+static func morning_step(state: CampaignState) -> String:
+	if SceneCalendar.quiet(state):
+		return "End the day"
+	return "Launch the assault" if state.story_assault else "Start assault"
 
 
 static func opening_operation(world: SimWorld) -> String:
@@ -384,6 +393,9 @@ static func heading(
 				InputConfig.shortcut(&"restart_battle")
 			]
 		)
+	var goal := ScriptText.goal(world)
+	if not goal.is_empty() and winner == SimWorld.NO_WINNER:
+		text += "\n" + goal
 	if debug:
 		text += (
 			"\ntick %d  x%.0f  sim %.2f ms/tick  fps %d  seed %d  squads %d  arrows %d"

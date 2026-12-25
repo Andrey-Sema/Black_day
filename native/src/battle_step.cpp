@@ -942,6 +942,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		direct_sides();
 		if (defense.waves && !shield_break()) { w.aborted = true; return BD_NO; }
 	}
+	if (!script_step()) { w.aborted = true; return BD_NO; }
 	// Front.update runs after all director purchases, before morale.
 	// Refugees are ordinary moving cohorts, not rewards or scripted arrivals.
 	auto &evac = defense.evacuation;
@@ -1121,7 +1122,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	// A boss is a required kill at settlement, not a sudden-death objective.
 	const bool early = slain && !defense.baron_boss;
 	if (!early && !defense.general_fell && !defense.well.lost()) held = holding == 2 && !w.combat.guarded ? held + 1 : 0;
-	const bool pending = defense.active && defense.waves < defense.wave_count;
+	const bool pending = (defense.active && defense.waves < defense.wave_count) || script_pending();
 	if (defense.general_fell || defense.well.lost()) winner = 1;
 	else if (early) winner = 0;
 	else if (!keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
@@ -1138,6 +1139,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			size_t(defense.boss_engine) > w.machines.size() ||
 			w.machines[size_t(defense.boss_engine-1)].phase < BattleMachine::SPENT)) winner = 1;
 	if (winner == 0 && evac.enabled && evac.escaped < evac.required) winner = 1;
+	script_verdict();
 	if (winner != -1) {
 		if (talk.active()) TalkTurn(talk,w,bodies).finish(int(winner));
 		night_end = w.tick + night;

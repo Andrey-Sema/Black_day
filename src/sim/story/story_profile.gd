@@ -28,6 +28,10 @@ var name: String = "default"
 var group_layout := SquadGroupLayout.new()
 var completed: PackedStringArray = []
 var opening_pending: int
+## The scenes before the campaign already played or declined, and how the prologue ended:
+## "held" or "evacuated".
+var prologue_done: PackedStringArray = []
+var prologue_end: String = ""
 var choices: PackedStringArray = []
 var relics: PackedStringArray = []
 var equipped: String = ""
@@ -54,6 +58,30 @@ func unlocked(catalog: StoryCatalog) -> PackedStringArray:
 		else:
 			next.append(sibling)
 	return next
+
+
+## The scene before the campaign that is offered now, or "" (none left, or the campaign has
+## already begun without them).
+func prologue_scene(catalog: StoryCatalog) -> String:
+	if completed.is_empty():
+		for id in catalog.prologue:
+			if id not in prologue_done:
+				return id
+	return ""
+
+
+func available(catalog: StoryCatalog, id: String) -> bool:
+	return id in unlocked(catalog) or (not id.is_empty() and id == prologue_scene(catalog))
+
+
+## Refuses a training battle; the scene after it is offered next.
+func decline(catalog: StoryCatalog, id: String) -> bool:
+	if id != prologue_scene(catalog) or not DataConvert.to_bool(catalog.nodes[id].get("drill")):
+		return false
+	if battle != null and battle.phase != CampaignState.Phase.VICTORY:
+		return false
+	prologue_done.append(id)
+	return true
 
 
 func route_progress() -> int:
@@ -126,10 +154,12 @@ func equip(id: String) -> bool:
 
 
 func prepare(db: GameDB, id: String) -> CampaignState:
-	if id not in unlocked(db.story):
+	if not available(db.story, id):
 		return null
 	if battle != null and battle.phase != CampaignState.Phase.VICTORY:
 		return null
+	if battle != null and battle.drill:
+		battle = null  # an exercise costs nothing and gives nothing: the siege starts afresh
 	var node := db.story.nodes[id]
 	var state := CampaignState.start(
 		db,
@@ -144,6 +174,9 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 		state.fort[CampaignFort.WEST_MARCH] = true
 		state.fort[CampaignFort.CASTLE] = db.story.castle(id)
 		CampaignFort.refit(state, db)
+	SceneCalendar.bind(state, db.story)
+	if node.has("purse"):
+		state.open_balance("drill", DataConvert.to_int(node["purse"]))
 	state.duration = DataConvert.to_int(node["days"])
 	state.days_before = route_progress()  # one day a scene: the hard mode's reinforcements
 	state.keep = keep.duplicate()
@@ -264,9 +297,13 @@ func _carry(state: CampaignState, db: GameDB, grant: int = 0) -> void:
 func record_victory(db: GameDB) -> bool:
 	if battle == null or battle.phase != CampaignState.Phase.VICTORY:
 		return false
-	if battle.story_id not in unlocked(db.story):
+	if not available(db.story, battle.story_id):
 		return false
 	verified = verified and battle.check_integrity()
+	if battle.story_id in db.story.prologue:
+		prologue_done.append(battle.story_id)
+		prologue_end = battle.scene_end
+		return true
 	completed.append(battle.story_id)
 	if battle.story_id == StoryOpening.SALT and battle.opening_convoy_saved:
 		opening_pending |= StoryOpening.SUPPLY

@@ -3,7 +3,7 @@ extends RefCounted
 ## Story profiles. Version 2 files are signed (Seal); version 1 files (plain SHA-256) still
 ## load as unverified profiles, which earn no achievements and no records.
 
-const VERSION: int = 3
+const VERSION: int = 4
 const FIRST_SIGNED: int = 2
 
 
@@ -13,6 +13,8 @@ static func encode(profile: StoryProfile) -> String:
 		"group_layout": profile.group_layout.to_dict(),
 		"completed": Array(profile.completed),
 		"opening_pending": profile.opening_pending,
+		"prologue_done": Array(profile.prologue_done),
+		"prologue_end": profile.prologue_end,
 		"choices": Array(profile.choices),
 		"relics": Array(profile.relics),
 		"equipped": profile.equipped,
@@ -55,6 +57,8 @@ static func decode(text: String, db: GameDB) -> StoryProfile:
 	profile.group_layout = SquadGroupLayout.read(data.get("group_layout"))
 	if not _route(profile, data, db.story) or not _unlocks(profile, data, db.story):
 		return null
+	if not _prologue(profile, data, db.story):
+		return null
 	profile.opening_pending = DataConvert.to_int(data.get("opening_pending"), 0)
 	if (profile.opening_pending & ~StoryOpening.ALL) != 0:
 		return null
@@ -94,6 +98,19 @@ static func _route(profile: StoryProfile, data: Dictionary, catalog: StoryCatalo
 	return true
 
 
+static func _prologue(profile: StoryProfile, data: Dictionary, catalog: StoryCatalog) -> bool:
+	var raw: Variant = data.get("prologue_done", [])
+	if not raw is Array:
+		return false
+	for value: Variant in raw:
+		var next := profile.prologue_done.size()
+		if next >= catalog.prologue.size() or str(value) != catalog.prologue[next]:
+			return false
+		profile.prologue_done.append(str(value))
+	profile.prologue_end = str(data.get("prologue_end", "")).left(16)
+	return true
+
+
 static func _unlocks(profile: StoryProfile, data: Dictionary, catalog: StoryCatalog) -> bool:
 	var choices: Variant = data.get("choices")
 	var relics: Variant = data.get("relics")
@@ -120,8 +137,9 @@ static func _valid_battle(profile: StoryProfile, catalog: StoryCatalog) -> bool:
 		return false
 	var mission := profile.battle.story_id
 	if profile.battle.phase == CampaignState.Phase.VICTORY:
-		return not profile.completed.is_empty() and mission == profile.completed[-1]
-	return mission in profile.unlocked(catalog)
+		var last := profile.completed if not profile.completed.is_empty() else profile.prologue_done
+		return not last.is_empty() and mission == last[-1]
+	return profile.available(catalog, mission)
 
 
 ## Integrity hash of version 1 profiles, kept to read them.

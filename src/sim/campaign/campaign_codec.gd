@@ -151,6 +151,7 @@ static func _decode_state(
 		story_checkpoint and not state.story_id.is_empty() and phase == CampaignState.Phase.NIGHT
 	)
 	StoryAssault.bind_state(state, db)
+	SceneCalendar.bind(state, db.story)
 	state.gold = _read_range(data, "gold", 0, state.gold_limit())
 	state.prisoners = _read_range(data, "prisoners", 0, CampaignBattle.RANSOM_LIMIT)
 	state.next_id = _read_range(data, "next_id", 1, 10000)

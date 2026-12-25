@@ -18,10 +18,13 @@ const MAX_DEADLINE: int = StoryCatalog.MAX_SECONDS * RulesCatalog.MAX_DEADLINE_P
 
 static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	var raid := state.phase == CampaignState.Phase.RAID
+	# A written battle takes its weight from its own columns (SceneCalendar.configure).
+	var written := not state.calendar.is_empty()
+	var hard := CampaignEvents.hard(state) and not written
 	var replay := BattleSetup.commander_replay(
 		state.seed_value + state.day * 137 + int(raid) * 71,
-		clampi(state.difficulty + state.challenge, 0, 2),
-		state.oaths | (AssaultDirector.HARD_OATHS if CampaignEvents.hard(state) else 0),
+		0 if written else clampi(state.difficulty + state.challenge, 0, 2),
+		state.oaths | (AssaultDirector.HARD_OATHS if hard else 0),
 		raid
 	)
 	replay.setup["left"] = {}
@@ -40,7 +43,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"fort":
 		(CampaignBuildings.ready_fort(state, db) if db != null else state.fort).duplicate(true),
 		"castle": state.building_count("castle"),
-		"hard": CampaignEvents.hard(state),
+		"hard": hard,
 		"gate_broken": state.gate_broken,
 		"smithy_working": CampaignSmithy.staffed(state),
 		"traitor_bonus": state.traitor_bonus,
@@ -111,6 +114,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 			for key: String in StoryCatalog.BATTLE_TERMS:
 				if mission.has(key):
 					settings[key] = mission[key]
+			SceneCalendar.configure(state, db, settings)
 		if mission.has("faction"):
 			for key: String in ["faction", "weather", "terrain", "objective", "boss"]:
 				settings[key] = mission.get(key, false)
@@ -328,6 +332,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			world.commander.wave_gap_ticks = (
 				StoryCatalog.term(configuration, "wave_gap") * SimWorld.TICK_RATE
 			)
+		world.siege.scripted = ScriptedBattle.read(configuration.get(ScriptedBattle.KEY), world)
 		world.commander.purse_hidden = (
 			DataConvert.to_bool(configuration.get("hidden_purse"))
 			and Doctrine.amount(doctrine, "enemy_purse") == 0
@@ -394,7 +399,11 @@ static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 		state.raided = true
 		state.phase = CampaignState.Phase.RAID
 	else:
-		if state.phase != CampaignState.Phase.MORNING or state.fit_count() == 0:
+		if (
+			state.phase != CampaignState.Phase.MORNING
+			or state.fit_count() == 0
+			or SceneCalendar.quiet(state)
+		):
 			return false
 		state.phase = CampaignState.Phase.ASSAULT
 		if not state.story_assault:
@@ -408,7 +417,7 @@ static func raid_due(state: CampaignState) -> bool:
 
 
 static func defense_raid_due(state: CampaignState) -> bool:
-	if state.raided or state.day >= state.duration:
+	if state.raided or state.day >= state.duration or not state.calendar.is_empty():
 		return false
 	# Even nights bring a raid; the oath brings one every night.
 	return (state.oaths & AssaultDirector.Oath.NIGHT_RAIDS) != 0 or state.day % 2 == 0
@@ -486,6 +495,9 @@ static func settle(state: CampaignState, world: SimWorld, owner_receipt := false
 	if state.story_assault:
 		return StoryAssault.settle(state, world)
 	var raid := state.phase == CampaignState.Phase.RAID
+	if state.drill:
+		SceneCalendar.settle_drill(state, world.get_winner() == 0)
+		return true
 	if world.get_winner() != 0:
 		state.phase = CampaignState.Phase.DEFEAT
 		state.summary = (
@@ -495,6 +507,8 @@ static func settle(state: CampaignState, world: SimWorld, owner_receipt := false
 		)
 		return true
 	state.phase = CampaignState.Phase.NIGHT
+	if world.siege.scripted != null:
+		state.scene_end = world.siege.scripted.ending()
 	if not raid and state.day < state.duration:
 		state.assault_intel = AssaultIntel.observe(world, state.fort).write()
 	state.fort = CampaignFort.snapshot(world.siege)

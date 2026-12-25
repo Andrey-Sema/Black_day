@@ -35,6 +35,12 @@ const TURRET_FELL: int = 35
 const TOWER_BLASTED: int = 36
 const TOWER_SILENCED: int = 37
 const CASTLE_BLASTED: int = 38
+## A written battle (ScriptedBattle): the object is the seconds left, the squad, the general's
+## squad and the seconds of grace.
+const EVACUATE: int = 39
+const SQUAD_AWAY: int = 40
+const GENERAL_ARRIVES: int = 41
+const KEEP_LOST: int = 42
 const STORE_FIRE: int = 9
 const STORE_SPARK: int = 10
 const STORE_EXPLODED: int = 11

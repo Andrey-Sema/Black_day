@@ -72,10 +72,15 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		squads.append(c.talk.active() ? c.talk.speakers[i].awareness : 0);
 	}
 	// The immutable actor arena retains each original slot even after deaths.
+	// Whoever got away from a castle given up lives on; whoever stayed behind does not.
+	std::vector<bool> away(w.actors.size());
+	for (const auto id : c.script.left) away[size_t(id-1)] = true;
+	const bool given_up = c.script.outcome == Core::Script::AWAY;
 	for (const auto &a : w.actors) {
+		const bool lives = away[size_t(a.key.id-1)] || (a.alive && !(given_up && a.team == 0));
 		troops.append(a.squad_id);
 		troops.append(a.def_id);
-		troops.append(a.alive ? a.hp : 0);
+		troops.append(lives ? a.hp : 0);
 		troops.append(a.max_hp);
 	}
 	if (c.defense.active) {
@@ -118,6 +123,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		}
 		if (d.hollow) out["raised"] = c.front_abilities.raised;
 		if (c.castle.enabled) out["castle"] = c.castle_record();
+		if (c.script.enabled) out["script"] = c.script_record();
 		if (d.well.enabled) {
 			out["well_taint"] = d.well.taint;
 			out["well_lost"] = d.well.lost();

@@ -250,6 +250,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) {
 		}
 		if (d.hollow) out["raised"] = c.front_abilities.raised;
 		if (c.castle.enabled) out["castle"] = c.castle_record();
+		if (c.script.enabled) out["script"] = c.script_record();
 		if (d.well.enabled) {
 			out["well_taint"] = d.well.taint;
 			out["well_lost"] = d.well.lost();

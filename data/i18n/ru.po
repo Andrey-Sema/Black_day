@@ -10588,3 +10588,108 @@ msgstr "Волны %d/%d · золото врага: %s"
 
 msgid "the enemy's hidden gold is known"
 msgstr "скрытое золото врага становится известно"
+
+msgid "Bruno"
+msgstr "Бруно"
+
+msgid "Bruno's exercise"
+msgstr "Учение Бруно"
+
+msgid "The Union at the gates"
+msgstr "Уния у ворот"
+
+msgid "The roads are restless, my lord. Before someone comes in earnest, let us rehearse: my own men will play the enemy, and you will hold the castle."
+msgstr "На дорогах неспокойно, милорд. Пока никто не пришёл всерьёз, давайте прорепетируем: мои люди сыграют врага, а вы удержите замок."
+
+msgid "Blunt blades, padded arrows. Whoever falls gets up in the evening. The walls and the treasury will not suffer."
+msgstr "Клинки тупые, стрелы обмотаны тряпьём. Кто упал, вечером встанет. Ни стены, ни казна не пострадают."
+
+msgid "You may refuse, of course. But I taught you to hold a sword, and I ask you: do not meet your first siege unprepared."
+msgstr "Отказаться вы, конечно, вправе. Но я учил вас держать меч и прошу: не встречайте первую осаду неготовым."
+
+msgid "This is no exercise. The banners of the Union stand on the eastern road, and more are coming round from the north and the south."
+msgstr "Это уже не учение. На восточной дороге стоят знамёна Унии, и ещё отряды обходят нас с севера и с юга."
+
+msgid "How many are they, and who pays them?"
+msgstr "Сколько их и кто им платит?"
+
+msgid "Bruno: the castle is lost. Lead everyone to the fork in the west!"
+msgstr "Бруно: замок не удержать. Уводите всех к развилке на западе!"
+
+msgid "A squad got away safely"
+msgstr "Отряд благополучно ушёл"
+
+msgid "The Union's general has arrived with his army"
+msgstr "Прибыл генерал Унии со своей армией"
+
+msgid "The keep has fallen! Whoever is on the road has %d seconds"
+msgstr "Донжон пал! У тех, кто в пути, осталось %d с"
+
+msgid "Lead everyone to the fork in the west · %d:%02d left · away %d of %d, at least %d"
+msgstr "Уведите всех к развилке на западе · осталось %d:%02d · ушли %d из %d, нужно хотя бы %d"
+
+msgid "The fork: everyone here"
+msgstr "Развилка: все сюда"
+
+msgid "The exercise is over: the castle held. Everyone gets up and shakes hands."
+msgstr "Учение окончено: замок устоял. Все поднимаются и жмут друг другу руки."
+
+msgid "The exercise is over: the castle fell, but only in play. Everyone gets up."
+msgstr "Учение окончено: замок пал, но понарошку. Все поднимаются."
+
+msgid "The exercise is over. The real enemy will not be long."
+msgstr "Учение окончено. Настоящий враг не заставит себя ждать."
+
+msgid "The exercise was declined."
+msgstr "Вы отказались от учения."
+
+msgid "A quiet day."
+msgstr "Тихий день."
+
+msgid "End the day"
+msgstr "Закончить день"
+
+msgid "Days before the enemy returns: %d"
+msgstr "Дней до возвращения врага: %d"
+
+msgid "The castle is lost, but its people live. The Union holds the walls; you hold those who will take them back."
+msgstr "Замок потерян, но люди живы. Стены у Унии, а с вами те, кто их вернёт."
+
+msgid "SECRET ENDING · The castle stood against the whole army of the Union. Nobody will believe it, and everyone will remember."
+msgstr "ТАЙНАЯ КОНЦОВКА · Замок выстоял против всей армии Унии. Никто не поверит, и все запомнят."
+
+msgid "Before the campaign: %s"
+msgstr "До начала кампании: %s"
+
+msgid "Refuse the exercise"
+msgstr "Отказаться от учения"
+
+msgid "Refuse all the same"
+msgstr "Всё равно отказаться"
+
+msgid "Accept the exercise"
+msgstr "Принять учение"
+
+msgid "Training battle. Nothing is lost in it."
+msgstr "Учебный бой. В нём ничего не теряется."
+
+msgid "My lord, I insist. One hour of play today may save a hundred lives tomorrow. But the word is yours."
+msgstr "Милорд, я настаиваю. Час игры сегодня может спасти сотню жизней завтра. Но слово за вами."
+
+msgid "Nobody knows. Our scouts did not come back. Hold on, my lord: they cannot keep the first rush up for long, and will fall back to lick their wounds."
+msgstr "Никто не знает. Разведчики не вернулись. Продержитесь, милорд: первый натиск они долго не вынесут и отойдут зализывать раны."
+
+msgid "Columns are expected from: %s"
+msgstr "Колонны ждут с направлений: %s"
+
+msgid "east"
+msgstr "восток"
+
+msgid "north"
+msgstr "север"
+
+msgid "south"
+msgstr "юг"
+
+msgid "west"
+msgstr "запад"

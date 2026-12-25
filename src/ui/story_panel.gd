@@ -58,6 +58,7 @@ var _opponent_name := Label.new()
 var _line := Label.new()
 var _next := Button.new()
 var _deploy := Button.new()
+var _offer := PrologueOffer.new()
 var _return_to_battle: Button
 var _upgrades := VBoxContainer.new()
 
@@ -291,6 +292,11 @@ func _briefing(body: VBoxContainer) -> void:
 	_icon(_deploy, "commander")
 	_deploy.pressed.connect(_deploy_selected)
 	body.add_child(_deploy)
+	_style_button(_offer.decline, false)
+	_style_button(_offer.back, false)
+	_offer.chosen.connect(_select)
+	_offer.declined.connect(func() -> void: requested.emit("decline", _selected))
+	body.add_child(_offer)
 	var scene := HBoxContainer.new()
 	scene.add_theme_constant_override("separation", 14)
 	body.add_child(scene)
@@ -341,7 +347,7 @@ func _deploy_selected() -> void:
 
 
 func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void:
-	var changed := profile != _profile
+	var changed := profile != _profile or _prologue_over(catalog, profile)
 	_catalog = catalog
 	_profile = profile
 	var active := _active()
@@ -355,6 +361,9 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 			if not demo or Demo.includes(catalog, id):
 				_selected = id
 				break
+		var before := profile.prologue_scene(catalog)
+		if not before.is_empty():
+			_selected = before
 		if not active.is_empty():
 			_selected = active
 		_act = _scene_act(_selected)
@@ -414,7 +423,9 @@ func _board() -> void:
 
 
 func _select(id: String) -> void:
-	if _catalog == null or (demo and not Demo.includes(_catalog, id)):
+	if _catalog == null or not _catalog.nodes.has(id):
+		return
+	if demo and not Demo.includes(_catalog, id):
 		return
 	_selected = id
 	_last_choice[_act] = id
@@ -452,6 +463,11 @@ func _active() -> String:
 	return "" if demo and not Demo.includes(_catalog, id) else id
 
 
+## The selected scene before the campaign is behind: the next one is to be shown.
+func _prologue_over(catalog: StoryCatalog, profile: StoryProfile) -> bool:
+	return _selected in catalog.prologue and _selected in profile.prologue_done
+
+
 func _show_scene() -> void:
 	var entry := _catalog.nodes[_selected]
 	var script: Array = entry["scene"]
@@ -467,10 +483,11 @@ func _show_scene() -> void:
 	)
 	_speaker.text = _speaker_title(speaker)
 	_line.text = tr(str(scene["line"]))
-	_portrait.texture = PORTRAITS[speaker]
+	# Bruno wears the captain's portrait until he has his own.
+	_portrait.texture = PORTRAITS.get(speaker, PORTRAITS["captain"])
 	_opponent_portrait.texture = PORTRAITS[foe]
 	_opponent_name.text = tr("Opponent · %s") % _speaker_title(foe)
-	var available := _selected in _profile.unlocked(_catalog)
+	var available := _profile.available(_catalog, _selected)
 	var active := _active()
 	_prev.disabled = _scene_index <= 0
 	_next.disabled = _scene_index >= script.size() - 1
@@ -492,10 +509,17 @@ func _show_scene() -> void:
 	else:
 		_status.text = tr("Complete the previous sieges to unlock this route.")
 		_deploy.text = tr("Siege locked")
+	if _offer.offer(_catalog, _profile, _selected, active):
+		_status.text = tr("Training battle. Nothing is lost in it.")
+		_deploy.text = tr("Accept the exercise")
+		if _offer.insisted:
+			_line.text = tr(PrologueOffer.INSISTS)
 	_deploy.tooltip_text = _status.text
 
 
 static func _speaker_title(speaker: String) -> String:
+	if StoryCatalog.PEOPLE.has(speaker):
+		return UiText.t(StoryCatalog.PEOPLE[speaker])
 	if StoryCatalog.OPPONENT_NAMES.has(speaker):
 		return UiText.t(StoryCatalog.OPPONENT_NAMES[speaker])
 	return UiText.unit(StringName(speaker))
@@ -515,50 +539,17 @@ func _options() -> void:
 	for id in _profile.relics:
 		if id != _profile.equipped:
 			_option(_catalog.relics[id], "relic")
-	_keep_works()
+	if keep_rules != null:
+		var works := KeepWorksTray.new()
+		works.add_theme_stylebox_override("panel", _briefing_style())
+		_upgrades.add_child(works)
+		for button in works.fill(keep_rules, _profile, _catalog):
+			_style_button(button, false)
+		works.bought.connect(func(branch: String) -> void: requested.emit("keep", branch))
 	if not _profile.equipped.is_empty():
 		var gear := Label.new()
 		gear.text = tr("Relic equipped · ") + tr(str(_catalog.relics[_profile.equipped]["name"]))
 		_upgrades.add_child(gear)
-
-
-## Keep works: renown to spend and the next rank of each branch.
-func _keep_works() -> void:
-	if keep_rules == null:
-		return
-	var renown := _profile.renown(keep_rules, _catalog)
-	var tray := PanelContainer.new()
-	tray.add_theme_stylebox_override("panel", _briefing_style())
-	_upgrades.add_child(tray)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 8)
-	tray.add_child(content)
-	var title := Label.new()
-	title.text = tr("Keep upgrades · Renown: %d") % renown
-	title.tooltip_text = tr("Gain 1 renown per siege won, plus 1 for defeating a boss.")
-	title.add_theme_color_override("font_color", Color("e8cca0"))
-	content.add_child(title)
-	var row := _flow(content)
-	for branch in KeepWorks.BRANCHES:
-		var rank := KeepWorks.rank(_profile.keep, branch)
-		var cost := KeepWorks.next_cost(keep_rules, _profile.keep, branch)
-		var name := tr(branch.capitalize())
-		var text := (
-			tr("%s %d/%d · complete") % [name, rank, KeepWorks.MAX_RANK]
-			if cost == 0
-			else (
-				tr("%s %d/%d → rank %d · %d renown")
-				% [name, rank, KeepWorks.MAX_RANK, rank + 1, cost]
-			)
-		)
-		var button := Button.new()
-		button.text = text
-		_style_button(button, false)
-		button.tooltip_text = tr(UiHints.KEEP_WORKS[branch])
-		button.disabled = cost == 0 or renown < cost
-		button.pressed.connect(func() -> void: requested.emit("keep", branch))
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(button)
 
 
 func _option(item: Dictionary, kind: String) -> void:

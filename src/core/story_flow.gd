@@ -68,6 +68,9 @@ func process(campaign: CampaignFlow) -> bool:
 				rebuilt = _deploy(campaign, value) or rebuilt
 			"trial_scene":
 				rebuilt = _open_trial(campaign, value) or rebuilt
+			"decline":
+				if profile.decline(_db.story, value):
+					_save("The exercise was declined.")
 			"research", "relic", "specialty", "keep":
 				_upgrade(action, value)
 		dirty = true
@@ -87,11 +90,28 @@ func sync(state: CampaignState, changed: bool) -> void:
 	if state.phase == PHASE.VICTORY:
 		if profile.record_victory(_db):
 			PlatformProgress.record_mission(profile, _db.story)
-			_save("Stage completed and saved.")
+			_save(_ending(state))
 			open = true
 	elif state.can_manage():
 		_save("Profile checkpoint saved.")
 	dirty = true
+
+
+## The words for a scene just won; the prologue's have endings of their own.
+static func _ending(state: CampaignState) -> String:
+	if state.drill:
+		return "The exercise is over. The real enemy will not be long."
+	if state.scene_end == "evacuated":
+		return (
+			"The castle is lost, but its people live. The Union holds the walls; you hold those"
+			+ " who will take them back."
+		)
+	if state.scene_end == "held" and not state.calendar.is_empty():
+		return (
+			"SECRET ENDING · The castle stood against the whole army of the Union. Nobody will"
+			+ " believe it, and everyone will remember."
+		)
+	return "Stage completed and saved."
 
 
 ## A campaign battle restored from a save: it continues the open profile's battle of the

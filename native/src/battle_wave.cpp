@@ -1226,7 +1226,8 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		march.ordered = w.tick;
 		march.rally = e.rally;
 		march.pace = type.pace;
-		if (e.kind == P::CREW) {
+		// The same kind marches on its own in a written battle (battle_script.cpp).
+		if (e.kind == P::CREW && index > 0 && entries[index-1].engine && entries[index-1].crew > 0) {
 			if (w.machines.empty() || w.machines.back().bearers != s.key.id) return BD_NO;
 			s.carried_engine = w.machines.back().key.id;
 			march.pace = d.march;

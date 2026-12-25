@@ -383,6 +383,64 @@ int64_t DefensePlan::strike(const NativeDefense &d, const BattleState &w, const 
 	return paid;
 }
 
+// A detachment of a written battle (battle_script.cpp): [count] squads of one kind, or engines.
+// The first of a side goes where that wall is the weakest; the next ones beside it.
+void DefensePlan::column(const NativeDefense &d, const BattleState &w, const Map &map, int side, int64_t kind, int64_t count, int64_t turn) {
+	const auto wall = curtain::Run(side);
+	const auto &modules = curtain::row(map,wall);
+	const auto base = int64_t(curtain::base(map,wall));
+	const auto many = int64_t(modules.size());
+	if (many < 1 || size_t(base+many) > w.sections.size()) return;
+	const bool eastern = wall == curtain::EAST;
+	observed.assign(map.front.size(),0); // no wave of its own to learn from
+	const auto best = eastern ? std::clamp<int64_t>(weakest(d,w,map,true),0,many-1) : column_lane(d,w,map,wall).first;
+	if (best < 0) return;
+	const auto usable = [&](int64_t i) {
+		return i >= 0 && i < many && (modules[size_t(i)].gate || !w.sections[size_t(base+i)].closed);
+	};
+	const int64_t beside[] = {0,3,-3,6,-6};
+	auto lane = best+beside[turn%5];
+	if (!usable(lane)) lane = best;
+	const auto edge = map.bounds.get_end().x-60.0;
+	const auto front = map.x+map.half;
+	auto entry = [&](int64_t index, double row, double file) {
+		const auto middle = modules[size_t(index)].middle();
+		if (!eastern) return column_entry(map,wall,middle,row,file);
+		return vec(edge-80.0*row,middle+file).clamp(map.bounds.position,map.bounds.get_end());
+	};
+	auto rally = [&](int64_t index, double ahead) {
+		if (eastern) return front+ahead;
+		return double(real_t(modules[size_t(index)].line+(wall == curtain::SOUTH ? 1.0 : -1.0)*(map.half+ahead)));
+	};
+	const double slots[] = {-1,1,-2,2,-3,3};
+	if (kind >= 0) {
+		for (int64_t i = 0; i < count; ++i)
+			entries.push_back({false,kind,base+lane,entry(lane,double(i/7),i%7 ? 65.0*slots[i%7-1] : 0),rally(lane,160),0,-1});
+		return;
+	}
+	const auto engine = kind == -1 ? RAM : kind == -2 ? LADDER : CATAPULT;
+	const auto fits = [&](int64_t i) {
+		if (i < 0 || i >= many) return false;
+		const auto &m = modules[size_t(i)];
+		if (engine == CATAPULT) return true;
+		if (!m.standing || m.open) return false;
+		if (engine == RAM) return m.gate || !eastern;
+		return !m.gate && !w.sections[size_t(base+i)].closed;
+	};
+	int64_t squads = int64_t(w.squads.size()), placed = 0;
+	for (int64_t step = 0; step < 2*many && placed < count; ++step) {
+		const auto index = lane + (step+1)/2 * (step%2 ? -1 : 1);
+		if (!fits(index)) continue;
+		const auto file = engine == CATAPULT ? 65.0*double(placed%2 ? -1-placed : 1+placed) : 0.0;
+		const auto point = entry(index,1,file);
+		const auto at = rally(index,engine == CATAPULT ? 420 : 175);
+		const auto crew = engine == LADDER ? ++squads : -1;
+		entries.push_back({true,engine,base+index,point,at,(d.rules.hp[engine]*d.hp_percent+50)/100,crew});
+		if (crew > 0) entries.push_back({false,CREW,base+index,point,at,0,-1});
+		++placed;
+	}
+}
+
 bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	if (p.size()<28+64) return BD_NO;
 	int64_t i = 28;

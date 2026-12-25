@@ -9,7 +9,7 @@ extends RefCounted
 
 ## Opening entries (exactly one, first): a new campaign, a story scene carrying gold from the
 ## previous scene, or a save written before the ledger existed.
-const OPENINGS: Array[String] = ["start", "carry", "legacy", "expedition"]
+const OPENINGS: Array[String] = ["start", "carry", "legacy", "expedition", "drill"]
 ## Earnings that happen at most once per day ("stores": a story scene's warehouse stores,
 ## granted when the next scene opens).
 const DAILY: Array[String] = [
@@ -159,6 +159,8 @@ static func _check(
 			limit = Vector2i(1, expedition_limit)
 		"legacy":
 			limit = Vector2i(0, economy.gold_limit)
+		"drill":
+			limit = Vector2i(0, economy.start_gold)
 		"income":
 			# Preserve ledgers signed before the tenement dawn payment fell from 120.
 			var rent := maxi(120, economy.tenement_daily) * economy.max_tenements

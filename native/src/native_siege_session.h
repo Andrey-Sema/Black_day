@@ -27,7 +27,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 84;
+	static constexpr int64_t OWNER_VERSION = 85;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	static godot::String last_refusal();
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
@@ -61,6 +61,7 @@ public:
 	bool town_work(int64_t generation, const F &data);
 	bool castle_events(int64_t generation, const F &definitions, const F &data);
 	bool escort_opening(int64_t generation, const F &data);
+	bool battle_script(int64_t generation, const F &definitions, const F &data);
 
 protected:
 	static void _bind_methods();
@@ -329,7 +330,35 @@ private:
 		bool castle_roll(int64_t field, int64_t chance) const;
 		godot::Vector2 castle_convoy(int64_t ordinal, int64_t tick) const;
 		bool castle_muster(const CastleEvents::Spawn &spawn, godot::Vector2 desired,
-				godot::Rect2 keep_clear, godot::Vector2 facing, bool &landed);
+				godot::Rect2 keep_clear, godot::Vector2 facing, godot::Rect2 courtyard, bool &landed);
+		// battle_script.cpp: columns written out by the campaign's author and the order to
+		// leave the castle.
+		struct Script {
+			enum Outcome { OPEN_END, HELD, AWAY, LOST };
+			struct March { int64_t tick = 0, side = 0, kind = 0, squads = 0; };
+			bool enabled = false, importing = false, open = false;
+			int64_t exit_tick = 0, share = 0, grace = 0, crowd = 0, residents = 0;
+			double radius = 0;
+			godot::Vector2 exit, muster;
+			godot::Rect2 court, clear;
+			CastleEvents::Spawn resident;
+			std::vector<March> marches;
+			std::array<int64_t,4> ready{}, sent{};
+			std::array<bool,4> seen{};
+			std::vector<int64_t> left; // soldiers who got away
+			int64_t general_kind = -1, general = -1, placed = 0, people = 0, present = 0, fallen = 0;
+			size_t roll = 0; // actors on the list when the order came
+			Outcome outcome = OPEN_END;
+			bool leaving(godot::Vector2 to) const { return open && to.distance_squared_to(exit) <= radius*radius; }
+		} script;
+		bool configure_script(const F &defs, const F &data);
+		void script_notice(int kind, int64_t value);
+		bool script_pending() const;
+		bool script_marches();
+		void script_leave(size_t i);
+		bool script_step();
+		void script_verdict();
+		I script_record() const;
 		bool load_turrets(const F &initial, int64_t at);
 		bool turret_obstacles(bool verify);
 		// The defenders' own walls before the castle (battle_field_walls.cpp). Sections after

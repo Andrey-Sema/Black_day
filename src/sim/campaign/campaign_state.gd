@@ -68,6 +68,11 @@ var opening_convoy_saved: bool
 ## Derived from the authored mission on new preparations and on decoding.
 var story_assault: bool = false
 var expedition_limit: int = 0
+## Of the authored scene too (SceneCalendar.bind): its days with a battle, a training battle.
+var calendar: Array = []
+var drill: bool = false
+## How the scene's last battle ended: "held", "evacuated"... The profile remembers it.
+var scene_end: String = ""
 var expedition_front: Dictionary = {}  ## Enemy fort and survivors, not the home castle.
 ## Paid camp sites for this expedition day only; combat hires/works remain in the replay.
 var expedition_works: Dictionary[StringName, Vector2] = {}

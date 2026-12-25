@@ -584,6 +584,7 @@ func _draw() -> void:
 			BuildPlacement.field_point(pointer),
 			_battle_input.post_line_start()
 		)
+	ScriptText.draw(self, world)
 	placing.draw(self, world, pointer)
 	_pending_orders.draw(self, world)
 

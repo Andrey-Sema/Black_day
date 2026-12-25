@@ -2,9 +2,12 @@ class_name StoryCatalog
 extends RefCounted
 
 const PATH: String = "res://data/story.json"
+const PROLOGUE_PATH: String = "res://data/prologue.json"
 const REWARDS: Array[String] = ["powder", "mana", "gold", "troops"]
 const EFFECTS: Array[String] = ["powder", "mana", "gold", "medicine", "training", "armor", "horses"]
 const SPEAKERS: Array[String] = ["captain", "marshal", "warden"]
+## Named people of the story who speak but are no unit, and their titles.
+const PEOPLE: Dictionary[String, String] = {"bruno": "Bruno"}
 ## The campaign is Act 1 alone (0.29.0): later acts were removed; a new campaign will follow.
 const ACT_COUNT: int = 1
 const MISSION_COUNT: int = 12
@@ -38,6 +41,9 @@ var start: String
 ## The default ending; any scene of the last act without exits also ends the campaign.
 var finale: String
 var order: Array[String] = []
+## Scenes before the campaign's start, in their order. They are in [member nodes] but on no
+## road: neither the route's length nor its budgets count them.
+var prologue: Array[String] = []
 var nodes: Dictionary[String, Dictionary] = {}
 ## Zero-based depth on the campaign route; parallel paths at the same depth share a budget.
 var stages: Dictionary[String, int] = {}
@@ -48,10 +54,12 @@ var act_opponents: PackedStringArray = []
 
 
 static func load_default(db: GameDB) -> StoryCatalog:
-	return parse(FileAccess.get_file_as_string(PATH), db)
+	return parse(
+		FileAccess.get_file_as_string(PATH), db, FileAccess.get_file_as_string(PROLOGUE_PATH)
+	)
 
 
-static func parse(text: String, db: GameDB) -> StoryCatalog:
+static func parse(text: String, db: GameDB, before: String = "") -> StoryCatalog:
 	var result := StoryCatalog.new()
 	var raw: Variant = DataConvert.parse_json(text)
 	if not raw is Dictionary:
@@ -62,7 +70,10 @@ static func parse(text: String, db: GameDB) -> StoryCatalog:
 	result.finale = str(root.get("finale", ""))
 	result._read_opponents(root.get("act_opponents"))
 	result._options(root)
-	result._entries(root.get("entries"), db)
+	result._entries(root.get("entries"), db, result.order)
+	if not before.is_empty():
+		var opening := _object(DataConvert.parse_json(before))
+		result._entries(opening.get("entries"), db, result.prologue)
 	result._graph()
 	return result
 
@@ -122,7 +133,7 @@ func _read_options(raw: Variant, out: Dictionary[String, Dictionary]) -> void:
 			out[id] = entry
 
 
-func _entries(raw: Variant, db: GameDB) -> void:
+func _entries(raw: Variant, db: GameDB, list: Array[String]) -> void:
 	if not raw is Array:
 		errors.append("story: missing entries")
 		return
@@ -132,7 +143,7 @@ func _entries(raw: Variant, db: GameDB) -> void:
 		if not valid_id(id) or nodes.has(id):
 			errors.append("story: invalid or duplicate node " + id)
 			continue
-		order.append(id)
+		list.append(id)
 		nodes[id] = row
 		if not _valid_entry(row, db):
 			errors.append("story: invalid content for " + id)
@@ -172,7 +183,8 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 		return false
 	return (
 		(not row.has("opening") or StoryOpening.entry_valid(str(row.get("id")), row["opening"]))
-		and _terms_valid(row)
+		and terms_valid(row)
+		and SceneCalendar.valid(row, db)
 		and _front_valid(row, db)
 		and _valid_scene(row, db, opponent(act))
 	)
@@ -186,7 +198,7 @@ static func term(source: Dictionary, key: String) -> int:
 	return clampi(DataConvert.to_int(source[key]), limit.x, limit.y)
 
 
-static func _terms_valid(row: Dictionary) -> bool:
+static func terms_valid(row: Dictionary) -> bool:
 	for key: String in TERM_LIMITS:
 		if row.has(key) and DataConvert.to_int(row[key]) != term(row, key):
 			return false
@@ -217,6 +229,7 @@ func _valid_scene(row: Dictionary, db: GameDB, foe: String) -> bool:
 		var line := _object(item)
 		var speaker := str(line.get("speaker", ""))
 		var ally := speaker in SPEAKERS and db.has_unit(StringName(speaker))
+		ally = ally or PEOPLE.has(speaker)
 		if not ally and (speaker != foe or not OPPONENT_NAMES.has(speaker)):
 			return false
 		if str(line.get("line", "")).strip_edges().is_empty():

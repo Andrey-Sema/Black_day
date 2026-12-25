@@ -131,7 +131,7 @@ static func encode(
 ## corner archer has a fixed slot; the sorted raid offers follow in quote order, then the
 ## types a rank-2 castle spawns (siege_session_castle.gd).
 static func raid_matchups(
-	world: SimWorld, kinds: Array[StringName], quotes: Dictionary[StringName, int]
+	world: SimWorld, kinds: Array[StringName], quotes: Dictionary[StringName, int], written := false
 ) -> PackedFloat64Array:
 	var base := kinds.find(&"")
 	var first := base + 1
@@ -155,7 +155,7 @@ static func raid_matchups(
 		# Raid.configure appends the same garrison templates as the native offers.
 		var shape := world.squads[i - 1]
 		if (
-			shape.team != 0
+			shape.team != int(written and i == kinds.size() - 1)  # the enemy's general is last
 			or shape.def.id != kind
 			or (i - first < quotes.size() and quotes.get(kind, -1) != i - first)
 		):

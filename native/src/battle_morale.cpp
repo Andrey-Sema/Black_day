@@ -154,9 +154,10 @@ bool NativeSiegeSession::raid_matchups(int64_t generation, const F &factors) {
 	const auto base = rules.types;
 	const auto total = c.roster.size();
 	// The reserved corner archer sits between battle templates and raid hires; a rank-2
-	// castle's three types (battle_castle.cpp) follow the hires.
+	// castle's three types (battle_castle.cpp) follow the hires, then the two of a written battle
+	// (battle_script.cpp).
 	const auto first = base + 1;
-	const size_t castle = c.castle.enabled ? 3 : 0;
+	const size_t castle = (c.castle.enabled ? 3 : 0) + (c.script.enabled ? 2 : 0);
 	if (generation <= 0 || uint64_t(generation) != c.w.generation ||
 			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.publish ||
 			c.w.tick != 0 || !c.w.combat.morale || !c.map.west ||
