@@ -123,38 +123,38 @@
 | `assets/art/vfx/fx_siege_ram_flame.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_smoke_puffs.png` | процедурные клубы дыма (numpy), `tools/art/make_smoke.py` | собственность проекта | 2026-12-24 |
 | `assets/art/vfx/structure_debris.svg` | оригинальные осколки и следы разрушения Black Day, нарисованы Codex | ассет проекта | 2026-12-24 |
-| `assets/art/units/army/unit_militia_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_militia_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_militia_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_militia_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_swordsman_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_swordsman_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/attack2/unit_swordsman_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/attack2/unit_swordsman_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
-| `assets/art/units/army/unit_halberdier_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_halberdier_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_halberdier_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_halberdier_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_archer_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_archer_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/attack2/unit_archer_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/attack2/unit_archer_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
-| `assets/art/units/army/unit_crossbowman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_crossbowman_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_crossbowman_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_crossbowman_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_scout_rider_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_scout_rider_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_gendarme_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_gendarme_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_rondashier_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_rondashier_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_rondashier_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_rondashier_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_sapper_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_sapper_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/attack2/unit_sapper_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/attack2/unit_sapper_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
-| `assets/art/units/army/unit_pavise_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_pavise_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_medic_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_medic_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_standard_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_standard_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_drummer_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_drummer_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_pavise_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_pavise_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_medic_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_medic_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_standard_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_standard_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_drummer_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_drummer_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_captain_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_captain_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_fire_mage_atlas.png` | риг Black Day, оригинальная живописная основа ImageGen и запекание Codex | ассет проекта | 2026-11-28 |
@@ -193,18 +193,18 @@
 | `assets/art/units/army/unit_wight_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_saboteur_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_saboteur_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_greatsword_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_greatsword_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_swordmaster_atlas.png` | риг Black Day, оригинальная живописная основа ImageGen и запекание Codex | ассет проекта | 2026-11-28 |
-| `assets/art/units/army/unit_swordmaster_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_spearman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_spearman_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_billman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_billman_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_greatsword_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_greatsword_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_swordmaster_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_swordmaster_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_spearman_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_spearman_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_billman_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_billman_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_guard_pike_atlas.png` | риг Black Day, оригинальная живописная основа ImageGen и запекание Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/army/unit_guard_pike_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_slinger_atlas.png` | риг Black Day, оригинальная живописная основа ImageGen и запекание Codex | ассет проекта | 2026-11-28 |
-| `assets/art/units/army/unit_slinger_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
+| `assets/art/units/army/unit_slinger_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_slinger_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_dragoon_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_dragoon_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_reiter_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
@@ -289,10 +289,10 @@
 | `assets/art/fortress/camp/empire_intact.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/camp/empire_damaged.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/camp/empire_ruined.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
-| `assets/art/units/army/unit_arquebusier_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_arquebusier_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_pikeman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
-| `assets/art/units/army/unit_pikeman_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_arquebusier_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_arquebusier_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_pikeman_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/unit_pikeman_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/billman.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/painted/bone_guard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/painted/dragoon.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
@@ -498,14 +498,14 @@
 | `assets/art/units/gear/arm_upper_skin_dye.png` | маска окраски (ткань и кожа) к arm_upper_skin.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
 | `assets/art/units/gear/arm_upper_sleeve.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
 | `assets/art/units/gear/arm_upper_sleeve_dye.png` | маска окраски (ткань и кожа) к arm_upper_sleeve.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
-| `assets/art/units/army/unit_drill_captain_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_drill_captain_beasts_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_beasts_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_empire_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_empire_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_horde_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_horde_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
-| `assets/art/units/army/unit_drill_captain_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_drill_captain_undead_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_undead_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_shield_captain_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
@@ -518,14 +518,14 @@
 | `assets/art/units/army/unit_shield_captain_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_shield_captain_undead_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_shield_captain_undead_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
-| `assets/art/units/army/unit_war_captain_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_war_captain_beasts_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_beasts_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_empire_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_empire_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_horde_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_horde_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
-| `assets/art/units/army/unit_war_captain_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/unit_faith_sword_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Codex + риг Claude Code | собственность проекта | 2026-12-13 |
 | `assets/art/units/army/unit_faith_sword_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Codex + риг Claude Code | собственность проекта | 2026-12-13 |
 | `assets/art/units/army/unit_badh_rodakh_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Codex + риг Claude Code | собственность проекта | 2026-12-13 |
@@ -732,86 +732,132 @@
 | `assets/art/units/army/views/unit_archer_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/views/unit_archer_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/views/unit_archer_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
-| `assets/art/units/army/views/unit_pikeman_back_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация и реакция на попадание (7 рядов); `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_pikeman_back_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_pikeman_front_atlas.png` | Black Day, живописные торсы этапа 1, костюм и оружие Black Day, суставная анимация и реакция на попадание (7 рядов); `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_pikeman_front_mask.png` | Black Day, маска по живописной ткани, спечённая с теми же суставами и порядком слоёв; `tools/art/bake_soldier_views.py` | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pikeman_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_pikeman_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_pikeman_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_pikeman_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/views/unit_swordsman_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/views/unit_swordsman_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/views/unit_swordsman_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/views/unit_swordsman_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/militia_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_militia_front_atlas.png` | Black Day, семирядная суставная выпечка «militia», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_militia_front_mask.png` | Black Day, семирядная суставная выпечка «militia», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_militia_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_militia_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/militia_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_militia_back_atlas.png` | Black Day, семирядная суставная выпечка «militia», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_militia_back_mask.png` | Black Day, семирядная суставная выпечка «militia», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_militia_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_militia_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/crossbowman_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_crossbowman_front_atlas.png` | Black Day, семирядная суставная выпечка «crossbowman», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_crossbowman_front_mask.png` | Black Day, семирядная суставная выпечка «crossbowman», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_crossbowman_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_crossbowman_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/crossbowman_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_crossbowman_back_atlas.png` | Black Day, семирядная суставная выпечка «crossbowman», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_crossbowman_back_mask.png` | Black Day, семирядная суставная выпечка «crossbowman», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_crossbowman_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_crossbowman_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/pavise_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_pavise_front_atlas.png` | Black Day, семирядная суставная выпечка «pavise», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_pavise_front_mask.png` | Black Day, семирядная суставная выпечка «pavise», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pavise_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_pavise_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/pavise_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_pavise_back_atlas.png` | Black Day, семирядная суставная выпечка «pavise», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_pavise_back_mask.png` | Black Day, семирядная суставная выпечка «pavise», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_pavise_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_pavise_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/spearman_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_spearman_front_atlas.png` | Black Day, семирядная суставная выпечка «spearman», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_spearman_front_mask.png` | Black Day, семирядная суставная выпечка «spearman», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_spearman_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_spearman_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/spearman_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_spearman_back_atlas.png` | Black Day, семирядная суставная выпечка «spearman», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_spearman_back_mask.png` | Black Day, семирядная суставная выпечка «spearman», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_spearman_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_spearman_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/halberdier_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_halberdier_front_atlas.png` | Black Day, семирядная суставная выпечка «halberdier», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_halberdier_front_mask.png` | Black Day, семирядная суставная выпечка «halberdier», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_halberdier_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_halberdier_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/halberdier_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_halberdier_back_atlas.png` | Black Day, семирядная суставная выпечка «halberdier», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_halberdier_back_mask.png` | Black Day, семирядная суставная выпечка «halberdier», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_halberdier_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_halberdier_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/arquebusier_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_arquebusier_front_atlas.png` | Black Day, семирядная суставная выпечка «arquebusier», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_arquebusier_front_mask.png` | Black Day, семирядная суставная выпечка «arquebusier», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_arquebusier_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_arquebusier_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/arquebusier_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_arquebusier_back_atlas.png` | Black Day, семирядная суставная выпечка «arquebusier», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_arquebusier_back_mask.png` | Black Day, семирядная суставная выпечка «arquebusier», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_arquebusier_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_arquebusier_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/sapper_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_sapper_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/views/unit_sapper_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/sapper_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_sapper_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/army/views/unit_sapper_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_militia_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_militia_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_spearman_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_spearman_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_pikeman_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_pikeman_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_halberdier_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_halberdier_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_billman_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_billman_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_rondashier_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_rondashier_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_pavise_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_pavise_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_greatsword_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_greatsword_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_swordmaster_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_swordmaster_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_crossbowman_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_crossbowman_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_arquebusier_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_arquebusier_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_slinger_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_slinger_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_standard_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_standard_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_standard_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_standard_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_standard_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_standard_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_drummer_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_drummer_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_drummer_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_drummer_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_drummer_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_drummer_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_medic_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_medic_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_medic_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_medic_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_medic_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_medic_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_drill_captain_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_drill_captain_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_war_captain_attack2_atlas.png` | Black Day, второй удар, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/attack2/unit_war_captain_attack2_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/rondashier_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_rondashier_front_atlas.png` | Black Day, семирядная суставная выпечка «rondashier», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_rondashier_front_mask.png` | Black Day, семирядная суставная выпечка «rondashier», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_rondashier_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_rondashier_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/rondashier_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_rondashier_back_atlas.png` | Black Day, семирядная суставная выпечка «rondashier», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_rondashier_back_mask.png` | Black Day, семирядная суставная выпечка «rondashier», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_rondashier_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_rondashier_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/billman_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_billman_front_atlas.png` | Black Day, семирядная суставная выпечка «billman», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_billman_front_mask.png` | Black Day, семирядная суставная выпечка «billman», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_billman_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_billman_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/billman_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_billman_back_atlas.png` | Black Day, семирядная суставная выпечка «billman», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_billman_back_mask.png` | Black Day, семирядная суставная выпечка «billman», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_billman_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_billman_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/greatsword_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_greatsword_front_atlas.png` | Black Day, семирядная суставная выпечка «greatsword», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_greatsword_front_mask.png` | Black Day, семирядная суставная выпечка «greatsword», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_greatsword_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_greatsword_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/greatsword_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_greatsword_back_atlas.png` | Black Day, семирядная суставная выпечка «greatsword», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_greatsword_back_mask.png` | Black Day, семирядная суставная выпечка «greatsword», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_greatsword_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_greatsword_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/swordmaster_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_swordmaster_front_atlas.png` | Black Day, семирядная суставная выпечка «swordmaster», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_swordmaster_front_mask.png` | Black Day, семирядная суставная выпечка «swordmaster», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordmaster_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_swordmaster_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/swordmaster_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_swordmaster_back_atlas.png` | Black Day, семирядная суставная выпечка «swordmaster», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_swordmaster_back_mask.png` | Black Day, семирядная суставная выпечка «swordmaster», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_swordmaster_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_swordmaster_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/slinger_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_slinger_front_atlas.png` | Black Day, семирядная суставная выпечка «slinger», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_slinger_front_mask.png` | Black Day, семирядная суставная выпечка «slinger», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_slinger_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_slinger_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/slinger_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_slinger_back_atlas.png` | Black Day, семирядная суставная выпечка «slinger», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_slinger_back_mask.png` | Black Day, семирядная суставная выпечка «slinger», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_slinger_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_slinger_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/parts/billman_back_shoulder_left.png` | Отдельная часть рукава или наплечника из собственного направленного живописного торса этого бойца; движется с плечевым суставом. | собственность проекта | 2026-12-23 |
 | `assets/art/units/painted/views/parts/billman_back_shoulder_right.png` | Отдельная часть рукава или наплечника из собственного направленного живописного торса этого бойца; движется с плечевым суставом. | собственность проекта | 2026-12-23 |
 | `assets/art/units/painted/views/parts/billman_front_shoulder_left.png` | Отдельная часть рукава или наплечника из собственного направленного живописного торса этого бойца; движется с плечевым суставом. | собственность проекта | 2026-12-23 |
@@ -829,17 +875,17 @@
 | `assets/art/units/painted/views/parts/swordmaster_front_upper_left.png` | Отдельная часть рукава или наплечника из собственного направленного живописного торса этого бойца; движется с плечевым суставом. | собственность проекта | 2026-12-23 |
 | `assets/art/units/painted/views/parts/swordmaster_front_upper_right.png` | Отдельная часть рукава или наплечника из собственного направленного живописного торса этого бойца; движется с плечевым суставом. | собственность проекта | 2026-12-23 |
 | `assets/art/units/painted/views/drill_captain_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_drill_captain_front_atlas.png` | Black Day, семирядная суставная выпечка «drill_captain», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_drill_captain_front_mask.png` | Black Day, семирядная суставная выпечка «drill_captain», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_drill_captain_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_drill_captain_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/drill_captain_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_drill_captain_back_atlas.png` | Black Day, семирядная суставная выпечка «drill_captain», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_drill_captain_back_mask.png` | Black Day, семирядная суставная выпечка «drill_captain», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_drill_captain_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_drill_captain_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/war_captain_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_war_captain_front_atlas.png` | Black Day, семирядная суставная выпечка «war_captain», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_war_captain_front_mask.png` | Black Day, семирядная суставная выпечка «war_captain», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_war_captain_front_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_war_captain_front_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/war_captain_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_war_captain_back_atlas.png` | Black Day, семирядная суставная выпечка «war_captain», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/units/army/views/unit_war_captain_back_mask.png` | Black Day, семирядная суставная выпечка «war_captain», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
+| `assets/art/units/army/views/unit_war_captain_back_atlas.png` | Black Day, фигура вылеплена и анимирована кодом в Blender; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
+| `assets/art/units/army/views/unit_war_captain_back_mask.png` | Black Day, маска: основная ткань, вторая ткань, металл отделки; `tools/art/infantry_v4` | собственность проекта | 2026-12-25 |
 | `assets/art/units/painted/views/shield_captain_front.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_shield_captain_front_atlas.png` | Black Day, семирядная суставная выпечка «shield_captain», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_shield_captain_front_mask.png` | Black Day, семирядная суставная выпечка «shield_captain», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |

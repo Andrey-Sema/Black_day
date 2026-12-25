@@ -27,7 +27,16 @@ HIT_SHIFT = 3.0  # px the silhouette must move at the first frame of the hit
 TORSO_ASPECT = 0.78  # wider than this, the torso was painted with its arms on
 TORSO_HEIGHT = 360
 # Sculpted types (ArmySpriteCatalog.TWO_CLOTHS): a second dyed cloth in the blue channel.
-TWO_CLOTHS = {"swordsman", "archer", "sapper"}
+TWO_CLOTHS = {
+    "swordsman", "archer", "sapper", "militia", "spearman",
+    "pikeman", "halberdier", "billman", "rondashier", "pavise",
+    "greatsword", "swordmaster", "crossbowman", "arquebusier", "slinger",
+    "standard", "drummer", "medic", "drill_captain", "war_captain",
+}
+# From behind the camera looks down on a plume or a pole that rises over the hat from the side:
+# the back view is then measured to the bare helmet, which every sculpted head has at one height.
+PLUMED = {"greatsword", "swordmaster", "arquebusier", "standard", "drummer", "drill_captain", "war_captain"}
+HELMET_Y = 47
 KEY_FRAMES = ((IDLE, 0), (WALK, 2), (READY, 0), (STRIKE, 0), (STRIKE, 2), (CLIMB, 0), (HIT, 0))
 GRASS = (110, 120, 95, 255)
 
@@ -124,15 +133,17 @@ def check_view(unit, view):
         frames = {cell(atlas, row, c).tobytes() for c in range(COLUMNS)}
         if len(frames) < COLUMNS:
             found.append(f"row {row}: only {len(frames)} different frames")
-    return found + check_stance(unit, atlas, mask) + check_hit(atlas)
+    return found + check_stance(unit, view, atlas, mask) + check_hit(atlas)
 
 
-def check_stance(unit, atlas, mask):
+def check_stance(unit, view, atlas, mask):
     found = []
     stance = cell(atlas, IDLE, 0)
     side = side_atlas(unit)
     if side.is_file():
         own = crown(cell(load(side), IDLE, 0))
+        if unit in PLUMED and view == "back":
+            own = min(max(own, crown(stance)), HELMET_Y)
         if abs(crown(stance) - own) > CROWN_SLACK:
             found.append(f"head at {crown(stance)}, the side view has it at {own}")
     else:

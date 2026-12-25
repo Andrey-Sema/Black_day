@@ -15,7 +15,7 @@ func test_the_sculpted_soldiers_wear_two_cloths_and_the_painted_ones_the_banner(
 	var art := SoldierArt.new()
 	art.palettes(1, 0)
 	var sculpted := art._batch(&"swordsman").node.material as ShaderMaterial
-	var painted := art._batch(&"militia").node.material as ShaderMaterial
+	var painted := art._batch(&"musketeer").node.material as ShaderMaterial
 	assert_eq(sculpted.get_shader_parameter("cloth_blue"), Heraldry.CLOTH[1])
 	assert_eq(sculpted.get_shader_parameter("second_blue"), Heraldry.SECOND[1])
 	assert_eq(sculpted.get_shader_parameter("cloth_red"), Heraldry.CLOTH[0])
