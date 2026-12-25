@@ -1,6 +1,7 @@
 """blender -b -t 1 -P bake.py -- --type archer --out DIR [--frames view:action:col,...] [--views side,front]
 
-Every frame gets a colour render and a mask render: red is dyed cloth, green is trim.
+Every frame gets a colour render and a mask render: red is the main cloth,
+blue the second cloth, green the metal trim.
 """
 
 import argparse
@@ -78,8 +79,8 @@ def aim(sc, view):
         lamp.rotation_euler = (-way).to_track_quat("-Z", "Y").to_euler()
 
 
-def flat(r, g):
-    name = f"Mask {r:.0f}{g:.0f}"
+def flat(r, g, b):
+    name = f"Mask {r:.0f}{g:.0f}{b:.0f}"
     m = bpy.data.materials.get(name)
     if m is None:
         m = bpy.data.materials.new(name)
@@ -87,7 +88,7 @@ def flat(r, g):
         n = m.node_tree.nodes
         n.clear()
         e, o = n.new("ShaderNodeEmission"), n.new("ShaderNodeOutputMaterial")
-        e.inputs[0].default_value = (r, g, 0, 1)
+        e.inputs[0].default_value = (r, g, b, 1)
         m.node_tree.links.new(e.outputs[0], o.inputs[0])
     return m
 
@@ -113,17 +114,17 @@ def main():
               for t in todo}
     man = Soldier("any")
     dress(man, joints[todo[0]])
-    paint = {o: o.data.materials[0] for o in man.objects}
+    paint = [(o, i, m) for o in man.objects for i, m in enumerate(o.data.materials)]
     for t in todo:
         aim(sc, t[0])
         man.pose(joints[t])
         stem = "-".join(map(str, t))
         shoot(sc, folder / f"{stem}.png", args.samples)
-        for o, m in paint.items():
-            o.data.materials[0] = flat(m["r"], m["g"])
+        for o, i, m in paint:
+            o.data.materials[i] = flat(m["r"], m["g"], m["b"])
         shoot(sc, folder / f"{stem}_mask.png", 4)
-        for o, m in paint.items():
-            o.data.materials[0] = m
+        for o, i, m in paint:
+            o.data.materials[i] = m
         print("FRAME", stem, flush=True)
 
 

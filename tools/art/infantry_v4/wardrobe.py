@@ -21,10 +21,11 @@ def paints():
         "dark": m("Blued steel", (0.062, 0.072, 0.088), 0.30, 0.9, crease=0.15),
         "blade": m("Blade", (0.130, 0.150, 0.180), 0.30, 0.9, crease=0.5, grain=0.04),
         "brass": m("Brass", (0.52, 0.29, 0.085), 0.35, 0.7, crease=0.2),
-        "cloth": m("Dyed cloth", (0.37, 0.37, 0.37), 0.95, 0.05, "r", crease=0.08, grain=0.05),
-        "trim": m("Trim", (0.60, 0.47, 0.30), 0.8, 0.15, crease=0.35, grain=0.05),
+        "cloth": m("Dyed cloth", (0.37, 0.37, 0.37), 0.95, 0.05, "r", crease=0.08, grain=0.05, nap=True),
+        "cloth2": m("Second cloth", (0.37, 0.37, 0.37), 0.95, 0.05, "b", crease=0.08, grain=0.05, nap=True),
+        "trim": m("Trim", (0.20, 0.20, 0.20), 0.34, 0.8, "g", crease=0.16, grain=0.10),
         "cream": m("Linen", (0.56, 0.41, 0.24), 0.95, 0.05, crease=0.18, grain=0.05),
-        "leather": m("Leather", (0.200, 0.064, 0.018), 0.55, 0.4, crease=0.10, grain=0.10),
+        "leather": m("Leather", (0.290, 0.112, 0.034), 0.55, 0.4, crease=0.10, grain=0.10),
         "belt": m("Dark leather", (0.085, 0.036, 0.018), 0.55, 0.4, crease=0.2, grain=0.15),
         "boot": m("Boots", (0.165, 0.072, 0.030), 0.65, 0.3, crease=0.12, grain=0.18),
         "hose": m("Hose", (0.115, 0.098, 0.078), 0.95, 0.05, crease=0.15, grain=0.08),
@@ -51,6 +52,14 @@ class Soldier:
 
     def flow(self, name, build, paint, rest, **kw):
         self.live.append((thing(name, build(rest), self.p[paint], **kw), build))
+
+    def parti(self, name, paint, stripe):
+        """Second paint on the faces of a skirt for which stripe(angle step) is true."""
+        for obj, _ in self.live:
+            if obj.name.startswith(name):
+                obj.data.materials.append(self.p[paint])
+                for f in obj.data.polygons:
+                    f.material_index = int(stripe(f.index))
 
     def pose(self, j):
         for obj, frame in self.rigid:
@@ -105,7 +114,9 @@ def burgonet(s):
         [(0, 0.012, 0.205, 0.156, 0.172), (0, 0.012, 0.265, 0.157, 0.172), (0, 0.012, 0.330, 0.130, 0.145),
          (0, 0.014, 0.380, 0.070, 0.085), (0, 0.016, 0.398, 0.012, 0.016)], skull), "steel")
     comb = [(0, -0.150, 0.275), (0, -0.110, 0.362), (0, 0.01, 0.412), (0, 0.115, 0.370), (0, 0.176, 0.270)]
-    s.add("helm", "Comb", tube(comb, [0.012, 0.017, 0.019, 0.017, 0.011]), "steel")
+    s.add("helm", "Comb", tube(comb, [0.014, 0.020, 0.022, 0.020, 0.013]), "trim")
+    band = [(0.163 * cos(a), 0.012 + 0.178 * sin(a), 0.246) for a in np.linspace(0, tau, 40)]
+    s.add("helm", "Brow band", tube(band, [0.013], n=8, rows=80), "trim")
     s.add("helm", "Peak", loft([(0, -0.012, 0.232, 0.158, 0.165), (0, -0.040, 0.214, 0.180, 0.200)],
                                arc=(-165, -15), rows=5), "steel", solid=0.012)
     s.add("helm", "Nape", loft([(0, 0.012, 0.225, 0.158, 0.174), (0, 0.020, 0.130, 0.158, 0.172),
@@ -125,9 +136,9 @@ def kettle(s):
     s.add("helm", "Brim", loft([(0, 0.006, 0.244, 0.152, 0.165), (0, 0.004, 0.226, 0.200, 0.214),
                                 (0, 0.002, 0.196, 0.238, 0.252)], caps=False, rows=10), "steel", solid=0.013)
     rim = [(0.240 * cos(a), 0.002 + 0.254 * sin(a), 0.198) for a in np.linspace(0, tau, 40)]
-    s.add("helm", "Rolled rim", tube(rim, [0.009], n=8, rows=80), "steel")
+    s.add("helm", "Rolled rim", tube(rim, [0.013], n=8, rows=80), "trim")
     comb = [(0, -0.160, 0.255), (0, -0.112, 0.352), (0, 0.012, 0.415), (0, 0.126, 0.352), (0, 0.176, 0.255)]
-    s.add("helm", "Ridge", tube(comb, [0.007, 0.011, 0.012, 0.011, 0.007]), "steel")
+    s.add("helm", "Ridge", tube(comb, [0.009, 0.013, 0.015, 0.013, 0.009]), "trim")
     s.add("helm", "Chin strap", mirrored(tube([(0.128, -0.02, 0.22), (0.118, -0.052, 0.10), (0.05, -0.115, 0.018)],
                                               [0.010, 0.010])), "belt")
 
@@ -159,7 +170,7 @@ def hood(s):
             pts.append((x, fy + (by - fy) * back**0.9 * fold, fz + (bz - fz) * back))
     s.add("helm", "Cowl", (pts, grid_faces(rows, n, False, False)), "cloth", solid=0.018, sharp=0)
     edge_line = [pts[j * n + n - 1] for j in range(rows)] + [pts[j * n] for j in reversed(range(rows))]
-    s.add("helm", "Cowl hem", tube(edge_line, [0.023], n=10, rows=80), "cloth")
+    s.add("helm", "Cowl hem", tube(edge_line, [0.022], n=10, rows=80), "trim")
     s.add("helm", "Tail", tube([(0, 0.080, 0.262), (0, 0.185, 0.262), (0.01, 0.268, 0.190), (0.02, 0.292, 0.080), (0.02, 0.280, -0.010)],
                                [0.080, 0.078, 0.054, 0.032, 0.010], lambda t, a: 1 + 0.10 * sin(4 * a + 9 * t)), "cloth")
     s.add("helm", "Cowl dark", ball((0, 0.075, 0.130), (0.118, 0.085, 0.120)), "shade")
@@ -238,7 +249,7 @@ def skirt(s, rest, name, paint, top, hem, flare=1.0, pleats=16, depth=0.075, arc
     return build
 
 
-def hem(s, rest, build, paint, row, count, r=0.010):
+def hem(s, rest, build, paint, row, count, r=0.014):
     """A cord along the lowest row of a skirt."""
 
     def cord(j):
@@ -286,6 +297,15 @@ def cuff(s, rest, paint, r0, r1, start=0.12, name="Cuff", elbow=0.0, flutes=0):
                 out = (b - (a + c) / 2).normalized()
                 return ball(tuple(b + out * 0.018), (elbow, elbow, elbow * 0.92))
             s.flow(f"Elbow {side}", cop, paint, rest)
+
+
+def ring(s, rest, at, r, name="Cuff band"):
+    """A metal band around the forearm, at a share of its length."""
+    for side in SIDES:
+        def build(j, side=side):
+            a, b = j["elbow" + side], j["wrist" + side]
+            return tube([a + (b - a) * (at - 0.055), a + (b - a) * (at + 0.055)], [r, r], n=20, rows=4)
+        s.flow(f"{name} {side}", build, "trim", rest)
 
 
 def hands(s, paint):
@@ -398,7 +418,7 @@ def quiver(s):
     d = (high - low).normalized()
     s.add("chest", "Quiver", tube([low, (low + high) / 2, high], [0.050, 0.062, 0.070]), "leather")
     s.add("chest", "Quiver bands", join(*(tube([low + (high - low) * t, low + (high - low) * (t + 0.05)], [0.07, 0.07])
-                                          for t in (0.12, 0.90))), "belt")
+                                          for t in (0.12, 0.90))), "trim")
     side = d.cross(V((0, 1, 0)))
     shafts, vanes = [], []
     for x, y, up in ((-0.030, 0.018, 0.10), (0.028, 0.020, 0.13), (0.0, -0.026, 0.15), (0.034, -0.02, 0.09), (-0.034, -0.022, 0.12)):

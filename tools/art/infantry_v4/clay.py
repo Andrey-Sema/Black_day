@@ -12,8 +12,11 @@ from mathutils import Matrix, Vector as V
 MATERIALS = {}
 
 
-def material(name, colour, rough=0.75, spec=0.25, team="", crease=0.16, grain=0.10, scale=26.0, tint=None, sheen=None):
-    """Colour x crevice darkening x light from above; team = r (dyed cloth) or g (trim)."""
+def material(name, colour, rough=0.75, spec=0.25, team="", crease=0.16, grain=0.10, scale=26.0, tint=None, sheen=None, nap=False):
+    """Colour x crevice darkening x light from above. nap: velvet, dark face-on and bright at the turn.
+
+    team = r (main cloth), b (second cloth) or g (metal trim); the game dyes these.
+    """
     if name in MATERIALS:
         return MATERIALS[name]
     m = bpy.data.materials.new(name)
@@ -59,8 +62,16 @@ def material(name, colour, rough=0.75, spec=0.25, team="", crease=0.16, grain=0.
         return mix.outputs[2]
 
     out = times(times(times((*colour, 1), spread.outputs[0]), sky.outputs[0]), ramp.outputs[0])
+    if nap:
+        facing = n.new("ShaderNodeLayerWeight")
+        facing.inputs["Blend"].default_value = 0.5
+        pile = n.new("ShaderNodeMapRange")
+        pile.inputs["From Min"].default_value, pile.inputs["From Max"].default_value = 0.25, 0.95
+        pile.inputs["To Min"].default_value, pile.inputs["To Max"].default_value = 0.72, 1.75
+        link.new(facing.outputs["Facing"], pile.inputs["Value"])
+        out = times(out, pile.outputs[0])
     link.new(out, p.inputs["Base Color"])
-    m["r"], m["g"] = float(team == "r"), float(team == "g")
+    m["r"], m["g"], m["b"] = (float(team == c) for c in "rgb")
     MATERIALS[name] = m
     return m
 

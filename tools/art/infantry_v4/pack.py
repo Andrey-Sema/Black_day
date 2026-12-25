@@ -51,13 +51,13 @@ def cell(stem):
     fall = np.interp(np.arange(SIZE[1]), (ys[0], ys[-1]), (1.08, 0.84))[:, None]
     goal = np.clip(luma + detail, 0.02, 1.0) * contour * fall
     rgb = np.clip(rgb * (goal / np.maximum(luma, 0.02))[..., None], 0, 1)
-    dye = np.clip(mask[..., :2].max(-1), 0, 1)
+    dye = np.clip(mask[..., :3].max(-1), 0, 1)
     grey = np.clip(rgb @ LUMA, 0, 1)
     rgb = rgb * (1 - dye[..., None]) + grey[..., None] * dye[..., None]
     out = np.dstack([rgb, alpha])
     out = np.rint(out * 255).astype(np.uint8)
     m = np.zeros_like(out)
-    m[..., :2] = np.rint(np.clip(mask[..., :2], 0, 1) * 255)
+    m[..., :3] = np.rint(np.clip(mask[..., :3], 0, 1) * 255)
     m[..., 3] = out[..., 3]
     out[out[..., 3] == 0] = 0
     m[m[..., 3] == 0] = 0
