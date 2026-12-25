@@ -204,7 +204,7 @@ def act(kit, view, action, col, variant):
         hurt.update(chest=(yaw + 14, -14, 5), head=(base["head"][0], 16, -6), **k["hurt"])
         if view != "side":
             # Stepping back would lift him on the screen, so he buckles and folds instead.
-            hurt.update(y=0.03, z=base["z"] - 0.10, hips=(8, 10, 4), chest=(10, 12, 7), head=(-10, 0, -10), knees=0.7)
+            hurt.update(y=0.03, z=base["z"] - 0.10, hips=(8, 10, 4), chest=(10, 12, k["hurt"].get("roll", 7)), head=(-10, 0, -10), knees=0.7)
         return mix(hurt, base, FADE[col])
     if action == "climb":
         # A ladder: the raised hand and the raised knee are on opposite sides.

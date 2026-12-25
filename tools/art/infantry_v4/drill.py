@@ -178,6 +178,7 @@ def banner_kit(view):
         p["face"] = flat
     if view != "side":
         k["stance"]["axis"] = (0.10, 0.08, 0.99)
+        k["hurt"].update(hand=(0.30, 0.10, -0.14), axis=(0.14, 0.05, 0.98))
     raised = {"hand": (0.0, 0.26, -0.18), "axis": (0.04, 0.10, 0.99) if view == "side" else (0.10, 0.06, 0.99)}
     k["ready"].update(raised)
     if view == "side":
@@ -256,7 +257,9 @@ def shield_kit(view, board=None):
         k["ready"] = {**k["ready"], **guard}
         k["strikes"] = tuple({**p, **hold} for p in k["strikes"])
     k["stance"].update(hold)
-    k["hurt"] = {**k["hurt"], **hold, "free": (hold["free"][0] + (0.06 if view == "side" else 0.18), hold["free"][1], hold["free"][2] + (0.02 if view == "side" else 0.10))}
+    k["hurt"] = {**k["hurt"], **hold, "free": (hold["free"][0] + (0.06 if view == "side" else -0.06), hold["free"][1], hold["free"][2] + (0.02 if view == "side" else -0.02))}
+    if view != "side":
+        k["hurt"].update(hand=(0.36, 0.06, 0.02), roll=12)
     k["limp"] = {**k["limp"], "free": (0.20, 0.24, -0.20), "face2": (0.3, 0.95, 0.0)}
     k["slung2"] = Matrix.Translation((0.0, 0.215, 0.140))
     return k

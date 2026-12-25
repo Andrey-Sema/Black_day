@@ -136,7 +136,7 @@ def check_view(unit, view):
         frames = {cell(atlas, row, c).tobytes() for c in range(COLUMNS)}
         if len(frames) < COLUMNS:
             found.append(f"row {row}: only {len(frames)} different frames")
-    return found + check_stance(unit, view, atlas, mask) + check_hit(atlas)
+    return found + check_stance(unit, view, atlas, mask) + check_hit(unit, atlas)
 
 
 def check_stance(unit, view, atlas, mask):
@@ -163,13 +163,14 @@ def check_stance(unit, view, atlas, mask):
     return found
 
 
-def check_hit(atlas):
+def check_hit(unit, atlas):
     found = []
     stance = cell(atlas, IDLE, 0)
     frames = [cell(atlas, HIT, c) for c in range(COLUMNS)]
     # A pole may cross the crown and a small hood is narrow: a jump lifts both measures.
     rise = min(at(stance) - min(at(frame) for frame in frames) for at in (crown, head_top))
-    if rise > HIT_RISE:
+    # A plume that lay on the helmet stands up when the head bows.
+    if rise > HIT_RISE + (2 if unit in PLUMED else 0):
         found.append(f"the hit lifts the head by {rise} px: he must sink, not jump")
     shift = float(np.linalg.norm(head_center(frames[0]) - head_center(stance)))
     if shift < HIT_SHIFT:
