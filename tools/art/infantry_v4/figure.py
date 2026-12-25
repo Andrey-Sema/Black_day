@@ -17,7 +17,7 @@ def mix(a, b, k):
         return {n: mix(a[n], b[n], k) if n in a and n in b else a.get(n, b.get(n)) for n in {**b, **a}}
     if isinstance(a, tuple):
         return tuple(mix(x, y, k) for x, y in zip(a, b))
-    if isinstance(a, (int, float)) and not isinstance(a, bool):
+    if isinstance(a, (int, float)) and not isinstance(a, bool) and b is not None:
         return a * k + b * (1 - k)
     return a if k > 0.5 else b
 
@@ -46,6 +46,21 @@ def frame(at, z, y):
     m = Matrix((x, y, z)).transposed().to_4x4()
     m.translation = at
     return m
+
+
+def both_reach(grip, along, near, far, chest):
+    """Move a two-handed weapon the least that lets both arms hold it in front of the breastplate."""
+    ahead, middle = chest.to_3x3() @ V((0, -1, 0)), chest.translation
+    span = (UPPER + FORE + PALM) * 0.985
+    for _ in range(80):
+        for shoulder, offset in ((near, V((0, 0, 0))), (far, along)):
+            short = 0.29 - (grip + offset - middle).dot(ahead)
+            if short > 0:
+                grip = grip + ahead * short
+            d = grip + offset - shoulder
+            if d.length > span:
+                grip = shoulder + d * (span / d.length) - offset
+    return grip
 
 
 def solve(p, main="R"):
@@ -79,13 +94,16 @@ def solve(p, main="R"):
         return grip
 
     other = "L" if main == "R" else "R"
-    grip = arm(main, reach[main] + world(main, p["hand"]), p.get("elbow", (0.30, -0.55, -0.80)))
     axis = world(main, p["axis"])
+    goal = reach[main] + world(main, p["hand"])
+    if p.get("second") is not None:
+        goal = both_reach(goal, axis.normalized() * p["second"], j["shoulder" + main], j["shoulder" + other], chest)
+    grip = arm(main, goal, p.get("elbow", (0.30, -0.55, -0.80)))
     # The flat of a blade or a tool faces between the side and the front cameras.
     face = V((1.0, 1.0, 0.25)) if "face" not in p else world(main, p["face"])
     j["weapon"] = frame(grip, axis, face)
     if p.get("second") is not None:
-        arm(other, j["weapon"] @ V((0, 0, p["second"])))
+        arm(other, j["weapon"] @ V((0, 0, p["second"])), p.get("free_elbow", (0.60, 0.10, -0.80)))
     else:
         arm(other, reach[other] + world(other, p["free"]), p.get("free_elbow", (0.30, -0.55, -0.80)))
     for s in SIDES:
@@ -94,14 +112,21 @@ def solve(p, main="R"):
         j["hand" + s] = frame(j["grip" + s], axis if held else V((0.0, -0.35, 1.0)), along)
         if not held:
             j["hand" + s] = frame(j["grip" + s], along.cross(V((SIDES[s], 0.2, 0.3))), along)
+    # What the other hand carries: a shield, a drumstick. Its Y axis is the face of a shield.
+    j["offhand"] = frame(j["grip" + other], world(other, p.get("axis2", (0, 0, 1))), world(other, p.get("face2", (0, 1, 0))))
     if p.get("slung"):
         j["weapon"] = chest @ p["slung"]
+        if p.get("slung2"):
+            j["offhand"] = chest @ p["slung2"]
+    j["phase"], j["side"] = p.get("phase", 0.0), p.get("side", False)
+    # Where the cup of a sling hangs or flies, from the throwing hand.
+    j["pouch"] = j["grip" + main] + world(main, p.get("cord", (0, 0.05, -0.30)))
     j["draw"] = p.get("draw", 0.0)
     j["arrow"] = p.get("arrow", False)
     if p.get("fall"):
         k = p["fall"]
         heel = Matrix.Translation((0, 0.17, 0))
-        g = Matrix.Translation((0, -0.62 * k, 0.02 * k)) @ heel @ turn(0, -88 * k, 0) @ heel.inverted()
+        g = Matrix.Translation((0, -p.get("slide", 0.62) * k, 0.02 * k)) @ heel @ turn(0, -88 * k, 0) @ heel.inverted()
         for n, v in j.items():
             if isinstance(v, (Matrix, V)):
                 j[n] = g @ v
@@ -110,7 +135,7 @@ def solve(p, main="R"):
 
 def stand(view, **more):
     """Relaxed soldier: a three-quarter chest from the side, feet level with each other on screen."""
-    base = {"y": 0.0, "z": 0.0, "hips": (0, 3, 0), "chest": (0, 2, 0), "head": (0, -13, 0)}
+    base = {"side": view == "side", "y": 0.0, "z": 0.0, "hips": (0, 3, 0), "chest": (0, 2, 0), "head": (0, -13, 0)}
     if view == "side":
         base.update(hips=(-12, 3, 0), chest=(-20, 2, 0), head=(16, -9, 0), toes=0.0, knees=0.05)
         base.update(footR=(0.06, -0.15, 0, 0), footL=(0.05, 0.16, 0, 0))
@@ -146,10 +171,10 @@ def stride(pose, view, col):
 def act(kit, view, action, col, variant):
     """Numbers for one frame. kit(view) gives stance, ready, strikes and extras of a weapon."""
     k = kit("side" if view == "side" else "front")
-    base = stand(view, **k["stance"])
-    if view == "back":
-        base["z"] -= k.get("back", 0.0)
     a = tau * col / 6
+    base = stand(view, **k["stance"], phase=a if action in ("idle", "walk", "ready", "reload") else 0.0)
+    # Tall headgear is levelled with the side view: a few centimetres lower in this one.
+    base["z"] -= k.get(view, 0.0)
 
     def lifted(p, amount):
         o, f, u = p["hand"]
@@ -168,6 +193,8 @@ def act(kit, view, action, col, variant):
     if action == "walk":
         return stride(base, view, col)
     if action == "ready":
+        if isinstance(k["ready"], tuple):
+            return over(base, k["ready"][col])
         return lifted(over(base, k["ready"]), 0.012 * sin(a))
     if action == "attack":
         return mix(over(base, k["strikes"][variant]), base, FADE[col])
@@ -182,7 +209,7 @@ def act(kit, view, action, col, variant):
     if action == "climb":
         # A ladder: the raised hand and the raised knee are on opposite sides.
         s, c = sin(a), cos(a)
-        p = over(base, {"slung": k["slung"], "second": None, "y": 0.05, "z": 0.012 * s})
+        p = over(base, {"slung": k["slung"], "slung2": k.get("slung2"), "second": None, "y": 0.05, "z": 0.012 * s})
         rise = {"R": 0.5 + 0.5 * c, "L": 0.5 - 0.5 * c}
         main = k.get("main", "R")
         other = "L" if main == "R" else "R"

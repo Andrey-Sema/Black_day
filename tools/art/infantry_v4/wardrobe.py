@@ -33,6 +33,12 @@ def paints():
         "wood": m("Wood", (0.60, 0.30, 0.10), 0.6, 0.3, crease=0.3, grain=0.12),
         "haft": m("Dark wood", (0.17, 0.075, 0.032), 0.65, 0.25, crease=0.3, grain=0.15),
         "string": m("Bowstring", (0.62, 0.55, 0.42), 0.9, 0.0, crease=0.8, grain=0),
+        "mail": m("Mail", (0.150, 0.150, 0.158), 0.42, 0.9, crease=0.10, grain=0.55, scale=95.0),
+        "straw": m("Straw", (0.56, 0.36, 0.115), 0.85, 0.10, crease=0.16, grain=0.28, scale=60.0),
+        "fur": m("Fur", (0.120, 0.074, 0.045), 0.95, 0.05, crease=0.10, grain=0.55, scale=48.0),
+        "felt": m("Felt", (0.098, 0.060, 0.040), 0.95, 0.05, crease=0.16, grain=0.12),
+        "horn": m("Horn", (0.50, 0.40, 0.27), 0.5, 0.4, crease=0.25, grain=0.16),
+        "glass": m("Glass", (0.10, 0.30, 0.17), 0.15, 1.0, crease=0.4, grain=0.05),
         "feather": m("Feathers", (0.70, 0.68, 0.62), 0.9, 0.0, crease=0.3, grain=0.05),
     }
 
@@ -49,18 +55,23 @@ class Soldier:
         return [o for o, _ in self.rigid] + [o for o, _ in self.live]
 
     def add(self, frame, name, part, paint, **kw):
-        self.rigid.append((thing(name, part, self.p[paint], **kw), frame))
+        obj = thing(name, part, self.p[paint], **kw)
+        self.rigid.append((obj, frame))
+        return obj
 
     def flow(self, name, build, paint, rest, **kw):
         self.live.append((thing(name, build(rest), self.p[paint], **kw), build))
 
     def parti(self, name, paint, stripe):
-        """Second paint on the faces of a skirt for which stripe(angle step) is true."""
+        """Second paint on the faces of a skirt or a sleeve for which stripe(face number) is true."""
         for obj, _ in self.live:
             if obj.name.startswith(name):
-                obj.data.materials.append(self.p[paint])
-                for f in obj.data.polygons:
-                    f.material_index = int(stripe(f.index))
+                self.quarter(obj, paint, stripe)
+
+    def quarter(self, obj, paint, stripe):
+        obj.data.materials.append(self.p[paint])
+        for f in obj.data.polygons:
+            f.material_index = int(stripe(f.index))
 
     def pose(self, j):
         for obj, frame in self.rigid:
@@ -231,8 +242,12 @@ def skirt(s, rest, name, paint, top, hem, flare=1.0, pleats=16, depth=0.075, arc
         shift = (behind - ahead) * 0.42
         rx, ry = 0.310 * flare + wide * 0.7 + off, 0.232 * flare + (ahead + behind) * 0.42 + off
         drop = top - hem
-        rings = [(0, 0, top, 0.214 + off, 0.166 + off), (0, shift * 0.25, top - drop * 0.30, 0.255 + off, 0.200 + off),
-                 (0, shift * 0.65, top - drop * 0.65, 0.255 + (rx - 0.255) * 0.62, 0.200 + (ry - 0.200) * 0.62),
+        # A knee raised on a ladder lifts the cloth above the hem instead of poking through it.
+        high = min(1.0, max(0.0, max((k.z - hem) / drop + 0.45 if k.y < -0.16 else 0.0 for k in knees)))
+        a, b = 0.35 * high, 0.62 + 0.38 * high
+        rings = [(0, 0, top, 0.214 + off, 0.166 + off),
+                 (0, shift * (0.25 + 0.45 * high), top - drop * 0.30, 0.255 + off + (rx - 0.255) * a, 0.200 + off + (ry - 0.200) * 2 * a),
+                 (0, shift * (0.65 + 0.35 * high), top - drop * 0.65, 0.255 + (rx - 0.255) * b, 0.200 + (ry - 0.200) * b),
                  (0, shift, hem, rx, ry)]
 
         def pleat(t, a):
@@ -444,3 +459,149 @@ def pouch(at, size, yaw=0):
     x, y, z = size
     return moved(join(ball((0, 0, 0), (x, y, z)), box((0, -y * 0.25, z * 0.45), (x * 1.9, y * 1.7, z * 0.8))),
                  Matrix.Translation(at) @ Matrix.Rotation(radians(yaw), 4, "Z"))
+
+
+# --- pieces shared by the line ------------------------------------------------
+
+PLATE = [(0, 0.000, -0.030, 0.222, 0.172), (0, -0.010, 0.080, 0.232, 0.190), (0, -0.018, 0.190, 0.262, 0.212),
+         (0, -0.004, 0.320, 0.272, 0.192), (0, 0.004, 0.420, 0.214, 0.156), (0, 0.004, 0.470, 0.100, 0.105)]
+
+
+def cuirass(s, paint="plate"):
+    """Breast and back plate with a ridge, rolled arm holes and trim along the neck."""
+    s.add("chest", "Breastplate", loft(PLATE, n=72, rows=34), paint)
+    s.add("chest", "Breast ridge", edge(PLATE, -90, 0.03, 0.40, 0.011), paint)
+    s.add("chest", "Plate rolls", mirrored(edge(PLATE, -28, 0.10, 0.42, 0.015, 0.0)), "trim")
+    s.add("chest", "Plate straps", mirrored(join(strap(PLATE, [(-52, 0.33), (-48, 0.43), (30, 0.45), (52, 0.36)], (0.020,), 0.006))), "belt")
+
+
+def gorget(s, paint="steel"):
+    s.add("chest", "Gorget", loft([(0, 0.0, 0.405, 0.232, 0.180), (0, 0.0, 0.468, 0.132, 0.132), (0, 0.0, 0.520, 0.124, 0.130)],
+                                  caps=False, rows=10), paint, solid=0.010)
+
+
+def brigandine(s, paint="cloth", d=0.018):
+    """Cloth over small plates: rows of bright rivets."""
+    trunk(s, paint, d, lambda t, a: 1 + 0.006 * sin(18 * a), name="Brigandine")
+    k = spline(grown(TRUNK, d + 0.004), 60)
+    dots = []
+    for i, z in enumerate((0.05, 0.12, 0.19, 0.26, 0.33)):
+        x, y, rx, ry = (np.interp(z, k[:, 2], k[:, c]) for c in (0, 1, 3, 4))
+        for a in np.linspace(0, tau, 19)[:-1] + (i % 2) * tau / 36:
+            dots.append(ball((x + rx * cos(a), y + ry * sin(a), z), 0.011, 6))
+    s.add("chest", "Rivets", join(*dots), "trim")
+    s.add("chest", "Placket", edge(TRUNK, -90, -0.02, 0.38, 0.010, d + 0.004), "belt")
+
+
+def quilted(s, paint="cloth", d=0.020, ribs=16):
+    trunk(s, paint, d, lambda t, a: 1 + 0.028 * abs(cos(ribs / 2 * a)) - 0.014, name="Gambeson")
+    s.add("chest", "Laces", join(*(box((0, -0.205 - 0.050 * sin(pi * z / 0.42), z), (0.060, 0.016, 0.012)) for z in (0.06, 0.13, 0.20, 0.27))), "belt")
+
+
+def collar(s, paint="cloth", r=0.026):
+    ring_ = [(0.158 * cos(a), 0.152 * sin(a) - 0.004, 0.478 + 0.018 * sin(a)) for a in np.linspace(0, tau, 30)]
+    s.add("chest", "Collar", tube(ring_, [r], lambda t, a: 1 + 0.10 * sin(2 * a + 40 * t), rows=70), paint)
+
+
+def ruff(s, paint="cream"):
+    pts = loft([(0, -0.004, 0.462, 0.150, 0.146), (0, -0.006, 0.486, 0.212, 0.208), (0, -0.004, 0.512, 0.146, 0.142)],
+               lambda t, a: 1 + 0.10 * sin(16 * a) * sin(pi * t), n=128, rows=10, caps=False)
+    s.add("chest", "Ruff", pts, paint, sharp=0)
+
+
+def striped_sleeve(s, rest, puff=0.112, wrist=0.070, to=0.62, first="cloth", second="cloth2", bands=2):
+    """Slashed sleeves: long stripes of the two cloths over a full upper arm."""
+    sleeve(s, rest, first, puff, wrist, to=to, bands=bands)
+    s.parti("Sleeve", second, lambda i: ((i % 54) // 6) % 2)
+
+
+def pauldrons(s, rest, paint="plate", r=0.105, lames=2):
+    """Shoulder plates that ride the upper arm."""
+    for side, d in SIDES.items():
+        def build(j, side=side, d=d):
+            a, b = j["shoulder" + side], j["elbow" + side]
+            out = j["chest"].to_3x3() @ V((d, 0, 0.35))
+            parts = [ball(tuple(a + out * 0.012), (r, r * 1.02, r * 0.90), 22)]
+            for i in range(lames):
+                p = a + (b - a) * (0.20 + 0.16 * i)
+                parts.append(tube([p, p + (b - a) * 0.13], [r * (0.98 - 0.05 * i), r * (0.92 - 0.05 * i)], n=22, rows=4))
+            return join(*parts)
+
+        def rim(j, side=side):
+            a, b = j["shoulder" + side], j["elbow" + side]
+            p = a + (b - a) * (0.20 + 0.16 * lames - 0.02)
+            return tube([p, p + (b - a) * 0.035], [r * 0.95, r * 0.95], n=22, rows=3)
+        s.flow("Pauldron " + side, build, paint, rest)
+        s.flow("Pauldron rim " + side, rim, "trim", rest)
+
+
+def greaves(s, rest, paint="plate", knee=0.074):
+    for side in SIDES:
+        def shin(j, side=side):
+            b, c = j["knee" + side], j["ankle" + side]
+            return tube([b + (c - b) * 0.12, b + (c - b) * 0.45, b + (c - b) * 0.94], [0.086, 0.094, 0.074], n=24)
+
+        def cop(j, side=side):
+            a, b, c = j["hip" + side], j["knee" + side], j["ankle" + side]
+            fore = (b - (a + c) / 2)
+            fore = fore.normalized() if fore.length > 0.02 else V((0, -1, 0))
+            return ball(tuple(b + fore * 0.028), (knee, knee, knee * 1.05), 18)
+        s.flow("Greave " + side, shin, paint, rest)
+        s.flow("Knee cop " + side, cop, paint, rest)
+
+
+def cloak(s, paint="cloth", low=-0.42, wide=0.36, edge_paint="trim", arc=(4, 176), lining=None):
+    """Hangs from the shoulders, clear of the legs."""
+    def fold(t, a):
+        return 1 + 0.070 * (1 - t) * sin(11 * a) + 0.014 * sin(6 * t + 3 * a)
+    rings = [(0, 0.045, low, wide, 0.300), (0, 0.030, low * 0.4, wide * 0.94, 0.275), (0, 0.012, 0.200, 0.318, 0.238), (0, 0.004, 0.400, 0.292, 0.196),
+             (0, 0.000, 0.480, 0.185, 0.166)]
+    pts, faces = loft(rings, fold, arc=arc, n=80, rows=30)
+    s.add("chest", "Cloak", (pts, faces), paint, solid=0.014, sharp=0)
+    s.add("chest", "Cloak hem", tube(pts[:80:4] + [pts[79]], [0.017], n=8, rows=80), edge_paint)
+    s.add("chest", "Cloak sides", join(tube(pts[0 : 80 * 30 : 80 * 3] + [pts[80 * 29]], [0.015], n=8, rows=40),
+                                       tube(pts[79 : 80 * 30 : 80 * 3] + [pts[-1]], [0.015], n=8, rows=40)), edge_paint)
+
+
+def shoulder_cape(s, paint="cloth", low=0.225, wide=0.335):
+    s.add("chest", "Shoulder cape", loft([(0, 0.000, low, wide, 0.262), (0, 0.002, 0.330, 0.325, 0.240), (0, 0.004, 0.420, 0.285, 0.205), (0, 0.004, 0.480, 0.180, 0.160)],
+                                         lambda t, a: 1 + 0.035 * (1 - t) * sin(10 * a), n=90, rows=24, caps=False), paint, solid=0.014, sharp=0)
+
+
+def fur_mantle(s, paint="fur"):
+    def tufts(t, a):
+        return 1 + 0.050 * sin(17 * a + 9 * t) + 0.040 * sin(29 * a - 23 * t)
+    s.add("chest", "Mantle", loft([(0, 0.004, 0.270, 0.330, 0.250), (0, 0.004, 0.340, 0.372, 0.282), (0, 0.004, 0.430, 0.330, 0.250), (0, 0.004, 0.500, 0.180, 0.165)],
+                                  tufts, n=120, rows=26, caps=False), paint, sharp=0)
+
+
+def sash(s, rest, paint="cloth2", off=0.034):
+    """A broad scarf round the waist with its ends hanging at the hip."""
+    x, y, _, rx, ry = TRUNK[0]
+    path = [((rx + off) * cos(a), (ry + off) * sin(a), 0.012 + 0.012 * sin(a)) for a in np.linspace(0, tau, 40)]
+    s.add("chest", "Sash", tube(path, [0.040], lambda t, a: 1 + 0.12 * sin(3 * a + 24 * t), n=16, rows=90, flat=1.0), paint, sharp=0)
+    s.add("chest", "Sash knot", ball((-0.200, -0.120, 0.005), (0.046, 0.046, 0.050)), paint)
+    s.add("chest", "Sash ends", join(tube([(-0.205, -0.125, 0.0), (-0.250, -0.155, -0.10), (-0.260, -0.150, -0.210)], [0.028, 0.045, 0.040], flat=0.45),
+                                     tube([(-0.195, -0.135, 0.0), (-0.200, -0.190, -0.09), (-0.190, -0.200, -0.165)], [0.026, 0.040, 0.036], flat=0.45)), paint)
+
+
+def sidearm(s):
+    """A short knife at the hip for those whose hands are full."""
+    a, b = V((0.225, -0.03, 0.02)), V((0.275, 0.070, -0.235))
+    s.add("chest", "Knife sheath", tube([a, b], [0.024, 0.015], flat=0.6), "belt")
+    s.add("chest", "Knife hilt", tube([a, a + (a - b).normalized() * 0.10], [0.015, 0.018]), "haft")
+
+
+def powder(s):
+    """Wooden charges on a bandolier and a flask of powder."""
+    line = [(-40, 0.40), (-70, 0.30), (-105, 0.18), (-150, 0.06), (-200, 0.10), (-255, 0.28), (-310, 0.41)]
+    s.add("chest", "Bandolier", strap(TRUNK, line, (0.024,), 0.030), "leather")
+    k = spline(grown(TRUNK, 0.052), 60)
+    tubes_ = []
+    for a, z in spline(line, 30)[3:17:2]:
+        x, y, rx, ry = (np.interp(z, k[:, 2], k[:, c]) for c in (0, 1, 3, 4))
+        px, py = rx * cos(radians(a)), y + ry * sin(radians(a))
+        tubes_.append(tube([(px, py, z - 0.075), (px, py, z + 0.005)], [0.021, 0.021], n=10, rows=4))
+    s.add("chest", "Charges", join(*tubes_), "wood")
+    s.add("chest", "Powder flask", tube([(-0.245, 0.030, 0.050), (-0.275, 0.030, -0.030), (-0.265, 0.030, -0.130)], [0.018, 0.040, 0.058], flat=0.6), "haft")
+    s.add("chest", "Flask cap", ball((-0.243, 0.030, 0.058), 0.021, 10), "brass")

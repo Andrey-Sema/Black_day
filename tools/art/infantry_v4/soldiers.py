@@ -1,9 +1,11 @@
-"""Three pilot soldiers: how each is dressed and how each carries and swings the weapon."""
+"""The first three soldiers and the roll of all twenty: outfit and drill of each type."""
 
 from math import cos, pi, sin
 
 from mathutils import Matrix
 
+import drill
+import line
 import wardrobe as w
 from clay import ball, box, join, loft, moved, tube
 from figure import turn
@@ -98,100 +100,25 @@ def sapper(s, j):
     w.pick(s)
 
 
-# Hands are (outward, forward, up) from their own shoulder; axis is the direction of the weapon.
-
-
-def sword_kit(view):
-    side = view == "side"
-    k = {
-        "stance": {"hand": (0.02, 0.43, -0.25), "axis": (0.10, 0.58, 0.81), "free": (0.03, 0.20, -0.42)},
-        "ready": {"hand": (0.04, 0.33, -0.06), "axis": (0.05, 0.02, 0.99), "free": (-0.02, 0.38, -0.12), "y": -0.02},
-        "strikes": (
-            {"hand": (-0.05, 0.50, -0.08), "axis": (0.10, 0.99, 0.02), "free": (0.16, -0.10, -0.34), "y": 0.11, "z": -0.05,
-             "hips": (4, 12, 0), "chest": (22, 12, 0), "head": (-14, -8, 0), "footL": (0.05, 0.30, 0, 0), "footR": (0.06, -0.20, 0, 18)},
-            {"hand": (-0.06, 0.42, -0.26), "axis": (0.05, 0.86, -0.50), "free": (0.14, -0.14, -0.30), "y": 0.09, "z": -0.08,
-             "hips": (0, 18, 0), "chest": (14, 20, 0), "head": (-8, -18, 0), "footL": (0.05, 0.28, 0, 0), "footR": (0.06, -0.20, 0, 18)},
-        ),
-        "hurt": {"hand": (0.18, 0.10, -0.10), "axis": (0.35, -0.10, 0.93), "free": (0.24, 0.20, -0.16)},
-        "limp": {"hand": (0.16, 0.24, -0.20), "axis": (0.10, 0.90, -0.42), "free": (0.24, 0.10, -0.24)},
-        "slung": Matrix.Translation((0.200, 0.00, 0.080)) @ turn(0, 0, 0) @ Matrix.Rotation(pi, 4, "X") @ Matrix.Rotation(-0.55, 4, "X"),
-    }
-    if not side:
-        k["stance"] = {"hand": (0.12, 0.20, -0.30), "axis": (0.30, 0.10, 0.95), "free": (0.13, 0.05, -0.41), "face": (0, 1, 0.1)}
-        k["ready"] = {"hand": (0.14, 0.14, 0.00), "axis": (0.10, -0.05, 0.99), "free": (0.05, 0.28, -0.22)}
-        k["strikes"] = (
-            {"hand": (-0.12, 0.42, -0.12), "axis": (-0.78, 0.45, -0.42), "free": (0.18, -0.08, -0.36), "y": 0.08, "z": -0.05,
-             "chest": (24, 12, 0), "footL": (0.18, 0.12, 0, 0), "footR": (0.21, -0.05, 0, 0)},
-            {"hand": (0.02, 0.40, -0.24), "axis": (0.42, 0.50, -0.75), "free": (0.18, -0.06, -0.34), "y": 0.07, "z": -0.08,
-             "chest": (-8, 20, 0), "head": (0, -14, 0), "footL": (0.18, 0.10, 0, 0), "footR": (0.21, -0.05, 0, 0)},
-        )
-        k["hurt"] = {"hand": (0.26, 0.06, -0.06), "axis": (0.60, 0.0, 0.80), "free": (0.26, 0.10, -0.12)}
-    return k
-
-
-def pick_kit(view):
-    side = view == "side"
-    k = {
-        "stance": {"hand": (0.02, 0.40, -0.27), "axis": (0.10, 0.62, 0.78), "free": (0.03, 0.20, -0.42)},
-        "ready": {"hand": (0.00, 0.32, -0.04), "axis": (0.0, 0.10, 0.99), "second": -0.13, "y": -0.02},
-        "strikes": (
-            {"hand": (-0.08, 0.46, -0.14), "axis": (0.05, 0.98, 0.08), "second": -0.14, "y": 0.10, "z": -0.06, "hips": (4, 14, 0),
-             "chest": (12, 16, 0), "head": (-6, -12, 0), "footL": (0.05, 0.28, 0, 0), "footR": (0.06, -0.20, 0, 18)},
-            {"hand": (-0.08, 0.40, -0.32), "axis": (0.05, 0.84, -0.54), "second": -0.14, "y": 0.08, "z": -0.10, "hips": (0, 20, 0),
-             "chest": (8, 24, 0), "head": (-4, -20, 0), "footL": (0.05, 0.28, 0, 0), "footR": (0.06, -0.20, 0, 18)},
-        ),
-        "hurt": {"hand": (0.18, 0.12, -0.12), "axis": (0.35, 0.0, 0.93), "free": (0.24, 0.20, -0.16)},
-        "limp": {"hand": (0.16, 0.24, -0.22), "axis": (0.10, 0.92, -0.36), "free": (0.24, 0.10, -0.24)},
-        "slung": Matrix.Translation((0.02, 0.255, 0.10)) @ Matrix.Rotation(0.6, 4, "Y"),
-    }
-    if not side:
-        k["stance"] = {"hand": (0.12, 0.20, -0.33), "axis": (0.34, 0.10, 0.94), "free": (0.13, 0.05, -0.42), "face": (0, 1, 0.1)}
-        k["ready"] = {"hand": (0.10, 0.18, 0.02), "axis": (0.16, -0.10, 0.98), "second": -0.13, "face": (0, 1, 0.1)}
-        k["strikes"] = (
-            {"hand": (-0.10, 0.42, -0.18), "axis": (-0.55, 0.62, -0.42), "second": -0.14, "y": 0.07, "z": -0.06, "chest": (14, 16, 0),
-             "head": (0, -10, 0), "footL": (0.18, 0.12, 0, 0), "footR": (0.21, -0.05, 0, 0)},
-            {"hand": (-0.10, 0.38, -0.30), "axis": (0.35, 0.55, -0.76), "second": -0.14, "y": 0.06, "z": -0.10, "chest": (4, 24, 0),
-             "head": (0, -16, 0), "footL": (0.18, 0.10, 0, 0), "footR": (0.21, -0.05, 0, 0)},
-        )
-        k["hurt"] = {"hand": (0.26, 0.06, -0.10), "axis": (0.55, 0.0, 0.84), "free": (0.26, 0.10, -0.12)}
-    return k
-
-
-def bow_kit(view):
-    """The bow is in the left hand; its string side (+X of the frame) looks back at the archer."""
-    side = view == "side"
-    aim = {"hand": (-0.12 if side else 0.02, 0.54, -0.02), "axis": (0.0, 0.10, 0.99), "face": (-1, 0, 0), "elbow": (0.8, 0.0, -0.6),
-           "free": (-0.12, 0.10, 0.03), "free_elbow": (0.9, -0.5, 0.15), "draw": 0.44, "arrow": "nocked",
-           "chest": (-46, 2, 0) if side else (-38, 2, 0), "head": (46, -6, 0) if side else (38, -10, 0)}
-    loosed = {**aim, "draw": 0.0, "arrow": False, "free": (0.10, -0.06, 0.05)}
-    second = {**loosed, "hand": (aim["hand"][0], 0.50, 0.12), "axis": (0.0, -0.14, 0.99), "chest": (aim["chest"][0], -8, 0)}
-    low = {"hand": (0.02, 0.42, -0.30) if side else (0.17, 0.12, -0.31), "axis": (0.0, 0.34, 0.94) if side else (0.12, 0.10, 0.98),
-           "face": (-1, 0, 0) if side else (0.35, 1, 0), "free": (0.02, 0.20, -0.33) if side else (0.10, 0.10, -0.35),
-           "free_elbow": (0.55, -0.45, -0.75) if side else (0.8, -0.5, -0.6), "draw": 0.0, "arrow": False}
-    half = {**aim, "hand": (0.0, 0.42, -0.14), "draw": 0.0}
-    reach = {"free": (0.02, -0.06, 0.20), "free_elbow": (0.8, 0.5, 0.5)}
-    return {
-        "main": "L",
-        "stance": low,
-        "back": 0.033,  # the hood stands higher than a helmet from behind
-        "ready": aim,
-        "strikes": (loosed, second),
-        "reload": (
-            {**half, "arrow": False, "free": (0.08, 0.10, -0.10), "free_elbow": (0.8, -0.3, -0.5)},
-            {**half, "arrow": False, **reach},
-            {**half, "arrow": "loose", **reach, "free": (0.03, -0.02, 0.26)},
-            {**half, "arrow": "loose", "free": (0.02, 0.20, 0.02), "free_elbow": (0.8, -0.3, -0.4)},
-            {**half, "arrow": "nocked", "draw": 0.10, "free": (-0.14, 0.26, -0.06), "free_elbow": (0.8, -0.3, -0.4)},
-            {**aim, "draw": 0.28, "free": (-0.13, 0.18, -0.01)},
-        ),
-        "hurt": {"hand": (0.16, 0.24, -0.16), "axis": (0.25, 0.10, 0.96), "free": (0.24, 0.14, -0.14)},
-        "limp": {"hand": (0.16, 0.22, -0.18), "axis": (0.10, 0.80, 0.55), "free": (0.24, 0.10, -0.24)},
-        "slung": Matrix.Translation((0.04, 0.300, 0.15)) @ Matrix.Rotation(-0.6, 4, "Y") @ Matrix.Rotation(-pi / 2, 4, "Z"),
-    }
-
-
 SOLDIERS = {
-    "swordsman": (swordsman, sword_kit),
-    "archer": (archer, bow_kit),
-    "sapper": (sapper, pick_kit),
+    "swordsman": (swordsman, drill.sword_kit),
+    "archer": (archer, drill.bow_kit),
+    "sapper": (sapper, drill.pick_kit),
+    "militia": (line.militia, drill.club_kit),
+    "spearman": (line.spearman, drill.spear_kit),
+    "pikeman": (line.pikeman, drill.pike_kit),
+    "halberdier": (line.halberdier, drill.halberd_kit),
+    "billman": (line.billman, drill.bill_kit),
+    "rondashier": (line.rondashier, drill.shield_kit),
+    "pavise": (line.pavise, drill.pavise_kit),
+    "greatsword": (line.greatsword, drill.greatsword_kit),
+    "swordmaster": (line.swordmaster, drill.master_kit),
+    "crossbowman": (line.crossbowman, drill.crossbow_kit),
+    "arquebusier": (line.arquebusier, drill.arquebus_kit),
+    "slinger": (line.slinger, drill.sling_kit),
+    "standard": (line.standard, drill.banner_kit),
+    "drummer": (line.drummer, drill.drum_kit),
+    "medic": (line.medic, drill.medic_kit),
+    "drill_captain": (line.drill_captain, drill.captain_kit),
+    "war_captain": (line.war_captain, drill.axe_kit),
 }

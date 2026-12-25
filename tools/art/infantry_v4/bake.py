@@ -109,8 +109,7 @@ def main():
     folder = args.out / args.type
     folder.mkdir(parents=True, exist_ok=True)
     dress, kit = SOLDIERS[args.type]
-    main_hand = kit("side").get("main", "R")
-    joints = {t: figure.solve(figure.act(kit, t[0], "attack" if t[1] == "attack2" else t[1], t[2], int(t[1] == "attack2")), main_hand)
+    joints = {t: figure.solve(figure.act(kit, t[0], "attack" if t[1] == "attack2" else t[1], t[2], int(t[1] == "attack2")), kit(t[0]).get("main", "R"))
               for t in todo}
     man = Soldier("any")
     dress(man, joints[todo[0]])
