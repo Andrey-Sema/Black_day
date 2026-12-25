@@ -40,6 +40,32 @@ func test_optional_replacement_fits_pristine_canvas_and_heals_to_pristine() -> v
 	assert_eq(healed, null)
 
 
+## A courtyard building without its pictures looks whole at half health and is gone at zero.
+func test_every_courtyard_building_of_the_first_level_has_its_damage() -> void:
+	for kind: String in [
+		"armory",
+		"barracks",
+		"cathedral",
+		"guild",
+		"income_house",
+		"infirmary",
+		"market",
+		"mercenary_camp",
+		"quarry",
+		"school",
+		"smithy",
+		"tiltyard",
+		"war_school",
+		"warehouse"
+	]:
+		var whole := load("res://assets/art/fortress/citadel/%s.png" % kind) as Texture2D
+		for suffix: String in ["light", "heavy", "ruin"]:
+			var path := "%sbuildings/%s_%s.png" % [StructureDamageArt.ROOT, kind, suffix]
+			assert_true(ResourceLoader.exists(path), path)
+			var hurt := load(path) as Texture2D
+			assert_eq(hurt.get_size(), whole.get_size(), path)
+
+
 func test_turret_replacement_leaves_only_disjoint_adjacent_wall_regions() -> void:
 	var area := Rect2(0, 0, 45, 60)
 	var cut := Rect2(5, 12, 13, 21)

@@ -259,7 +259,7 @@
 | `assets/art/fortress/citadel/barracks.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/guild.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/school.png` | Школа лука и пороха, оригинальная модель Blender `tools/art/bake_citadel_upgrades.py` и `bd/build.py`, сканы CC0 из `bd/textures` | ассет проекта | 2026-12-13 |
-| `assets/art/fortress/citadel/tiltyard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/tiltyard.png` | ристалище, оригинальная модель Blender `tools/art/bake_citadel_upgrades.py` (`tiltyard_base`) на фреймворке `bd` | ассет проекта | 2026-12-25 |
 | `assets/art/fortress/citadel/income_house.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/citadel/income_house_slate.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/citadel/infirmary.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
@@ -916,33 +916,33 @@
 | `assets/art/units/painted/views/warden_back.png` | Black Day, сгенерированный живописный ракурс собственного бокового эталона, подготовка ткани для окраски и ручная сборка рига | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_warden_back_atlas.png` | Black Day, семирядная суставная выпечка «warden», индивидуальный живописный торс и раздельное снаряжение; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
 | `assets/art/units/army/views/unit_warden_back_mask.png` | Black Day, семирядная суставная выпечка «warden», маска ткани с альфой исходного бойца; tools/art/bake_soldier_views.py | собственность проекта | 2026-12-23 |
-| `assets/art/fortress/engines/ram_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/ram_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/ram_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/ogre_ram_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/ogre_ram_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/ogre_ram_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/catapult_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/catapult_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/catapult_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/trebuchet_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/trebuchet_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/trebuchet_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/ballista_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/ballista_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/ballista_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/bombard_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/bombard_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/bombard_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/siege_tower_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/siege_tower_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/siege_tower_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/great_tower_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/great_tower_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/great_tower_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/wreck_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/wreck_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
-| `assets/art/fortress/engines/wreck_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
+| `assets/art/fortress/engines/ram_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/ram_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/ram_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/ogre_ram_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/ogre_ram_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/ogre_ram_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/catapult_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/catapult_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/catapult_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/trebuchet_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/trebuchet_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/trebuchet_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/ballista_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/ballista_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/ballista_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/bombard_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/bombard_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/bombard_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/siege_tower_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/siege_tower_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/siege_tower_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/great_tower_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/great_tower_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/great_tower_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/wreck_side.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/wreck_front.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
+| `assets/art/fortress/engines/wreck_back.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-25 |
 | `assets/art/fortress/engines/ladder.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
 | `assets/art/vfx/projectiles/siege_shots.png` | рендер Blender из процедурной модели Black Day, `tools/art/bake_siege_engines.py` | ассет проекта | 2026-12-23 |
 | `assets/art/fortress/engines/crew_side.png` | фигура рондашера из набора армии Black Day, `tools/art/bake_engine_crew.py` | ассет проекта | 2026-12-23 |
@@ -1037,10 +1037,10 @@
 | `assets/art/damage/buildings/chapel_heavy.png` | Black Day, утверждённая графика разрушений Black-Day-Chapel-Damage-R3, Blender и проектные исходники | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/chapel_light.png` | Black Day, утверждённая графика разрушений Black-Day-Chapel-Damage-R3, Blender и проектные исходники | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/chapel_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Chapel-Damage-R3, Blender и проектные исходники | собственность проекта | 2026-12-24 |
-| `assets/art/damage/buildings/expedition_erenwald_barracks_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
-| `assets/art/damage/buildings/expedition_erenwald_infirmary_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
-| `assets/art/damage/buildings/expedition_erenwald_warehouse_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
-| `assets/art/damage/buildings/expedition_erenwald_workshop_ruin.png` | Black Day, утверждённая графика разрушений Black-Day-Erenwald-Expedition-Damage-R4, Blender и проектные исходники | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/expedition_erenwald_barracks_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/expedition_erenwald_infirmary_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/expedition_erenwald_warehouse_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/expedition_erenwald_workshop_ruin.png` | Black Day, руины по собственному рисунку постройки, обломки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
 | `assets/art/damage/towers/watch_light.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
 | `assets/art/damage/towers/watch_heavy.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
 | `assets/art/damage/towers/watch_ruin.png` | Black Day, точные автором утверждённые повреждения гарнизонных башен R4, Blender и исходная палитра | собственность проекта | 2026-12-24 |
@@ -1173,6 +1173,45 @@
 | `assets/art/damage/buildings/barracks_light.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/barracks_heavy.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
 | `assets/art/damage/buildings/barracks_ruin.png` | Black Day, принятая графика разрушения двора | собственность проекта | 2026-12-24 |
+| `assets/art/damage/buildings/guild_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/guild_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/guild_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/house_2_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/house_2_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/house_2_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_slate_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_slate_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/income_house_slate_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/infirmary_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/infirmary_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/infirmary_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_2_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_2_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_2_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/market_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/mercenary_camp_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/mercenary_camp_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/mercenary_camp_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/quarry_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/quarry_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/quarry_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/smithy_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/smithy_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/smithy_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/tiltyard_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/tiltyard_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/tiltyard_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/war_school_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/war_school_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/war_school_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/warehouse_heavy.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/warehouse_light.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
+| `assets/art/damage/buildings/warehouse_ruin.png` | Black Day, повреждение по собственному рисунку постройки, обломки и балки — модель Blender `tools/art/wreckage/` | собственность проекта | 2026-12-25 |
 | `assets/art/fortress/keeps/1_wall_towers.webp` | Black Day, башни игрока в стене замка crown, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
 | `assets/art/fortress/keeps/2_wall_towers.webp` | Black Day, башни игрока в стене замка star, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
 | `assets/art/fortress/keeps/3_wall_towers.webp` | Black Day, башни игрока в стене замка wards, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
