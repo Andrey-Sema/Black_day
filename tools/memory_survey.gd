@@ -27,10 +27,8 @@ func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 6:
 		_print("menu")
-		((_sandbox.get("_hud") as Object).get("menu") as Object).call("choose", &"story")
 	if _frames == 30:
-		(_sandbox.get("_story") as Object).set("open", false)
-		(_sandbox.get("_campaign") as Object).call("receive", "advance", "")
+		_open_story()
 	if _frames < 90:
 		return false
 	_print("battle %d" % (_battles + 1))
@@ -41,6 +39,22 @@ func _process(_delta: float) -> bool:
 	_sandbox.call("_rebuild", FrameHistory.Event.RESTORE)
 	_frames = 60
 	return false
+
+
+## Opens the first day of Raven Keep as the story does: the battle goes to the C++ owner.
+func _open_story() -> void:
+	var profile := StoryProfile.new()
+	var db: GameDB = _sandbox.get("db")
+	var state := profile.prepare(db, "raven_keep")
+	var story: Object = _sandbox.get("_story")
+	story.set("profile", profile)
+	story.set("open", false)
+	var campaign: Object = _sandbox.get("_campaign")
+	campaign.set("state", state)
+	campaign.set("db", db)
+	_sandbox.call("_open_scenario")
+	((_sandbox.get("_hud") as Object).get("menu") as CanvasItem).hide()
+	campaign.call("receive", "advance", "")
 
 
 func _print(moment: String) -> void:

@@ -1,0 +1,56 @@
+name: Nightly battles
+
+# Long random battles in every scene of Act 1: too long for each push (docs/CORE_STABILITY.md).
+# Each night plays battles nobody has played before.
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "First seed of the random battles (by date when empty)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-battles
+  cancel-in-progress: true
+
+jobs:
+  battles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    env:
+      GODOT_VERSION: "4.7.2"
+      SEED: ${{ inputs.seed }}
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot
+        run: |
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+
+      - name: Restore Godot import cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: godot-import-${{ runner.os }}-nightly
+          restore-keys: godot-import-${{ runner.os }}-
+
+      - name: Import project
+        run: godot --headless --path . --import > import.log 2>&1 || { tail -50 import.log; exit 1; }
+
+      - name: Random battles
+        run: |
+          [[ -z "$SEED" || "$SEED" =~ ^[0-9]{1,9}$ ]] || { echo "bad seed"; exit 1; }
+          first=$(( ${SEED:-$(( $(date -u +%s) / 86400 * 1000 ))} + PART * 60 ))
+          godot --headless --path . -s res://tools/order_monkey.gd -- --from=$first --to=$((first + 60)) --ticks=6000

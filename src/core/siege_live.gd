@@ -91,11 +91,16 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 	):
 		return false
 	if (
-		w.commander == null
-		or w.supplies == null
-		or w.siege.incidents == null
-		or not w.db.story.nodes.has(state.story_id)
-		or state.seed_value != DataConvert.to_int(w.db.story.nodes[state.story_id]["seed"])
+		SiegeRefusal.hit(
+			w.commander == null or w.supplies == null or w.siege.incidents == null, "not a defense"
+		)
+		or SiegeRefusal.hit(
+			not w.db.story.nodes.has(state.story_id), "no such scene: '%s'" % state.story_id
+		)
+		or SiegeRefusal.hit(
+			state.seed_value != DataConvert.to_int(w.db.story.nodes[state.story_id]["seed"]),
+			"campaign seed %d is not that of %s" % [state.seed_value, state.story_id]
+		)
 		or SiegeRefusal.hit(
 			w.rng_seed != CampaignBattle.scenario(state, w.db).rng_seed, "another battle's seed"
 		)

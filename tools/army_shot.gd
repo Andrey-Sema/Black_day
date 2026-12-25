@@ -6,6 +6,7 @@ extends SceneTree
 ## Before the gate, our line (team 0) meets theirs (team 1): five kinds each, one squad per
 ## kind, facing each other. --ticks= lets them close and fight before the shot (the battle
 ## pauses then); --view=dx,dy moves the camera (field px).
+## (Classes of the view are not named here: this script compiles before the autoloads they need.)
 ## --fixed-fps 30 makes the shot repeatable: the same tick, the same poses, before and after.
 
 const OURS: Array[StringName] = [&"swordsman", &"pikeman", &"arquebusier", &"archer", &"billman"]
@@ -40,11 +41,8 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	_frames += 1
-	if _frames == 6:
-		((_sandbox.get("_hud") as Object).get("menu") as Object).call("choose", &"story")
 	if _frames == 30:
-		(_sandbox.get("_story") as Object).set("open", false)
-		(_sandbox.get("_campaign") as Object).call("receive", "advance", "")
+		_open_story()
 	if _frames == 50:
 		_stage()
 	if _frames == 52:
@@ -59,9 +57,24 @@ func _process(_delta: float) -> bool:
 	return false
 
 
+## Opens the first day of Raven Keep as the story does: the battle goes to the C++ owner.
+func _open_story() -> void:
+	var profile := StoryProfile.new()
+	var db: GameDB = _sandbox.get("db")
+	var state := profile.prepare(db, "raven_keep")
+	var story: Object = _sandbox.get("_story")
+	story.set("profile", profile)
+	story.set("open", false)
+	var campaign: Object = _sandbox.get("_campaign")
+	campaign.set("state", state)
+	campaign.set("db", db)
+	_sandbox.call("_open_scenario")
+	((_sandbox.get("_hud") as Object).get("menu") as CanvasItem).hide()
+	campaign.call("receive", "advance", "")
+
+
 func _stage() -> void:
-	var runner: SimRunner = _sandbox.get("runner")
-	runner.collect()
+	(_sandbox.get("runner") as Object).call("collect")
 	var world: SimWorld = _sandbox.get("world")
 	(_sandbox.get("_story") as Object).set("open", false)
 	(_sandbox.get("_hud") as CanvasLayer).visible = false
@@ -75,8 +88,8 @@ func _stage() -> void:
 		world.spawn_squad(OURS[i], 0, front + Vector2(-20.0, y), Vector2.RIGHT)
 		world.spawn_squad(THEIRS[i], 1, front + Vector2(60.0, y), Vector2.LEFT)
 	# No speech bubbles and no hover card over the soldiers being compared.
-	((_sandbox.get("_feedback") as BattleFeedback).talk as TalkView).intensity = 0
+	((_sandbox.get("_feedback") as Object).get("talk") as Object).set("intensity", 0)
 	Input.warp_mouse(Vector2(1300.0, 160.0))
-	var camera: BattleCamera = _sandbox.get("_camera")
+	var camera: Camera2D = _sandbox.get("_camera")
 	camera.zoom = Vector2.ONE * _zoom
-	camera.center_on(BattleSpace.project(front + Vector2(20.0, 0.0) + _view))
+	camera.call("center_on", BattleSpace.project(front + Vector2(20.0, 0.0) + _view))

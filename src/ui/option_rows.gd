@@ -3,7 +3,7 @@ extends RefCounted
 ## Building blocks of the options window: the banner, section headings and setting rows
 ## (the name and a line on what it does on the left, the control on the right).
 
-const COVER := preload("res://assets/art/ui/title/title_backdrop_mobile.png")
+const COVER := "res://assets/art/ui/title/title_backdrop_mobile.png"
 const GOLD := UiTheme.GOLD
 const MUTED := UiTheme.MUTED
 const ROW_FILL := Color("1d2228")
@@ -18,7 +18,11 @@ static func add_cover(layout: VBoxContainer, on_close: Callable) -> void:
 	header.clip_contents = true
 	layout.add_child(header)
 	var art := TextureRect.new()
-	art.texture = COVER
+	# Ten megabytes for a banner: in memory only while somebody looks at it.
+	var hang := func() -> void:
+		art.texture = load(COVER) as Texture2D if header.is_visible_in_tree() else null
+	header.visibility_changed.connect(hang)
+	header.tree_entered.connect(hang)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
