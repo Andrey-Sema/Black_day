@@ -169,9 +169,7 @@ func test_the_camp_shows_each_building_and_faction_stakes() -> void:
 		assert_eq(EnemyCampArt.machine_title(null, machine), machine.profile.title)
 		machine.destroy()
 		var ruins := EnemyCampArt.machine_texture(camp, machine, "barons")
-		assert_true(
-			ruins.get_height() * texture.get_width() < texture.get_height() * ruins.get_width()
-		)
+		assert_true(_painted_height(ruins) < _painted_height(texture), camp.buildings[i])
 	assert_eq(buildings.size(), EnemyCamp.BUILDINGS.size())
 	var stakes: Array[Texture2D] = []
 	for faction: String in ["barons", "empire", "horde", "undead", "beasts"]:
@@ -180,6 +178,11 @@ func test_the_camp_shows_each_building_and_faction_stakes() -> void:
 		stakes.append(texture)
 	assert_eq(EnemyCampArt.stake_texture(""), stakes[0])
 	assert_eq(camp.stake_points.size(), camp.stakes)
+
+
+## Of what is painted, in widths of the canvas: a ruin may keep the canvas of the whole building.
+func _painted_height(texture: Texture2D) -> float:
+	return float(texture.get_image().get_used_rect().size.y) / texture.get_width()
 
 
 func test_an_upgraded_tent_flies_a_pennant_per_level() -> void:
