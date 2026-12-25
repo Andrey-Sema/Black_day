@@ -115,7 +115,8 @@ def stand(view, **more):
         base.update(hips=(-12, 3, 0), chest=(-20, 2, 0), head=(16, -9, 0), toes=0.0, knees=0.05)
         base.update(footR=(0.06, -0.15, 0, 0), footL=(0.05, 0.16, 0, 0))
     else:
-        base.update(footR=(0.185, 0.0, 0, 0), footL=(0.185, 0.03, 0, 0), toes=14.0)
+        # A little lower: the camera shows the crown at the height it has from the side.
+        base.update(z=-0.045, footR=(0.185, 0.0, 0, 0), footL=(0.185, 0.03, 0, 0), toes=14.0)
     base.update(more)
     return base
 
@@ -172,20 +173,25 @@ def act(kit, view, action, col, variant):
         hurt = over(base, {"y": -0.10, "z": -0.05, "hips": (base["hips"][0], -10, 0)})
         yaw = base["chest"][0]
         hurt.update(chest=(yaw + 14, -14, 5), head=(base["head"][0], 16, -6), **k["hurt"])
+        if view != "side":
+            # Stepping back would lift him on the screen, so he buckles and folds instead.
+            hurt.update(y=0.03, z=base["z"] - 0.10, hips=(8, 10, 4), chest=(10, 12, 7), head=(-10, 0, -10), knees=0.7)
         return mix(hurt, base, FADE[col])
     if action == "climb":
         # A ladder: the raised hand and the raised knee are on opposite sides.
         s, c = sin(a), cos(a)
-        p = over(base, {"slung": k["slung"], "second": None, "y": 0.05, "z": 0.02 + 0.015 * abs(s)})
+        p = over(base, {"slung": k["slung"], "second": None, "y": 0.05, "z": 0.012 * s})
         rise = {"R": 0.5 + 0.5 * c, "L": 0.5 - 0.5 * c}
         main = k.get("main", "R")
         other = "L" if main == "R" else "R"
         p["hand"] = (-0.03, 0.17, 0.14 + 0.29 * rise[main])
         p["free"] = (-0.03, 0.17, 0.14 + 0.29 * rise[other])
         p["elbow"] = p["free_elbow"] = (0.8, 0.2, -0.6)
+        # The feet follow the hands, so that no two of the six frames are the same.
+        late = {"R": 0.5 + 0.5 * cos(a - 0.8), "L": 0.5 - 0.5 * cos(a - 0.8)}
         for f, opposite in (("R", "L"), ("L", "R")):
-            p["foot" + f] = (0.14, 0.10, 0.04 + 0.20 * rise[opposite], 12)
-        p["knees"], p["chest"], p["head"] = 0.8, (5 * c, 6, 3 * c), (0, -14, 0)
+            p["foot" + f] = (0.14, 0.10, 0.04 + 0.20 * late[opposite], 12)
+        p["knees"], p["chest"], p["head"] = 0.8, (6 * c, 6, 5 * cos(a - 0.8)), (6 * s, -14, 0)
         return p
     if action == "death":
         t = (0.10, 0.34, 0.66, 0.92, 1.0, 1.0)[col]

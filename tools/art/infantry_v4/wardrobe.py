@@ -17,7 +17,7 @@ def paints():
         "skin": m("Skin", (0.40, 0.150, 0.062), 0.65, 0.20, crease=0.38, grain=0.05, tint=(1.0, 0.62, 0.5)),
         "shade": m("Eye shadow", (0.085, 0.040, 0.025), 0.9, 0.0),
         "hair": m("Dark hair", (0.085, 0.040, 0.020), 0.8, 0.15, crease=0.3, grain=0.35, scale=70),
-        "steel": m("Browned steel", (0.145, 0.092, 0.064), 0.40, 0.80, crease=0.14, grain=0.10, sheen=(1.0, 0.72, 0.52)),
+        "steel": m("Browned steel", (0.168, 0.124, 0.100), 0.36, 0.85, crease=0.14, grain=0.10, sheen=(1.0, 0.86, 0.74)),
         "dark": m("Blued steel", (0.062, 0.072, 0.088), 0.30, 0.9, crease=0.15),
         "blade": m("Blade", (0.130, 0.150, 0.180), 0.30, 0.9, crease=0.5, grain=0.04),
         "brass": m("Brass", (0.52, 0.29, 0.085), 0.35, 0.7, crease=0.2),
