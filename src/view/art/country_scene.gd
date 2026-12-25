@@ -55,6 +55,9 @@ static func named(scene_id: String) -> CountryScene:
 		_data = raw if raw is Dictionary else {"default": {}}
 	var base: Dictionary = _data.get("default", {})
 	var scenes: Dictionary = _data.get("scenes", {})
+	# "like": a scene that stands in another one's country.
+	var like: Dictionary = _data.get("like", {})
+	scene_id = str(like.get(scene_id, scene_id))
 	var scene := CountryScene.new()
 	scene._read(base)
 	if scenes.has(scene_id):

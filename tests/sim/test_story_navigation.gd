@@ -4,6 +4,7 @@ extends TestCase
 func test_campaign_actions_distinguish_fresh_locked_and_active_sieges() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var profile := StoryProfile.new()
+	profile.prologue_done = db.story.prologue.duplicate()
 	var panel := StoryPanel.new()
 	tree.root.add_child(panel)
 	panel.bind(db.story, profile, "")
@@ -32,6 +33,34 @@ func test_campaign_actions_distinguish_fresh_locked_and_active_sieges() -> void:
 	assert_true(panel._resume_active.visible)
 	panel._resume_active.pressed.emit()
 	assert_eq(actions, ["deploy:" + db.story.start, "deploy:" + db.story.start])
+	panel.free()
+
+
+func test_the_exercise_is_refused_only_at_the_second_press() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var profile := StoryProfile.new()
+	var panel := StoryPanel.new()
+	tree.root.add_child(panel)
+	panel.bind(db.story, profile, "")
+	assert_eq(panel._selected, "bruno_drill")
+	assert_eq(panel._deploy.text, panel.tr("Accept the exercise"))
+	var actions: Array[String] = []
+	panel.requested.connect(
+		func(action: String, value: String) -> void: actions.append("%s:%s" % [action, value])
+	)
+	panel._offer.decline.pressed.emit()
+	assert_true(actions.is_empty(), "Bruno insists first")
+	assert_eq(panel._line.text, panel.tr(PrologueOffer.INSISTS))
+	panel._offer.decline.pressed.emit()
+	assert_eq(actions, ["decline:bruno_drill"])
+	assert_true(profile.decline(db.story, "bruno_drill"))
+	panel.bind(db.story, profile, "")
+	assert_eq(panel._selected, "union_siege")
+	assert_false(panel._offer.decline.visible)
+	panel._select(db.story.start)
+	assert_true(panel._offer.back.visible, "the way back to the prologue")
+	panel._offer.back.pressed.emit()
+	assert_eq(panel._selected, "union_siege")
 	panel.free()
 
 
@@ -85,6 +114,7 @@ func test_act_one_is_the_campaign_and_both_route_exits_show_the_ending() -> void
 	panel.demo = true
 	tree.root.add_child(panel)
 	var profile := StoryProfile.new()
+	profile.prologue_done = db.story.prologue.duplicate()
 	panel.bind(db.story, profile, "")
 	assert_eq(panel._selected, db.story.start)
 	assert_true(panel._act_next.disabled)

@@ -29,7 +29,7 @@ func _wall(castle: int) -> SiegeFortress:
 
 func test_every_castle_of_the_campaign_has_a_planned_locality() -> void:
 	var scenes := _scenes()
-	assert_eq(scenes.size(), 7)
+	assert_eq(scenes.size(), 9)
 	for id in scenes:
 		var place := Locality.of(CountryScene.named(id), _wall(scenes[id]))
 		assert_true(place != null, id)
