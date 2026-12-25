@@ -722,8 +722,11 @@ vec3 paint_burnt_copse(vec3 ground, vec3 ash, vec2 p, vec2 local, float lie) {
 	vec2 north = (p - burn_sites.xy) / vec2(410.0, 320.0);
 	vec2 south = (p - burn_sites.zw) / vec2(520.0, 325.0);
 	float center = min(length(north), length(south));
-	float drift = noise(p * vec2(.004, .007));
-	float soil = noise(p * vec2(.033, .068));
+	// Every lattice lies askew and has finer ones over it: straight ones showed as bricks.
+	mat2 askew = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	vec2 q = askew * (p * vec2(.004, .007));
+	float drift = noise(q) * .68 + noise(askew * q * 2.7 + 3.1) * .32;
+	float soil = fbm(q * 7.3 + 11.7);
 	float burn = 1.0 - smoothstep(.27, 1.64, center + (drift - .48) * .56);
 	float dirt = smoothstep(.26, .68, drift + (soil - .5) * .12);
 	float clear = smoothstep(43.0, 116.0, abs(p.y - road_line(p.x)));
@@ -737,7 +740,7 @@ vec3 paint_burnt_copse(vec3 ground, vec3 ash, vec2 p, vec2 local, float lie) {
 	ground = mix(ground, ash, lie * (.51 + .48 * burn));
 	vec3 charcoal = mix(ground, burnt, black * .82);
 	// Ash has pale swirls over the black, but not inside the trees or packed lane.
-	float streak = noise(vec2((p.x + p.y * .44) * .010, p.y * .004));
+	float streak = fbm(askew * (p * vec2(.007, .011)) + 5.9);
 	float lee = smoothstep(.41, .72, drift * .64 + streak * .44 + soil * .20);
 	float silt = burn * lee * lie * apron * clear;
 	return mix(charcoal, (value * 1.03 + .218) * vec3(1.0, .95, .86), silt * .88);
