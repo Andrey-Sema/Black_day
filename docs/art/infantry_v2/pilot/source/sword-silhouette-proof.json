@@ -1,0 +1,158 @@
+{
+  "r8": {
+    "idle": {
+      "forward_dot": 0.60021,
+      "views": {
+        "side": {
+          "blade_projected_length_px": 16.424,
+          "base_xy": [
+            82.476,
+            85.382
+          ],
+          "tip_xy": [
+            95.515,
+            75.395
+          ]
+        },
+        "front": {
+          "blade_projected_length_px": 17.28,
+          "base_xy": [
+            43.764,
+            85.838
+          ],
+          "tip_xy": [
+            29.855,
+            75.584
+          ]
+        },
+        "back": {
+          "blade_projected_length_px": 29.124,
+          "base_xy": [
+            84.236,
+            65.969
+          ],
+          "tip_xy": [
+            98.145,
+            40.38
+          ]
+        }
+      }
+    },
+    "attack0": {
+      "forward_dot": 0.7872,
+      "views": {
+        "side": {
+          "blade_projected_length_px": 21.287,
+          "base_xy": [
+            86.893,
+            81.093
+          ],
+          "tip_xy": [
+            103.925,
+            93.862
+          ]
+        },
+        "front": {
+          "blade_projected_length_px": 22.205,
+          "base_xy": [
+            44.276,
+            83.07
+          ],
+          "tip_xy": [
+            25.805,
+            95.395
+          ]
+        },
+        "back": {
+          "blade_projected_length_px": 20.045,
+          "base_xy": [
+            83.724,
+            59.419
+          ],
+          "tip_xy": [
+            102.195,
+            51.633
+          ]
+        }
+      }
+    }
+  },
+  "final": {
+    "idle": {
+      "forward_dot": 0.36054,
+      "views": {
+        "side": {
+          "blade_projected_length_px": 28.897,
+          "base_xy": [
+            81.943,
+            83.951
+          ],
+          "tip_xy": [
+            92.733,
+            57.143
+          ]
+        },
+        "front": {
+          "blade_projected_length_px": 27.514,
+          "base_xy": [
+            44.802,
+            84.564
+          ],
+          "tip_xy": [
+            36.196,
+            58.43
+          ]
+        },
+        "back": {
+          "blade_projected_length_px": 38.998,
+          "base_xy": [
+            83.198,
+            65.447
+          ],
+          "tip_xy": [
+            91.804,
+            27.41
+          ]
+        }
+      }
+    },
+    "attack0": {
+      "forward_dot": 0.96299,
+      "views": {
+        "side": {
+          "blade_projected_length_px": 35.081,
+          "base_xy": [
+            88.248,
+            80.57
+          ],
+          "tip_xy": [
+            121.093,
+            92.893
+          ]
+        },
+        "front": {
+          "blade_projected_length_px": 21.759,
+          "base_xy": [
+            46.038,
+            83.509
+          ],
+          "tip_xy": [
+            36.263,
+            102.95
+          ]
+        },
+        "back": {
+          "blade_projected_length_px": 15.753,
+          "base_xy": [
+            81.962,
+            59.132
+          ],
+          "tip_xy": [
+            91.737,
+            46.779
+          ]
+        }
+      }
+    }
+  }
+}

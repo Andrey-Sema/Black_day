@@ -1,0 +1,2082 @@
+{
+  "assets/art/units/army/factions/erenwald/unit_archer_atlas.png": {
+    "sha": "b33c7d7639b82104658337a2fb6d567d5aa19354",
+    "bytes": 247692
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_attack2_atlas.png": {
+    "sha": "e900bdef0dc28f7ef17c87bb36310e26c994cbe7",
+    "bytes": 47361
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_attack2_mask.png": {
+    "sha": "0e082136f67943137ecfac14ca0167c9d6d4aa40",
+    "bytes": 20454
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_back_atlas.png": {
+    "sha": "a6820786559fea3f41ae7bda979db19da40b7fcc",
+    "bytes": 213091
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_back_attack2_atlas.png": {
+    "sha": "5ad271484a8d955cd94a4825c0589b36faab5679",
+    "bytes": 43550
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_back_attack2_mask.png": {
+    "sha": "11e048a2725aa19117905f109a187194153de871",
+    "bytes": 17994
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_back_mask.png": {
+    "sha": "4c93d8918254fdfbc17a74b396ce13e6ef3acb8c",
+    "bytes": 88646
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_crop.json": {
+    "sha": "da1fb5296f44a0d9a3c188070417e3c0f7561926",
+    "bytes": 17
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_front_atlas.png": {
+    "sha": "bbf36288a9ee1269cbf6fe0a8c970b592f95fc2c",
+    "bytes": 234800
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_front_attack2_atlas.png": {
+    "sha": "543babf7ab3b8670e321764f58508de1fc70e7c6",
+    "bytes": 45990
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_front_attack2_mask.png": {
+    "sha": "25f30d489b463e6e117a58e67286b65aaac19d7e",
+    "bytes": 19748
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_front_mask.png": {
+    "sha": "82cda28ce07840cf8f1670959363349f17799a25",
+    "bytes": 96716
+  },
+  "assets/art/units/army/factions/erenwald/unit_archer_mask.png": {
+    "sha": "6dafc03c5a3121558486f0ffd3cc107e12e18a5b",
+    "bytes": 101448
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_atlas.png": {
+    "sha": "6d182252fedca2170e00468fc105258f38d34ae6",
+    "bytes": 233451
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_attack2_atlas.png": {
+    "sha": "b5fed36c418cf821dec0b176d5242238e4ecc314",
+    "bytes": 43138
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_attack2_mask.png": {
+    "sha": "b3d36cec733589bee6559202874c3b0408fb60fd",
+    "bytes": 17678
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_back_atlas.png": {
+    "sha": "618b529b74de02947106723ca18e6096d6d0ce25",
+    "bytes": 215728
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_back_attack2_atlas.png": {
+    "sha": "03c22f9f8a9c15ff3ab9622880f72b23680867f3",
+    "bytes": 44179
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_back_attack2_mask.png": {
+    "sha": "a7de5add0f87e965d06967e96d760d4034ef4887",
+    "bytes": 18904
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_back_mask.png": {
+    "sha": "82304ffa2c4bb33c196576a41582c3de7d2176ed",
+    "bytes": 90991
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_crop.json": {
+    "sha": "3d80c1e232243c3c560312c1f61bf4d91882b1e5",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_front_atlas.png": {
+    "sha": "55907f7a46fec8230cd2bd68444f51cb099f3eb7",
+    "bytes": 235147
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_front_attack2_atlas.png": {
+    "sha": "422378aaca7fc9cd1ac910d374f4dadbc55b79ac",
+    "bytes": 42685
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_front_attack2_mask.png": {
+    "sha": "0a09c7d631a1e908f5e79a68c1f45b3f844fd980",
+    "bytes": 18377
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_front_mask.png": {
+    "sha": "483c0f131b1f50161c534eb2f003dc630bd26c8d",
+    "bytes": 93140
+  },
+  "assets/art/units/army/factions/erenwald/unit_crossbowman_mask.png": {
+    "sha": "96b73c0b732372b93aa2bdda6d238050b65b5789",
+    "bytes": 90048
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_atlas.png": {
+    "sha": "5f5566dcd108ea23715d12da7e53334384fdb503",
+    "bytes": 201456
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_attack2_atlas.png": {
+    "sha": "e7509a4dfde2bc94e8bdd3c5bda32691d6629881",
+    "bytes": 34550
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_attack2_mask.png": {
+    "sha": "bc64bbb85b8afb4e2d33eded861b7288ac2754c4",
+    "bytes": 18472
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_back_atlas.png": {
+    "sha": "1146ae7aa9f11b27de251a8f11552f98567892ff",
+    "bytes": 214307
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_back_attack2_atlas.png": {
+    "sha": "5a9ea5bda59f8b766092de50e26b56edebca8db9",
+    "bytes": 39226
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_back_attack2_mask.png": {
+    "sha": "c577fa24b52188c9227449d106479a1ddbf27a99",
+    "bytes": 19805
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_back_mask.png": {
+    "sha": "f899c6e50e315a10315e2acb551a96441b10c4c9",
+    "bytes": 111635
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_crop.json": {
+    "sha": "6cf4c2347ecd1d865e873ec9cfc3e3666c1f8fb9",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_front_atlas.png": {
+    "sha": "57b70670d842bb3a5e5b3743492c1fb5204a6401",
+    "bytes": 205092
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_front_attack2_atlas.png": {
+    "sha": "695167f7509d192ed7d40d06f2ab6fea328ac536",
+    "bytes": 37947
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_front_attack2_mask.png": {
+    "sha": "50a89bdc15a741c8399dd683e086f85aa71d60ff",
+    "bytes": 21363
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_front_mask.png": {
+    "sha": "19c878181bbb6680c87d4e9e00a5e32b9e355f1c",
+    "bytes": 115883
+  },
+  "assets/art/units/army/factions/erenwald/unit_greatsword_mask.png": {
+    "sha": "57716de2b9caadc64f8808947ec1ec6bae4f70b4",
+    "bytes": 106088
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_atlas.png": {
+    "sha": "87eeb9d1c52a56a496d5bd65bb5ef760f94f13d8",
+    "bytes": 211411
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_attack2_atlas.png": {
+    "sha": "e41e3ab464e4179ea3990aea297b4e471483dd52",
+    "bytes": 40049
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_attack2_mask.png": {
+    "sha": "50bfac3bf665c232f2f0789f0e604362c78488b3",
+    "bytes": 20196
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_back_atlas.png": {
+    "sha": "717839bee458efd1c898ec8dbfe248de9e55d3a7",
+    "bytes": 218800
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_back_attack2_atlas.png": {
+    "sha": "f2a42e6732da69f733a64b1497994d8fd43fbf9e",
+    "bytes": 40041
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_back_attack2_mask.png": {
+    "sha": "16fb4220e033fd876db2bd8879cf067b61fbf3cb",
+    "bytes": 20163
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_back_mask.png": {
+    "sha": "a74d7b8f2d52d7ca1adffb4381a53699bf7bce78",
+    "bytes": 113679
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_crop.json": {
+    "sha": "1c050fd4773426a0d63ee5523451317d2db9cf77",
+    "bytes": 17
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_front_atlas.png": {
+    "sha": "ba742e66f93b581b017b5b6b0be5577cb0e84790",
+    "bytes": 207823
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_front_attack2_atlas.png": {
+    "sha": "c9ff80c6b47a21dabff5f6273e99c3dad7a71c9a",
+    "bytes": 37276
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_front_attack2_mask.png": {
+    "sha": "0c6adfe67a4de22e8221bff297c8baecc52d7c3e",
+    "bytes": 19116
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_front_mask.png": {
+    "sha": "ee04068f1e1768fd1a9163705fe75299473c5fef",
+    "bytes": 107760
+  },
+  "assets/art/units/army/factions/erenwald/unit_halberdier_mask.png": {
+    "sha": "a72cebeadc705addf88242af23c80b49f8e5bd9d",
+    "bytes": 107223
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_atlas.png": {
+    "sha": "918e67fe9492a047aa4cc98139fe1551368b60b5",
+    "bytes": 173920
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_attack2_atlas.png": {
+    "sha": "08b725a58eb1eee3d2a39adfe7f7bf61029007cc",
+    "bytes": 32158
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_attack2_mask.png": {
+    "sha": "4a5262e8aa881e01e0c7e6d5e9312d643723e06d",
+    "bytes": 14829
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_back_atlas.png": {
+    "sha": "5bc4e36119c0eb75264c72e187a6f945c81119cc",
+    "bytes": 199629
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_back_attack2_atlas.png": {
+    "sha": "4c7f120a6b24716f3e4c03998b6d8c83de400850",
+    "bytes": 37972
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_back_attack2_mask.png": {
+    "sha": "57089ec61d15cdc168bc78865cdcccb944a86a83",
+    "bytes": 16303
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_back_mask.png": {
+    "sha": "e3bea137d9e0c47d950a0d739c9e51ff35a9c709",
+    "bytes": 89440
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_crop.json": {
+    "sha": "3d80c1e232243c3c560312c1f61bf4d91882b1e5",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_front_atlas.png": {
+    "sha": "51b202d6a6ace866b5480bc435e719884296bc6d",
+    "bytes": 213309
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_front_attack2_atlas.png": {
+    "sha": "9b4b4ceb69dc9e1ac47f45aafc8d0b4adf6cc28c",
+    "bytes": 41137
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_front_attack2_mask.png": {
+    "sha": "5548b168fa5f3a1e0030aaa28e6da64394766691",
+    "bytes": 19135
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_front_mask.png": {
+    "sha": "0504b5d019929c7bd9bade71f4e73eef08e4464f",
+    "bytes": 100419
+  },
+  "assets/art/units/army/factions/erenwald/unit_militia_mask.png": {
+    "sha": "9181288ae011493691a5478eb25d5b4ec6158d6f",
+    "bytes": 82071
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_atlas.png": {
+    "sha": "cabb1eb9cecb3685573daf32e5072e96a69787e5",
+    "bytes": 249692
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_attack2_atlas.png": {
+    "sha": "01b36ad853c6a12b1da33cdc679bb4f26a7fc8d0",
+    "bytes": 40523
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_attack2_mask.png": {
+    "sha": "69c01367bb4232d18f40a8411fde9b4b49bf96a3",
+    "bytes": 13898
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_back_atlas.png": {
+    "sha": "348658372a14e186d7f74d16065588a36cdce88a",
+    "bytes": 236910
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_back_attack2_atlas.png": {
+    "sha": "f2811a2adb93ab79b1dc7fb89ed1cdea3d533f17",
+    "bytes": 48357
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_back_attack2_mask.png": {
+    "sha": "ff3759086a9cb773235de35bd5d6d29445f39ae4",
+    "bytes": 15997
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_back_mask.png": {
+    "sha": "4f6ca306a28dd85d4005aa399b06f42ff18c06e3",
+    "bytes": 84986
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_crop.json": {
+    "sha": "55dc72fd984a15658d4c86fa2d6cbe0e0c20576e",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_front_atlas.png": {
+    "sha": "3bcb357471f7da7881abed9bae1522ce38e6f699",
+    "bytes": 220495
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_front_attack2_atlas.png": {
+    "sha": "a88574c033cefb5d2c0cbdfdcd10620403e1f69c",
+    "bytes": 35990
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_front_attack2_mask.png": {
+    "sha": "5699230323ec7e2a702229fd7bbb25f5acea5251",
+    "bytes": 13694
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_front_mask.png": {
+    "sha": "82b253f7e2c9dcff34c68507f4fb61678727f911",
+    "bytes": 83384
+  },
+  "assets/art/units/army/factions/erenwald/unit_pavise_mask.png": {
+    "sha": "5982b7d241c5458d264d245f664d53f611648669",
+    "bytes": 91406
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_atlas.png": {
+    "sha": "7bb251d43f8332d0eb92653422173d1e19abdad1",
+    "bytes": 207309
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_attack2_atlas.png": {
+    "sha": "4a801d0603762865574f971d6790b313682c9f6d",
+    "bytes": 38144
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_attack2_mask.png": {
+    "sha": "72b885f9df4c2dad6898c2e84eb967843db94ac5",
+    "bytes": 17671
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_back_atlas.png": {
+    "sha": "a64c418fd0d844810e312cc9f91872a7a7f91bb9",
+    "bytes": 211407
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_back_attack2_atlas.png": {
+    "sha": "9a504e4642ca3f62bce102e951d1afe6308c2dfb",
+    "bytes": 38929
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_back_attack2_mask.png": {
+    "sha": "838062c7ae39a8f09f2f0e9a1c722b2695d31495",
+    "bytes": 18865
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_back_mask.png": {
+    "sha": "46cd59222611699a72861b7ef4a95267a19d0d7e",
+    "bytes": 103370
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_crop.json": {
+    "sha": "c5fb6a8766d262c0bad7ec6c95f22498f15352d7",
+    "bytes": 17
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_front_atlas.png": {
+    "sha": "9e180b1819dc9b9781fe0f306cdf2950932f170b",
+    "bytes": 211155
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_front_attack2_atlas.png": {
+    "sha": "30ccb83c3b026580705bdabb05e0d1eaccdd20d3",
+    "bytes": 36496
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_front_attack2_mask.png": {
+    "sha": "07477591f6a1f0e557d43c1ef9a349610a58c45a",
+    "bytes": 17048
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_front_mask.png": {
+    "sha": "e147ba6f30eb34cb386304e58d08ca4a8d6db168",
+    "bytes": 99790
+  },
+  "assets/art/units/army/factions/erenwald/unit_pikeman_mask.png": {
+    "sha": "28df4d789766b13293d7526910f0572c454df621",
+    "bytes": 100265
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_atlas.png": {
+    "sha": "38af7296eac9dff1cb2cdc7859951837356af10b",
+    "bytes": 206156
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_attack2_atlas.png": {
+    "sha": "4db217905d4dae018ca63063bd1287c6b9f78321",
+    "bytes": 35946
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_attack2_mask.png": {
+    "sha": "f16f78f1d599f2a618d96144c38c0fa4814c431c",
+    "bytes": 16227
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_back_atlas.png": {
+    "sha": "8f1a6f66c22ab00662593316ba51a5eda180ef34",
+    "bytes": 212943
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_back_attack2_atlas.png": {
+    "sha": "9c28fb7378cf386d6d12de99fae84f870a9d3511",
+    "bytes": 40202
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_back_attack2_mask.png": {
+    "sha": "90ee5ce7107d5c9f05c1c3db41f69bfbff06c182",
+    "bytes": 18617
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_back_mask.png": {
+    "sha": "689b51be8373d0a7e964b314a2e35a3a16cc7df9",
+    "bytes": 103244
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_crop.json": {
+    "sha": "bbe63c5aaae3cec1487d5228be4adb0891037410",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_front_atlas.png": {
+    "sha": "8286a1dc2a13141f0b6d842f2a956fa2e4729e72",
+    "bytes": 213726
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_front_attack2_atlas.png": {
+    "sha": "062c2eac777cfa725ef0aae072c25a377db601d6",
+    "bytes": 39807
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_front_attack2_mask.png": {
+    "sha": "64516e997e1a2148321aa0ad503cb3de36a7e923",
+    "bytes": 18210
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_front_mask.png": {
+    "sha": "90889dae97cfe3c4a9a0b9af3977902a07eb7430",
+    "bytes": 99375
+  },
+  "assets/art/units/army/factions/erenwald/unit_rondashier_mask.png": {
+    "sha": "3c53729aace1f4c017d4efc9b07b2d338dbc966c",
+    "bytes": 92896
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_atlas.png": {
+    "sha": "35f544cb01c408f1c2962f4b4cfd172b13c90aff",
+    "bytes": 193473
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_attack2_atlas.png": {
+    "sha": "627ab4cf5b4fe5f9401706f434bc415e58ba7a54",
+    "bytes": 34494
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_attack2_mask.png": {
+    "sha": "b8df3c50a801a0aced6fd7d0143b41fda836c026",
+    "bytes": 15857
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_back_atlas.png": {
+    "sha": "f4b7654eaaf435bf7f9d06da7bcf971410756a94",
+    "bytes": 192102
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_back_attack2_atlas.png": {
+    "sha": "9cb18593629c7fbef2541e48bbdb5c1e6fc8fd6d",
+    "bytes": 36043
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_back_attack2_mask.png": {
+    "sha": "1951f5a4fe6669aa3cfad9e4a1f74d448b52f606",
+    "bytes": 16748
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_back_mask.png": {
+    "sha": "0bc0ad498b6ecd2b77355d2d4f069c4444933ea3",
+    "bytes": 93114
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_crop.json": {
+    "sha": "5956b67d8b055f2167feaf736ce9aa5655a49198",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_front_atlas.png": {
+    "sha": "c4e55e727b176286f61729e905446ac9e503656c",
+    "bytes": 191107
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_front_attack2_atlas.png": {
+    "sha": "0c4d199e5bc36760e620b3cdba7fd65bd9b03e6b",
+    "bytes": 34634
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_front_attack2_mask.png": {
+    "sha": "30000003414ed0fe91817b86b64ac035e28ca173",
+    "bytes": 16436
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_front_mask.png": {
+    "sha": "d58aa7ef9040c0391faeb21dc88df9b5db386264",
+    "bytes": 93083
+  },
+  "assets/art/units/army/factions/erenwald/unit_spearman_mask.png": {
+    "sha": "ef7c304563155c8664ce518092294a5db8fb9249",
+    "bytes": 90469
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_atlas.png": {
+    "sha": "82759c0663334f6357f87d2985578f457050c107",
+    "bytes": 188368
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_attack2_atlas.png": {
+    "sha": "e73839bcdb42dc083b704680585b16261affcef0",
+    "bytes": 34383
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_attack2_mask.png": {
+    "sha": "ca846f83fd9a8adb0eeed7f86cad9bbbdd8a9d31",
+    "bytes": 17358
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_back_atlas.png": {
+    "sha": "5f417fdc2acfed597a02e606c9099da1b615a9f7",
+    "bytes": 205596
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_back_attack2_atlas.png": {
+    "sha": "d80d7fc1a729ff2505a686214181a5a90503b3bb",
+    "bytes": 39733
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_back_attack2_mask.png": {
+    "sha": "ab0eb5e34f3bcb34430705b1e64c655e7d8b9cba",
+    "bytes": 20002
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_back_mask.png": {
+    "sha": "5f10e32ac6237bdbaec9f13b3e169120bc7ee354",
+    "bytes": 107653
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_crop.json": {
+    "sha": "41ff691637118c45ec9b0fb99c3017f1d52d49a4",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_front_atlas.png": {
+    "sha": "7a3a8249e0f54ede2b5521edb903f63576a1e3f3",
+    "bytes": 217698
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_front_attack2_atlas.png": {
+    "sha": "95172e1f8708dbc5687098ada3a4e786d46190ae",
+    "bytes": 42724
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_front_attack2_mask.png": {
+    "sha": "89603472ab15352a9e0cc5bac081c4978dc1dcbe",
+    "bytes": 21863
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_front_mask.png": {
+    "sha": "e16ae68779a0c9115c60ab60b0cf35d41bcb6001",
+    "bytes": 112157
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordsman_mask.png": {
+    "sha": "b67e46c440c948cd89a705b4b801ce53bbc135b0",
+    "bytes": 94837
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_atlas.png": {
+    "sha": "26f042a4263259d1e94a69ab3c22edb65d481211",
+    "bytes": 252678
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_attack2_atlas.png": {
+    "sha": "46851abc3432b309acbc0ee0cc0b90266e7bca27",
+    "bytes": 49162
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_attack2_mask.png": {
+    "sha": "70f51fda9e16f61338c73666e0fe0a9fd589fd09",
+    "bytes": 20521
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_back_atlas.png": {
+    "sha": "50f225a591f7fbfa06ba83970e961a2ebd608ed1",
+    "bytes": 207893
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_back_attack2_atlas.png": {
+    "sha": "d1f8ecd3b7dc079910e53a7c7757c2211a185813",
+    "bytes": 43717
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_back_attack2_mask.png": {
+    "sha": "cec8e2606f943763622823928461f9b3a6fe72e2",
+    "bytes": 18347
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_back_mask.png": {
+    "sha": "6e64bda98d2c566b2109d32573f67e40ba063b78",
+    "bytes": 89170
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_crop.json": {
+    "sha": "db11106352fea1ed7a6ff4f0a140331f882a8ecc",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_front_atlas.png": {
+    "sha": "d00f898619face717d01833ca2fd2b38a9679483",
+    "bytes": 231066
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_front_attack2_atlas.png": {
+    "sha": "b804e5cad4c404a75cf57107d38b0edd2d858afb",
+    "bytes": 44810
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_front_attack2_mask.png": {
+    "sha": "2fb700f4c5251e07b81e8acf4493f44403fc1940",
+    "bytes": 18616
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_front_mask.png": {
+    "sha": "01cb0c5fdccebbfa86a135c3276e35d0c33323f3",
+    "bytes": 90726
+  },
+  "assets/art/units/army/factions/sarven/unit_archer_mask.png": {
+    "sha": "00c644f56c02ff727c759209bcde13edc26cd9a5",
+    "bytes": 102793
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_atlas.png": {
+    "sha": "19a331a82d9f88c1c298b53524f3fe7cf1b3f1ce",
+    "bytes": 213813
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_attack2_atlas.png": {
+    "sha": "e9548da19d55f86a7b12d5fdf17e37c39e32f88d",
+    "bytes": 39737
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_attack2_mask.png": {
+    "sha": "bd986e3840dd8d1127819a53b0e26d2d1310b4d7",
+    "bytes": 16459
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_back_atlas.png": {
+    "sha": "8000ed8a30226951b84c44e710a267d41ede7665",
+    "bytes": 201791
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_back_attack2_atlas.png": {
+    "sha": "91df3d3adf130c9c331764c8d595a654d6c51176",
+    "bytes": 41440
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_back_attack2_mask.png": {
+    "sha": "7baafa22501678cbdec6da018ea223a6d162e149",
+    "bytes": 17386
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_back_mask.png": {
+    "sha": "beda82bba8b71d1f8f50eae629b52fe5cef0d43d",
+    "bytes": 83811
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_crop.json": {
+    "sha": "3d80c1e232243c3c560312c1f61bf4d91882b1e5",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_front_atlas.png": {
+    "sha": "8cf70ed4aa99ded5aa8fe51f2cb738cd9cb68393",
+    "bytes": 218710
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_front_attack2_atlas.png": {
+    "sha": "61f68ba0567809c0bf504591beba6115511b5bd4",
+    "bytes": 40963
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_front_attack2_mask.png": {
+    "sha": "e75ee231026eb82d67dd30e59cd18931c86735bc",
+    "bytes": 17814
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_front_mask.png": {
+    "sha": "e2b8c960dcc9d16d148d4be488c0b2811ac94e25",
+    "bytes": 88633
+  },
+  "assets/art/units/army/factions/sarven/unit_crossbowman_mask.png": {
+    "sha": "23deaeb0e85c8052033250d2d3ad8e35c5a7e3bf",
+    "bytes": 82628
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_atlas.png": {
+    "sha": "20190f3bf451df00869792b6c5c1093fb9698d79",
+    "bytes": 212122
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_attack2_atlas.png": {
+    "sha": "4277f269bf6aa12fc177f083bf30429709459103",
+    "bytes": 36665
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_attack2_mask.png": {
+    "sha": "32057e58a35b2192120abce9a55f68d2a1fa230e",
+    "bytes": 19637
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_back_atlas.png": {
+    "sha": "d2a12e4dad6f1f433eeb6f860926be8105d755eb",
+    "bytes": 209028
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_back_attack2_atlas.png": {
+    "sha": "8a12ca46f17a7c6206109b501ce231c3a7c042d2",
+    "bytes": 36716
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_back_attack2_mask.png": {
+    "sha": "c10fa53de8b1774d42768b522c3ea92e8faab024",
+    "bytes": 18632
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_back_mask.png": {
+    "sha": "7518585abba06bd9180c545feec990763a082f23",
+    "bytes": 109955
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_crop.json": {
+    "sha": "7bdc86e61699517261e9ca736a414baa7c2c6221",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_front_atlas.png": {
+    "sha": "f7e88ec7d07d000138c0c324ed61b2ed68649f78",
+    "bytes": 208291
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_front_attack2_atlas.png": {
+    "sha": "b1674edad5630a24717c39992b319565b78751c8",
+    "bytes": 39063
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_front_attack2_mask.png": {
+    "sha": "112d0b9e0c6ebadef1669a5825ac039869284108",
+    "bytes": 20709
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_front_mask.png": {
+    "sha": "e070a0efe44f043dc5a372ab3a21b46ee4b2c766",
+    "bytes": 113510
+  },
+  "assets/art/units/army/factions/sarven/unit_greatsword_mask.png": {
+    "sha": "e71a35fc992f14b310c543e8f045e19f29c86e97",
+    "bytes": 111873
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_atlas.png": {
+    "sha": "cc7f712513e3e76c4c17b8ab734cef91c67ce1a0",
+    "bytes": 215025
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_attack2_atlas.png": {
+    "sha": "8fe4a4e9535ec70d9ef42d0a5f14da274991084c",
+    "bytes": 40540
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_attack2_mask.png": {
+    "sha": "f084ac5065298da83993e0c84a9e8da2ae6cdf03",
+    "bytes": 20299
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_back_atlas.png": {
+    "sha": "406d6549d7c1543c112b53ff3c63cf225c29f78c",
+    "bytes": 215051
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_back_attack2_atlas.png": {
+    "sha": "a6b8125e61bee2c8463d28635e1ae09328b95c5d",
+    "bytes": 40419
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_back_attack2_mask.png": {
+    "sha": "4b8a254075f295cc097a121f022f727e015c0232",
+    "bytes": 19036
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_back_mask.png": {
+    "sha": "d9166fa70c23dfe2e6d6e12221c849838f0f4456",
+    "bytes": 105051
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_crop.json": {
+    "sha": "1e57329f395af542cdff000372a00537541b1d3b",
+    "bytes": 17
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_front_atlas.png": {
+    "sha": "01124283c8a1244b5898d865a417584390e98047",
+    "bytes": 215637
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_front_attack2_atlas.png": {
+    "sha": "eceba07c8c02aabbe637e9bf755937d711702bf2",
+    "bytes": 38610
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_front_attack2_mask.png": {
+    "sha": "378d2a5cdc8018df9f22974f3cf6436a90e08d13",
+    "bytes": 19497
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_front_mask.png": {
+    "sha": "6022b08fd487649383798876cfe3b785d74f25c9",
+    "bytes": 110406
+  },
+  "assets/art/units/army/factions/sarven/unit_halberdier_mask.png": {
+    "sha": "23af4eb39deb9eebce8966554b936b795c4d2a71",
+    "bytes": 108712
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_atlas.png": {
+    "sha": "087ce62798269f366ba785e7daf24927aae916fb",
+    "bytes": 159398
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_attack2_atlas.png": {
+    "sha": "2b40c0d7f66daddd1923f83247430d5f87487d94",
+    "bytes": 29309
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_attack2_mask.png": {
+    "sha": "ca6bb9bbaeb7e03f3d8849e37c1bbf4fcb31f2f2",
+    "bytes": 13269
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_back_atlas.png": {
+    "sha": "feb6306c30f848be8db7ae9926a3e250cd7f235d",
+    "bytes": 176494
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_back_attack2_atlas.png": {
+    "sha": "811bde1e1672df0815329f4b35a7d4f13a5130bb",
+    "bytes": 34076
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_back_attack2_mask.png": {
+    "sha": "c07b8ab9929f079876f301fd82164fa0f2d3364c",
+    "bytes": 16206
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_back_mask.png": {
+    "sha": "30c20eabdd1017de4d2c9584cdd2f7e4d3b02c63",
+    "bytes": 86682
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_crop.json": {
+    "sha": "7e85e4b049560295e425ad278ef2ce7e54134a6a",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_front_atlas.png": {
+    "sha": "f6faa61408556e0f8c0362a656ac6a57699ab44b",
+    "bytes": 188396
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_front_attack2_atlas.png": {
+    "sha": "73a69c4490bf083423db41c4c0bb829c7f6f23ff",
+    "bytes": 36302
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_front_attack2_mask.png": {
+    "sha": "9d0b0fc36ea4165710b55f8e34f11a91c4fad876",
+    "bytes": 17303
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_front_mask.png": {
+    "sha": "9ec3d8ced04c4d54f50573ade1d82a2a6ae187e4",
+    "bytes": 91073
+  },
+  "assets/art/units/army/factions/sarven/unit_militia_mask.png": {
+    "sha": "93f7e36a5fa3620e67cf37ef7532a8ebce1f6a5e",
+    "bytes": 71541
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_atlas.png": {
+    "sha": "ebbf8fef9e1e3256a7889eb0aa23644983a4a8bb",
+    "bytes": 241839
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_attack2_atlas.png": {
+    "sha": "f42521ec35b957fa26c412cd4c1f3ade51277867",
+    "bytes": 40197
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_attack2_mask.png": {
+    "sha": "b0a18c42800e4494b7cbbe772cc99b625e73cf03",
+    "bytes": 14799
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_back_atlas.png": {
+    "sha": "bd029514087855cae408b866e1b98997219e9722",
+    "bytes": 230881
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_back_attack2_atlas.png": {
+    "sha": "1f161466f9c136c7690c8fae11723cc8ab92faa3",
+    "bytes": 46319
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_back_attack2_mask.png": {
+    "sha": "e8c5b8402fbdddb42f6bd3225170bfba40a79ce7",
+    "bytes": 15298
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_back_mask.png": {
+    "sha": "d74777aa1197b1f7baf8069271ff790040a36bd5",
+    "bytes": 82474
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_crop.json": {
+    "sha": "f3ed3651a64b25500b91ec11af3efd2d50b6f403",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_front_atlas.png": {
+    "sha": "a990e04305d7f300d42a976f91faca321845b4ba",
+    "bytes": 216454
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_front_attack2_atlas.png": {
+    "sha": "9b168696d06e22f11401517301e33746afbbc94a",
+    "bytes": 35011
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_front_attack2_mask.png": {
+    "sha": "fd64ab03bfdf58f4f95ced75c15184755aa30f15",
+    "bytes": 12839
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_front_mask.png": {
+    "sha": "798981f0681f1101e661be9d84f992afb1c174db",
+    "bytes": 80972
+  },
+  "assets/art/units/army/factions/sarven/unit_pavise_mask.png": {
+    "sha": "972bd631af0b607c4d4a51b6d032bca43c3645f0",
+    "bytes": 94517
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_atlas.png": {
+    "sha": "45393021a4bd8f00d0d86d56aa297015855f55fc",
+    "bytes": 201941
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_attack2_atlas.png": {
+    "sha": "6c960442b4fae88089467ba125ae62ca01288c64",
+    "bytes": 36038
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_attack2_mask.png": {
+    "sha": "00313adb8720e64e6b8246f41351aa473e19dc94",
+    "bytes": 18477
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_back_atlas.png": {
+    "sha": "57e392dab6bedc23d09ffb6ca11486e2cbab68e6",
+    "bytes": 190465
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_back_attack2_atlas.png": {
+    "sha": "86d492cc4879b82da1697c006c7a810b7c756b8e",
+    "bytes": 37024
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_back_attack2_mask.png": {
+    "sha": "793a00a271afa2269530c539ce06100fa5ada48c",
+    "bytes": 19875
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_back_mask.png": {
+    "sha": "6dc68bc46443d487602bff43501bd088ecd74e08",
+    "bytes": 104463
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_crop.json": {
+    "sha": "63387fc3940e9af2e72f4053f311f7d44b6b4f74",
+    "bytes": 17
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_front_atlas.png": {
+    "sha": "3669ee6c435e7416411de78a190206ca34fd2e21",
+    "bytes": 194363
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_front_attack2_atlas.png": {
+    "sha": "b490e54f00a6a3908eb16e0dd147dc21ecfdfd6b",
+    "bytes": 36093
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_front_attack2_mask.png": {
+    "sha": "e344fdf04086978c4d089a3b32a03053e6d81334",
+    "bytes": 19021
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_front_mask.png": {
+    "sha": "abc184d11730b786a26c92ac112397a21a1a2401",
+    "bytes": 101965
+  },
+  "assets/art/units/army/factions/sarven/unit_pikeman_mask.png": {
+    "sha": "93b765664598924911f4c5899040e77ec131f48f",
+    "bytes": 105482
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_atlas.png": {
+    "sha": "4df153670e260e2ab7a8f71ae71c4d86ed544e24",
+    "bytes": 206361
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_attack2_atlas.png": {
+    "sha": "304ea23b2b741711409308b326706653b3e54a12",
+    "bytes": 35823
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_attack2_mask.png": {
+    "sha": "58eadfea72a3c26229c1cd9a8844652d4e2a6829",
+    "bytes": 15304
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_back_atlas.png": {
+    "sha": "1b576c43e9334b8855899865296b3a3969eb4fda",
+    "bytes": 197433
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_back_attack2_atlas.png": {
+    "sha": "816d67500f23e9809325c95a740695d1b6a5fc53",
+    "bytes": 37956
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_back_attack2_mask.png": {
+    "sha": "895c62a495df84321f72dd77fc20844bd95439d2",
+    "bytes": 14695
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_back_mask.png": {
+    "sha": "afb333a7b937f6589e0354df3796cf3c6afba2b3",
+    "bytes": 82142
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_crop.json": {
+    "sha": "37763a93796b64313ecb3c465a9e8462bf764687",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_front_atlas.png": {
+    "sha": "d4b2c545cd166d4ebbcb4985e06fa2672467095b",
+    "bytes": 204007
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_front_attack2_atlas.png": {
+    "sha": "43eda4f41c8add0ae38ca4f62c7ad1b182352ae2",
+    "bytes": 36691
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_front_attack2_mask.png": {
+    "sha": "2d74356aa034247b4defd5f02a4dd113a00377d0",
+    "bytes": 16123
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_front_mask.png": {
+    "sha": "5c8b21592de6160aacf14720b04e27e8d1017a3c",
+    "bytes": 94775
+  },
+  "assets/art/units/army/factions/sarven/unit_rondashier_mask.png": {
+    "sha": "bf0c52f0d470ae7f70a270c423304b72e4583e95",
+    "bytes": 95934
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_atlas.png": {
+    "sha": "52af74bbb99b85e9642d2be8d063408541ef3c2d",
+    "bytes": 182252
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_attack2_atlas.png": {
+    "sha": "abffba9f5fb927027e7411cea10e7c7421cb161c",
+    "bytes": 33332
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_attack2_mask.png": {
+    "sha": "b5989029a819e1a20be85c1d6ba601372ad7f224",
+    "bytes": 15157
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_back_atlas.png": {
+    "sha": "1066db89616dc56bb8dc13845fa8b6b9601c3d34",
+    "bytes": 178914
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_back_attack2_atlas.png": {
+    "sha": "0e0c2eb8fb00515a6a51bf018d1b64c6b2196294",
+    "bytes": 33993
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_back_attack2_mask.png": {
+    "sha": "2c172765ec1011d989d875b598897297981c73dd",
+    "bytes": 16175
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_back_mask.png": {
+    "sha": "c570c2ab9cf212f9b090f713b60fb00827a23498",
+    "bytes": 87401
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_crop.json": {
+    "sha": "999eb515a00035609011f9eca2aa7882e42fbf3d",
+    "bytes": 17
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_front_atlas.png": {
+    "sha": "7898a57603fa3670ec90f311b111ac38f276f6d9",
+    "bytes": 180815
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_front_attack2_atlas.png": {
+    "sha": "551f9fe9b186ec22576db9c92f5103adf5514f73",
+    "bytes": 32555
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_front_attack2_mask.png": {
+    "sha": "a6da790833f49696232fec6ee5f396d70b4cf210",
+    "bytes": 15367
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_front_mask.png": {
+    "sha": "c3197ef86d507316bd4383b853b333f4e4e650ed",
+    "bytes": 86456
+  },
+  "assets/art/units/army/factions/sarven/unit_spearman_mask.png": {
+    "sha": "0219a3831a67bd1fbf5b5fe10290f2a1dcfcef10",
+    "bytes": 82794
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_atlas.png": {
+    "sha": "08eaea58af6561c3f7d04d44468764d1e9c2c844",
+    "bytes": 174551
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_attack2_atlas.png": {
+    "sha": "5801e35794f9665fdf14f31bcbf31e55db7cbf79",
+    "bytes": 32861
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_attack2_mask.png": {
+    "sha": "b08431864f68106f233fcdfce1004c2dc7c47449",
+    "bytes": 14352
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_back_atlas.png": {
+    "sha": "87a6a92b13cac6772fbae3bd5038430bc04c7856",
+    "bytes": 185606
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_back_attack2_atlas.png": {
+    "sha": "f5eb5a3fdc0f670747b8578b1148ed3142f6fb9f",
+    "bytes": 36447
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_back_attack2_mask.png": {
+    "sha": "1d620382892d3cb114877704a57d4ad33079a5fd",
+    "bytes": 15804
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_back_mask.png": {
+    "sha": "b492c923ef1a6eb1edbe405b18db7b0236d27aa7",
+    "bytes": 83680
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_crop.json": {
+    "sha": "7d79d9b4b634b41fc8561dbb5e6b5e851ff7e25c",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_front_atlas.png": {
+    "sha": "d0ddd4d6f1f5c70be54b35d19b1b1b4a94d327eb",
+    "bytes": 199576
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_front_attack2_atlas.png": {
+    "sha": "5692f67f33f41ad657d1986a8c064423a0e160fc",
+    "bytes": 38924
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_front_attack2_mask.png": {
+    "sha": "8fdcfa05c714e9c05f595db84573588a5de80a66",
+    "bytes": 17897
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_front_mask.png": {
+    "sha": "0ca948af5a10086b0b859710ea9f245d20f14273",
+    "bytes": 93655
+  },
+  "assets/art/units/army/factions/sarven/unit_swordsman_mask.png": {
+    "sha": "9df6c502d80a75f74888ffa3faad5c33967e6ab8",
+    "bytes": 78340
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_atlas.png": {
+    "sha": "c02c3fd6362a7e5e664460b89ce20ca907868fed",
+    "bytes": 231589
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_attack2_atlas.png": {
+    "sha": "7a33b44098fde75b5af26146dab14688426ac7f0",
+    "bytes": 42713
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_attack2_mask.png": {
+    "sha": "02177c720f2a7aaa2247c548fc3453a18918cfe9",
+    "bytes": 17240
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_back_atlas.png": {
+    "sha": "9127772e8281566f49766a0bf5fc033f9eb766b4",
+    "bytes": 211548
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_back_attack2_atlas.png": {
+    "sha": "baa6bc75fb2e53fd65210e7da4f0c48c1756f30a",
+    "bytes": 42098
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_back_attack2_mask.png": {
+    "sha": "b78fb117d537ca40ad01aaa051ea73b2fdaf62f6",
+    "bytes": 17704
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_back_mask.png": {
+    "sha": "9e11563c28bc7308e10202976eb17cba117962de",
+    "bytes": 87911
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_crop.json": {
+    "sha": "b5501e30d8ba2294c97d7d8a68309d696c6ffd0e",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_front_atlas.png": {
+    "sha": "1c4e2f39584888281821e88c5c8754dcae7a3455",
+    "bytes": 222784
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_front_attack2_atlas.png": {
+    "sha": "bfce901d53e98415d4390fdb526d53b0889e5328",
+    "bytes": 41086
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_front_attack2_mask.png": {
+    "sha": "309791a4b1a281f35291cdc36fb83c313021738a",
+    "bytes": 16753
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_front_mask.png": {
+    "sha": "aee0929596f1c839decfbbcae1bb6329f50565fe",
+    "bytes": 87298
+  },
+  "assets/art/units/army/factions/erenwald/unit_arquebusier_mask.png": {
+    "sha": "21903bbddb29cdbe561c5888441b56048462a77a",
+    "bytes": 87441
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_atlas.png": {
+    "sha": "612d4f23b144ea1f015562a122ee8491bb4770f0",
+    "bytes": 210520
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_attack2_atlas.png": {
+    "sha": "02d8667a2f39637f6b45304a28ba76bd20b2d588",
+    "bytes": 36321
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_attack2_mask.png": {
+    "sha": "7defb95d802a8e03c53c495b6f342b94af6ff6f7",
+    "bytes": 18011
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_back_atlas.png": {
+    "sha": "89c80fff564dc57daf85ee51e8dc60f8f7a6b80f",
+    "bytes": 209474
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_back_attack2_atlas.png": {
+    "sha": "25f84bef4cd83ef9b2fb54b99e4674becb0b16dd",
+    "bytes": 38360
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_back_attack2_mask.png": {
+    "sha": "cf58131022cf856fe49f6d04078ee3db3fbbf80b",
+    "bytes": 18633
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_back_mask.png": {
+    "sha": "93ef1964a615376b7b9020d4cda4bb47b7633eb2",
+    "bytes": 103572
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_crop.json": {
+    "sha": "56191724219b06243e7417271e596ce4cba36244",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_front_atlas.png": {
+    "sha": "8a16ed543c0e1bef2c6ea1ea2b1fb7f8f03a262e",
+    "bytes": 205646
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_front_attack2_atlas.png": {
+    "sha": "ff38afa2742d5a324e232c08c44cea321802fe6c",
+    "bytes": 36473
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_front_attack2_mask.png": {
+    "sha": "6f3c6ead97e6d02f58e4461dfc0694b77f550a80",
+    "bytes": 18396
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_front_mask.png": {
+    "sha": "c74fc76286f7461eda7a4c62ec3161454500f141",
+    "bytes": 103892
+  },
+  "assets/art/units/army/factions/erenwald/unit_billman_mask.png": {
+    "sha": "24cb7e564cdfdcb78c5c75b63be8f679bdb32731",
+    "bytes": 104952
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_atlas.png": {
+    "sha": "701a2c5fa29044300986d7dd76cb68a3204251ff",
+    "bytes": 216403
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_attack2_atlas.png": {
+    "sha": "048057f998e68801c09144be07f94fa80d055156",
+    "bytes": 38906
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_attack2_mask.png": {
+    "sha": "d3bfb9dfb2d3adcbe7d61a21259115c20c5bb701",
+    "bytes": 20143
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_back_atlas.png": {
+    "sha": "acfbd695d72371551f22d9646f0a1574728dcff0",
+    "bytes": 227126
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_back_attack2_atlas.png": {
+    "sha": "079a7088c65fcc63434dfbdba9f8e33ffe353f0e",
+    "bytes": 46157
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_back_attack2_mask.png": {
+    "sha": "63a7694729b1afdcb98272643206574e2eab0e49",
+    "bytes": 22772
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_back_mask.png": {
+    "sha": "d6f3ae307405f9593d7caa8b42a9cf46f85343e6",
+    "bytes": 113510
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_crop.json": {
+    "sha": "d3a286f8875f49ac6e2c1e0342cb83ff97e4ad12",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_front_atlas.png": {
+    "sha": "b3bbe6ff3fefbbb793dc40de0f586e6bfc931ba7",
+    "bytes": 247144
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_front_attack2_atlas.png": {
+    "sha": "ce3e5bcbcbead0382f7890dd2af4f26908b1028b",
+    "bytes": 47979
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_front_attack2_mask.png": {
+    "sha": "e60cce59e30dfb9b216dd951b2c60504a655c17e",
+    "bytes": 24025
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_front_mask.png": {
+    "sha": "b033e9b5ab8693bef897b412c0f5121a8d3f41c9",
+    "bytes": 124211
+  },
+  "assets/art/units/army/factions/erenwald/unit_drill_captain_mask.png": {
+    "sha": "b51d71b9074b146d1f66761cb91a55233db72251",
+    "bytes": 108497
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_atlas.png": {
+    "sha": "067c3f66680e1fbefb9d2fe0e332a5418116badb",
+    "bytes": 167162
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_attack2_atlas.png": {
+    "sha": "7a78326b712b52eaaa406a55bae57e067cea3d3a",
+    "bytes": 28622
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_attack2_mask.png": {
+    "sha": "361d7487114ee6596a61473240b5c38eaef50447",
+    "bytes": 13872
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_back_atlas.png": {
+    "sha": "2cb815951f85a4dcecca2206f2d381aa78392a09",
+    "bytes": 192735
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_back_attack2_atlas.png": {
+    "sha": "4d97f9cf57458a311c03990a25e1ff73e4532f67",
+    "bytes": 35446
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_back_attack2_mask.png": {
+    "sha": "d8cf38cd944682b6d8eb3a1fb27d3508a1fb2ee3",
+    "bytes": 17806
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_back_mask.png": {
+    "sha": "16d0e888e6a4e3b68bfce11eedc1e92d90bb7f2d",
+    "bytes": 99806
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_crop.json": {
+    "sha": "3d80c1e232243c3c560312c1f61bf4d91882b1e5",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_front_atlas.png": {
+    "sha": "aa6e25167b31483b7e9d802722940484c2809a63",
+    "bytes": 200110
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_front_attack2_atlas.png": {
+    "sha": "00bf6e59e91f1b989871901b8a06d1e6ece07cff",
+    "bytes": 36914
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_front_attack2_mask.png": {
+    "sha": "aae8862dd6bb8fca9bd9bd612437c952b94d6780",
+    "bytes": 18099
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_front_mask.png": {
+    "sha": "8e0c6c8de21a93f05e1b65aa069e045b428c50f3",
+    "bytes": 99763
+  },
+  "assets/art/units/army/factions/erenwald/unit_drummer_mask.png": {
+    "sha": "7f92c402de759fc4791bff17d95ece4787c5d0a8",
+    "bytes": 81158
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_atlas.png": {
+    "sha": "b63b7e77193147e060b77883f35556911316f01b",
+    "bytes": 175173
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_attack2_atlas.png": {
+    "sha": "df048de9d01f48e90fd687dd1ff009388187ed61",
+    "bytes": 30648
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_attack2_mask.png": {
+    "sha": "af526bcad5dee73c7653edbfeaddc35931a370e3",
+    "bytes": 13543
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_back_atlas.png": {
+    "sha": "a006107ad13435199730d070c14ad8d48ddefc8b",
+    "bytes": 182606
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_back_attack2_atlas.png": {
+    "sha": "3940b93603f29952ebd02143fb8cebdd76079758",
+    "bytes": 33934
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_back_attack2_mask.png": {
+    "sha": "f54f86fa64c8e7a93d0c4f32b66299c2d5a82368",
+    "bytes": 16672
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_back_mask.png": {
+    "sha": "222c708869f52c80b229c3d02936b08a8fdcbaad",
+    "bytes": 92911
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_crop.json": {
+    "sha": "3d80c1e232243c3c560312c1f61bf4d91882b1e5",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_front_atlas.png": {
+    "sha": "42e8e7024376d2ec1336147efca5b5397f50bf7a",
+    "bytes": 197383
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_front_attack2_atlas.png": {
+    "sha": "4d36d2f3c3115d65a4932bcf47830c8e238da651",
+    "bytes": 36387
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_front_attack2_mask.png": {
+    "sha": "bac3814f73f27a1c237233930b46763466109a92",
+    "bytes": 16519
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_front_mask.png": {
+    "sha": "24395464c1a1e68102aa83758ac8f59b25bbdb83",
+    "bytes": 92459
+  },
+  "assets/art/units/army/factions/erenwald/unit_medic_mask.png": {
+    "sha": "7b4b6c717cd71c73c3d706d1b65df3e3f852c078",
+    "bytes": 77702
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_atlas.png": {
+    "sha": "fec4ff2b609ae4279234e752a3ac35ffb4faaa55",
+    "bytes": 199438
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_attack2_atlas.png": {
+    "sha": "61ca25468dd11405c676a750df45c042a3552043",
+    "bytes": 36641
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_attack2_mask.png": {
+    "sha": "79b73000ac0dc2fc50dab058b1b62c3b45e875f1",
+    "bytes": 17559
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_back_atlas.png": {
+    "sha": "4e6bbb6c82e7321df84805239f11cdc0c014b894",
+    "bytes": 203180
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_back_attack2_atlas.png": {
+    "sha": "975b299f684a0def50b0435837bb270439323a30",
+    "bytes": 37554
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_back_attack2_mask.png": {
+    "sha": "96806a145cb83bf03d3b9634eb414c74294bc2cc",
+    "bytes": 17921
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_back_mask.png": {
+    "sha": "507919b08b1c7bfd7fd96640f782110ab542ceb6",
+    "bytes": 98835
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_crop.json": {
+    "sha": "f3ed3651a64b25500b91ec11af3efd2d50b6f403",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_front_atlas.png": {
+    "sha": "3af22890b6eef10044d926129909703050f152ca",
+    "bytes": 196987
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_front_attack2_atlas.png": {
+    "sha": "60ce4ed93cdc57a4470c7115a90223ab756de789",
+    "bytes": 36863
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_front_attack2_mask.png": {
+    "sha": "8e0894f6ae43ea47fffe0df6564018c5feb5c04e",
+    "bytes": 18218
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_front_mask.png": {
+    "sha": "578d35b1d8e1916d9588e80907f713f9753a8e7d",
+    "bytes": 98311
+  },
+  "assets/art/units/army/factions/erenwald/unit_sapper_mask.png": {
+    "sha": "d4121608cd0c1b506e76a8acf445c571d882c389",
+    "bytes": 95591
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_atlas.png": {
+    "sha": "f74bacc8ef09710f1f50818ed8d94c54a1e0b981",
+    "bytes": 206299
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_attack2_atlas.png": {
+    "sha": "aac6a7ef75039d9f1e2820750d46cfc617918ac1",
+    "bytes": 32127
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_attack2_mask.png": {
+    "sha": "888d878bc0c7055728ccfb1813638f4c93c1bfcc",
+    "bytes": 12615
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_back_atlas.png": {
+    "sha": "e23fb116028b765260810f287c8bcbb13e74dde0",
+    "bytes": 231223
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_back_attack2_atlas.png": {
+    "sha": "bbf57513baf61f6d0a55b8affcb7542f7843a786",
+    "bytes": 43283
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_back_attack2_mask.png": {
+    "sha": "d08cf72c539838da513f2fa1174192d9bf80f022",
+    "bytes": 16513
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_back_mask.png": {
+    "sha": "069c42e0ff159dd2d0c04b17a7124061f1508430",
+    "bytes": 90159
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_crop.json": {
+    "sha": "e296e0beb3a3c864a26161aa5d6c1693a947be0c",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_front_atlas.png": {
+    "sha": "60ac7ee292d797d978be774833ac2d6683b3cbfc",
+    "bytes": 266016
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_front_attack2_atlas.png": {
+    "sha": "c2d7d1cf8298911edbb8125d00804c7a89ebefb5",
+    "bytes": 43949
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_front_attack2_mask.png": {
+    "sha": "a26a8f151d19d7240fb6d2d9f3410b4e0758d90e",
+    "bytes": 16732
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_front_mask.png": {
+    "sha": "1ff959560f8cc32325da98aaff9b8a186c8636cd",
+    "bytes": 95831
+  },
+  "assets/art/units/army/factions/erenwald/unit_slinger_mask.png": {
+    "sha": "998b0c27a428e5d13426af5b495e4b7ddadf7ff0",
+    "bytes": 76299
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_atlas.png": {
+    "sha": "d7e135adf67f6ec5557b33a92319fd2f01c94ea0",
+    "bytes": 268389
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_attack2_atlas.png": {
+    "sha": "5bfc845da9ef2ffa272c0c19f3fedb3118ad951f",
+    "bytes": 36527
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_attack2_mask.png": {
+    "sha": "9e8b932da7dd21e82129540695f193a2fcf7de3e",
+    "bytes": 20580
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_back_atlas.png": {
+    "sha": "306239823631e8e73e85f274311867da80ca6ace",
+    "bytes": 282886
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_back_attack2_atlas.png": {
+    "sha": "d3f95ee37444976a203d5530b2ddcf398319dc4f",
+    "bytes": 46469
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_back_attack2_mask.png": {
+    "sha": "d0b46cbb80dbe376f8bf3b1c2fef0f7e76107bf0",
+    "bytes": 25878
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_back_mask.png": {
+    "sha": "30c2f6ece3dd5f5fc3e8e204b0a8440fb909b189",
+    "bytes": 157771
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_crop.json": {
+    "sha": "296a32e56d1faeea3b83285d01a0323832bdc24a",
+    "bytes": 17
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_front_atlas.png": {
+    "sha": "fca6135f3767a436c5f9111bef0ce864870d5977",
+    "bytes": 288245
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_front_attack2_atlas.png": {
+    "sha": "ee5cf705e1495f42b2d590e6f7cdd740be010811",
+    "bytes": 45863
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_front_attack2_mask.png": {
+    "sha": "d77d878ff78f72a941db5f3bf302ee7c00df393c",
+    "bytes": 26007
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_front_mask.png": {
+    "sha": "012dbf7267665504e9f8b03f7a46d329c34a2e79",
+    "bytes": 155608
+  },
+  "assets/art/units/army/factions/erenwald/unit_standard_mask.png": {
+    "sha": "b15cd8cb0ffb50b35246dc67c0681e94eb53f2d8",
+    "bytes": 142837
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_atlas.png": {
+    "sha": "4ed6b29225db5e73298d50b53c14209a182248de",
+    "bytes": 211102
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_attack2_atlas.png": {
+    "sha": "0f5199194cff593a9918056bedc8d2756b602a66",
+    "bytes": 37603
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_attack2_mask.png": {
+    "sha": "17aa63116f1c4a67d400e52ab34280db5b4b2396",
+    "bytes": 17853
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_back_atlas.png": {
+    "sha": "559659768796c45f10ccaf24e8cfb40db6ba2bad",
+    "bytes": 222323
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_back_attack2_atlas.png": {
+    "sha": "54272f5920f75700c63a69da23a9760648eb5fca",
+    "bytes": 44936
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_back_attack2_mask.png": {
+    "sha": "f4371db79e2a0e08e575c0d96f0d6a2cdff57d5a",
+    "bytes": 22613
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_back_mask.png": {
+    "sha": "0c266e7c0100817dee4368240094b49530ee5169",
+    "bytes": 115332
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_crop.json": {
+    "sha": "6afa8226baa1fc30a4ff40a018b6ab25a5cf0a0b",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_front_atlas.png": {
+    "sha": "e59cc5894ae3f6bc58cc9499d533cc12680c4c00",
+    "bytes": 231674
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_front_attack2_atlas.png": {
+    "sha": "7029dfbea2e1c8c36e4144c393c1636fb82028e5",
+    "bytes": 44542
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_front_attack2_mask.png": {
+    "sha": "3be70efe98aa8f7d57603dd4a09cd7630fd80bb4",
+    "bytes": 21102
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_front_mask.png": {
+    "sha": "9453a0f7a28162c78492f404cf15a8d1f642572d",
+    "bytes": 112160
+  },
+  "assets/art/units/army/factions/erenwald/unit_swordmaster_mask.png": {
+    "sha": "a83d66c3d7d6801fe590458ac1624728e614b67d",
+    "bytes": 98803
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_atlas.png": {
+    "sha": "28c3ccff4e48c203a4a90163ce2bf15504a130c6",
+    "bytes": 217225
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_attack2_atlas.png": {
+    "sha": "0cecddad19359726333b0be53b9715282f92ff66",
+    "bytes": 40138
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_attack2_mask.png": {
+    "sha": "f701d16edcbf090fdad698292393c9489d310225",
+    "bytes": 20172
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_back_atlas.png": {
+    "sha": "07895f4f2580aa556c763e271474a25c3004c704",
+    "bytes": 234971
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_back_attack2_atlas.png": {
+    "sha": "678007bddcf9b5c01c4fdd62ac30dfe0eb7a6d57",
+    "bytes": 47354
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_back_attack2_mask.png": {
+    "sha": "b8bf507eb26e9b4750ea36e2e49fe62d5ee7ff1b",
+    "bytes": 21175
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_back_mask.png": {
+    "sha": "63ba6afefb7da98a8fd94d0e7b86fe453fbad80d",
+    "bytes": 110781
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_crop.json": {
+    "sha": "a5357fc19ef7168aac3e4168bca7e9c82b2a42f0",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_front_atlas.png": {
+    "sha": "d024f896d44b131e14dc9d164e1d810e6cef0251",
+    "bytes": 255607
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_front_attack2_atlas.png": {
+    "sha": "32b606b0958b798c01bb561dc096f0493766ed06",
+    "bytes": 48136
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_front_attack2_mask.png": {
+    "sha": "3039728fafe98c7b7370a5b66c4ea13a3b6b77ac",
+    "bytes": 23837
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_front_mask.png": {
+    "sha": "39162bb0c959dd8a370ea2ff58f52d29e105b5d4",
+    "bytes": 125774
+  },
+  "assets/art/units/army/factions/erenwald/unit_war_captain_mask.png": {
+    "sha": "ad0084d8cf673af2007e4f3bd1c2a67377007576",
+    "bytes": 110568
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_atlas.png": {
+    "sha": "cbf98cd86c53460fcc991b3df476fb4f36ad411c",
+    "bytes": 215137
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_attack2_atlas.png": {
+    "sha": "2acbb4e20d5311824492b08634ad80c0f77f8aa8",
+    "bytes": 39605
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_attack2_mask.png": {
+    "sha": "92a519f1bdb978e6924705f8d9106dda059653bc",
+    "bytes": 16554
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_back_atlas.png": {
+    "sha": "c53f579403768919e9d612b9805c16a3bce17e5a",
+    "bytes": 201648
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_back_attack2_atlas.png": {
+    "sha": "edd957daafdd1a582b566becd85558ad880367f9",
+    "bytes": 40433
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_back_attack2_mask.png": {
+    "sha": "ec4c619d5b2f19e2341ab59b6c4f399c06fddb4c",
+    "bytes": 16257
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_back_mask.png": {
+    "sha": "51cce2a99e2a5dd7a04b1a35f81fba770a4ee22a",
+    "bytes": 82040
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_crop.json": {
+    "sha": "d31b7c5df25e068317d5a5c699e7f5b9622a2373",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_front_atlas.png": {
+    "sha": "a3d479f914d0e49e94bec00adecfaa3592fb2feb",
+    "bytes": 213507
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_front_attack2_atlas.png": {
+    "sha": "8d22c4b7e3bf072626834e08984d24af2eea3e10",
+    "bytes": 39843
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_front_attack2_mask.png": {
+    "sha": "08d233a5f2a085cc3ae60f4120f277046cab7811",
+    "bytes": 16793
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_front_mask.png": {
+    "sha": "806021777127941e798b484fdd9e09984f19051c",
+    "bytes": 85452
+  },
+  "assets/art/units/army/factions/sarven/unit_arquebusier_mask.png": {
+    "sha": "871780da6b7963f51014b1aface0aa730054e455",
+    "bytes": 83681
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_atlas.png": {
+    "sha": "4fef735b67e3bf2df420a569654539846e23d3d9",
+    "bytes": 206031
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_attack2_atlas.png": {
+    "sha": "701afe38958a67b0b7bdcb59b78c5484f5fdaa9f",
+    "bytes": 39161
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_attack2_mask.png": {
+    "sha": "ac54deef810f28fba2280309b5c523280d518801",
+    "bytes": 21222
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_back_atlas.png": {
+    "sha": "5100b4f072ebb2373fa41f4596373f8cc96fb8d1",
+    "bytes": 214788
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_back_attack2_atlas.png": {
+    "sha": "f9852d9e48a00d5975ee456dac038e338448f819",
+    "bytes": 40904
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_back_attack2_mask.png": {
+    "sha": "40ca177b909c14570a36084feb194e4378884ec5",
+    "bytes": 19883
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_back_mask.png": {
+    "sha": "737c8822eb27ac7df45081836e1b3104cc175140",
+    "bytes": 111637
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_crop.json": {
+    "sha": "243b268ccdb0c958d6900cdda5996baf72e86e34",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_front_atlas.png": {
+    "sha": "16c428322191f901e650cce59713f0f39c18abed",
+    "bytes": 205063
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_front_attack2_atlas.png": {
+    "sha": "b805c6c5a9d8d5b149ea00d9feb47cd6f15f7817",
+    "bytes": 38746
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_front_attack2_mask.png": {
+    "sha": "33df9c78aa7ba5ef4ef660fe84312ca1cd1ac63d",
+    "bytes": 20796
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_front_mask.png": {
+    "sha": "4930ddb4a7f6215f068aca4b5544e18f402632ce",
+    "bytes": 111799
+  },
+  "assets/art/units/army/factions/sarven/unit_billman_mask.png": {
+    "sha": "81c738df13cea2d2aea1b9d08da4ebb587f2eb66",
+    "bytes": 112137
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_atlas.png": {
+    "sha": "48c8b78f357b19dc446055206837b0b7587cbeef",
+    "bytes": 180500
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_attack2_atlas.png": {
+    "sha": "6d728e3d1fedcd628232773fc8e30eeb89f8d6f0",
+    "bytes": 32862
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_attack2_mask.png": {
+    "sha": "3e8f78d278146ccd5cf800a603d9a55f8ffba80d",
+    "bytes": 15747
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_back_atlas.png": {
+    "sha": "55e16f2f6eb9d894536bbafec3d566e5cf571663",
+    "bytes": 190064
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_back_attack2_atlas.png": {
+    "sha": "b83a21a64c80ef5531d312e30a240df94eec1434",
+    "bytes": 38639
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_back_attack2_mask.png": {
+    "sha": "0838ec1874c27cbd9f85f9fafad6b56f3b61ccba",
+    "bytes": 16416
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_back_mask.png": {
+    "sha": "44f5e580c488727a8dccdd1fc614c11da84a9005",
+    "bytes": 84181
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_crop.json": {
+    "sha": "5eb9787ea4ea0c56369519bcc31c7535db79378c",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_front_atlas.png": {
+    "sha": "5a6d153dd25cf03513fa7b1635bd39c2eafd94b3",
+    "bytes": 209626
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_front_attack2_atlas.png": {
+    "sha": "d3f079317cc9856fe3ec7e04e8cd0b82a3281a48",
+    "bytes": 39934
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_front_attack2_mask.png": {
+    "sha": "b9ce8ae701cac57007a4ebb1c9d8e05b2a313c53",
+    "bytes": 18857
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_front_mask.png": {
+    "sha": "0499fef3b06ca80ef8bb1774fbb2002a48f6c01c",
+    "bytes": 101315
+  },
+  "assets/art/units/army/factions/sarven/unit_drill_captain_mask.png": {
+    "sha": "3afd476cf2f4b2564b04040b79b3f0c2ea4ee193",
+    "bytes": 87246
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_atlas.png": {
+    "sha": "dd571e7fdd46c4cb26c907ecc1e7b0d24b790757",
+    "bytes": 175669
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_attack2_atlas.png": {
+    "sha": "ade3a631b26284d85b5b7b012d97556dbd2aedd7",
+    "bytes": 29688
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_attack2_mask.png": {
+    "sha": "9889b5ae5a4ee1e62e118708ebc637bd8c5065ee",
+    "bytes": 16825
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_back_atlas.png": {
+    "sha": "15780c0e406cabeed6ec7f33676f2a457970a7f2",
+    "bytes": 192643
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_back_attack2_atlas.png": {
+    "sha": "cd25c07b57ce4db0d8e7addaa24abddb5fd9742b",
+    "bytes": 35344
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_back_attack2_mask.png": {
+    "sha": "f2f4197ae7e00d46ba24aab906ff3180d61d783a",
+    "bytes": 17633
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_back_mask.png": {
+    "sha": "83fea446a16bebcdbf98636e2ee96e31e426c343",
+    "bytes": 99746
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_crop.json": {
+    "sha": "3d80c1e232243c3c560312c1f61bf4d91882b1e5",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_front_atlas.png": {
+    "sha": "117b8346610841f4aa6a51fa107590f5926dc7fb",
+    "bytes": 203445
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_front_attack2_atlas.png": {
+    "sha": "b0c5b24c9e27c822e0cb27fc974a3f47e82a4f2f",
+    "bytes": 37482
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_front_attack2_mask.png": {
+    "sha": "b2dc542c5d9aa2a4a5340c0f5353737ceb3da95a",
+    "bytes": 18334
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_front_mask.png": {
+    "sha": "9519795fd85f116d99fd01e59e98cc894dd478c4",
+    "bytes": 102449
+  },
+  "assets/art/units/army/factions/sarven/unit_drummer_mask.png": {
+    "sha": "819dd5eb50d7b2dfff2260b0f870a8a6e9feaa23",
+    "bytes": 95999
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_atlas.png": {
+    "sha": "33cfc098406a30cfff9127a148dd6432a2958372",
+    "bytes": 183602
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_attack2_atlas.png": {
+    "sha": "5a85562e704413be1da200f04afb8fc2ad5b3153",
+    "bytes": 32139
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_attack2_mask.png": {
+    "sha": "3542e18fb111f1bd187d6093336c48d4b02d9ddb",
+    "bytes": 16977
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_back_atlas.png": {
+    "sha": "82674ca17a875442523028df5fb1474b07ed2406",
+    "bytes": 193293
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_back_attack2_atlas.png": {
+    "sha": "8cb78a459ec8a2d11dd22d549f86017ce4c315d8",
+    "bytes": 36260
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_back_attack2_mask.png": {
+    "sha": "f53af5d5e1caaa4386fa6a76c4099780f5b053f3",
+    "bytes": 18143
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_back_mask.png": {
+    "sha": "102e63f3ed5245a36acbcdc1e0ba14ffc8549a89",
+    "bytes": 100705
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_crop.json": {
+    "sha": "3d80c1e232243c3c560312c1f61bf4d91882b1e5",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_front_atlas.png": {
+    "sha": "701d36278f37cacc9dcfa246e5fa73e0c631b80c",
+    "bytes": 204717
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_front_attack2_atlas.png": {
+    "sha": "c7b333b8aadb5c5798738ee7a9656b96d72a7a32",
+    "bytes": 37868
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_front_attack2_mask.png": {
+    "sha": "6e3603491d9410529e2c37fae85bcaf3ee6d1b9e",
+    "bytes": 18324
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_front_mask.png": {
+    "sha": "78ef8a60cf0fd669221abad8e0d72059aa6ebfd2",
+    "bytes": 100573
+  },
+  "assets/art/units/army/factions/sarven/unit_medic_mask.png": {
+    "sha": "50b090f43d464efa3e2a54c44bafd6174dae71fc",
+    "bytes": 96128
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_atlas.png": {
+    "sha": "38e25ef9c6737935f40b6adcd65fc498fa30b67f",
+    "bytes": 193764
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_attack2_atlas.png": {
+    "sha": "3153642c7916d8452bf278b7874b7e34f2929068",
+    "bytes": 34256
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_attack2_mask.png": {
+    "sha": "c1a5ea650427ca747f89014c6c5f5478d75fb373",
+    "bytes": 17222
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_back_atlas.png": {
+    "sha": "61a888478e0088802143b61d2db01b1e9a8ad1bf",
+    "bytes": 198626
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_back_attack2_atlas.png": {
+    "sha": "448540f4f185461a6b4d819f711a648d427259a2",
+    "bytes": 37072
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_back_attack2_mask.png": {
+    "sha": "6e2b51a402c103347056eba9c5065959183516e5",
+    "bytes": 18001
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_back_mask.png": {
+    "sha": "bb9a6cc9c232d3bc6f0190fc6e3725525dfc4b23",
+    "bytes": 101372
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_crop.json": {
+    "sha": "f3ed3651a64b25500b91ec11af3efd2d50b6f403",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_front_atlas.png": {
+    "sha": "a0272e7dff77b11ac43e288bce4de1bd2928ee19",
+    "bytes": 192782
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_front_attack2_atlas.png": {
+    "sha": "d6dd08724a087862ac116dea66041e7cb3709229",
+    "bytes": 37835
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_front_attack2_mask.png": {
+    "sha": "7f3e905df14e5d459fcd90d2431d69edd210006d",
+    "bytes": 18894
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_front_mask.png": {
+    "sha": "a07837653868e144efc0c7f10e4902231026f851",
+    "bytes": 99780
+  },
+  "assets/art/units/army/factions/sarven/unit_sapper_mask.png": {
+    "sha": "c80bccc6effc1ad8a3512b49873a14de41a8bd16",
+    "bytes": 96680
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_atlas.png": {
+    "sha": "3b73c88a1814a20ad705ec602b5508424d447364",
+    "bytes": 209441
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_attack2_atlas.png": {
+    "sha": "a9c6ee7c416ae9b3d10ebf8198c30222b0c3c55d",
+    "bytes": 32760
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_attack2_mask.png": {
+    "sha": "21059dbcfb348f60fbb14bc607023a95a5d66b8e",
+    "bytes": 13498
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_back_atlas.png": {
+    "sha": "100c2492acb2a9d4cd0159d22c9192a59d4c1363",
+    "bytes": 228223
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_back_attack2_atlas.png": {
+    "sha": "4f35023cd82b5e0e7b156b958697d3d07df9fb35",
+    "bytes": 43526
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_back_attack2_mask.png": {
+    "sha": "68ab356ae8eb3df33e504e8d8b9a8d06924efbb4",
+    "bytes": 16254
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_back_mask.png": {
+    "sha": "ee1dce9a70754f661ae134d3fc7358bd373fc0d9",
+    "bytes": 88988
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_crop.json": {
+    "sha": "3d80c1e232243c3c560312c1f61bf4d91882b1e5",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_front_atlas.png": {
+    "sha": "cea2289141b2f2a40fdebb7517b5d54300d98289",
+    "bytes": 266202
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_front_attack2_atlas.png": {
+    "sha": "9603d4d1f34eef9354b1b7eb6072e9fba6660a28",
+    "bytes": 44447
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_front_attack2_mask.png": {
+    "sha": "9e70c932d1ae716db833ad50d996b63a7691b0c9",
+    "bytes": 17900
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_front_mask.png": {
+    "sha": "538fb12cb9bfb6f32743536bce841f639936b04a",
+    "bytes": 100413
+  },
+  "assets/art/units/army/factions/sarven/unit_slinger_mask.png": {
+    "sha": "cda3a91830ef84677fb8e88a93cf0987a06de5a5",
+    "bytes": 79613
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_atlas.png": {
+    "sha": "52d1ffd16d0f6388ce2e67e740246d9339067ded",
+    "bytes": 284671
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_attack2_atlas.png": {
+    "sha": "47a7869b7369b7de5578b48ce3b2c04a2dc19b49",
+    "bytes": 39728
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_attack2_mask.png": {
+    "sha": "8144277f9e26dedda3030c781728721ebf99a397",
+    "bytes": 23972
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_back_atlas.png": {
+    "sha": "f6dc5cfabf091526a8ce44664ff294afeaf98778",
+    "bytes": 277787
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_back_attack2_atlas.png": {
+    "sha": "1e522162861f280fd7c4361bd9384a74096db15f",
+    "bytes": 47010
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_back_attack2_mask.png": {
+    "sha": "3fd25aadb2743bca3df22211a4fd76a7411f54c1",
+    "bytes": 27234
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_back_mask.png": {
+    "sha": "47c751bfee5949e086296237da3b4c8ba467a2da",
+    "bytes": 162444
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_crop.json": {
+    "sha": "225838e0407a681c5d6f1e8603a3e5443d47adc9",
+    "bytes": 17
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_front_atlas.png": {
+    "sha": "1693f102180fd47b913b45e76c073f2567e603d8",
+    "bytes": 284367
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_front_attack2_atlas.png": {
+    "sha": "ae7914a9ebc2cd5f4a137256e21b71a6fb4d7bdb",
+    "bytes": 46062
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_front_attack2_mask.png": {
+    "sha": "fce3aea3df51f7c3258288eec4fa0241ab3d9100",
+    "bytes": 26205
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_front_mask.png": {
+    "sha": "fff396b7090f2953de676a9026a1cbbe3726563e",
+    "bytes": 154133
+  },
+  "assets/art/units/army/factions/sarven/unit_standard_mask.png": {
+    "sha": "4b139bfecbb8c89fc24d53d062b2e98eb845c31b",
+    "bytes": 162463
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_atlas.png": {
+    "sha": "63e85baf5b8d41ef586b47cbab1c309d9bfa65be",
+    "bytes": 197475
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_attack2_atlas.png": {
+    "sha": "f6d550e918e094b5156cafd2092810bb2b2bc448",
+    "bytes": 34044
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_attack2_mask.png": {
+    "sha": "7e714d4c32d31684f3417d9c21bf8a274acb3290",
+    "bytes": 15637
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_back_atlas.png": {
+    "sha": "f8d51bf78adfa9724b9fb8245852a2f6bad8a954",
+    "bytes": 192136
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_back_attack2_atlas.png": {
+    "sha": "8ce3e7212260191b0f8d7abb02b1071b375af0a5",
+    "bytes": 38106
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_back_attack2_mask.png": {
+    "sha": "14eceda6872496093818168673f15fd459dc487f",
+    "bytes": 16920
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_back_mask.png": {
+    "sha": "14deefbcbc3f6ab1ed5fad93a39cad96875e8f6d",
+    "bytes": 88237
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_crop.json": {
+    "sha": "5ef185612909461bdcce0168f708004378de2871",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_front_atlas.png": {
+    "sha": "1a48fee5ab79d7f254a66685e6550f1c0d24944a",
+    "bytes": 205566
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_front_attack2_atlas.png": {
+    "sha": "3c06e86eda4950917d2050defd04def3946c264d",
+    "bytes": 39049
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_front_attack2_mask.png": {
+    "sha": "beca6b0c8f936ec82fea4f3715a99cf7e2b874d4",
+    "bytes": 17981
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_front_mask.png": {
+    "sha": "ce8fd9ff2d0720c8d9749e5763c206a6afce7092",
+    "bytes": 96921
+  },
+  "assets/art/units/army/factions/sarven/unit_swordmaster_mask.png": {
+    "sha": "64a44282ddc667784bcb890b540bd2b246a0b7d7",
+    "bytes": 91097
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_atlas.png": {
+    "sha": "89a0ceb3c56217807409dd7afb15194d93223edf",
+    "bytes": 193669
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_attack2_atlas.png": {
+    "sha": "1e93c43a7e73222f230c4cdec21a11c61c80e6fd",
+    "bytes": 33257
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_attack2_mask.png": {
+    "sha": "5ea4c73d90687fcb7c299d22111e9653f5dd4483",
+    "bytes": 16034
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_back_atlas.png": {
+    "sha": "59b925f4cb4c68ef45f1dc94002937b14439dc50",
+    "bytes": 202372
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_back_attack2_atlas.png": {
+    "sha": "df998b5bffa5f5dece0ba209c8174848e8ab7cdf",
+    "bytes": 39049
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_back_attack2_mask.png": {
+    "sha": "aa60eef324718e222d880a598aae8eba077e0694",
+    "bytes": 17850
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_back_mask.png": {
+    "sha": "7c60e335d87e05d420e9af72ff1f309b33985f55",
+    "bytes": 96039
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_crop.json": {
+    "sha": "b6d797fea7662510a3121fe596104486239c498f",
+    "bytes": 18
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_front_atlas.png": {
+    "sha": "6b492c674d87d59825d3fffd61afaa0844e3a0a3",
+    "bytes": 206444
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_front_attack2_atlas.png": {
+    "sha": "c02d76359115264ec6480f5597034e6125540a00",
+    "bytes": 40652
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_front_attack2_mask.png": {
+    "sha": "3e10f2bce615ec5fbf6fa4097aee881550aca1af",
+    "bytes": 20410
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_front_mask.png": {
+    "sha": "a7603cc2911b366b7b80923f6d98b2f4483a4c91",
+    "bytes": 107983
+  },
+  "assets/art/units/army/factions/sarven/unit_war_captain_mask.png": {
+    "sha": "9bd806ba2fb9b3cf2d64e9a529e492de8d950b03",
+    "bytes": 92210
+  }
+}

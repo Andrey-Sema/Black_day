@@ -1,0 +1,65 @@
+[
+  {
+    "kind": "swordsman",
+    "view": "side",
+    "old": "../../../../assets/art/units/army/unit_swordsman_atlas.png",
+    "candidate": "frames/swordsman-side_atlas.png",
+    "body": "body-only/swordsman-side.png"
+  },
+  {
+    "kind": "swordsman",
+    "view": "front",
+    "old": "../../../../assets/art/units/army/views/unit_swordsman_front_atlas.png",
+    "candidate": "frames/swordsman-front_atlas.png",
+    "body": "body-only/swordsman-front.png"
+  },
+  {
+    "kind": "swordsman",
+    "view": "back",
+    "old": "../../../../assets/art/units/army/views/unit_swordsman_back_atlas.png",
+    "candidate": "frames/swordsman-back_atlas.png",
+    "body": "body-only/swordsman-back.png"
+  },
+  {
+    "kind": "archer",
+    "view": "side",
+    "old": "../../../../assets/art/units/army/unit_archer_atlas.png",
+    "candidate": "frames/archer-side_atlas.png",
+    "body": "body-only/archer-side.png"
+  },
+  {
+    "kind": "archer",
+    "view": "front",
+    "old": "../../../../assets/art/units/army/views/unit_archer_front_atlas.png",
+    "candidate": "frames/archer-front_atlas.png",
+    "body": "body-only/archer-front.png"
+  },
+  {
+    "kind": "archer",
+    "view": "back",
+    "old": "../../../../assets/art/units/army/views/unit_archer_back_atlas.png",
+    "candidate": "frames/archer-back_atlas.png",
+    "body": "body-only/archer-back.png"
+  },
+  {
+    "kind": "sapper",
+    "view": "side",
+    "old": "../../../../assets/art/units/army/unit_sapper_atlas.png",
+    "candidate": "frames/sapper-side_atlas.png",
+    "body": "body-only/sapper-side.png"
+  },
+  {
+    "kind": "sapper",
+    "view": "front",
+    "old": "../../../../assets/art/units/army/views/unit_sapper_front_atlas.png",
+    "candidate": "frames/sapper-front_atlas.png",
+    "body": "body-only/sapper-front.png"
+  },
+  {
+    "kind": "sapper",
+    "view": "back",
+    "old": "../../../../assets/art/units/army/views/unit_sapper_back_atlas.png",
+    "candidate": "frames/sapper-back_atlas.png",
+    "body": "body-only/sapper-back.png"
+  }
+]

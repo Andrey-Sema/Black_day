@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "swordsman",
+    "view": "side",
+    "old": "../../../../assets/art/units/army/unit_swordsman_atlas.png"
+  },
+  {
+    "kind": "swordsman",
+    "view": "front",
+    "old": "../../../../assets/art/units/army/views/unit_swordsman_front_atlas.png"
+  },
+  {
+    "kind": "spearman",
+    "view": "side",
+    "old": "../../../../assets/art/units/army/unit_spearman_atlas.png"
+  },
+  {
+    "kind": "spearman",
+    "view": "front",
+    "old": "../../../../assets/art/units/army/views/unit_spearman_front_atlas.png"
+  },
+  {
+    "kind": "archer",
+    "view": "side",
+    "old": "../../../../assets/art/units/army/unit_archer_atlas.png"
+  },
+  {
+    "kind": "archer",
+    "view": "front",
+    "old": "../../../../assets/art/units/army/views/unit_archer_front_atlas.png"
+  },
+  {
+    "kind": "greatsword",
+    "view": "side",
+    "old": "../../../../assets/art/units/army/unit_greatsword_atlas.png"
+  },
+  {
+    "kind": "greatsword",
+    "view": "front",
+    "old": "../../../../assets/art/units/army/views/unit_greatsword_front_atlas.png"
+  },
+  {
+    "kind": "billman",
+    "view": "side",
+    "old": "../../../../assets/art/units/army/unit_billman_atlas.png"
+  },
+  {
+    "kind": "billman",
+    "view": "front",
+    "old": "../../../../assets/art/units/army/views/unit_billman_front_atlas.png"
+  },
+  {
+    "kind": "sapper",
+    "view": "side",
+    "old": "../../../../assets/art/units/army/unit_sapper_atlas.png"
+  },
+  {
+    "kind": "sapper",
+    "view": "front",
+    "old": "../../../../assets/art/units/army/views/unit_sapper_front_atlas.png"
+  }
+]

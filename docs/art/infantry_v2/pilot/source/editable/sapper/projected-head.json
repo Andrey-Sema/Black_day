@@ -1,0 +1,31 @@
+{
+  "idle": {
+    "side": {
+      "bare_cranium_top_y": 46.5555,
+      "projected_bare_cranium_height_from_ground_y121": 74.4445
+    },
+    "front": {
+      "bare_cranium_top_y": 47.6097,
+      "projected_bare_cranium_height_from_ground_y121": 73.3903
+    },
+    "back": {
+      "bare_cranium_top_y": 48.5241,
+      "projected_bare_cranium_height_from_ground_y121": 72.4759
+    }
+  },
+  "hit": {
+    "side": {
+      "bare_cranium_top_y": 54.0885,
+      "projected_bare_cranium_height_from_ground_y121": 66.9115
+    },
+    "front": {
+      "bare_cranium_top_y": 51.2614,
+      "projected_bare_cranium_height_from_ground_y121": 69.7386
+    },
+    "back": {
+      "bare_cranium_top_y": 60.2934,
+      "projected_bare_cranium_height_from_ground_y121": 60.7066
+    }
+  },
+  "caveat": "Projection of actual evaluated unhelmeted cranium mesh at exact fixed camera; old painted atlas does not expose bare skull, only armor/hood, so direct \u00b12px bare comparison is unavailable."
+}

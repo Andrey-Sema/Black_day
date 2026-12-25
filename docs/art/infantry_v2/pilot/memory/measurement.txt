@@ -1,0 +1,35 @@
+archer 8.57
+arquebusier 8.18
+billman 7.68
+crossbowman 8.31
+drill_captain 7.33
+drummer 5.76
+greatsword 7.29
+halberdier 7.83
+medic 6.0
+militia 6.46
+pavise 7.92
+pikeman 8.68
+rondashier 7.18
+sapper 6.46
+slinger 10.15
+spearman 6.67
+standard 9.72
+swordmaster 7.66
+swordsman 6.84
+war_captain 7.89
+{
+  "current_rgba_mib": 636.6961669921875,
+  "body_rgba_mib": 318.34808349609375,
+  "mask_rg_mib": 159.17404174804688,
+  "split_rg_mib": 477.5221252441406,
+  "attack2_savings_rgba_mib": 79.58702087402344,
+  "attack2_savings_rg_mib": 59.69026565551758,
+  "bc7_or_etc2_color_rg8_mask_mib": 238.91748046875,
+  "color_mask_block_compressed_mib": 159.48687744140625,
+  "exact_dedupe_fixedcell_rg_mib": 352.65839767456055,
+  "rect_packed_rg_mib": 152.5792236328125,
+  "rect_packed_rgba_mib": 203.43896484375
+}
+closest attack [(3.894540722403884, 'arquebusier', 'sarven', 1.4062156677246094, {'game_scale_gray_mae_255': 3.894540722403884, 'alpha_iou': 0.9602046752838669, 'fraction_abs_diff_gt16': 0.0443130138177854}), (4.9525649136079775, 'arquebusier', 'erenwald', 1.5091094970703125, {'game_scale_gray_mae_255': 4.9525649136079775, 'alpha_iou': 0.9567100189259895, 'fraction_abs_diff_gt16': 0.06964802784977106}), (5.583712705253796, 'archer', 'sarven', 1.46337890625, {'game_scale_gray_mae_255': 5.583712705253796, 'alpha_iou': 0.8825181875130094, 'fraction_abs_diff_gt16': 0.09500062966458539}), (5.6953133743559, 'crossbowman', 'sarven', 1.3147544860839844, {'game_scale_gray_mae_255': 5.6953133743559, 'alpha_iou': 0.9551255614444825, 'fraction_abs_diff_gt16': 0.0878091156538351}), (6.282238205270768, 'militia', 'erenwald', 1.3147544860839844, {'game_scale_gray_mae_255': 6.282238205270768, 'alpha_iou': 0.8710481494128357, 'fraction_abs_diff_gt16': 0.1191372500500542}), (6.474064687005906, 'archer', 'erenwald', 1.5434074401855469, {'game_scale_gray_mae_255': 6.474064687005906, 'alpha_iou': 0.8668052671146567, 'fraction_abs_diff_gt16': 0.11957413422767472}), (6.532704620077279, 'crossbowman', 'erenwald', 1.3147544860839844, {'game_scale_gray_mae_255': 6.532704620077279, 'alpha_iou': 0.9317667923581108, 'fraction_abs_diff_gt16': 0.10547486182906371}), (7.166319271152992, 'slinger', 'erenwald', 1.3261871337890625, {'game_scale_gray_mae_255': 7.166319271152992, 'alpha_iou': 0.8688382082594621, 'fraction_abs_diff_gt16': 0.14200314938341682})]
+closest culture [{'role': 'slinger', 'game_scale_gray_mae_255': 9.687908876886805, 'alpha_iou': 0.9186875404930466, 'fraction_abs_diff_gt16': 0.1615697293826997, 'optional_remove_sarven_rg_mib': 10.518035888671875}, {'role': 'archer', 'game_scale_gray_mae_255': 11.049690704004002, 'alpha_iou': 0.8741568534526873, 'fraction_abs_diff_gt16': 0.2069589016357446, 'optional_remove_sarven_rg_mib': 11.70703125}, {'role': 'greatsword', 'game_scale_gray_mae_255': 14.236993201675672, 'alpha_iou': 0.8220375109234359, 'fraction_abs_diff_gt16': 0.3281913087573376, 'optional_remove_sarven_rg_mib': 11.3411865234375}, {'role': 'crossbowman', 'game_scale_gray_mae_255': 14.88359279635039, 'alpha_iou': 0.8755524053952959, 'fraction_abs_diff_gt16': 0.2957020829122182, 'optional_remove_sarven_rg_mib': 10.518035888671875}, {'role': 'sapper', 'game_scale_gray_mae_255': 16.08213470461901, 'alpha_iou': 0.8204926304266651, 'fraction_abs_diff_gt16': 0.3298734033417606, 'optional_remove_sarven_rg_mib': 10.700958251953125}, {'role': 'arquebusier', 'game_scale_gray_mae_255': 16.409704023774324, 'alpha_iou': 0.9170148734035636, 'fraction_abs_diff_gt16': 0.29073247506766436, 'optional_remove_sarven_rg_mib': 11.249725341796875}]

@@ -1,0 +1,1844 @@
+{
+  "appearances": 40,
+  "crops_verified": 40,
+  "color_and_mask_files_verified": 480,
+  "body_cells": 5760,
+  "totals": {
+    "current_rgba_mib": 636.6961669921875,
+    "body_rgba_mib": 318.34808349609375,
+    "mask_rg_mib": 159.17404174804688,
+    "split_rg_mib": 477.5221252441406,
+    "attack2_savings_rgba_mib": 79.58702087402344,
+    "attack2_savings_rg_mib": 59.69026565551758,
+    "bc7_or_etc2_color_rg8_mask_mib": 238.91748046875,
+    "color_mask_block_compressed_mib": 159.48687744140625,
+    "exact_dedupe_fixedcell_rg_mib": 352.65839767456055,
+    "rect_packed_rg_mib": 152.5792236328125,
+    "rect_packed_rgba_mib": 203.43896484375
+  },
+  "rows": [
+    {
+      "role": "archer",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        9,
+        111,
+        135
+      ],
+      "side_width": 666,
+      "side_height": 3240,
+      "joined_width": 1332,
+      "current_rgba_mib": 16.4630126953125,
+      "body_rgba_mib": 8.23150634765625,
+      "mask_rg_mib": 4.115753173828125,
+      "split_rg_mib": 12.347259521484375,
+      "attack2_savings_rgba_mib": 2.0578765869140625,
+      "attack2_savings_rg_mib": 1.5434074401855469,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.1798095703125,
+      "color_mask_block_compressed_mib": 4.12811279296875,
+      "exact_unique_cells": 120,
+      "exact_dedupe_fixedcell_rg_mib": 10.289382934570312,
+      "rect_packed_size": [
+        704,
+        1072
+      ],
+      "rect_packed_occupancy": 0.9456649635345997,
+      "rect_dense_pixels": 713682,
+      "rect_gutter_pixels": 76068,
+      "rect_alpha_padding_pixels": 140524,
+      "rect_shelf_padding_pixels": 41006,
+      "rect_alpha_box_pixels": 497090,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.318359375,
+      "rect_packed_rgba_mib": 5.7578125,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 6.474064687005906,
+        "alpha_iou": 0.8668052671146567,
+        "fraction_abs_diff_gt16": 0.11957413422767472
+      },
+      "unique_mask_pairs": 1405
+    },
+    {
+      "role": "archer",
+      "faction": "sarven",
+      "crop": [
+        9,
+        16,
+        111,
+        128
+      ],
+      "side_width": 666,
+      "side_height": 3072,
+      "joined_width": 1332,
+      "current_rgba_mib": 15.609375,
+      "body_rgba_mib": 7.8046875,
+      "mask_rg_mib": 3.90234375,
+      "split_rg_mib": 11.70703125,
+      "attack2_savings_rgba_mib": 1.951171875,
+      "attack2_savings_rg_mib": 1.46337890625,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.859375,
+      "color_mask_block_compressed_mib": 3.9140625,
+      "exact_unique_cells": 120,
+      "exact_dedupe_fixedcell_rg_mib": 9.755859375,
+      "rect_packed_size": [
+        896,
+        829
+      ],
+      "rect_packed_occupancy": 0.9429955410994313,
+      "rect_dense_pixels": 700442,
+      "rect_gutter_pixels": 74656,
+      "rect_alpha_padding_pixels": 137605,
+      "rect_shelf_padding_pixels": 42342,
+      "rect_alpha_box_pixels": 488181,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.250244140625,
+      "rect_packed_rgba_mib": 5.6669921875,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 5.583712705253796,
+        "alpha_iou": 0.8825181875130094,
+        "fraction_abs_diff_gt16": 0.09500062966458539
+      },
+      "unique_mask_pairs": 1507
+    },
+    {
+      "role": "arquebusier",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        12,
+        111,
+        132
+      ],
+      "side_width": 666,
+      "side_height": 3168,
+      "joined_width": 1332,
+      "current_rgba_mib": 16.09716796875,
+      "body_rgba_mib": 8.048583984375,
+      "mask_rg_mib": 4.0242919921875,
+      "split_rg_mib": 12.0728759765625,
+      "attack2_savings_rgba_mib": 2.01214599609375,
+      "attack2_savings_rg_mib": 1.5091094970703125,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.04248046875,
+      "color_mask_block_compressed_mib": 4.036376953125,
+      "exact_unique_cells": 120,
+      "exact_dedupe_fixedcell_rg_mib": 10.06072998046875,
+      "rect_packed_size": [
+        1152,
+        654
+      ],
+      "rect_packed_occupancy": 0.9474614020557255,
+      "rect_dense_pixels": 713825,
+      "rect_gutter_pixels": 76204,
+      "rect_alpha_padding_pixels": 140548,
+      "rect_shelf_padding_pixels": 39583,
+      "rect_alpha_box_pixels": 497073,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.31103515625,
+      "rect_packed_rgba_mib": 5.748046875,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 4.9525649136079775,
+        "alpha_iou": 0.9567100189259895,
+        "fraction_abs_diff_gt16": 0.06964802784977106
+      },
+      "unique_mask_pairs": 1430
+    },
+    {
+      "role": "arquebusier",
+      "faction": "sarven",
+      "crop": [
+        9,
+        21,
+        111,
+        123
+      ],
+      "side_width": 666,
+      "side_height": 2952,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.9996337890625,
+      "body_rgba_mib": 7.49981689453125,
+      "mask_rg_mib": 3.749908447265625,
+      "split_rg_mib": 11.249725341796875,
+      "attack2_savings_rgba_mib": 1.8749542236328125,
+      "attack2_savings_rg_mib": 1.4062156677246094,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.6304931640625,
+      "color_mask_block_compressed_mib": 3.76116943359375,
+      "exact_unique_cells": 120,
+      "exact_dedupe_fixedcell_rg_mib": 9.374771118164062,
+      "rect_packed_size": [
+        1088,
+        621
+      ],
+      "rect_packed_occupancy": 0.9567023065264754,
+      "rect_dense_pixels": 646394,
+      "rect_gutter_pixels": 72488,
+      "rect_alpha_padding_pixels": 133386,
+      "rect_shelf_padding_pixels": 29254,
+      "rect_alpha_box_pixels": 440520,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.8660888671875,
+      "rect_packed_rgba_mib": 5.15478515625,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 3.894540722403884,
+        "alpha_iou": 0.9602046752838669,
+        "fraction_abs_diff_gt16": 0.0443130138177854
+      },
+      "unique_mask_pairs": 1658
+    },
+    {
+      "role": "billman",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        11,
+        117,
+        133
+      ],
+      "side_width": 702,
+      "side_height": 3192,
+      "joined_width": 1404,
+      "current_rgba_mib": 17.0958251953125,
+      "body_rgba_mib": 8.54791259765625,
+      "mask_rg_mib": 4.273956298828125,
+      "split_rg_mib": 12.821868896484375,
+      "attack2_savings_rgba_mib": 2.1369781494140625,
+      "attack2_savings_rg_mib": 1.6027336120605469,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.417022705078125,
+      "color_mask_block_compressed_mib": 4.2861328125,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 8.815034866333008,
+      "rect_packed_size": [
+        960,
+        720
+      ],
+      "rect_packed_occupancy": 0.9509375,
+      "rect_dense_pixels": 657288,
+      "rect_gutter_pixels": 64476,
+      "rect_alpha_padding_pixels": 119171,
+      "rect_shelf_padding_pixels": 33912,
+      "rect_alpha_box_pixels": 473641,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.955078125,
+      "rect_packed_rgba_mib": 5.2734375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.633158144913558,
+        "alpha_iou": 0.8200642936522843,
+        "fraction_abs_diff_gt16": 0.22265991758467912
+      },
+      "unique_mask_pairs": 8149
+    },
+    {
+      "role": "billman",
+      "faction": "sarven",
+      "crop": [
+        3,
+        10,
+        126,
+        134
+      ],
+      "side_width": 756,
+      "side_height": 3216,
+      "joined_width": 1512,
+      "current_rgba_mib": 18.54931640625,
+      "body_rgba_mib": 9.274658203125,
+      "mask_rg_mib": 4.6373291015625,
+      "split_rg_mib": 13.9119873046875,
+      "attack2_savings_rgba_mib": 2.31866455078125,
+      "attack2_savings_rg_mib": 1.7389984130859375,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.95599365234375,
+      "color_mask_block_compressed_mib": 4.6373291015625,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 9.564491271972656,
+      "rect_packed_size": [
+        704,
+        925
+      ],
+      "rect_packed_occupancy": 0.9428808353808353,
+      "rect_dense_pixels": 614004,
+      "rect_gutter_pixels": 63136,
+      "rect_alpha_padding_pixels": 116234,
+      "rect_shelf_padding_pixels": 37196,
+      "rect_alpha_box_pixels": 434634,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.7261962890625,
+      "rect_packed_rgba_mib": 4.96826171875,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.780429921860764,
+        "alpha_iou": 0.816971249548017,
+        "fraction_abs_diff_gt16": 0.22737305486628934
+      },
+      "unique_mask_pairs": 12027
+    },
+    {
+      "role": "crossbowman",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "side_width": 666,
+      "side_height": 2760,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.0240478515625,
+      "body_rgba_mib": 7.01202392578125,
+      "mask_rg_mib": 3.506011962890625,
+      "split_rg_mib": 10.518035888671875,
+      "attack2_savings_rgba_mib": 1.7530059814453125,
+      "attack2_savings_rg_mib": 1.3147544860839844,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.2642822265625,
+      "color_mask_block_compressed_mib": 3.51654052734375,
+      "exact_unique_cells": 123,
+      "exact_dedupe_fixedcell_rg_mib": 8.984155654907227,
+      "rect_packed_size": [
+        1536,
+        497
+      ],
+      "rect_packed_occupancy": 0.9626260165157612,
+      "rect_dense_pixels": 734861,
+      "rect_gutter_pixels": 76248,
+      "rect_alpha_padding_pixels": 140480,
+      "rect_shelf_padding_pixels": 28531,
+      "rect_alpha_box_pixels": 518133,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.3681640625,
+      "rect_packed_rgba_mib": 5.82421875,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 6.532704620077279,
+        "alpha_iou": 0.9317667923581108,
+        "fraction_abs_diff_gt16": 0.10547486182906371
+      },
+      "unique_mask_pairs": 1866
+    },
+    {
+      "role": "crossbowman",
+      "faction": "sarven",
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "side_width": 666,
+      "side_height": 2760,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.0240478515625,
+      "body_rgba_mib": 7.01202392578125,
+      "mask_rg_mib": 3.506011962890625,
+      "split_rg_mib": 10.518035888671875,
+      "attack2_savings_rgba_mib": 1.7530059814453125,
+      "attack2_savings_rg_mib": 1.3147544860839844,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.2642822265625,
+      "color_mask_block_compressed_mib": 3.51654052734375,
+      "exact_unique_cells": 123,
+      "exact_dedupe_fixedcell_rg_mib": 8.984155654907227,
+      "rect_packed_size": [
+        768,
+        898
+      ],
+      "rect_packed_occupancy": 0.9554957196547884,
+      "rect_dense_pixels": 658971,
+      "rect_gutter_pixels": 73516,
+      "rect_alpha_padding_pixels": 135048,
+      "rect_shelf_padding_pixels": 30693,
+      "rect_alpha_box_pixels": 450407,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.9462890625,
+      "rect_packed_rgba_mib": 5.26171875,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 5.6953133743559,
+        "alpha_iou": 0.9551255614444825,
+        "fraction_abs_diff_gt16": 0.0878091156538351
+      },
+      "unique_mask_pairs": 1609
+    },
+    {
+      "role": "drill_captain",
+      "faction": "erenwald",
+      "crop": [
+        1,
+        13,
+        119,
+        131
+      ],
+      "side_width": 714,
+      "side_height": 3144,
+      "joined_width": 1428,
+      "current_rgba_mib": 17.1265869140625,
+      "body_rgba_mib": 8.56329345703125,
+      "mask_rg_mib": 4.281646728515625,
+      "split_rg_mib": 12.844940185546875,
+      "attack2_savings_rgba_mib": 2.1408233642578125,
+      "attack2_savings_rg_mib": 1.6056175231933594,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.428466796875,
+      "color_mask_block_compressed_mib": 4.29364013671875,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 8.830896377563477,
+      "rect_packed_size": [
+        448,
+        1559
+      ],
+      "rect_packed_occupancy": 0.9553413932924035,
+      "rect_dense_pixels": 667241,
+      "rect_gutter_pixels": 66732,
+      "rect_alpha_padding_pixels": 123324,
+      "rect_shelf_padding_pixels": 31191,
+      "rect_alpha_box_pixels": 477185,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.9964599609375,
+      "rect_packed_rgba_mib": 5.32861328125,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 12.964118039247108,
+        "alpha_iou": 0.8634381966510325,
+        "fraction_abs_diff_gt16": 0.26084565154723754
+      },
+      "unique_mask_pairs": 7757
+    },
+    {
+      "role": "drill_captain",
+      "faction": "sarven",
+      "crop": [
+        5,
+        28,
+        115,
+        116
+      ],
+      "side_width": 690,
+      "side_height": 2784,
+      "joined_width": 1380,
+      "current_rgba_mib": 14.65576171875,
+      "body_rgba_mib": 7.327880859375,
+      "mask_rg_mib": 3.6639404296875,
+      "split_rg_mib": 10.9918212890625,
+      "attack2_savings_rgba_mib": 1.83197021484375,
+      "attack2_savings_rg_mib": 1.3739776611328125,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.501220703125,
+      "color_mask_block_compressed_mib": 3.674560546875,
+      "exact_unique_cells": 102,
+      "exact_dedupe_fixedcell_rg_mib": 7.7858734130859375,
+      "rect_packed_size": [
+        1920,
+        303
+      ],
+      "rect_packed_occupancy": 0.9428750687568757,
+      "rect_dense_pixels": 548527,
+      "rect_gutter_pixels": 61028,
+      "rect_alpha_padding_pixels": 111690,
+      "rect_shelf_padding_pixels": 33233,
+      "rect_alpha_box_pixels": 375809,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.328857421875,
+      "rect_packed_rgba_mib": 4.4384765625,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 11.000763397932513,
+        "alpha_iou": 0.8935695508025836,
+        "fraction_abs_diff_gt16": 0.21098080596169733
+      },
+      "unique_mask_pairs": 4309
+    },
+    {
+      "role": "drummer",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "side_width": 666,
+      "side_height": 2760,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.0240478515625,
+      "body_rgba_mib": 7.01202392578125,
+      "mask_rg_mib": 3.506011962890625,
+      "split_rg_mib": 10.518035888671875,
+      "attack2_savings_rgba_mib": 1.7530059814453125,
+      "attack2_savings_rg_mib": 1.3147544860839844,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.2642822265625,
+      "color_mask_block_compressed_mib": 3.51654052734375,
+      "exact_unique_cells": 100,
+      "exact_dedupe_fixedcell_rg_mib": 7.304191589355469,
+      "rect_packed_size": [
+        1664,
+        297
+      ],
+      "rect_packed_occupancy": 0.9479652292152292,
+      "rect_dense_pixels": 468492,
+      "rect_gutter_pixels": 56600,
+      "rect_alpha_padding_pixels": 103444,
+      "rect_shelf_padding_pixels": 25716,
+      "rect_alpha_box_pixels": 308448,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 2.827880859375,
+      "rect_packed_rgba_mib": 3.7705078125,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 7.59901157467276,
+        "alpha_iou": 0.9343094083981582,
+        "fraction_abs_diff_gt16": 0.1526956836534032
+      },
+      "unique_mask_pairs": 7396
+    },
+    {
+      "role": "drummer",
+      "faction": "sarven",
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "side_width": 666,
+      "side_height": 2760,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.0240478515625,
+      "body_rgba_mib": 7.01202392578125,
+      "mask_rg_mib": 3.506011962890625,
+      "split_rg_mib": 10.518035888671875,
+      "attack2_savings_rgba_mib": 1.7530059814453125,
+      "attack2_savings_rg_mib": 1.3147544860839844,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.2642822265625,
+      "color_mask_block_compressed_mib": 3.51654052734375,
+      "exact_unique_cells": 102,
+      "exact_dedupe_fixedcell_rg_mib": 7.450275421142578,
+      "rect_packed_size": [
+        768,
+        668
+      ],
+      "rect_packed_occupancy": 0.9294750343063872,
+      "rect_dense_pixels": 476843,
+      "rect_gutter_pixels": 57212,
+      "rect_alpha_padding_pixels": 104470,
+      "rect_shelf_padding_pixels": 36181,
+      "rect_alpha_box_pixels": 315161,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 2.935546875,
+      "rect_packed_rgba_mib": 3.9140625,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 7.426169484982271,
+        "alpha_iou": 0.9377082627830148,
+        "fraction_abs_diff_gt16": 0.14893065307292017
+      },
+      "unique_mask_pairs": 10350
+    },
+    {
+      "role": "greatsword",
+      "faction": "erenwald",
+      "crop": [
+        1,
+        14,
+        119,
+        130
+      ],
+      "side_width": 714,
+      "side_height": 3120,
+      "joined_width": 1428,
+      "current_rgba_mib": 16.995849609375,
+      "body_rgba_mib": 8.4979248046875,
+      "mask_rg_mib": 4.24896240234375,
+      "split_rg_mib": 12.74688720703125,
+      "attack2_savings_rgba_mib": 2.124481201171875,
+      "attack2_savings_rg_mib": 1.5933609008789062,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.37939453125,
+      "color_mask_block_compressed_mib": 4.2608642578125,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 8.763484954833984,
+      "rect_packed_size": [
+        384,
+        1620
+      ],
+      "rect_packed_occupancy": 0.9399964634773662,
+      "rect_dense_pixels": 584753,
+      "rect_gutter_pixels": 61748,
+      "rect_alpha_padding_pixels": 113435,
+      "rect_shelf_padding_pixels": 37327,
+      "rect_alpha_box_pixels": 409570,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.5595703125,
+      "rect_packed_rgba_mib": 4.74609375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.180812612996457,
+        "alpha_iou": 0.8758369305948773,
+        "fraction_abs_diff_gt16": 0.21011579262775415
+      },
+      "unique_mask_pairs": 10451
+    },
+    {
+      "role": "greatsword",
+      "faction": "sarven",
+      "crop": [
+        9,
+        20,
+        111,
+        124
+      ],
+      "side_width": 666,
+      "side_height": 2976,
+      "joined_width": 1332,
+      "current_rgba_mib": 15.12158203125,
+      "body_rgba_mib": 7.560791015625,
+      "mask_rg_mib": 3.7803955078125,
+      "split_rg_mib": 11.3411865234375,
+      "attack2_savings_rgba_mib": 1.89019775390625,
+      "attack2_savings_rg_mib": 1.4176483154296875,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.67626953125,
+      "color_mask_block_compressed_mib": 3.791748046875,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 7.797065734863281,
+      "rect_packed_size": [
+        1280,
+        510
+      ],
+      "rect_packed_occupancy": 0.9368121936274509,
+      "rect_dense_pixels": 611551,
+      "rect_gutter_pixels": 62436,
+      "rect_alpha_padding_pixels": 115152,
+      "rect_shelf_padding_pixels": 41249,
+      "rect_alpha_box_pixels": 433963,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.7353515625,
+      "rect_packed_rgba_mib": 4.98046875,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.284983650636622,
+        "alpha_iou": 0.8360488769551605,
+        "fraction_abs_diff_gt16": 0.22521652310760457
+      },
+      "unique_mask_pairs": 10253
+    },
+    {
+      "role": "halberdier",
+      "faction": "erenwald",
+      "crop": [
+        6,
+        9,
+        129,
+        135
+      ],
+      "side_width": 774,
+      "side_height": 3240,
+      "joined_width": 1548,
+      "current_rgba_mib": 19.1326904296875,
+      "body_rgba_mib": 9.56634521484375,
+      "mask_rg_mib": 4.783172607421875,
+      "split_rg_mib": 14.349517822265625,
+      "attack2_savings_rgba_mib": 2.3915863037109375,
+      "attack2_savings_rg_mib": 1.7936897277832031,
+      "bc7_or_etc2_color_rg8_mask_mib": 7.180938720703125,
+      "color_mask_block_compressed_mib": 4.7955322265625,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 9.865293502807617,
+      "rect_packed_size": [
+        512,
+        1264
+      ],
+      "rect_packed_occupancy": 0.9517482322982594,
+      "rect_dense_pixels": 615941,
+      "rect_gutter_pixels": 63964,
+      "rect_alpha_padding_pixels": 117946,
+      "rect_shelf_padding_pixels": 31227,
+      "rect_alpha_box_pixels": 434031,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.703125,
+      "rect_packed_rgba_mib": 4.9375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 9.671485158554372,
+        "alpha_iou": 0.8836348569761018,
+        "fraction_abs_diff_gt16": 0.20325164635036472
+      },
+      "unique_mask_pairs": 7786
+    },
+    {
+      "role": "halberdier",
+      "faction": "sarven",
+      "crop": [
+        9,
+        9,
+        126,
+        135
+      ],
+      "side_width": 756,
+      "side_height": 3240,
+      "joined_width": 1512,
+      "current_rgba_mib": 18.687744140625,
+      "body_rgba_mib": 9.3438720703125,
+      "mask_rg_mib": 4.67193603515625,
+      "split_rg_mib": 14.01580810546875,
+      "attack2_savings_rgba_mib": 2.335968017578125,
+      "attack2_savings_rg_mib": 1.7519760131835938,
+      "bc7_or_etc2_color_rg8_mask_mib": 7.007904052734375,
+      "color_mask_block_compressed_mib": 4.67193603515625,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 9.635868072509766,
+      "rect_packed_size": [
+        768,
+        938
+      ],
+      "rect_packed_occupancy": 0.9469685612117982,
+      "rect_dense_pixels": 682181,
+      "rect_gutter_pixels": 65756,
+      "rect_alpha_padding_pixels": 121736,
+      "rect_shelf_padding_pixels": 38203,
+      "rect_alpha_box_pixels": 494689,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.1220703125,
+      "rect_packed_rgba_mib": 5.49609375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 9.172620490410475,
+        "alpha_iou": 0.8814853505368095,
+        "fraction_abs_diff_gt16": 0.2011506705485305
+      },
+      "unique_mask_pairs": 10034
+    },
+    {
+      "role": "medic",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "side_width": 666,
+      "side_height": 2760,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.0240478515625,
+      "body_rgba_mib": 7.01202392578125,
+      "mask_rg_mib": 3.506011962890625,
+      "split_rg_mib": 10.518035888671875,
+      "attack2_savings_rgba_mib": 1.7530059814453125,
+      "attack2_savings_rg_mib": 1.3147544860839844,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.2642822265625,
+      "color_mask_block_compressed_mib": 3.51654052734375,
+      "exact_unique_cells": 102,
+      "exact_dedupe_fixedcell_rg_mib": 7.450275421142578,
+      "rect_packed_size": [
+        512,
+        1039
+      ],
+      "rect_packed_occupancy": 0.9311800709817132,
+      "rect_dense_pixels": 495358,
+      "rect_gutter_pixels": 57984,
+      "rect_alpha_padding_pixels": 106032,
+      "rect_shelf_padding_pixels": 36610,
+      "rect_alpha_box_pixels": 331342,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.0439453125,
+      "rect_packed_rgba_mib": 4.05859375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.969213311554793,
+        "alpha_iou": 0.9260900547642282,
+        "fraction_abs_diff_gt16": 0.22270435794068522
+      },
+      "unique_mask_pairs": 3989
+    },
+    {
+      "role": "medic",
+      "faction": "sarven",
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "side_width": 666,
+      "side_height": 2760,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.0240478515625,
+      "body_rgba_mib": 7.01202392578125,
+      "mask_rg_mib": 3.506011962890625,
+      "split_rg_mib": 10.518035888671875,
+      "attack2_savings_rgba_mib": 1.7530059814453125,
+      "attack2_savings_rg_mib": 1.3147544860839844,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.2642822265625,
+      "color_mask_block_compressed_mib": 3.51654052734375,
+      "exact_unique_cells": 102,
+      "exact_dedupe_fixedcell_rg_mib": 7.450275421142578,
+      "rect_packed_size": [
+        896,
+        577
+      ],
+      "rect_packed_occupancy": 0.9489566569695469,
+      "rect_dense_pixels": 490603,
+      "rect_gutter_pixels": 57788,
+      "rect_alpha_padding_pixels": 105640,
+      "rect_shelf_padding_pixels": 26389,
+      "rect_alpha_box_pixels": 327175,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 2.958251953125,
+      "rect_packed_rgba_mib": 3.9443359375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 12.042578123708203,
+        "alpha_iou": 0.9301996432273465,
+        "fraction_abs_diff_gt16": 0.23243215611412385
+      },
+      "unique_mask_pairs": 10202
+    },
+    {
+      "role": "militia",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "side_width": 666,
+      "side_height": 2760,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.0240478515625,
+      "body_rgba_mib": 7.01202392578125,
+      "mask_rg_mib": 3.506011962890625,
+      "split_rg_mib": 10.518035888671875,
+      "attack2_savings_rgba_mib": 1.7530059814453125,
+      "attack2_savings_rg_mib": 1.3147544860839844,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.2642822265625,
+      "color_mask_block_compressed_mib": 3.51654052734375,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 7.231149673461914,
+      "rect_packed_size": [
+        1984,
+        295
+      ],
+      "rect_packed_occupancy": 0.9357914160743576,
+      "rect_dense_pixels": 547700,
+      "rect_gutter_pixels": 59332,
+      "rect_alpha_padding_pixels": 108896,
+      "rect_shelf_padding_pixels": 37580,
+      "rect_alpha_box_pixels": 379472,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.3489990234375,
+      "rect_packed_rgba_mib": 4.46533203125,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 6.282238205270768,
+        "alpha_iou": 0.8710481494128357,
+        "fraction_abs_diff_gt16": 0.1191372500500542
+      },
+      "unique_mask_pairs": 256
+    },
+    {
+      "role": "militia",
+      "faction": "sarven",
+      "crop": [
+        9,
+        31,
+        111,
+        113
+      ],
+      "side_width": 666,
+      "side_height": 2712,
+      "joined_width": 1332,
+      "current_rgba_mib": 13.7801513671875,
+      "body_rgba_mib": 6.89007568359375,
+      "mask_rg_mib": 3.445037841796875,
+      "split_rg_mib": 10.335113525390625,
+      "attack2_savings_rgba_mib": 1.7225189208984375,
+      "attack2_savings_rg_mib": 1.2918891906738281,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.1727294921875,
+      "color_mask_block_compressed_mib": 3.45538330078125,
+      "exact_unique_cells": 102,
+      "exact_dedupe_fixedcell_rg_mib": 7.320705413818359,
+      "rect_packed_size": [
+        576,
+        943
+      ],
+      "rect_packed_occupancy": 0.9453852215152586,
+      "rect_dense_pixels": 513503,
+      "rect_gutter_pixels": 58696,
+      "rect_alpha_padding_pixels": 107462,
+      "rect_shelf_padding_pixels": 29665,
+      "rect_alpha_box_pixels": 347345,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.1080322265625,
+      "rect_packed_rgba_mib": 4.14404296875,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 8.523158968835725,
+        "alpha_iou": 0.8860473645912355,
+        "fraction_abs_diff_gt16": 0.17196290515653467
+      },
+      "unique_mask_pairs": 2907
+    },
+    {
+      "role": "pavise",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        26,
+        111,
+        118
+      ],
+      "side_width": 666,
+      "side_height": 2832,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.389892578125,
+      "body_rgba_mib": 7.1949462890625,
+      "mask_rg_mib": 3.59747314453125,
+      "split_rg_mib": 10.79241943359375,
+      "attack2_savings_rgba_mib": 1.798736572265625,
+      "attack2_savings_rg_mib": 1.3490524291992188,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.401611328125,
+      "color_mask_block_compressed_mib": 3.6082763671875,
+      "exact_unique_cells": 105,
+      "exact_dedupe_fixedcell_rg_mib": 7.869472503662109,
+      "rect_packed_size": [
+        1152,
+        610
+      ],
+      "rect_packed_occupancy": 0.9498107354280511,
+      "rect_dense_pixels": 667451,
+      "rect_gutter_pixels": 67216,
+      "rect_alpha_padding_pixels": 122628,
+      "rect_shelf_padding_pixels": 35269,
+      "rect_alpha_box_pixels": 477607,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.02099609375,
+      "rect_packed_rgba_mib": 5.361328125,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 13.055998389016002,
+        "alpha_iou": 0.8769520382172068,
+        "fraction_abs_diff_gt16": 0.2653027312214509
+      },
+      "unique_mask_pairs": 1277
+    },
+    {
+      "role": "pavise",
+      "faction": "sarven",
+      "crop": [
+        9,
+        27,
+        111,
+        117
+      ],
+      "side_width": 666,
+      "side_height": 2808,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.2679443359375,
+      "body_rgba_mib": 7.13397216796875,
+      "mask_rg_mib": 3.566986083984375,
+      "split_rg_mib": 10.700958251953125,
+      "attack2_savings_rgba_mib": 1.7834930419921875,
+      "attack2_savings_rg_mib": 1.3376197814941406,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.3558349609375,
+      "color_mask_block_compressed_mib": 3.57769775390625,
+      "exact_unique_cells": 105,
+      "exact_dedupe_fixedcell_rg_mib": 7.80278205871582,
+      "rect_packed_size": [
+        1664,
+        409
+      ],
+      "rect_packed_occupancy": 0.9573684643596013,
+      "rect_dense_pixels": 651562,
+      "rect_gutter_pixels": 66608,
+      "rect_alpha_padding_pixels": 121692,
+      "rect_shelf_padding_pixels": 29014,
+      "rect_alpha_box_pixels": 463262,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.894287109375,
+      "rect_packed_rgba_mib": 5.1923828125,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 12.276280550353361,
+        "alpha_iou": 0.8742878315282225,
+        "fraction_abs_diff_gt16": 0.2588368261136849
+      },
+      "unique_mask_pairs": 1343
+    },
+    {
+      "role": "pikeman",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        4,
+        132,
+        140
+      ],
+      "side_width": 792,
+      "side_height": 3360,
+      "joined_width": 1584,
+      "current_rgba_mib": 20.302734375,
+      "body_rgba_mib": 10.1513671875,
+      "mask_rg_mib": 5.07568359375,
+      "split_rg_mib": 15.22705078125,
+      "attack2_savings_rgba_mib": 2.537841796875,
+      "attack2_savings_rg_mib": 1.90338134765625,
+      "bc7_or_etc2_color_rg8_mask_mib": 7.613525390625,
+      "color_mask_block_compressed_mib": 5.07568359375,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 10.468597412109375,
+      "rect_packed_size": [
+        1280,
+        562
+      ],
+      "rect_packed_occupancy": 0.9471113211743772,
+      "rect_dense_pixels": 681314,
+      "rect_gutter_pixels": 66908,
+      "rect_alpha_padding_pixels": 123983,
+      "rect_shelf_padding_pixels": 38046,
+      "rect_alpha_box_pixels": 490423,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.1162109375,
+      "rect_packed_rgba_mib": 5.48828125,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 7.572775560326353,
+        "alpha_iou": 0.8876111075066174,
+        "fraction_abs_diff_gt16": 0.1555137407583415
+      },
+      "unique_mask_pairs": 4391
+    },
+    {
+      "role": "pikeman",
+      "faction": "sarven",
+      "crop": [
+        5,
+        0,
+        141,
+        144
+      ],
+      "side_width": 846,
+      "side_height": 3456,
+      "joined_width": 1692,
+      "current_rgba_mib": 22.306640625,
+      "body_rgba_mib": 11.1533203125,
+      "mask_rg_mib": 5.57666015625,
+      "split_rg_mib": 16.72998046875,
+      "attack2_savings_rgba_mib": 2.788330078125,
+      "attack2_savings_rg_mib": 2.09124755859375,
+      "bc7_or_etc2_color_rg8_mask_mib": 8.37158203125,
+      "color_mask_block_compressed_mib": 5.58984375,
+      "exact_unique_cells": 102,
+      "exact_dedupe_fixedcell_rg_mib": 11.85040283203125,
+      "rect_packed_size": [
+        1344,
+        594
+      ],
+      "rect_packed_occupancy": 0.9373672238255571,
+      "rect_dense_pixels": 748334,
+      "rect_gutter_pixels": 71652,
+      "rect_alpha_padding_pixels": 132985,
+      "rect_shelf_padding_pixels": 50002,
+      "rect_alpha_box_pixels": 543697,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.568115234375,
+      "rect_packed_rgba_mib": 6.0908203125,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 9.58524122182243,
+        "alpha_iou": 0.8829726155203739,
+        "fraction_abs_diff_gt16": 0.20070714301083842
+      },
+      "unique_mask_pairs": 12951
+    },
+    {
+      "role": "rondashier",
+      "faction": "erenwald",
+      "crop": [
+        8,
+        25,
+        112,
+        119
+      ],
+      "side_width": 672,
+      "side_height": 2856,
+      "joined_width": 1344,
+      "current_rgba_mib": 14.642578125,
+      "body_rgba_mib": 7.3212890625,
+      "mask_rg_mib": 3.66064453125,
+      "split_rg_mib": 10.98193359375,
+      "attack2_savings_rgba_mib": 1.830322265625,
+      "attack2_savings_rg_mib": 1.37274169921875,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.490966796875,
+      "color_mask_block_compressed_mib": 3.66064453125,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 7.550079345703125,
+      "rect_packed_size": [
+        576,
+        1075
+      ],
+      "rect_packed_occupancy": 0.944437984496124,
+      "rect_dense_pixels": 584796,
+      "rect_gutter_pixels": 61112,
+      "rect_alpha_padding_pixels": 112461,
+      "rect_shelf_padding_pixels": 34404,
+      "rect_alpha_box_pixels": 411223,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.5430908203125,
+      "rect_packed_rgba_mib": 4.72412109375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 7.421259659923262,
+        "alpha_iou": 0.9002308606737726,
+        "fraction_abs_diff_gt16": 0.1415154782579211
+      },
+      "unique_mask_pairs": 5214
+    },
+    {
+      "role": "rondashier",
+      "faction": "sarven",
+      "crop": [
+        7,
+        31,
+        113,
+        113
+      ],
+      "side_width": 678,
+      "side_height": 2712,
+      "joined_width": 1356,
+      "current_rgba_mib": 14.0284423828125,
+      "body_rgba_mib": 7.01422119140625,
+      "mask_rg_mib": 3.507110595703125,
+      "split_rg_mib": 10.521331787109375,
+      "attack2_savings_rgba_mib": 1.7535552978515625,
+      "attack2_savings_rg_mib": 1.3151664733886719,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.265838623046875,
+      "color_mask_block_compressed_mib": 3.5174560546875,
+      "exact_unique_cells": 103,
+      "exact_dedupe_fixedcell_rg_mib": 7.525674819946289,
+      "rect_packed_size": [
+        832,
+        764
+      ],
+      "rect_packed_occupancy": 0.9583904928513894,
+      "rect_dense_pixels": 609199,
+      "rect_gutter_pixels": 63204,
+      "rect_alpha_padding_pixels": 116183,
+      "rect_shelf_padding_pixels": 26449,
+      "rect_alpha_box_pixels": 429812,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.63720703125,
+      "rect_packed_rgba_mib": 4.849609375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 8.849273899001828,
+        "alpha_iou": 0.9115159889137922,
+        "fraction_abs_diff_gt16": 0.17257647336305365
+      },
+      "unique_mask_pairs": 5034
+    },
+    {
+      "role": "sapper",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        27,
+        111,
+        117
+      ],
+      "side_width": 666,
+      "side_height": 2808,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.2679443359375,
+      "body_rgba_mib": 7.13397216796875,
+      "mask_rg_mib": 3.566986083984375,
+      "split_rg_mib": 10.700958251953125,
+      "attack2_savings_rgba_mib": 1.7834930419921875,
+      "attack2_savings_rg_mib": 1.3376197814941406,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.3558349609375,
+      "color_mask_block_compressed_mib": 3.57769775390625,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 7.356908798217773,
+      "rect_packed_size": [
+        1920,
+        297
+      ],
+      "rect_packed_occupancy": 0.9537492985409652,
+      "rect_dense_pixels": 543866,
+      "rect_gutter_pixels": 59092,
+      "rect_alpha_padding_pixels": 108612,
+      "rect_shelf_padding_pixels": 26374,
+      "rect_alpha_box_pixels": 376162,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.262939453125,
+      "rect_packed_rgba_mib": 4.3505859375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 11.102468621312994,
+        "alpha_iou": 0.825527938283283,
+        "fraction_abs_diff_gt16": 0.22491370476746558
+      },
+      "unique_mask_pairs": 6310
+    },
+    {
+      "role": "sapper",
+      "faction": "sarven",
+      "crop": [
+        9,
+        27,
+        111,
+        117
+      ],
+      "side_width": 666,
+      "side_height": 2808,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.2679443359375,
+      "body_rgba_mib": 7.13397216796875,
+      "mask_rg_mib": 3.566986083984375,
+      "split_rg_mib": 10.700958251953125,
+      "attack2_savings_rgba_mib": 1.7834930419921875,
+      "attack2_savings_rg_mib": 1.3376197814941406,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.3558349609375,
+      "color_mask_block_compressed_mib": 3.57769775390625,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 7.356908798217773,
+      "rect_packed_size": [
+        640,
+        872
+      ],
+      "rect_packed_occupancy": 0.951899369266055,
+      "rect_dense_pixels": 531236,
+      "rect_gutter_pixels": 58656,
+      "rect_alpha_padding_pixels": 107726,
+      "rect_shelf_padding_pixels": 26844,
+      "rect_alpha_box_pixels": 364854,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.193359375,
+      "rect_packed_rgba_mib": 4.2578125,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.220342903841162,
+        "alpha_iou": 0.8114911319781286,
+        "fraction_abs_diff_gt16": 0.207005515739896
+      },
+      "unique_mask_pairs": 7321
+    },
+    {
+      "role": "slinger",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        28,
+        111,
+        116
+      ],
+      "side_width": 666,
+      "side_height": 2784,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.14599609375,
+      "body_rgba_mib": 7.072998046875,
+      "mask_rg_mib": 3.5364990234375,
+      "split_rg_mib": 10.6094970703125,
+      "attack2_savings_rgba_mib": 1.76824951171875,
+      "attack2_savings_rg_mib": 1.3261871337890625,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.31005859375,
+      "color_mask_block_compressed_mib": 3.547119140625,
+      "exact_unique_cells": 141,
+      "exact_dedupe_fixedcell_rg_mib": 10.388465881347656,
+      "rect_packed_size": [
+        832,
+        1065
+      ],
+      "rect_packed_occupancy": 0.9556563741422897,
+      "rect_dense_pixels": 846788,
+      "rect_gutter_pixels": 87260,
+      "rect_alpha_padding_pixels": 160612,
+      "rect_shelf_padding_pixels": 39292,
+      "rect_alpha_box_pixels": 598916,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 5.0701904296875,
+      "rect_packed_rgba_mib": 6.76025390625,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 7.166319271152992,
+        "alpha_iou": 0.8688382082594621,
+        "fraction_abs_diff_gt16": 0.14200314938341682
+      },
+      "unique_mask_pairs": 1499
+    },
+    {
+      "role": "slinger",
+      "faction": "sarven",
+      "crop": [
+        9,
+        29,
+        111,
+        115
+      ],
+      "side_width": 666,
+      "side_height": 2760,
+      "joined_width": 1332,
+      "current_rgba_mib": 14.0240478515625,
+      "body_rgba_mib": 7.01202392578125,
+      "mask_rg_mib": 3.506011962890625,
+      "split_rg_mib": 10.518035888671875,
+      "attack2_savings_rgba_mib": 1.7530059814453125,
+      "attack2_savings_rg_mib": 1.3147544860839844,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.2642822265625,
+      "color_mask_block_compressed_mib": 3.51654052734375,
+      "exact_unique_cells": 141,
+      "exact_dedupe_fixedcell_rg_mib": 10.298910140991211,
+      "rect_packed_size": [
+        1472,
+        603
+      ],
+      "rect_packed_occupancy": 0.9533390565289495,
+      "rect_dense_pixels": 846199,
+      "rect_gutter_pixels": 87972,
+      "rect_alpha_padding_pixels": 161835,
+      "rect_shelf_padding_pixels": 41417,
+      "rect_alpha_box_pixels": 596392,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 5.0789794921875,
+      "rect_packed_rgba_mib": 6.77197265625,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 7.302057947558747,
+        "alpha_iou": 0.8759899113264079,
+        "fraction_abs_diff_gt16": 0.15208048290318837
+      },
+      "unique_mask_pairs": 1680
+    },
+    {
+      "role": "spearman",
+      "faction": "erenwald",
+      "crop": [
+        9,
+        17,
+        118,
+        127
+      ],
+      "side_width": 708,
+      "side_height": 3048,
+      "joined_width": 1416,
+      "current_rgba_mib": 16.464111328125,
+      "body_rgba_mib": 8.2320556640625,
+      "mask_rg_mib": 4.11602783203125,
+      "split_rg_mib": 12.34808349609375,
+      "attack2_savings_rgba_mib": 2.058013916015625,
+      "attack2_savings_rg_mib": 1.5435104370117188,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.174041748046875,
+      "color_mask_block_compressed_mib": 4.11602783203125,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 8.489307403564453,
+      "rect_packed_size": [
+        768,
+        722
+      ],
+      "rect_packed_occupancy": 0.9495163175207756,
+      "rect_dense_pixels": 526503,
+      "rect_gutter_pixels": 59532,
+      "rect_alpha_padding_pixels": 109135,
+      "rect_shelf_padding_pixels": 27993,
+      "rect_alpha_box_pixels": 357836,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.1728515625,
+      "rect_packed_rgba_mib": 4.23046875,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 8.506856146515652,
+        "alpha_iou": 0.9139380849755483,
+        "fraction_abs_diff_gt16": 0.16378350376160777
+      },
+      "unique_mask_pairs": 5674
+    },
+    {
+      "role": "spearman",
+      "faction": "sarven",
+      "crop": [
+        9,
+        8,
+        126,
+        136
+      ],
+      "side_width": 756,
+      "side_height": 3264,
+      "joined_width": 1512,
+      "current_rgba_mib": 18.826171875,
+      "body_rgba_mib": 9.4130859375,
+      "mask_rg_mib": 4.70654296875,
+      "split_rg_mib": 14.11962890625,
+      "attack2_savings_rgba_mib": 2.353271484375,
+      "attack2_savings_rg_mib": 1.76495361328125,
+      "bc7_or_etc2_color_rg8_mask_mib": 7.059814453125,
+      "color_mask_block_compressed_mib": 4.70654296875,
+      "exact_unique_cells": 102,
+      "exact_dedupe_fixedcell_rg_mib": 10.00140380859375,
+      "rect_packed_size": [
+        1408,
+        434
+      ],
+      "rect_packed_occupancy": 0.9468491437997486,
+      "rect_dense_pixels": 578593,
+      "rect_gutter_pixels": 63644,
+      "rect_alpha_padding_pixels": 117268,
+      "rect_shelf_padding_pixels": 32479,
+      "rect_alpha_box_pixels": 397681,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.49658203125,
+      "rect_packed_rgba_mib": 4.662109375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 8.347747820533566,
+        "alpha_iou": 0.9101886367021971,
+        "fraction_abs_diff_gt16": 0.17038573035641036
+      },
+      "unique_mask_pairs": 3511
+    },
+    {
+      "role": "standard",
+      "faction": "erenwald",
+      "crop": [
+        0,
+        6,
+        120,
+        138
+      ],
+      "side_width": 720,
+      "side_height": 3312,
+      "joined_width": 1440,
+      "current_rgba_mib": 18.193359375,
+      "body_rgba_mib": 9.0966796875,
+      "mask_rg_mib": 4.54833984375,
+      "split_rg_mib": 13.64501953125,
+      "attack2_savings_rgba_mib": 2.274169921875,
+      "attack2_savings_rg_mib": 1.70562744140625,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.822509765625,
+      "color_mask_block_compressed_mib": 4.54833984375,
+      "exact_unique_cells": 120,
+      "exact_dedupe_fixedcell_rg_mib": 11.370849609375,
+      "rect_packed_size": [
+        1472,
+        580
+      ],
+      "rect_packed_occupancy": 0.945207083958021,
+      "rect_dense_pixels": 806980,
+      "rect_gutter_pixels": 81188,
+      "rect_alpha_padding_pixels": 150498,
+      "rect_shelf_padding_pixels": 46780,
+      "rect_alpha_box_pixels": 575294,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.88525390625,
+      "rect_packed_rgba_mib": 6.513671875,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 11.521536118340128,
+        "alpha_iou": 0.8286492034928985,
+        "fraction_abs_diff_gt16": 0.25898608130841727
+      },
+      "unique_mask_pairs": 14455
+    },
+    {
+      "role": "standard",
+      "faction": "sarven",
+      "crop": [
+        0,
+        5,
+        120,
+        139
+      ],
+      "side_width": 720,
+      "side_height": 3336,
+      "joined_width": 1440,
+      "current_rgba_mib": 18.3251953125,
+      "body_rgba_mib": 9.16259765625,
+      "mask_rg_mib": 4.581298828125,
+      "split_rg_mib": 13.743896484375,
+      "attack2_savings_rgba_mib": 2.2906494140625,
+      "attack2_savings_rg_mib": 1.717987060546875,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.8719482421875,
+      "color_mask_block_compressed_mib": 4.581298828125,
+      "exact_unique_cells": 120,
+      "exact_dedupe_fixedcell_rg_mib": 11.4532470703125,
+      "rect_packed_size": [
+        1472,
+        574
+      ],
+      "rect_packed_occupancy": 0.9537806771701257,
+      "rect_dense_pixels": 805876,
+      "rect_gutter_pixels": 80888,
+      "rect_alpha_padding_pixels": 149909,
+      "rect_shelf_padding_pixels": 39052,
+      "rect_alpha_box_pixels": 575079,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.834716796875,
+      "rect_packed_rgba_mib": 6.4462890625,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.303705598667229,
+        "alpha_iou": 0.8363337214257252,
+        "fraction_abs_diff_gt16": 0.23003203386583992
+      },
+      "unique_mask_pairs": 20939
+    },
+    {
+      "role": "swordmaster",
+      "faction": "erenwald",
+      "crop": [
+        3,
+        13,
+        117,
+        131
+      ],
+      "side_width": 702,
+      "side_height": 3144,
+      "joined_width": 1404,
+      "current_rgba_mib": 16.8387451171875,
+      "body_rgba_mib": 8.41937255859375,
+      "mask_rg_mib": 4.209686279296875,
+      "split_rg_mib": 12.629058837890625,
+      "attack2_savings_rgba_mib": 2.1048431396484375,
+      "attack2_savings_rg_mib": 1.5786323547363281,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.320526123046875,
+      "color_mask_block_compressed_mib": 4.2216796875,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 8.682477951049805,
+      "rect_packed_size": [
+        1280,
+        548
+      ],
+      "rect_packed_occupancy": 0.9306469548357664,
+      "rect_dense_pixels": 652793,
+      "rect_gutter_pixels": 65268,
+      "rect_alpha_padding_pixels": 120381,
+      "rect_shelf_padding_pixels": 48647,
+      "rect_alpha_box_pixels": 467144,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.013671875,
+      "rect_packed_rgba_mib": 5.3515625,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.438590534536296,
+        "alpha_iou": 0.8624997426927105,
+        "fraction_abs_diff_gt16": 0.2063388325287297
+      },
+      "unique_mask_pairs": 5077
+    },
+    {
+      "role": "swordmaster",
+      "faction": "sarven",
+      "crop": [
+        5,
+        20,
+        115,
+        124
+      ],
+      "side_width": 690,
+      "side_height": 2976,
+      "joined_width": 1380,
+      "current_rgba_mib": 15.66650390625,
+      "body_rgba_mib": 7.833251953125,
+      "mask_rg_mib": 3.9166259765625,
+      "split_rg_mib": 11.7498779296875,
+      "attack2_savings_rgba_mib": 1.95831298828125,
+      "attack2_savings_rg_mib": 1.4687347412109375,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.880615234375,
+      "color_mask_block_compressed_mib": 3.927978515625,
+      "exact_unique_cells": 102,
+      "exact_dedupe_fixedcell_rg_mib": 8.322830200195312,
+      "rect_packed_size": [
+        1536,
+        415
+      ],
+      "rect_packed_occupancy": 0.9373948920682731,
+      "rect_dense_pixels": 597533,
+      "rect_gutter_pixels": 63224,
+      "rect_alpha_padding_pixels": 116450,
+      "rect_shelf_padding_pixels": 39907,
+      "rect_alpha_box_pixels": 417859,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.6474609375,
+      "rect_packed_rgba_mib": 4.86328125,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 11.585548917838269,
+        "alpha_iou": 0.890079747019631,
+        "fraction_abs_diff_gt16": 0.23114526247238143
+      },
+      "unique_mask_pairs": 4265
+    },
+    {
+      "role": "swordsman",
+      "faction": "erenwald",
+      "crop": [
+        2,
+        18,
+        118,
+        126
+      ],
+      "side_width": 708,
+      "side_height": 3024,
+      "joined_width": 1416,
+      "current_rgba_mib": 16.33447265625,
+      "body_rgba_mib": 8.167236328125,
+      "mask_rg_mib": 4.0836181640625,
+      "split_rg_mib": 12.2508544921875,
+      "attack2_savings_rgba_mib": 2.04180908203125,
+      "attack2_savings_rg_mib": 1.5313568115234375,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.12542724609375,
+      "color_mask_block_compressed_mib": 4.0836181640625,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 8.422462463378906,
+      "rect_packed_size": [
+        1216,
+        505
+      ],
+      "rect_packed_occupancy": 0.9365538692027098,
+      "rect_dense_pixels": 575119,
+      "rect_gutter_pixels": 60872,
+      "rect_alpha_padding_pixels": 111984,
+      "rect_shelf_padding_pixels": 38961,
+      "rect_alpha_box_pixels": 402263,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.5137939453125,
+      "rect_packed_rgba_mib": 4.68505859375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 9.569640172476994,
+        "alpha_iou": 0.8701196664447124,
+        "fraction_abs_diff_gt16": 0.19379366016362334
+      },
+      "unique_mask_pairs": 9080
+    },
+    {
+      "role": "swordsman",
+      "faction": "sarven",
+      "crop": [
+        4,
+        31,
+        116,
+        113
+      ],
+      "side_width": 696,
+      "side_height": 2712,
+      "joined_width": 1392,
+      "current_rgba_mib": 14.40087890625,
+      "body_rgba_mib": 7.200439453125,
+      "mask_rg_mib": 3.6002197265625,
+      "split_rg_mib": 10.8006591796875,
+      "attack2_savings_rgba_mib": 1.80010986328125,
+      "attack2_savings_rg_mib": 1.3500823974609375,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.40032958984375,
+      "color_mask_block_compressed_mib": 3.6002197265625,
+      "exact_unique_cells": 103,
+      "exact_dedupe_fixedcell_rg_mib": 7.725471496582031,
+      "rect_packed_size": [
+        512,
+        1135
+      ],
+      "rect_packed_occupancy": 0.9390607791850221,
+      "rect_dense_pixels": 545707,
+      "rect_gutter_pixels": 60688,
+      "rect_alpha_padding_pixels": 111015,
+      "rect_shelf_padding_pixels": 35413,
+      "rect_alpha_box_pixels": 374004,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.3251953125,
+      "rect_packed_rgba_mib": 4.43359375,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.79125071228719,
+        "alpha_iou": 0.8733817534338583,
+        "fraction_abs_diff_gt16": 0.2201827733743003
+      },
+      "unique_mask_pairs": 4201
+    },
+    {
+      "role": "war_captain",
+      "faction": "erenwald",
+      "crop": [
+        0,
+        14,
+        120,
+        130
+      ],
+      "side_width": 720,
+      "side_height": 3120,
+      "joined_width": 1440,
+      "current_rgba_mib": 17.138671875,
+      "body_rgba_mib": 8.5693359375,
+      "mask_rg_mib": 4.28466796875,
+      "split_rg_mib": 12.85400390625,
+      "attack2_savings_rgba_mib": 2.142333984375,
+      "attack2_savings_rg_mib": 1.60675048828125,
+      "bc7_or_etc2_color_rg8_mask_mib": 6.427001953125,
+      "color_mask_block_compressed_mib": 4.28466796875,
+      "exact_unique_cells": 99,
+      "exact_dedupe_fixedcell_rg_mib": 8.837127685546875,
+      "rect_packed_size": [
+        1664,
+        456
+      ],
+      "rect_packed_occupancy": 0.9383553158738192,
+      "rect_dense_pixels": 712009,
+      "rect_gutter_pixels": 68276,
+      "rect_alpha_padding_pixels": 126283,
+      "rect_shelf_padding_pixels": 46775,
+      "rect_alpha_box_pixels": 517450,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 4.341796875,
+      "rect_packed_rgba_mib": 5.7890625,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.126187198021729,
+        "alpha_iou": 0.8192100525898273,
+        "fraction_abs_diff_gt16": 0.19372179294830105
+      },
+      "unique_mask_pairs": 256
+    },
+    {
+      "role": "war_captain",
+      "faction": "sarven",
+      "crop": [
+        8,
+        19,
+        112,
+        125
+      ],
+      "side_width": 672,
+      "side_height": 3000,
+      "joined_width": 1344,
+      "current_rgba_mib": 15.380859375,
+      "body_rgba_mib": 7.6904296875,
+      "mask_rg_mib": 3.84521484375,
+      "split_rg_mib": 11.53564453125,
+      "attack2_savings_rgba_mib": 1.922607421875,
+      "attack2_savings_rg_mib": 1.44195556640625,
+      "bc7_or_etc2_color_rg8_mask_mib": 5.767822265625,
+      "color_mask_block_compressed_mib": 3.84521484375,
+      "exact_unique_cells": 102,
+      "exact_dedupe_fixedcell_rg_mib": 8.17108154296875,
+      "rect_packed_size": [
+        448,
+        1386
+      ],
+      "rect_packed_occupancy": 0.9465815682333539,
+      "rect_dense_pixels": 587759,
+      "rect_gutter_pixels": 62396,
+      "rect_alpha_padding_pixels": 114786,
+      "rect_shelf_padding_pixels": 33169,
+      "rect_alpha_box_pixels": 410577,
+      "discarded_transparent_rgb_nonzero_channels": 0,
+      "rect_packed_rg_mib": 3.552978515625,
+      "rect_packed_rgba_mib": 4.7373046875,
+      "attack2_metrics": {
+        "game_scale_gray_mae_255": 10.49820754820227,
+        "alpha_iou": 0.8395102154326884,
+        "fraction_abs_diff_gt16": 0.22545820946230422
+      },
+      "unique_mask_pairs": 7775
+    }
+  ],
+  "culture_metrics": [
+    {
+      "role": "archer",
+      "game_scale_gray_mae_255": 11.049690704004002,
+      "alpha_iou": 0.8741568534526873,
+      "fraction_abs_diff_gt16": 0.2069589016357446,
+      "optional_remove_sarven_rg_mib": 11.70703125
+    },
+    {
+      "role": "arquebusier",
+      "game_scale_gray_mae_255": 16.409704023774324,
+      "alpha_iou": 0.9170148734035636,
+      "fraction_abs_diff_gt16": 0.29073247506766436,
+      "optional_remove_sarven_rg_mib": 11.249725341796875
+    },
+    {
+      "role": "billman",
+      "game_scale_gray_mae_255": 17.84757717776957,
+      "alpha_iou": 0.7568098641027211,
+      "fraction_abs_diff_gt16": 0.38611183491778217,
+      "optional_remove_sarven_rg_mib": 13.9119873046875
+    },
+    {
+      "role": "crossbowman",
+      "game_scale_gray_mae_255": 14.88359279635039,
+      "alpha_iou": 0.8755524053952959,
+      "fraction_abs_diff_gt16": 0.2957020829122182,
+      "optional_remove_sarven_rg_mib": 10.518035888671875
+    },
+    {
+      "role": "drill_captain",
+      "game_scale_gray_mae_255": 24.82899980373862,
+      "alpha_iou": 0.7936852128433638,
+      "fraction_abs_diff_gt16": 0.5314787821005175,
+      "optional_remove_sarven_rg_mib": 10.9918212890625
+    },
+    {
+      "role": "drummer",
+      "game_scale_gray_mae_255": 20.644792367636583,
+      "alpha_iou": 0.7690871622584851,
+      "fraction_abs_diff_gt16": 0.43091949933799517,
+      "optional_remove_sarven_rg_mib": 10.518035888671875
+    },
+    {
+      "role": "greatsword",
+      "game_scale_gray_mae_255": 14.236993201675672,
+      "alpha_iou": 0.8220375109234359,
+      "fraction_abs_diff_gt16": 0.3281913087573376,
+      "optional_remove_sarven_rg_mib": 11.3411865234375
+    },
+    {
+      "role": "halberdier",
+      "game_scale_gray_mae_255": 19.033533960301895,
+      "alpha_iou": 0.7665582792011789,
+      "fraction_abs_diff_gt16": 0.42686600059570723,
+      "optional_remove_sarven_rg_mib": 14.01580810546875
+    },
+    {
+      "role": "medic",
+      "game_scale_gray_mae_255": 26.88657463207022,
+      "alpha_iou": 0.9350060791327403,
+      "fraction_abs_diff_gt16": 0.4792321971805957,
+      "optional_remove_sarven_rg_mib": 10.518035888671875
+    },
+    {
+      "role": "militia",
+      "game_scale_gray_mae_255": 19.176665575857953,
+      "alpha_iou": 0.8586023780273613,
+      "fraction_abs_diff_gt16": 0.45414798836975234,
+      "optional_remove_sarven_rg_mib": 10.335113525390625
+    },
+    {
+      "role": "pavise",
+      "game_scale_gray_mae_255": 17.276496483650934,
+      "alpha_iou": 0.9211729241790262,
+      "fraction_abs_diff_gt16": 0.34704126421482695,
+      "optional_remove_sarven_rg_mib": 10.700958251953125
+    },
+    {
+      "role": "pikeman",
+      "game_scale_gray_mae_255": 22.061503545581132,
+      "alpha_iou": 0.7814003915161153,
+      "fraction_abs_diff_gt16": 0.4932993949452378,
+      "optional_remove_sarven_rg_mib": 16.72998046875
+    },
+    {
+      "role": "rondashier",
+      "game_scale_gray_mae_255": 21.432560311041552,
+      "alpha_iou": 0.8350731874649879,
+      "fraction_abs_diff_gt16": 0.5023037333419591,
+      "optional_remove_sarven_rg_mib": 10.521331787109375
+    },
+    {
+      "role": "sapper",
+      "game_scale_gray_mae_255": 16.08213470461901,
+      "alpha_iou": 0.8204926304266651,
+      "fraction_abs_diff_gt16": 0.3298734033417606,
+      "optional_remove_sarven_rg_mib": 10.700958251953125
+    },
+    {
+      "role": "slinger",
+      "game_scale_gray_mae_255": 9.687908876886805,
+      "alpha_iou": 0.9186875404930466,
+      "fraction_abs_diff_gt16": 0.1615697293826997,
+      "optional_remove_sarven_rg_mib": 10.518035888671875
+    },
+    {
+      "role": "spearman",
+      "game_scale_gray_mae_255": 19.685928713850288,
+      "alpha_iou": 0.8420580874588971,
+      "fraction_abs_diff_gt16": 0.46139018534300075,
+      "optional_remove_sarven_rg_mib": 14.11962890625
+    },
+    {
+      "role": "standard",
+      "game_scale_gray_mae_255": 17.34029673854528,
+      "alpha_iou": 0.8368725601936725,
+      "fraction_abs_diff_gt16": 0.39527290935399834,
+      "optional_remove_sarven_rg_mib": 13.743896484375
+    },
+    {
+      "role": "swordmaster",
+      "game_scale_gray_mae_255": 21.616223727315774,
+      "alpha_iou": 0.809813537129288,
+      "fraction_abs_diff_gt16": 0.4861307360050247,
+      "optional_remove_sarven_rg_mib": 11.7498779296875
+    },
+    {
+      "role": "swordsman",
+      "game_scale_gray_mae_255": 22.016351524137935,
+      "alpha_iou": 0.8470171635145554,
+      "fraction_abs_diff_gt16": 0.4936553799148884,
+      "optional_remove_sarven_rg_mib": 10.8006591796875
+    },
+    {
+      "role": "war_captain",
+      "game_scale_gray_mae_255": 22.15943430129627,
+      "alpha_iou": 0.7495217221431053,
+      "fraction_abs_diff_gt16": 0.5126229928840744,
+      "optional_remove_sarven_rg_mib": 11.53564453125
+    }
+  ],
+  "note": "All memory estimates exclude driver overhead and engine/other assets. No VRAM or FPS measured."
+}

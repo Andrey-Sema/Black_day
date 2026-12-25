@@ -1,0 +1,74 @@
+[
+  {
+    "kind": "swordsman",
+    "view": "side",
+    "old_color": "../../../../assets/art/units/army/unit_swordsman_atlas.png",
+    "old_mask": "../../../../assets/art/units/army/unit_swordsman_mask.png",
+    "new_color": "frames/swordsman-side_atlas.png",
+    "new_mask": "frames/swordsman-side_mask.png"
+  },
+  {
+    "kind": "swordsman",
+    "view": "front",
+    "old_color": "../../../../assets/art/units/army/views/unit_swordsman_front_atlas.png",
+    "old_mask": "../../../../assets/art/units/army/views/unit_swordsman_front_mask.png",
+    "new_color": "frames/swordsman-front_atlas.png",
+    "new_mask": "frames/swordsman-front_mask.png"
+  },
+  {
+    "kind": "swordsman",
+    "view": "back",
+    "old_color": "../../../../assets/art/units/army/views/unit_swordsman_back_atlas.png",
+    "old_mask": "../../../../assets/art/units/army/views/unit_swordsman_back_mask.png",
+    "new_color": "frames/swordsman-back_atlas.png",
+    "new_mask": "frames/swordsman-back_mask.png"
+  },
+  {
+    "kind": "archer",
+    "view": "side",
+    "old_color": "../../../../assets/art/units/army/unit_archer_atlas.png",
+    "old_mask": "../../../../assets/art/units/army/unit_archer_mask.png",
+    "new_color": "frames/archer-side_atlas.png",
+    "new_mask": "frames/archer-side_mask.png"
+  },
+  {
+    "kind": "archer",
+    "view": "front",
+    "old_color": "../../../../assets/art/units/army/views/unit_archer_front_atlas.png",
+    "old_mask": "../../../../assets/art/units/army/views/unit_archer_front_mask.png",
+    "new_color": "frames/archer-front_atlas.png",
+    "new_mask": "frames/archer-front_mask.png"
+  },
+  {
+    "kind": "archer",
+    "view": "back",
+    "old_color": "../../../../assets/art/units/army/views/unit_archer_back_atlas.png",
+    "old_mask": "../../../../assets/art/units/army/views/unit_archer_back_mask.png",
+    "new_color": "frames/archer-back_atlas.png",
+    "new_mask": "frames/archer-back_mask.png"
+  },
+  {
+    "kind": "sapper",
+    "view": "side",
+    "old_color": "../../../../assets/art/units/army/unit_sapper_atlas.png",
+    "old_mask": "../../../../assets/art/units/army/unit_sapper_mask.png",
+    "new_color": "frames/sapper-side_atlas.png",
+    "new_mask": "frames/sapper-side_mask.png"
+  },
+  {
+    "kind": "sapper",
+    "view": "front",
+    "old_color": "../../../../assets/art/units/army/views/unit_sapper_front_atlas.png",
+    "old_mask": "../../../../assets/art/units/army/views/unit_sapper_front_mask.png",
+    "new_color": "frames/sapper-front_atlas.png",
+    "new_mask": "frames/sapper-front_mask.png"
+  },
+  {
+    "kind": "sapper",
+    "view": "back",
+    "old_color": "../../../../assets/art/units/army/views/unit_sapper_back_atlas.png",
+    "old_mask": "../../../../assets/art/units/army/views/unit_sapper_back_mask.png",
+    "new_color": "frames/sapper-back_atlas.png",
+    "new_mask": "frames/sapper-back_mask.png"
+  }
+]

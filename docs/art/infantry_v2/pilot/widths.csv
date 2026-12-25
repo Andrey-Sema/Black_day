@@ -1,0 +1,10 @@
+kind,view,fraction,target,old,old_y,old_alpha_top,old_alpha_bottom,candidate,candidate_y,candidate_alpha_top,candidate_alpha_bottom,body_only,pass_full,pass_body
+swordsman,side,50,30,37,83,45,121,35,83,45,121,31,True,True
+swordsman,side,78,15,16,104,45,121,16,104,45,121,16,True,True
+swordsman,front,50,30,33,83,45,121,43,84,46,121,43,True,True
+archer,side,50,30,37,84,48,121,36,84,47,121,31,True,True
+archer,side,78,15,23,105,48,121,16,105,47,121,16,True,True
+archer,front,50,30,41,84,47,121,37,85,49,121,35,True,True
+sapper,side,50,30,32,83,45,121,32,83,45,121,32,True,True
+sapper,side,78,15,18,104,45,121,16,104,45,121,16,True,True
+sapper,front,50,30,42,82,45,120,36,83,45,121,31,True,True

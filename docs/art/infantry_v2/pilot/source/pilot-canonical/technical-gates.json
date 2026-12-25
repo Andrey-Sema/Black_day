@@ -1,0 +1,4537 @@
+{
+  "scope": "Stage1 Erenwald only; no visual approval/score, no production replacement.",
+  "cells": 225,
+  "rows": [
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "idle",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/side-idle-0.png",
+      "mask": "pilot-canonical/swordsman/side-idle-0_mask.png",
+      "color_sha256": "208c36f5b32d33c197629a5d149de7d22e4add14c23e59ff200b276d3591f63a",
+      "mask_sha256": "4c657d29d39a57156a45a1c70fc5d7a3ab5c18957187c8ee6fbe25aad26aaa2e",
+      "bounds_alpha100": [
+        49,
+        45,
+        92,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4169
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "idle",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/side-idle-1.png",
+      "mask": "pilot-canonical/swordsman/side-idle-1_mask.png",
+      "color_sha256": "7e0afc77ef7ba4288f208d232db1dd897a00adda6fd1d3e9b0e90f72f3185a0d",
+      "mask_sha256": "eee6009faff09cf1a047234b29d3c53bf5be6edce4d872368847061ae825dc6a",
+      "bounds_alpha100": [
+        49,
+        46,
+        93,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4159
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "idle",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/side-idle-2.png",
+      "mask": "pilot-canonical/swordsman/side-idle-2_mask.png",
+      "color_sha256": "1f526a4eb756db34de4c436f52485fe626b1c2cab76718305862a4b5eedbef3b",
+      "mask_sha256": "30d505227b53c40dec47166ca6dc174ef9183fb94d578022134aa874fa92bb02",
+      "bounds_alpha100": [
+        49,
+        46,
+        93,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4135
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "idle",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/side-idle-3.png",
+      "mask": "pilot-canonical/swordsman/side-idle-3_mask.png",
+      "color_sha256": "475f2fa308b83a7e37767be5104e71a467e3990c78f2da2351dc3403e9355aca",
+      "mask_sha256": "b580a347b14bf73b21332db1cb53dfc6a2b214a7799e4b11fb92861675a5645e",
+      "bounds_alpha100": [
+        49,
+        46,
+        93,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4135
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "idle",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/side-idle-4.png",
+      "mask": "pilot-canonical/swordsman/side-idle-4_mask.png",
+      "color_sha256": "1f526a4eb756db34de4c436f52485fe626b1c2cab76718305862a4b5eedbef3b",
+      "mask_sha256": "30d505227b53c40dec47166ca6dc174ef9183fb94d578022134aa874fa92bb02",
+      "bounds_alpha100": [
+        49,
+        46,
+        93,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4135
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "idle",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/side-idle-5.png",
+      "mask": "pilot-canonical/swordsman/side-idle-5_mask.png",
+      "color_sha256": "7e0afc77ef7ba4288f208d232db1dd897a00adda6fd1d3e9b0e90f72f3185a0d",
+      "mask_sha256": "eee6009faff09cf1a047234b29d3c53bf5be6edce4d872368847061ae825dc6a",
+      "bounds_alpha100": [
+        49,
+        46,
+        93,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4159
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "walk",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/side-walk-0.png",
+      "mask": "pilot-canonical/swordsman/side-walk-0_mask.png",
+      "color_sha256": "3182e9444fd7c170e3923c8c2aec19776e12b17542fe10fa7419996d0d7bb06a",
+      "mask_sha256": "5c8dc7e5a24ce5319b15286a1151b6f7c7f5ecc8bb6f4f44f25ba4eb4cf05f91",
+      "bounds_alpha100": [
+        48,
+        46,
+        92,
+        119
+      ],
+      "edge_alpha>0": 21,
+      "cloth_fraction_alpha100": 0.4354
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "walk",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/side-walk-1.png",
+      "mask": "pilot-canonical/swordsman/side-walk-1_mask.png",
+      "color_sha256": "17a067faf7994294af066c2cb00e395e3b8129cc161e197adf70c5367358cb27",
+      "mask_sha256": "2540e32f66b0f12ffa3e9d67c971f7f8cb6213b493f15375fdaa9cb2cb33d63a",
+      "bounds_alpha100": [
+        49,
+        47,
+        92,
+        117
+      ],
+      "edge_alpha>0": 23,
+      "cloth_fraction_alpha100": 0.4324
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "walk",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/side-walk-2.png",
+      "mask": "pilot-canonical/swordsman/side-walk-2_mask.png",
+      "color_sha256": "1337554cfe86c60095280b3a4afd0ab43e381db5d907e3c9dfa2b6709520df5a",
+      "mask_sha256": "a0f6a9dbab6d2693eea879880778515c4ea23066edb73e677306b157fdd9b97f",
+      "bounds_alpha100": [
+        50,
+        48,
+        93,
+        119
+      ],
+      "edge_alpha>0": 22,
+      "cloth_fraction_alpha100": 0.4184
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "walk",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/side-walk-3.png",
+      "mask": "pilot-canonical/swordsman/side-walk-3_mask.png",
+      "color_sha256": "9169e2b02c7975010a204504e58cce3b8337525bf2e6f0991fd968da2d3e85fd",
+      "mask_sha256": "3a11065f0028357810218fd9df453e36e2207461fab125f794e0b5ba29d9bdd7",
+      "bounds_alpha100": [
+        50,
+        47,
+        91,
+        122
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3975
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "walk",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/side-walk-4.png",
+      "mask": "pilot-canonical/swordsman/side-walk-4_mask.png",
+      "color_sha256": "df7cd946b5e7c1bc8b31c0e0bd12835148d20663ff069eaad737d46251b05fe7",
+      "mask_sha256": "7c040369204faa29c9e1a6b82334ded6352400513e999707fa4cbec3fa221c2a",
+      "bounds_alpha100": [
+        50,
+        48,
+        93,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4346
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "walk",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/side-walk-5.png",
+      "mask": "pilot-canonical/swordsman/side-walk-5_mask.png",
+      "color_sha256": "b08f979577fb07a46cdcf54d0c2d87e605ed00a257326ec7123712d6d14b43e0",
+      "mask_sha256": "e67b7781057c00fc937b2f18207c82c7118eec20d5a0e51e5dd931acec1a8728",
+      "bounds_alpha100": [
+        49,
+        47,
+        92,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4157
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "ready",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/side-ready-0.png",
+      "mask": "pilot-canonical/swordsman/side-ready-0_mask.png",
+      "color_sha256": "cbbe15047dd4b5939d3d95acf2538299e5b65424d47c7f9f10137926a53311c5",
+      "mask_sha256": "83a66bdc521d3f45b0d970457c4f38cc3a7b21e6fbba9dd78943432b047a873f",
+      "bounds_alpha100": [
+        50,
+        40,
+        94,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3736
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "ready",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/side-ready-1.png",
+      "mask": "pilot-canonical/swordsman/side-ready-1_mask.png",
+      "color_sha256": "ea114612186328ae952099d07b5c038ea52eafe898731f9ac14d53f8c3faab2d",
+      "mask_sha256": "6f5afea1749171f2be552477c09b739e63602cdd1070fc7bf457dbb0069a15ac",
+      "bounds_alpha100": [
+        50,
+        40,
+        94,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3717
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "ready",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/side-ready-2.png",
+      "mask": "pilot-canonical/swordsman/side-ready-2_mask.png",
+      "color_sha256": "c6565478e8e636fb665b0df29fde8b4e5cd867f8372913104601596d7969616f",
+      "mask_sha256": "95c79873660b9fca7879d02d2daea942f9ac64d22a6a067e305400903e25ac4e",
+      "bounds_alpha100": [
+        50,
+        40,
+        94,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3735
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "ready",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/side-ready-3.png",
+      "mask": "pilot-canonical/swordsman/side-ready-3_mask.png",
+      "color_sha256": "0f41660c576682d67cf78ee1d1aa028f3110bcceac3a1008aad1f4127bd82c97",
+      "mask_sha256": "053e2c7c2f2a89915a73ad707c71ff49734bda5c7a6e1da83469dfdd84f298f3",
+      "bounds_alpha100": [
+        50,
+        40,
+        94,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3739
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "ready",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/side-ready-4.png",
+      "mask": "pilot-canonical/swordsman/side-ready-4_mask.png",
+      "color_sha256": "c6565478e8e636fb665b0df29fde8b4e5cd867f8372913104601596d7969616f",
+      "mask_sha256": "95c79873660b9fca7879d02d2daea942f9ac64d22a6a067e305400903e25ac4e",
+      "bounds_alpha100": [
+        50,
+        40,
+        94,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3735
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "ready",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/side-ready-5.png",
+      "mask": "pilot-canonical/swordsman/side-ready-5_mask.png",
+      "color_sha256": "ea114612186328ae952099d07b5c038ea52eafe898731f9ac14d53f8c3faab2d",
+      "mask_sha256": "6f5afea1749171f2be552477c09b739e63602cdd1070fc7bf457dbb0069a15ac",
+      "bounds_alpha100": [
+        50,
+        40,
+        94,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3717
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "attack",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/side-attack-0.png",
+      "mask": "pilot-canonical/swordsman/side-attack-0_mask.png",
+      "color_sha256": "278499a79d76580954ec9c49b5a57a4ede866411a22cddfaca74e6784b40dffa",
+      "mask_sha256": "477a9ffa0347ec29ce19ddcca6bc6da5a396ec820b67ba43c65c8fcac7bc8748",
+      "bounds_alpha100": [
+        52,
+        51,
+        120,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4062
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "attack",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/side-attack-1.png",
+      "mask": "pilot-canonical/swordsman/side-attack-1_mask.png",
+      "color_sha256": "45b4cbbba5250fc393df7030b70c35ae5b3c92511dd67bcb9d397a979c91b8d2",
+      "mask_sha256": "8dde2a5efaec0db1500e88923069ad1afd3a112380eb4bfd48aba3de5bf56b2e",
+      "bounds_alpha100": [
+        52,
+        50,
+        118,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4075
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "attack",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/side-attack-2.png",
+      "mask": "pilot-canonical/swordsman/side-attack-2_mask.png",
+      "color_sha256": "f45a4640d4c825d95e85eda9b841d4c45ac48ac91128041977fbb6c36106a466",
+      "mask_sha256": "7ee653fc1e09c82ba350fb4dfeee5a0de36cd753c05584fa1f8eaf0aaed15d9e",
+      "bounds_alpha100": [
+        51,
+        49,
+        115,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4084
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "attack",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/side-attack-3.png",
+      "mask": "pilot-canonical/swordsman/side-attack-3_mask.png",
+      "color_sha256": "8f2485ee8fd696727f65e74029b14b6e665613f880eb9e52033d58561a72b671",
+      "mask_sha256": "86ab45ac39159c2c02821df66b0e7b4be4f5b13c1b245bc89e1ef0ae38943edb",
+      "bounds_alpha100": [
+        50,
+        48,
+        106,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4082
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "attack",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/side-attack-4.png",
+      "mask": "pilot-canonical/swordsman/side-attack-4_mask.png",
+      "color_sha256": "8c86b366866e20dd84936424ef15e5d0002b2e0dc800a7dd08c2da959e56f64f",
+      "mask_sha256": "93e720e497d0536fde74ce5a4ea9d38adc8d7cc0e6e1387ce15187de8ae90247",
+      "bounds_alpha100": [
+        50,
+        47,
+        99,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4044
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "attack",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/side-attack-5.png",
+      "mask": "pilot-canonical/swordsman/side-attack-5_mask.png",
+      "color_sha256": "73c7d61fb1ef23151263611166e9efc04f240a5e889d626484a8c2779d5e0cb5",
+      "mask_sha256": "368076a02541e4e54d1bd400a6e6a61f7ae93cfa79fe4eecd542fd602fc875d1",
+      "bounds_alpha100": [
+        49,
+        46,
+        92,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4194
+    },
+    {
+      "role": "swordsman",
+      "view": "side",
+      "action": "hit",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/side-hit-0.png",
+      "mask": "pilot-canonical/swordsman/side-hit-0_mask.png",
+      "color_sha256": "137c361d850a4e511ae3a229fcd1cf64ce1339e518e7dd9f9320ea722023a3f5",
+      "mask_sha256": "6545da9e8a55c09a8605806216a3564f5a903867451288d4c113b247e5c37f2b",
+      "bounds_alpha100": [
+        44,
+        53,
+        84,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3773
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "idle",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/front-idle-0.png",
+      "mask": "pilot-canonical/swordsman/front-idle-0_mask.png",
+      "color_sha256": "cf2db4d1354b5a1fb7cf8b733222d3007ec5f961f39558191f5a5d97b694afa6",
+      "mask_sha256": "c60d61d4edaef94a3723c38ae10b591e2bc60cf9a4afd7760c2b60934aa58ebe",
+      "bounds_alpha100": [
+        36,
+        46,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3523
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "idle",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/front-idle-1.png",
+      "mask": "pilot-canonical/swordsman/front-idle-1_mask.png",
+      "color_sha256": "e1111c2aa52fa6c0dc60f8b2f2a89b0bcca58b394e1a5c272aad289d0d6c5166",
+      "mask_sha256": "3eb860566214ade5391e45abb893940bae9ec87a4e92c3b856fd26f483171bc8",
+      "bounds_alpha100": [
+        36,
+        47,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3566
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "idle",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/front-idle-2.png",
+      "mask": "pilot-canonical/swordsman/front-idle-2_mask.png",
+      "color_sha256": "45d7152321d0cbfc7c2e98965bbc0d12312ebad7d470efda1e2ea7b9d94989e3",
+      "mask_sha256": "ec19b959f6039439174127cbc0c6296d70feebc3886b89058f9c181742bbf188",
+      "bounds_alpha100": [
+        36,
+        47,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3594
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "idle",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/front-idle-3.png",
+      "mask": "pilot-canonical/swordsman/front-idle-3_mask.png",
+      "color_sha256": "60e88265ab8b053171489db16eb59e993a923d64dfcd97fbf55b48d65d77da32",
+      "mask_sha256": "20396b924753aab8c4daf6ea858a74655acc317dabb9c942f0ce7404518a0ff3",
+      "bounds_alpha100": [
+        36,
+        47,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3601
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "idle",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/front-idle-4.png",
+      "mask": "pilot-canonical/swordsman/front-idle-4_mask.png",
+      "color_sha256": "45d7152321d0cbfc7c2e98965bbc0d12312ebad7d470efda1e2ea7b9d94989e3",
+      "mask_sha256": "ec19b959f6039439174127cbc0c6296d70feebc3886b89058f9c181742bbf188",
+      "bounds_alpha100": [
+        36,
+        47,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3594
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "idle",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/front-idle-5.png",
+      "mask": "pilot-canonical/swordsman/front-idle-5_mask.png",
+      "color_sha256": "e1111c2aa52fa6c0dc60f8b2f2a89b0bcca58b394e1a5c272aad289d0d6c5166",
+      "mask_sha256": "3eb860566214ade5391e45abb893940bae9ec87a4e92c3b856fd26f483171bc8",
+      "bounds_alpha100": [
+        36,
+        47,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3566
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "walk",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/front-walk-0.png",
+      "mask": "pilot-canonical/swordsman/front-walk-0_mask.png",
+      "color_sha256": "c1b92e6139015d38b9c561aa64aebede0ebea1a106267257e582e1a1cbdfd7b6",
+      "mask_sha256": "46eb46f6e6e039f4cc85ccf0f7563d131e2a5ee1a1475b51c3df1de35d69d44a",
+      "bounds_alpha100": [
+        36,
+        48,
+        85,
+        122
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3509
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "walk",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/front-walk-1.png",
+      "mask": "pilot-canonical/swordsman/front-walk-1_mask.png",
+      "color_sha256": "24e60daa85aa1bd3347fa38720fe9d8abcd91ad16e7f70aaa580c52dc1353c8c",
+      "mask_sha256": "ec718e8765c94d939e3da7c46a618bf0a2dbd5215ee044157b44e96817a0b007",
+      "bounds_alpha100": [
+        36,
+        49,
+        85,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3662
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "walk",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/front-walk-2.png",
+      "mask": "pilot-canonical/swordsman/front-walk-2_mask.png",
+      "color_sha256": "fcf6ac694ccbb3f2e5e58c101c2a017b4e74309bbd19badaa8661aa1e18b2eb0",
+      "mask_sha256": "9e4d1d257ab19f52e94427777a8d62179758243c1c0a5a2add53d00bd8e9c8c4",
+      "bounds_alpha100": [
+        36,
+        49,
+        85,
+        118
+      ],
+      "edge_alpha>0": 23,
+      "cloth_fraction_alpha100": 0.3566
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "walk",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/front-walk-3.png",
+      "mask": "pilot-canonical/swordsman/front-walk-3_mask.png",
+      "color_sha256": "111786818a5715176a5496adb95e572712cad282d76596e11a32b32e8a927f30",
+      "mask_sha256": "73186eae9d202f0cfe055baf02a83b7c3b15dffa23a78d1ff81f5927eab71496",
+      "bounds_alpha100": [
+        37,
+        49,
+        85,
+        122
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3477
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "walk",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/front-walk-4.png",
+      "mask": "pilot-canonical/swordsman/front-walk-4_mask.png",
+      "color_sha256": "4e9a432441afb671785f82c0fdf4d6337c4a7410b199944580773f09c03cbf9a",
+      "mask_sha256": "5ab4934bf25f6909d17ae2c271e2b9c41483fa7a9ecde46a11988f54b77f1ec4",
+      "bounds_alpha100": [
+        36,
+        49,
+        85,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3561
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "walk",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/front-walk-5.png",
+      "mask": "pilot-canonical/swordsman/front-walk-5_mask.png",
+      "color_sha256": "6c015d624b750f2307205a869680cfeeab4f6541065bcb5895a7b82cc80b5411",
+      "mask_sha256": "24ebd9f23f8008977e16773c003b7656d8aaa5490e02a49ebdedd301c2b944d1",
+      "bounds_alpha100": [
+        36,
+        49,
+        85,
+        118
+      ],
+      "edge_alpha>0": 23,
+      "cloth_fraction_alpha100": 0.3727
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "ready",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/front-ready-0.png",
+      "mask": "pilot-canonical/swordsman/front-ready-0_mask.png",
+      "color_sha256": "a142cab396f58f4645d26ab53693fbb7a33db0397e9177146199f6345610ea1e",
+      "mask_sha256": "e6b57fcd6081cf2ef4e28e612e66079c6193db2081a45c941ff9e810bb2fb3ff",
+      "bounds_alpha100": [
+        30,
+        27,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3414
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "ready",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/front-ready-1.png",
+      "mask": "pilot-canonical/swordsman/front-ready-1_mask.png",
+      "color_sha256": "143d9e1e8ee8b159231b439e54b19f6efd48507a50d70bb029c9546340d35fa3",
+      "mask_sha256": "1e36fb964ce261d8f05212b60a817e1ee2116e3870cced66d17adec7ed9a2902",
+      "bounds_alpha100": [
+        30,
+        27,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3431
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "ready",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/front-ready-2.png",
+      "mask": "pilot-canonical/swordsman/front-ready-2_mask.png",
+      "color_sha256": "039e284fecb3e35532262af331d6e866e2846e30d0f481624e8dc59a495056d5",
+      "mask_sha256": "2453bc9c640770b3bc38bb1e1325c36513ea5787db098a89e8795834524aa739",
+      "bounds_alpha100": [
+        30,
+        27,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3429
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "ready",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/front-ready-3.png",
+      "mask": "pilot-canonical/swordsman/front-ready-3_mask.png",
+      "color_sha256": "93abc20430b51b611f396ada41b021cac7c821ec4956c9b67b6da89aa615b4e7",
+      "mask_sha256": "bafcca5368d2e67ce5c1ba143639f85219b442139e4af87a9dd1b86efb8d20af",
+      "bounds_alpha100": [
+        30,
+        27,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.338
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "ready",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/front-ready-4.png",
+      "mask": "pilot-canonical/swordsman/front-ready-4_mask.png",
+      "color_sha256": "039e284fecb3e35532262af331d6e866e2846e30d0f481624e8dc59a495056d5",
+      "mask_sha256": "2453bc9c640770b3bc38bb1e1325c36513ea5787db098a89e8795834524aa739",
+      "bounds_alpha100": [
+        30,
+        27,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3429
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "ready",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/front-ready-5.png",
+      "mask": "pilot-canonical/swordsman/front-ready-5_mask.png",
+      "color_sha256": "143d9e1e8ee8b159231b439e54b19f6efd48507a50d70bb029c9546340d35fa3",
+      "mask_sha256": "1e36fb964ce261d8f05212b60a817e1ee2116e3870cced66d17adec7ed9a2902",
+      "bounds_alpha100": [
+        30,
+        27,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3431
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "attack",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/front-attack-0.png",
+      "mask": "pilot-canonical/swordsman/front-attack-0_mask.png",
+      "color_sha256": "2a5dae0f91a7f0f34c6cfe0167b2651f437deaadc16bbac35bb78a969c0012f1",
+      "mask_sha256": "d7256443eb6e2b2027d23900443e49b0aa61109c8d1c024b2b6cd055c189e65c",
+      "bounds_alpha100": [
+        36,
+        53,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3816
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "attack",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/front-attack-1.png",
+      "mask": "pilot-canonical/swordsman/front-attack-1_mask.png",
+      "color_sha256": "08ef3575ba01e726559c1e1a005c5eda7f0e0edd38136df2ae7a3137dfc8d634",
+      "mask_sha256": "bae942549b5e55ecbd4fe2fcf2a9c18921c8ba06b67a189617317d9ee726aa34",
+      "bounds_alpha100": [
+        34,
+        52,
+        83,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3755
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "attack",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/front-attack-2.png",
+      "mask": "pilot-canonical/swordsman/front-attack-2_mask.png",
+      "color_sha256": "6603325016bb15957d2a0838c589d0c02a6867f5b5febff88911d85439ccfd2d",
+      "mask_sha256": "020e034af6cbe220866d549e6424f3e778a293cdd045eb2ba67485a8fec1b04e",
+      "bounds_alpha100": [
+        33,
+        51,
+        83,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.376
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "attack",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/front-attack-3.png",
+      "mask": "pilot-canonical/swordsman/front-attack-3_mask.png",
+      "color_sha256": "c51a1787fd4206b1ced968ffb8cbf0966851aa0f1677dc857526b31ef34b8439",
+      "mask_sha256": "8ddd190dda75378283fe67c174d77a37584846898c367e787c1ab1fec7e2cd6c",
+      "bounds_alpha100": [
+        34,
+        50,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3705
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "attack",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/front-attack-4.png",
+      "mask": "pilot-canonical/swordsman/front-attack-4_mask.png",
+      "color_sha256": "656b6def3898d9df2323b172b1e7be1b488c09a3a3e6953971fedf6bf43c549d",
+      "mask_sha256": "3eea9604f374246d4d0816b9799836145e650252a698ebda8319eb26d0f1d293",
+      "bounds_alpha100": [
+        35,
+        48,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3654
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "attack",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/front-attack-5.png",
+      "mask": "pilot-canonical/swordsman/front-attack-5_mask.png",
+      "color_sha256": "88f5383bb09d6cfcc4756a7428a74bdc2ff309ac07fde2347e7726a19486e7c6",
+      "mask_sha256": "82784354e4a5b17bc1bae3786e50f8a13846264efcf03d8b1d5ecfa2ddf2f277",
+      "bounds_alpha100": [
+        36,
+        47,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3524
+    },
+    {
+      "role": "swordsman",
+      "view": "front",
+      "action": "hit",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/front-hit-0.png",
+      "mask": "pilot-canonical/swordsman/front-hit-0_mask.png",
+      "color_sha256": "1d2201e5013ee7c6d40924d9032a8304eb3a435adef75c99f627ce5c33aa5e36",
+      "mask_sha256": "ec37dd4b91f09d07e410004e508b0f647aff012603a116768c140ef62e2db155",
+      "bounds_alpha100": [
+        25,
+        50,
+        89,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3696
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "idle",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/back-idle-0.png",
+      "mask": "pilot-canonical/swordsman/back-idle-0_mask.png",
+      "color_sha256": "7f0f803e13426856bdf44e4ce3c426dcc4823f1b3526c1d38b351ab25f9179e0",
+      "mask_sha256": "7a60e3a3b636eb2f9842a45efdb15435ac33450e6dc72c2e2aacfc32d6d4dfd5",
+      "bounds_alpha100": [
+        42,
+        27,
+        91,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5804
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "idle",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/back-idle-1.png",
+      "mask": "pilot-canonical/swordsman/back-idle-1_mask.png",
+      "color_sha256": "4405ade8eac7fdbf88e820ad424725933e196272888ed0ffa356f80e653f012c",
+      "mask_sha256": "0696e68ac9fb1fa57c4b065ed4a921f83fcc9af3ac58ef3719156fcd842a2e5e",
+      "bounds_alpha100": [
+        42,
+        27,
+        91,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5742
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "idle",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/back-idle-2.png",
+      "mask": "pilot-canonical/swordsman/back-idle-2_mask.png",
+      "color_sha256": "0787ed8c1a70fba4763985380e0133dcc75f52aee4a1ed9be440840526718e7b",
+      "mask_sha256": "980dc15d344260a368feaededcc8dc2e02ca2d0fcae998f19cd4b699dc4f9923",
+      "bounds_alpha100": [
+        42,
+        27,
+        91,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5675
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "idle",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/back-idle-3.png",
+      "mask": "pilot-canonical/swordsman/back-idle-3_mask.png",
+      "color_sha256": "7176a9c4f3bc6f96a2ef3fa40587cbc54b854a1e597496b89b2fa9a52d1c815f",
+      "mask_sha256": "1d3aa0cef325a65217cc5c4e460460b47ba8387b1d812b3038b8654b76738516",
+      "bounds_alpha100": [
+        42,
+        27,
+        91,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5764
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "idle",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/back-idle-4.png",
+      "mask": "pilot-canonical/swordsman/back-idle-4_mask.png",
+      "color_sha256": "0787ed8c1a70fba4763985380e0133dcc75f52aee4a1ed9be440840526718e7b",
+      "mask_sha256": "980dc15d344260a368feaededcc8dc2e02ca2d0fcae998f19cd4b699dc4f9923",
+      "bounds_alpha100": [
+        42,
+        27,
+        91,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5675
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "idle",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/back-idle-5.png",
+      "mask": "pilot-canonical/swordsman/back-idle-5_mask.png",
+      "color_sha256": "4405ade8eac7fdbf88e820ad424725933e196272888ed0ffa356f80e653f012c",
+      "mask_sha256": "0696e68ac9fb1fa57c4b065ed4a921f83fcc9af3ac58ef3719156fcd842a2e5e",
+      "bounds_alpha100": [
+        42,
+        27,
+        91,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5742
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "walk",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/back-walk-0.png",
+      "mask": "pilot-canonical/swordsman/back-walk-0_mask.png",
+      "color_sha256": "d01c363cfbe48fdbda27f17fe1e8c60558e46c334f7e1d1228c3251773f5ec97",
+      "mask_sha256": "767409b506ad509ce109eaa75720694e2c68d271abb4ad00cbe6cbd494087a00",
+      "bounds_alpha100": [
+        42,
+        29,
+        91,
+        122
+      ],
+      "edge_alpha>0": 18,
+      "cloth_fraction_alpha100": 0.5798
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "walk",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/back-walk-1.png",
+      "mask": "pilot-canonical/swordsman/back-walk-1_mask.png",
+      "color_sha256": "d854e93d16390c366b7e46683f1b3763e1dcdbb59f37046db8a925afbc45dc34",
+      "mask_sha256": "d66050dc6c51987d49d53655686e6347adc613d059cb33f92e27bb63f9591030",
+      "bounds_alpha100": [
+        42,
+        28,
+        91,
+        117
+      ],
+      "edge_alpha>0": 24,
+      "cloth_fraction_alpha100": 0.5533
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "walk",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/back-walk-2.png",
+      "mask": "pilot-canonical/swordsman/back-walk-2_mask.png",
+      "color_sha256": "d965102d105ecf5843a108e47048c977cac20e94fc2dc8b1cc1290a7b5ccb9e8",
+      "mask_sha256": "75517e65b2d6c609974d428ca9fffb161fa56dd4c9aaa289521c659235dd2c5b",
+      "bounds_alpha100": [
+        42,
+        26,
+        91,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5333
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "walk",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/back-walk-3.png",
+      "mask": "pilot-canonical/swordsman/back-walk-3_mask.png",
+      "color_sha256": "8f5fea28e8cde6b457025a08401edb2b9b122c9634259bfae3cf0ad9dafe1da1",
+      "mask_sha256": "33cf97042bea20ef8bdb2aeaf56b9d58750f013a8d1ebdb659fd06d9c3bc46c2",
+      "bounds_alpha100": [
+        42,
+        26,
+        90,
+        122
+      ],
+      "edge_alpha>0": 18,
+      "cloth_fraction_alpha100": 0.5586
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "walk",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/back-walk-4.png",
+      "mask": "pilot-canonical/swordsman/back-walk-4_mask.png",
+      "color_sha256": "ef6e351697cd190ef695cb539b5f4c1523651414d61452810fa8a28a2ee453d5",
+      "mask_sha256": "331dec07c3c621d0b743b91fc6a92cc84a450955f5d7bf0daeb13e9ffc782a69",
+      "bounds_alpha100": [
+        42,
+        26,
+        91,
+        117
+      ],
+      "edge_alpha>0": 24,
+      "cloth_fraction_alpha100": 0.5436
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "walk",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/back-walk-5.png",
+      "mask": "pilot-canonical/swordsman/back-walk-5_mask.png",
+      "color_sha256": "ee12511fddab5d0c6255852d86d509b90e19deb4908094708bf5ce7010ecdfe4",
+      "mask_sha256": "b1bfc7d4a837c1332630e0be675fe5cc6a731ac73e94e09e1dce6dff0e6fd9b4",
+      "bounds_alpha100": [
+        42,
+        28,
+        91,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5647
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "ready",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/back-ready-0.png",
+      "mask": "pilot-canonical/swordsman/back-ready-0_mask.png",
+      "color_sha256": "d45c5710f92629a41576903a8feb0e5c35f9fb7e71290e7c69c9bb2bef376b0d",
+      "mask_sha256": "3283bb33ebe215ceda371cafcdb185bb81902a7353cab0ad8fb3ce2ac9261bd7",
+      "bounds_alpha100": [
+        45,
+        31,
+        97,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5672
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "ready",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/back-ready-1.png",
+      "mask": "pilot-canonical/swordsman/back-ready-1_mask.png",
+      "color_sha256": "c6d8b9b710d36af2506dd520dbacd617851775a5840edeee1cf9a7a99621e03f",
+      "mask_sha256": "594e9aab9515605fcc79e4107580000105f84b87501736a177291760f138c3be",
+      "bounds_alpha100": [
+        45,
+        31,
+        97,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5682
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "ready",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/back-ready-2.png",
+      "mask": "pilot-canonical/swordsman/back-ready-2_mask.png",
+      "color_sha256": "73b373762f745cc6b3f6f9b4b2872ea103be1ac19487c69a57748139663a8d29",
+      "mask_sha256": "20eb34d5e61373967f9090384cc9dba1f50924986dab71d03ef87f7a72e3e806",
+      "bounds_alpha100": [
+        45,
+        31,
+        97,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5591
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "ready",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/back-ready-3.png",
+      "mask": "pilot-canonical/swordsman/back-ready-3_mask.png",
+      "color_sha256": "d7eed53fb8464289af4c5503f46b0e16e276946abf21ee4b2c25148114b3aa67",
+      "mask_sha256": "fdf28e28294a7db69410b101d9e99153ab420fe042657f973e2b3775a7e7fe1a",
+      "bounds_alpha100": [
+        45,
+        31,
+        97,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5571
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "ready",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/back-ready-4.png",
+      "mask": "pilot-canonical/swordsman/back-ready-4_mask.png",
+      "color_sha256": "73b373762f745cc6b3f6f9b4b2872ea103be1ac19487c69a57748139663a8d29",
+      "mask_sha256": "20eb34d5e61373967f9090384cc9dba1f50924986dab71d03ef87f7a72e3e806",
+      "bounds_alpha100": [
+        45,
+        31,
+        97,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5591
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "ready",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/back-ready-5.png",
+      "mask": "pilot-canonical/swordsman/back-ready-5_mask.png",
+      "color_sha256": "c6d8b9b710d36af2506dd520dbacd617851775a5840edeee1cf9a7a99621e03f",
+      "mask_sha256": "594e9aab9515605fcc79e4107580000105f84b87501736a177291760f138c3be",
+      "bounds_alpha100": [
+        45,
+        31,
+        97,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5682
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "attack",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/back-attack-0.png",
+      "mask": "pilot-canonical/swordsman/back-attack-0_mask.png",
+      "color_sha256": "51ed21711a5ba7c9ce531b3bbdae932d57a8dfee4a849ecd2b58fd5d39d9d5e1",
+      "mask_sha256": "ca2ffea496a318c6802edcd06077ac0cd9cae88a430ff3e1b840aef1d257c16e",
+      "bounds_alpha100": [
+        45,
+        47,
+        91,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5642
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "attack",
+      "frame": 1,
+      "color": "pilot-canonical/swordsman/back-attack-1.png",
+      "mask": "pilot-canonical/swordsman/back-attack-1_mask.png",
+      "color_sha256": "d7fc553b1fc3aee7bdbfa9b95d084c0efb4553e0c884366199b16915238d4bf1",
+      "mask_sha256": "bb14f5831022554b37a01e11c81d851b9637e438a78d7fc1d96ce8f568fa83dd",
+      "bounds_alpha100": [
+        44,
+        40,
+        93,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5643
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "attack",
+      "frame": 2,
+      "color": "pilot-canonical/swordsman/back-attack-2.png",
+      "mask": "pilot-canonical/swordsman/back-attack-2_mask.png",
+      "color_sha256": "538e744fb6c292787f67d9c2364d8687db64cad6ca56aedae56cfc413e25fd2f",
+      "mask_sha256": "d2738cd3d8670940dcba89ba1bcfa97217323aea3c98ff23622f547c85a9b751",
+      "bounds_alpha100": [
+        44,
+        33,
+        94,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5566
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "attack",
+      "frame": 3,
+      "color": "pilot-canonical/swordsman/back-attack-3.png",
+      "mask": "pilot-canonical/swordsman/back-attack-3_mask.png",
+      "color_sha256": "e2dea503250639463b5238bf3fbfe60997d819d2e56de5177a370e660d7db7fa",
+      "mask_sha256": "7235a3d6c3aadd2bbcf98a8dcf329896250c0880371f4639f37a498731800811",
+      "bounds_alpha100": [
+        43,
+        27,
+        93,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5615
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "attack",
+      "frame": 4,
+      "color": "pilot-canonical/swordsman/back-attack-4.png",
+      "mask": "pilot-canonical/swordsman/back-attack-4_mask.png",
+      "color_sha256": "c40f0e9be96e59de52e2fd788ea74dc394185b3f5b6085c0879c867a1497b717",
+      "mask_sha256": "3d4377b30e47d25a4d6dea7cb1b64b3c3642a1ee7ee32bc5b0b13eb5af2049b1",
+      "bounds_alpha100": [
+        43,
+        26,
+        92,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5719
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "attack",
+      "frame": 5,
+      "color": "pilot-canonical/swordsman/back-attack-5.png",
+      "mask": "pilot-canonical/swordsman/back-attack-5_mask.png",
+      "color_sha256": "35ed4aa9bd3d299607c2af01a719338267ceefc04dc74138fb339d5dd74d92aa",
+      "mask_sha256": "7e72c6e637d327560b11bc938ecbc67073d7f6512625c25e6d9cbfcd717aef37",
+      "bounds_alpha100": [
+        42,
+        27,
+        91,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.577
+    },
+    {
+      "role": "swordsman",
+      "view": "back",
+      "action": "hit",
+      "frame": 0,
+      "color": "pilot-canonical/swordsman/back-hit-0.png",
+      "mask": "pilot-canonical/swordsman/back-hit-0_mask.png",
+      "color_sha256": "dc64b3ceac6ae5ea4f65d2dda2456c2ac061203129e88c3742dda2dcb2947699",
+      "mask_sha256": "9fb92d7ecdfd66e6575f257fc9cdb05cee9330170bdf7f6a7bd97adec6303337",
+      "bounds_alpha100": [
+        38,
+        48,
+        102,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.545
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "idle",
+      "frame": 0,
+      "color": "pilot-canonical/archer/side-idle-0.png",
+      "mask": "pilot-canonical/archer/side-idle-0_mask.png",
+      "color_sha256": "0d73735992a115f680c2d1a29eae404ae504c3dac2e5b9284bddd34be96ee38c",
+      "mask_sha256": "b980c2e11315e67265818caf0b50f1e8f0573f4c61659ff32681928816b4058f",
+      "bounds_alpha100": [
+        48,
+        47,
+        95,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4421
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "idle",
+      "frame": 1,
+      "color": "pilot-canonical/archer/side-idle-1.png",
+      "mask": "pilot-canonical/archer/side-idle-1_mask.png",
+      "color_sha256": "e258de304a643c4b8b3deaca1d09d3d8dbab433e976815f98a1f6f230a9b4f85",
+      "mask_sha256": "cd7417dd002417048620f50bf8470c631f4d0409095718d71965b3b78726f1cd",
+      "bounds_alpha100": [
+        48,
+        47,
+        95,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4407
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "idle",
+      "frame": 2,
+      "color": "pilot-canonical/archer/side-idle-2.png",
+      "mask": "pilot-canonical/archer/side-idle-2_mask.png",
+      "color_sha256": "8831fac84a16fa563fbf0ea17a26412e4f954f694b7bc72db9b89318fe38ef42",
+      "mask_sha256": "6f29bc4c8c37fee26fdc4920e824306f7531b9468de9b673af3630c0fda96f8c",
+      "bounds_alpha100": [
+        48,
+        47,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4364
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "idle",
+      "frame": 3,
+      "color": "pilot-canonical/archer/side-idle-3.png",
+      "mask": "pilot-canonical/archer/side-idle-3_mask.png",
+      "color_sha256": "5b3c1a9a1e3a84e837d09cf1b39a277f58094929443e6d5677e8ad8557c6f08d",
+      "mask_sha256": "94df52971dad5fe9a8a99ef7ad4f9a93db0bfeae522fa1980a00eb64a4fc879e",
+      "bounds_alpha100": [
+        48,
+        48,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.441
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "idle",
+      "frame": 4,
+      "color": "pilot-canonical/archer/side-idle-4.png",
+      "mask": "pilot-canonical/archer/side-idle-4_mask.png",
+      "color_sha256": "8831fac84a16fa563fbf0ea17a26412e4f954f694b7bc72db9b89318fe38ef42",
+      "mask_sha256": "6f29bc4c8c37fee26fdc4920e824306f7531b9468de9b673af3630c0fda96f8c",
+      "bounds_alpha100": [
+        48,
+        47,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4364
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "idle",
+      "frame": 5,
+      "color": "pilot-canonical/archer/side-idle-5.png",
+      "mask": "pilot-canonical/archer/side-idle-5_mask.png",
+      "color_sha256": "e258de304a643c4b8b3deaca1d09d3d8dbab433e976815f98a1f6f230a9b4f85",
+      "mask_sha256": "cd7417dd002417048620f50bf8470c631f4d0409095718d71965b3b78726f1cd",
+      "bounds_alpha100": [
+        48,
+        47,
+        95,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4407
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "walk",
+      "frame": 0,
+      "color": "pilot-canonical/archer/side-walk-0.png",
+      "mask": "pilot-canonical/archer/side-walk-0_mask.png",
+      "color_sha256": "ea8a82d68821c608d2889ed49116b0e22ec864a4b1cb103a99fa6cd7236ee3b9",
+      "mask_sha256": "2e58df4a30f37cc5962e6ac3048dd6978c716ac2e8db1cf4831a45d115d0d28d",
+      "bounds_alpha100": [
+        47,
+        47,
+        93,
+        119
+      ],
+      "edge_alpha>0": 21,
+      "cloth_fraction_alpha100": 0.4797
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "walk",
+      "frame": 1,
+      "color": "pilot-canonical/archer/side-walk-1.png",
+      "mask": "pilot-canonical/archer/side-walk-1_mask.png",
+      "color_sha256": "db4d4a0992bcc645e9918461cc4e35b1a853580082c658010aabe1fa931722c5",
+      "mask_sha256": "0c7b80e2f1ba06005f6f927017b85bf762d1c6eee104fee806db1a0c39f37678",
+      "bounds_alpha100": [
+        48,
+        47,
+        94,
+        117
+      ],
+      "edge_alpha>0": 23,
+      "cloth_fraction_alpha100": 0.4883
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "walk",
+      "frame": 2,
+      "color": "pilot-canonical/archer/side-walk-2.png",
+      "mask": "pilot-canonical/archer/side-walk-2_mask.png",
+      "color_sha256": "5436c89dd49ca095295551039d9715b0f234148cdde5a92585fece1698c73050",
+      "mask_sha256": "519c2f597cea71a06beb408b874de515b788476f21191b9c1df90f2b7f606d06",
+      "bounds_alpha100": [
+        49,
+        46,
+        97,
+        118
+      ],
+      "edge_alpha>0": 22,
+      "cloth_fraction_alpha100": 0.4732
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "walk",
+      "frame": 3,
+      "color": "pilot-canonical/archer/side-walk-3.png",
+      "mask": "pilot-canonical/archer/side-walk-3_mask.png",
+      "color_sha256": "ae1b06d3bda86a872ce221e024d8d44bb8d24a3c82dd0ef23ffefb74cef5ad31",
+      "mask_sha256": "820accd5df39bd5975edd400a95a0b1fbe0f10a21e17230d6defb1d452e9d4c7",
+      "bounds_alpha100": [
+        49,
+        45,
+        98,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4573
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "walk",
+      "frame": 4,
+      "color": "pilot-canonical/archer/side-walk-4.png",
+      "mask": "pilot-canonical/archer/side-walk-4_mask.png",
+      "color_sha256": "c8811c91cdda751f69635b8c7da977c9bd890ef21d1703bc65b4f3e47ef44916",
+      "mask_sha256": "9338ac0fff274a038f5099836fa072ebc3de37931ee8e04e2544187c21012c64",
+      "bounds_alpha100": [
+        49,
+        46,
+        97,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4781
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "walk",
+      "frame": 5,
+      "color": "pilot-canonical/archer/side-walk-5.png",
+      "mask": "pilot-canonical/archer/side-walk-5_mask.png",
+      "color_sha256": "3feb12c14955564db2227057d67cfc2f8218e09c9f075b64836e344cfaf47c2a",
+      "mask_sha256": "e21dd2d7b9c562716352744f6662318fa252f719b3b9cb7b9c419af1b37e6dfb",
+      "bounds_alpha100": [
+        48,
+        47,
+        94,
+        120
+      ],
+      "edge_alpha>0": 21,
+      "cloth_fraction_alpha100": 0.4933
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "ready",
+      "frame": 0,
+      "color": "pilot-canonical/archer/side-ready-0.png",
+      "mask": "pilot-canonical/archer/side-ready-0_mask.png",
+      "color_sha256": "917fa6963914da543d4711cfef92cd3adf8c0d01f1467b34e04d6cefbf0b26b5",
+      "mask_sha256": "4e7e9a975cb0d6cb06b1d1b1aa40ba4f6ee8447efba4e1f5aedcac528a51cfb6",
+      "bounds_alpha100": [
+        49,
+        36,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4461
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "ready",
+      "frame": 1,
+      "color": "pilot-canonical/archer/side-ready-1.png",
+      "mask": "pilot-canonical/archer/side-ready-1_mask.png",
+      "color_sha256": "4c9694db02401c86183772e9849dbb8c47bbf82d823beb2339917b33cb8763a6",
+      "mask_sha256": "545d26b17598e03db8a62c96aa69202430b9cee4ff2fce34c454c83b36be93cf",
+      "bounds_alpha100": [
+        49,
+        36,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4473
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "ready",
+      "frame": 2,
+      "color": "pilot-canonical/archer/side-ready-2.png",
+      "mask": "pilot-canonical/archer/side-ready-2_mask.png",
+      "color_sha256": "cac23cc38135b3fa99505a2929e9422bd1ba72165b12a47b2ddf2faedee34e37",
+      "mask_sha256": "1ce17e203c7ea8de4b68c491130af909462fca6e78f0bf462e716017a426d7f2",
+      "bounds_alpha100": [
+        49,
+        36,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4422
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "ready",
+      "frame": 3,
+      "color": "pilot-canonical/archer/side-ready-3.png",
+      "mask": "pilot-canonical/archer/side-ready-3_mask.png",
+      "color_sha256": "cb8f65dedfca90cb90f350c988f37130850f173c2f1f1b5720429523164dff18",
+      "mask_sha256": "99278d1c9e6dda9a1cdefcc8a90b201879b3d818b865cc37b4e5884a2f598de7",
+      "bounds_alpha100": [
+        49,
+        36,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4469
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "ready",
+      "frame": 4,
+      "color": "pilot-canonical/archer/side-ready-4.png",
+      "mask": "pilot-canonical/archer/side-ready-4_mask.png",
+      "color_sha256": "cac23cc38135b3fa99505a2929e9422bd1ba72165b12a47b2ddf2faedee34e37",
+      "mask_sha256": "1ce17e203c7ea8de4b68c491130af909462fca6e78f0bf462e716017a426d7f2",
+      "bounds_alpha100": [
+        49,
+        36,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4422
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "ready",
+      "frame": 5,
+      "color": "pilot-canonical/archer/side-ready-5.png",
+      "mask": "pilot-canonical/archer/side-ready-5_mask.png",
+      "color_sha256": "4c9694db02401c86183772e9849dbb8c47bbf82d823beb2339917b33cb8763a6",
+      "mask_sha256": "545d26b17598e03db8a62c96aa69202430b9cee4ff2fce34c454c83b36be93cf",
+      "bounds_alpha100": [
+        49,
+        36,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4473
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "attack",
+      "frame": 0,
+      "color": "pilot-canonical/archer/side-attack-0.png",
+      "mask": "pilot-canonical/archer/side-attack-0_mask.png",
+      "color_sha256": "321dade7a27c8983b6527c94ef19941f0a4cebf017f39dcf682066e5dda82b6f",
+      "mask_sha256": "6f20805b280a2ed304711bb884f05c7d97279b010a0495eb1629aa5d2145e0cd",
+      "bounds_alpha100": [
+        50,
+        37,
+        97,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4367
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "attack",
+      "frame": 1,
+      "color": "pilot-canonical/archer/side-attack-1.png",
+      "mask": "pilot-canonical/archer/side-attack-1_mask.png",
+      "color_sha256": "e39dae50d21e8df26b70cbad38995af011c5893ae3f3f33024351d957b78c4eb",
+      "mask_sha256": "95c99d7b50a26eb3de0bbce58b27703a95f621621d398901a1faac8b702d79d0",
+      "bounds_alpha100": [
+        50,
+        39,
+        97,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.452
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "attack",
+      "frame": 2,
+      "color": "pilot-canonical/archer/side-attack-2.png",
+      "mask": "pilot-canonical/archer/side-attack-2_mask.png",
+      "color_sha256": "4be73d85eaa0ea84ebbc53f225832fd4f21c7668afabcea3364ced2344820c81",
+      "mask_sha256": "333fb238b11d833a1a13d5974ed3078e6c796d92770fe9463383a25ad548028a",
+      "bounds_alpha100": [
+        49,
+        42,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4501
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "attack",
+      "frame": 3,
+      "color": "pilot-canonical/archer/side-attack-3.png",
+      "mask": "pilot-canonical/archer/side-attack-3_mask.png",
+      "color_sha256": "597433718330de6558950c85dca6a62403ce38c71892577556da929976c52c17",
+      "mask_sha256": "cd54f465b41627ccad08af4871cebd6a0172db48efcc02d0fc1a399175caa0e9",
+      "bounds_alpha100": [
+        49,
+        45,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4594
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "attack",
+      "frame": 4,
+      "color": "pilot-canonical/archer/side-attack-4.png",
+      "mask": "pilot-canonical/archer/side-attack-4_mask.png",
+      "color_sha256": "ea5e99cd44a78add9739a6ad0d374046adeccf1629d573ee711fb91d1ac249d1",
+      "mask_sha256": "1b981b1768e8c96d6c37d57a8d6a4b843d9d287278e0101ece6e525715f36a67",
+      "bounds_alpha100": [
+        49,
+        47,
+        95,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4566
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "attack",
+      "frame": 5,
+      "color": "pilot-canonical/archer/side-attack-5.png",
+      "mask": "pilot-canonical/archer/side-attack-5_mask.png",
+      "color_sha256": "d8b960819fe054348f10616a40730fc649418f9afa7656521e05244b4232880f",
+      "mask_sha256": "c214b49cb787f379bbc6f92e7878214cbc0d63e17024bfe8030f12eb1762b55a",
+      "bounds_alpha100": [
+        48,
+        47,
+        96,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4441
+    },
+    {
+      "role": "archer",
+      "view": "side",
+      "action": "hit",
+      "frame": 0,
+      "color": "pilot-canonical/archer/side-hit-0.png",
+      "mask": "pilot-canonical/archer/side-hit-0_mask.png",
+      "color_sha256": "d40d30ef6ba83d5fd6f08427346043de6da9844dc29847c171ba60702822908c",
+      "mask_sha256": "055d5e51cd0d2bbf980381332141f67da55f4a4361fcf8c8af0efe62f883caa9",
+      "bounds_alpha100": [
+        39,
+        51,
+        84,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4644
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "idle",
+      "frame": 0,
+      "color": "pilot-canonical/archer/front-idle-0.png",
+      "mask": "pilot-canonical/archer/front-idle-0_mask.png",
+      "color_sha256": "c42aa370f69304b0b49a1a4380573ac30a367dd3849cea4274108e5df8937c25",
+      "mask_sha256": "e0f1e7e7112f89ae3dc2c24a6876d3ce74329e465b112be65df65ec0120a442d",
+      "bounds_alpha100": [
+        45,
+        49,
+        89,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4168
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "idle",
+      "frame": 1,
+      "color": "pilot-canonical/archer/front-idle-1.png",
+      "mask": "pilot-canonical/archer/front-idle-1_mask.png",
+      "color_sha256": "7d5cae8e5ee35fb911dbeb76f515c8908c03d6ae6d4fd2854170f030e689c0f0",
+      "mask_sha256": "1a09be35e8d2f0d106c12bef0311b4605af29315fd33eeb3b6af0230f6de2cb4",
+      "bounds_alpha100": [
+        45,
+        49,
+        89,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4136
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "idle",
+      "frame": 2,
+      "color": "pilot-canonical/archer/front-idle-2.png",
+      "mask": "pilot-canonical/archer/front-idle-2_mask.png",
+      "color_sha256": "d197b7410e822e1d877b9bf50a4da63f22a8572f117c7159b4a44c75fca40bdb",
+      "mask_sha256": "d4340e6ffd96486057e928e58bf23a885a7f299458b7e9fea2af738ef9aaa5a7",
+      "bounds_alpha100": [
+        45,
+        49,
+        89,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4216
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "idle",
+      "frame": 3,
+      "color": "pilot-canonical/archer/front-idle-3.png",
+      "mask": "pilot-canonical/archer/front-idle-3_mask.png",
+      "color_sha256": "a7ade0a89dd36771f2dcfcb27ff4aa627748d582085af38a6b0eb299d59ddf7e",
+      "mask_sha256": "f6a1e316b569d6212c7c990fd156e16f055e0219b7eb7154eeaa298906ed9271",
+      "bounds_alpha100": [
+        45,
+        50,
+        89,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4229
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "idle",
+      "frame": 4,
+      "color": "pilot-canonical/archer/front-idle-4.png",
+      "mask": "pilot-canonical/archer/front-idle-4_mask.png",
+      "color_sha256": "d197b7410e822e1d877b9bf50a4da63f22a8572f117c7159b4a44c75fca40bdb",
+      "mask_sha256": "d4340e6ffd96486057e928e58bf23a885a7f299458b7e9fea2af738ef9aaa5a7",
+      "bounds_alpha100": [
+        45,
+        49,
+        89,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4216
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "idle",
+      "frame": 5,
+      "color": "pilot-canonical/archer/front-idle-5.png",
+      "mask": "pilot-canonical/archer/front-idle-5_mask.png",
+      "color_sha256": "7d5cae8e5ee35fb911dbeb76f515c8908c03d6ae6d4fd2854170f030e689c0f0",
+      "mask_sha256": "1a09be35e8d2f0d106c12bef0311b4605af29315fd33eeb3b6af0230f6de2cb4",
+      "bounds_alpha100": [
+        45,
+        49,
+        89,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4136
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "walk",
+      "frame": 0,
+      "color": "pilot-canonical/archer/front-walk-0.png",
+      "mask": "pilot-canonical/archer/front-walk-0_mask.png",
+      "color_sha256": "8f4042cda1bac644e60b275c2ac505b091a799eaac7cd54d01aca7e86930f89b",
+      "mask_sha256": "5d96c82e53b245da7e9a86bf88c45c299bcdbcc631a22b8b68b15e4b86994ec2",
+      "bounds_alpha100": [
+        46,
+        48,
+        92,
+        122
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.4337
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "walk",
+      "frame": 1,
+      "color": "pilot-canonical/archer/front-walk-1.png",
+      "mask": "pilot-canonical/archer/front-walk-1_mask.png",
+      "color_sha256": "6819f8bb31255c80f2d454c8226d02612da740c4490518fa370431c3d0781b09",
+      "mask_sha256": "618e4fca8a8346dd17aef4ef6ac952b1c42824d6a19e6bfaa416a0f01e9c6c62",
+      "bounds_alpha100": [
+        46,
+        49,
+        90,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4352
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "walk",
+      "frame": 2,
+      "color": "pilot-canonical/archer/front-walk-2.png",
+      "mask": "pilot-canonical/archer/front-walk-2_mask.png",
+      "color_sha256": "ab661dc11c31e923e0566de9a3d9af4d322397bbd4ca7639c6a7af154c4262a5",
+      "mask_sha256": "b33f8b267c8e733092a806e9576ef95162652e995854a519795717c24bb98b61",
+      "bounds_alpha100": [
+        46,
+        50,
+        87,
+        118
+      ],
+      "edge_alpha>0": 23,
+      "cloth_fraction_alpha100": 0.4181
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "walk",
+      "frame": 3,
+      "color": "pilot-canonical/archer/front-walk-3.png",
+      "mask": "pilot-canonical/archer/front-walk-3_mask.png",
+      "color_sha256": "b8a5ee7782add77bd7f6dd87361c8d0cfccf71af2d33a7c20cce2a5bb70ea15c",
+      "mask_sha256": "492cefe5a7033ce4a7123a77790cd021abb6de8549eeb857be595cea4fadffd7",
+      "bounds_alpha100": [
+        46,
+        50,
+        85,
+        122
+      ],
+      "edge_alpha>0": 18,
+      "cloth_fraction_alpha100": 0.4146
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "walk",
+      "frame": 4,
+      "color": "pilot-canonical/archer/front-walk-4.png",
+      "mask": "pilot-canonical/archer/front-walk-4_mask.png",
+      "color_sha256": "2b94d10322d78d6d542151cf9e04888701e9c1aa76f2fb3f825b4363b37e0c47",
+      "mask_sha256": "42f2c007991c6f1135840907a1891e2e1f35854515813c397e7566e2cc5c3d19",
+      "bounds_alpha100": [
+        46,
+        50,
+        87,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4219
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "walk",
+      "frame": 5,
+      "color": "pilot-canonical/archer/front-walk-5.png",
+      "mask": "pilot-canonical/archer/front-walk-5_mask.png",
+      "color_sha256": "887502e0ce0bdf0e9a313ab175d6e27f8756eeeb2a83b30d883bb67afd9d4959",
+      "mask_sha256": "3e81869bd1a8d2947f1b325c59f219a07e2401b642006836be2d5728563de7cf",
+      "bounds_alpha100": [
+        46,
+        49,
+        90,
+        118
+      ],
+      "edge_alpha>0": 23,
+      "cloth_fraction_alpha100": 0.4413
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "ready",
+      "frame": 0,
+      "color": "pilot-canonical/archer/front-ready-0.png",
+      "mask": "pilot-canonical/archer/front-ready-0_mask.png",
+      "color_sha256": "eba2954737ef3e575774b1a4f36e331bee90ac06f0baaa5ff4d30c42aac1e3a8",
+      "mask_sha256": "82efb8b891f659be1eadab75ebe45f02d0511830c00a727655b937d0e60bff09",
+      "bounds_alpha100": [
+        47,
+        50,
+        81,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4625
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "ready",
+      "frame": 1,
+      "color": "pilot-canonical/archer/front-ready-1.png",
+      "mask": "pilot-canonical/archer/front-ready-1_mask.png",
+      "color_sha256": "264086fada062298967d461526e59df0d1fca7e1294bd400695f7ea3d2f3d88a",
+      "mask_sha256": "5a22a5f54e21eeaf21eb18be337fcbe20357b9d3e03f44b471e5db8ddc583d1b",
+      "bounds_alpha100": [
+        47,
+        50,
+        81,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4613
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "ready",
+      "frame": 2,
+      "color": "pilot-canonical/archer/front-ready-2.png",
+      "mask": "pilot-canonical/archer/front-ready-2_mask.png",
+      "color_sha256": "4b906b1ce1f2a6291391450ca8e607564768144970a5b08ec56d6fd07cd18038",
+      "mask_sha256": "23f62d0af07723976fe0382618aa78e5b9ecb24d674bdbd02b7458e2472aad05",
+      "bounds_alpha100": [
+        47,
+        50,
+        81,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.455
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "ready",
+      "frame": 3,
+      "color": "pilot-canonical/archer/front-ready-3.png",
+      "mask": "pilot-canonical/archer/front-ready-3_mask.png",
+      "color_sha256": "a3a51459630b9a076738bb2db93efd7123cd21ffa3c2ddb2fb18ec7bcb6306d8",
+      "mask_sha256": "93eed26b46b63b677d7bf6cf0cd3bf483bf6d7b7606df10dd8db1095d8ef4ed4",
+      "bounds_alpha100": [
+        47,
+        50,
+        81,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4587
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "ready",
+      "frame": 4,
+      "color": "pilot-canonical/archer/front-ready-4.png",
+      "mask": "pilot-canonical/archer/front-ready-4_mask.png",
+      "color_sha256": "4b906b1ce1f2a6291391450ca8e607564768144970a5b08ec56d6fd07cd18038",
+      "mask_sha256": "23f62d0af07723976fe0382618aa78e5b9ecb24d674bdbd02b7458e2472aad05",
+      "bounds_alpha100": [
+        47,
+        50,
+        81,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.455
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "ready",
+      "frame": 5,
+      "color": "pilot-canonical/archer/front-ready-5.png",
+      "mask": "pilot-canonical/archer/front-ready-5_mask.png",
+      "color_sha256": "264086fada062298967d461526e59df0d1fca7e1294bd400695f7ea3d2f3d88a",
+      "mask_sha256": "5a22a5f54e21eeaf21eb18be337fcbe20357b9d3e03f44b471e5db8ddc583d1b",
+      "bounds_alpha100": [
+        47,
+        50,
+        81,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4613
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "attack",
+      "frame": 0,
+      "color": "pilot-canonical/archer/front-attack-0.png",
+      "mask": "pilot-canonical/archer/front-attack-0_mask.png",
+      "color_sha256": "bd03259824deb869d6ddbf8083921141a9729c2ab65b1c74e41e8d807cb6d866",
+      "mask_sha256": "3b76f8ac5b680e09b7709ad1e6b4b828828455811c207f1dd456cc7998918a93",
+      "bounds_alpha100": [
+        46,
+        51,
+        80,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.489
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "attack",
+      "frame": 1,
+      "color": "pilot-canonical/archer/front-attack-1.png",
+      "mask": "pilot-canonical/archer/front-attack-1_mask.png",
+      "color_sha256": "594a0519796f402a31aea2b3fd8371de35fca855b698b3f40da07ccd005f5f4b",
+      "mask_sha256": "d583c9fc0a9150f1d1c8fd0b6cbe774812fac7cdfd90f04dfde3fbacba8ff7e3",
+      "bounds_alpha100": [
+        45,
+        52,
+        81,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4693
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "attack",
+      "frame": 2,
+      "color": "pilot-canonical/archer/front-attack-2.png",
+      "mask": "pilot-canonical/archer/front-attack-2_mask.png",
+      "color_sha256": "3aa69afd1d2b014f3882cdb060e77659ec32dbfbec4fc8208f2e3d39e94260de",
+      "mask_sha256": "4c3c1bd988a296a70c97ca8bdc96a0d4fc91992425ff0ef367363db817f07d89",
+      "bounds_alpha100": [
+        39,
+        51,
+        83,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.452
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "attack",
+      "frame": 3,
+      "color": "pilot-canonical/archer/front-attack-3.png",
+      "mask": "pilot-canonical/archer/front-attack-3_mask.png",
+      "color_sha256": "1c804b8fdacae5c1d4d954d48f4c40d37e4a2953a321bcb2f0f7ace47e159b8b",
+      "mask_sha256": "0114dff3f1c813f1cf81090eee886cd1f19e7726bea9f7fb4cc404aa617c7ae5",
+      "bounds_alpha100": [
+        44,
+        51,
+        86,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4489
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "attack",
+      "frame": 4,
+      "color": "pilot-canonical/archer/front-attack-4.png",
+      "mask": "pilot-canonical/archer/front-attack-4_mask.png",
+      "color_sha256": "3d4e84dad119b7d4a805130947e6514ac081a0dd28ad8addf89ae625d7677f63",
+      "mask_sha256": "5229dd269b619217e3827d3e0879063a8f0a1698033e9333f3b8936b4f7a5445",
+      "bounds_alpha100": [
+        45,
+        50,
+        87,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4352
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "attack",
+      "frame": 5,
+      "color": "pilot-canonical/archer/front-attack-5.png",
+      "mask": "pilot-canonical/archer/front-attack-5_mask.png",
+      "color_sha256": "2da775c941419a6a655e1b6fe76f6832b62b58f5099edaef9e998b6121c50fd9",
+      "mask_sha256": "de6180fc3dcd13d77df9e0c7181c6d94d0719c5d06579f8af1978b1abf16f4af",
+      "bounds_alpha100": [
+        45,
+        49,
+        89,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4156
+    },
+    {
+      "role": "archer",
+      "view": "front",
+      "action": "hit",
+      "frame": 0,
+      "color": "pilot-canonical/archer/front-hit-0.png",
+      "mask": "pilot-canonical/archer/front-hit-0_mask.png",
+      "color_sha256": "aece0ca3d9cbb2b7ffcd542cc181999664def87ff33f999f36760e70e9f81767",
+      "mask_sha256": "e6f9f10a8811d2b8356381953d6025acbbdcb60b9a21aa82970f62cd1f7ba35a",
+      "bounds_alpha100": [
+        43,
+        54,
+        92,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4202
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "idle",
+      "frame": 0,
+      "color": "pilot-canonical/archer/back-idle-0.png",
+      "mask": "pilot-canonical/archer/back-idle-0_mask.png",
+      "color_sha256": "f7fe3dd60838f286a1f3975974bea77b3100d7bfe825aab42a60705803563b4f",
+      "mask_sha256": "0b40a00297325476717bac1062252ee488312dcbee2d69af6683e1045868893b",
+      "bounds_alpha100": [
+        38,
+        48,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5512
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "idle",
+      "frame": 1,
+      "color": "pilot-canonical/archer/back-idle-1.png",
+      "mask": "pilot-canonical/archer/back-idle-1_mask.png",
+      "color_sha256": "9ea33e7daf91ff15d7217c8d350566360f3e3d5e917d4cfa23def16b31ac551d",
+      "mask_sha256": "fc612ffb08d0b7cf6aaf980c5cb6b96a2e6d138772bff2b2ef597e33c64391f3",
+      "bounds_alpha100": [
+        38,
+        48,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5479
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "idle",
+      "frame": 2,
+      "color": "pilot-canonical/archer/back-idle-2.png",
+      "mask": "pilot-canonical/archer/back-idle-2_mask.png",
+      "color_sha256": "64e52cab64ca11e6a34bf768247d08fa3179ed8ab34616e81c19276d55c51d2b",
+      "mask_sha256": "6f27e62f2378077ddac591b6259840627abbe9b9d4bf6339145677a487213500",
+      "bounds_alpha100": [
+        38,
+        48,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5499
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "idle",
+      "frame": 3,
+      "color": "pilot-canonical/archer/back-idle-3.png",
+      "mask": "pilot-canonical/archer/back-idle-3_mask.png",
+      "color_sha256": "ae61d31cab5600955a6f75bb53c0fff71a7d772e8fc69f73c127723b61d65f81",
+      "mask_sha256": "61df940ecc00e223d8706b8af5bec66a66f0632d84abfdc708b1e390fcdd2f4a",
+      "bounds_alpha100": [
+        38,
+        48,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5457
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "idle",
+      "frame": 4,
+      "color": "pilot-canonical/archer/back-idle-4.png",
+      "mask": "pilot-canonical/archer/back-idle-4_mask.png",
+      "color_sha256": "64e52cab64ca11e6a34bf768247d08fa3179ed8ab34616e81c19276d55c51d2b",
+      "mask_sha256": "6f27e62f2378077ddac591b6259840627abbe9b9d4bf6339145677a487213500",
+      "bounds_alpha100": [
+        38,
+        48,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5499
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "idle",
+      "frame": 5,
+      "color": "pilot-canonical/archer/back-idle-5.png",
+      "mask": "pilot-canonical/archer/back-idle-5_mask.png",
+      "color_sha256": "9ea33e7daf91ff15d7217c8d350566360f3e3d5e917d4cfa23def16b31ac551d",
+      "mask_sha256": "fc612ffb08d0b7cf6aaf980c5cb6b96a2e6d138772bff2b2ef597e33c64391f3",
+      "bounds_alpha100": [
+        38,
+        48,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5479
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "walk",
+      "frame": 0,
+      "color": "pilot-canonical/archer/back-walk-0.png",
+      "mask": "pilot-canonical/archer/back-walk-0_mask.png",
+      "color_sha256": "9ab3c0fdda045c906da2781e5e1237d46447c9f61af7bceb68735c9867013c6f",
+      "mask_sha256": "a0e0ccc3496073e541b4f1128d03c6e8530293f3cedcd355e6480aaf13c55ed0",
+      "bounds_alpha100": [
+        35,
+        49,
+        81,
+        122
+      ],
+      "edge_alpha>0": 18,
+      "cloth_fraction_alpha100": 0.5336
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "walk",
+      "frame": 1,
+      "color": "pilot-canonical/archer/back-walk-1.png",
+      "mask": "pilot-canonical/archer/back-walk-1_mask.png",
+      "color_sha256": "5b0ae3c9d776d7fc390cdc186a64b496d101a02968ee082a43b5229e6897a8fd",
+      "mask_sha256": "bb20430950bad9fc73d31ca1492944ae119a08935c659bd246246a0e56dc4041",
+      "bounds_alpha100": [
+        37,
+        49,
+        81,
+        117
+      ],
+      "edge_alpha>0": 24,
+      "cloth_fraction_alpha100": 0.5104
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "walk",
+      "frame": 2,
+      "color": "pilot-canonical/archer/back-walk-2.png",
+      "mask": "pilot-canonical/archer/back-walk-2_mask.png",
+      "color_sha256": "6e5eff7b23ef5f9d67af1f95526cf438d7cb4770fbfbf08836ada10724a79a5c",
+      "mask_sha256": "faf503fde44a20781b49aedf3205060e5715516d3f4a285da94f25791f625e0f",
+      "bounds_alpha100": [
+        40,
+        47,
+        81,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.516
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "walk",
+      "frame": 3,
+      "color": "pilot-canonical/archer/back-walk-3.png",
+      "mask": "pilot-canonical/archer/back-walk-3_mask.png",
+      "color_sha256": "3c3573c18ce02862c4dd67ee0dea074d9f578d0f55a0585d2636607f53c556ce",
+      "mask_sha256": "25bb6a37b7b434ea14b6a8003b7d6275a207ad73fc6d999fe8baac8eea5ba869",
+      "bounds_alpha100": [
+        42,
+        46,
+        81,
+        122
+      ],
+      "edge_alpha>0": 18,
+      "cloth_fraction_alpha100": 0.542
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "walk",
+      "frame": 4,
+      "color": "pilot-canonical/archer/back-walk-4.png",
+      "mask": "pilot-canonical/archer/back-walk-4_mask.png",
+      "color_sha256": "63bc08e46bf28bf633bd0b58a3c9177b14dccdbd4f55e45e966c6339c38cde22",
+      "mask_sha256": "586cef175de0ecccee6a95304284c965c2ac9f77a9112bf29b558a4f40996700",
+      "bounds_alpha100": [
+        40,
+        47,
+        81,
+        117
+      ],
+      "edge_alpha>0": 24,
+      "cloth_fraction_alpha100": 0.5163
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "walk",
+      "frame": 5,
+      "color": "pilot-canonical/archer/back-walk-5.png",
+      "mask": "pilot-canonical/archer/back-walk-5_mask.png",
+      "color_sha256": "8fd2c126838a8e3e09b1f0f49268b4956ff9cad58947ef4f2afc00e05e1e1e97",
+      "mask_sha256": "3598396ac9e71bb0062e83f951e8897b97ab30b556ee50670a6d126c836a463d",
+      "bounds_alpha100": [
+        37,
+        49,
+        81,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5099
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "ready",
+      "frame": 0,
+      "color": "pilot-canonical/archer/back-ready-0.png",
+      "mask": "pilot-canonical/archer/back-ready-0_mask.png",
+      "color_sha256": "a6500996b6758088048548470fbb52d628a98cfcec165a16d47f1fdb11e770a5",
+      "mask_sha256": "ca61ecb44ac20dea62b3fbb5ee38566d72c275bd3d40597c33e845af4545a704",
+      "bounds_alpha100": [
+        46,
+        34,
+        80,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.534
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "ready",
+      "frame": 1,
+      "color": "pilot-canonical/archer/back-ready-1.png",
+      "mask": "pilot-canonical/archer/back-ready-1_mask.png",
+      "color_sha256": "3595afadd991be3bf8e0d32f708bff051b28e372920a28b84a6fc39a6d09b73b",
+      "mask_sha256": "d8f27f17b01ec1c3c6fd4f4f6fc37d7066a206b0c4f7c6b309e6048e4333997c",
+      "bounds_alpha100": [
+        46,
+        34,
+        80,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5238
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "ready",
+      "frame": 2,
+      "color": "pilot-canonical/archer/back-ready-2.png",
+      "mask": "pilot-canonical/archer/back-ready-2_mask.png",
+      "color_sha256": "ad36b27406663c16a115475f06da7ad585757779dbab84588f45744a7aae9576",
+      "mask_sha256": "509820c09c4b85db68e70d7304beae925af0b6b76e2a954bb6f6afe674101e8d",
+      "bounds_alpha100": [
+        46,
+        34,
+        80,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.525
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "ready",
+      "frame": 3,
+      "color": "pilot-canonical/archer/back-ready-3.png",
+      "mask": "pilot-canonical/archer/back-ready-3_mask.png",
+      "color_sha256": "6bed1fc7aab4377d0952d63e0ae262f7afe8239a1e8afe9fd0ed3452aebaf621",
+      "mask_sha256": "28d2d6adf956c132251c3298dde5c57816e9fe26d337ebdfbf77bd86932e4ff5",
+      "bounds_alpha100": [
+        46,
+        34,
+        80,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5207
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "ready",
+      "frame": 4,
+      "color": "pilot-canonical/archer/back-ready-4.png",
+      "mask": "pilot-canonical/archer/back-ready-4_mask.png",
+      "color_sha256": "ad36b27406663c16a115475f06da7ad585757779dbab84588f45744a7aae9576",
+      "mask_sha256": "509820c09c4b85db68e70d7304beae925af0b6b76e2a954bb6f6afe674101e8d",
+      "bounds_alpha100": [
+        46,
+        34,
+        80,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.525
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "ready",
+      "frame": 5,
+      "color": "pilot-canonical/archer/back-ready-5.png",
+      "mask": "pilot-canonical/archer/back-ready-5_mask.png",
+      "color_sha256": "3595afadd991be3bf8e0d32f708bff051b28e372920a28b84a6fc39a6d09b73b",
+      "mask_sha256": "d8f27f17b01ec1c3c6fd4f4f6fc37d7066a206b0c4f7c6b309e6048e4333997c",
+      "bounds_alpha100": [
+        46,
+        34,
+        80,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5238
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "attack",
+      "frame": 0,
+      "color": "pilot-canonical/archer/back-attack-0.png",
+      "mask": "pilot-canonical/archer/back-attack-0_mask.png",
+      "color_sha256": "f785ac2660c1fc8d107bde7d64e7572cc958b5cc837b2853916daef2c8918335",
+      "mask_sha256": "dbdc27247323c43e97fc8df20d34122238e85f588e74501edd4dbf49e6de5fb9",
+      "bounds_alpha100": [
+        47,
+        33,
+        81,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5049
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "attack",
+      "frame": 1,
+      "color": "pilot-canonical/archer/back-attack-1.png",
+      "mask": "pilot-canonical/archer/back-attack-1_mask.png",
+      "color_sha256": "420204b3f7a557e47749e517a30e7b466607b5129dc50ac47cbf5b0d0a02cd07",
+      "mask_sha256": "af2aa78d4c42faaa87059b89158627e1ea4e137d8231e6cf8c85b128cd436948",
+      "bounds_alpha100": [
+        46,
+        35,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5138
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "attack",
+      "frame": 2,
+      "color": "pilot-canonical/archer/back-attack-2.png",
+      "mask": "pilot-canonical/archer/back-attack-2_mask.png",
+      "color_sha256": "b10732511ed5884993fb471f800a3a1e1d07a9bce41af9d342ded9bde0c89ddb",
+      "mask_sha256": "c11dd355cdf12aa3cae1f4f8273655eb809fb2ea6dcf3ee1f1de333ea7e62acc",
+      "bounds_alpha100": [
+        44,
+        39,
+        88,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4975
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "attack",
+      "frame": 3,
+      "color": "pilot-canonical/archer/back-attack-3.png",
+      "mask": "pilot-canonical/archer/back-attack-3_mask.png",
+      "color_sha256": "9ec514b3eb378b5982d3ca71a955c9a6c61b6bb44f629ec569302f93695b0504",
+      "mask_sha256": "90834da2c1c7576accecf844baf27fa9c7419cc1293bb52296d4de2d88388e3d",
+      "bounds_alpha100": [
+        42,
+        42,
+        83,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5215
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "attack",
+      "frame": 4,
+      "color": "pilot-canonical/archer/back-attack-4.png",
+      "mask": "pilot-canonical/archer/back-attack-4_mask.png",
+      "color_sha256": "16119d0bdc07d19fec26c84ecd89ff9cf8f74377e58426f83b0ac3b842df68dc",
+      "mask_sha256": "f26df9e96ef4d3f2b110c475250d0b24fe6552dfa7754610f5bbddca3843b1f1",
+      "bounds_alpha100": [
+        40,
+        45,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5332
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "attack",
+      "frame": 5,
+      "color": "pilot-canonical/archer/back-attack-5.png",
+      "mask": "pilot-canonical/archer/back-attack-5_mask.png",
+      "color_sha256": "87207cd991a9c871ce1ce2e4881facd33334d363168ca8d6573a8cc919d92cc1",
+      "mask_sha256": "95b133c0a71bd7dd36f8a059a157e04cf80bd31a4d80625bd9afcfccc13ae467",
+      "bounds_alpha100": [
+        38,
+        48,
+        82,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5439
+    },
+    {
+      "role": "archer",
+      "view": "back",
+      "action": "hit",
+      "frame": 0,
+      "color": "pilot-canonical/archer/back-hit-0.png",
+      "mask": "pilot-canonical/archer/back-hit-0_mask.png",
+      "color_sha256": "e3b7215429151d327de3e4469a0090814248fb92ce6f34b29b083d0d2ccf3db2",
+      "mask_sha256": "f8584f6874d7d79b174b1d2134b4a88ab2e4d0548fe5d3df691c21e6f1967575",
+      "bounds_alpha100": [
+        35,
+        60,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.522
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "idle",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/side-idle-0.png",
+      "mask": "pilot-canonical/sapper/side-idle-0_mask.png",
+      "color_sha256": "600074fc689564c37c0350004339af7dab447bb4497dbf4ed72d138f4b0ce73f",
+      "mask_sha256": "46d2e38597d28931aa073ce8b5c8f2c5addda29ad2ee7ad41e665ed66a8b65a9",
+      "bounds_alpha100": [
+        47,
+        45,
+        106,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.36
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "idle",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/side-idle-1.png",
+      "mask": "pilot-canonical/sapper/side-idle-1_mask.png",
+      "color_sha256": "44fcd713fede6112e3a5c141f4bf5cb051544f19d84f063d1737f89220648dc8",
+      "mask_sha256": "0b501df9be4d1c6bea886dff7ca4826553ebbe2229d3e6d78abc137a30225db5",
+      "bounds_alpha100": [
+        47,
+        45,
+        106,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3552
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "idle",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/side-idle-2.png",
+      "mask": "pilot-canonical/sapper/side-idle-2_mask.png",
+      "color_sha256": "cbe38ca577f7987d2c1268a73c263c8135860d8bfb890f7c1ec17f1054508b79",
+      "mask_sha256": "a7d306a7211a97d97e5e56320a49a0a33409abe5065eb8c5b3a25ea41f76450c",
+      "bounds_alpha100": [
+        47,
+        45,
+        106,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3534
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "idle",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/side-idle-3.png",
+      "mask": "pilot-canonical/sapper/side-idle-3_mask.png",
+      "color_sha256": "a712a5b1ebcc58012167b0c930e22e3225dfedeb004e0ea39a63df184bad3607",
+      "mask_sha256": "f1d1923e0a68ecd7ca5945c5e7f82182f617f5f4c93d7599dc2d3c48cb18ca6a",
+      "bounds_alpha100": [
+        47,
+        45,
+        106,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3577
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "idle",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/side-idle-4.png",
+      "mask": "pilot-canonical/sapper/side-idle-4_mask.png",
+      "color_sha256": "cbe38ca577f7987d2c1268a73c263c8135860d8bfb890f7c1ec17f1054508b79",
+      "mask_sha256": "a7d306a7211a97d97e5e56320a49a0a33409abe5065eb8c5b3a25ea41f76450c",
+      "bounds_alpha100": [
+        47,
+        45,
+        106,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3534
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "idle",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/side-idle-5.png",
+      "mask": "pilot-canonical/sapper/side-idle-5_mask.png",
+      "color_sha256": "44fcd713fede6112e3a5c141f4bf5cb051544f19d84f063d1737f89220648dc8",
+      "mask_sha256": "0b501df9be4d1c6bea886dff7ca4826553ebbe2229d3e6d78abc137a30225db5",
+      "bounds_alpha100": [
+        47,
+        45,
+        106,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3552
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "walk",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/side-walk-0.png",
+      "mask": "pilot-canonical/sapper/side-walk-0_mask.png",
+      "color_sha256": "db45e35eaa6272da97e62ac0d4e62f3bcb06fafb57d4ad0304c9f02ee94be72f",
+      "mask_sha256": "9baa07b7d0b73157e85cbc5b0a89ccbbfa088f15afb862380e372940a001b85e",
+      "bounds_alpha100": [
+        48,
+        45,
+        102,
+        120
+      ],
+      "edge_alpha>0": 21,
+      "cloth_fraction_alpha100": 0.3584
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "walk",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/side-walk-1.png",
+      "mask": "pilot-canonical/sapper/side-walk-1_mask.png",
+      "color_sha256": "26ae31e31f91ad3bf064b32326ed272497676ae6d1ce2128493e552ce02e9d67",
+      "mask_sha256": "d59d50056b1ed7e74461936754a52ef51cd1974400c6d5ce905e82c8ae33761e",
+      "bounds_alpha100": [
+        48,
+        46,
+        104,
+        118
+      ],
+      "edge_alpha>0": 23,
+      "cloth_fraction_alpha100": 0.3728
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "walk",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/side-walk-2.png",
+      "mask": "pilot-canonical/sapper/side-walk-2_mask.png",
+      "color_sha256": "2dcdaa4a70b3ce893561d9ca345172943a91ddad9b89ddacda339917cc37b56a",
+      "mask_sha256": "1e910c49727eb7f080d9152281d38c1e9be048696f4f258330a297fdb51ef188",
+      "bounds_alpha100": [
+        48,
+        47,
+        107,
+        119
+      ],
+      "edge_alpha>0": 22,
+      "cloth_fraction_alpha100": 0.3815
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "walk",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/side-walk-3.png",
+      "mask": "pilot-canonical/sapper/side-walk-3_mask.png",
+      "color_sha256": "1c5ea79b91811f8f3ba21d067ee061a69eda0e9c75affd5d004da389ea4bcc6e",
+      "mask_sha256": "bb188753685bc1d54ba3d6f146d13eb48647821ba94087abadc4119aa180b5dc",
+      "bounds_alpha100": [
+        48,
+        46,
+        109,
+        122
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3644
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "walk",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/side-walk-4.png",
+      "mask": "pilot-canonical/sapper/side-walk-4_mask.png",
+      "color_sha256": "e1c7d80469f7cbc82eae316e1ada059c48b2fa4b10cfe1829cfa19b80034631d",
+      "mask_sha256": "9cb8f209766525933fb724c532c88b7befbb77c304d3733cad00af32ab838c14",
+      "bounds_alpha100": [
+        48,
+        47,
+        107,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3959
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "walk",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/side-walk-5.png",
+      "mask": "pilot-canonical/sapper/side-walk-5_mask.png",
+      "color_sha256": "759d6ff1afd0f6804fe622d1609fc4b788422d337d10f1bba2ab981ea79f647b",
+      "mask_sha256": "f79e73651b10c9d57c47ff5d02b3a92610175f8f2338627d3f465d72892add62",
+      "bounds_alpha100": [
+        48,
+        46,
+        104,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.372
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "ready",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/side-ready-0.png",
+      "mask": "pilot-canonical/sapper/side-ready-0_mask.png",
+      "color_sha256": "83e705836e43b2a836ceeed98ac939befc2572606dddf580d8e0fdb468b5947e",
+      "mask_sha256": "04f9d3ccf5c1a013452c60564077d4481e921da0991474c1915fbcf789533f2a",
+      "bounds_alpha100": [
+        50,
+        45,
+        84,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3432
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "ready",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/side-ready-1.png",
+      "mask": "pilot-canonical/sapper/side-ready-1_mask.png",
+      "color_sha256": "f56840eb030b3fd5aca1419010d5a99e2969b586e2e4607a03b215f39b4060f3",
+      "mask_sha256": "615a4321315d6281182eea4a8a2965aa32bf41828468018ec329a9bae33de93c",
+      "bounds_alpha100": [
+        50,
+        45,
+        84,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3379
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "ready",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/side-ready-2.png",
+      "mask": "pilot-canonical/sapper/side-ready-2_mask.png",
+      "color_sha256": "342689eb87aaffa0ee3075db515cc6375c40485b6e4d7631e4d2897389bd75ba",
+      "mask_sha256": "b574c2f5558fc63a9a3a844e98dab858378c782173e5215fb85f7984923f485d",
+      "bounds_alpha100": [
+        50,
+        45,
+        84,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3403
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "ready",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/side-ready-3.png",
+      "mask": "pilot-canonical/sapper/side-ready-3_mask.png",
+      "color_sha256": "841d447dde390d3f39f76625b23e2bbe06a7395b6050804fe47e1a3f4ff7b640",
+      "mask_sha256": "e1474d15eb0e2843ee46726dee5b53129afc27ce453ef8864f7e7fb2daed0d7b",
+      "bounds_alpha100": [
+        50,
+        45,
+        84,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3395
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "ready",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/side-ready-4.png",
+      "mask": "pilot-canonical/sapper/side-ready-4_mask.png",
+      "color_sha256": "342689eb87aaffa0ee3075db515cc6375c40485b6e4d7631e4d2897389bd75ba",
+      "mask_sha256": "b574c2f5558fc63a9a3a844e98dab858378c782173e5215fb85f7984923f485d",
+      "bounds_alpha100": [
+        50,
+        45,
+        84,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3403
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "ready",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/side-ready-5.png",
+      "mask": "pilot-canonical/sapper/side-ready-5_mask.png",
+      "color_sha256": "f56840eb030b3fd5aca1419010d5a99e2969b586e2e4607a03b215f39b4060f3",
+      "mask_sha256": "615a4321315d6281182eea4a8a2965aa32bf41828468018ec329a9bae33de93c",
+      "bounds_alpha100": [
+        50,
+        45,
+        84,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3379
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "attack",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/side-attack-0.png",
+      "mask": "pilot-canonical/sapper/side-attack-0_mask.png",
+      "color_sha256": "009c16258f0abdd74839d3199dfc1610959ddf490c1669a05c19618c5663c1aa",
+      "mask_sha256": "e26235c8dd24af1276d1366a3edc4870e8844dea56cc49e33efb7ff1e65564f5",
+      "bounds_alpha100": [
+        52,
+        50,
+        114,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3614
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "attack",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/side-attack-1.png",
+      "mask": "pilot-canonical/sapper/side-attack-1_mask.png",
+      "color_sha256": "b59eb22a551fd825e1266018afcf49afa3d46e749efc086ab6b581ca35bf9ce1",
+      "mask_sha256": "8dfa9e3c873a3a8ae81b5e5ff8f5968703b6ebc11270b5d2f89fe8bd87eebe72",
+      "bounds_alpha100": [
+        51,
+        49,
+        114,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3551
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "attack",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/side-attack-2.png",
+      "mask": "pilot-canonical/sapper/side-attack-2_mask.png",
+      "color_sha256": "f3ca6b930ba545c3b4f6e53510994bb7881231c5686de37403873bd1a0ba9e79",
+      "mask_sha256": "bf2148fafdba1b7ec43a1f3487b85eadc1ca68d46588d6eda40159bb456b6845",
+      "bounds_alpha100": [
+        50,
+        48,
+        113,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3618
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "attack",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/side-attack-3.png",
+      "mask": "pilot-canonical/sapper/side-attack-3_mask.png",
+      "color_sha256": "ccfde1ced373ac5178f5ada13ae6669efa1f7ec7743d4e05f531762418e7a10b",
+      "mask_sha256": "2c4b6e3b55b13636c3d32974d2a33239e940b8fbd7bab1cde5f60bcab640079a",
+      "bounds_alpha100": [
+        49,
+        47,
+        111,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3592
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "attack",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/side-attack-4.png",
+      "mask": "pilot-canonical/sapper/side-attack-4_mask.png",
+      "color_sha256": "5215fff4da7ffea01a0457261f7878037433e6109f85223a3ea5c0d87fb2f783",
+      "mask_sha256": "e836f2b71445d394923064a7f57522a700eb73164dcca77525a9fc37039c24f5",
+      "bounds_alpha100": [
+        48,
+        46,
+        108,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3587
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "attack",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/side-attack-5.png",
+      "mask": "pilot-canonical/sapper/side-attack-5_mask.png",
+      "color_sha256": "d599f9728377f7cbe16176be00481183aa55def06bfb0105e810a651aa80a2de",
+      "mask_sha256": "dbd82d0b179afbae5896a87d18fd9fa42c45e1402e17c1d381d5c8c0d4d62af7",
+      "bounds_alpha100": [
+        48,
+        45,
+        106,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.353
+    },
+    {
+      "role": "sapper",
+      "view": "side",
+      "action": "hit",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/side-hit-0.png",
+      "mask": "pilot-canonical/sapper/side-hit-0_mask.png",
+      "color_sha256": "9e6700b33206e5df7aedfc5468cab71593c425891ce1b2f93151ad740991e640",
+      "mask_sha256": "6b0dc0eaa631502f869af46c073802417fb100a5af3380983a91d28fe91583d6",
+      "bounds_alpha100": [
+        42,
+        52,
+        87,
+        121
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3386
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "idle",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/front-idle-0.png",
+      "mask": "pilot-canonical/sapper/front-idle-0_mask.png",
+      "color_sha256": "7ccc14e174e697caa0226131c5958384e1994a4e909061cef5f465efbf9b71a6",
+      "mask_sha256": "102fdd0ef3c03dda421c9d8feb9d3218f1c8ccdf59126d3d07dbf056cba30a5c",
+      "bounds_alpha100": [
+        43,
+        45,
+        86,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3374
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "idle",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/front-idle-1.png",
+      "mask": "pilot-canonical/sapper/front-idle-1_mask.png",
+      "color_sha256": "f9c5f52b26bf2194790fb3fc621aa56c6180878c25f88fa46214ab810e93a626",
+      "mask_sha256": "182ef9106af98d36794d004369ba24c02d07dc594cd9f91f33ff7262e11394f5",
+      "bounds_alpha100": [
+        43,
+        46,
+        86,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3398
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "idle",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/front-idle-2.png",
+      "mask": "pilot-canonical/sapper/front-idle-2_mask.png",
+      "color_sha256": "e3e8b60cb03ca710e7acae217341e5a0d7c61b22ec9d1a49e45bfa5cc44a5c4a",
+      "mask_sha256": "e97791d76176b02b731ee6787eca5dda538574d208731570e3914f7d5137d7b4",
+      "bounds_alpha100": [
+        43,
+        46,
+        86,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3388
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "idle",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/front-idle-3.png",
+      "mask": "pilot-canonical/sapper/front-idle-3_mask.png",
+      "color_sha256": "a229166b9cb1cf1623b4353f4a25e6ccf821cc82aff9b54fc0e3251e4d7bf8c1",
+      "mask_sha256": "850fbb468ded1278ef04516ff4851f9e0eebce5b32031ad71cd4b401d4a054ad",
+      "bounds_alpha100": [
+        43,
+        46,
+        86,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3395
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "idle",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/front-idle-4.png",
+      "mask": "pilot-canonical/sapper/front-idle-4_mask.png",
+      "color_sha256": "e3e8b60cb03ca710e7acae217341e5a0d7c61b22ec9d1a49e45bfa5cc44a5c4a",
+      "mask_sha256": "e97791d76176b02b731ee6787eca5dda538574d208731570e3914f7d5137d7b4",
+      "bounds_alpha100": [
+        43,
+        46,
+        86,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3388
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "idle",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/front-idle-5.png",
+      "mask": "pilot-canonical/sapper/front-idle-5_mask.png",
+      "color_sha256": "f9c5f52b26bf2194790fb3fc621aa56c6180878c25f88fa46214ab810e93a626",
+      "mask_sha256": "182ef9106af98d36794d004369ba24c02d07dc594cd9f91f33ff7262e11394f5",
+      "bounds_alpha100": [
+        43,
+        46,
+        86,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3398
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "walk",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/front-walk-0.png",
+      "mask": "pilot-canonical/sapper/front-walk-0_mask.png",
+      "color_sha256": "60ba4dd3f61707c772645188ea8bad8c75abf69bf106c41dd0a608bbc1968e81",
+      "mask_sha256": "e58c702264184e92ab37597bea11f8e774010db47612be356ba6856d2475707a",
+      "bounds_alpha100": [
+        44,
+        47,
+        86,
+        122
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3269
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "walk",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/front-walk-1.png",
+      "mask": "pilot-canonical/sapper/front-walk-1_mask.png",
+      "color_sha256": "e61bde961fe611617b5c505d73d3dfaa3a1e8dcd9dcb0aaaa6ee2b548cc65bd2",
+      "mask_sha256": "5c609a06df042f26165624e776954b592cb6152fbe82dae44acad8ce0266d025",
+      "bounds_alpha100": [
+        45,
+        48,
+        86,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3572
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "walk",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/front-walk-2.png",
+      "mask": "pilot-canonical/sapper/front-walk-2_mask.png",
+      "color_sha256": "e008ccaaf713f071e127005976e9e6a1644a28cf0506f1a0aa9664e5d031a9a0",
+      "mask_sha256": "1bab2db09ce37229f15cf39776eb901d378206b4075cb2d39e791e0e4ca160b4",
+      "bounds_alpha100": [
+        46,
+        48,
+        86,
+        118
+      ],
+      "edge_alpha>0": 23,
+      "cloth_fraction_alpha100": 0.3768
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "walk",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/front-walk-3.png",
+      "mask": "pilot-canonical/sapper/front-walk-3_mask.png",
+      "color_sha256": "62ec2816c0e41a4f9b900be5473dbbac6a1c7e4f578801fbc9b3baba5fe1b7bc",
+      "mask_sha256": "10d075a7e7c3e6ce9672ef099c4d4a04a389065f833691037d8ef8372948fe99",
+      "bounds_alpha100": [
+        46,
+        48,
+        86,
+        122
+      ],
+      "edge_alpha>0": 19,
+      "cloth_fraction_alpha100": 0.3692
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "walk",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/front-walk-4.png",
+      "mask": "pilot-canonical/sapper/front-walk-4_mask.png",
+      "color_sha256": "157bab212477dd63c1f88d8b564345565694eceb0f7d21389dabfde037d23b08",
+      "mask_sha256": "3876551c14593e639f2f1ad15b0e63567865adc453674e0f8317569de1d3c81e",
+      "bounds_alpha100": [
+        46,
+        48,
+        86,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3808
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "walk",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/front-walk-5.png",
+      "mask": "pilot-canonical/sapper/front-walk-5_mask.png",
+      "color_sha256": "3e1987d6688efd378f87380fdca8cad317baf20e8f2e4db07c35bbc90bfea0dc",
+      "mask_sha256": "8376cc6e1258c367a111fe3d7b53a595e5d419fac897ad6aff4dee385f53405b",
+      "bounds_alpha100": [
+        45,
+        48,
+        86,
+        118
+      ],
+      "edge_alpha>0": 23,
+      "cloth_fraction_alpha100": 0.356
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "ready",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/front-ready-0.png",
+      "mask": "pilot-canonical/sapper/front-ready-0_mask.png",
+      "color_sha256": "734cbd09e82b3a8185604be3d40adadea8e145f7d25ffad93580141f532d2b91",
+      "mask_sha256": "27c4316ca6c414aa195ce73cf0704deff5d2f3c98c1a70eaa0153344f6d3ffa9",
+      "bounds_alpha100": [
+        42,
+        47,
+        79,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3198
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "ready",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/front-ready-1.png",
+      "mask": "pilot-canonical/sapper/front-ready-1_mask.png",
+      "color_sha256": "77a9264ae584beddc9609c20842b435a2ad60f3c06973e238e7fbc2ba66ff8cd",
+      "mask_sha256": "85b8f92a6abe72042692f56c8f11c739b2da815ba6e20d8b9e99b57e5a7e423a",
+      "bounds_alpha100": [
+        42,
+        47,
+        79,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3195
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "ready",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/front-ready-2.png",
+      "mask": "pilot-canonical/sapper/front-ready-2_mask.png",
+      "color_sha256": "a8e94fd7bac70dcb05f302dd52e863b0ea45e5a1fef5e5166124cf48474b8a25",
+      "mask_sha256": "471a32b1ba06a9e99466bf34974c14bbddec802c7f8d91405fb8819c2d6fd4f4",
+      "bounds_alpha100": [
+        42,
+        47,
+        79,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3176
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "ready",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/front-ready-3.png",
+      "mask": "pilot-canonical/sapper/front-ready-3_mask.png",
+      "color_sha256": "17f26ba44b7c8bfefea3583b385c562885413a30577b2b83e6a6d4632724c268",
+      "mask_sha256": "fee2582aad35f5ccab895088eb950df569fea8b709e60d07ad40d78d25109126",
+      "bounds_alpha100": [
+        42,
+        47,
+        79,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3205
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "ready",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/front-ready-4.png",
+      "mask": "pilot-canonical/sapper/front-ready-4_mask.png",
+      "color_sha256": "a8e94fd7bac70dcb05f302dd52e863b0ea45e5a1fef5e5166124cf48474b8a25",
+      "mask_sha256": "471a32b1ba06a9e99466bf34974c14bbddec802c7f8d91405fb8819c2d6fd4f4",
+      "bounds_alpha100": [
+        42,
+        47,
+        79,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3176
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "ready",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/front-ready-5.png",
+      "mask": "pilot-canonical/sapper/front-ready-5_mask.png",
+      "color_sha256": "77a9264ae584beddc9609c20842b435a2ad60f3c06973e238e7fbc2ba66ff8cd",
+      "mask_sha256": "85b8f92a6abe72042692f56c8f11c739b2da815ba6e20d8b9e99b57e5a7e423a",
+      "bounds_alpha100": [
+        42,
+        47,
+        79,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3195
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "attack",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/front-attack-0.png",
+      "mask": "pilot-canonical/sapper/front-attack-0_mask.png",
+      "color_sha256": "5f9b72d5b98af8aa94bf656b2e86fbb932a32a2f39fe0e3576d0a112c7bd1bf3",
+      "mask_sha256": "6f43bba62965d0d0e7c15c8321948e27f8783018932a369dfb8abb80c91e978b",
+      "bounds_alpha100": [
+        42,
+        52,
+        78,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4054
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "attack",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/front-attack-1.png",
+      "mask": "pilot-canonical/sapper/front-attack-1_mask.png",
+      "color_sha256": "52d5a6a12fd135b54a970edd4bfe427f38ea82a63655b3f63f156602e6364941",
+      "mask_sha256": "8ee70500358573d430e3854773063cb4b11fd9c179e4ce1640ff70da5e1d155f",
+      "bounds_alpha100": [
+        42,
+        51,
+        78,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.387
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "attack",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/front-attack-2.png",
+      "mask": "pilot-canonical/sapper/front-attack-2_mask.png",
+      "color_sha256": "187f7a39595358bef978293b1f96b11bf587c6a40d73e1a3646b0f5f16f570a1",
+      "mask_sha256": "4a125b71fffbe36b181469d2684a479760e521d215f0db69b96bb565b34b225a",
+      "bounds_alpha100": [
+        42,
+        50,
+        81,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3764
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "attack",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/front-attack-3.png",
+      "mask": "pilot-canonical/sapper/front-attack-3_mask.png",
+      "color_sha256": "d9b5755a92ca85bbf39250ff4a066a3640704f3311c2ca4c1c52b6562e25e0b2",
+      "mask_sha256": "5f7d71d230876324bc3751832be8875cf7f795db329b982cff7476484955a86e",
+      "bounds_alpha100": [
+        43,
+        49,
+        83,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3686
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "attack",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/front-attack-4.png",
+      "mask": "pilot-canonical/sapper/front-attack-4_mask.png",
+      "color_sha256": "f5aa4a8d76dc43b2885e116df8b147025c5356dd266b5eac6bc0c9f8de2f1e76",
+      "mask_sha256": "92b790be0936189cad25f33aa9bd10c03d35749f35e5420f26d05254d9c9b151",
+      "bounds_alpha100": [
+        43,
+        47,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3504
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "attack",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/front-attack-5.png",
+      "mask": "pilot-canonical/sapper/front-attack-5_mask.png",
+      "color_sha256": "3202eab4da001e1fcc2cbcc7ca8c32774fd2610fdfd75ce7e170186b0ca50d1c",
+      "mask_sha256": "6edecd362fd6f40db7162037986c51763f99d2d759a9315dc2e1e8aebd81d7ea",
+      "bounds_alpha100": [
+        43,
+        46,
+        86,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3349
+    },
+    {
+      "role": "sapper",
+      "view": "front",
+      "action": "hit",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/front-hit-0.png",
+      "mask": "pilot-canonical/sapper/front-hit-0_mask.png",
+      "color_sha256": "d054992bc560f0e1bdadefbf4f88f4f018eaec342ad7e9becc247b756bce42d9",
+      "mask_sha256": "09c2dd805c10f83e49900a6904923557f3f6f3d4bcbcc1a6830cc2c3ffaf29a5",
+      "bounds_alpha100": [
+        43,
+        49,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.3051
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "idle",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/back-idle-0.png",
+      "mask": "pilot-canonical/sapper/back-idle-0_mask.png",
+      "color_sha256": "01f92e8cc6096c4d66425e9fd06d20ca70833b506800b1c7a0cadf98aff42a17",
+      "mask_sha256": "9816c7ab6135a07e6e495324cab4b5d57c737dac441b1f13069ea9ef7fab0fb8",
+      "bounds_alpha100": [
+        41,
+        43,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5214
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "idle",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/back-idle-1.png",
+      "mask": "pilot-canonical/sapper/back-idle-1_mask.png",
+      "color_sha256": "4bd6546683e2c9c7c98b4e0d999816816c1633292efab5b0aa2682e73c801f1e",
+      "mask_sha256": "2b756a245b55032b385444d3f46c29879399359b96f989c562e688bdb9a98f25",
+      "bounds_alpha100": [
+        41,
+        43,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5167
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "idle",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/back-idle-2.png",
+      "mask": "pilot-canonical/sapper/back-idle-2_mask.png",
+      "color_sha256": "72305bfca8fcbdbc89bd7bd5cb554975b073000efbb010ccf4a63cc92fa0a27a",
+      "mask_sha256": "24dca0fd948152e86e27854f63037a156c83da8e866a7d9fe3d5eef6909dda23",
+      "bounds_alpha100": [
+        41,
+        43,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5155
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "idle",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/back-idle-3.png",
+      "mask": "pilot-canonical/sapper/back-idle-3_mask.png",
+      "color_sha256": "e206de7a06f8989b9d8d9b608ad8e70872d94a97083f6aa39768200ac9fdb9c6",
+      "mask_sha256": "262d755c310eb1442a958c519f462ca7f98f1b66f40133005e4961bf4b160ad4",
+      "bounds_alpha100": [
+        41,
+        43,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5123
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "idle",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/back-idle-4.png",
+      "mask": "pilot-canonical/sapper/back-idle-4_mask.png",
+      "color_sha256": "72305bfca8fcbdbc89bd7bd5cb554975b073000efbb010ccf4a63cc92fa0a27a",
+      "mask_sha256": "24dca0fd948152e86e27854f63037a156c83da8e866a7d9fe3d5eef6909dda23",
+      "bounds_alpha100": [
+        41,
+        43,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5155
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "idle",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/back-idle-5.png",
+      "mask": "pilot-canonical/sapper/back-idle-5_mask.png",
+      "color_sha256": "4bd6546683e2c9c7c98b4e0d999816816c1633292efab5b0aa2682e73c801f1e",
+      "mask_sha256": "2b756a245b55032b385444d3f46c29879399359b96f989c562e688bdb9a98f25",
+      "bounds_alpha100": [
+        41,
+        43,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5167
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "walk",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/back-walk-0.png",
+      "mask": "pilot-canonical/sapper/back-walk-0_mask.png",
+      "color_sha256": "bd5ae506b327e4ea274b2f78056fe7b4d26ac64ee411f06e8d7cf94ea80bafb2",
+      "mask_sha256": "48fb594ff09c3525c83569cf39c22dd332148d92aff34bb4539554b6028195ef",
+      "bounds_alpha100": [
+        41,
+        43,
+        83,
+        122
+      ],
+      "edge_alpha>0": 18,
+      "cloth_fraction_alpha100": 0.5252
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "walk",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/back-walk-1.png",
+      "mask": "pilot-canonical/sapper/back-walk-1_mask.png",
+      "color_sha256": "de8a3b4db674543634934e830610346c62720453d0849bd375c9cd772dee9c1f",
+      "mask_sha256": "39056da04abac1a2900b5bf87744776aff865b65ae0a335814868787089dabee",
+      "bounds_alpha100": [
+        41,
+        44,
+        82,
+        117
+      ],
+      "edge_alpha>0": 24,
+      "cloth_fraction_alpha100": 0.5038
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "walk",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/back-walk-2.png",
+      "mask": "pilot-canonical/sapper/back-walk-2_mask.png",
+      "color_sha256": "a7bdd1e1e6b1055a195d45f3579e67bea68a1d35cc9e895d0f6baa088674da2c",
+      "mask_sha256": "c3af0343b8b3aa460046efec2f1aa09dcb3e21d0050f6f68784f9e11b38d66fc",
+      "bounds_alpha100": [
+        41,
+        43,
+        81,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4948
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "walk",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/back-walk-3.png",
+      "mask": "pilot-canonical/sapper/back-walk-3_mask.png",
+      "color_sha256": "3313b8e5fbdb7bac2907af0feb4ed94e130c51207daa9cca584c359bd593a602",
+      "mask_sha256": "116cd3c7b3b96c724a012a01886918b41a53afe1f8386c837514a456c7dbe4a3",
+      "bounds_alpha100": [
+        41,
+        40,
+        81,
+        122
+      ],
+      "edge_alpha>0": 18,
+      "cloth_fraction_alpha100": 0.5053
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "walk",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/back-walk-4.png",
+      "mask": "pilot-canonical/sapper/back-walk-4_mask.png",
+      "color_sha256": "9a50ec3baf4dbe10bba196cadbbbc2a5b605d97c1e05c4daf6e1ca5ba3bae4ac",
+      "mask_sha256": "b9d276c377957f22018a5edb7964de1a7024d2b02cb60c9f03ebf9d1b71c7e36",
+      "bounds_alpha100": [
+        41,
+        43,
+        81,
+        117
+      ],
+      "edge_alpha>0": 24,
+      "cloth_fraction_alpha100": 0.493
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "walk",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/back-walk-5.png",
+      "mask": "pilot-canonical/sapper/back-walk-5_mask.png",
+      "color_sha256": "de530735637c33a324e13b7649efa110d7c35bb0057d0c3ade6d88f88fe3338f",
+      "mask_sha256": "bbc6fceea135bcb3449cbad584caedc66976951de64146ecf0143c36f0aeab02",
+      "bounds_alpha100": [
+        41,
+        44,
+        82,
+        120
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5023
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "ready",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/back-ready-0.png",
+      "mask": "pilot-canonical/sapper/back-ready-0_mask.png",
+      "color_sha256": "05d3fb9225e15fd7ae15591f44a2c5dbf06b0af281429f620a2ea21adeacb303",
+      "mask_sha256": "260d2b2a660ac39ed1ef9b27d655d120066f601d745f752e26830689927c9b45",
+      "bounds_alpha100": [
+        48,
+        43,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5545
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "ready",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/back-ready-1.png",
+      "mask": "pilot-canonical/sapper/back-ready-1_mask.png",
+      "color_sha256": "69e162fb99ba8d760f85ddb7ccae6b912a8db3a0254466aa8be92858f66c5173",
+      "mask_sha256": "dcda88021c05f6b059325f6379812b55bdc027f761cbca0fa73b74f5badfa78e",
+      "bounds_alpha100": [
+        48,
+        43,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5479
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "ready",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/back-ready-2.png",
+      "mask": "pilot-canonical/sapper/back-ready-2_mask.png",
+      "color_sha256": "a713aaa5dafd1171eda20eaee8508753ed7c3840f3dcebc87f9c2ae6d5837090",
+      "mask_sha256": "2feab282f011368bbc9f2713b09dbe72f2dfef86fd806ec775681dad86a74183",
+      "bounds_alpha100": [
+        48,
+        43,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5423
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "ready",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/back-ready-3.png",
+      "mask": "pilot-canonical/sapper/back-ready-3_mask.png",
+      "color_sha256": "d5e8da8d0c2fee3f26fe40b45830e8e60f1d48f3f70810c11f6fa3c8bb17e018",
+      "mask_sha256": "55edc8672626f50534d4393c32d9910d51b9c59dbd86d9ba1fb63b0faa16962a",
+      "bounds_alpha100": [
+        48,
+        43,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5431
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "ready",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/back-ready-4.png",
+      "mask": "pilot-canonical/sapper/back-ready-4_mask.png",
+      "color_sha256": "a713aaa5dafd1171eda20eaee8508753ed7c3840f3dcebc87f9c2ae6d5837090",
+      "mask_sha256": "2feab282f011368bbc9f2713b09dbe72f2dfef86fd806ec775681dad86a74183",
+      "bounds_alpha100": [
+        48,
+        43,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5423
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "ready",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/back-ready-5.png",
+      "mask": "pilot-canonical/sapper/back-ready-5_mask.png",
+      "color_sha256": "69e162fb99ba8d760f85ddb7ccae6b912a8db3a0254466aa8be92858f66c5173",
+      "mask_sha256": "dcda88021c05f6b059325f6379812b55bdc027f761cbca0fa73b74f5badfa78e",
+      "bounds_alpha100": [
+        48,
+        43,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5479
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "attack",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/back-attack-0.png",
+      "mask": "pilot-canonical/sapper/back-attack-0_mask.png",
+      "color_sha256": "c6ffb6e242e8726ed727f0ee9e59e1f88785f1c95483c1f03992d3876cf52d0f",
+      "mask_sha256": "db2ed82f7bb97f29a8ce343082934b2e98e00b64e5d64b6ad3192a91e19c6c4f",
+      "bounds_alpha100": [
+        49,
+        47,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5344
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "attack",
+      "frame": 1,
+      "color": "pilot-canonical/sapper/back-attack-1.png",
+      "mask": "pilot-canonical/sapper/back-attack-1_mask.png",
+      "color_sha256": "fa5e8fc14669055b03623d3032b17a753dcfe4bf7c24f762827a0c37f94211e8",
+      "mask_sha256": "0c6ecd187dc8b513f0dcb3dd10ea8755cb00662e7f99b38ad8a2e9bac429579b",
+      "bounds_alpha100": [
+        49,
+        47,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5187
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "attack",
+      "frame": 2,
+      "color": "pilot-canonical/sapper/back-attack-2.png",
+      "mask": "pilot-canonical/sapper/back-attack-2_mask.png",
+      "color_sha256": "2e60487b6851c01ad0bc9e9a9e24e8fe55123f8227738b267d67d5cad56d5993",
+      "mask_sha256": "95c72f417da80db54280c0ce617e87cb94e9eeac988be6acc74f566f14e78c32",
+      "bounds_alpha100": [
+        46,
+        45,
+        85,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.504
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "attack",
+      "frame": 3,
+      "color": "pilot-canonical/sapper/back-attack-3.png",
+      "mask": "pilot-canonical/sapper/back-attack-3_mask.png",
+      "color_sha256": "51bf490a1b337976d6b65821a5aa0b77f57106529b453e36fb887c74c638fb32",
+      "mask_sha256": "de29ebd5845301763a76ff267a159e4c825ae495e03baf8b1fb7ce205fd9eabc",
+      "bounds_alpha100": [
+        44,
+        44,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.4998
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "attack",
+      "frame": 4,
+      "color": "pilot-canonical/sapper/back-attack-4.png",
+      "mask": "pilot-canonical/sapper/back-attack-4_mask.png",
+      "color_sha256": "72a7328b5563fd90746d130db78f8c1d387ac85463763b013a668ceb3f3ff91c",
+      "mask_sha256": "d4adea23614bf5a027895e78bbfc01b810f18685087b4dafbe197aa6dd5d9272",
+      "bounds_alpha100": [
+        42,
+        43,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5104
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "attack",
+      "frame": 5,
+      "color": "pilot-canonical/sapper/back-attack-5.png",
+      "mask": "pilot-canonical/sapper/back-attack-5_mask.png",
+      "color_sha256": "8bce0537cad5d3de56c1982512f906724d02d3d7e05473b4e0ee65786b72c938",
+      "mask_sha256": "e377a275d8e02ab6c26f785804f7ecfca54dd4dfb980ab615a7ec3e6a6afdcac",
+      "bounds_alpha100": [
+        41,
+        43,
+        84,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5194
+    },
+    {
+      "role": "sapper",
+      "view": "back",
+      "action": "hit",
+      "frame": 0,
+      "color": "pilot-canonical/sapper/back-hit-0.png",
+      "mask": "pilot-canonical/sapper/back-hit-0_mask.png",
+      "color_sha256": "49e10270ef3f6597619da9fe3a77fbc58ce1b451a3c31c0cf7dfc080f90e4cf9",
+      "mask_sha256": "59b74a29759d01084afb534cdd96d3ff44b855c23f3b89a4436f4befff6f8a49",
+      "bounds_alpha100": [
+        43,
+        57,
+        83,
+        121
+      ],
+      "edge_alpha>0": 20,
+      "cloth_fraction_alpha100": 0.5193
+    }
+  ],
+  "action_stats": {
+    "swordsman": {
+      "side": {
+        "idle": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.4135
+        },
+        "walk": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.3975
+        },
+        "ready": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.3717
+        },
+        "attack": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.4044
+        },
+        "hit": {
+          "unique_colors": 1,
+          "count": 1,
+          "min_dye": 0.3773
+        }
+      },
+      "front": {
+        "idle": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.3523
+        },
+        "walk": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.3477
+        },
+        "ready": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.338
+        },
+        "attack": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.3524
+        },
+        "hit": {
+          "unique_colors": 1,
+          "count": 1,
+          "min_dye": 0.3696
+        }
+      },
+      "back": {
+        "idle": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.5675
+        },
+        "walk": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.5333
+        },
+        "ready": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.5571
+        },
+        "attack": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.5566
+        },
+        "hit": {
+          "unique_colors": 1,
+          "count": 1,
+          "min_dye": 0.545
+        }
+      }
+    },
+    "archer": {
+      "side": {
+        "idle": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.4364
+        },
+        "walk": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.4573
+        },
+        "ready": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.4422
+        },
+        "attack": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.4367
+        },
+        "hit": {
+          "unique_colors": 1,
+          "count": 1,
+          "min_dye": 0.4644
+        }
+      },
+      "front": {
+        "idle": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.4136
+        },
+        "walk": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.4146
+        },
+        "ready": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.455
+        },
+        "attack": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.4156
+        },
+        "hit": {
+          "unique_colors": 1,
+          "count": 1,
+          "min_dye": 0.4202
+        }
+      },
+      "back": {
+        "idle": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.5457
+        },
+        "walk": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.5099
+        },
+        "ready": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.5207
+        },
+        "attack": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.4975
+        },
+        "hit": {
+          "unique_colors": 1,
+          "count": 1,
+          "min_dye": 0.522
+        }
+      }
+    },
+    "sapper": {
+      "side": {
+        "idle": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.3534
+        },
+        "walk": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.3584
+        },
+        "ready": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.3379
+        },
+        "attack": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.353
+        },
+        "hit": {
+          "unique_colors": 1,
+          "count": 1,
+          "min_dye": 0.3386
+        }
+      },
+      "front": {
+        "idle": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.3374
+        },
+        "walk": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.3269
+        },
+        "ready": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.3176
+        },
+        "attack": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.3349
+        },
+        "hit": {
+          "unique_colors": 1,
+          "count": 1,
+          "min_dye": 0.3051
+        }
+      },
+      "back": {
+        "idle": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.5123
+        },
+        "walk": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.493
+        },
+        "ready": {
+          "unique_colors": 4,
+          "count": 6,
+          "min_dye": 0.5423
+        },
+        "attack": {
+          "unique_colors": 6,
+          "count": 6,
+          "min_dye": 0.4998
+        },
+        "hit": {
+          "unique_colors": 1,
+          "count": 1,
+          "min_dye": 0.5193
+        }
+      }
+    }
+  },
+  "physical_pose": {
+    "swordsman": {
+      "all_actual_grips": 25,
+      "minimum_triangular_contacts": 555,
+      "max_actual_alignment_error_mm": 0.0007183534379717082,
+      "hit_drop_m": 0.16500002145767212,
+      "head_projection": {
+        "idle": {
+          "side": {
+            "bare_cranium_top_y": 47.028,
+            "projected_bare_cranium_height_from_ground_y121": 73.972
+          },
+          "front": {
+            "bare_cranium_top_y": 48.2762,
+            "projected_bare_cranium_height_from_ground_y121": 72.7238
+          },
+          "back": {
+            "bare_cranium_top_y": 49.2058,
+            "projected_bare_cranium_height_from_ground_y121": 71.7942
+          }
+        },
+        "hit": {
+          "side": {
+            "bare_cranium_top_y": 54.5145,
+            "projected_bare_cranium_height_from_ground_y121": 66.4855
+          },
+          "front": {
+            "bare_cranium_top_y": 51.969,
+            "projected_bare_cranium_height_from_ground_y121": 69.031
+          },
+          "back": {
+            "bare_cranium_top_y": 60.9106,
+            "projected_bare_cranium_height_from_ground_y121": 60.0894
+          }
+        },
+        "caveat": "Projection of actual evaluated unhelmeted cranium mesh at exact fixed camera; old painted atlas does not expose bare skull, only armor/hood, so direct \u00b12px bare comparison is unavailable."
+      },
+      "source_sha256": "f399ef31eb588916e0365d4e4de09666b9a5099b518432a7c34246f04a9df391",
+      "saved_pose_max_delta": 0.0
+    },
+    "archer": {
+      "all_actual_grips": 25,
+      "minimum_triangular_contacts": 737,
+      "max_actual_alignment_error_mm": 0.001387649384358265,
+      "hit_drop_m": 0.1650000810623169,
+      "head_projection": {
+        "idle": {
+          "side": {
+            "bare_cranium_top_y": 50.0111,
+            "projected_bare_cranium_height_from_ground_y121": 70.9889
+          },
+          "front": {
+            "bare_cranium_top_y": 51.0246,
+            "projected_bare_cranium_height_from_ground_y121": 69.9754
+          },
+          "back": {
+            "bare_cranium_top_y": 51.996,
+            "projected_bare_cranium_height_from_ground_y121": 69.004
+          }
+        },
+        "hit": {
+          "side": {
+            "bare_cranium_top_y": 57.4281,
+            "projected_bare_cranium_height_from_ground_y121": 63.5719
+          },
+          "front": {
+            "bare_cranium_top_y": 54.8757,
+            "projected_bare_cranium_height_from_ground_y121": 66.1243
+          },
+          "back": {
+            "bare_cranium_top_y": 63.5208,
+            "projected_bare_cranium_height_from_ground_y121": 57.4792
+          }
+        },
+        "caveat": "Projection of actual evaluated unhelmeted cranium mesh at exact fixed camera; old painted atlas does not expose bare skull, only armor/hood, so direct \u00b12px bare comparison is unavailable."
+      },
+      "source_sha256": "96f5668bf8849656e203b68e9542f8f4d36e2e14748aa71d3f3a9ec0492c71b0",
+      "saved_pose_max_delta": 0.0
+    },
+    "sapper": {
+      "all_actual_grips": 50,
+      "minimum_triangular_contacts": 726,
+      "max_actual_alignment_error_mm": 0.0011857663975406495,
+      "hit_drop_m": 0.16500002145767212,
+      "head_projection": {
+        "idle": {
+          "side": {
+            "bare_cranium_top_y": 46.5555,
+            "projected_bare_cranium_height_from_ground_y121": 74.4445
+          },
+          "front": {
+            "bare_cranium_top_y": 47.6097,
+            "projected_bare_cranium_height_from_ground_y121": 73.3903
+          },
+          "back": {
+            "bare_cranium_top_y": 48.5241,
+            "projected_bare_cranium_height_from_ground_y121": 72.4759
+          }
+        },
+        "hit": {
+          "side": {
+            "bare_cranium_top_y": 54.0885,
+            "projected_bare_cranium_height_from_ground_y121": 66.9115
+          },
+          "front": {
+            "bare_cranium_top_y": 51.2614,
+            "projected_bare_cranium_height_from_ground_y121": 69.7386
+          },
+          "back": {
+            "bare_cranium_top_y": 60.2934,
+            "projected_bare_cranium_height_from_ground_y121": 60.7066
+          }
+        },
+        "caveat": "Projection of actual evaluated unhelmeted cranium mesh at exact fixed camera; old painted atlas does not expose bare skull, only armor/hood, so direct \u00b12px bare comparison is unavailable."
+      },
+      "source_sha256": "9438735cdf919b7a5d0a2cb1a33380f0080d0507780596b745f108f1f0c7ecdc",
+      "saved_pose_max_delta": 0.0
+    }
+  },
+  "repeat": [
+    {
+      "file": "swordsman/side-idle-0.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "swordsman/side-idle-0_mask.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "swordsman/side-idle-0_body.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "swordsman/front-idle-0.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "swordsman/front-idle-0_mask.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "swordsman/front-idle-0_body.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "swordsman/back-idle-0.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "swordsman/back-idle-0_mask.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "swordsman/back-idle-0_body.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "archer/side-idle-0.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "archer/side-idle-0_mask.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "archer/side-idle-0_body.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "archer/front-idle-0.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "archer/front-idle-0_mask.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "archer/front-idle-0_body.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "archer/back-idle-0.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "archer/back-idle-0_mask.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "archer/back-idle-0_body.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "sapper/side-idle-0.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "sapper/side-idle-0_mask.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "sapper/side-idle-0_body.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "sapper/front-idle-0.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "sapper/front-idle-0_mask.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "sapper/front-idle-0_body.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "sapper/back-idle-0.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "sapper/back-idle-0_mask.png",
+      "identical_bytes": true
+    },
+    {
+      "file": "sapper/back-idle-0_body.png",
+      "identical_bytes": true
+    }
+  ],
+  "errors": []
+}

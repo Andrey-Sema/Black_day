@@ -1,0 +1,45 @@
+{
+  "scope": "Stage1 only: Erenwald swordsman, archer, sapper. No artistic acceptance, no gameplay changes, no other roles/factions.",
+  "baseline": "main 0.37.10 ea7c007baa56bf4c28e3ed2a1d5abaa9f84014d8; root verified old reference bytes",
+  "render": "Blender 4.3.2 Cycles CPU, deterministic seed407, 20 samples beauty, 4 masks, fixed projection, 2x canonical downsample",
+  "frame_count": 225,
+  "color_mask_count": 450,
+  "repeat_pngs": 27,
+  "technical_errors": [],
+  "scripts": {
+    "src/stylized_pilot.py": "53dff7129e87202ee816fba7d52a24b393de3814e6d7802e6a9b0811287c82c9",
+    "src/infantry_rig.py": "687a57d501764d20fa080c902f81b4c909b2cad39da6e5ab5cacf19442663b9d",
+    "src/infantry_body.py": "03532ba4369fa41316fdb2350f25f171a4c8e7292268481ab5c986511c95beec",
+    "src/pack_pilot.py": "8615f610f55b9365a5298c9ab0583b471ad34f5a82300a924cce650b46dba6e1",
+    "src/audit_pilot.py": "414f4fe96bf14e02a177633da3ec32db7b8ab1cc44c56b0bc9f22cc573b9fb41",
+    "src/check_editable.py": "36cf4866085089bdfa70c708cf9432ef1f43f7bd3be49e638447fede96099280",
+    "src/project_head.py": "00bdbd0b41e25b6a8a03d46df6bb9a2ce217ae22de051fb716ba0545138cd290",
+    "src/pose_sheet.py": "59f636474987915cfb264f6fd88c0283aa88e1d208874ba86ccb84adf6f65c0a",
+    "src/project_sword.py": "a4faf53b9e4ad761388e52894440b1d285b5671889a28f92ea502d8b6971db45"
+  },
+  "editable": {
+    "editable/swordsman/swordsman.blend": "f399ef31eb588916e0365d4e4de09666b9a5099b518432a7c34246f04a9df391",
+    "editable/archer/archer.blend": "96f5668bf8849656e203b68e9542f8f4d36e2e14748aa71d3f3a9ec0492c71b0",
+    "editable/sapper/sapper.blend": "9438735cdf919b7a5d0a2cb1a33380f0080d0507780596b745f108f1f0c7ecdc"
+  },
+  "old_refs": {
+    "references/archer-back.png": "0b610efc9d9f5f7aa3e6aaff430a050f453fcc24714759ae5a911903ef68c921",
+    "references/archer-front.png": "1dc93d3ff501146373d225a42d2d63c918b5e524f3fc867e6c6dc79db2873212",
+    "references/archer-side.png": "5f93963a58217a09e786b487978639ff0c525f712d9da99a86867a8762705d2c",
+    "references/old-3x.png": "c1641022c3833f325859901283413f1988d1000a5031b7b4fcae41d6941f024d",
+    "references/sapper-back.png": "1859e135d9ab74806e93b871e2fe3ebfc15898666e21218b6a6a45e7af12ebe4",
+    "references/sapper-front.png": "9b2575b2ddc5780bc789825c755666b60ca88b4f2cc52e64f97b9c9277bd7ef8",
+    "references/sapper-side.png": "611b5816178a3bab4ef5aa783a933f7c76a47400ff81472684e5ad37a1c5965c",
+    "references/swordsman-back.png": "21f1db7cab305e7bedfabef3f80f07fcf486ddaf69f055fea9c3c035645db6a9",
+    "references/swordsman-front.png": "a73d797eecc05076d19ba8355361fa0bc2414a7ceab7330934b4422518e605ef",
+    "references/swordsman-side.png": "4c51d70d080ba36a9245bb379014d82b17bac8ef9506d4e9789fe43b960b3591"
+  },
+  "proofs": {
+    "pilot-canonical/technical-gates.json": "420810059d5c4a9f0d61fc46bb49e58058b1ebf5a5faa11c4ef38d26c9d502a1",
+    "pilot-canonical/idle-metrics.json": "d1a1db60e5928f081bc3451854f74d2162967f41b5e649bc8a53681e2d564034",
+    "pilot-canonical/actual-poses.png": "72949ec10bb96350133b01ac7534b1ce5a007a5180b1b4b649653aa598aa1e4e",
+    "pilot-canonical/idle-old-new.png": "1f6faa7540558f7087cc04a25fc3a571bf22382c4263d2ffc3986e166eb149ef",
+    "sword-silhouette-proof.json": "2edda230a94bbcdb3f00ff7123e86552dd6f7866ff4df81f7a08296c5ecd6aa4"
+  },
+  "last_polish": "Sword-only final: 75 exact cells, archer/sapper all 150 pairs and 2 .blend SHA unchanged against R8."
+}
