@@ -43,5 +43,6 @@ func _initialize() -> void:
 		if not problem.is_empty():
 			bad += 1
 		var row := [seed_value, scene, monkey.world.tick, monkey.taken.size(), monkey.given]
-		print("seed %3d %s tick %d orders %d of %d " % row, problem if problem else "ok")
+		row.append(monkey.world.checksum())
+		print("seed %3d %s tick %d orders %d of %d checksum %d " % row, problem if problem else "ok")
 	quit(1 if bad > 0 else 0)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "battle_fire.hpp"
+#include "steady_angle.hpp"
 
 namespace blackday {
 
@@ -186,10 +187,10 @@ class BattleSiege {
 
 	void turn(Tower &t, Vec offset) {
 		if (e.dot(offset, offset) < 1) return;
-		const float angle = std::atan2(t.outward.x * offset.y - t.outward.y * offset.x, float(e.dot(t.outward, offset)));
+		const float angle = steady::atan2(t.outward.x * offset.y - t.outward.y * offset.x, float(e.dot(t.outward, offset)));
 		t.aim = (e.rounded(double(angle) * 57.29577951308232) + 180) % 360 - 180;
-		const float theta = std::atan2(t.outward.y, t.outward.x) + float(double(t.aim) * 0.017453292519943295);
-		t.facing = Vec(std::cos(theta), std::sin(theta));
+		const float theta = steady::atan2(t.outward.y, t.outward.x) + float(double(t.aim) * 0.017453292519943295);
+		t.facing = steady::direction(theta);
 	}
 
 	int crowd(const BattleActor &u, double radius) const {
@@ -286,7 +287,7 @@ class BattleSiege {
 		Vec miss;
 		if (e.bounded(10000) < chance) {
 			const float angle = float(double(e.fraction()) * 6.28318530717958647692);
-			miss = Vec(std::cos(angle), std::sin(angle)) * float(w.combat.miss_scatter);
+			miss = steady::direction(angle) * float(w.combat.miss_scatter);
 		}
 		p.point = clipped(u.position + u.velocity * float(double(delay) / 20.0) + miss, w.combat);
 		if (t.mode == Tower::SKEWER) {

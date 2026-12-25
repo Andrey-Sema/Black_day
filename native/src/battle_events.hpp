@@ -2,7 +2,7 @@
 
 #include "battle_state.hpp"
 #include "siege_geometry.hpp"
-#include "projectile_angle.hpp"
+#include "steady_angle.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -635,13 +635,13 @@ private:
 				w.combat.smoke.distance_squared_to(b.position) <= w.combat.smoke_radius*w.combat.smoke_radius)
 			error += w.combat.smoke_spread;
 		const float angle = float(double(fraction()) * 6.28318530717958647692);
-		aim += projectile_angle::direction(angle) * float(error);
+		aim += steady::direction(angle) * float(error);
 		if (w.combat.siege && a.team == 0) {
 			int64_t chance = w.combat.miss_percent * 100;
 			if (dot(b.velocity, b.velocity) > 64) chance = chance * w.combat.moving_miss_percent / 100;
 			if (bounded(10000) < chance) {
 				const float offset = float(double(fraction()) * 6.28318530717958647692);
-				aim += projectile_angle::direction(offset) * float(w.combat.miss_scatter);
+				aim += steady::direction(offset) * float(w.combat.miss_scatter);
 			}
 		}
 		// UnitDef.Projectile.ARROW only: drift is applied after miss scatter

@@ -114,6 +114,7 @@ jobs:
           tools/native_checksums.sh --no-native > checksums-reference.txt
           cat checksums-linux.txt
           diff checksums-linux.txt checksums-reference.txt
+          tools/native_checksums.sh --owner | tee -a checksums-linux.txt
 
       - name: Build
         shell: bash
@@ -225,6 +226,7 @@ jobs:
       - name: Checksums of the committed DLL
         run: |
           tools/native_checksums.sh > checksums-windows.txt
+          tools/native_checksums.sh --owner >> checksums-windows.txt
           cat checksums-windows.txt
 
       - uses: actions/upload-artifact@v4

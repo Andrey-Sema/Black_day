@@ -2,6 +2,7 @@
 #include "battle_ring.hpp"
 #include "battle_tactics.hpp"
 #include "battle_formation.hpp"
+#include "steady_angle.hpp"
 
 namespace blackday {
 using siege_shadow::vec;
@@ -46,7 +47,7 @@ bool NativeSiegeSession::Core::direct_route(int64_t id, godot::Vector2 point, in
 	const size_t files = orders[size_t(id - 1)].files;
 	const double half_width = a->radius + double(files - 1) * 0.5 * d.spacing;
 	const double depth = a->radius + double((s.members.size() - 1) / files) * d.spacing;
-	const double clearance = std::hypot(half_width, depth) + 2;
+	const double clearance = std::sqrt(half_width * half_width + depth * depth) + 2;
 	if (s.anchor.distance_squared_to(point) <= 1.0 ||
 			!map.bounds.grow(real_t(-clearance)).has_point(point) ||
 			!map.bounds.grow(real_t(-clearance)).has_point(s.anchor)) return BD_NO;
@@ -148,10 +149,10 @@ void NativeSiegeSession::Core::turn(size_t i, godot::Vector2 previous) {
 	auto &wanted = orders[i].turn;
 	if (s.facing != previous) wanted = s.facing;
 	if (wanted == godot::Vector2()) return;
-	const double angle = previous.angle_to(wanted);
+	const double angle = steady::angle_to(previous, wanted);
 	constexpr double limit = 3.14159265358979323846 / 20.0;
 	s.facing = std::abs(angle) <= limit ? wanted :
-			previous.rotated(real_t(angle < 0 ? -limit : limit)).normalized();
+			steady::rotated(previous, float(angle < 0 ? -limit : limit)).normalized();
 	if (s.facing.is_equal_approx(wanted)) {
 		s.facing = wanted;
 		wanted = {};

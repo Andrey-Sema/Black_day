@@ -1,5 +1,6 @@
 #include "battle_talk.hpp"
 #include "battle_events.hpp"
+#include "steady_angle.hpp"
 
 namespace blackday {
 
@@ -110,7 +111,7 @@ void TalkTurn::sweep(size_t i, double sight, bool busy, bool defending) {
 			if (b.team == s.team) { ++ours; continue; }
 			++theirs;
 			const auto delta = b.position-s.anchor;
-			if (delta.length() <= 160) mask |= 1 << ((int(std::round(delta.angle()/1.5707963267948966))+4)%4);
+			if (delta.length() <= 160) mask |= 1 << ((int(std::round(steady::atan2(delta.y, delta.x)/1.5707963267948966))+4)%4);
 		}
 		if (theirs >= 6 && ours*2 <= theirs && once(T::SAID_OUTNUMBERED)) t.note(i,T::OUTNUMBERED);
 		else if (ours >= 6 && theirs*2 <= ours && theirs && once(T::SAID_OUTNUMBER)) t.note(i,T::OUTNUMBER);

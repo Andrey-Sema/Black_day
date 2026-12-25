@@ -1,6 +1,7 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
 #include "battle_ring.hpp"
+#include "steady_angle.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -116,7 +117,7 @@ void wedge(std::vector<Rank> &line, Vec center, Vec facing) {
 
 double square_angle(Vec offset, Vec facing) {
 	if (offset.is_zero_approx()) return 0.0;
-	const double angle = std::fmod(double(facing.angle_to(offset)) + PI * 0.25, 2.0 * PI);
+	const double angle = std::fmod(double(steady::angle_to(facing, offset)) + PI * 0.25, 2.0 * PI);
 	return angle < 0.0 ? angle + 2.0 * PI : angle;
 }
 
@@ -146,7 +147,7 @@ void square(std::vector<Rank> &line, Vec center, Vec origin, Vec facing) {
 		const size_t count = side_size + size_t(side < extra);
 		if (count == 0) break;
 		const size_t end = start + count;
-		const Vec outward = facing.rotated(real_t(double(side) * PI * 0.5));
+		const Vec outward = steady::rotated(facing, float(double(side) * PI * 0.5));
 		const Vec right(-outward.y, outward.x);
 		const Vec side_center = center + outward * real_t(radius);
 		std::sort(line.begin() + start, line.begin() + end, [right](const Rank &a, const Rank &b) {

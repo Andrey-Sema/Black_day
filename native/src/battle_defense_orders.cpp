@@ -189,7 +189,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	const auto files = orders[size_t(id-1)].files;
 	const double width = a->radius + double(files-1)*d.spacing*0.5;
 	const double depth = a->radius + double((s.members.size()-1)/files)*d.spacing;
-	const double clearance = std::hypot(width,depth)+2;
+	const double clearance = std::sqrt(width*width+depth*depth)+2;
 	if (!map.bounds.grow(real_t(-clearance)).has_point(destination)) return BD_NO;
 	// A squad out in the field may be called back from a fight: nobody else can help it there.
 	if (!sally) for (const auto &body : s.members)
@@ -508,7 +508,7 @@ void NativeSiegeSession::Core::turn_battery(BattleTower &t, int64_t direction) {
 	const auto next = std::clamp<int64_t>(t.aim+direction*15,-60,60);
 	if (next == t.aim) return;
 	t.aim = next;
-	t.facing = t.outward.rotated(real_t(double(next) * (3.14159265358979323846 / 180)));
+	t.facing = steady::rotated(t.outward, float(double(next) * (3.14159265358979323846 / 180)));
 	t.ready_at = std::max(t.ready_at,w.tick+30);
 }
 
