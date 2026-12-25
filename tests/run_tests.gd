@@ -27,7 +27,7 @@ func _initialize() -> void:
 ## [param filter]: parts of paths, separated by commas; empty: every file.
 static func _wanted(path: String, filter: String) -> bool:
 	for part in filter.split(","):
-		if path.contains(part):
+		if part.is_empty() or path.contains(part):
 			return true
 	return false
 

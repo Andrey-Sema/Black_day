@@ -90,6 +90,10 @@ if cat "$WORK"/log* | grep -E "SCRIPT ERROR|Parse Error|ERROR:|Assertion failed"
 	echo "Engine reported errors (see above) -> failing." >&2
 	STATUS=1
 fi
+if ! grep -qE "^[1-9][0-9]* passed" "$WORK"/log*; then
+	echo "No test ran -> failing." >&2
+	STATUS=1
+fi
 if [ "$RECORD" -eq 1 ]; then
 	python3 - "$WORK" "$PARTIAL" <<'PY'
 import glob, json, sys

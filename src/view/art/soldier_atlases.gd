@@ -2,9 +2,12 @@ class_name SoldierAtlases
 extends RefCounted
 ## Builds the atlas of a soldier type that first shows up in the middle of a battle without
 ## stopping the game: SoldierArt used to do it inside the frame, 60 to 110 ms on a fast PC.
-## One type at a time: the pictures load on Godot's loader threads, are read one a frame, and
+## One type at a time: the pictures load on Godot's loader threads, are read a few a frame, and
 ## the worker pool joins them; until then the type's soldiers are not drawn (a quarter of a
 ## second, and they come from the far edge of the field). Main thread only, but for the join.
+
+## How long a frame may read pictures (us); a type is ready within a few frames then.
+const READ_USEC: int = 3000
 
 ## Off: everything at once, as tests without a window expect.
 static var enabled: bool = DisplayServer.get_name() != "headless"
@@ -59,7 +62,9 @@ func step(history: FrameHistory = null) -> void:
 	elif _pictures.size() == _paths.size():
 		_start_join()
 	else:
-		_read_one()
+		while not _failed and _pictures.size() < _paths.size() and _read_one():
+			if Time.get_ticks_usec() - start > READ_USEC:
+				break
 	if _failed:
 		atlas = ArmySpriteCatalog.render_texture(_queue[0])
 	if atlas == null:
@@ -81,15 +86,18 @@ func _request() -> void:
 		_failed = _failed or ResourceLoader.load_threaded_request(path) != OK
 
 
-func _read_one() -> void:
+## False when the next picture is not loaded yet.
+func _read_one() -> bool:
 	var path := _paths[_pictures.size()]
 	var status := ResourceLoader.load_threaded_get_status(path)
 	if status == ResourceLoader.THREAD_LOAD_LOADED:
 		var sheet := ResourceLoader.load_threaded_get(path) as Texture2D
 		_sheets.append(sheet)
 		_pictures.append(sheet.get_image())
-	elif status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return true
+	if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		_failed = true
+	return false
 
 
 func _start_join() -> void:
