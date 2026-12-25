@@ -31,14 +31,32 @@ func test_render_texture_pairs_every_pose_with_its_exact_team_mask() -> void:
 		var mask := ArmySpriteCatalog.texture(kind, true).get_image()
 		body.convert(Image.FORMAT_RGBA8)
 		mask.convert(Image.FORMAT_RGBA8)
-		var atlas := ArmySpriteCatalog.render_texture(kind).get_image()
+		var atlas := FullCells.atlas(kind)
 		var size := body.get_size()
 		var height := int(ArmySpriteCatalog.CELL.y) * ArmySpriteCatalog.atlas_row_count(kind)
 		assert_eq(atlas.get_size(), Vector2i(size.x * 2, height), str(kind))
 		var actual_body := atlas.get_region(Rect2i(Vector2i.ZERO, size))
 		var actual_mask := atlas.get_region(Rect2i(Vector2i(size.x, 0), size))
+		# The importer spreads colour under transparent pixels, where nobody sees it.
+		for picture: Image in [body, mask, actual_body, actual_mask]:
+			picture.premultiply_alpha()
 		assert_true(actual_body.get_data() == body.get_data(), "%s body remains unchanged" % kind)
 		assert_true(actual_mask.get_data() == mask.get_data(), "%s keeps all dye weights" % kind)
+
+
+## The cells of a battle atlas are cut to what is painted: at least a fifth of the video memory
+## of a type on foot, and nothing of the ground shadow (in soldiers.gdshader) is lost.
+func test_battle_atlases_carry_no_empty_margins() -> void:
+	for kind: StringName in [&"swordsman", &"pikeman", &"archer", &"gendarme"]:
+		var drawn := ArmySpriteCatalog.render_texture(kind)
+		var part := ArmySpriteCatalog.trim(kind)
+		var rows := ArmySpriteCatalog.atlas_row_count(kind)
+		assert_eq(Vector2i(drawn.get_size()), part.size * Vector2i(SliceRig.FRAMES * 2, rows))
+		var mounted := kind in ArmySpriteCatalog.CAVALRY
+		var shadow := ArmySpriteCatalog.SHADOW_MOUNTED if mounted else ArmySpriteCatalog.SHADOW
+		assert_true(part.encloses(shadow), "%s keeps its shadow" % kind)
+		var share := float(part.get_area()) / ArmySpriteCatalog.CELL.x / ArmySpriteCatalog.CELL.y
+		assert_true(share < (0.95 if mounted else 0.8), "%s takes %.2f of a cell" % [kind, share])
 
 
 ## A GPU divides floats by a reciprocal: mod(12.0, 6.0) can give 6.0 and floor(12.0 / 6.0) 1.0,

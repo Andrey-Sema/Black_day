@@ -23,6 +23,7 @@ const SEAM_DOWN := &"seam_down"
 ## A stroke's alpha across its 8 texels (it is drawn twice as thick as the old 1.3 px line).
 const SEAM_PROFILE: Array[float] = [0.0, 0.3, 0.8, 1.0, 1.0, 0.8, 0.3, 0.0]
 
+static var _kept: int = -1  ## the look the caches below belong to
 static var _sheets: Dictionary = {}
 static var _dressed: Dictionary[String, Texture2D] = {}
 ## Dev shots (tools/field_shot.gd --wall-look=N): every battle wears this look (-1: by seed).
@@ -38,6 +39,16 @@ static func look_of(world: SimWorld) -> int:
 	if forced >= 0:
 		return mini(forced, LOOKS - 1)
 	return posmod(hash([world.rng_seed, "wall growth"]), LOOKS)
+
+
+## Lets go of the looks of earlier battles: a look is some 190 MB of video memory, and the next
+## castle wears another. Called as a battle's fortress is drawn anew.
+static func keep_only(look: int) -> void:
+	if look == _kept:
+		return
+	_kept = look
+	_sheets.clear()
+	_dressed.clear()
 
 
 ## The growth sheet that goes over [param atlas] in [param look], or null (look 0, or no sheet

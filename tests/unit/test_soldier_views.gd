@@ -117,9 +117,9 @@ func test_a_view_needs_its_atlas_and_mask_at_the_right_size() -> void:
 
 func test_the_atlas_holds_the_views_unmirrored_below_the_side_rows() -> void:
 	Fixture.install([])
-	var side := ArmySpriteCatalog.render_texture(&"swordsman").get_image()
+	var side := FullCells.atlas(&"swordsman")
 	Fixture.install(["swordsman_front", "swordsman_back"])
-	var atlas := ArmySpriteCatalog.render_texture(&"swordsman").get_image()
+	var atlas := FullCells.atlas(&"swordsman")
 	var rows := ArmySpriteCatalog.view_rows(&"swordsman")
 	var height := ArmySpriteCatalog.atlas_row_count(&"swordsman") * int(ArmySpriteCatalog.CELL.y)
 	assert_eq(atlas.get_size(), Vector2i(side.get_width(), height))

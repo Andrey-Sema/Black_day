@@ -27,12 +27,19 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 82;
+	static constexpr int64_t OWNER_VERSION = 83;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	static godot::String last_refusal();
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
+	// After step() refused a tick with orders: the battle as it stood before that tick, so that
+	// the same tick can be played without them. False when nothing can bring it back.
+	bool undo(int64_t generation);
+#ifdef DEBUG_ENABLED
+	// Tests: the next tick with orders fails after it has changed everything it changes.
+	void fail_next() { fail_next_ = true; }
+#endif
 	I snapshot() const;
 	bool display_open(int64_t generation);
 	int64_t published_winner(int64_t generation) const;
@@ -74,6 +81,11 @@ private:
 		bool seeking = false, retreat = false, keep_priority = false;
 		size_t frontage = 0;
 	};
+	// Work the squad is on its way to (battle_errands.cpp).
+	struct Errand {
+		int64_t op = 0, target = -1, mode = 0, until = 0;
+		int legs = 0;
+	};
 	struct Orders {
 		std::vector<Intent> next;
 		bool active() const { return marching || seeking || focus > 0; }
@@ -89,6 +101,7 @@ private:
 		int64_t repair_job = -1, repair_due = 0;
 		// SiegeOrders engine tasks behind DEFENDER_ENGINE: 0 attack, 1 push, 2 ignite, 3 countermine.
 		int64_t engine_mode = 0, engine_due = 0;
+		Errand errand;
 		int layout = 0;
 		// KeepRelief: away at the keep, the post to return to and its stance.
 		bool relieving = false, at_breach = false;
@@ -464,6 +477,19 @@ private:
 		bool repair_allowed(size_t i, int64_t section);
 		godot::Vector2 repair_point(int64_t section, const BattleActor &a) const;
 		void repair_stone(size_t i);
+		// battle_errands.cpp
+		bool gates_mended() const;
+		bool needs_mending(int64_t section) const;
+		bool posted_at(const BattleSquad &s, int64_t section) const;
+		bool camp_near(size_t i, int64_t target) const;
+		bool engine_from_wall(size_t i, int64_t target);
+		bool work_allowed(size_t i, const Errand &e);
+		bool errand_fits(size_t i, const Errand &e);
+		I errand_leg(size_t i, const Errand &e);
+		void set_out(size_t i, const I &leg, const Errand &e);
+		bool errand_order(size_t i, const Errand &e, bool apply);
+		void errand_step(size_t i);
+		void begin_work(size_t i, const Errand &e);
 		bool defense_order(const I &commands, const siege_shadow::Map *preview = nullptr);
 		bool defense_pair(const I &commands);
 		static bool gate_op(int64_t op) { return op >= OPEN && op <= LOWER; }
@@ -556,6 +582,14 @@ private:
 	};
 	F field_offer_;
 	Core core_;
+	// The battle before the last tick that carried orders. An order is checked before it is
+	// taken, but two of one pause can still spoil each other in a way no check foresaw: that
+	// must cost the player the order, not the battle.
+	Core spare_;
+	bool armed_ = false;
+#ifdef DEBUG_ENABLED
+	bool fail_next_ = false;
+#endif
 	static constexpr size_t DISPLAY_HIGH_WATER = 65536;
 	static constexpr int64_t DISPLAY_VERSION = 1;
 	using DisplayEvent = std::array<int64_t, 21>;

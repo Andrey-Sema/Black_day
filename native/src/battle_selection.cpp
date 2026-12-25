@@ -175,6 +175,7 @@ void NativeSiegeSession::Core::prepare_intent(Orders &o, const Intent &next, siz
 		o.files = std::min(next.frontage,members);
 	}
 	o.defender_engine = o.tar_job = o.repair_job = -1;
+	o.errand = {};
 	o.focus = next.focus;
 	o.destination = next.point;
 	o.facing = next.facing;

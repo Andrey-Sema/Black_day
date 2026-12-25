@@ -132,7 +132,7 @@ func _check_captain_atlas(kind: StringName) -> void:
 	if ArmySpriteCatalog.attack2_row(kind) != ATTACK2:
 		fail("missing officer body or mask: " + kind)
 		return
-	var atlas := ArmySpriteCatalog.render_texture(kind).get_image()
+	var atlas := FullCells.atlas(kind)
 	assert_eq(atlas.get_size(), Vector2i(2304, 1152))
 	var cell := Vector2i(ArmySpriteCatalog.CELL)
 	var body_clip := Rect2i(Vector2i(0, ATTACK2 * cell.y), cell)

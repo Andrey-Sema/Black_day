@@ -25,6 +25,8 @@ var stopped: String = ""
 var winner := SimWorld.NO_WINNER
 var applied := 0
 var frames := 0
+var dropped := 0  ## ticks whose orders the owner had to take back
+var last_drop := ""  ## why, for the log
 var display: SiegeDisplay
 ## Shared, read-only actor records of the last successfully projected frame.
 var published_actors := PackedFloat64Array()
@@ -255,13 +257,28 @@ func _halt(w: SimWorld, reason: String) -> bool:
 	return false
 
 
+## The orders of this tick broke it: the owner takes the tick back and plays it without them.
+## They cost the player one pause of orders instead of the battle. The same orders in a replay
+## or a saved battle fail and are dropped in the same way.
+func _go_on_without_orders(w: SimWorld) -> bool:
+	if _packet.is_empty():
+		return false
+	var reason := SiegeRefusal.native()
+	if not owner.undo() or not owner.step():
+		return false
+	dropped += 1
+	last_drop = "tick %d: %s" % [owner._tick, reason]
+	w.report("orders dropped: %s" % reason)
+	return true
+
+
 ## No world snapshot in this path. Commit presentation only at end of a worker job.
 func advance(w: SimWorld) -> bool:
 	if not stopped.is_empty() or winner != SimWorld.NO_WINNER:
 		return false
 	if w.get_instance_id() != _identity or owner._generation != w.cpp_generation:
 		return _halt(w, "world generation mismatch")
-	if not owner.step(_packet):
+	if not owner.step(_packet) and not _go_on_without_orders(w):
 		return _halt(w, "command batch or simulation refused: %s" % SiegeRefusal.native())
 	if not _packet.is_empty():
 		_packet.clear()

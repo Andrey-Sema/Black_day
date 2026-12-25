@@ -7,6 +7,7 @@ extends Node2D
 
 enum NativeStopPause { NONE, PLAYER, FORCED }
 
+const DROPPED_NOTICE := "The last orders could not be carried out. Give them again."
 const RESERVE_NOTICE := "Reserve engine: the battle goes on, a little slower. A report was saved."
 
 ## The application launch policy. The test runner owns its separate kernel gate.
@@ -27,6 +28,7 @@ var require_native := native_launch_default
 var replay: Replay
 var selection := Selection.new(0)  ## the player's squads (team 0)
 var _native_error: String = ""
+var _dropped_seen: int = 0  ## SiegeLive.dropped the player was told about
 var _native_error_id: int = 0
 var _native_error_label: Label
 ## A battle went over to the script simulation: save the report at the next safe frame.
@@ -67,6 +69,7 @@ var _pending_trials: Array[TestCommand] = []
 
 
 func _make_runner() -> SimRunner:
+	_dropped_seen = 0
 	_clear_native_error()
 	if _review.frame_history != null:
 		_review.frame_history.reset_render_probe()
@@ -674,6 +677,10 @@ func _review_battle() -> void:
 		if _native_error.is_empty():
 			_set_native_error(runner.live.stopped, true)
 		return
+	if runner.live != null and runner.live.dropped > _dropped_seen:
+		_dropped_seen = runner.live.dropped
+		_campaign.notice = DROPPED_NOTICE
+		Log.warn("orders", "taken back: %s" % runner.live.last_drop)
 	if _reserve_report:
 		_reserve_report = false
 		_report_reserve()

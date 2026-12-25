@@ -88,7 +88,7 @@ void NativeSiegeSession::Core::compact() {
 					bodies.retire_team(slot);
 					return true;
 				}), members.end());
-		if (members.empty()) { s.hunter = false; orders[j].task = orders[j].defender_engine = orders[j].tar_job = orders[j].repair_job = -1; continue; }
+		if (members.empty()) { s.hunter = false; orders[j].task = orders[j].defender_engine = orders[j].tar_job = orders[j].repair_job = -1; orders[j].errand = {}; continue; }
 		if (old == members.size()) continue;
 		const auto &unit = w.actors[size_t(members.front().id - 1)];
 		const auto ranks = size_t(roster[size_t(unit.def_id)].ranks);
@@ -170,6 +170,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		move_column(i,decide);
 		return;
 	}
+	if (decide && o.errand.op) errand_step(i);
 	if (defense.commanded && o.repair_job >= 0) {
 		repair_stone(i);
 		return;
@@ -774,20 +775,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 		}
 		if (commands[i] == DEFENDER_ENGINE || commands[i] == LIGHT_TAR || commands[i] == SAPPER_REPAIR) {
 			const auto j = size_t(commands[i+1]-1);
-			if (talk.active()) TalkTurn(talk,w,bodies).heard(j,false);
-			auto &o = orders[j];
-			o.next.clear();
-			o.focus = o.target = o.mount = -1;
-			o.marching = o.direct = o.seeking = o.retreat = o.keep_priority = false;
-			o.detour = 0;
-			o.progress = {};
-			o.defender_engine = commands[i] == DEFENDER_ENGINE ? commands[i+2] : -1;
-			o.engine_mode = commands[i] == DEFENDER_ENGINE ? commands[i+3] : 0;
-			o.engine_due = 0;
-			o.tar_job = commands[i] == LIGHT_TAR ? commands[i+2] : -1;
-			o.repair_job = commands[i] == SAPPER_REPAIR ? commands[i+2] : -1;
-			o.repair_due = 0;
-			w.squads[j].think_now = true;
+			if (!errand_order(j,{commands[i],commands[i+2],commands[i+3]},true)) return drop_order();
 			break;
 		}
 		if (commands[i] == MOUNT) {
@@ -822,6 +810,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			auto &o = orders[size_t(id - 1)];
 			o.next.clear();
 			o.defender_engine = o.tar_job = o.repair_job = -1;
+			o.errand = {};
 			o.focus = commands[2];
 			if (defense.active) {
 				o.destination = w.squads[size_t(o.focus - 1)].anchor;
@@ -838,6 +827,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			auto &o = orders[size_t(id - 1)];
 			o.next.clear();
 			o.defender_engine = o.tar_job = o.repair_job = -1;
+			o.errand = {};
 			o.focus = -1;
 			o.seeking = op == ATTACK_MOVE;
 			o.keep_priority = o.seeking && expedition.imported;

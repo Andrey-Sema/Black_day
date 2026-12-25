@@ -44,6 +44,9 @@ func test_dressed_atlas_is_the_stone_under_its_growth() -> void:
 	assert_true(WallGrowth.dressed(atlas, 0) == atlas, "bare stone: the atlas itself")
 	var dressed := WallGrowth.dressed(atlas, 2, 1)
 	assert_true(dressed != atlas, "a look dresses the stone")
+	WallGrowth.keep_only(2)
+	dressed = WallGrowth.dressed(atlas, 2, 1)
+	WallGrowth.keep_only(2)
 	assert_true(WallGrowth.dressed(atlas, 2, 1) == dressed, "made once")
 	assert_eq(dressed.get_width(), atlas.get_width())
 	assert_eq(
@@ -112,3 +115,13 @@ func test_a_run_wears_its_strip_module_by_module() -> void:
 		WallGrowth.sheet(MarchFortress.GATEHOUSE, 1, 1),
 		WallGrowth.sheet(MarchFortress.GATEHOUSE, 1)
 	)
+
+
+## Every look kept from an earlier battle held about 190 MB of video memory for good.
+func test_a_battle_lets_go_of_the_look_of_the_last_one() -> void:
+	WallGrowth.keep_only(1)
+	var old: WeakRef = weakref(WallGrowth.dressed(MarchFortress.GATEHOUSE, 1))
+	assert_true(old.get_ref() != null)
+	WallGrowth.keep_only(2)
+	assert_true(old.get_ref() == null, "the old look is freed")
+	WallGrowth.keep_only(-1)

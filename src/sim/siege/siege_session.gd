@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 16000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 82
+const VERSION: int = 83
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -664,6 +664,11 @@ func step(commands := PackedInt64Array()) -> bool:
 		return false
 	_tick += 1
 	return true
+
+
+## After step() refused a tick with orders: back to the battle before that tick.
+func undo() -> bool:
+	return _native != null and DataConvert.to_bool(_native.call(&"undo", _generation))
 
 
 func snapshot() -> PackedInt64Array:

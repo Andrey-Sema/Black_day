@@ -137,13 +137,9 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 	const bool shared = shared_shooter(s,*a);
 	if (op == COMPACT_POST) return commands.size()==2 && shared && s.wall_section >= 0;
 	if (commands.size()!=4 || airborne(*a)) return BD_NO;
-	if (op == DEFENDER_ENGINE)
-		return commands[3] == 0 ? defense_engine_allowed(size_t(id-1),commands[2]) :
-				engine_work_allowed(size_t(id-1),commands[2],commands[3]);
-	if (op == LIGHT_TAR)
-		return commands[3] == 0 && light_tar_allowed(size_t(id-1),commands[2]);
-	if (op == SAPPER_REPAIR)
-		return commands[3] == 0 && repair_allowed(size_t(id-1),commands[2]);
+	if (op == DEFENDER_ENGINE || op == LIGHT_TAR || op == SAPPER_REPAIR)
+		return (op == DEFENDER_ENGINE || commands[3] == 0) &&
+				errand_order(size_t(id-1),{op,commands[2],commands[3]},false);
 	const bool descent = defense.commanded && op == MOVE && s.wall_section >= 0;
 	if (op == MOUNT) {
 		const auto section = dense_section(commands[2]);
@@ -340,7 +336,9 @@ void NativeSiegeSession::Core::defense_engine(size_t i) {
 		if (posted || (s.anchor.distance_to(m.position) <= reach*0.9 &&
 				!map.blocked(s.anchor,m.position,s.wall_section >= 0 ? a.z : 0)))
 			shoot_engine(i,&m,reach);
-		else if (s.wall_section < 0)
+		else if (s.wall_section >= 0)
+			o.defender_engine = completed; // it rolled out of reach: back to the soldiers
+		else
 			move_anchor(i,m.position,reach*0.9*0.7);
 		return;
 	}
@@ -578,17 +576,12 @@ void NativeSiegeSession::Core::light_tar(size_t i) {
 // A pre-existing sapper at ground level can mend standing west masonry
 // from the court. The player does not set the repair amount or its cadence.
 bool NativeSiegeSession::Core::repair_allowed(size_t i, int64_t section) {
-	if (!defense.commanded || section<0 || size_t(section)>=w.sections.size() || repairs<=0 ||
-			curtain::run(map,size_t(section))!=curtain::WEST) return BD_NO;
-	const auto &part = w.sections[size_t(section)];
+	if (!defense.commanded || !needs_mending(section)) return BD_NO;
 	const auto &s = w.squads[i];
 	const auto &a = w.actors[size_t(s.members.front().id-1)];
 	if (!(w.definitions[size_t(a.def_id)].tags & BattleEvents::SAPPER) || s.wall_section>=0 ||
 			s.climb_machine>=0 || orders[i].wave.royal || curtain::outside(map,s.anchor) ||
-			s.anchor.x>=map.x || part.flammable_gate || part.captured || part.hp<=0 ||
-			part.hp>=part.max_hp || part.heat_until>w.tick || part.tower_bonus ||
-			std::any_of(w.towers.begin(),w.towers.end(),[&](const auto &t) { return !t.on_field && t.section==section; }))
-		return BD_NO;
+			s.anchor.x>=map.x) return BD_NO;
 	const auto site = repair_point(section,a);
 	return s.anchor.distance_to(site)<=100 &&
 			map.goal(s.anchor,site,a.radius).is_equal_approx(site) &&
@@ -598,7 +591,9 @@ bool NativeSiegeSession::Core::repair_allowed(size_t i, int64_t section) {
 }
 
 V NativeSiegeSession::Core::repair_point(int64_t section, const BattleActor &a) const {
-	return V(real_t(map.rear+map.half+a.radius+4),w.sections[size_t(section)].center.y);
+	if (curtain::run(map,size_t(section)) == curtain::WEST)
+		return V(real_t(map.rear+map.half+a.radius+4),w.sections[size_t(section)].center.y);
+	return curtain::inner_foot(map,w.sections[size_t(section)],a.radius+4);
 }
 
 void NativeSiegeSession::Core::repair_stone(size_t i) {
@@ -609,7 +604,7 @@ void NativeSiegeSession::Core::repair_stone(size_t i) {
 	o.mode = 2;
 	o.every_tick = true;
 	auto &part = w.sections[size_t(o.repair_job)];
-	if (part.captured || part.hp>=part.max_hp) {
+	if (!needs_mending(o.repair_job)) {
 		o.repair_job = -2;
 		return;
 	}
@@ -622,6 +617,14 @@ void NativeSiegeSession::Core::repair_stone(size_t i) {
 	}
 	if (w.tick < o.repair_due) return;
 	o.repair_due = w.tick+20;
+	if (part.hp >= part.max_hp) {
+		// The wall stands whole again: its towers next (SiegeBattle.repair_tower).
+		for (auto &t : w.towers)
+			if (!t.on_field && t.section == o.repair_job && t.hp > 0 && t.heat_until <= w.tick && t.struck_until <= w.tick)
+				t.hp = std::min(t.max_hp,t.hp+repairs);
+		if (!needs_mending(o.repair_job)) o.repair_job = -2;
+		return;
+	}
 	const bool rebuilding = part.hp == 0;
 	if (part.heat_until>w.tick || (rebuilding && occupied(part))) return;
 	part.hp = std::min(part.max_hp,part.hp+repairs);
@@ -629,7 +632,7 @@ void NativeSiegeSession::Core::repair_stone(size_t i) {
 		++w.passage_revision;
 		set_standing(part,true);
 	}
-	if (part.hp == part.max_hp) o.repair_job = -2;
+	if (!needs_mending(o.repair_job)) o.repair_job = -2;
 }
 
 // Short straight east-curtain transfers only: both members of the selection
@@ -690,6 +693,7 @@ void NativeSiegeSession::Core::order_mount(size_t index, int64_t section) {
 	auto &o = orders[index];
 	if (talk.active()) TalkTurn(talk,w,bodies).heard(index,false);
 	o.defender_engine = o.tar_job = o.repair_job = -1;
+	o.errand = {};
 	o.mount = section;
 	if (w.squads[index].wall_section >= 0) { o.next.clear(); o.target = -1; }
 	o.marching = o.direct = o.retreat = o.seeking = false;

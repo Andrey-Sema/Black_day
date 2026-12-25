@@ -40,6 +40,10 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
 			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access", "initial", "speech", "defense_data"), &NativeSiegeSession::bootstrap);
 	ClassDB::bind_method(D_METHOD("step", "generation", "tick", "commands"), &NativeSiegeSession::step);
+	ClassDB::bind_method(D_METHOD("undo", "generation"), &NativeSiegeSession::undo);
+#ifdef DEBUG_ENABLED
+	ClassDB::bind_method(D_METHOD("fail_next"), &NativeSiegeSession::fail_next);
+#endif
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("receipt", "generation", "tick"), &NativeSiegeSession::receipt);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
@@ -377,8 +381,17 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 	return true;
 }
 
+bool NativeSiegeSession::undo(int64_t generation) {
+	if (generation <= 0 || core_.w.generation != uint64_t(generation)) return BD_NO;
+	if (!armed_) return !core_.w.aborted; // refused before anything changed
+	core_ = spare_;
+	armed_ = false;
+	return true;
+}
+
 bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
 	const auto &w = core_.w;
+	armed_ = false;
 	// Never consume a command or make an unsupported purchase on
 	// the refused tick.
 	if ((core_.raid_hire_state.enabled && core_.morale.types != core_.roster.size()) ||
@@ -389,6 +402,10 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 			core_.winner == 1 || (core_.winner == 0 && (w.supplies >= 0 || w.tick >= core_.night_end)) || tick != w.tick + 1) {
 		++rejected_;
 		return BD_NO;
+	}
+	if (!commands.is_empty()) {
+		spare_ = core_; // keeps its storage: no allocation once the battle has its size
+		armed_ = true;
 	}
 	auto &d = core_.defense;
 	// World applies orders before the director buys troops. A gate order can
@@ -434,6 +451,14 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	if (!(core_.winner == 0 ? core_.night_step(commands) : core_.advance(commands))) {
 		return refuse();
 	}
+#ifdef DEBUG_ENABLED
+	if (fail_next_ && !commands.is_empty()) {
+		fail_next_ = false;
+		core_.w.aborted = true;
+		return refuse();
+	}
+#endif
+	armed_ = false;
 	if (!commands.is_empty()) {
 		const auto op = commands[0];
 		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP || op == MOUNT;

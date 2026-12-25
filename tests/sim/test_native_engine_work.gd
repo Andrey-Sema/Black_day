@@ -98,6 +98,8 @@ func test_push_ladder_and_ignite_engine_on_cpp() -> void:
 				for squad in w.squads:
 					if squad.team != 0 or not squad.is_alive() or squad.routed:
 						continue
+					if not SiegeOrders.in_reach(w, squad, machine.pos, SiegeOrders.FIRE_REACH):
+						continue  # from afar it would walk there first (test_errands.gd)
 					var fire := SiegeCommand.create(
 						w.tick + 1, A.IGNITE_ENGINE, machine.id, [squad.id]
 					)

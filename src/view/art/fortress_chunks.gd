@@ -45,6 +45,7 @@ static func steps(
 		return out
 	var wall := siege.fortress
 	var look := WallGrowth.look_of(world)
+	WallGrowth.keep_only(look)
 	var court := func(canvas: Node2D, _tick: int) -> void:
 		CitadelCourt.paint(canvas, world, palette.x, light)
 	out.append(Step.new("court", 0, court))

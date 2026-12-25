@@ -11,6 +11,7 @@ const EDGE: float = 100.0
 
 var asked: int = 0
 var accepted: int = 0
+var on_works: int = 0  ## of those asked, orders to gates, walls, towers, engines and traps
 ## "order | from | to" -> how many refusals nobody can explain, and one example of each.
 var unexplained: Dictionary[String, int] = {}
 var examples: Dictionary[String, String] = {}
@@ -44,13 +45,14 @@ static func survey(scene: String, day: int = 1, raid: bool = false) -> int:
 		sum += census.total()
 		print(
 			(
-				"%s day %d%s %s: asked %d, taken %d, unexplained %d"
+				"%s day %d%s %s: asked %d (%d to works), taken %d, unexplained %d"
 				% [
 					scene,
 					day,
 					" night" if raid else "",
 					moment,
 					census.asked,
+					census.on_works,
 					census.accepted,
 					census.total()
 				]
@@ -271,6 +273,7 @@ func take(runner: SimRunner) -> void:
 		_ask_all(PackedInt32Array([squad.id]), _place(squad.anchor, squad), _sort(squad))
 	if field.size() > 1:
 		_ask_all(field, "group", "everybody")
+	_ask_works()
 
 
 func total() -> int:
@@ -326,6 +329,73 @@ func _ask(
 	var key := "%s | %s %s | %s" % [order.get_kind(), sort, from, _place(to, null)]
 	unexplained[key] = unexplained.get(key, 0) + 1
 	examples[key] = "squads %s from %s to %s" % [ids, _world.get_squad(ids[0]).anchor, to]
+
+
+## Every order to a gate, a wall section, a tower, a siege engine and a trap: each kind of squad
+## and each target of each order. The rule book (SimCommand.validate) is what the interface goes
+## by, so an order it allows and the owner does not take is a defect.
+func _ask_works() -> void:
+	const A := SiegeCommand.Action
+	var siege := _world.siege
+	var tick := _world.tick + 1
+	for gate: SiegeCommand.Action in SiegeCommand.GATE_ACTIONS:
+		for target in _sections():
+			_ask_work(SiegeCommand.create(tick, gate, target), "")
+	for site: int in siege.towers:
+		for turn: StringName in [SiegeCommand.AIM_LEFT, SiegeCommand.AIM_RIGHT]:
+			_ask_work(SiegeCommand.create(tick, A.AIM_TOWER, site, [], turn), "tower")
+		for machine in siege.machines:
+			_ask_work(
+				BatteryFocusCommand.create(tick, site, machine.id), String(machine.profile.id)
+			)
+	var kinds: Dictionary[StringName, bool] = {}
+	for squad in _world.squads:
+		if squad.team != 0 or not squad.is_alive() or squad.autonomous_guard or squad.routed:
+			continue
+		if kinds.has(squad.def.id):
+			continue
+		kinds[squad.def.id] = true
+		var ids: Array = [squad.id]
+		for work: SiegeCommand.Action in SiegeCommand.SQUAD_ACTIONS:
+			var targets := _sections()
+			for machine in siege.machines:
+				targets.append(machine.id)
+			for i: int in siege.traps:
+				targets.append(i)
+			for target in targets:
+				_ask_work(SiegeCommand.create(tick, work, target, ids), String(squad.def.id))
+
+
+func _sections() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var wall := _world.siege.fortress
+	for section in wall.segments:
+		out.append(section.index)
+	if wall.ring != null:
+		for piece in wall.ring.pieces:
+			out.append(piece.index)
+	return out
+
+
+func _ask_work(order: SimCommand, who: String) -> void:
+	if not order.validate(_world).is_empty():
+		return
+	asked += 1
+	on_works += 1
+	if Orders.takes(_world, _owner, order):
+		accepted += 1
+		return
+	if not OrderReasons.of(_world, order).is_empty():
+		return
+	var what := order.get_kind()
+	var target := ""
+	if order is SiegeCommand:
+		var siege := order as SiegeCommand
+		what = str(SiegeCommand.Action.find_key(siege.operation)).to_lower()
+		target = str(siege.target)
+	var key := "%s | %s" % [what, who]
+	unexplained[key] = unexplained.get(key, 0) + 1
+	examples[key] = "target %s: %s" % [target, SiegeRefusal.native()]
 
 
 func _sort(squad: SimSquad) -> String:

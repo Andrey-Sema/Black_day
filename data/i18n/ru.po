@@ -10511,6 +10511,63 @@ msgstr "Цели больше нет."
 msgid "The enemy is on the wall. Send the squad up to that section."
 msgstr "Враг на стене. Отправьте отряд на этот участок стены."
 
+msgid "The last orders could not be carried out. Give them again."
+msgstr "Последние приказы не удалось выполнить. Отдайте их ещё раз."
+
+msgid "Riders cannot do this work. Send men on foot."
+msgstr "Всадники этого не сделают. Пошлите пеших."
+
+msgid "Only sappers can do this work."
+msgstr "Это могут сделать только сапёры."
+
+msgid "This part of the wall has fallen: nobody can stand there."
+msgstr "Этот участок стены рухнул: стоять там негде."
+
+msgid "The enemy holds this part of the wall."
+msgstr "Этот участок стены держит враг."
+
+msgid "There is nothing to repair here."
+msgstr "Здесь нечего чинить."
+
+msgid "The gates are mended only while the smithy works."
+msgstr "Ворота чинят, только пока работает кузница."
+
+msgid "A broken gate is rebuilt only after the battle."
+msgstr "Выбитые ворота ставят заново только после боя."
+
+msgid "The gate is broken down."
+msgstr "Ворота выбиты."
+
+msgid "There is no tar to light here."
+msgstr "Здесь нет смолы, поджигать нечего."
+
+msgid "Only a ladder or a siege tower can be pushed off the wall."
+msgstr "Столкнуть со стены можно только лестницу или осадную башню."
+
+msgid "Only a mine can be stopped by digging."
+msgstr "Контрмину роют только против подкопа."
+
+msgid "This engine does not burn."
+msgstr "Эта машина не горит."
+
+msgid "The crew still carries the ladder. Attack the crew."
+msgstr "Лестницу ещё несут. Атакуйте тех, кто её несёт."
+
+msgid "The mine is under the ground. Send sappers to dig against it."
+msgstr "Подкоп под землёй. Пошлите сапёров рыть контрмину."
+
+msgid "The gun cannot reach this engine from its place."
+msgstr "Со своего места орудие не достаёт до этой машины."
+
+msgid "There is no free place on this part of the wall."
+msgstr "На этом участке стены нет свободного места."
+
+msgid "The squad is already there."
+msgstr "Отряд уже там."
+
+msgid "They are too big for the wall walk."
+msgstr "Они слишком велики для боевого хода стены."
+
 msgid "The squad cannot carry out this order."
 msgstr "Отряд не может выполнить этот приказ."
 

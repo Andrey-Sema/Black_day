@@ -71,6 +71,8 @@ func play(ticks: int) -> String:
 		runner.collect()
 		if not runner.live.stopped.is_empty():
 			return runner.live.stopped
+		if runner.live.dropped > 0:
+			return "orders taken back: %s" % runner.live.last_drop
 		if after_step.is_valid():
 			after_step.call(world)
 		for unit in world.units:

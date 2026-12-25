@@ -522,6 +522,10 @@ func _batch(kind: StringName) -> Batch:
 		cell = Vector2(320.0, 256.0 if gun else 384.0)
 		foot = Vector2(150.0, 237.0 if gun else 365.0)
 		scale = LEGACY_SCALE
+	# The atlas keeps only the part of each cell that is ever painted.
+	var part := ArmySpriteCatalog.trim(kind)
+	cell = Vector2(part.size)
+	foot -= Vector2(part.position)
 	material.set_shader_parameter(
 		"atlas_grid", Vector2(SliceRig.FRAMES, ArmySpriteCatalog.atlas_row_count(kind))
 	)

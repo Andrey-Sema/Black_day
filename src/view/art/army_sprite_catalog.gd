@@ -152,6 +152,13 @@ const LOOKS: Dictionary[StringName, bool] = {
 ## the barons' look is the captain's own atlas.
 const LOOK_SUFFIX: Array[String] = ["", "_empire", "_horde", "_undead", "_beasts"]
 
+## Around the art in a trimmed cell: the rim light samples up to 2.5 px beside a pixel.
+const TRIM_PAD: int = 4
+## What the ground shadow of soldiers.gdshader covers in a cell, on foot and mounted.
+const SHADOW := Rect2i(38, 104, 82, 38)
+const SHADOW_MOUNTED := Rect2i(14, 96, 130, 48)
+
+static var _trims: Dictionary[StringName, Rect2i] = {}
 static var _pairs: Dictionary[String, bool] = {}
 static var _portraits: Dictionary[String, Texture2D] = {}
 static var _troop_variants := -1
@@ -339,42 +346,70 @@ static func texture(kind: StringName, mask: bool) -> Texture2D:
 	return load(path) as Texture2D
 
 
+## The part of the cell of [param kind] that some frame paints or its shadow covers. Known once
+## render_texture() has built the atlas; the whole cell before that and for unpainted types.
+static func trim(kind: StringName) -> Rect2i:
+	return _trims.get(kind, Rect2i(Vector2i.ZERO, _cell_of(kind)))
+
+
+static func _cell_of(kind: StringName) -> Vector2i:
+	if painted(kind):
+		return Vector2i(CELL)
+	return Vector2i(320, 256 if kind == &"arquebusier" else 384)
+
+
 ## The battlefield samples both halves from one GPU texture. A frame can never draw with
-## the body atlas of one draw and the textile coverage sampler of another.
+## the body atlas of one draw and the textile coverage sampler of another. The cells are cut to
+## trim(): more than half of a full cell is empty, and it would cost video memory and fill.
 static func render_texture(kind: StringName) -> ImageTexture:
-	var body := texture(kind, false).get_image()
-	var mask := texture(kind, true).get_image()
-	assert(body.get_size() == mask.get_size(), "Soldier body and team mask must match.")
-	body.convert(Image.FORMAT_RGBA8)
-	mask.convert(Image.FORMAT_RGBA8)
-	var size := body.get_size()
-	var extra := attack2_row(kind)
-	var height := size.y + int(CELL.y) if extra >= 0 else size.y
-	var views := view_rows(kind)
-	height += int(CELL.y) * (atlas_row_count(kind) - render_row_count(kind))
-	var joined := Image.create_empty(size.x * 2, height, false, Image.FORMAT_RGBA8)
-	var full := Rect2i(Vector2i.ZERO, size)
-	joined.blit_rect(body, full, Vector2i.ZERO)
-	joined.blit_rect(mask, full, Vector2i(size.x, 0))
-	if extra >= 0:
+	var bodies: Array[Image] = [texture(kind, false).get_image()]
+	var masks: Array[Image] = [texture(kind, true).get_image()]
+	assert(bodies[0].get_size() == masks[0].get_size(), "Soldier body and team mask must match.")
+	if attack2_row(kind) >= 0:
 		var root := OFFICER_ROOT if _officer_painted(kind) else TROOP_ATTACK_ROOT
-		_append_attack_row(joined, root + kind + "_attack2_atlas.png", Vector2i(0, size.y))
-		_append_attack_row(joined, root + kind + "_attack2_mask.png", Vector2i(size.x, size.y))
+		bodies.append((load(root + kind + "_attack2_atlas.png") as Texture2D).get_image())
+		masks.append((load(root + kind + "_attack2_mask.png") as Texture2D).get_image())
+	var views := view_rows(kind)
 	for view in VIEW_SUFFIXES.size():
 		if views[view] >= 0:
 			var path := _view_root + kind + VIEW_SUFFIXES[view]
-			var top := views[view] * int(CELL.y)
-			_append(joined, _view_image(path + "_atlas.png"), Vector2i(0, top))
-			_append(joined, _view_image(path + "_mask.png"), Vector2i(size.x, top))
+			bodies.append(_view_image(path + "_atlas.png"))
+			masks.append(_view_image(path + "_mask.png"))
+	var cell := _cell_of(kind)
+	var part := Rect2i(Vector2i.ZERO, cell)
+	if painted(kind):
+		part = _used(bodies, cell).grow(TRIM_PAD)
+		part = part.merge(SHADOW_MOUNTED if kind in CAVALRY else SHADOW)
+		part = part.intersection(Rect2i(Vector2i.ZERO, cell))
+	_trims[kind] = part
+	var size := part.size * Vector2i(SliceRig.FRAMES, atlas_row_count(kind))
+	var joined := Image.create_empty(size.x * 2, size.y, false, Image.FORMAT_RGBA8)
+	_lay(joined, bodies, cell, part, 0)
+	_lay(joined, masks, cell, part, size.x)
 	return ImageTexture.create_from_image(joined)
 
 
-static func _append_attack_row(atlas: Image, path: String, at: Vector2i) -> void:
-	var texture_row := load(path) as Texture2D
-	var pixels := texture_row.get_image()
-	pixels.convert(Image.FORMAT_RGBA8)
-	_append(atlas, pixels, at)
+## The smallest part of a cell that holds the art of every frame of [param sheets].
+static func _used(sheets: Array[Image], cell: Vector2i) -> Rect2i:
+	var out := Rect2i()
+	for sheet in sheets:
+		for y in range(0, sheet.get_height(), cell.y):
+			for x in range(0, sheet.get_width(), cell.x):
+				var used := sheet.get_region(Rect2i(Vector2i(x, y), cell)).get_used_rect()
+				if used.has_area():
+					out = out.merge(used) if out.has_area() else used
+	return out
 
 
-static func _append(atlas: Image, pixels: Image, at: Vector2i) -> void:
-	atlas.blit_rect(pixels, Rect2i(Vector2i.ZERO, pixels.get_size()), at)
+## Copies [param part] of every cell of [param sheets], row after row, from column [param left].
+static func _lay(
+	joined: Image, sheets: Array[Image], cell: Vector2i, part: Rect2i, left: int
+) -> void:
+	var top := 0
+	for sheet in sheets:
+		sheet.convert(Image.FORMAT_RGBA8)
+		for y in range(0, sheet.get_height(), cell.y):
+			for column in SliceRig.FRAMES:
+				var from := Rect2i(Vector2i(column * cell.x, y) + part.position, part.size)
+				joined.blit_rect(sheet, from, Vector2i(left + column * part.size.x, top))
+			top += part.size.y
