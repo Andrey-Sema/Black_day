@@ -1,0 +1,92 @@
+{
+  "unchanged_bone_frames": 54,
+  "original_sha256": "8a1fd439ed7feca6914c26c3e0acb2660d55afe1068edc466afb55e76c2e1faa",
+  "portable_sha256": "43dcadfdbb751f065d101dbb7914d49d429118b65f228cddb82d9aeba1645e1c",
+  "visible_frames": [
+    31,
+    32,
+    33,
+    34,
+    35,
+    36
+  ],
+  "meshes": [
+    "Climb-only leather keeper",
+    "Decorated long contract gun",
+    "Field powder and sash pouches, cosmetic only"
+  ],
+  "contacts": [
+    {
+      "frame": 31,
+      "atlas_column": 0,
+      "keeper_to_stock": {
+        "vertex_to_surface_distance_mm": 0.043812182411784306,
+        "triangle_overlaps": 266
+      },
+      "keeper_to_sash": {
+        "vertex_to_surface_distance_mm": 0.21161852055229247,
+        "triangle_overlaps": 145
+      }
+    },
+    {
+      "frame": 32,
+      "atlas_column": 1,
+      "keeper_to_stock": {
+        "vertex_to_surface_distance_mm": 0.045631080865859985,
+        "triangle_overlaps": 338
+      },
+      "keeper_to_sash": {
+        "vertex_to_surface_distance_mm": 0.1358802692266181,
+        "triangle_overlaps": 133
+      }
+    },
+    {
+      "frame": 33,
+      "atlas_column": 2,
+      "keeper_to_stock": {
+        "vertex_to_surface_distance_mm": 0.061457503761630505,
+        "triangle_overlaps": 314
+      },
+      "keeper_to_sash": {
+        "vertex_to_surface_distance_mm": 0.27417606906965375,
+        "triangle_overlaps": 141
+      }
+    },
+    {
+      "frame": 34,
+      "atlas_column": 3,
+      "keeper_to_stock": {
+        "vertex_to_surface_distance_mm": 0.05971774226054549,
+        "triangle_overlaps": 238
+      },
+      "keeper_to_sash": {
+        "vertex_to_surface_distance_mm": 0.23363188665825874,
+        "triangle_overlaps": 145
+      }
+    },
+    {
+      "frame": 35,
+      "atlas_column": 4,
+      "keeper_to_stock": {
+        "vertex_to_surface_distance_mm": 0.061457503761630505,
+        "triangle_overlaps": 314
+      },
+      "keeper_to_sash": {
+        "vertex_to_surface_distance_mm": 0.27417606906965375,
+        "triangle_overlaps": 141
+      }
+    },
+    {
+      "frame": 36,
+      "atlas_column": 5,
+      "keeper_to_stock": {
+        "vertex_to_surface_distance_mm": 0.045631080865859985,
+        "triangle_overlaps": 338
+      },
+      "keeper_to_sash": {
+        "vertex_to_surface_distance_mm": 0.1358802692266181,
+        "triangle_overlaps": 133
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "shield_captain": {
+    "revision": "R2",
+    "artist_score": 125,
+    "state": "root accepted exact art; integration separate",
+    "artifacts": {
+      "packed/erenwald/unit_shield_captain_back_mask.png": "0ad64de76f6d7ba249d0e2ae027a16b47c67b3a60287e0ee41c934c8027dcb12",
+      "packed/erenwald/unit_shield_captain_front_mask.png": "ec2a3d2989ae283746455b588ff107bba20d1331db61b0bcbf64a34719738678",
+      "packed/erenwald/unit_shield_captain_atlas.png": "e617c4f9d09c38d24734807aae2cf372d84d53cff208165310d4770edd85b769",
+      "packed/erenwald/unit_shield_captain_front_attack2_atlas.png": "777dcc05ed498b42e5e856127bb5c4fce02e38bb9c3201b937d3f57df1592082",
+      "packed/erenwald/unit_shield_captain_attack2_mask.png": "1077d116cba661927d8f0d4d60bcb28f38a52d30147229b2f3aa8661d82ce047",
+      "packed/erenwald/unit_shield_captain_back_atlas.png": "10bc1efd54f8e1ef97cb71255b214e42f94070fc488b5ce0a72f773c37157069",
+      "packed/erenwald/unit_shield_captain_mask.png": "2d162cce659fbea4ac80ce5608dcc8d4d465e2ecf5a4f941622f2a694168e097",
+      "packed/erenwald/unit_shield_captain_front_atlas.png": "4f80b7038d9c8d77ccaa8afa908e46d8e95088d9f691a2506682676e9745fb3b",
+      "packed/erenwald/unit_shield_captain_attack2_atlas.png": "9dab664d9cc1fbf03ff56cf555b2e1d98ca25db5c0803ed9e79ac734a2b28c3c",
+      "packed/erenwald/unit_shield_captain_back_attack2_atlas.png": "33977ea9bbdf1db2f1ed083a140e4fa380e9db6ad21d399e1c14bad8f77342e2",
+      "packed/erenwald/unit_shield_captain_back_attack2_mask.png": "481bc93fab9a4ff164608b6489668b69d225962aa0e6aadd31e7672a69204bb4",
+      "packed/erenwald/unit_shield_captain_front_attack2_mask.png": "3934fde0f448b25b19ed3962640bfde85b78794c77898571397facef73a67114",
+      "frames-r2/shield_captain/shield_captain-erenwald.blend": "8f3d4753cb75bf9c1e8d875d92ba06f81769ab91819e4b2c7fad4715182cff22"
+    },
+    "root_visual_score": 122
+  },
+  "routier": {
+    "revision": "R3",
+    "artist_score": 124,
+    "state": "root accepted exact art; integration separate",
+    "artifacts": {
+      "packed/erenwald/unit_routier_attack2_mask.png": "2f4595c21c7aa1571fd3a75ec4605958886aed162a75757f771b3e13dfb8928f",
+      "packed/erenwald/unit_routier_front_mask.png": "4185f0ab3e7e736538afbd9a075d6d8c77ec9e58c3672969fd4300bae7400005",
+      "packed/erenwald/unit_routier_mask.png": "f3db89a68d2a9cb3a7d3448e947b429be40184575e7fbfcfe4e8eacd00723950",
+      "packed/erenwald/unit_routier_front_attack2_mask.png": "27d38dc19b47bfbe598857b6ded396164ad0b6c9ecd495d8795cd89ebadda8ca",
+      "packed/erenwald/unit_routier_atlas.png": "b4358471ab77a81af65a5707cf43a6de277d8d0a4309ba429fc8fe2e97ee9da8",
+      "packed/erenwald/unit_routier_front_attack2_atlas.png": "0ab57efa37e007acb502f29e7327c828d8a0a352a4ab5b7f23fd530ae1e9752f",
+      "packed/erenwald/unit_routier_attack2_atlas.png": "85c6f6a51a9c5350883d2546bfa825d66e6e2f6d8b5232f81ba485fe2e739320",
+      "packed/erenwald/unit_routier_back_attack2_mask.png": "aaeff99e7b868fb998f83a3ef49e9b733780775e772e464f8dcc9344eb3ab652",
+      "packed/erenwald/unit_routier_front_atlas.png": "54718b49069ffdebbe25a14cca2a0753ee82396a8bedfbf66d0127998e2093f2",
+      "packed/erenwald/unit_routier_back_atlas.png": "da478466d97a2b3bed6ce1c4db3f77683abd074276b37dc4f358c377ed89d61d",
+      "packed/erenwald/unit_routier_back_mask.png": "11e282fbb24b67d3f4084dd56587d438fde9162661d93b9ac3aeea5ab89e84a5",
+      "packed/erenwald/unit_routier_back_attack2_atlas.png": "426c11f28c45d0a212eef6d29d90379d03910522cc53ab6a1132f3a9ecab8eb8",
+      "frames-r2/routier/routier-erenwald.blend": "f66675c878eaf0cbe76afb44357ff27f2a3efc6d88d243e1eebaa408a141f562"
+    },
+    "root_visual_score": 121
+  }
+}

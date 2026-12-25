@@ -1,0 +1,12 @@
+{
+  "source_sha256": "43dcadfdbb751f065d101dbb7914d49d429118b65f228cddb82d9aeba1645e1c",
+  "kind": "janissary",
+  "faction": "sarven",
+  "timeline_frames": 54,
+  "bounds": {
+    "primary_mm": 0.0006080331135720957,
+    "offhand_mm": 0.00041479757723703997,
+    "cue_mm": 0.0003332000937312528,
+    "min_aim_alignment": 0.9974240064620972
+  }
+}

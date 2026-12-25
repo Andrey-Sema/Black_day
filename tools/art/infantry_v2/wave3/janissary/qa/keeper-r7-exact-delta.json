@@ -1,0 +1,154 @@
+{
+  "erenwald": {
+    "receipt": "1f7b6c3aef740c1f6404e88311a480100dd9f6aa20f88b154a2c7740669d25cf",
+    "frame_count": 144,
+    "technical_pass": true,
+    "flags": [],
+    "sha256_files": {
+      "unit_janissary_atlas.png": "54506c841a7b1e5cbaf898b477c361a5476d2c00140f572fc306ae3dbda8dcab",
+      "unit_janissary_attack2_atlas.png": "0f94cbc236292be1787d4b30cc1a47aa76340140a64f74d663f2cd0060b3fac8",
+      "unit_janissary_attack2_mask.png": "349f442fdb7fe29861fa185904f9f43c016f8fd34666903ce9ca4a5155e9e3df",
+      "unit_janissary_back_atlas.png": "312411f155a84a5af5a44b98de59c7258d85b1f0105a8cbf5a5db2f0d5503ce5",
+      "unit_janissary_back_attack2_atlas.png": "d122ee487b220fa9839eb34fc06cb01823a42c7ff8f7de403e50e3300eaeabf0",
+      "unit_janissary_back_attack2_mask.png": "bd0d4e7c261a872f4a1794fc0aaa20dfc3227575674b72ef5eea22f563205017",
+      "unit_janissary_back_mask.png": "caad1e66c54b3b95d6eef29e3da981ca5e93ce125b878a9b4562c090607e3463",
+      "unit_janissary_front_atlas.png": "328af00160138b51fc31022324376fa32e117a359b7d31c3e802fd45c8a3b5c0",
+      "unit_janissary_front_attack2_atlas.png": "e2ca457d7580659e5327834ec34d418af7231a0479286c0435f0c82ca34d1f0f",
+      "unit_janissary_front_attack2_mask.png": "21533d6bbae04e26dc62f69a718bf7805cf5e07b12c3fe3a44510e9f80fcb718",
+      "unit_janissary_front_mask.png": "abdfd1e8a2ff0b89739edec0a26f801330bdd65ea11d32a07a7d143af2093d16",
+      "unit_janissary_mask.png": "c9ae18056ec121b862c511e8aa92c134576c4b9043581de839aa85f4b6020e17"
+    },
+    "changed_art_cells": [],
+    "changed_mask_cells": [],
+    "unchanged_files": 12
+  },
+  "sarven": {
+    "receipt": "8bd18d91e081ee9674e07ed2773d61811729780e99e4404aeaad380b2c864ad6",
+    "frame_count": 144,
+    "technical_pass": true,
+    "flags": [],
+    "sha256_files": {
+      "unit_janissary_atlas.png": "3f47af255d1b5816418ff5e54fecefb0d6ab239b09c773d6cc585ceae86cf3e3",
+      "unit_janissary_attack2_atlas.png": "560f25896e4140b8b90c2db1df1e33d68b9b4cce7ae16685e6e898ac6ff16f1e",
+      "unit_janissary_attack2_mask.png": "5318f008d8e699ab63ead511a34be1f5d7272eeef7ab85699f6c3f6634f4ed15",
+      "unit_janissary_back_atlas.png": "d0d6209fdc09a0f4e3f8f1a841b583bf44b85242f015a5924d54ff1d90c87fa1",
+      "unit_janissary_back_attack2_atlas.png": "e9407fe28d177c67ad53209f88b54b5907d0f2c55951bd9abae71975cf774b7a",
+      "unit_janissary_back_attack2_mask.png": "4d9ddb53468183602be714e5c8c34f744c24963cc61e5384960d867c2ea64cc6",
+      "unit_janissary_back_mask.png": "8e19c4bfa3056d57bc8ad529d134d02ca890b307993d490b81e032acbc626a08",
+      "unit_janissary_front_atlas.png": "75173451094fcaf35d66a8e4b7575fd211b091149f2bdd71c6b6eacb6a396e71",
+      "unit_janissary_front_attack2_atlas.png": "4e493f8f6cbe2c1e35fb3562aacbe114b4817fce491ad79e82e89ffa18adb8fb",
+      "unit_janissary_front_attack2_mask.png": "396861175cf7e20b8b2cfed4e626623b39a5236c3da54b77bccf780cef2f7dd3",
+      "unit_janissary_front_mask.png": "7f74cf80daa2173ead034c29fd86b520776ff5bf86fcb69620ff2cedf0099f76",
+      "unit_janissary_mask.png": "9b12d7bde71132afaf483cd58fa1d238f09864ea044b37fcd121d242fd4cbac0"
+    },
+    "changed_art_cells": [
+      [
+        "back",
+        "climb",
+        0
+      ],
+      [
+        "back",
+        "climb",
+        1
+      ],
+      [
+        "back",
+        "climb",
+        2
+      ],
+      [
+        "back",
+        "climb",
+        3
+      ],
+      [
+        "back",
+        "climb",
+        4
+      ],
+      [
+        "back",
+        "climb",
+        5
+      ],
+      [
+        "front",
+        "climb",
+        0
+      ],
+      [
+        "front",
+        "climb",
+        1
+      ],
+      [
+        "front",
+        "climb",
+        2
+      ],
+      [
+        "front",
+        "climb",
+        3
+      ],
+      [
+        "front",
+        "climb",
+        4
+      ],
+      [
+        "front",
+        "climb",
+        5
+      ]
+    ],
+    "changed_mask_cells": [
+      [
+        "back",
+        "climb",
+        0
+      ],
+      [
+        "back",
+        "climb",
+        1
+      ],
+      [
+        "back",
+        "climb",
+        2
+      ],
+      [
+        "back",
+        "climb",
+        3
+      ],
+      [
+        "back",
+        "climb",
+        4
+      ],
+      [
+        "back",
+        "climb",
+        5
+      ]
+    ],
+    "unchanged_files": 9
+  },
+  "blends": [
+    {
+      "filename": "erenwald_janissary.blend",
+      "sha256": "233bf58bd6d189b5c3260843d2e0d6a8bbd1683f8e4a82931b4f01223b69a91a",
+      "bytes": 482326,
+      "unchanged": true
+    },
+    {
+      "filename": "sarven_janissary.blend",
+      "sha256": "43dcadfdbb751f065d101dbb7914d49d429118b65f228cddb82d9aeba1645e1c",
+      "bytes": 514160,
+      "unchanged": false
+    }
+  ]
+}

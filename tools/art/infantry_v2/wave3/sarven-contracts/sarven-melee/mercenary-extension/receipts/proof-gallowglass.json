@@ -1,0 +1,218 @@
+{
+  "climb": [
+    {
+      "frame": 0,
+      "min_keeper_to_anchor_mm": null,
+      "min_prop_to_torso_geometry_mm": null,
+      "min_sword_to_visible_sling_mm": 0.1463,
+      "min_wrist_to_sword_material_mm": {
+        "L": 445.3356,
+        "R": 193.1587
+      },
+      "prop_beyond_wrist_plane_mm": 40.2734,
+      "prop_from_spine_mount_mm": 0.0001,
+      "wrist_target_error_mm": {
+        "L": 0.0001,
+        "R": 0.0004
+      }
+    },
+    {
+      "frame": 1,
+      "min_keeper_to_anchor_mm": null,
+      "min_prop_to_torso_geometry_mm": null,
+      "min_sword_to_visible_sling_mm": 0.1463,
+      "min_wrist_to_sword_material_mm": {
+        "L": 460.6998,
+        "R": 236.4383
+      },
+      "prop_beyond_wrist_plane_mm": 50.3637,
+      "prop_from_spine_mount_mm": 0.0001,
+      "wrist_target_error_mm": {
+        "L": 0.0003,
+        "R": 0.0003
+      }
+    },
+    {
+      "frame": 2,
+      "min_keeper_to_anchor_mm": null,
+      "min_prop_to_torso_geometry_mm": null,
+      "min_sword_to_visible_sling_mm": 0.1463,
+      "min_wrist_to_sword_material_mm": {
+        "L": 548.2292,
+        "R": 327.46
+      },
+      "prop_beyond_wrist_plane_mm": 70.8524,
+      "prop_from_spine_mount_mm": 0.0001,
+      "wrist_target_error_mm": {
+        "L": 0.0004,
+        "R": 0.0002
+      }
+    },
+    {
+      "frame": 3,
+      "min_keeper_to_anchor_mm": null,
+      "min_prop_to_torso_geometry_mm": null,
+      "min_sword_to_visible_sling_mm": 0.1463,
+      "min_wrist_to_sword_material_mm": {
+        "L": 549.3023,
+        "R": 331.9876
+      },
+      "prop_beyond_wrist_plane_mm": 81.2379,
+      "prop_from_spine_mount_mm": 0.0002,
+      "wrist_target_error_mm": {
+        "L": 0.0005,
+        "R": 0.0002
+      }
+    },
+    {
+      "frame": 4,
+      "min_keeper_to_anchor_mm": null,
+      "min_prop_to_torso_geometry_mm": null,
+      "min_sword_to_visible_sling_mm": 0.1463,
+      "min_wrist_to_sword_material_mm": {
+        "L": 548.2292,
+        "R": 327.46
+      },
+      "prop_beyond_wrist_plane_mm": 70.8524,
+      "prop_from_spine_mount_mm": 0.0001,
+      "wrist_target_error_mm": {
+        "L": 0.0004,
+        "R": 0.0002
+      }
+    },
+    {
+      "frame": 5,
+      "min_keeper_to_anchor_mm": null,
+      "min_prop_to_torso_geometry_mm": null,
+      "min_sword_to_visible_sling_mm": 0.1463,
+      "min_wrist_to_sword_material_mm": {
+        "L": 460.6998,
+        "R": 236.4383
+      },
+      "prop_beyond_wrist_plane_mm": 50.3637,
+      "prop_from_spine_mount_mm": 0.0001,
+      "wrist_target_error_mm": {
+        "L": 0.0003,
+        "R": 0.0003
+      }
+    }
+  ],
+  "ground_grips_mm": [
+    {
+      "frame": 0,
+      "primary": 0.0004,
+      "secondary": 0.0004,
+      "state": "idle"
+    },
+    {
+      "frame": 1,
+      "primary": 0.0001,
+      "secondary": 0.0005,
+      "state": "idle"
+    },
+    {
+      "frame": 2,
+      "primary": 0.0003,
+      "secondary": 0.0005,
+      "state": "idle"
+    },
+    {
+      "frame": 3,
+      "primary": 0.0003,
+      "secondary": 0.0004,
+      "state": "idle"
+    },
+    {
+      "frame": 4,
+      "primary": 0.0003,
+      "secondary": 0.0005,
+      "state": "idle"
+    },
+    {
+      "frame": 5,
+      "primary": 0.0001,
+      "secondary": 0.0005,
+      "state": "idle"
+    },
+    {
+      "frame": 0,
+      "primary": 0.0003,
+      "secondary": 0.0007,
+      "state": "attack"
+    },
+    {
+      "frame": 1,
+      "primary": 0.0003,
+      "secondary": 0.0005,
+      "state": "attack"
+    },
+    {
+      "frame": 2,
+      "primary": 0.0004,
+      "secondary": 0.0004,
+      "state": "attack"
+    },
+    {
+      "frame": 3,
+      "primary": 0.0004,
+      "secondary": 0.0005,
+      "state": "attack"
+    },
+    {
+      "frame": 4,
+      "primary": 0.0002,
+      "secondary": 0.0003,
+      "state": "attack"
+    },
+    {
+      "frame": 5,
+      "primary": 0.0002,
+      "secondary": 0.0004,
+      "state": "attack"
+    },
+    {
+      "frame": 0,
+      "primary": 0.0003,
+      "secondary": 0.0003,
+      "state": "attack 2"
+    },
+    {
+      "frame": 1,
+      "primary": 0.0003,
+      "secondary": 0.0005,
+      "state": "attack 2"
+    },
+    {
+      "frame": 2,
+      "primary": 0.0002,
+      "secondary": 0.0006,
+      "state": "attack 2"
+    },
+    {
+      "frame": 3,
+      "primary": 0.0004,
+      "secondary": 0.0005,
+      "state": "attack 2"
+    },
+    {
+      "frame": 4,
+      "primary": 0.0003,
+      "secondary": 0.0002,
+      "state": "attack 2"
+    },
+    {
+      "frame": 5,
+      "primary": 0.0002,
+      "secondary": 0.0004,
+      "state": "attack 2"
+    }
+  ],
+  "slings": [
+    "Real padded leather retention keeper",
+    "Retention keeper stitched connecting tab",
+    "Retention keeper stitched connecting tab.001",
+    "Retention keeper bearing patch on rear harness"
+  ],
+  "source_sha256": "5d6151694a0bbd41b3882809c5fa158cc3875ad08c5b64ee6669c01ab6d00a3b",
+  "weapon_piece_count": 5
+}

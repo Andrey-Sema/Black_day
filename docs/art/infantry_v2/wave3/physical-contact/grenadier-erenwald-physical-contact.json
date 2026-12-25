@@ -1,0 +1,305 @@
+{
+  "connected_all_six": true,
+  "frames": [
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 509.37259,
+        "R": 860.89391
+      },
+      "distances": {
+        "anchor|carrier": {
+          "near_mm": 0,
+          "overlap_pairs": 199
+        },
+        "anchor|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 399
+        },
+        "anchor|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 22
+        },
+        "carrier|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 617
+        },
+        "carrier|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 39
+        },
+        "prop|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 76
+        }
+      },
+      "frame": 0,
+      "path": [
+        [
+          [
+            "prop",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 399
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 544.10672,
+        "R": 732.33432
+      },
+      "distances": {
+        "anchor|carrier": {
+          "near_mm": 0,
+          "overlap_pairs": 199
+        },
+        "anchor|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 381
+        },
+        "anchor|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 22
+        },
+        "carrier|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 617
+        },
+        "carrier|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 33
+        },
+        "prop|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 87
+        }
+      },
+      "frame": 1,
+      "path": [
+        [
+          [
+            "prop",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 381
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 707.68642,
+        "R": 580.60867
+      },
+      "distances": {
+        "anchor|carrier": {
+          "near_mm": 0,
+          "overlap_pairs": 199
+        },
+        "anchor|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 363
+        },
+        "anchor|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 22
+        },
+        "carrier|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 617
+        },
+        "carrier|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 31
+        },
+        "prop|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 97
+        }
+      },
+      "frame": 2,
+      "path": [
+        [
+          [
+            "prop",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 363
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 841.31992,
+        "R": 547.96785
+      },
+      "distances": {
+        "anchor|carrier": {
+          "near_mm": 0,
+          "overlap_pairs": 197
+        },
+        "anchor|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 361
+        },
+        "anchor|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 22
+        },
+        "carrier|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 617
+        },
+        "carrier|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 29
+        },
+        "prop|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 103
+        }
+      },
+      "frame": 3,
+      "path": [
+        [
+          [
+            "prop",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 361
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 707.68642,
+        "R": 580.60867
+      },
+      "distances": {
+        "anchor|carrier": {
+          "near_mm": 0,
+          "overlap_pairs": 199
+        },
+        "anchor|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 363
+        },
+        "anchor|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 22
+        },
+        "carrier|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 617
+        },
+        "carrier|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 31
+        },
+        "prop|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 97
+        }
+      },
+      "frame": 4,
+      "path": [
+        [
+          [
+            "prop",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 363
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 544.10672,
+        "R": 732.33432
+      },
+      "distances": {
+        "anchor|carrier": {
+          "near_mm": 0,
+          "overlap_pairs": 199
+        },
+        "anchor|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 381
+        },
+        "anchor|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 22
+        },
+        "carrier|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 617
+        },
+        "carrier|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 33
+        },
+        "prop|strap": {
+          "near_mm": 0,
+          "overlap_pairs": 87
+        }
+      },
+      "frame": 5,
+      "path": [
+        [
+          [
+            "prop",
+            "anchor"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 381
+          }
+        ]
+      ]
+    }
+  ],
+  "groups": {
+    "anchor": [
+      "Fitted wool foundation",
+      "Sewn waistbelt",
+      "Fitted center seat of breeches",
+      "Continuous wrapped waist, sewn into hip folds"
+    ],
+    "carrier": [
+      "Visible rear kit for sealed props",
+      "Round silhouettes visible under rear carrier flap",
+      "Rear closed carrying loops",
+      "Round silhouettes visible under rear carrier flap.001",
+      "Rear closed carrying loops.001",
+      "Round silhouettes visible under rear carrier flap.002",
+      "Rear closed carrying loops.002"
+    ],
+    "prop": [
+      "Solid painted round fictional prop",
+      "Subtle contrasting wear ring on painted prop",
+      "Cloth-tied carry marker",
+      "Non-functional tied cloth tab"
+    ],
+    "strap": [
+      "Genuine rear harness ends at the mounted case"
+    ]
+  },
+  "source": "elite-support/out/production-wave3-grenadier-r08/erenwald-grenadier/erenwald-grenadier.blend",
+  "source_sha256": "75543da118f6fbd90fec56f3a825827773fa059c3ba86e6cf734f4630ccd3305",
+  "terminal": "anchor",
+  "tolerance_mm": 2.0
+}

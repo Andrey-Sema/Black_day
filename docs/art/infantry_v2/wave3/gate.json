@@ -1,0 +1,236 @@
+{
+  "appearances": [
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "arbalester",
+      "reasons": [],
+      "receipt": "317bd5599192e662400378229acb5fa824759e6cc2862ac1f34c9dde2633dcbc",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "arbalester",
+      "reasons": [],
+      "receipt": "62bcc0b9ca982e4389cf971ba3bce8845d018714f47317c25eb0f4736ce1b0ab",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "gallowglass",
+      "reasons": [],
+      "receipt": "c8f3cf92e557675b2851d4906ccf56199a8f102e14be5fa79834ed0bb6b34d41",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "gallowglass",
+      "reasons": [],
+      "receipt": "7ebecde31053106f84d937339e89eb998d1d112fa15997edef19f72ef585cae0",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "grenadier",
+      "reasons": [],
+      "receipt": "88932896ccf4a8434e4e06fd8601c5cf854204819e1614d9564e5ed7d63e8378",
+      "technical": true,
+      "total": 120
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "grenadier",
+      "reasons": [],
+      "receipt": "130eb122ecd9ece9d031032545dbabf2efb8744ef84b4e0508a57a2089eb5207",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "janissary",
+      "reasons": [],
+      "receipt": "1f7b6c3aef740c1f6404e88311a480100dd9f6aa20f88b154a2c7740669d25cf",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "janissary",
+      "reasons": [],
+      "receipt": "8bd18d91e081ee9674e07ed2773d61811729780e99e4404aeaad380b2c864ad6",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "landsknecht",
+      "reasons": [],
+      "receipt": "589e9bee1913eb6ba178aff533c13135e7fbae71bc98085559796b946b25081b",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "landsknecht",
+      "reasons": [],
+      "receipt": "9dd5754715de8a4e71011d995ef0f83dd19681fed7ae468d3e49432c1f192fcb",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "longbowman",
+      "reasons": [],
+      "receipt": "7ff622d3c3d74034da0d2f6d12a868f94f001d511b607d7a6fa2e9941f02723b",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "longbowman",
+      "reasons": [],
+      "receipt": "dd9d5ab87ccb6bfaa38e1a17b74389fc8624da3e3039d8097f95f2854a23e014",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "musketeer",
+      "reasons": [],
+      "receipt": "95fdb3de474fef3218c9ce35af31d79e7295d7c461455b47ec33566c6658aac6",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "musketeer",
+      "reasons": [],
+      "receipt": "a1277b4958730bdb0c2d1a75887a5334f08ffbad2414cc1286aa8112bab61a27",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "routier",
+      "reasons": [],
+      "receipt": "dc0c42951a09c72afb177c722551e20b1032a6767652d61fce39c8e1f28664f4",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "routier",
+      "reasons": [],
+      "receipt": "82a56e7bec2841c334bbbb6259cc0bf07560283156e39ee0703821e92ee14aee",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "saboteur",
+      "reasons": [],
+      "receipt": "cdabb150244ddc5c3f7e63c7c57eb7cc158eb7b154a002a01d146e3e19e18bf7",
+      "technical": true,
+      "total": 120
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "saboteur",
+      "reasons": [],
+      "receipt": "4e48199dd8d81e28df168b667f9530fed496d73b6acf33093af6b0ac16802d10",
+      "technical": true,
+      "total": 121
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "erenwald",
+      "kind": "shield_captain",
+      "reasons": [],
+      "receipt": "0ef6b56bfaef07c2791824c8661903539680b55196b0391db8b42ed7341c59d6",
+      "technical": true,
+      "total": 122
+    },
+    {
+      "accepted": true,
+      "exact_144": true,
+      "faction": "sarven",
+      "kind": "shield_captain",
+      "reasons": [],
+      "receipt": "dddfb4d30494926b246c3e4efefb15b4a3f81dc275fd77fc30999eec20e158fe",
+      "technical": true,
+      "total": 122
+    }
+  ],
+  "expected_types": 10,
+  "missing_appearances": [],
+  "publication_target_types": 10,
+  "roster": [
+    "arbalester",
+    "gallowglass",
+    "grenadier",
+    "janissary",
+    "landsknecht",
+    "longbowman",
+    "musketeer",
+    "routier",
+    "saboteur",
+    "shield_captain"
+  ],
+  "stale_files": {},
+  "technical_appearances": 20,
+  "technical_complete_types": 10,
+  "troop_types_accepted": 10,
+  "types": {
+    "arbalester": true,
+    "gallowglass": true,
+    "grenadier": true,
+    "janissary": true,
+    "landsknecht": true,
+    "longbowman": true,
+    "musketeer": true,
+    "routier": true,
+    "saboteur": true,
+    "shield_captain": true
+  },
+  "wave": 3
+}

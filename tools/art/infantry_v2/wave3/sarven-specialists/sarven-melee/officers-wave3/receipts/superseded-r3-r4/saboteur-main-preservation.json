@@ -1,0 +1,12 @@
+{
+  "main_pngs_unchanged": 6,
+  "alternate_pngs_changed": 6,
+  "modified": [
+    "unit_saboteur_back_attack2_mask.png",
+    "unit_saboteur_attack2_atlas.png",
+    "unit_saboteur_front_attack2_mask.png",
+    "unit_saboteur_attack2_mask.png",
+    "unit_saboteur_back_attack2_atlas.png",
+    "unit_saboteur_front_attack2_atlas.png"
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "blender": "4.3.2",
+  "sample_count": 24,
+  "cases": [
+    {
+      "appearance": "erenwald",
+      "view": "front",
+      "action": "idle",
+      "frame": 0,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "bb99ad1ecb135cc97d447a4e801fe4af444a5d7c72412b9c14a3e955d480aa5c"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "front",
+      "action": "idle",
+      "frame": 0,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "244d84a081d414724097a61f2498fee23115c463fbf7586d5102df4847e31cc2"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "front",
+      "action": "attack",
+      "frame": 0,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "dba53e3fe374874f1926e5e23765227b5e0aca84bc8d9cd511f9551e86f95ec4"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "front",
+      "action": "attack",
+      "frame": 0,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "ce1266e9e4f3c5406a03bf62c26608691f450bd1ca278fe4ee462f0f5a3ba0f5"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "front",
+      "action": "climb",
+      "frame": 2,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "571e6f67ea9774a2b00fb306fb14956bce29b45d03ea607e86e4e4517da01d71"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "front",
+      "action": "climb",
+      "frame": 2,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "a5184f6f8faee7a98129a0eba2a77bc86ac9e42f201465167370cb67eacf3bdd"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "back",
+      "action": "idle",
+      "frame": 0,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "9b9cc584a7ddc9569d55893337f96ec9959004e9f3d061e9b189dc49e3afb382"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "back",
+      "action": "idle",
+      "frame": 0,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "e2789b1444b8b8c5029afa284990c0d5cdcd8b91d8987b39b149a0e8c2ed738c"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "back",
+      "action": "attack",
+      "frame": 0,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "eba43934e329bec249688791e8c9ec5b6c1b5e1d04fcba2b9309911ad9f93804"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "back",
+      "action": "attack",
+      "frame": 0,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "36ae9ffcc774347ee4bd41b898b26f2a2b0eb97500305a63acf91dcbb432cac1"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "back",
+      "action": "climb",
+      "frame": 2,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "574091adae26aeedefd00fdaab94bc33a6f3427a66e97240d6d4cb93ccae6252"
+    },
+    {
+      "appearance": "erenwald",
+      "view": "back",
+      "action": "climb",
+      "frame": 2,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "574542973810e68602f4acc0db4a9ba77b24db785f0c50b60f096bf6c2da4de5"
+    },
+    {
+      "appearance": "sarven",
+      "view": "front",
+      "action": "idle",
+      "frame": 0,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "d0456420d0e2d4e1ce42ffc5b40df77cb1e73112b9df52ee8764df7d544165f7"
+    },
+    {
+      "appearance": "sarven",
+      "view": "front",
+      "action": "idle",
+      "frame": 0,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "ac2f748219d37e15ad2275720763edb1fd646b2976f36af78a3d6e86e8f4951a"
+    },
+    {
+      "appearance": "sarven",
+      "view": "front",
+      "action": "attack",
+      "frame": 0,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "ecce8e8e329f481d732204bd8697feca4e7e88b0c7830e0da22de30e8e492c2f"
+    },
+    {
+      "appearance": "sarven",
+      "view": "front",
+      "action": "attack",
+      "frame": 0,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "e7992e52a121192ce6c1ad849552733917c4aa4076a94d640dde4e3d6443bddf"
+    },
+    {
+      "appearance": "sarven",
+      "view": "front",
+      "action": "climb",
+      "frame": 2,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "acdf303dd6b76608420ebcea60dbf0d6b1e4c09af2520d01922ec981abdea313"
+    },
+    {
+      "appearance": "sarven",
+      "view": "front",
+      "action": "climb",
+      "frame": 2,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "b76a877f61081bc5ee82c50971c321e38c3d24757ae68fea7d940a2bde2cca7a"
+    },
+    {
+      "appearance": "sarven",
+      "view": "back",
+      "action": "idle",
+      "frame": 0,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "eaaf526c2b717011108ed4df727e7205f09c7710489c01a58c931f630237bc58"
+    },
+    {
+      "appearance": "sarven",
+      "view": "back",
+      "action": "idle",
+      "frame": 0,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "8ec44cef53dc1917ff81890a78a8999aa941d23d36d3df9b2c17799c81ccaef7"
+    },
+    {
+      "appearance": "sarven",
+      "view": "back",
+      "action": "attack",
+      "frame": 0,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "3589a176c2d22d9c968d4e0ffb98b4bcb070431bbcd1f0ecedbcf2cec0043522"
+    },
+    {
+      "appearance": "sarven",
+      "view": "back",
+      "action": "attack",
+      "frame": 0,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "becc00f55a844f3963f5abd05c5821cf473980af2dad996dc0863c601b4601e4"
+    },
+    {
+      "appearance": "sarven",
+      "view": "back",
+      "action": "climb",
+      "frame": 2,
+      "kind": "atlas",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "4a5ce0763f1ae56a3007a25ed7b3dbb08599cc8df0a3b3bdfdda6ee27e83cdc0"
+    },
+    {
+      "appearance": "sarven",
+      "view": "back",
+      "action": "climb",
+      "frame": 2,
+      "kind": "mask",
+      "exact_canonical_pixel_bytes": true,
+      "canonical_rgba_sha256": "061e95cf0add505426e60e3fee4a5919fd3f3e29b91cf475a8539d40ce7c3019"
+    }
+  ],
+  "note": "Isolated source-only copy; new raw RGB/A decoded bytes exact 24/24. Blender raw PNG byte files contain render metadata and are not claimed byte-exact. Packer strips metadata and sampled packed pixels exactly match canonical files."
+}

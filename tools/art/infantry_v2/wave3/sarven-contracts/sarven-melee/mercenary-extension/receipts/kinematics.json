@@ -1,0 +1,14 @@
+{
+  "gallowglass": {
+    "test_count": 48,
+    "max_segment_drift": 1.4564471562117376e-07,
+    "max_socket_error": 0.0,
+    "outliers": []
+  },
+  "landsknecht": {
+    "test_count": 48,
+    "max_segment_drift": 1.9557844604944918e-07,
+    "max_socket_error": 0.0,
+    "outliers": []
+  }
+}

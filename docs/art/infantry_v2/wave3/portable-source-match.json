@@ -1,0 +1,500 @@
+[
+  {
+    "atlas_receipt": "317bd5599192e662400378229acb5fa824759e6cc2862ac1f34c9dde2633dcbc",
+    "complete_pair": true,
+    "faction": "erenwald",
+    "kind": "arbalester",
+    "matching_portable_sources": [
+      "ranged/third/review-arbalester-r8/editable/arbalester/erenwald_arbalester.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "10bcf3cfbedb7ea67f36474f2342fc67d51c0e945b4e511507e299a2a97c40be",
+    "repo_source": "tools/art/infantry_v2/wave3/arbalester/editable/arbalester/erenwald_arbalester.blend",
+    "source_sha256": "519f2dab338970e01144d4f921ac376c933ae529babc5a1e62239bfd25460752"
+  },
+  {
+    "atlas_receipt": "62bcc0b9ca982e4389cf971ba3bce8845d018714f47317c25eb0f4736ce1b0ab",
+    "complete_pair": true,
+    "faction": "sarven",
+    "kind": "arbalester",
+    "matching_portable_sources": [
+      "ranged/third/review-arbalester-r8/editable/arbalester/sarven_arbalester.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "9ea0579c22c18314c15d70348a180e64f6f9c1214d17d5d3b10d5d3c400630a6",
+    "repo_source": "tools/art/infantry_v2/wave3/arbalester/editable/arbalester/sarven_arbalester.blend",
+    "source_sha256": "7bc6f7f28c7945c70f588a3f249c42480139b6d7941f946f0663a87070e776df"
+  },
+  {
+    "atlas_receipt": "c8f3cf92e557675b2851d4906ccf56199a8f102e14be5fa79834ed0bb6b34d41",
+    "complete_pair": true,
+    "faction": "erenwald",
+    "kind": "gallowglass",
+    "matching_portable_sources": [
+      "erenwald-melee/mercenaries-wave3/portable-paid-companies/erenwald/contracts/models/gallowglass-erenwald.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.0
+    ],
+    "pose_report_sha256": "8110301997b19c433dd0d4079f93809d7ce96a840f57915f386f6c05aeb470dd",
+    "repo_source": "tools/art/infantry_v2/wave3/erenwald-contracts/erenwald/contracts/models/gallowglass-erenwald.blend",
+    "source_sha256": "6ee73ba061411ada3df285259b32e5b51c7342d224221f8185f3510cca40b42f"
+  },
+  {
+    "atlas_receipt": "7ebecde31053106f84d937339e89eb998d1d112fa15997edef19f72ef585cae0",
+    "climb_mesh_contact": {
+      "min_intersecting_triangles_per_measured_contact": {
+        "anchor|patch": 14,
+        "keeper|prop": 96,
+        "keeper|tabs": 31,
+        "patch|tabs": 39
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 193.15776,
+      "poses": 6,
+      "proof_sha256": "3c97f760b80419f979ac8fdde55b4cda8abe8b50cc53ec5c2bec6b16f3ea89b9"
+    },
+    "complete_pair": true,
+    "faction": "sarven",
+    "kind": "gallowglass",
+    "matching_portable_sources": [
+      "sarven-melee/mercenary-extension/stow-r5/capsule-r5-verified/sarven-melee/mercenary-extension/blend/sarven_gallowglass.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "bba47b0a00caa60f4c08c3b970989c76dcc4ce1dd27411d989f81eef82807ba7",
+    "repo_source": "tools/art/infantry_v2/wave3/sarven-contracts/sarven-melee/mercenary-extension/blend/sarven_gallowglass.blend",
+    "source_sha256": "5d6151694a0bbd41b3882809c5fa158cc3875ad08c5b64ee6669c01ab6d00a3b"
+  },
+  {
+    "atlas_receipt": "88932896ccf4a8434e4e06fd8601c5cf854204819e1614d9564e5ed7d63e8378",
+    "climb_mesh_contact": {
+      "min_intersecting_triangles_per_measured_contact": {
+        "anchor|carrier": 197,
+        "anchor|strap": 22,
+        "carrier|prop": 617,
+        "carrier|strap": 29
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 509.37259,
+      "poses": 6,
+      "proof_sha256": "d6038f595ea6d07a8489cf690cc022c05e7f5915660feb73b9f188885f35c22c"
+    },
+    "complete_pair": true,
+    "faction": "erenwald",
+    "kind": "grenadier",
+    "matching_portable_sources": [
+      "elite-support/portable-wave3-grenadier-r08r10/scenes/erenwald/unit_grenadier.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "4bf589ee30d614c5a206c780246740032c0f6299278e454a75250c88b3fe1b90",
+    "repo_source": "tools/art/infantry_v2/wave3/grenadier/scenes/erenwald/unit_grenadier.blend",
+    "source_sha256": "75543da118f6fbd90fec56f3a825827773fa059c3ba86e6cf734f4630ccd3305"
+  },
+  {
+    "atlas_receipt": "130eb122ecd9ece9d031032545dbabf2efb8744ef84b4e0508a57a2089eb5207",
+    "climb_mesh_contact": {
+      "min_intersecting_triangles_per_measured_contact": {
+        "anchor|carrier": 189,
+        "anchor|strap": 30,
+        "carrier|prop": 704,
+        "carrier|strap": 15
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 500.65911,
+      "poses": 6,
+      "proof_sha256": "a8780122aefa85c5fecc49ee5b4d58785822280d66df5a961008fd3240d623ae"
+    },
+    "complete_pair": true,
+    "faction": "sarven",
+    "kind": "grenadier",
+    "matching_portable_sources": [
+      "elite-support/portable-wave3-grenadier-r08r10/scenes/sarven/unit_grenadier.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "d9c9ce44667e41670a87311840ce365cb08fa7dadf450a5a5b500d247ccd7c28",
+    "repo_source": "tools/art/infantry_v2/wave3/grenadier/scenes/sarven/unit_grenadier.blend",
+    "source_sha256": "a838cacff4a1c9072150b56271a620f1f746e48b1cc5e363338336b0745d6dbe"
+  },
+  {
+    "atlas_receipt": "1f7b6c3aef740c1f6404e88311a480100dd9f6aa20f88b154a2c7740669d25cf",
+    "complete_pair": true,
+    "faction": "erenwald",
+    "kind": "janissary",
+    "matching_portable_sources": [
+      "ranged/contract-gunner/review-keeper-r7/editable/janissary/erenwald_janissary.blend",
+      "ranged/contract-gunner/review-r6/editable/janissary/erenwald_janissary.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "e60666e7bd05532ce2f3bac16b96786a033050ef3417c9e005463abb512ed4ee",
+    "repo_source": "tools/art/infantry_v2/wave3/janissary/editable/janissary/erenwald_janissary.blend",
+    "source_sha256": "233bf58bd6d189b5c3260843d2e0d6a8bbd1683f8e4a82931b4f01223b69a91a"
+  },
+  {
+    "atlas_receipt": "8bd18d91e081ee9674e07ed2773d61811729780e99e4404aeaad380b2c864ad6",
+    "climb_mesh_contact": {
+      "min_intersecting_triangles_per_measured_contact": {
+        "anchor|keeper": 133,
+        "keeper|prop": 238
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 434.4033,
+      "poses": 6,
+      "proof_sha256": "b4bca7b1b5032837496ebcc94e66430b073e886a55799260df130a13ac81fe9c"
+    },
+    "complete_pair": true,
+    "faction": "sarven",
+    "kind": "janissary",
+    "matching_portable_sources": [
+      "ranged/contract-gunner/review-keeper-r7/editable/janissary/sarven_janissary.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "edd016acef4ba9e012b10b0a8e07f692524505528ae78ab148d1d2e8b9d8f87f",
+    "repo_source": "tools/art/infantry_v2/wave3/janissary/editable/janissary/sarven_janissary.blend",
+    "source_sha256": "43dcadfdbb751f065d101dbb7914d49d429118b65f228cddb82d9aeba1645e1c"
+  },
+  {
+    "atlas_receipt": "589e9bee1913eb6ba178aff533c13135e7fbae71bc98085559796b946b25081b",
+    "complete_pair": true,
+    "faction": "erenwald",
+    "kind": "landsknecht",
+    "matching_portable_sources": [
+      "erenwald-melee/mercenaries-wave3/portable-paid-companies/erenwald/contracts/models/landsknecht-erenwald.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.0
+    ],
+    "pose_report_sha256": "2d37ed52bd9dcd5c98c6b77e1c640862208055745205c8e9254b7c61607a1c22",
+    "repo_source": "tools/art/infantry_v2/wave3/erenwald-contracts/erenwald/contracts/models/landsknecht-erenwald.blend",
+    "source_sha256": "7f8f9496c58f45d05359d80a0f6c4d7a51e5fc105c90add988873309bfbca3aa"
+  },
+  {
+    "atlas_receipt": "9dd5754715de8a4e71011d995ef0f83dd19681fed7ae468d3e49432c1f192fcb",
+    "climb_mesh_contact": {
+      "min_intersecting_triangles_per_measured_contact": {
+        "anchor|patch": 14,
+        "keeper|prop": 159,
+        "keeper|tabs": 30,
+        "patch|tabs": 143
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 325.12963,
+      "poses": 6,
+      "proof_sha256": "17fc0386126d5aeb686395ff836147d48c7e5a86e532f68058b9a499691e201f"
+    },
+    "complete_pair": true,
+    "faction": "sarven",
+    "kind": "landsknecht",
+    "matching_portable_sources": [
+      "sarven-melee/mercenary-extension/stow-r5/capsule-r5-verified/sarven-melee/mercenary-extension/blend/sarven_landsknecht.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "c460175c05d68959364528706bbbdc2c57cf25c1b0986d317c6008d6a4cbcad8",
+    "repo_source": "tools/art/infantry_v2/wave3/sarven-contracts/sarven-melee/mercenary-extension/blend/sarven_landsknecht.blend",
+    "source_sha256": "173fc7a64bb5b4788b6f132655a5fa0bdb35249bc19c7c9cbd44e533f2275578"
+  },
+  {
+    "atlas_receipt": "7ff622d3c3d74034da0d2f6d12a868f94f001d511b607d7a6fa2e9941f02723b",
+    "complete_pair": true,
+    "faction": "erenwald",
+    "kind": "longbowman",
+    "matching_portable_sources": [
+      "ranged/third/accepted-longbow-r4/editable/longbowman/erenwald_longbowman.blend",
+      "ranged/third/review-production/editable/longbowman/erenwald_longbowman.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "e8e996ea9d51c23ec7fee38dc795348a34b3b94564fb695a7a367180178e4ff0",
+    "repo_source": "tools/art/infantry_v2/wave3/longbowman/editable/longbowman/erenwald_longbowman.blend",
+    "source_sha256": "cb2d480547ce32f1f44893c892596d4d521c5b41be1bb25744a47f01da596246"
+  },
+  {
+    "atlas_receipt": "dd9d5ab87ccb6bfaa38e1a17b74389fc8624da3e3039d8097f95f2854a23e014",
+    "complete_pair": true,
+    "faction": "sarven",
+    "kind": "longbowman",
+    "matching_portable_sources": [
+      "ranged/third/accepted-longbow-r4/editable/longbowman/sarven_longbowman.blend",
+      "ranged/third/review-production/editable/longbowman/sarven_longbowman.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "6e3866c4257cb5e8431d658c51560f68b46204fb1b218e4231e3e3676c405ed7",
+    "repo_source": "tools/art/infantry_v2/wave3/longbowman/editable/longbowman/sarven_longbowman.blend",
+    "source_sha256": "a18c7a54f8556b35fd6006f56db1f54e16fef9a98fce7db21390c6df3da0b4d9"
+  },
+  {
+    "atlas_receipt": "95fdb3de474fef3218c9ce35af31d79e7295d7c461455b47ec33566c6658aac6",
+    "climb_mesh_contact": {
+      "min_intersecting_triangles_per_measured_contact": {
+        "anchor|join": 22,
+        "join|prop": 34,
+        "keeper|prop": 166
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 397.54224,
+      "poses": 6,
+      "proof_sha256": "b1d10e9cc22dcb1fb78a440dba9328186219f825a55f972d03da0b2fb0206c1d"
+    },
+    "complete_pair": true,
+    "faction": "erenwald",
+    "kind": "musketeer",
+    "matching_portable_sources": [
+      "elite-support/portable-wave3-musketeer-r09r11/scenes/erenwald/unit_musketeer.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "08f485090f50e1f9c050abe6125c0417647e57fd6495be9b94eca55fe8de4fe5",
+    "repo_source": "tools/art/infantry_v2/wave3/musketeer/scenes/erenwald/unit_musketeer.blend",
+    "source_sha256": "d1f3e230f8f04fc838cc86417d6146765a47f73044a69012e8ba4b2c61d07fe1"
+  },
+  {
+    "atlas_receipt": "a1277b4958730bdb0c2d1a75887a5334f08ffbad2414cc1286aa8112bab61a27",
+    "climb_mesh_contact": {
+      "min_intersecting_triangles_per_measured_contact": {
+        "anchor|join": 17,
+        "join|prop": 46,
+        "join|strap": 54,
+        "keeper|prop": 166
+      },
+      "minimum_prop_clearance_to_either_wrist_mm": 399.15672,
+      "poses": 6,
+      "proof_sha256": "3152fb3abbd2bf8e95e00d0a0bfac46887290519466f4ec42084de5f920b66fb"
+    },
+    "complete_pair": true,
+    "faction": "sarven",
+    "kind": "musketeer",
+    "matching_portable_sources": [
+      "elite-support/portable-wave3-musketeer-r09r11/scenes/sarven/unit_musketeer.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "bde9c96a2ec49f2f87a1f2b7f7f391ed1c7414f7ca1843114ac4dc83a28fe246",
+    "repo_source": "tools/art/infantry_v2/wave3/musketeer/scenes/sarven/unit_musketeer.blend",
+    "source_sha256": "5adfc1381c34f6d4707e2cc3827c7332c22d59e7033f41dd52d0f31ecd6c9855"
+  },
+  {
+    "atlas_receipt": "dc0c42951a09c72afb177c722551e20b1032a6767652d61fce39c8e1f28664f4",
+    "complete_pair": true,
+    "faction": "erenwald",
+    "kind": "routier",
+    "matching_portable_sources": [
+      "erenwald-melee/third-wave/portable-wave3/erenwald/specialists/models/routier-erenwald.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.0
+    ],
+    "pose_report_sha256": "5408b3b11db3b22dc03e9d20920d7fd535a35418bb4effbccc3580f60abef5fd",
+    "repo_source": "tools/art/infantry_v2/wave3/erenwald-specialists/erenwald/specialists/models/routier-erenwald.blend",
+    "source_sha256": "f66675c878eaf0cbe76afb44357ff27f2a3efc6d88d243e1eebaa408a141f562"
+  },
+  {
+    "atlas_receipt": "82a56e7bec2841c334bbbb6259cc0bf07560283156e39ee0703821e92ee14aee",
+    "complete_pair": true,
+    "faction": "sarven",
+    "kind": "routier",
+    "matching_portable_sources": [
+      "sarven-melee/officers-wave3/portable-wave3-final/source/sarven-melee/officers-wave3/blend/sarven_routier.blend",
+      "sarven-melee/officers-wave3/portable-wave3/source/sarven-melee/officers-wave3/blend/sarven_routier.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "1b064f36bf7045b5bc4ab7f51a3b6b862dc7c66d47aa718fdeee469bd74c3f11",
+    "repo_source": "tools/art/infantry_v2/wave3/sarven-specialists/sarven-melee/officers-wave3/blend/sarven_routier.blend",
+    "source_sha256": "916554ba4c84d1429b0abdbf235ef08ae85757c906a73ca7045399c9a3343470"
+  },
+  {
+    "atlas_receipt": "cdabb150244ddc5c3f7e63c7c57eb7cc158eb7b154a002a01d146e3e19e18bf7",
+    "complete_pair": true,
+    "faction": "erenwald",
+    "kind": "saboteur",
+    "matching_portable_sources": [
+      "erenwald-melee/third-wave/portable-wave3/erenwald/specialists/models/saboteur-erenwald.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.0
+    ],
+    "pose_report_sha256": "443b375b80ab8fbad9636f784ab07febd4068d6b341d2853e0ae9362b34e776c",
+    "repo_source": "tools/art/infantry_v2/wave3/erenwald-specialists/erenwald/specialists/models/saboteur-erenwald.blend",
+    "source_sha256": "b52e6614729324899a703c55ad8c4cf7ff95fb26fec6daeb9f5807934d3074d7"
+  },
+  {
+    "atlas_receipt": "4e48199dd8d81e28df168b667f9530fed496d73b6acf33093af6b0ac16802d10",
+    "complete_pair": true,
+    "faction": "sarven",
+    "kind": "saboteur",
+    "matching_portable_sources": [
+      "sarven-melee/officers-wave3/portable-wave3-final/source/sarven-melee/officers-wave3/blend/sarven_saboteur.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "8d8486d9378c8740e6b556b9a0cfad7832485b55b9e37779c67bfbe65b88a260",
+    "repo_source": "tools/art/infantry_v2/wave3/sarven-specialists/sarven-melee/officers-wave3/blend/sarven_saboteur.blend",
+    "source_sha256": "0bba909c023e368af783086deffe9c58d4098b63ef4fb10f1afc35c4c72a8fb0"
+  },
+  {
+    "atlas_receipt": "0ef6b56bfaef07c2791824c8661903539680b55196b0391db8b42ed7341c59d6",
+    "complete_pair": true,
+    "faction": "erenwald",
+    "kind": "shield_captain",
+    "matching_portable_sources": [
+      "erenwald-melee/third-wave/portable-wave3/erenwald/specialists/models/shield_captain-erenwald.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.0
+    ],
+    "pose_report_sha256": "2ee81bdd6319f2b4dcf0b1eeaa13bbfea953752dd40e69193d2c600901419705",
+    "repo_source": "tools/art/infantry_v2/wave3/erenwald-specialists/erenwald/specialists/models/shield_captain-erenwald.blend",
+    "source_sha256": "8f3d4753cb75bf9c1e8d875d92ba06f81769ab91819e4b2c7fad4715182cff22"
+  },
+  {
+    "atlas_receipt": "dddfb4d30494926b246c3e4efefb15b4a3f81dc275fd77fc30999eec20e158fe",
+    "complete_pair": true,
+    "faction": "sarven",
+    "kind": "shield_captain",
+    "matching_portable_sources": [
+      "sarven-melee/officers-wave3/portable-wave3-final/source/sarven-melee/officers-wave3/blend/sarven_shield_captain.blend"
+    ],
+    "max_foot_shift_m": 2e-06,
+    "pelvis_drop_m": [
+      0.165,
+      0.1218,
+      0.0786,
+      0.0402,
+      0.01748,
+      0.005
+    ],
+    "pose_report_sha256": "2a2df87732ce7845e583c982fadb480c14cca612d646ddad52aa52558ba38d75",
+    "repo_source": "tools/art/infantry_v2/wave3/sarven-specialists/sarven-melee/officers-wave3/blend/sarven_shield_captain.blend",
+    "source_sha256": "a0d438e2661ddf5e376c74e0dad4510ad7fc96ca399e27cc1279f02d35ce1202"
+  }
+]

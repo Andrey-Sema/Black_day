@@ -1,0 +1,20 @@
+{
+  "shield_captain": {
+    "test_count": 48,
+    "max_segment_drift": 1.8622455727479448e-07,
+    "max_socket_error": 0.0,
+    "outliers": []
+  },
+  "routier": {
+    "test_count": 48,
+    "max_segment_drift": 1.700211378352634e-07,
+    "max_socket_error": 0.0,
+    "outliers": []
+  },
+  "saboteur": {
+    "test_count": 48,
+    "max_segment_drift": 1.405653276553842e-07,
+    "max_socket_error": 0.0,
+    "outliers": []
+  }
+}

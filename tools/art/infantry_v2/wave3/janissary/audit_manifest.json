@@ -1,0 +1,18 @@
+[
+  {
+    "faction": "erenwald",
+    "kind": "janissary",
+    "directory": "factions/erenwald",
+    "ranged": true,
+    "source": "production-r6",
+    "pose_report": "qa/erenwald_janissary_pose.json"
+  },
+  {
+    "faction": "sarven",
+    "kind": "janissary",
+    "directory": "factions/sarven",
+    "ranged": true,
+    "source": "production-r7-sarven",
+    "pose_report": "qa/sarven_janissary_pose.json"
+  }
+]

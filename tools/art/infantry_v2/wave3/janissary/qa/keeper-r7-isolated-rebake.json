@@ -1,0 +1,67 @@
+{
+  "isolated_source_capsule_only": true,
+  "render_version": "Blender 4.3.2",
+  "source_receipt_sha256": "38468c4b2cda1e489e806c2fc0f7d07f9d4ded19d7daea6580583ca0b1b603b2",
+  "compared_frames_and_masks": [
+    {
+      "path": "back/climb_0.png",
+      "rgba_sha256": "2aec22e8515ad8802fc9526f5a948f2d3ed21370b2b92fa15d6d0e28bf031792",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "back/climb_0_mask.png",
+      "rgba_sha256": "57f3e23670f7ec26fc94d1b566d19b05e10d97f66063fcaf5ffe784d92f9de61",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "back/climb_3.png",
+      "rgba_sha256": "557f7517cdaf4ed6983fe10eb9497c296e81df1cc9a9aba05a2e6b0217a82c7b",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "back/climb_3_mask.png",
+      "rgba_sha256": "826c1bc16c5dc33ae7ccb5adf0aaddd05b125ce98314d8dd3ee79f6e923f7ca9",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "back/idle_0.png",
+      "rgba_sha256": "6a075a30c0667368aefd3c8ce7d37c93374d5e82920590ed95a3565c028950e1",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "back/idle_0_mask.png",
+      "rgba_sha256": "0a4fa30cc9cb19c4e2a8d72206f1795deed67502e49fa7c5b22833c2a1c040e1",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "front/climb_0.png",
+      "rgba_sha256": "ad80f2decc9aa7f4778f9413ffdf87138c4430195fa60ffb24c45f875434b806",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "front/climb_0_mask.png",
+      "rgba_sha256": "17b825e7ce960c2a42028f6e9b974b742b4e337edba69a98097cb575156fafe3",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "front/climb_3.png",
+      "rgba_sha256": "67753dfcbbf7a809de59a07718985740cb3ebe133d309f7402e99aa415cba6d4",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "front/climb_3_mask.png",
+      "rgba_sha256": "198cbed9833d89b59b0dd94d139994160a1010ab56c85084072a1900a35d97d8",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "front/idle_0.png",
+      "rgba_sha256": "e87091c3124e256ece568b5f93ea5d2efebd7e2b50ad9416f4d9fef109cd2760",
+      "nontext_chunks_equal": true
+    },
+    {
+      "path": "front/idle_0_mask.png",
+      "rgba_sha256": "7fba7411255b5eb63004a361baba230c1121de5ae53c37ce87b61a348afc7cb7",
+      "nontext_chunks_equal": true
+    }
+  ]
+}

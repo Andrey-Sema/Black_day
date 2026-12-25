@@ -1,0 +1,12 @@
+{
+  "source_sha256": "233bf58bd6d189b5c3260843d2e0d6a8bbd1683f8e4a82931b4f01223b69a91a",
+  "kind": "janissary",
+  "faction": "erenwald",
+  "timeline_frames": 54,
+  "bounds": {
+    "primary_mm": 0.0005964188604411334,
+    "offhand_mm": 0.0005153841854787249,
+    "cue_mm": 0.0003332000937312528,
+    "min_aim_alignment": 0.9974240064620972
+  }
+}

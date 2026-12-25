@@ -1,0 +1,98 @@
+[
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "1de8ef88122b0ebe84fe01908319713936789124e5e2b507849c41d3b6c1822a",
+    "faction": "erenwald",
+    "raw_png_metadata_ignored": true,
+    "sample": "attack-second_0.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "25f88acd4790675b840279e875c20cbd30ca2dcbbd132e8dc14a583efd555834",
+    "faction": "erenwald",
+    "raw_png_metadata_ignored": true,
+    "sample": "attack-second_0_mask.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "0dacadb6ccf2083209b4d88c0e891a81d52de635f18abce9cb535d6dc9ce75ff",
+    "faction": "erenwald",
+    "raw_png_metadata_ignored": true,
+    "sample": "idle_0.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "c4074d7d2d0ece0859d00d75acc7e6a27b1cdad1324f2968cd063c496e02ec7b",
+    "faction": "erenwald",
+    "raw_png_metadata_ignored": true,
+    "sample": "idle_0_mask.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "c5fb6972282355a59aa115205b02c30df0025463c0bd4627db29ea3bb4fba26b",
+    "faction": "erenwald",
+    "raw_png_metadata_ignored": true,
+    "sample": "reload_3.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "a4e1bba5e4131761b482204abbc305b50701c5e4914326c5446ab3f80b0a2664",
+    "faction": "erenwald",
+    "raw_png_metadata_ignored": true,
+    "sample": "reload_3_mask.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "0b068fa14a8d1236ac1f2e8a1a3ea86b90262b990c43036be55ee7f592dac32b",
+    "faction": "sarven",
+    "raw_png_metadata_ignored": true,
+    "sample": "attack-second_0.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "8e660e6b7b0fa7af1aaad5bb99b0e619be15a43568ad442812ac3ebdf430b462",
+    "faction": "sarven",
+    "raw_png_metadata_ignored": true,
+    "sample": "attack-second_0_mask.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "9dc1f1a21c4e291c00049df4132ab03fb709cf1be17f346ee12c0e06d1f20ce3",
+    "faction": "sarven",
+    "raw_png_metadata_ignored": true,
+    "sample": "idle_0.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "ffe81975b037eb2b7ba9c20c1889954c0bb637c4e1b332114501901e3b3cf3a8",
+    "faction": "sarven",
+    "raw_png_metadata_ignored": true,
+    "sample": "idle_0_mask.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "f9f954965be3d9acab889bf94ab05ebf3fd8e88d801434ac384ed05f4b16aba7",
+    "faction": "sarven",
+    "raw_png_metadata_ignored": true,
+    "sample": "reload_3.png",
+    "view": "front"
+  },
+  {
+    "decoded_rgba_exact": true,
+    "decoded_rgba_sha256": "40be38b54cdff8c613f1817a4daf33b139347e3322e8bad6cc56155d974a8535",
+    "faction": "sarven",
+    "raw_png_metadata_ignored": true,
+    "sample": "reload_3_mask.png",
+    "view": "front"
+  }
+]

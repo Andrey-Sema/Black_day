@@ -1,0 +1,38 @@
+{
+  "gallowglass/front_climb_0_0.png": {
+    "decoded_rgba_exact": true,
+    "canonical_png_sha256": "07dd691bcc03f713d48daa4d3dee3bfa799c1a32c554f95f6fa87ce83212def6",
+    "dimensions": [
+      384,
+      288
+    ],
+    "raw_png_equal": false
+  },
+  "gallowglass/front_climb_0_0_mask.png": {
+    "decoded_rgba_exact": true,
+    "canonical_png_sha256": "ee0d0fb24dbe34ed1385b37003277a1cebd313e067bf78e7dd88ab51b6b7dfb5",
+    "dimensions": [
+      384,
+      288
+    ],
+    "raw_png_equal": false
+  },
+  "landsknecht/back_climb_3_0.png": {
+    "decoded_rgba_exact": true,
+    "canonical_png_sha256": "28c370ce926977db65b699a98fa47d78f48ae43b57f31343d020e35b72547001",
+    "dimensions": [
+      384,
+      288
+    ],
+    "raw_png_equal": false
+  },
+  "landsknecht/back_climb_3_0_mask.png": {
+    "decoded_rgba_exact": true,
+    "canonical_png_sha256": "097af59cf821f4cd20d359aecad652a18ff06fb2c84e82ee84d0aa060ff2d450",
+    "dimensions": [
+      384,
+      288
+    ],
+    "raw_png_equal": false
+  }
+}

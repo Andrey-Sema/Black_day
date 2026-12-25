@@ -1,0 +1,4 @@
+gallowglass/front-attack-0.png 36738ca495554793f06e5a46f89751025f489312e288baf7534ef34527d69793 byte-exact decoded pixels
+gallowglass/front-attack-0_mask.png a0e1bb22df8759d97b91e60ac64c6e9a341f01d72a13940ceb6616d42fe4caba byte-exact decoded pixels
+landsknecht/side-death-5.png d4449baaa89856bef6ea2073e11d3fcaf899c1ca90aa65d370d795c890d7278a byte-exact decoded pixels
+landsknecht/side-death-5_mask.png 47f221ec3d5799d2c799f404e7091f5207082f36aa1953873d8a43d8e66559a5 byte-exact decoded pixels

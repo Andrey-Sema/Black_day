@@ -1,0 +1,81 @@
+{
+  "appearances": {
+    "gallowglass": {
+      "crouch_source": {
+        "max_foot_shift_m": 2e-06,
+        "pelvis_drop_m": [
+          0.165,
+          0.1218,
+          0.0786,
+          0.0402,
+          0.01748,
+          0.005
+        ],
+        "pose_report_sha256": "bba47b0a00caa60f4c08c3b970989c76dcc4ce1dd27411d989f81eef82807ba7",
+        "source_sha256": "5d6151694a0bbd41b3882809c5fa158cc3875ad08c5b64ee6669c01ab6d00a3b"
+      },
+      "faction": "sarven",
+      "files": {
+        "unit_gallowglass_atlas.png": "2d79e423f543e906a944c2163a91a779a622e7f582f421cde319d3f9f4911c16",
+        "unit_gallowglass_attack2_atlas.png": "420907261fd781f1e11dff593992d914062792fa832ffc57882668ebf9663a15",
+        "unit_gallowglass_attack2_mask.png": "50d3e6ea49154d475a72481d3320672c1f542108afedb2eb99dacaf4b663c986",
+        "unit_gallowglass_back_atlas.png": "f02c37a2e4ec39a074ee783941ea48d42676b3d488a542edfa841f5968576b2d",
+        "unit_gallowglass_back_attack2_atlas.png": "7deee737c3a586cac16d658a996e2380e531b9e88c57e0c0a7db767f45e07b79",
+        "unit_gallowglass_back_attack2_mask.png": "018af94d75795b72745ea5d2a38de1809a7b4f5f4b2a27bcbf6df09547435d99",
+        "unit_gallowglass_back_mask.png": "3fa167e5016b40b6d1de5a7aad3888e60dbd34b35cce8490b829aee341a848a2",
+        "unit_gallowglass_front_atlas.png": "60959670cb233abcae8f05a28ecea22bed35e6217ce3c5a21becde0682600126",
+        "unit_gallowglass_front_attack2_atlas.png": "ba0863051019770f0744ac7898068dd3948a20fcf332372e48c8601d36fc7c50",
+        "unit_gallowglass_front_attack2_mask.png": "fc1fdda911860647b6769b4a592e7f67443071a40a99aee33698854c939e024b",
+        "unit_gallowglass_front_mask.png": "37f0bb10d7c0a33f3585e6ad9de61a02ea1fbd3a61ea1ed3ddb8c6934d23dcb8",
+        "unit_gallowglass_mask.png": "9ec198d27ad847ad2c8d6b8fb274a6d1dccb947e4249df6f94b86f3641ff551a"
+      },
+      "flags": [],
+      "frames_checked": 144,
+      "kind": "gallowglass"
+    },
+    "landsknecht": {
+      "crouch_source": {
+        "max_foot_shift_m": 2e-06,
+        "pelvis_drop_m": [
+          0.165,
+          0.1218,
+          0.0786,
+          0.0402,
+          0.01748,
+          0.005
+        ],
+        "pose_report_sha256": "c460175c05d68959364528706bbbdc2c57cf25c1b0986d317c6008d6a4cbcad8",
+        "source_sha256": "173fc7a64bb5b4788b6f132655a5fa0bdb35249bc19c7c9cbd44e533f2275578"
+      },
+      "faction": "sarven",
+      "files": {
+        "unit_landsknecht_atlas.png": "b95a94a79417c30d2037d3e40cf27187c5c31c3060d8fc4cf69ef3c6b35fb812",
+        "unit_landsknecht_attack2_atlas.png": "62984f18527d9882ab32879fb03038703251c23ef1496e96eb5008ce4551176f",
+        "unit_landsknecht_attack2_mask.png": "ed638fd88e28f01882cf42fbfe30b567ba3ed08628d95f1b3ed754568d5324ad",
+        "unit_landsknecht_back_atlas.png": "190a1bd844bd568732b3d5275fa168c550ff9c76a5f04e8381a1acf6dc1ce350",
+        "unit_landsknecht_back_attack2_atlas.png": "af8ad3a4d1b043a0f653a02b2144520418e7cc5198c5922e80de33bd1ffd7486",
+        "unit_landsknecht_back_attack2_mask.png": "4215a10e14a4f511c7db0c14a0ebae554f337e766b74534183825836337b5031",
+        "unit_landsknecht_back_mask.png": "3f98289ade173a2a27fb686fbd3da6382b8e3f7e0d2b54d12a8bcc24481b89ba",
+        "unit_landsknecht_front_atlas.png": "2ddbeae88621965cc783e5acb25af29530416678d1d1ee4a7792a4b9932c4878",
+        "unit_landsknecht_front_attack2_atlas.png": "50bfdcff0f821e83c7d233073314c57dc7c1432edea92de0338ee43c31cc667f",
+        "unit_landsknecht_front_attack2_mask.png": "79991057a36c241124c9f5d357af3bf5a8c2feac61cefb15c7084db32a4758db",
+        "unit_landsknecht_front_mask.png": "89fe776bf672a265f597d98eeb7de7fe04daafcc659f77e67646ede93083a254",
+        "unit_landsknecht_mask.png": "d96ea31107656c2ba956747dfeb89c98a9020cc5f8fba553a57c0a5aff575c50"
+      },
+      "flags": [],
+      "frames_checked": 144,
+      "kind": "landsknecht"
+    }
+  },
+  "scope": "Exact technical hashes; visual approval separate.",
+  "summary": {
+    "appearances_checked": 2,
+    "appearances_technical_pass": 2,
+    "complete_pairs_technical_pass": 0,
+    "frames_checked": 288,
+    "manual_review_flags": 0,
+    "note": "Technical checks do not certify visual acceptance or terminal FPS.",
+    "sheets": {},
+    "technical_errors": 0
+  }
+}

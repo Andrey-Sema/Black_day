@@ -1,0 +1,1078 @@
+{
+  "faction": "sarven",
+  "samples": [
+    {
+      "action": "idle",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 7.41351,
+        "triangles_intersect": false
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99152,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03031,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 1.3518,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.2414,
+        "triangles_intersect": true
+      },
+      "phase": 0,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 346.20759,
+        "triangles_intersect": false
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02184,
+        "triangles_intersect": true
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 3.58215,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "idle",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 7.41351,
+        "triangles_intersect": false
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99152,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03031,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 1.3518,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.2414,
+        "triangles_intersect": true
+      },
+      "phase": 1,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 347.14216,
+        "triangles_intersect": false
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02171,
+        "triangles_intersect": true
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 3.58215,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "idle",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 7.41351,
+        "triangles_intersect": false
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99152,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03031,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 1.3518,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.2414,
+        "triangles_intersect": true
+      },
+      "phase": 2,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 349.05767,
+        "triangles_intersect": false
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02171,
+        "triangles_intersect": true
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 3.58215,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "idle",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 7.41351,
+        "triangles_intersect": false
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99152,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03031,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 1.3518,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.2414,
+        "triangles_intersect": true
+      },
+      "phase": 3,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 350.0382,
+        "triangles_intersect": false
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02146,
+        "triangles_intersect": true
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 3.58215,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "idle",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 7.41351,
+        "triangles_intersect": false
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99152,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03031,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 1.3518,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.2414,
+        "triangles_intersect": true
+      },
+      "phase": 4,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 349.05767,
+        "triangles_intersect": false
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02171,
+        "triangles_intersect": true
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 3.58215,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "idle",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 7.41351,
+        "triangles_intersect": false
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99152,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03031,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 1.3518,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.2414,
+        "triangles_intersect": true
+      },
+      "phase": 5,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 347.14216,
+        "triangles_intersect": false
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02171,
+        "triangles_intersect": true
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 3.58215,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "walk",
+      "phase": 0,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02185,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "walk",
+      "phase": 1,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02145,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "walk",
+      "phase": 2,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02158,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "walk",
+      "phase": 3,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02171,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "walk",
+      "phase": 4,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02146,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "walk",
+      "phase": 5,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02186,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "ready",
+      "phase": 0,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02146,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "ready",
+      "phase": 1,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02146,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "ready",
+      "phase": 2,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02146,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "ready",
+      "phase": 3,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02146,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "ready",
+      "phase": 4,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02146,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "ready",
+      "phase": 5,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02146,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "reload",
+      "phase": 0,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02174,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "reload",
+      "phase": 1,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02185,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "reload",
+      "phase": 2,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02172,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "reload",
+      "phase": 3,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02171,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "reload",
+      "phase": 4,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02171,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "reload",
+      "phase": 5,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02197,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "hit",
+      "phase": 0,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02146,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "hit",
+      "phase": 1,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02159,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "hit",
+      "phase": 2,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02185,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "hit",
+      "phase": 3,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02159,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "hit",
+      "phase": 4,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02158,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "hit",
+      "phase": 5,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02171,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "climb",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 0.57183,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99151,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03027,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.11835,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24143,
+        "triangles_intersect": true
+      },
+      "phase": 0,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00795,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 813.26973,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 2.63531,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.3641,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "climb",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 1.12578,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.9915,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03026,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.10437,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24144,
+        "triangles_intersect": true
+      },
+      "phase": 1,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00794,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 679.62784,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 1.6152,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "climb",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 2.13402,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.9915,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03027,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.06284,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24145,
+        "triangles_intersect": true
+      },
+      "phase": 2,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00794,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 516.88468,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 0.46117,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36408,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "climb",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 0.29758,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99149,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03029,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.58613,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24145,
+        "triangles_intersect": true
+      },
+      "phase": 3,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00796,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 482.75512,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 1.13021,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "climb",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 2.13402,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.9915,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03027,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.06284,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24145,
+        "triangles_intersect": true
+      },
+      "phase": 4,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00794,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 516.88468,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 0.46117,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36408,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "climb",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 1.12578,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.9915,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03026,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.10437,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24144,
+        "triangles_intersect": true
+      },
+      "phase": 5,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00794,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 679.62784,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 1.6152,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "attack",
+      "phase": 0,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.00511,
+        "triangles_intersect": true
+      },
+      "style": "release"
+    },
+    {
+      "action": "attack",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 1.31805,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99153,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03039,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.25469,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24133,
+        "triangles_intersect": true
+      },
+      "phase": 1,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00791,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 537.12547,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 3.08037,
+        "triangles_intersect": false
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "attack",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 0.91012,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99152,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03036,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.02627,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24153,
+        "triangles_intersect": true
+      },
+      "phase": 2,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00792,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 469.98885,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 0.35558,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36407,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "attack",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 2.15469,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99151,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03045,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.01767,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24148,
+        "triangles_intersect": true
+      },
+      "phase": 3,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00791,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 411.62324,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 0.2803,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.3641,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "attack",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 2.22885,
+        "triangles_intersect": false
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99152,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03037,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.38995,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24143,
+        "triangles_intersect": true
+      },
+      "phase": 4,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00794,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 363.04113,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 5.08931,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.3641,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "attack",
+      "phase": 5,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02164,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    },
+    {
+      "action": "attack 2",
+      "phase": 0,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.00159,
+        "triangles_intersect": true
+      },
+      "style": "release"
+    },
+    {
+      "action": "attack 2",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 0.38888,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99151,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03041,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.18126,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24147,
+        "triangles_intersect": true
+      },
+      "phase": 1,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00794,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 576.65008,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 0.63753,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36409,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "attack 2",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 0.36894,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99151,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03027,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.61841,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24152,
+        "triangles_intersect": true
+      },
+      "phase": 2,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00795,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 498.35405,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 0.06359,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36408,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "attack 2",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 0.12356,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99151,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03045,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.00498,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24148,
+        "triangles_intersect": true
+      },
+      "phase": 3,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00792,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 430.19569,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 0.85161,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.3641,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "attack 2",
+      "front_case__front_strap": {
+        "nearest_sampled_surface_mm": 0.62233,
+        "triangles_intersect": true
+      },
+      "front_case__waist": {
+        "nearest_sampled_surface_mm": 8.99152,
+        "triangles_intersect": false
+      },
+      "front_flap__case": {
+        "nearest_sampled_surface_mm": 0.03035,
+        "triangles_intersect": true
+      },
+      "front_flap__strap": {
+        "nearest_sampled_surface_mm": 0.00878,
+        "triangles_intersect": true
+      },
+      "front_strap__torso": {
+        "nearest_sampled_surface_mm": 0.24145,
+        "triangles_intersect": true
+      },
+      "phase": 4,
+      "prop__rear_case": {
+        "nearest_sampled_surface_mm": 0.00792,
+        "triangles_intersect": true
+      },
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 371.10707,
+        "triangles_intersect": false
+      },
+      "rear_case__upper_strap": {
+        "nearest_sampled_surface_mm": 6.70933,
+        "triangles_intersect": true
+      },
+      "rear_case__waist": {
+        "nearest_sampled_surface_mm": 0.36408,
+        "triangles_intersect": true
+      },
+      "style": "stowed"
+    },
+    {
+      "action": "attack 2",
+      "phase": 5,
+      "prop__right_glove": {
+        "nearest_sampled_surface_mm": 0.02154,
+        "triangles_intersect": true
+      },
+      "style": "held"
+    }
+  ],
+  "source_sha256": "a838cacff4a1c9072150b56271a620f1f746e48b1cc5e363338336b0745d6dbe"
+}

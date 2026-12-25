@@ -1,0 +1,16 @@
+{
+  "isolated_relative_copy": true,
+  "blender": "4.3.2",
+  "samples": {
+    "shield_captain/front/idle0": {
+      "sha256": "5639972f424ca15aedee1683d7801d53641f8fed598d1821b7f41bf496987712",
+      "exact_decoded_rgba": true,
+      "exact_canonical_bytes": true
+    },
+    "saboteur/back/idle0": {
+      "sha256": "2b9c7a32bf705b7d64b7fdfa2c79e512c44b45bf453273f9b597ba054d6eaf71",
+      "exact_decoded_rgba": true,
+      "exact_canonical_bytes": true
+    }
+  }
+}

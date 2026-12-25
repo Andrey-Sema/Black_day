@@ -1,0 +1,18 @@
+[
+  {
+    "faction": "erenwald",
+    "kind": "longbowman",
+    "directory": "factions/erenwald",
+    "ranged": true,
+    "source": "production-r4",
+    "pose_report": "qa/erenwald_longbowman_pose.json"
+  },
+  {
+    "faction": "sarven",
+    "kind": "longbowman",
+    "directory": "factions/sarven",
+    "ranged": true,
+    "source": "production-r4",
+    "pose_report": "qa/sarven_longbowman_pose.json"
+  }
+]

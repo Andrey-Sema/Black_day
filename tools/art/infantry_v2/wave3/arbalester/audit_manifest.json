@@ -1,0 +1,18 @@
+[
+  {
+    "faction": "erenwald",
+    "kind": "arbalester",
+    "directory": "factions/erenwald",
+    "ranged": true,
+    "source": "production-r8",
+    "pose_report": "qa/erenwald_arbalester_pose.json"
+  },
+  {
+    "faction": "sarven",
+    "kind": "arbalester",
+    "directory": "factions/sarven",
+    "ranged": true,
+    "source": "production-r8",
+    "pose_report": "qa/sarven_arbalester_pose.json"
+  }
+]

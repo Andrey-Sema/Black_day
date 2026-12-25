@@ -60,13 +60,23 @@ func test_complete_looks_pack_each_frame_without_losing_pixels_or_foot() -> void
 		&"standard",
 		&"drummer",
 		&"medic",
-		&"sapper"
+		&"sapper",
+		&"shield_captain",
+		&"saboteur",
+		&"routier",
+		&"gallowglass",
+		&"landsknecht",
+		&"longbowman",
+		&"arbalester",
+		&"janissary",
+		&"grenadier",
+		&"musketeer"
 	]:
 		var def := db.get_unit(kind)
 		for culture: String in ArmySpriteCatalog.CULTURES:
 			var appearance := ArmySpriteCatalog.faction_model(def, culture)
 			assert_eq(appearance, StringName(culture + "/" + String(kind)))
-			if appearance == kind:
+			if appearance != StringName(culture + "/" + String(kind)):
 				continue
 			var crop := ArmySpriteCatalog.crop_of(appearance)
 			assert_true(crop.size.x * crop.size.y < 192 * 144)
@@ -110,6 +120,11 @@ func test_same_type_opponents_match_in_both_renderers() -> void:
 	var world := SimWorld.new(db, 43, Rect2(-800, -800, 1600, 1600))
 	world.spawn_squad(&"swordsman", 0, Vector2(0, -130), Vector2.DOWN)
 	world.spawn_squad(&"swordsman", 1, Vector2(0, 130), Vector2.UP)
+	# A former proxy and its original troop must keep separate visible batches.
+	world.spawn_squad(&"routier", 0, Vector2(160, -130), Vector2.DOWN)
+	world.spawn_squad(&"routier", 1, Vector2(160, 130), Vector2.UP)
+	world.spawn_squad(&"militia", 0, Vector2(-160, -130), Vector2.DOWN)
+	world.spawn_squad(&"militia", 1, Vector2(-160, 130), Vector2.UP)
 	var replay := Replay.new()
 	replay.setup = {"campaign": {"mission": db.story.start}}
 	var native := SoldierArt.new()
@@ -121,10 +136,11 @@ func test_same_type_opponents_match_in_both_renderers() -> void:
 	tree.root.add_child(reference)
 	native._attack_art = SoldierAttackArt.bind(world, replay)
 	reference._attack_art = SoldierAttackArt.bind(world, replay)
-	var keys: Array[StringName] = [&"erenwald/swordsman", &"sarven/swordsman"]
-	var def := db.get_unit(&"swordsman")
-	world.add_corpse(SimCorpse.new(Vector2(-35, -55), def, 0, 0))
-	world.add_corpse(SimCorpse.new(Vector2(35, 55), def, 1, 0))
+	var roles: Array[StringName] = [&"swordsman", &"routier", &"militia"]
+	for i in roles.size():
+		var def := db.get_unit(roles[i])
+		world.add_corpse(SimCorpse.new(Vector2(-35 + i * 60, -55), def, 0, 0))
+		world.add_corpse(SimCorpse.new(Vector2(35 + i * 60, 55), def, 1, 0))
 	for tick in 20:
 		world.step()
 		native.prepare(world)
@@ -133,20 +149,21 @@ func test_same_type_opponents_match_in_both_renderers() -> void:
 			art.render(world, 0.4, world.bounds, 0.007)
 		assert_true(native.is_native())
 		for team in 2:
-			var model := keys[team]
-			assert_true(native._batches.has(model) and reference._batches.has(model))
-			if not native._batches.has(model) or not reference._batches.has(model):
-				continue
-			var a: SoldierArt.Batch = native._batches[model]
-			var b: SoldierArt.Batch = reference._batches[model]
-			assert_eq(a.ids, b.ids)
-			assert_eq(a.frames, b.frames)
-			assert_eq(a.bodies.size(), 1)
-			assert_eq(b.bodies.size(), 1)
-			if not a.bodies.is_empty():
-				assert_eq(a.bodies[0].team, team)
-			for actual_team in a.teams:
-				assert_eq(actual_team, team)
+			for role: StringName in roles:
+				var model := StringName(ArmySpriteCatalog.CULTURES[team] + "/" + String(role))
+				assert_true(native._batches.has(model) and reference._batches.has(model))
+				if not native._batches.has(model) or not reference._batches.has(model):
+					continue
+				var a: SoldierArt.Batch = native._batches[model]
+				var b: SoldierArt.Batch = reference._batches[model]
+				assert_eq(a.ids, b.ids)
+				assert_eq(a.frames, b.frames)
+				assert_eq(a.bodies.size(), 1)
+				assert_eq(b.bodies.size(), 1)
+				if not a.bodies.is_empty():
+					assert_eq(a.bodies[0].team, team)
+				for actual_team in a.teams:
+					assert_eq(actual_team, team)
 	native.free()
 	reference.free()
 
@@ -170,4 +187,41 @@ func test_axial_second_strike_is_not_replaced_by_first() -> void:
 		for i in batch.ids.size():
 			var expected := 15 if batch.teams[i] == 0 else 23
 			assert_eq(roundi(batch.frames[i].r * 255.0), expected * SliceRig.FRAMES)
+	art.free()
+
+
+func test_contract_troops_keep_legacy_standins_without_human_culture() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var expected := {
+		&"routier": &"militia",
+		&"gallowglass": &"billman",
+		&"landsknecht": &"greatsword",
+		&"longbowman": &"archer",
+		&"arbalester": &"crossbowman",
+		&"janissary": &"arquebusier",
+	}
+	for role: StringName in expected:
+		var def := db.get_unit(role)
+		assert_eq(ArmySpriteCatalog.model(def), expected[role])
+		for culture: String in ["", "empire", "horde", "undead", "beasts", "church"]:
+			assert_eq(ArmySpriteCatalog.faction_model(def, culture), expected[role])
+		for culture: String in ArmySpriteCatalog.CULTURES:
+			var key := StringName(culture + "/" + String(role))
+			assert_eq(ArmySpriteCatalog.faction_model(def, culture), key)
+			# Missing or incomplete appearance must still use the old proxy.
+			ArmySpriteCatalog._faction_found[key] = false
+			assert_eq(ArmySpriteCatalog.faction_model(def, culture), expected[role])
+			ArmySpriteCatalog._faction_found.erase(key)
+	for role: StringName in [&"grenadier", &"musketeer"]:
+		assert_eq(ArmySpriteCatalog.faction_model(db.get_unit(role), "empire"), role)
+	var world := SimWorld.new(db, 45, Rect2(-800, -800, 1600, 1600))
+	var replay := Replay.new()
+	replay.setup = {"campaign": {"mission": db.story.start}}
+	var art := SoldierArt.new()
+	art._attack_art = SoldierAttackArt.bind(world, replay)
+	var merc := db.get_unit(&"routier")
+	var militia := db.get_unit(&"militia")
+	for team in 2:
+		assert_true(art._batch_for(merc, team) != art._batch_for(militia, team))
+	assert_true(art._batch_for(merc, 0) != art._batch_for(merc, 1))
 	art.free()

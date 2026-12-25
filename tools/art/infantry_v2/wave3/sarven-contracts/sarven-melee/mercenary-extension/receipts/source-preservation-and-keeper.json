@@ -1,0 +1,202 @@
+{
+  "gallowglass": {
+    "original_sha": "ecae7a866c680b61faefe15a243be30050682a3d0b634009f38964d7cd66d577",
+    "new_sha": "5d6151694a0bbd41b3882809c5fa158cc3875ad08c5b64ee6669c01ab6d00a3b",
+    "all_frames": 54,
+    "all_other_bone_matrix_components_max_delta": 0.0,
+    "climb_weapon_matrix_max_delta": 1.2555281519889832,
+    "support_connection_frames": [
+      {
+        "action": "idle",
+        "frame": 0,
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004142524630879052
+      },
+      {
+        "action": "climb",
+        "frame": 0,
+        "keeper_to_tab_mm": [
+          0.0,
+          8.33000246558413e-06
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004135496965318453
+      },
+      {
+        "action": "climb",
+        "frame": 1,
+        "keeper_to_tab_mm": [
+          0.0,
+          1.666000493116826e-05
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004109547262487467
+      },
+      {
+        "action": "climb",
+        "frame": 2,
+        "keeper_to_tab_mm": [
+          0.0,
+          1.4901161193847656e-05
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          1.862645149230957e-06
+        ],
+        "patch_to_sling_mm": 0.0041059697650780436
+      },
+      {
+        "action": "climb",
+        "frame": 3,
+        "keeper_to_tab_mm": [
+          0.0,
+          7.450580596923828e-06
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004135313702136045
+      },
+      {
+        "action": "climb",
+        "frame": 4,
+        "keeper_to_tab_mm": [
+          0.0,
+          1.4901161193847656e-05
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          1.862645149230957e-06
+        ],
+        "patch_to_sling_mm": 0.0041059697650780436
+      },
+      {
+        "action": "climb",
+        "frame": 5,
+        "keeper_to_tab_mm": [
+          0.0,
+          1.666000493116826e-05
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004109547262487467
+      }
+    ]
+  },
+  "landsknecht": {
+    "original_sha": "ee909f039df1c74e301aed820d78f8800086fe19bab728753f4dd7da991b71c5",
+    "new_sha": "173fc7a64bb5b4788b6f132655a5fa0bdb35249bc19c7c9cbd44e533f2275578",
+    "all_frames": 54,
+    "all_other_bone_matrix_components_max_delta": 0.0,
+    "climb_weapon_matrix_max_delta": 1.5180113911628723,
+    "support_connection_frames": [
+      {
+        "action": "idle",
+        "frame": 0,
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.0041425228118896484
+      },
+      {
+        "action": "climb",
+        "frame": 0,
+        "keeper_to_tab_mm": [
+          4.6566128730773926e-07,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004135313702136045
+      },
+      {
+        "action": "climb",
+        "frame": 1,
+        "keeper_to_tab_mm": [
+          9.313225746154785e-07,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004113304385100491
+      },
+      {
+        "action": "climb",
+        "frame": 2,
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004106158939976012
+      },
+      {
+        "action": "climb",
+        "frame": 3,
+        "keeper_to_tab_mm": [
+          8.33000246558413e-06,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004135313702136045
+      },
+      {
+        "action": "climb",
+        "frame": 4,
+        "keeper_to_tab_mm": [
+          0.0,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004106158939976012
+      },
+      {
+        "action": "climb",
+        "frame": 5,
+        "keeper_to_tab_mm": [
+          9.313225746154785e-07,
+          0.0
+        ],
+        "tab_to_patch_mm": [
+          0.0,
+          0.0
+        ],
+        "patch_to_sling_mm": 0.004113304385100491
+      }
+    ]
+  }
+}

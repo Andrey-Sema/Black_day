@@ -1,0 +1,6 @@
+routier/front-hit-0.png 222cd588b669b06b8f432608a32ec5ec2978e1f259704ec4485a509a171c4a5f byte-exact decoded pixels
+routier/front-hit-0_mask.png d47c10b072584250be41181f837e032e6936f0a434a6d2f759e7bfdeeaf8b53a byte-exact decoded pixels
+saboteur/back-climb-2.png e063f15af24365197e01ccddcf2341cb9846f617f1545882935309af692007d3 byte-exact decoded pixels
+saboteur/back-climb-2_mask.png 8960e196a813a3916b1eb078b4bae17cdb3cdbcdd6572906279484dffdbbf517 byte-exact decoded pixels
+shield_captain/side-attack_2-0.png 3a076ca2d8c4bd98f19e68610872e2a975df252646d870083335755a3fe2e4cf byte-exact decoded pixels
+shield_captain/side-attack_2-0_mask.png 58d6ae0746d26b9cb162454c4f25c444e230196219feaff540d11ed968059694 byte-exact decoded pixels

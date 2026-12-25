@@ -8,6 +8,10 @@ const TROOP_ATTACK_ROOT := "res://assets/art/units/army/attack2/unit_"
 const OFFICER_PREFIX := "player_"
 const FACTION_ROOT := "res://assets/art/units/army/factions/"
 const CULTURES: Array[String] = ["erenwald", "sarven"]
+## Approved contract troop appearances, without replacing legacy stand-ins in other factions.
+const FACTION_MERCENARIES: Array[StringName] = [
+	&"routier", &"gallowglass", &"landsknecht", &"longbowman", &"arbalester", &"janissary"
+]
 ## Conservative bounds of soldiers.gdshader's infantry foot shadow, mirrored both ways.
 const FACTION_SHADOW := Rect2i(11, 111, 107, 31)
 const OFFICER_KINDS: Array[StringName] = [
@@ -148,15 +152,22 @@ static var _faction_crops: Dictionary[StringName, Rect2i] = {}
 ## appearance never replaces the old atlas.
 static func faction_model(def: UnitDef, culture: String) -> StringName:
 	var base := model(def)
-	if culture not in CULTURES or base != def.id or not KINDS.has(base) or base in CAVALRY:
+	if culture not in CULTURES or base in CAVALRY:
 		return base
-	var candidate := StringName(culture + "/" + String(base))
+	if base != def.id and def.id not in FACTION_MERCENARIES:
+		return base
+	if not KINDS.has(def.id) and def.id not in FACTION_MERCENARIES:
+		return base
+	var candidate := StringName(culture + "/" + String(def.id))
 	return candidate if _faction_painted(candidate) else base
 
 
 static func _faction_path(kind: StringName) -> String:
 	var key := String(kind).split("/", false, 1)
-	if key.size() != 2 or key[0] not in CULTURES or not KINDS.has(StringName(key[1])):
+	if key.size() != 2 or key[0] not in CULTURES:
+		return ""
+	var role := StringName(key[1])
+	if not KINDS.has(role) and role not in FACTION_MERCENARIES:
 		return ""
 	return FACTION_ROOT + key[0] + "/unit_" + key[1]
 

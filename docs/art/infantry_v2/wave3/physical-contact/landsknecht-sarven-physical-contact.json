@@ -1,0 +1,468 @@
+{
+  "connected_all_six": true,
+  "frames": [
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 360.8489,
+        "R": 405.67413
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 20.75331,
+          "overlap_pairs": 0
+        },
+        "anchor|patch": {
+          "near_mm": 0,
+          "overlap_pairs": 14
+        },
+        "anchor|prop": {
+          "near_mm": 21.20744,
+          "overlap_pairs": 0
+        },
+        "anchor|tabs": {
+          "near_mm": 1.56389,
+          "overlap_pairs": 0
+        },
+        "keeper|patch": {
+          "near_mm": 10.00004,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 159
+        },
+        "keeper|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 32
+        },
+        "patch|prop": {
+          "near_mm": 11.76613,
+          "overlap_pairs": 0
+        },
+        "patch|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 143
+        },
+        "prop|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 24
+        }
+      },
+      "frame": 0,
+      "path": [
+        [
+          [
+            "prop",
+            "tabs"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 24
+          }
+        ],
+        [
+          [
+            "tabs",
+            "anchor"
+          ],
+          {
+            "near_mm": 1.56389,
+            "overlap_pairs": 0
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 366.24789,
+        "R": 343.36245
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 20.7533,
+          "overlap_pairs": 0
+        },
+        "anchor|patch": {
+          "near_mm": 0,
+          "overlap_pairs": 14
+        },
+        "anchor|prop": {
+          "near_mm": 21.20736,
+          "overlap_pairs": 0
+        },
+        "anchor|tabs": {
+          "near_mm": 1.5639,
+          "overlap_pairs": 0
+        },
+        "keeper|patch": {
+          "near_mm": 10.00003,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 161
+        },
+        "keeper|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 31
+        },
+        "patch|prop": {
+          "near_mm": 11.76599,
+          "overlap_pairs": 0
+        },
+        "patch|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 148
+        },
+        "prop|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 24
+        }
+      },
+      "frame": 1,
+      "path": [
+        [
+          [
+            "prop",
+            "tabs"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 24
+          }
+        ],
+        [
+          [
+            "tabs",
+            "anchor"
+          ],
+          {
+            "near_mm": 1.5639,
+            "overlap_pairs": 0
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 447.56645,
+        "R": 325.12963
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 20.75329,
+          "overlap_pairs": 0
+        },
+        "anchor|patch": {
+          "near_mm": 0,
+          "overlap_pairs": 14
+        },
+        "anchor|prop": {
+          "near_mm": 21.20739,
+          "overlap_pairs": 0
+        },
+        "anchor|tabs": {
+          "near_mm": 1.5639,
+          "overlap_pairs": 0
+        },
+        "keeper|patch": {
+          "near_mm": 10.00003,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 162
+        },
+        "keeper|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 30
+        },
+        "patch|prop": {
+          "near_mm": 11.76609,
+          "overlap_pairs": 0
+        },
+        "patch|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 148
+        },
+        "prop|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 24
+        }
+      },
+      "frame": 2,
+      "path": [
+        [
+          [
+            "prop",
+            "tabs"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 24
+          }
+        ],
+        [
+          [
+            "tabs",
+            "anchor"
+          ],
+          {
+            "near_mm": 1.5639,
+            "overlap_pairs": 0
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 550.54575,
+        "R": 329.47856
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 20.75326,
+          "overlap_pairs": 0
+        },
+        "anchor|patch": {
+          "near_mm": 0,
+          "overlap_pairs": 14
+        },
+        "anchor|prop": {
+          "near_mm": 21.20734,
+          "overlap_pairs": 0
+        },
+        "anchor|tabs": {
+          "near_mm": 1.56389,
+          "overlap_pairs": 0
+        },
+        "keeper|patch": {
+          "near_mm": 10.00001,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 162
+        },
+        "keeper|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 31
+        },
+        "patch|prop": {
+          "near_mm": 11.76596,
+          "overlap_pairs": 0
+        },
+        "patch|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 143
+        },
+        "prop|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 24
+        }
+      },
+      "frame": 3,
+      "path": [
+        [
+          [
+            "prop",
+            "tabs"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 24
+          }
+        ],
+        [
+          [
+            "tabs",
+            "anchor"
+          ],
+          {
+            "near_mm": 1.56389,
+            "overlap_pairs": 0
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 447.56645,
+        "R": 325.12963
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 20.75329,
+          "overlap_pairs": 0
+        },
+        "anchor|patch": {
+          "near_mm": 0,
+          "overlap_pairs": 14
+        },
+        "anchor|prop": {
+          "near_mm": 21.20739,
+          "overlap_pairs": 0
+        },
+        "anchor|tabs": {
+          "near_mm": 1.5639,
+          "overlap_pairs": 0
+        },
+        "keeper|patch": {
+          "near_mm": 10.00003,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 162
+        },
+        "keeper|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 30
+        },
+        "patch|prop": {
+          "near_mm": 11.76609,
+          "overlap_pairs": 0
+        },
+        "patch|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 148
+        },
+        "prop|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 24
+        }
+      },
+      "frame": 4,
+      "path": [
+        [
+          [
+            "prop",
+            "tabs"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 24
+          }
+        ],
+        [
+          [
+            "tabs",
+            "anchor"
+          ],
+          {
+            "near_mm": 1.5639,
+            "overlap_pairs": 0
+          }
+        ]
+      ]
+    },
+    {
+      "climb_wrists_clearance_mm": {
+        "L": 366.24789,
+        "R": 343.36245
+      },
+      "distances": {
+        "anchor|keeper": {
+          "near_mm": 20.7533,
+          "overlap_pairs": 0
+        },
+        "anchor|patch": {
+          "near_mm": 0,
+          "overlap_pairs": 14
+        },
+        "anchor|prop": {
+          "near_mm": 21.20736,
+          "overlap_pairs": 0
+        },
+        "anchor|tabs": {
+          "near_mm": 1.5639,
+          "overlap_pairs": 0
+        },
+        "keeper|patch": {
+          "near_mm": 10.00003,
+          "overlap_pairs": 0
+        },
+        "keeper|prop": {
+          "near_mm": 0,
+          "overlap_pairs": 161
+        },
+        "keeper|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 31
+        },
+        "patch|prop": {
+          "near_mm": 11.76599,
+          "overlap_pairs": 0
+        },
+        "patch|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 148
+        },
+        "prop|tabs": {
+          "near_mm": 0,
+          "overlap_pairs": 24
+        }
+      },
+      "frame": 5,
+      "path": [
+        [
+          [
+            "prop",
+            "tabs"
+          ],
+          {
+            "near_mm": 0,
+            "overlap_pairs": 24
+          }
+        ],
+        [
+          [
+            "tabs",
+            "anchor"
+          ],
+          {
+            "near_mm": 1.5639,
+            "overlap_pairs": 0
+          }
+        ]
+      ]
+    }
+  ],
+  "groups": {
+    "anchor": [
+      "Load-bearing visual leather equipment sling",
+      "Load-bearing visual leather equipment sling.001"
+    ],
+    "keeper": [
+      "Real padded leather retention keeper"
+    ],
+    "patch": [
+      "Retention keeper bearing patch on rear harness"
+    ],
+    "prop": [
+      "Independent long two-hand sword grip",
+      "Distinct drop sword pommel",
+      "Swept independent sword crossguard",
+      "Independent long twohander with central ridge",
+      "Separated decorative sword side branch",
+      "Separated decorative sword side branch.001",
+      "Real winding seam of the long hilt",
+      "Real winding seam of the long hilt.001",
+      "Real winding seam of the long hilt.002",
+      "Real winding seam of the long hilt.003",
+      "Real winding seam of the long hilt.004",
+      "Real winding seam of the long hilt.005",
+      "Real winding seam of the long hilt.006"
+    ],
+    "tabs": [
+      "Retention keeper stitched connecting tab",
+      "Keeper strap rivet",
+      "Retention keeper stitched connecting tab.001",
+      "Keeper strap rivet.001"
+    ]
+  },
+  "source": "sarven-melee/mercenary-extension/stow-r5/source/landsknecht/sarven_landsknecht.blend",
+  "source_sha256": "173fc7a64bb5b4788b6f132655a5fa0bdb35249bc19c7c9cbd44e533f2275578",
+  "terminal": "anchor",
+  "tolerance_mm": 2.0
+}

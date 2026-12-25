@@ -1,0 +1,12 @@
+{
+  "gallowglass": {
+    "verified_apng_frames": 18,
+    "mp4_sha256": "2a3582c3bed04435b76acff4b7f2a94667f76284c4d16f87282a3d5856704ee6",
+    "apng_sha256": "5556f5e7a27116ebb75f49153a22a9c649b5b68c4f585282009dc46c31cb7f9d"
+  },
+  "landsknecht": {
+    "verified_apng_frames": 18,
+    "mp4_sha256": "717013bbaf4c4425c9155904dddba1175d9d3c3c47bc4b1418dc31655af5e2e8",
+    "apng_sha256": "582b4fa0a05773d5be89da9b19e3d6aa6deb67b0929e3777ffc964c70d073626"
+  }
+}
