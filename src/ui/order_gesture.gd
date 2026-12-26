@@ -56,6 +56,12 @@ func release(
 		return FormLineCommand.create(world.tick + 1, ids, start, point, queued, true)
 	if free_hand and world.siege != null and not world.attacker_controlled:
 		var siege_order := siege_order_at(world, projected, ids)
+		# A General on the ground can overlap a wall's projected hit box. A
+		# medic click should approach his feet, not post the squad on that wall.
+		if siege_order == null or siege_order.operation == SiegeCommand.Action.MOUNT:
+			var general := _ground_general_for_medics(world, ids, projected, alpha)
+			if general != null:
+				return orders.click(world, ids, general.pos, -1, queued)
 		if siege_order != null:
 			return siege_order
 	var enemy_team := 0 if world.attacker_controlled else 1
@@ -74,6 +80,24 @@ func release(
 			var wall := world.siege.fortress
 			point = wall.center(wall.segment(index))
 	return orders.click(world, ids, point, target_id, queued)
+
+
+## Only an unambiguous all-medic click on the living, friendly General. This remains an
+## ordinary Move to a point, never a follow or a forced healing target.
+static func _ground_general_for_medics(
+	world: SimWorld, ids: PackedInt32Array, point: Vector2, alpha: float
+) -> SimUnit:
+	for id in ids:
+		var squad := world.get_squad(id)
+		if squad == null or squad.team != 0 or not squad.def.has_tag(&"healer"):
+			return null
+	var picked := Selection.units_at(world.units, point, PROJECTION, alpha, 0)
+	var general := picked[0]
+	if picked[1] != null or general == null or not general.is_alive():
+		return null
+	if not is_zero_approx(general.z) or not general.def.has_tag(&"hero"):
+		return null
+	return general
 
 
 ## A siege order for clicking an enemy engine or a wall section, or null.
