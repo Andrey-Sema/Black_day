@@ -2,6 +2,7 @@
 extends RefCounted
 const Baron = preload("res://src/sim/siege/siege_session_baron.gd")
 const Town = preload("res://src/sim/siege/siege_session_town.gd")
+const Hard = preload("res://src/sim/siege/siege_session_hard.gd")
 ## Input only. The trial director must spend both purses itself, without
 ## stepping the reference SimWorld, advancing its dice or touching its camp.
 const HARD_VETERANS := [
@@ -33,6 +34,8 @@ static func kinds(raid := false, db: GameDB = null) -> Array[StringName]:
 
 
 static func _veteran(world: SimWorld) -> bool:
+	if Hard.fits(world):
+		return true
 	return (
 		world.front == null
 		and (
@@ -138,7 +141,9 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 		# AssaultDirector._smoke_attack's saboteur, before the medic and the officers.
 		list.append(&"saboteur")
 		list.append(&"medic")
-		if world.commander.escalation in [6, 8]:
+		if Hard.fits(world):
+			list.append_array(OFFICER_KINDS)
+		elif world.commander.escalation in [6, 8]:
 			list.append(&"shield_captain")
 		elif world.commander.hard:
 			list.append(&"drill_captain")
@@ -343,7 +348,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		if (
 			kind not in SiegeSession.ADMITTED
 			and not _tent_kind(kind, world.db)
-			and not (typed_officer and kind in OFFICER_KINDS)
+			and not ((typed_officer or Hard.fits(world)) and kind in OFFICER_KINDS)
 			and not (
 				inc.barn_gold
 				and not _veteran(world)
@@ -614,7 +619,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					(rng.state >> 32) & 0xffffffff,
 					(
 						world.db.rules.captains.hard_extra_chance_percent
-						if d.hard
+						if d.hard and not Hard.fits(world)
 						else world.db.rules.captains.chance_percent
 					)
 				]
@@ -658,8 +663,35 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		# Veterans can buy an infirmary outright, even before there is
 		# an inherited camp to restore on day two.
 		out.append(world.db.rules.camp.infirmary_ticks)
+		# Hard Story uses the ordinary Veteran captain draw, including no captain.
+		if Hard.fits(world):
+			if inc.barn_gold:
+				out.append_array(
+					PackedFloat64Array(
+						[
+							inc.barn_gold,
+							inc.barn_spot.x,
+							inc.barn_spot.y,
+							rules.barn_reach,
+							SiegeIncidents.BANDIT_LINE.hash(),
+							int(inc.barn_bandits)
+						]
+					)
+				)
+			out.append_array(
+				PackedFloat64Array(
+					[
+						tactic.ruse_reserve_percent,
+						tactic.ruse_reserve_ticks,
+						_troops(world).find(&"wight"),
+						world.db.get_unit(&"wight").cost_gold
+					]
+				)
+			)
+			if not append_single_officer(world, _troops(world), indexes, out):
+				return PackedFloat64Array()
 		# A later veteran morning sends no officer contract (the owner keeps its officer home).
-		if (d.escalation == 9 and d.camp_day < 2) or d.hard:
+		elif (d.escalation == 9 and d.camp_day < 2) or d.hard:
 			var war := world.db.get_unit(&"war_captain")
 			if (
 				not war.has_tag(&"warcry")

@@ -1,5 +1,6 @@
 extends RefCounted
 const Town = preload("res://src/sim/siege/siege_session_town.gd")
+const Hard = preload("res://src/sim/siege/siege_session_hard.gd")
 
 const Baron = preload("res://src/sim/siege/siege_session_baron.gd")
 const Quay = preload("res://src/sim/siege/siege_session_quay.gd")
@@ -56,6 +57,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 	var s := w.siege
 	var o := w.opening
 	var p := w.supplies
+	var veteran_trial := ordinary_trial and (_veteran(w) or Hard.fits(w))
 	if d.raid:
 		if SiegeRefusal.hit(not _night(w), "night: the raid's terms"):
 			return {}
@@ -66,21 +68,18 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or (
 			w.front == null
 			and not _opening(d, o, ordinary_trial)
-			and not (ordinary_trial and _veteran(w))
+			and not veteran_trial
 			and not ((ordinary_trial or d.camp_day >= 2) and Escort.fits(w))
 			and SiegeRefusal.hit(true, "day: difficulty %d, oaths %d" % [d.difficulty, d.oaths])
 		)
 	):
 		return {}
+	var hard_front := (
+		d.hard and ordinary_trial and w.front != null and (Orchard.fits(w) or Quay.fits(w))
+	)
 	if (
 		d.endless
-		or (
-			d.hard
-			and not (
-				ordinary_trial
-				and (_veteran(w) or (w.front != null and (Orchard.fits(w) or Quay.fits(w))))
-			)
-		)
+		or (d.hard and not (veteran_trial or hard_front))
 		or d.west_raid != d.raid
 		or d.waves
 		or d.spent
@@ -385,6 +384,8 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	if o != null and o.kind == "escort":
 		o = null
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
+	if Hard.fits(w):
+		mode = 39
 	if w.front != null:
 		if Baron.leader(w.front):
 			mode = 38

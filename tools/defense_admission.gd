@@ -8,7 +8,7 @@ extends SceneTree
 ## morning, and the scripted garrison's morning (StoryBot.prepare). A refused day names its
 ## first refusal (tools/defense_refusal.gd); the closing table counts days per reason.
 ## Usage: godot --headless --path . -s res://tools/defense_admission.gd -- [--act=N]
-##   [--scenes=a,b] [--terms]   (--terms: also list every refusing term of each refused day)
+##   [--challenge=-1|0|1] [--scenes=a,b] [--terms]  (list every refusing term)
 
 const Play = preload("res://tools/act1_play.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
@@ -22,14 +22,23 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var act := 0
+	var challenge := 0
 	var only := PackedStringArray()
 	var listed := "--terms" in OS.get_cmdline_user_args()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--act="):
 			act = arg.trim_prefix("--act=").to_int()
+		elif arg.begins_with("--challenge="):
+			var requested := arg.trim_prefix("--challenge=")
+			if requested not in ["-1", "0", "1"]:
+				push_error("challenge must be -1, 0 or 1")
+				quit(2)
+				return
+			challenge = requested.to_int()
 		elif arg.begins_with("--scenes="):
 			only = arg.trim_prefix("--scenes=").split(",", false)
 	var player := Play.new(db)
+	print("Story challenge: %d (-1 easy, 0 medium, 1 hard)" % challenge)
 	print("| Scene | Act | Authored morning | Bot's morning |")
 	print("|---|---:|---|---|")
 	var admitted := [0, 0]
@@ -45,14 +54,14 @@ func _initialize() -> void:
 		total += 1
 		var row := PackedStringArray()
 		for prep: int in 2:
-			var verdict := _verdict(db, player, id, prep == 1)
+			var verdict := _verdict(db, player, id, prep == 1, challenge)
 			if verdict == "admitted":
 				admitted[prep] += 1
 			else:
 				var tally: Dictionary = reasons[prep]
 				tally[verdict] = DataConvert.to_int(tally.get(verdict, 0)) + 1
 				if prep == 1:
-					var terms := _terms(db, player, id)
+					var terms := _terms(db, player, id, challenge)
 					for term in terms:
 						every[term] = DataConvert.to_int(every.get(term, 0)) + 1
 					if listed:
@@ -85,20 +94,24 @@ func _tally(title: String, tally: Dictionary) -> void:
 
 
 ## Every term that refuses the bot's morning of this scene (tools/defense_refusal.gd).
-func _terms(db: GameDB, player: Play, id: String) -> PackedStringArray:
+func _terms(db: GameDB, player: Play, id: String, challenge: int) -> PackedStringArray:
 	var story: StoryProfile = player._story_from_predecessor(id)
 	var state := story.prepare(db, id)
+	if state == null:
+		return PackedStringArray(["no campaign"])
+	ChallengeLevel.choose(state, challenge)
 	StoryBot.prepare(db, state)
 	if not CampaignBattle.begin(state, false):
 		return PackedStringArray(["no battle"])
 	return Refusal.terms(state, db)
 
 
-func _verdict(db: GameDB, player: Play, id: String, prep: bool) -> String:
+func _verdict(db: GameDB, player: Play, id: String, prep: bool, challenge: int) -> String:
 	var story: StoryProfile = player._story_from_predecessor(id)
 	var state := story.prepare(db, id)
 	if state == null:
 		return "no campaign"
+	ChallengeLevel.choose(state, challenge)
 	if prep:
 		StoryBot.prepare(db, state)
 	if not CampaignBattle.begin(state, false):

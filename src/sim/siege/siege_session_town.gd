@@ -1,4 +1,5 @@
 extends RefCounted
+const Hard = preload("res://src/sim/siege/siege_session_hard.gd")
 ## A fresh day-one courtyard in any story. Its buildings are physical targets; the
 ## battle's own buildings act through BattleSupplies. Sabotage tickets follow the
 ## incident order (SiegeIncidents.buildings), not the order the sites were built in.
@@ -70,11 +71,13 @@ static func expected_sites(state: CampaignState, kind: String) -> int:
 
 
 ## Story Recruit changes timing and purchases through the authored director packet.
-## Keep distinct Hard, faction-special, and additional oath combinations fail-closed.
+## Admit only the Hard story contract that the owner actually implements.
 static func challenge_fits(state: CampaignState, w: SimWorld) -> bool:
 	# A written battle is hard by its columns alone (SceneCalendar.configure).
 	if state.challenge == 0 or w.siege.scripted != null:
 		return true
+	if state.challenge == 1:
+		return Hard.fits(w)
 	var d := w.commander
 	return (
 		state.challenge == -1
@@ -87,10 +90,14 @@ static func challenge_fits(state: CampaignState, w: SimWorld) -> bool:
 static func campaign(state: CampaignState, w: SimWorld) -> bool:
 	var absent_store := no_store(w)
 	# The count of a levelled building is its rank: a store of the second level is still one.
-	if (
-		SiegeRefusal.hit(not challenge_fits(state, w), "the challenge")
-		or expected_sites(state, "warehouse") != (0 if absent_store else 1)
-	):
+	if not challenge_fits(state, w):
+		return SiegeRefusal.no(
+			(
+				"town: unsupported challenge %d (difficulty %d, oaths %d)"
+				% [state.challenge, w.commander.difficulty, w.commander.oaths]
+			)
+		)
+	if expected_sites(state, "warehouse") != (0 if absent_store else 1):
 		return SiegeRefusal.no("town: the powder store")
 	var placed := {}
 	for b in w.siege.works.buildings:

@@ -286,8 +286,10 @@ struct NativeDefense {
 	bool recruit_two_front_day() const {
 		return !raid && !veteran.enabled && !faction_wave() && difficulty == 0 && (oaths == 1 || oaths == 3);
 	}
+	bool hard_story = false;
 	bool oathbound() const { return veteran.enabled && difficulty == 2 && oaths == 5; }
-	bool ordered_ruses() const { return oathbound() || company.enabled || (sortie.enabled && !sortie.winter); }
+	bool dread_line() const { return oathbound() || hard_story; }
+	bool ordered_ruses() const { return oathbound() || hard_story || company.enabled || (sortie.enabled && !sortie.winter); }
 	const Drill &officer(int index) const { return (oathbound() && (index == 0) == war_first) ? war : drill; }
 	struct Barn {
 		godot::Vector2 point;

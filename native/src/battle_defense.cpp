@@ -23,7 +23,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 		hungry_raid = true;
 		p.set(0, mode);
 	}
-	town = p.size() >= 28 && p[0] > YARD_MODE && p[0] <= YARD_MODE + 38;
+	town = p.size() >= 28 && p[0] > YARD_MODE && p[0] <= YARD_MODE + 39;
 	if (town) p.set(0, p[0] - YARD_MODE);
 	rules.yard = town;
 	// 1 = reserve or raid; 2 = a day-one recruit defense without an opening task.
@@ -33,8 +33,10 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	// 6 = Baron pass with an evacuation and an unguarded barn.
 	// 7 = Oathbound imperial field company; 8 = Wild Host port evacuation.
 	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
-	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 38 && p[0] == std::floor(p[0])) || !rules.load(p)) return BD_NO;
-	veteran.enabled = p[0] == 4;
+	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 39 && p[0] == std::floor(p[0])) || !rules.load(p)) return BD_NO;
+	hard_story = p[0] == 39;
+	if (hard_story && (!town || p[1] != 1 || p[2] != 1 || (p[3] != 5 && p[3] != 7) || p[4])) return BD_NO;
+	veteran.enabled = p[0] == 4 || hard_story;
 	crossroads = p[0] == 17; // dry palisade with a field camp, no barn or water
 	sunken = p[0] == 27; // Fogged river, field camp, two independent shield escorts.
 	sortie.enabled = p[0] == 3 || p[0] == 10 || crossroads || sunken;
@@ -72,7 +74,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	raid = p[4] == 1;
 	// A courtyard stands with any ordinary or faction mode (Town.fits).
 	if (town && p[1] < 1) return BD_NO;
-	reserve_task = p[0] == 1 && !raid;
+	reserve_task = (p[0] == 1 && !raid) || (hard_story && p[5] > 0);
 	if (p[4] != int(raid) || (raid && p[0] != 1)) return BD_NO;
 	for (int j = 1; j < 28; ++j) {
 		if (!(std::abs(p[j]) <= 1000000)) return BD_NO;
@@ -93,7 +95,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 		// NIGHT_RAIDS only schedules nights; it does not change this daylight wave.
 		// A plain veteran (mode 4) stands on later mornings too, with intel.
 		if ((p[1] != 1 && !(p[1] >= 2 && (p[0] == 2 || (p[0] == 4 && !hard)))) || (!hard && p[2] != int(faction_wave() || veteran.enabled)) ||
-				(p[3] && !hard && !recruit_two && !(veteran.enabled && p[3] == 1) && !((p[0] == 2 || veteran.enabled) && p[3] == 2)) || p[5] || p[6] || p[7] || p[8] || p[9]) return BD_NO;
+				(p[3] && !hard && !hard_story && !recruit_two && !(veteran.enabled && p[3] == 1) && !((p[0] == 2 || veteran.enabled) && p[3] == 2)) || p[5] || p[6] || p[7] || p[8] || p[9]) return BD_NO;
 	}
 	if (p[1] < 1 || p[2] > 2 ||
 			p[10] < 1 || p[10] > p[11] || p[12] > p[11] || p[15] != 1 ||
