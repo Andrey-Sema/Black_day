@@ -9,6 +9,8 @@ const SUPPLY := 1
 const PASS := 2
 const ALL := SUPPLY | PASS
 ## Where the reserve gathers from the keep's foot when the well musters the garrison (field px).
+## How far before the gate the convoy waits unless the scene says otherwise (field px).
+const ROAD: float = 245.0
 const COMMAND_POST := Vector2(-270.0, 140.0)
 
 var kind: String
@@ -16,6 +18,7 @@ var point := Vector2.ZERO
 var goal := Vector2.ZERO
 var radius: float
 var speed: float
+var distance: float = ROAD
 var deadline: int
 var needed: int
 var held: int
@@ -56,6 +59,19 @@ static func entry_valid(id: String, value: Variant) -> bool:
 	return false
 
 
+## A convoy the whole battle is about (data/prologue.json "convoy").
+static func convoy_valid(value: Variant) -> bool:
+	if not value is Dictionary:
+		return false
+	var row := value as Dictionary
+	return (
+		str(row.get("kind")) == "escort"
+		and _number(row, "radius", 96, 260)
+		and _number(row, "speed", 10, 140)
+		and _number(row, "distance", 245, 2400)
+	)
+
+
 static func _number(row: Dictionary, key: String, low: int, high: int) -> bool:
 	var value: Variant = row.get(key)
 	var number := DataConvert.to_float(value, -1.0)
@@ -64,6 +80,11 @@ static func _number(row: Dictionary, key: String, low: int, high: int) -> bool:
 
 static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 	if state.phase not in [CampaignState.Phase.MORNING, CampaignState.Phase.ASSAULT]:
+		return
+	var today := SceneCalendar.terms(state, state.day)
+	if today.has("convoy"):
+		var own: Dictionary = replay.setup["campaign"]
+		own["opening_v1"] = (today["convoy"] as Dictionary).duplicate()
 		return
 	var mission := db.story.nodes[state.story_id]
 	if not mission.has("opening"):
@@ -85,7 +106,7 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 static func install(world: SimWorld, settings: Dictionary) -> void:
 	var mission := str(settings.get("mission", ""))
 	var payload: Variant = settings.get("opening_v1")
-	if not entry_valid(mission, payload):
+	if not entry_valid(mission, payload) and not convoy_valid(payload):
 		return
 	var row := payload as Dictionary
 	var task := StoryOpening.new()
@@ -94,6 +115,7 @@ static func install(world: SimWorld, settings: Dictionary) -> void:
 		return
 	task.radius = DataConvert.to_float(row.get("radius"))
 	task.speed = DataConvert.to_float(row.get("speed"))
+	task.distance = DataConvert.to_float(row.get("distance"), ROAD)
 	task.needed = DataConvert.to_int(row.get("seconds")) * SimWorld.TICK_RATE
 	task.deadline = task.needed
 	task.reserve_count = DataConvert.to_int(row.get("squads"))
@@ -109,7 +131,7 @@ static func install(world: SimWorld, settings: Dictionary) -> void:
 			var command_post := world.siege.keep.point + COMMAND_POST
 			task.point = command_post.clamp(inside.position, inside.end)
 	elif task.kind == "escort":
-		task.point = wall.face(gate, 1, 245.0)
+		task.point = wall.face(gate, 1, task.distance)
 		task.goal = wall.face(gate, 0, 85.0)
 	world.opening = task
 

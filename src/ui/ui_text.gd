@@ -337,6 +337,13 @@ static func campaign_notice(state: CampaignState, said: String) -> String:
 		lines.append(t(line))
 	if state.phase == CampaignState.Phase.MORNING and SceneCalendar.quiet(state):
 		lines.append(t("Days before the enemy returns: %d") % SceneCalendar.days_left(state))
+	if SceneCalendar.warns_hunger(state):
+		lines.append(
+			(
+				t("No working market: tomorrow the garrison goes hungry (-%d%%). Build one today.")
+				% TownLife.rules_of(state).hunger_percent
+			)
+		)
 	return "\n".join(lines)
 
 
@@ -357,6 +364,8 @@ static func opening_operation(world: SimWorld) -> String:
 		"escort":
 			if task.complete:
 				return UiText.t("Convoy safe")
+			if world.siege.scripted != null:
+				return UiText.t("Bring the caravan through the open gate")
 			if task.blocked:
 				return UiText.t("Optional: clear enemies around the convoy")
 			return UiText.t("Optional: escort the convoy through the open gate")

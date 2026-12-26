@@ -9,13 +9,39 @@ const ZONE := Color("8fe39a")
 ## The goal's line above the field; empty outside such a battle and before the order comes.
 static func goal(world: SimWorld) -> String:
 	var script := _script(world)
-	if script == null or not script.open:
+	if script == null or not script.timed():
 		return ""
 	var seconds := script.seconds_left(world)
+	if script.goal == ScriptedBattle.Goal.ROUT:
+		return (
+			UiText.t("Beat the whole gang before it gets away · %d:%02d left")
+			% [seconds / 60, seconds % 60]
+		)
+	if script.goal == ScriptedBattle.Goal.CONVOY:
+		return (
+			UiText.t("Bring the caravan through the open gate · %d:%02d left\n%s")
+			% [seconds / 60, seconds % 60, _convoy(world, script)]
+		)
 	return (
 		UiText.t("Lead everyone to the fork in the west · %d:%02d left\nAway %d of %d, at least %d")
 		% [seconds / 60, seconds % 60, script.away, script.people, script.needed()]
 	)
+
+
+## What the caravan is doing: it moves only beside a squad of ours and away from the enemy.
+static func _convoy(world: SimWorld, script: ScriptedBattle) -> String:
+	if script.plunder_ticks > 0:
+		var left := maxi(0, script.patience_ticks - script.plunder_ticks)
+		return (
+			UiText.t("The caravan is being plundered: %d s")
+			% ceili(left / float(SimWorld.TICK_RATE))
+		)
+	var task := world.opening
+	if task != null and task.blocked:
+		return UiText.t("Drive the enemy away from the caravan")
+	if task != null and task.escorted:
+		return UiText.t("The caravan is on its way")
+	return UiText.t("The caravan waits for an escort")
 
 
 ## The sides the written columns come from, for the preparations; empty without them.

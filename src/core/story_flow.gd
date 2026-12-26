@@ -70,7 +70,8 @@ func process(campaign: CampaignFlow) -> bool:
 				rebuilt = _open_trial(campaign, value) or rebuilt
 			"decline":
 				if profile.decline(_db.story, value):
-					_save("The exercise was declined.")
+					var drill := DataConvert.to_bool(_db.story.nodes[value].get("drill"))
+					_save("The exercise was declined." if drill else "The captain went instead.")
 			"research", "relic", "specialty", "keep":
 				_upgrade(action, value)
 		dirty = true
@@ -106,6 +107,8 @@ static func _ending(state: CampaignState) -> String:
 			"The castle is lost, but its people live. The Union holds the walls; you hold those"
 			+ " who will take them back."
 		)
+	if state.scene_end == "won":
+		return "The road is safe again. Bruno nods: that is how it is done."
 	if state.scene_end == "held" and not state.calendar.is_empty():
 		return (
 			"SECRET ENDING · The castle stood against the whole army of the Union. Nobody will"

@@ -39,6 +39,23 @@ static func days_left(state: CampaignState) -> int:
 	return -1
 
 
+## Whether today's battle has a task of its own: no old barn draws the few squads aside.
+static func errand(state: CampaignState) -> bool:
+	return str(terms(state, state.day).get("goal", "stand")) != "stand"
+
+
+## Whether the morning should say that food runs out tomorrow: a scene of a calendar goes on
+## for days, and a town without a market feeds nobody from the second one.
+static func warns_hunger(state: CampaignState) -> bool:
+	return (
+		state.phase == CampaignState.Phase.MORNING
+		and not state.calendar.is_empty()
+		and state.day < state.duration
+		and TownLife.rules_of(state) != null
+		and not state.working("market")
+	)
+
+
 ## Puts the day's terms into a battle's [param settings]: its clock, the director's own small
 ## purse ("vanguard") and the columns by the clock. The level scales the enemy's numbers from
 ## the easy one, as it does his gold.
@@ -54,7 +71,9 @@ static func configure(state: CampaignState, db: GameDB, settings: Dictionary) ->
 	var vanguard := DataConvert.to_int(row.get("vanguard"), 1000) * percent / 100
 	# The road west is the way out: a purse of one coin opens that front and hires nobody.
 	settings["west_budget"] = 1
-	settings["story_budget"] = vanguard - 1
+	settings["story_budget"] = maxi(1, vanguard - 1)
+	if vanguard == 0:
+		settings["waves"] = 1  # the columns are the whole enemy
 	settings["extra_squads"] = 0
 	settings["extra_ladders"] = 0
 	settings[ScriptedBattle.KEY] = ScriptedBattle.setting(row, percent, db)
@@ -89,6 +108,13 @@ static func settle_drill(state: CampaignState, won: bool) -> void:
 		if won
 		else "The exercise is over: the castle fell, but only in play. Everyone gets up."
 	)
+
+
+## The end of a won errand: the squads were lent, so nothing is counted, paid or carried on.
+static func settle_errand(state: CampaignState) -> void:
+	state.phase = CampaignState.Phase.NIGHT
+	state.scene_end = "won"
+	state.summary = "The task is done. The squads go back to Bruno."
 
 
 static func valid(row: Dictionary, db: GameDB) -> bool:

@@ -58,7 +58,9 @@ static func configure(
 			clear.size.y,
 			SideStats.enemy_soldier_pace(source),
 			general.morale,
-			script.marches.size()
+			script.marches.size(),
+			script.goal,
+			script.patience_ticks
 		]
 	)
 	data.append_array(voices)

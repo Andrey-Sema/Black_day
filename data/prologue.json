@@ -1,5 +1,5 @@
 {
-	"_doc": "Scenes before the campaign's start (docs/tasks/PROLOGUE.md; StoryCatalog.prologue). 'calendar': the days with a battle; the other days are quiet. clock: the battle's length in seconds. vanguard: the gold of the ordinary director's own waves. marches: at (second), from (east, north, south), kind (a unit of the enemy's camp or ram, ladder, catapult, general), men (soldiers; for engines, pieces) on the easy level; medium brings a fifth more, hard about half more. exit_at: the second at which everyone must leave for the fork in the west; share: percent of the people that must get there; grace: seconds left after the keep has fallen; residents: groups of eight townsfolk; crowd: most attackers alive at once, the rest wait at the field's edge.",
+	"_doc": "Scenes before the campaign's start (docs/tasks/PROLOGUE.md; StoryCatalog.prologue). 'calendar': the days with a battle; the other days are quiet. clock: the battle's length in seconds. vanguard: the gold of the ordinary director's own waves. marches: at (second), from (east, north, south), kind (a unit of the enemy's camp or ram, ladder, catapult, general), men (soldiers; for engines, pieces) on the easy level; medium brings a fifth more, hard about half more. exit_at: the second at which everyone must leave for the fork in the west; share: percent of the people that must get there; grace: seconds left after the keep has fallen; residents: groups of eight townsfolk; crowd: most attackers alive at once, the rest wait at the field's edge. goal: stand (hold the castle, the default), rout (beat every enemy before the clock runs out) or convoy (bring the caravan of 'convoy' inside; patience: seconds it may stand in enemy hands). errand: a scene that can be passed by; party: its own troops instead of the garrison.",
 	"entries": [
 		{
 			"id": "bruno_drill",
@@ -42,6 +42,85 @@
 			]
 		},
 		{
+			"id": "gang_hunt",
+			"name": "The gang at the ford",
+			"act": 1,
+			"castle": 6,
+			"at": [0, 1],
+			"next": [],
+			"errand": true,
+			"purse": 300,
+			"party": ["swordsman", "swordsman", "swordsman", "archer", "archer"],
+			"seed": 4111,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 1000,
+			"seconds": 120,
+			"days": 1,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{"speaker": "bruno", "line": "A gang has come out of the woods, my lord. They burn barns and are not afraid of us: they walk right up to the walls."},
+				{"speaker": "bruno", "line": "I give you five squads. Do not wait behind the stone: open the gate, lead the men out and beat them all before they scatter."}
+			],
+			"calendar": [
+				{
+					"day": 1,
+					"clock": 240,
+					"goal": "rout",
+					"vanguard": 0,
+					"crowd": 200,
+					"marches": [
+						{"at": 5, "from": "east", "kind": "militia", "men": 24},
+						{"at": 45, "from": "east", "kind": "archer", "men": 8},
+						{"at": 60, "from": "east", "kind": "militia", "men": 16}
+					]
+				}
+			]
+		},
+		{
+			"id": "caravan",
+			"name": "The caravan on the eastern road",
+			"act": 1,
+			"castle": 6,
+			"at": [0, 1],
+			"next": [],
+			"errand": true,
+			"purse": 300,
+			"party": ["swordsman", "swordsman", "spearman", "spearman", "archer", "archer"],
+			"seed": 4121,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 1000,
+			"seconds": 120,
+			"days": 1,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{"speaker": "bruno", "line": "Salt and grain for the whole winter stand on the eastern road. The guards ran away, and what is left of the gang already smells the goods."},
+				{"speaker": "bruno", "line": "The carts go only beside your men. Reach them first, keep the robbers off and bring them in through the open gate."}
+			],
+			"calendar": [
+				{
+					"day": 1,
+					"clock": 300,
+					"goal": "convoy",
+					"patience": 40,
+					"convoy": {"kind": "escort", "radius": 180, "speed": 26, "distance": 900},
+					"vanguard": 0,
+					"crowd": 200,
+					"marches": [
+						{"at": 15, "from": "east", "kind": "militia", "men": 16},
+						{"at": 50, "from": "east", "kind": "militia", "men": 16},
+						{"at": 55, "from": "east", "kind": "archer", "men": 8},
+						{"at": 90, "from": "east", "kind": "spearman", "men": 16}
+					]
+				}
+			]
+		},
+		{
 			"id": "union_siege",
 			"name": "The Union at the gates",
 			"act": 1,
@@ -73,14 +152,15 @@
 						{"at": 15, "from": "east", "kind": "greatsword", "men": 50},
 						{"at": 30, "from": "east", "kind": "archer", "men": 24},
 						{"at": 40, "from": "east", "kind": "ram", "men": 1},
-						{"at": 50, "from": "east", "kind": "catapult", "men": 2},
+						{"at": 50, "from": "east", "kind": "catapult", "men": 3},
 						{"at": 70, "from": "north", "kind": "swordsman", "men": 48},
 						{"at": 85, "from": "north", "kind": "ladder", "men": 1},
 						{"at": 90, "from": "north", "kind": "crossbowman", "men": 12},
 						{"at": 110, "from": "south", "kind": "swordsman", "men": 32},
 						{"at": 125, "from": "south", "kind": "ladder", "men": 1},
 						{"at": 130, "from": "south", "kind": "archer", "men": 16},
-						{"at": 165, "from": "east", "kind": "greatsword", "men": 50},
+						{"at": 165, "from": "east", "kind": "greatsword", "men": 32},
+						{"at": 170, "from": "east", "kind": "catapult", "men": 2},
 						{"at": 175, "from": "east", "kind": "archer", "men": 24},
 						{"at": 180, "from": "east", "kind": "ladder", "men": 1}
 					]

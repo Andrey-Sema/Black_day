@@ -74,9 +74,9 @@ func available(catalog: StoryCatalog, id: String) -> bool:
 	return id in unlocked(catalog) or (not id.is_empty() and id == prologue_scene(catalog))
 
 
-## Refuses a training battle; the scene after it is offered next.
+## Refuses a training battle or an errand; the scene after it is offered next.
 func decline(catalog: StoryCatalog, id: String) -> bool:
-	if id != prologue_scene(catalog) or not DataConvert.to_bool(catalog.nodes[id].get("drill")):
+	if id != prologue_scene(catalog) or not catalog.refusable(id):
 		return false
 	if battle != null and battle.phase != CampaignState.Phase.VICTORY:
 		return false
@@ -158,8 +158,8 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 		return null
 	if battle != null and battle.phase != CampaignState.Phase.VICTORY:
 		return null
-	if battle != null and battle.drill:
-		battle = null  # an exercise costs nothing and gives nothing: the siege starts afresh
+	if battle != null and db.story.apart(battle.story_id):
+		battle = null  # an exercise or errand costs and gives nothing: the siege starts afresh
 	var node := db.story.nodes[id]
 	var state := CampaignState.start(
 		db,
@@ -177,6 +177,10 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 	SceneCalendar.bind(state, db.story)
 	if node.has("purse"):
 		state.open_balance("drill", DataConvert.to_int(node["purse"]))
+	if node.has("party"):
+		state.roster.clear()
+		for kind: String in node["party"]:
+			state.reinforce(db.get_unit(StringName(kind)))
 	state.duration = DataConvert.to_int(node["days"])
 	state.days_before = route_progress()  # one day a scene: the hard mode's reinforcements
 	state.keep = keep.duplicate()

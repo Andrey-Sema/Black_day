@@ -27,7 +27,16 @@ static func paint(canvas: Node2D, world: SimWorld, light: Color) -> void:
 		canvas.draw_arc(Vector2.ZERO, task.radius, 0.0, TAU, 48, Color(color, 0.58), 2.5, true)
 	canvas.draw_set_transform(Vector2.ZERO)
 	if task.kind == "escort":
-		CitadelBuildings.paint(canvas, CitadelCourt.SUPPLY_CART, foot, 66.0, light)
+		var whole := world.siege.scripted != null  # the battle is about it, not a side task
+		var width := 104.0 if whole else 66.0
+		CitadelBuildings.paint(canvas, CitadelCourt.SUPPLY_CART, foot, width, light)
+		if whole:
+			var name := UiText.t("Caravan")
+			var font := ThemeDB.fallback_font
+			var wide := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+			var over := foot + Vector2(-wide * 0.5, -width * 0.7)
+			SiegeView._label(canvas, over + Vector2(1.5, 1.5), name, Color(0, 0, 0, 0.85), 18)
+			SiegeView._label(canvas, over, name, Color("ffe08a"), 18)
 	else:
 		var text := UiText.t("Reserve") + ": " + UiText.t("Keep a squad in the reserve circle")
 		var size := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)

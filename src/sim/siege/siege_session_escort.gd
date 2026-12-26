@@ -20,7 +20,7 @@ static func fits(w: SimWorld) -> bool:
 		and o.reserve_count == 0
 		and o.radius > 0.0
 		and o.speed > 0.0
-		and o.point == wall.face(gate, 1, 245.0)
+		and o.point == wall.face(gate, 1, o.distance)
 		and o.goal == wall.face(gate, 0, 85.0)
 		and not d.raid
 		and d.difficulty == 0

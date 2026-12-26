@@ -13,6 +13,10 @@ enum Second { NONE, WEST, NORTH_OR_SOUTH }
 const Rules = preload("res://src/sim/siege/siege_session_sides.gd")
 ## Shares are estimates: whole squads never spend a purse exactly.
 const ROUND_TO: int = 5
+## CastleSides by the order of the sides in ScriptedBattle.SIDES.
+const OWNER_SIDES: Array[int] = [
+	CastleSides.EAST, CastleSides.NORTH, CastleSides.WEST, CastleSides.SOUTH
+]
 
 
 ## A column on the field north, south or west of the castle.
@@ -61,12 +65,27 @@ static func share(world: SimWorld) -> int:
 	return roundi(100.0 * other / maxi(1, whole) / ROUND_TO) * ROUND_TO
 
 
+## The sides besides the east that the author's columns still come from: all of them before the
+## battle, then those of the next minute.
+static func _written(world: SimWorld) -> PackedInt32Array:
+	var sides := PackedInt32Array()
+	for march in world.siege.scripted.marches:
+		var at: int = march[0]
+		var soon := at >= world.tick and at < world.tick + 60 * SimWorld.TICK_RATE
+		var side: int = OWNER_SIDES[march[1] as int]
+		if (world.tick == 0 or soon) and side != CastleSides.EAST and side not in sides:
+			sides.append(side)
+	return sides
+
+
 ## The walls where the next wave's second column may come (CastleSides); before the battle those
 ## of all its waves. Empty when none will come.
 static func expected(world: SimWorld) -> PackedInt32Array:
 	var sides := PackedInt32Array()
 	if not known(world):
 		return sides
+	if world.siege.scripted != null:
+		return _written(world)
 	var d := world.commander
 	var last := d.wave_count if world.tick == 0 else mini(d.waves + 1, d.wave_count)
 	for index in range(d.waves, last):

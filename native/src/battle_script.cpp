@@ -14,7 +14,7 @@
 namespace blackday {
 using siege_shadow::vec;
 namespace {
-constexpr int64_t SCRIPT_HEAD = 21;
+constexpr int64_t SCRIPT_HEAD = 23;
 constexpr int64_t MARCH_ROW = 4;
 constexpr int64_t MARCH_GAP = 60; // ticks between two detachments from the same side
 constexpr int64_t DETACHMENT = 14; // squads in one: two ranks of seven
@@ -36,7 +36,7 @@ bool NativeSiegeSession::battle_script(int64_t generation, const F &definitions,
 // Header: [exit tick (0: nobody has to leave), exit x, y, radius, percent of the people that must
 //  get away, grace after the keep has fallen, most attackers alive at once, resident squads,
 //  their muster x, y, the courtyard (4), the well's clearance (4), pace of the general, general's
-//  morale, march rows]. Then the residents' and the general's voices [profile, rank, dread,
+//  morale, march rows, goal, ticks the convoy may stay in enemy hands]. Then the residents' and the general's voices [profile, rank, dread,
 //  holds] and the rows [tick, side, kind, squads] in the order of their ticks. A kind is an index
 //  of the director's troops, or -1 a ram, -2 a ladder, -3 a catapult, -4 the general.
 bool NativeSiegeSession::Core::configure_script(const F &defs, const F &data) {
@@ -47,7 +47,9 @@ bool NativeSiegeSession::Core::configure_script(const F &defs, const F &data) {
 	const double *h = data.ptr();
 	if (!whole(h[0],0,1000000) || !(h[3] > 0 && h[3] <= 1000) || !whole(h[4],0,100) || !whole(h[5],0,100000) ||
 			!whole(h[6],1,double(MAX_ACTORS)) || !whole(h[7],0,64) || !(h[18] > 0 && h[18] <= 10) ||
-			!whole(h[19],0,1000) || !whole(h[20],0,4096)) return BD_NO;
+			!whole(h[19],0,1000) || !whole(h[20],0,4096) || !whole(h[21],0,2) || !whole(h[22],0,100000)) return BD_NO;
+	if (h[21] > 0 && h[0] > 0) return BD_NO; // one thing to do in a battle
+	if ((h[21] == Script::CONVOY) != convoy.enabled) return BD_NO;
 	const auto rows = int64_t(h[20]);
 	if (data.size() != SCRIPT_HEAD + 8 + rows * MARCH_ROW) return BD_NO;
 	q.exit = vec(h[1],h[2]);
@@ -104,6 +106,8 @@ bool NativeSiegeSession::Core::configure_script(const F &defs, const F &data) {
 	q.grace = int64_t(h[5]);
 	q.crowd = int64_t(h[6]);
 	q.residents = int64_t(h[7]);
+	q.goal = Script::Goal(int(h[21]));
+	q.patience = int64_t(h[22]);
 	q.enabled = true;
 	if (sides) map.sides = true;
 	return true;
@@ -221,7 +225,9 @@ bool NativeSiegeSession::Core::script_step() {
 // nobody is left to take it.
 void NativeSiegeSession::Core::script_verdict() {
 	auto &q = script;
-	if (!q.enabled || !q.open) return;
+	if (!q.enabled) return;
+	if (q.goal != Script::STAND) { script_goal(); return; }
+	if (!q.open) return;
 	bool alive = false, garrison = false;
 	for (const auto &a : w.actors) {
 		if (!a.alive || a.team != 0) continue;
@@ -248,12 +254,29 @@ void NativeSiegeSession::Core::script_verdict() {
 	winner = q.outcome == Script::LOST ? 1 : 0;
 }
 
-// [outcome, away, people, share, general, open, fallen, resident squads, men still to come].
+// A battle with a task of its own: its hour is a deadline, not a relief. The convoy is lost once
+// the enemy has stood over it without an escort for [patience] ticks on end.
+void NativeSiegeSession::Core::script_goal() {
+	auto &q = script;
+	const bool lost = winner == 1;
+	bool won = winner == 0 && w.tick < end;
+	if (q.goal == Script::CONVOY) {
+		won = convoy.complete;
+		q.plunder = convoy.blocked && !convoy.escorted ? q.plunder+1 : 0;
+	}
+	const bool late = w.tick >= end || (q.patience > 0 && q.plunder >= q.patience);
+	winner = -1;
+	if (!lost && !won && !late) return;
+	q.outcome = !lost && won ? Script::HELD : Script::LOST;
+	winner = q.outcome == Script::HELD ? 0 : 1;
+}
+
+// [outcome, away, people, share, general, open, fallen, resident squads, exit tick, plunder ticks].
 NativeSiegeSession::I NativeSiegeSession::Core::script_record() const {
 	const auto &q = script;
 	I out;
 	for (int64_t v : {int64_t(q.outcome),int64_t(q.left.size()),q.people,q.share,q.general,int64_t(q.open),q.fallen,
-			q.placed,q.exit_tick}) out.append(v);
+			q.placed,q.exit_tick,q.plunder}) out.append(v);
 	return out;
 }
 } // namespace blackday

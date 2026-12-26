@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 16000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 85
+const VERSION: int = 86
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -447,6 +447,9 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 		or SiegeRefusal.hit(
 			not Castle.configure(s, source, templates, captured.roster as Array), "castle events"
 		)
+		or not preload("res://src/sim/siege/siege_session_escort.gd").configure(
+			kernel, generation, source
+		)
 		or SiegeRefusal.hit(
 			not Written.configure(s, source, templates, captured.roster as Array),
 			"the written battle"
@@ -456,9 +459,6 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 		)
 		or SiegeRefusal.hit(
 			not Defense.Town.configure_work(kernel, generation, source), "the town at work"
-		)
-		or not preload("res://src/sim/siege/siege_session_escort.gd").configure(
-			kernel, generation, source
 		)
 	):
 		return null

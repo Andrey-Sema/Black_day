@@ -10693,3 +10693,72 @@ msgstr "юг"
 
 msgid "west"
 msgstr "запад"
+
+msgid "The gang at the ford"
+msgstr "Банда у брода"
+
+msgid "The caravan on the eastern road"
+msgstr "Обоз на восточной дороге"
+
+msgid "A gang has come out of the woods, my lord. They burn barns and are not afraid of us: they walk right up to the walls."
+msgstr "Из леса вышла банда, милорд. Жгут амбары и нас не боятся: подходят к самым стенам."
+
+msgid "I give you five squads. Do not wait behind the stone: open the gate, lead the men out and beat them all before they scatter."
+msgstr "Даю вам пять отрядов. Не отсиживайтесь за камнем: откройте ворота, выведите людей и разбейте всех, пока не разбежались."
+
+msgid "Salt and grain for the whole winter stand on the eastern road. The guards ran away, and what is left of the gang already smells the goods."
+msgstr "На восточной дороге стоит обоз: соль и зерно на всю зиму. Охрана разбежалась, а остатки банды уже почуяли добычу."
+
+msgid "The carts go only beside your men. Reach them first, keep the robbers off and bring them in through the open gate."
+msgstr "Телеги едут, только пока рядом ваши люди. Успейте к ним первыми, не подпускайте разбойников и заведите обоз в открытые ворота."
+
+msgid "Send the captain instead"
+msgstr "Послать вместо себя капитана"
+
+msgid "A short sortie with a few squads."
+msgstr "Короткая вылазка с несколькими отрядами."
+
+msgid "Set out"
+msgstr "Выступить"
+
+msgid "The road is safe again. Bruno nods: that is how it is done."
+msgstr "На дороге снова спокойно. Бруно кивает: вот так это и делается."
+
+msgid "The caravan is lost. Load a checkpoint to retry."
+msgstr "Обоз потерян. Загрузите контрольную точку, чтобы попробовать снова."
+
+msgid "The gang got away with the loot. Load a checkpoint to retry."
+msgstr "Банда ушла с добычей. Загрузите контрольную точку, чтобы попробовать снова."
+
+msgid "Beat the whole gang before it gets away · %d:%02d left"
+msgstr "Разбейте всю банду, пока не ушла · осталось %d:%02d"
+
+msgid "Bring the caravan through the open gate · %d:%02d left\n%s"
+msgstr "Заведите обоз в открытые ворота · осталось %d:%02d\n%s"
+
+msgid "Bring the caravan through the open gate"
+msgstr "Заведите обоз в открытые ворота"
+
+msgid "The caravan is being plundered: %d s"
+msgstr "Обоз грабят: %d с"
+
+msgid "Drive the enemy away from the caravan"
+msgstr "Отгоните врага от обоза"
+
+msgid "The caravan is on its way"
+msgstr "Обоз в пути"
+
+msgid "The caravan waits for an escort"
+msgstr "Обоз ждёт охрану"
+
+msgid "No working market: tomorrow the garrison goes hungry (-%d%%). Build one today."
+msgstr "Рынок не работает: завтра гарнизон будет голодать (-%d%%). Постройте его сегодня."
+
+msgid "The task is done. The squads go back to Bruno."
+msgstr "Дело сделано. Отряды возвращаются к Бруно."
+
+msgid "The captain went instead."
+msgstr "Вместо вас поехал капитан."
+
+msgid "Caravan"
+msgstr "Обоз"

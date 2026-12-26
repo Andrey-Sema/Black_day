@@ -63,7 +63,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"doctrine": Doctrine.battle_effects(state),
 		"enemy_camp": state.enemy_camp.duplicate(true),
 		"raid_room": raid_room(state) if raid else 0,
-		"barn": {} if raid else barn_today(state),
+		"barn": {} if raid or SceneCalendar.errand(state) else barn_today(state),
 	}
 	if db != null and not state.story_assault and DataConvert.to_bool(state.fort.get("west_field")):
 		replay.setup[SiegeBattle.WEST_SUPPORT_V2] = true
@@ -500,11 +500,16 @@ static func settle(state: CampaignState, world: SimWorld, owner_receipt := false
 		return true
 	if world.get_winner() != 0:
 		state.phase = CampaignState.Phase.DEFEAT
-		state.summary = (
-			"The General fell. Load a checkpoint to retry."
-			if world.player_captain_fell
-			else "The keep fell. Load a checkpoint to retry."
-		)
+		var script := world.siege.scripted
+		if world.player_captain_fell:
+			state.summary = "The General fell. Load a checkpoint to retry."
+		elif script != null and script.goal != ScriptedBattle.Goal.STAND:
+			state.summary = script.failure()
+		else:
+			state.summary = "The keep fell. Load a checkpoint to retry."
+		return true
+	if SceneCalendar.errand(state):
+		SceneCalendar.settle_errand(state)
 		return true
 	state.phase = CampaignState.Phase.NIGHT
 	if world.siege.scripted != null:

@@ -485,6 +485,8 @@ func _show_scene() -> void:
 	_line.text = tr(str(scene["line"]))
 	# Bruno wears the captain's portrait until he has his own.
 	_portrait.texture = PORTRAITS.get(speaker, PORTRAITS["captain"])
+	# Before the campaign the enemy is a gang or the Union, not the act's lord.
+	(_opponent_name.get_parent() as Control).visible = _selected not in _catalog.prologue
 	_opponent_portrait.texture = PORTRAITS[foe]
 	_opponent_name.text = tr("Opponent · %s") % _speaker_title(foe)
 	var available := _profile.available(_catalog, _selected)
@@ -510,8 +512,13 @@ func _show_scene() -> void:
 		_status.text = tr("Complete the previous sieges to unlock this route.")
 		_deploy.text = tr("Siege locked")
 	if _offer.offer(_catalog, _profile, _selected, active):
-		_status.text = tr("Training battle. Nothing is lost in it.")
-		_deploy.text = tr("Accept the exercise")
+		var drill := DataConvert.to_bool(entry.get("drill"))
+		_status.text = (
+			tr("Training battle. Nothing is lost in it.")
+			if drill
+			else tr("A short sortie with a few squads.")
+		)
+		_deploy.text = tr("Accept the exercise") if drill else tr("Set out")
 		if _offer.insisted:
 			_line.text = tr(PrologueOffer.INSISTS)
 	_deploy.tooltip_text = _status.text

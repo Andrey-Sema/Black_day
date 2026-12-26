@@ -186,8 +186,32 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 		and terms_valid(row)
 		and SceneCalendar.valid(row, db)
 		and _front_valid(row, db)
+		and _party_valid(row, db)
 		and _valid_scene(row, db, opponent(act))
 	)
+
+
+## Whether the player may pass the scene by: Bruno's exercise and the errands before the war.
+func refusable(id: String) -> bool:
+	var row: Dictionary = nodes.get(id, {})
+	return DataConvert.to_bool(row.get("drill")) or DataConvert.to_bool(row.get("errand"))
+
+
+## Whether nothing of the scene passes on to the next one: what comes before the prologue's siege.
+func apart(id: String) -> bool:
+	return id in prologue and refusable(id)
+
+
+## The troops of a scene that brings its own instead of the usual garrison.
+static func _party_valid(row: Dictionary, db: GameDB) -> bool:
+	if not row.has("party"):
+		return true
+	if not row["party"] is Array or (row["party"] as Array).size() not in range(1, 13):
+		return false
+	for kind: Variant in row["party"]:
+		if not db.has_unit(StringName(str(kind))):
+			return false
+	return true
 
 
 ## The number [param key] of [param source], inside its limits; 0 when the scene has none.

@@ -8,7 +8,7 @@ extends SceneTree
 ##   purchases) [--clock=1200] (another length of the battle, seconds) [--trace] (a line every
 ##   half a minute)
 
-const SCENES: Array[String] = ["bruno_drill", "union_siege"]
+const SCENES: Array[String] = ["bruno_drill", "gang_hunt", "caravan", "union_siege"]
 const PULSE: int = 20
 
 var db: GameDB
@@ -65,7 +65,7 @@ func _scene(id: String, level: int, days: PackedInt32Array) -> void:
 		elif not days.is_empty() and state.day not in days:
 			SceneCalendar.rest(state)
 		else:
-			if not idle:
+			if not idle and not db.story.nodes[id].has("party"):
 				StoryBot.prepare(db, state)
 			if not _battle(state, level):
 				return
@@ -138,6 +138,7 @@ func _battle(state: CampaignState, level: int) -> bool:
 			]
 		)
 	)
+	print("   fallen: %s" % _fallen(world))
 	if not runner.live.settle(state, world):
 		print("%s: the campaign could not settle the outcome" % name)
 		return false
@@ -153,9 +154,12 @@ func _battle(state: CampaignState, level: int) -> bool:
 func _orders(runner: SimRunner) -> void:
 	var world := runner.world
 	var script := world.siege.scripted
-	if stay or script == null or not script.open:
+	if stay or script == null or world.tick % 100 >= PULSE:
 		return
-	if world.tick % 200 >= PULSE:
+	if script.goal != ScriptedBattle.Goal.STAND:
+		_errand(runner)
+		return
+	if not script.open or world.tick % 200 >= PULSE:
 		return
 	var fort := world.siege.fortress
 	for gate in fort.all_gates:
@@ -173,6 +177,34 @@ func _orders(runner: SimRunner) -> void:
 		_give(runner, MoveCommand.create(world.tick + 1, ids, script.exit_point))
 
 
+## A sortie: the eastern gate opens and everyone goes for the nearest enemy, or to the caravan.
+func _errand(runner: SimRunner) -> void:
+	var world := runner.world
+	var fort := world.siege.fortress
+	var gate := fort.segments[fort.gate_index]
+	if gate.hp > 0 and not gate.leaves_open:
+		_give(
+			runner, SiegeCommand.create(world.tick + 1, SiegeCommand.Action.OPEN_GATE, gate.index)
+		)
+	var target := fort.face(gate, 1, 300.0)
+	if world.opening != null:
+		target = world.opening.point
+	else:
+		var near := INF
+		for squad in world.squads:
+			var gap := squad.anchor.distance_squared_to(target)
+			if squad.team == 1 and squad.is_alive() and gap < near:
+				near = gap
+				target = squad.anchor
+	var ids := PackedInt32Array()
+	for squad in world.squads:
+		if squad.team == 0 and squad.is_alive() and not squad.routed:
+			if not squad.def.has_tag(&"civilian"):
+				ids.append(squad.id)
+	if not ids.is_empty():
+		_give(runner, AttackMoveCommand.create(world.tick + 1, ids, target))
+
+
 func _give(runner: SimRunner, order: SimCommand) -> void:
 	var problem := order.validate(runner.world)
 	if problem.is_empty() and not runner.queue_command(order):
@@ -183,6 +215,20 @@ func _give(runner: SimRunner, order: SimCommand) -> void:
 
 func _trace(world: SimWorld) -> void:
 	var script := world.siege.scripted
+	if world.opening != null:
+		print(
+			(
+				"      caravan %s escorted %s blocked %s"
+				% [world.opening.point, world.opening.escorted, world.opening.blocked]
+			)
+		)
+	if script != null and script.goal != ScriptedBattle.Goal.STAND:
+		var kinds := {}
+		for squad in world.squads:
+			if squad.is_alive():
+				var key := "%d %s" % [squad.team, squad.def.id]
+				kinds[key] = DataConvert.to_int(kinds.get(key)) + squad.members.size()
+		print("      %s" % kinds)
 	print(
 		(
 			"    %4ds ours %d enemies %d dead %d keep %d walls %d%% away %d west %d"
@@ -227,3 +273,23 @@ static func _walls(world: SimWorld) -> int:
 		hp += maxi(0, piece.hp)
 		full += piece.max_hp
 	return hp * 100 / maxi(1, full)
+
+
+## Walls and towers that no longer stand at the battle's end, and walls at half health or less.
+static func _fallen(world: SimWorld) -> String:
+	var fort := world.siege.fortress
+	var pieces: Array[SiegeSegment] = fort.segments.duplicate()
+	if fort.ring != null:
+		pieces.append_array(fort.ring.pieces)
+	var gone := 0
+	var hurt := 0
+	for piece in pieces:
+		gone += int(piece.max_hp > 0 and piece.hp <= 0)
+		hurt += int(piece.hp > 0 and piece.hp * 2 <= piece.max_hp)
+	var towers := 0
+	for tower: SiegeTower in world.siege.towers.values():
+		towers += int(tower.hp <= 0)
+	return (
+		"%d of %d walls gone, %d half broken, %d of %d towers"
+		% [gone, pieces.size(), hurt, towers, world.siege.towers.size()]
+	)

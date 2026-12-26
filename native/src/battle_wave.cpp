@@ -1123,6 +1123,8 @@ bool NativeSiegeSession::Core::release_reserve() {
 
 bool NativeSiegeSession::Core::aid_groups() {
 	auto &d = defense;
+	// A sortie with a few squads has the written enemy only: no free bands join him.
+	if (script.enabled && script.goal != Script::STAND) return true;
 	for (size_t k=0;k<d.aid.size();++k) {
 		const bool crown = k==1;
 		const auto &aid = d.aid[k];

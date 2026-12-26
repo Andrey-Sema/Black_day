@@ -27,7 +27,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 85;
+	static constexpr int64_t OWNER_VERSION = 86;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	static godot::String last_refusal();
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
@@ -335,6 +335,7 @@ private:
 		// leave the castle.
 		struct Script {
 			enum Outcome { OPEN_END, HELD, AWAY, LOST };
+			enum Goal { STAND, ROUT, CONVOY }; // hold the castle, beat every enemy, bring the convoy in
 			struct March { int64_t tick = 0, side = 0, kind = 0, squads = 0; };
 			bool enabled = false, importing = false, open = false;
 			int64_t exit_tick = 0, share = 0, grace = 0, crowd = 0, residents = 0;
@@ -349,6 +350,8 @@ private:
 			int64_t general_kind = -1, general = -1, placed = 0, people = 0, present = 0, fallen = 0;
 			size_t roll = 0; // actors on the list when the order came
 			Outcome outcome = OPEN_END;
+			Goal goal = STAND;
+			int64_t patience = 0, plunder = 0; // ticks the convoy may stand in enemy hands, and has
 			bool leaving(godot::Vector2 to) const { return open && to.distance_squared_to(exit) <= radius*radius; }
 		} script;
 		bool configure_script(const F &defs, const F &data);
@@ -358,6 +361,7 @@ private:
 		void script_leave(size_t i);
 		bool script_step();
 		void script_verdict();
+		void script_goal();
 		I script_record() const;
 		bool load_turrets(const F &initial, int64_t at);
 		bool turret_obstacles(bool verify);

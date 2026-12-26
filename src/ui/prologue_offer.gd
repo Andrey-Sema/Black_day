@@ -15,6 +15,7 @@ var insisted: bool = false
 var decline := Button.new()
 var back := Button.new()
 var _before: String = ""
+var _drill: bool = false
 
 
 func _init() -> void:
@@ -27,7 +28,7 @@ func _init() -> void:
 
 ## The first refusal only makes Bruno insist.
 func _refused() -> void:
-	if insisted:
+	if insisted or not _drill:
 		insisted = false
 		declined.emit()
 	else:
@@ -35,7 +36,7 @@ func _refused() -> void:
 		chosen.emit(_before)
 
 
-## Shows what [param selected] allows; true when it is an exercise the player may refuse.
+## Shows what [param selected] allows; true when the player may refuse it.
 func offer(catalog: StoryCatalog, profile: StoryProfile, selected: String, active: String) -> bool:
 	_before = profile.prologue_scene(catalog) if active.is_empty() else ""
 	var here := not _before.is_empty() and _before == selected
@@ -43,7 +44,10 @@ func offer(catalog: StoryCatalog, profile: StoryProfile, selected: String, activ
 	if back.visible:
 		var name := UiText.mission(_before, str(catalog.nodes[_before]["name"]))
 		back.text = tr("Before the campaign: %s") % name
-	decline.visible = here and DataConvert.to_bool(catalog.nodes[selected].get("drill"))
-	decline.text = tr("Refuse all the same") if insisted else tr("Refuse the exercise")
-	insisted = insisted and decline.visible
+	decline.visible = here and catalog.refusable(selected)
+	_drill = here and DataConvert.to_bool(catalog.nodes[selected].get("drill"))
+	insisted = insisted and _drill
+	decline.text = tr("Send the captain instead")
+	if _drill:
+		decline.text = tr("Refuse all the same") if insisted else tr("Refuse the exercise")
 	return decline.visible

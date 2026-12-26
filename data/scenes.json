@@ -11,7 +11,7 @@
    {"kind": "grazing", "side": "south", "x": 1900}
   ]
  },
- "like": {"bruno_drill": "raven_keep", "union_siege": "raven_keep"},
+ "like": {"bruno_drill": "raven_keep", "gang_hunt": "raven_keep", "caravan": "raven_keep", "union_siege": "raven_keep"},
  "scenes": {
   "raven_keep": {
    "hay_meadow": true,

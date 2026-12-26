@@ -4,6 +4,8 @@ extends TestCase
 ## ways the second siege ends.
 
 const DRILL: String = "bruno_drill"
+const GANG: String = "gang_hunt"
+const CARAVAN: String = "caravan"
 const SIEGE: String = "union_siege"
 
 var db: GameDB
@@ -18,8 +20,10 @@ func test_the_exercise_is_offered_first_and_can_be_refused() -> void:
 	var profile := StoryProfile.new()
 	assert_eq(profile.prologue_scene(db.story), DRILL)
 	assert_false(profile.available(db.story, SIEGE))
-	assert_false(profile.decline(db.story, SIEGE), "only an exercise can be refused")
+	assert_false(profile.decline(db.story, SIEGE), "only the scene on offer can be refused")
 	assert_true(profile.decline(db.story, DRILL))
+	assert_true(profile.decline(db.story, GANG))
+	assert_true(profile.decline(db.story, CARAVAN))
 	assert_eq(profile.prologue_scene(db.story), SIEGE)
 	assert_false(profile.decline(db.story, SIEGE), "a real siege cannot be refused")
 	assert_true(profile.available(db.story, db.story.start), "the campaign itself stays open")
@@ -34,6 +38,7 @@ func test_the_exercise_leaves_nothing_behind() -> void:
 	assert_eq(state.phase, CampaignState.Phase.VICTORY, "a lost exercise is over as well")
 	assert_true(profile.record_victory(db))
 	assert_true(profile.completed.is_empty(), "no stage of the campaign")
+	_pass_by(profile)
 	var siege := profile.prepare(db, SIEGE)
 	assert_eq(siege.gold, db.rules.economy.start_gold)
 	assert_true(siege.audit().is_empty(), "%s" % [siege.audit()])
@@ -147,10 +152,139 @@ func test_columns_come_by_the_clock_from_their_sides() -> void:
 		assert_true((kinds["militia"] as Vector2).y > keep.yard.end.y, "from the south")
 
 
-func _siege() -> CampaignState:
+func test_an_errand_brings_its_own_squads_and_carries_nothing_on() -> void:
 	var profile := StoryProfile.new()
 	profile.decline(db.story, DRILL)
+	var state := profile.prepare(db, GANG)
+	var party: Array = db.story.nodes[GANG]["party"]
+	assert_eq(state.roster.size(), party.size())
+	assert_eq(state.gold, 300)
+	assert_true(state.audit().is_empty(), "%s" % [state.audit()])
+	state.phase = CampaignState.Phase.ASSAULT
+	SceneCalendar.settle_errand(state)
+	assert_true(state.advance())
+	assert_true(profile.record_victory(db))
+	_pass_by(profile)
+	var siege := profile.prepare(db, SIEGE)
+	assert_eq(siege.gold, db.rules.economy.start_gold)
+
+
+func test_a_gang_must_be_beaten_before_the_clock_runs_out() -> void:
+	var march := {"at": 1, "from": "east", "kind": "militia", "men": 8}
+	_errand(GANG, {"clock": 60, "goal": "rout", "marches": [march]})
+	var runner := _begin(_first(GANG))
+	if runner == null:
+		return
+	_run(runner, 60 * SimWorld.TICK_RATE + 20)
+	assert_eq(runner.world.siege.scripted.outcome, ScriptedBattle.Outcome.LOST, "time is up")
+	assert_eq(runner.live.winner, 1)
+	assert_true(runner.world.siege.keep.hp > 0, "though the castle stands")
+
+
+func test_a_beaten_gang_ends_the_errand_at_once() -> void:
+	var march := {"at": 1, "from": "east", "kind": "militia", "men": 4}
+	_errand(GANG, {"clock": 240, "goal": "rout", "marches": [march]})
+	var state := _first(GANG)
+	var runner := _begin(state)
+	if runner == null:
+		return
+	_sally(runner, 220)
+	assert_eq(runner.world.siege.scripted.outcome, ScriptedBattle.Outcome.HELD)
+	assert_true(runner.live.settle(state, runner.world))
+	assert_eq(state.scene_end, "won")
+
+
+func test_the_caravan_needs_an_escort_and_is_lost_to_the_gang() -> void:
+	var march := {"at": 1, "from": "east", "kind": "militia", "men": 24}
+	var road := {"kind": "escort", "radius": 180, "speed": 60, "distance": 1300}
+	var terms := {"clock": 240, "goal": "convoy", "convoy": road, "patience": 2}
+	_errand(CARAVAN, terms.merged({"marches": [march]}))
+	var runner := _begin(_first(CARAVAN))
+	if runner == null:
+		return
+	var start := runner.world.opening.point
+	_run(runner, 200 * SimWorld.TICK_RATE)
+	assert_eq(runner.world.opening.point, start, "nobody came for it")
+	assert_eq(runner.world.siege.scripted.outcome, ScriptedBattle.Outcome.LOST, "plundered")
+	_errand(CARAVAN, terms.merged({"marches": []}))
+	runner = _begin(_first(CARAVAN))
+	_sally(runner, 200)
+	assert_eq(runner.world.siege.scripted.outcome, ScriptedBattle.Outcome.HELD, "brought in")
+	assert_eq(runner.live.winner, 0)
+
+
+func test_the_marks_of_danger_follow_the_written_columns() -> void:
+	var state := _first(CARAVAN)
+	state.phase = CampaignState.Phase.ASSAULT
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	assert_true(SideForecast.expected(world).is_empty(), "the gang comes by the eastern road only")
+	state = _siege()
+	state.phase = CampaignState.Phase.ASSAULT
+	world = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var sides := SideForecast.expected(world)
+	assert_eq(sides, PackedInt32Array([CastleSides.NORTH, CastleSides.SOUTH]), "the west is free")
+
+
+func test_a_scene_of_days_warns_that_food_runs_out() -> void:
+	var state := _siege()
+	assert_true(SceneCalendar.warns_hunger(state))
+	state.buildings["market"] = true
+	if state.working("market"):
+		assert_false(SceneCalendar.warns_hunger(state))
+	state.buildings.erase("market")
+	state.day = 8
+	assert_false(SceneCalendar.warns_hunger(state), "nobody eats after the last day")
+
+
+## The first morning of [param id], everything before it refused.
+func _first(id: String) -> CampaignState:
+	var profile := StoryProfile.new()
+	while profile.prologue_scene(db.story) != id:
+		assert_true(profile.decline(db.story, profile.prologue_scene(db.story)))
+	return profile.prepare(db, id)
+
+
+func _errand(id: String, terms: Dictionary) -> void:
+	var row := {"day": 1, "vanguard": 0, "crowd": 100}
+	row.merge(terms, true)
+	db.story.nodes[id]["calendar"] = [row]
+
+
+## Opens the gate and sends everyone at the enemy, or to the caravan.
+func _sally(runner: SimRunner, seconds: int) -> void:
+	var world := runner.world
+	var fort := world.siege.fortress
+	var gate := fort.segments[fort.gate_index]
+	runner.queue_command(
+		SiegeCommand.create(world.tick + 1, SiegeCommand.Action.OPEN_GATE, gate.index)
+	)
+	for _i in seconds / 5:
+		if runner.live.winner != SimWorld.NO_WINNER:
+			return
+		var target := fort.face(gate, 1, 300.0)
+		if world.opening != null:
+			target = world.opening.point
+		var ids := PackedInt32Array()
+		for squad in world.squads:
+			if squad.team == 0 and squad.is_alive() and not squad.routed:
+				ids.append(squad.id)
+			elif squad.team == 1 and squad.is_alive() and world.opening == null:
+				target = squad.anchor
+		if not ids.is_empty():
+			runner.queue_command(AttackMoveCommand.create(world.tick + 1, ids, target))
+		_run(runner, 5 * SimWorld.TICK_RATE)
+
+
+func _siege() -> CampaignState:
+	var profile := StoryProfile.new()
+	_pass_by(profile)
 	return profile.prepare(db, SIEGE)
+
+
+## Refuses everything that stands before the siege.
+func _pass_by(profile: StoryProfile) -> void:
+	while profile.decline(db.story, profile.prologue_scene(db.story)):
+		pass
 
 
 ## The second siege's morning, its week already behind.
