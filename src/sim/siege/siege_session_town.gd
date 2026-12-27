@@ -165,6 +165,23 @@ static func _typed_storeless_fits(w: SimWorld) -> bool:
 	)
 
 
+static func _staffed_gate_work_fits(w: SimWorld, kinds: PackedStringArray) -> bool:
+	var p := w.supplies
+	return (
+		p.staffed_gate_work == 0
+		or (
+			p.staffed_gate_work == 1
+			and p.typed_storeless_town == 0
+			and not w.commander.raid
+			and w.assault_player == null
+			and p.town_forge_rules
+			and p.smithy_working
+			and "smithy" in kinds
+			and "market" in kinds
+		)
+	)
+
+
 static func _armor_fits(w: SimWorld, kinds: PackedStringArray) -> bool:
 	var p := w.supplies
 	if p.keep_armor == 0:
@@ -203,6 +220,9 @@ static func fits(w: SimWorld) -> bool:
 		or not p.town_forge_rules
 		or ("warehouse" not in p.buildings and not absent_store)
 		or SiegeRefusal.hit(not _typed_storeless_fits(w), "town: invalid authored format")
+		or SiegeRefusal.hit(
+			not _staffed_gate_work_fits(w, kinds), "town: invalid authored staffed gate work"
+		)
 		or SiegeRefusal.hit(not _armor_fits(w, kinds), "town: invalid garrison or forge armor")
 		or (p.smithy_working and "smithy" not in kinds)
 		or s.incidents.buildings.size() > NAMED
@@ -249,12 +269,11 @@ static func configure_work(kernel: Object, generation: int, w: SimWorld) -> bool
 		var engines := drill.engine_percent if drill != null else 0
 		if hired or fearless or engines > 0:
 			trained.append_array(PackedFloat64Array([squad.id, int(hired), int(fearless), engines]))
-	# The newly authored storeless Town may mend a ruined gate even when it
-	# has no quarry or trained company; the same packet certifies its forge.
-	# Do not change workless historical replay packets.
+	# A marked town needs forge facts for sapper work even without a quarry
+	# or a trained company. Do not change unmarked workless recordings.
 	gate_work = (
 		gate_work
-		and w.supplies.typed_storeless_town == 1
+		and (w.supplies.typed_storeless_town == 1 or w.supplies.staffed_gate_work == 1)
 		and w.supplies.town_forge_rules
 		and w.supplies.smithy_working
 	)
@@ -425,6 +444,9 @@ static func courtyard(w: SimWorld) -> bool:
 		return false
 	if first(w):
 		return fits(w)
+	# Work admission does not select the yard projection format.
+	if w.supplies.staffed_gate_work != 0:
+		return SiegeRefusal.no("town: staffed gate work needs the full courtyard")
 	if rows.is_empty():
 		return not w.supplies.smithy_working and inc.buildings.is_empty()
 	return _legacy_courtyard(w)

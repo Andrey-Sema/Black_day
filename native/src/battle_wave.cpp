@@ -1033,7 +1033,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		constexpr int64_t BARN = 5, OFFICER_SEED = 3, OFFICER_ROLES = 17;
 		const int64_t tail = p.size()-at;
 		const bool typed = tail == BARN+OFFICER_SEED+OFFICER_ROLES;
-		if ((tail != BARN && !typed) || d.raid || d.reserve_task ||
+		if ((tail != BARN && !typed) || d.raid ||
+				(d.reserve_task && (typed || d.day != 1 || d.difficulty || (d.oaths & ~3))) ||
 				d.troops[P::RONDASH].type < 0) return BD_NO;
 		auto &barn = d.barn;
 		barn.gold = count(10000,1);
@@ -1042,7 +1043,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		barn.reach = read(1000,1);
 		const auto text = count(4294967295LL);
 		if (!ok || !map.bounds.has_point(barn.point) || barn.point.x <= map.x+map.half+200) return BD_NO;
-		if (at < p.size()) {
+		if (d.reserve_task && text == 0) {
+			// The reserve has no additional officer stream. Zero marks its quiet
+			// purse; with a bandit line it uses the existing armed-visit path.
+			barn.armed = false;
+		} else if (at < p.size()) {
 			// Unarmed barn: use the independent officer stream, not combat RNG.
 			barn.armed = false;
 			if (typed != d.typed_barn_officer()) return BD_NO;

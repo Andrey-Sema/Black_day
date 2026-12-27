@@ -3,6 +3,8 @@ extends TestCase
 ## Ships the actual seven castle geometries through the campaign/native entry.
 ## Geometry is product data; fixture pace, purse, gate strength and armor are not.
 
+enum RuinMode { QUARRY, STAFFED, OLD_ACTIVE, UNSTAFFED }
+
 const Oracle = preload("res://tools/qa/side_gate_oracle.gd")
 const Verify = preload("res://tools/act1_defense_replay.gd")
 const A := SiegeCommand.Action
@@ -14,6 +16,7 @@ const MEND := 17
 const HOLD := 100
 const LIMIT := 480
 const ROOT_GENERATION := 160000
+const WORK_MARKER := "staffed_gate_work_v1"
 
 
 func test_raven_north_and_south_gate_interlocks() -> void:
@@ -289,7 +292,7 @@ func test_south_ruin_rebuild_waits_for_body_then_replays() -> void:
 
 
 # gdlint: disable=max-returns
-func _ruin(shape: int, side: Vector2) -> void:
+func _ruin(shape: int, side: Vector2, mode: RuinMode = RuinMode.QUARRY) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := _fixture(shape, true)
@@ -297,12 +300,17 @@ func _ruin(shape: int, side: Vector2) -> void:
 	if state == null or not state.verified:
 		fail("ruined gate fixture did not prepare")
 		return
-	for kind: String in ["house", "market", "smithy", "quarry"]:
+	for kind: String in ["house", "market", "smithy"]:
 		assert_eq(state.build(db, kind), "")
-	assert_eq(CampaignSmithy.crew(state, 1), "")
-	assert_eq(Settlement.crew(state, 1), "")
-	assert_eq(Settlement.quarry_workers(state), 1)
-	assert_true(CampaignSmithy.staffed(state))
+	var staffed := mode != RuinMode.UNSTAFFED
+	var quarry := mode == RuinMode.QUARRY
+	if staffed:
+		assert_eq(CampaignSmithy.crew(state, 1), "")
+	if quarry:
+		assert_eq(state.build(db, "quarry"), "")
+		assert_eq(Settlement.crew(state, 1), "")
+	assert_eq(Settlement.quarry_workers(state), int(quarry))
+	assert_eq(CampaignSmithy.staffed(state), staffed)
 	var fort := CampaignFort.saved_battle(db, state.fort).fortress
 	var gate := _side_gate(fort, side)
 	var center := fort.center(gate)
@@ -321,10 +329,20 @@ func _ruin(shape: int, side: Vector2) -> void:
 		return
 	assert_empty(state.audit())
 	assert_true(CampaignBattle.begin(state, false))
+	assert_eq(state.battle_staffed_gate_work, staffed)
+	if mode == RuinMode.OLD_ACTIVE:
+		# Construct the unmarked historical active source, not a claim about new play.
+		state.battle_staffed_gate_work = false
+		var encoded := CampaignCodec.encode(state)
+		assert_false(encoded.contains(WORK_MARKER))
+		state = CampaignCodec.decode(encoded, db, true, true)
+		if state == null or not state.verified or state.battle_staffed_gate_work:
+			fail("historical unmarked active fixture did not restore its original contract")
+			return
 	var replay := CampaignBattle.scenario(state, db)
 	var w := BattleSetup.from_replay(db, replay)
 	var r := SimRunner.new(w, false)
-	var generation := ROOT_GENERATION + 200 + shape * 10
+	var generation := ROOT_GENERATION + 200 + shape * 10 + int(mode) * 2
 	if not r.begin_defense(state, generation):
 		fail("ruin admission: " + SiegeRefusal.text())
 		return
@@ -344,13 +362,26 @@ func _ruin(shape: int, side: Vector2) -> void:
 		fail("no body entered the open ruin")
 		return
 	var repair := SiegeCommand.create(w.tick + 1, A.REPAIR, gate.index, workers)
+	var reason := "" if staffed else CampaignSmithy.GATE_LOCK
+	assert_eq(repair.validate(w), reason)
+	if mode in [RuinMode.OLD_ACTIVE, RuinMode.UNSTAFFED]:
+		_deny_repair(r, replay, state, repair, gate)
+		return
 	if not _give(r, replay, repair):
 		return
 	_advance(r, 42)
 	assert_true(fort.occupied(gate, w.units))
 	assert_eq(gate.hp, 0)
 	assert_true(gate.passable())
-	assert_eq(Verify.verify(state, replay, w, generation + 1), "")
+	var resumed := _save_and_restore(r, replay, state, generation + 1)
+	if resumed == null:
+		return
+	r = resumed
+	w = resumed.world
+	fort = w.siege.fortress
+	gate = _side_gate(fort, side)
+	assert_true(fort.occupied(gate, w.units))
+	assert_eq(gate.hp, 0)
 	if not _give(r, replay, MoveCommand.create(w.tick + 1, ids, post)):
 		return
 	for i in LIMIT:
@@ -371,3 +402,66 @@ func _ruin(shape: int, side: Vector2) -> void:
 static func _advance(r: SimRunner, ticks: int) -> void:
 	r.start(ticks)
 	r.collect()
+
+
+func _save_and_restore(
+	r: SimRunner, replay: Replay, state: CampaignState, generation: int
+) -> SimRunner:
+	var w := r.world
+	var path := "user://qa-gate-pending-%d.json" % generation
+	assert_eq(BattleSave.write(w, replay, 0, CampaignCodec.encode(state), "", path), OK)
+	var saved := BattleSave.read(path)
+	BattleSave.remove(path)
+	if saved == null or not saved.latest or saved.tick != w.tick:
+		fail("pending gate work did not reload the latest signed checkpoint")
+		return null
+	var active := CampaignCodec.decode(saved.campaign, w.db, true, true)
+	if active == null or not active.verified or not active.audit().is_empty():
+		fail("pending gate campaign source was not verified")
+		return null
+	var fresh := BattleSetup.from_replay(w.db, saved.replay)
+	var resumed := SimRunner.new(fresh, false)
+	if (
+		not resumed.begin_defense(active, generation)
+		or not resumed.live.restore(
+			fresh, saved.tick, BattleWitness.taken_orders(saved.replay), saved.checksum
+		)
+	):
+		fail("signed checkpoint refused: " + SiegeRefusal.text())
+		return null
+	assert_eq(active.battle_staffed_gate_work, state.battle_staffed_gate_work)
+	assert_eq(fresh.cpp_ticks, saved.tick)
+	assert_false(fresh.cpp_failed)
+	return resumed
+
+
+func test_staffed_north_gate_repair_does_not_require_a_quarry() -> void:
+	_ruin(3, Vector2.UP, RuinMode.STAFFED)
+
+
+func test_staffed_south_gate_repair_does_not_require_a_quarry() -> void:
+	_ruin(7, Vector2.DOWN, RuinMode.STAFFED)
+
+
+func test_legacy_unmarked_active_ruin_keeps_original_repair_contract() -> void:
+	_ruin(3, Vector2.UP, RuinMode.OLD_ACTIVE)
+
+
+func test_unstaffed_forge_cannot_raise_side_gate() -> void:
+	_ruin(7, Vector2.DOWN, RuinMode.UNSTAFFED)
+
+
+func _deny_repair(
+	r: SimRunner, replay: Replay, state: CampaignState, repair: SiegeCommand, gate: SiegeSegment
+) -> void:
+	var generation := r.world.cpp_generation
+	var deadline := r.world.tick + 44
+	assert_false(r.queue_command(repair))
+	_advance(r, 44)
+	assert_eq(gate.hp, 0)
+	assert_true(gate.passable())
+	assert_eq(r.world.tick, deadline)
+	assert_eq(r.world.cpp_ticks, deadline)
+	assert_false(r.world.cpp_failed)
+	assert_eq(r.live.dropped, 0)
+	assert_eq(Verify.verify(state, replay, r.world, generation + 1), "")

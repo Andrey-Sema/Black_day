@@ -64,6 +64,8 @@ static func encode(state: CampaignState) -> String:
 		data[BattleSupplies.SANCTUARY_LEVEL] = state.battle_sanctuary
 	if state.battle_typed_town and state.phase in BATTLES:
 		data[BattleSupplies.TYPED_STORELESS_DAY_TWO] = true
+	if state.battle_staffed_gate_work and state.phase == CampaignState.Phase.ASSAULT:
+		data[BattleSupplies.STAFFED_GATE_WORK] = true
 	if not state.expedition_front.is_empty():
 		data["expedition_front"] = state.expedition_front
 	state.captains.store(data)
@@ -315,12 +317,31 @@ static func _decode_state(
 		return _unread("the settlement")
 	if data.has("town") and not TownLife.read(state, data["town"]):
 		return _unread("the town")
+	if not _read_staffed_gate_work(state, data):
+		return _unread("the authored staffed gate work")
 	if state.day == 1 and not state.story_id.is_empty():
 		state.hungry = false  # applies to already-started story stages saved before rations
 	if state.story_assault and not DataConvert.to_bool(data.get("expedition")):
 		if state.phase == CampaignState.Phase.MORNING:
 			StoryAssault.fund(state, db)
 	return state
+
+
+## This optional signed fact is checked only after the town's crew has been decoded.
+static func _read_staffed_gate_work(state: CampaignState, data: Dictionary) -> bool:
+	if not data.has(BattleSupplies.STAFFED_GATE_WORK):
+		return true
+	var authored: Variant = data[BattleSupplies.STAFFED_GATE_WORK]
+	if (
+		not authored is bool
+		or not (authored as bool)
+		or state.phase != CampaignState.Phase.ASSAULT
+		or state.battle_typed_town
+		or not CampaignSmithy.staffed(state)
+	):
+		return false
+	state.battle_staffed_gate_work = true
+	return true
 
 
 ## Reservists, the quarry's crew and the attackers' camp (0.16.0; absent in older saves).

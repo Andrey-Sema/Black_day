@@ -531,11 +531,11 @@ struct Map {
 			if (rect.grow(real_t(r)).has_point(p)) return false;
 		return true;
 	}
-	V detour(V a, V b, double r) const {
-		return route(a,b,r,[](V from, V to) { return dist(from,to); },false);
+	V detour(V a, V b, double r, bool finish_field_corner = false) const {
+		return route(a,b,r,[](V from, V to) { return dist(from,to); },false,finish_field_corner);
 	}
 	template <class Leg>
-	V route(V a, V b, double r, const Leg &leg, bool breakthrough) const {
+	V route(V a, V b, double r, const Leg &leg, bool breakthrough, bool finish_field_corner = false) const {
 		if (turrets.clear(min(a.x,b.x),max(a.x,b.x),r+1)) return b;
 		const bool walking = !field.empty() && !breakthrough;
 		double nearest = inf;
@@ -567,8 +567,18 @@ struct Map {
 		V lo = around_box.position, hi = around_box.get_end();
 		std::array<V, 4> corners{lo, vec(hi.x, lo.y), hi, vec(lo.x, hi.y)};
 		for (V p : corners) {
-			if (dist(a, p) < 6 || !available(p, r) || entry(blocking, a, p) >= 0 ||
-			    !step(a, p, r).is_equal_approx(p))
+			if (dist(a, p) < 6) {
+				// A walking anchor must be able to finish the short leg past an inside
+				// corner. Skipping it can send the anchor back towards the opposite face
+				// on alternate ticks. Only finish when the next leg clears this block.
+				if (!finish_field_corner || !walking || a.is_equal_approx(p) || entry(blocking, p, b) >= 0)
+					continue;
+				const auto is_field_wall = [&](Rect wall) { return wall.intersects(blocking); };
+				if (std::none_of(walls.begin(), walls.end(), is_field_wall)) continue;
+				const auto crosses_solid = [&](Rect solid) { return entry(solid.grow(real_t(r)), a, p) >= 0; };
+				if (std::any_of(solids.begin(), solids.end(), crosses_solid)) continue;
+			}
+			if (!available(p, r) || entry(blocking, a, p) >= 0 || !step(a, p, r).is_equal_approx(p))
 				continue;
 			double rest = inf;
 			if (entry(blocking, p, b) < 0)

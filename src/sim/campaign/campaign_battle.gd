@@ -69,8 +69,11 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	# Preserve old replay packets when there is no independently purchased armor.
 	if keep_armor > 0:
 		works[BattleSupplies.KEEP_ARMOR] = keep_armor
-	if state.battle_typed_town and state.phase == CampaignState.Phase.ASSAULT:
-		works[BattleSupplies.TYPED_STORELESS_DAY_TWO] = true
+	if state.phase == CampaignState.Phase.ASSAULT:
+		if state.battle_typed_town:
+			works[BattleSupplies.TYPED_STORELESS_DAY_TWO] = true
+		if state.battle_staffed_gate_work:
+			works[BattleSupplies.STAFFED_GATE_WORK] = true
 	TownLife.project_sanctuary(state, works)
 	PlayerCaptainDeployment.capture(state, works)
 	BowSchool.prepare(state, db, works)
@@ -449,6 +452,11 @@ static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 		and not state.story_assault
 		and state.day == 2
 		and state.building_count("warehouse") == 0
+	)
+	# Mark only a newly begun defense with both sites and a real forge crew.
+	# Active saves and archived replays never acquire the new flag retroactively.
+	state.battle_staffed_gate_work = (
+		not enemy_raid and not state.battle_typed_town and CampaignSmithy.staffed(state)
 	)
 	return true
 
