@@ -44,6 +44,7 @@ func _north_gate(open: bool) -> void:
 		fail("native owner refused: " + SiegeRefusal.text() + " / " + SiegeRefusal.native())
 		return
 	gate = _gate(world)
+	var whole := gate.hp
 	_tick(runner, 20)
 	if open:
 		var order := SiegeCommand.create(world.tick + 1, SiegeCommand.Action.OPEN_GATE, gate_id)
@@ -90,7 +91,7 @@ func _north_gate(open: bool) -> void:
 		if inside:
 			break
 	assert_true(inside, "no northern squad entered the courtyard")
-	assert_eq(gate.hp, gate.max_hp if open else 0)
+	assert_eq(gate.hp, whole if open else 0)
 	assert_eq(world.cpp_ticks, world.tick)
 	assert_eq(runner.live.stopped, "")
 	assert_false(world.cpp_failed)
