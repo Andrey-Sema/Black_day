@@ -13,7 +13,8 @@
   },
   "director": {
    "decoy_ticks": 70,
-   "formation_pace": 86.0
+   "formation_pace": 86.0,
+   "story_assault_time_percent": 100
   },
   "economy": {
    "barracks_squads": 6,
