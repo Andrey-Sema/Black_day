@@ -428,6 +428,8 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		DefensePlan plan;
 		const auto wave = [&](const siege_shadow::Map &ground) {
 			if (plan.make(d,w,ground)) return true;
+			// Never replace Hard Story tactics with the legacy plain plan.
+			if (d.hard_story) return false;
 			plan = {};
 			plan.plain = true;
 			return plan.make(d,w,ground);
@@ -648,6 +650,13 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 				const bool alive = officer.captain > 0 && !w.squads[size_t(officer.captain-1)].members.empty();
 				put({alive ? officer.captain : -1,alive ? officer.escort : -1,alive ? officer.cry_ready : 0});
 			}
+		}
+		if (c.defense.hard_story) {
+			const auto &d = c.defense;
+			const auto &officer = d.drill;
+			const bool alive = officer.captain > 0 && !w.squads[size_t(officer.captain-1)].members.empty();
+			put({d.waves ? d.single_officer_kind()+1 : 0,alive ? officer.captain : -1,
+				alive ? officer.escort : -1,alive ? officer.cry_ready : 0});
 		}
 		if (c.defense.ordered_ruses()) {
 			const auto &d = c.defense;

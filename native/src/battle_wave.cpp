@@ -454,6 +454,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 	}
 	bool shield = false, war = false;
+	int story_officer = -1;
 	if (d.faction_wave() || d.veteran.enabled) {
 		// Roll from the independent captain stream; unsupported officer
 		// composition must fail before the owner is allowed a first tick.
@@ -503,6 +504,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			} else if (d.company_evacuation()) {
 				if (group.count != 2 || group.picks[0] != 2 || group.picks[1] != 2) return BD_NO;
 			} else if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return BD_NO;
+		} else if (d.hard_story) {
+			if (sample%100 < chance) {
+				do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
+				while (sample < (0u-3u)%3u);
+				story_officer = int(sample%3);
+			}
 		} else if (d.oathbound()) {
 			// The opening pair is guaranteed; any late reinforcements
 			// or a different pair still require a different contract.
@@ -541,10 +548,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		const auto tail = p.size()-at-9-d.wave_count;
 		// A later veteran morning adds the camp and intel block read above.
-		if (d.wave_count != 3 || (d.day != 1 && d.oathbound())) return BD_NO;
+		if ((!d.hard_story && d.wave_count != 3) || (d.day != 1 && d.dread_line())) return BD_NO;
 		// A later veteran morning carries no officer contract: a rolled officer stays home.
 		if (d.day >= 2) war = shield = false;
-		if (d.oathbound()) {
+		if (d.hard_story) {
+			if (tail != 21 && tail != 27) return BD_NO;
+		} else if (d.oathbound()) {
 			if (tail != 13 && tail != 17) return BD_NO;
 		} else {
 			// The night-raid oath leaves the ordinary veteran's daylight contract unchanged.
@@ -565,7 +574,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.traps_per_sapper = count(100,1);
 		for (int64_t i = 0; i < d.wave_count; ++i) v.flank_seed[size_t(i)] = count(4294967295LL);
 		d.dressing_period = count(10000,1);
-		if ((tail && !war) || tail == 17) {
+		if (!d.hard_story && ((tail && !war) || tail == 17)) {
 			// Optional veteran extension. Do not accept an armed purse
 			// or a reserve whose release overlaps the next wave.
 			d.barn.gold = count(10000,1);
@@ -575,12 +584,34 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.barn.armed = false;
 			if (!map.bounds.has_point(d.barn.point) || x <= map.x+map.half+200) return BD_NO;
 		}
+		if (d.hard_story && tail == 27) {
+			auto &barn = d.barn;
+			barn.gold = count(10000,1);
+			const auto x = read(100000,-100000), y = read(100000,-100000);
+			barn.point = vec(x,y);
+			barn.reach = read(1000,1);
+			const auto text = count(4294967295LL);
+			barn.armed = count(1) != 0;
+			if (!ok || d.reserve_task || !map.bounds.has_point(barn.point) ||
+					x <= map.x+map.half+200 || d.troops[P::RONDASH].type < 0) return BD_NO;
+			if (barn.armed && talk.active()) {
+				barn.line = int64_t(talk.words.size());
+				talk.words.push_back(text);
+			}
+		}
 		if (tail) {
 			// Reserve releases need not be paired with a barn incident.
 			v.reserve_percent = count(80,1);
 			v.reserve_delay = count(10000,1);
 			if (v.reserve_delay >= q.interval*100/q.speed ||
 					d.troops[P::SWORD].type < 0 || d.troops[P::CROSSBOW].type < 0) return BD_NO;
+		}
+		if (d.hard_story) {
+			d.wight = count(n-1,P::ARCHER+1);
+			d.wight_cost = count(10000,1);
+			if (!ok || d.troops[size_t(d.wight)].type < 0 ||
+					!(w.definitions[size_t(d.troops[size_t(d.wight)].type)].tags & BattleEvents::UNDEAD) ||
+					!import_single_officer(story_officer)) return BD_NO;
 		}
 		if (shield || war) {
 			auto &officer = d.oathbound() ? d.war : d.drill;
@@ -1023,11 +1054,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		d.troops.push_back(d.answer.counter);
 		w.definitions[size_t(d.answer.counter.type)].lucky = d.answer.counter_lucky;
 	}
-	const bool inspect = d.reserve_task || d.raid;
+	const bool inspect = (d.reserve_task || d.raid) && !d.hard_story;
 	// Ordinary defenses must not advertise an active owner if the first
 	// real wave is outside the supported doctrine. Legacy inspectors differ.
 	if (!d.wave.make(d,w,map)) {
-		if (!d.town) return inspect;
+		if (!d.town || d.hard_story) return inspect;
 		d.wave = {};
 		d.wave.plain = true;
 		if (!d.wave.make(d,w,map)) return inspect;
@@ -1095,7 +1126,7 @@ bool NativeSiegeSession::Core::release_reserve() {
 	const auto edge = map.bounds.get_end().x-60.0;
 	const auto shift = std::max(double(d.rules.approach),edge-map.x-900.0);
 	const auto y = map.front[size_t(lane)].middle();
-	const int64_t ordinary[] = {plan.reserve_front,d.oathbound() ? d.wight : int64_t(P::CROSSBOW),P::SWORD};
+	const int64_t ordinary[] = {plan.reserve_front,d.dread_line() ? d.wight : int64_t(P::CROSSBOW),P::SWORD};
 	const int64_t empire[] = {d.sortie.line,d.sortie.line,d.company.enabled ? d.wight : d.sortie.special};
 	const auto *kinds = d.faction_wave() ? empire : ordinary;
 	auto price = [&](int64_t kind) {

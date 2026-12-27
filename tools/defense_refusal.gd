@@ -232,7 +232,11 @@ static func _trial_front(w: SimWorld) -> bool:
 
 
 static func _hard_trial(w: SimWorld) -> bool:
-	return Defense._veteran(w) or (w.front != null and (Orchard.fits(w) or Quay.fits(w)))
+	return (
+		Town.Hard.fits(w)
+		or Defense._veteran(w)
+		or (w.front != null and (Orchard.fits(w) or Quay.fits(w)))
+	)
 
 
 static func _day(w: SimWorld) -> String:
@@ -250,7 +254,10 @@ static func _day(w: SimWorld) -> String:
 		term = _part("_day_camp: ", day_camp.bind(w))
 	if term.is_empty() and w.front == null:
 		var opening := (
-			Defense._opening(d, w.opening, true) or Defense._veteran(w) or Defense.Escort.fits(w)
+			Defense._opening(d, w.opening, true)
+			or Town.Hard.fits(w)
+			or Defense._veteran(w)
+			or Defense.Escort.fits(w)
 		)
 		term = _first([["_opening (and not _veteran or an escort)", not opening]])
 	return term
@@ -405,7 +412,7 @@ static func town_campaign(state: CampaignState, w: SimWorld) -> String:
 	return _first(
 		[
 			["state.challenge", not Town.challenge_fits(state, w)],
-			["warehouse count", state.building_count("warehouse") != store],
+			["warehouse count", Town.expected_sites(state, "warehouse") != store],
 			["yard site not in Town.SITES: " + foreign, not foreign.is_empty()],
 			["count " + count, not count.is_empty()],
 			["yard site not bought: " + stray, not stray.is_empty()],

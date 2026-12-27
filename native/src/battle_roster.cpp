@@ -232,7 +232,10 @@ bool NativeSiegeSession::Core::restore_roster(const F &initial) {
 		const auto &d = roster[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
 		const auto &o = orders[size_t(s.key.id - 1)];
 		if (row[STANCE] != (o.stance == 1 ? 1 : o.patrol ? 0 : o.mode == 2 ? 3 : 2)) return BD_NO;
-		if (row[WALL] != double(s.wall_section) || row[PIECES] != double(s.wall_modules.size()) ||
+		// Field-wall module ids are sparse in the deployment packet. Compare the same dense
+		// section index import_roster validated, not the public id (100000+).
+		const auto wall = row[WALL] < 0 ? -1 : dense_section(int64_t(row[WALL]));
+		if (wall != s.wall_section || row[PIECES] != double(s.wall_modules.size()) ||
 				row[BONUS_REACH] != (s.wall_section >= 0 ? wall_reach : 0) ||
 				(s.wall_section >= 0 && row[SPACING] != std::min(d.spacing, d.radius * wall_ratio))) return BD_NO;
 		s.spirit.baseline = int64_t(row[MORALE]);

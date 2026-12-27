@@ -439,7 +439,13 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			var engine := w.siege.get_machine(w.front.boss_engine)
 			out.append(w.front.boss_engine)
 			out.append(int(engine != null and engine.active()))
-		var pair := w.commander.hard and w.front == null and w.commander.escalation in [12, 13]
+		var hard_story := Director.Hard.fits(w)
+		var pair := (
+			w.commander.hard
+			and w.front == null
+			and w.commander.escalation in [12, 13]
+			and not hard_story
+		)
 		var formation := SiegeSession.Defense.Orchard.company_profile(w)
 		if formation:
 			out.append(incidents.barn_gold)
@@ -454,6 +460,23 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				out.append(member.id)
 				out.append(member.escort_id)
 				out.append(member.ability_ready)
+		if hard_story:
+			if incidents.barn_gold:
+				out.append(incidents.barn_gold)
+				out.append(int(incidents.barn_taken))
+			var officer: SimSquad = null
+			for member in w.captain_squads:
+				if member.team == 1:
+					officer = member
+					break
+			var planned := w.commander.captain_kinds
+			var kind := 0
+			if not planned.is_empty():
+				kind = [&"drill_captain", &"war_captain", &"shield_captain"].find(planned[0]) + 1
+			out.append(kind)
+			out.append(officer.id if officer != null else -1)
+			out.append(officer.escort_id if officer != null else -1)
+			out.append(officer.ability_ready if officer != null else 0)
 		if pair:
 			if incidents.barn_gold:
 				out.append(incidents.barn_gold)
@@ -471,6 +494,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				out.append(cap.ability_ready if cap != null else 0)
 		if (
 			pair
+			or hard_story
 			or formation
 			or (w.front != null and w.front.terrain == "port" and w.commander.escalation == 18)
 		):

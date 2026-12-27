@@ -471,7 +471,7 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	// the two officers. Other Empire packets retain the old ceiling.
 	// A courtyard front adds the counter pavise to the roster (Town.append_answer).
 	const int extra = yard ? 1 : 0;
-	types = (p[0] == 18 || p[0] == 19) ? get(26,26+extra) : get(7,((p[0] == 9 || p[0] == 10) ? 26 : 25)+extra);
+	types = p[0] == 39 ? get(7,32) : (p[0] == 18 || p[0] == 19) ? get(26,26+extra) : get(7,((p[0] == 9 || p[0] == 10) ? 26 : 25)+extra);
 	for (auto &value : muster) value = get(0,double(types-1));
 	reserve_percent = get(0,100);
 	reserve_ticks = get(1,10000);
@@ -695,7 +695,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	const bool recruit_two = d.recruit_two_front_day();
 	if (!d.active || w.tick+1 != d.next || d.day < 1 || d.waves >= d.wave_count ||
 			(!d.faction_wave() && !d.veteran.enabled && !d.raid && (d.difficulty || r.split || r.battery <= 1)) ||
-			(d.oaths & 5 && !recruit_two && !(d.veteran.enabled && d.oaths == 1) && !d.oathbound() && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2 || (d.day >= 3 && !d.raid)) ||
+			(d.oaths & 5 && !recruit_two && !(d.veteran.enabled && d.oaths == 1) && !d.dread_line() && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2 || (d.day >= 3 && !d.raid)) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.band.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers) return BD_NO;
 	// NightRaid.send: one wave from the raid purse, no ruses, captains,
@@ -817,7 +817,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (!plain && d.sortie.enabled && !d.company.enabled && (threat || (!answer_shape && shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return BD_NO;
 	// Veterans answer the threat in the courtyard and with yesterday's intel.
 	const bool veteran_counters = d.veteran.enabled && (d.town || (r.intel && !d.raid));
-	if (!plain && d.veteran.enabled && ((!veteran_counters && (opposing_ranged || opposing_riders)) ||
+	if (!plain && d.veteran.enabled && !d.hard_story && ((!veteran_counters && (opposing_ranged || opposing_riders)) ||
 			(shape != 1 && shape != 4 && shape != 9 && shape != 11 && !(veteran_counters && shape == 6) &&
 			!(two && (shape == 5 || shape == 7 || shape == 12)) &&
 			!(d.drill.bulwark_rallies && (shape == 0 || shape == 3)) &&
@@ -1104,7 +1104,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			++squads;
 			return true;
 		};
-		std::vector<int64_t> mix = {line,d.oathbound() ? d.wight : int64_t(CROSSBOW),SWORD};
+		std::vector<int64_t> mix = {line,d.dread_line() ? d.wight : int64_t(CROSSBOW),SWORD};
 		for (int64_t i = 0; i < d.veteran.counter_weight; ++i) {
 			if (opposing_ranged >= d.adapt_ranged) mix.insert(mix.end(),{CROSSBOW,d.pavise});
 			if (opposing_riders >= d.adapt_riders) mix.push_back(d.pike);
@@ -1195,7 +1195,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 					++squads;
 				}
 			}
-			if (kind == CROSSBOW && d.oathbound()) kind = d.wight;
+			if (kind == CROSSBOW && d.dread_line()) kind = d.wight;
 			const auto cost = price(kind);
 			if (spent+cost > limit) continue;
 			spent += cost;

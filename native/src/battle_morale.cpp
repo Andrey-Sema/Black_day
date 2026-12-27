@@ -96,7 +96,7 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 			r.fit.push_back(factor);
 		}
 	}
-	const bool chain = defense.company.enabled || defense.oathbound();
+	const bool chain = defense.company.enabled || defense.oathbound() || defense.hard_story;
 	if (data.size() < at + 11 + int(chain) || (data.size() - at - int(chain)) % 2 != 1) return BD_NO;
 	for (int offset : {0,1,2,4}) if (data[at+offset] != std::floor(data[at+offset])) return BD_NO;
 	auto &hero = w.combat;

@@ -1,0 +1,797 @@
+{
+  "build": "0.37.13",
+  "commands": [],
+  "seed": 1026,
+  "setup": {
+    "allied_walkaround_v1": true,
+    "army_balance_v1": true,
+    "campaign": {
+      "armor": 2,
+      "assault_intel": {},
+      "barn": {},
+      "barracks_drill": false,
+      "books": {},
+      "buildings": [
+        "warehouse",
+        "smithy",
+        "market",
+        "house"
+      ],
+      "castle": 0,
+      "challenge": 1,
+      "day": 1,
+      "deadline": 260,
+      "doctrine": {},
+      "enemy_camp": {},
+      "escalation": 0,
+      "extra_ladders": 7,
+      "extra_squads": 4,
+      "fort": {
+        "buildings": [
+          {
+            "hp": 160,
+            "kind": "smithy",
+            "x": 523.6318359375,
+            "y": 246.505508422852
+          },
+          {
+            "hp": 160,
+            "kind": "market",
+            "x": 682.679504394531,
+            "y": 211.873458862305
+          },
+          {
+            "hp": 160,
+            "kind": "house",
+            "x": 437.349609375,
+            "y": 21.4617176055908
+          }
+        ],
+        "castle": 1,
+        "perimeter": [
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          1190,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          1190,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          1190,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          1190,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850
+        ],
+        "powder_site": {
+          "x": 864,
+          "y": 1002
+        },
+        "ring_turret_hp": {
+          "0": 420,
+          "1": 420,
+          "2": 420,
+          "3": 420,
+          "4": 300,
+          "5": 300,
+          "6": 300,
+          "7": 300,
+          "8": 300,
+          "9": 300,
+          "10": 300,
+          "11": 300
+        },
+        "towers": {
+          "608": {
+            "branch": 0,
+            "hp": 374,
+            "kind": "arrow",
+            "level": 1,
+            "site": 608
+          },
+          "864": {
+            "branch": 0,
+            "hp": 517,
+            "kind": "cannon",
+            "level": 1,
+            "site": 864
+          },
+          "1120": {
+            "branch": 0,
+            "hp": 330,
+            "kind": "watch",
+            "level": 1,
+            "site": 1120
+          }
+        },
+        "traps": {
+          "7": "stakes",
+          "11": "moat",
+          "13": "tar_pit"
+        },
+        "wall_levels": {},
+        "walls": [
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          1190,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          1190,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850,
+          850
+        ],
+        "warehouse": 135,
+        "west_field": true,
+        "west_march_v1": true,
+        "works": {
+          "towers": [
+            {
+              "branch": 0,
+              "hp": 704,
+              "kind": "catapult",
+              "level": 1,
+              "site": -21,
+              "x": 999.039184570313,
+              "y": 1215.14135742188
+            },
+            {
+              "branch": 0,
+              "hp": 704,
+              "kind": "catapult",
+              "level": 1,
+              "site": -22,
+              "x": 997.75634765625,
+              "y": 287.099395751953
+            },
+            {
+              "branch": 0,
+              "hp": 704,
+              "kind": "catapult",
+              "level": 1,
+              "site": -40,
+              "x": 1369.53466796875,
+              "y": 1259.787109375
+            },
+            {
+              "branch": 0,
+              "hp": 704,
+              "kind": "catapult",
+              "level": 1,
+              "site": -41,
+              "x": 1366.35400390625,
+              "y": 250.841583251953
+            },
+            {
+              "aim": -75,
+              "branch": 0,
+              "hp": 704,
+              "kind": "catapult",
+              "level": 1,
+              "site": -42,
+              "x": 460.318969726563,
+              "y": -235.692794799805
+            }
+          ],
+          "traps": [
+            {
+              "hp": 65,
+              "kind": "tar_pit",
+              "x": 1549.09619140625,
+              "y": 1434.59521484375
+            },
+            {
+              "hp": 65,
+              "kind": "tar_pit",
+              "x": 1542.5673828125,
+              "y": 1357.93054199219
+            },
+            {
+              "hp": 65,
+              "kind": "tar_pit",
+              "x": 1503.39404296875,
+              "y": 1521.15222167969
+            },
+            {
+              "hp": 65,
+              "kind": "tar_pit",
+              "x": 1588.8134765625,
+              "y": 1517.03051757813
+            }
+          ],
+          "unified_field_walls_v1": true,
+          "walls": [
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": -26,
+              "y": 480
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 94,
+              "y": 480
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 214,
+              "y": 480
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 450,
+              "y": 480
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 570,
+              "y": 480
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 690,
+              "y": 480
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": -26,
+              "y": 1184
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 94,
+              "y": 1184
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 214,
+              "y": 1184
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 450,
+              "y": 1184
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 570,
+              "y": 1184
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 690,
+              "y": 1184
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": -92,
+              "y": 594
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": -92,
+              "y": 714
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": -92,
+              "y": 950
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": -92,
+              "y": 1070
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 756,
+              "y": 594
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 756,
+              "y": 714
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 756,
+              "y": 950
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 756,
+              "y": 1070
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 1192,
+              "y": 160
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 1312,
+              "y": 160
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 1432,
+              "y": 160
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1460,
+              "y": 252
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1460,
+              "y": 372
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1460,
+              "y": 492
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1460,
+              "y": 612
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1460,
+              "y": 732
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1460,
+              "y": 852
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1460,
+              "y": 972
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1460,
+              "y": 1092
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1460,
+              "y": 1212
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1460,
+              "y": 1332
+            },
+            {
+              "across": false,
+              "hp": 520,
+              "level": 1,
+              "x": 1429.38916015625,
+              "y": 2441.28588867188
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 1192,
+              "y": 1440
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 1312,
+              "y": 1440
+            },
+            {
+              "across": true,
+              "hp": 520,
+              "level": 1,
+              "x": 1432,
+              "y": 1440
+            }
+          ]
+        }
+      },
+      "gate_broken": false,
+      "general_raid_duty": false,
+      "gold": 953,
+      "hard": true,
+      "hungry": false,
+      "keep_relief": true,
+      "mana": 6,
+      "manual_ground_facing_v1": true,
+      "mission": "raven_keep",
+      "opening": true,
+      "opening_v1": {
+        "kind": "reserve",
+        "radius": 100,
+        "reward": 24,
+        "seconds": 6
+      },
+      "palette": 1,
+      "powder": 435,
+      "quarry_workers": 0,
+      "raid_room": 0,
+      "roster": [
+        {
+          "fit": 7,
+          "gear": 0,
+          "id": 1,
+          "kind": "pikeman",
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 7,
+          "gear": 0,
+          "id": 2,
+          "kind": "pikeman",
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 8,
+          "gear": 0,
+          "id": 3,
+          "kind": "swordsman",
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 8,
+          "gear": 0,
+          "id": 4,
+          "kind": "swordsman",
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 8,
+          "gear": 0,
+          "id": 5,
+          "kind": "archer",
+          "wall": 86,
+          "wall_modules": [
+            86,
+            85
+          ],
+          "wall_seats": [
+            340,
+            341,
+            342,
+            343,
+            344,
+            345,
+            346,
+            347
+          ],
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 8,
+          "gear": 0,
+          "id": 6,
+          "kind": "archer",
+          "wall": 35,
+          "wall_modules": [
+            35,
+            34
+          ],
+          "wall_seats": [
+            136,
+            137,
+            138,
+            139,
+            140,
+            141,
+            142,
+            143
+          ],
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 5,
+          "gear": 0,
+          "id": 7,
+          "kind": "arquebusier",
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 5,
+          "gear": 0,
+          "id": 8,
+          "kind": "arquebusier",
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 7,
+          "gear": 0,
+          "id": 9,
+          "kind": "sapper",
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 1,
+          "gear": 0,
+          "id": 10,
+          "kind": "captain",
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 4,
+          "gear": 0,
+          "id": 11,
+          "kind": "medic",
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 4,
+          "gear": 0,
+          "id": 12,
+          "kind": "standard",
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 8,
+          "gear": 0,
+          "id": 13,
+          "kind": "archer",
+          "wall": 100053,
+          "wall_modules": [
+            100053,
+            100052
+          ],
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 8,
+          "gear": 0,
+          "id": 14,
+          "kind": "archer",
+          "wall": 100050,
+          "wall_modules": [
+            100050,
+            100051
+          ],
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 8,
+          "gear": 0,
+          "id": 15,
+          "kind": "archer",
+          "wall": 100063,
+          "wall_modules": [
+            100063,
+            100062
+          ],
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 8,
+          "gear": 0,
+          "id": 16,
+          "kind": "archer",
+          "wall": 100049,
+          "wall_modules": [
+            100049,
+            100048
+          ],
+          "wounded": [],
+          "xp": 0
+        },
+        {
+          "fit": 8,
+          "gear": 0,
+          "id": 17,
+          "kind": "archer",
+          "wall": 100061,
+          "wall_modules": [
+            100061,
+            100060
+          ],
+          "wounded": [],
+          "xp": 0
+        }
+      ],
+      "sabotage": [
+        "market",
+        "smithy"
+      ],
+      "school": false,
+      "sealed_gate": false,
+      "smithy_working": true,
+      "story_budget": 9653,
+      "story_budget_limit": 132087,
+      "tiltyard_daily": false,
+      "traitor_bonus": 0,
+      "waves": 3,
+      "well_muster_v1": true,
+      "west_budget": 4137
+    },
+    "castle_balance_v1": true,
+    "commander": 1,
+    "crown_reserve_cap_v1": true,
+    "enemy_engine_durability_v1": true,
+    "frost_retirement_v1": true,
+    "layout": "march",
+    "left": {},
+    "left_holds": true,
+    "oaths": 7,
+    "patriarch_balance_v1": true,
+    "raid": false,
+    "right": {},
+    "shared_ranged_wall_slots_v1": true,
+    "siege": true,
+    "siege_tuning_v2": true,
+    "talk": true,
+    "tower_auto_guns_v1": true,
+    "unified_field_walls_v1": true,
+    "west_support_v2": true,
+    "wounded_routes_v1": true
+  },
+  "setup_id": "commander_assault",
+  "version": 10
+}

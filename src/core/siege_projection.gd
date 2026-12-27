@@ -392,17 +392,21 @@ static func _defense(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 		and not incident.barn_gold
 	)
 	war = war or (evacuation and w.front.faction_id == "barons")
-	var typed_officer := Director.typed_barn_officer(w)
+	var hard_story := Director.Hard.fits(w)
+	var typed_officer := Director.typed_barn_officer(w) or hard_story
 	var officer_kind := -1
 	if typed_officer:
 		if not p.get("single_captain_kind") is int or p.single_captain_kind not in [-1, 0, 1, 2]:
 			return false
 		officer_kind = p.single_captain_kind
 		war = officer_kind == 1
-	var pair := d.hard and w.front == null and d.escalation in [12, 13]
+	var pair := d.hard and w.front == null and d.escalation in [12, 13] and not hard_story
 	var company := SiegeSession.Defense.Orchard.company_profile(w)
 	var tracked := (
-		pair or company or (w.front != null and w.front.terrain == "port" and d.escalation == 18)
+		pair
+		or hard_story
+		or company
+		or (w.front != null and w.front.terrain == "port" and d.escalation == 18)
 	)
 	if war or tracked or (incident.barn_gold and not incident.barn_bandits):
 		if (
