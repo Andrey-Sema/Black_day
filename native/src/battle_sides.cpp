@@ -13,9 +13,16 @@ bool whole(double v, double lo, double hi) { return v >= lo && v <= hi && v == s
 // most of its archers' reach.
 constexpr double BERTH = 330;
 constexpr double SALLY_BERTH = 90;
+// Past the end of the eastern curtain one can get to the side field
+// without crossing that curtain. Do not treat the whole eastern field as a corner.
+int east_corner(const siege_shadow::Map &map, Vec point, double body) {
+	if (point.x < map.x || !map.past_front(point.y,body)) return 0;
+	return point.y < map.y_middle() ? -1 : 1;
+}
 // An open gate or a fallen module of the side wall that this field lies before.
 bool sally_breach(const siege_shadow::Map &map, godot::Vector2 beside, double body) {
-	const int field = map.beside(beside);
+	const int side = map.beside(beside);
+	const int field = side ? side : east_corner(map,beside,body);
 	if (!field) return BD_NO;
 	const auto &row = field < 0 ? map.top : map.bottom;
 	return std::any_of(row.begin(),row.end(),[&](const auto &s) { return s.open && s.gap(map.opening) > body; });
@@ -103,12 +110,18 @@ std::optional<Vec> NativeSiegeSession::Core::east_way(Vec from, Vec goal, double
 		// one of them alone the choice turned over halfway along the wall.
 		if (back && (!(here || there) || double(from.x) + goal.x < map.x + map.rear)) return std::nullopt;
 	}
-	if (inside && far) return goal;
 	const double corner = map.x + map.half + SALLY_BERTH, strip = map.half + body + 4;
 	const double north = map.road(-1), south = map.road(1);
+	const int from_wing = east_corner(map,from,body), to_wing = east_corner(map,goal,body);
 	const auto rim = [&](int side) { return side < 0 ? north : south; };
 	const auto beyond = [&](int side) { return side < 0 ? from.y <= north + 8 : from.y >= south - 8; };
 	const int nearer = from.y < map.y_middle() ? -1 : 1;
+	if (inside && far) {
+		// First get through that side wall, then take the existing road around the corner.
+		if (!front && to_wing && sally_breach(map,goal,body))
+			return vec((map.x + map.rear) * 0.5,rim(to_wing));
+		return goal;
+	}
 	if (inside) return vec(corner,rim(there ? there : nearer));
 	if (east) {
 		// Level with the end of the wall: off its line before turning along it.
@@ -124,14 +137,21 @@ std::optional<Vec> NativeSiegeSession::Core::east_way(Vec from, Vec goal, double
 		if (home && front) return lip ? vec(corner,from.y) : goal;
 		int side = there ? there : nearer;
 		if (home) {
-			if (sally_breach(map,vec((map.x + map.rear) * 0.5,north),body)) side = -1;
+			if (from_wing && sally_breach(map,from,body)) side = from_wing;
+			else if (sally_breach(map,vec((map.x + map.rear) * 0.5,north),body)) side = -1;
 			else if (sally_breach(map,vec((map.x + map.rear) * 0.5,south),body)) side = 1;
 			else if (!back) return vec(map.x + map.half + body + 24,gate_height(map,goal.y));
 		}
 		if (!beyond(side)) return vec(corner,rim(side));
 		return there ? goal : vec(map.x - strip - 30,rim(side));
 	}
-	if (here) return vec(corner,rim(here));
+	if (here) {
+		// Clear the side arch before turning east. Until then the masonry needs an
+		// exit point on the side field itself, not one beyond the end of the curtain.
+		if (far && to_wing == here && !beyond(here))
+			return vec(from.x,rim(here));
+		return vec(corner,rim(here));
+	}
 	// From the western field round one of the far corners.
 	double west = map.rear - map.half;
 	for (const auto &box : map.bastions) west = std::min(west,double(box.position.x));

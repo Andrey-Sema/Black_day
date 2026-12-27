@@ -273,7 +273,10 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 			return e.engine && e.kind == DefensePlan::CATAPULT;
 		});
 		if (artillery >= 0 && (r.catapults<0 || used+paid < r.catapults)) engine(DefensePlan::CATAPULT,artillery,limit-support);
-		if (!engine(main.gate ? DefensePlan::RAM : DefensePlan::LADDER,lane,limit-support)) {
+		const auto opener = main.gate ? DefensePlan::RAM : DefensePlan::LADDER;
+		const bool bought_opener = (!aside || opener != DefensePlan::RAM || d.sides.rams > 0) &&
+				engine(opener,lane,limit-support);
+		if (!bought_opener) {
 			for (int64_t turn = 0; turn <= 8; ++turn) { // WestAssault.LADDER_SEARCH either way
 				const auto index = lane + (turn+1)/2 * (turn % 2 ? -1 : 1);
 				if (index < 0 || index >= count || modules[size_t(index)].gate || !modules[size_t(index)].standing ||
@@ -288,7 +291,8 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 			auto lobs = used+paid;
 			for (int64_t k = 0; k < d.sides.catapults && (r.catapults < 0 || lobs < r.catapults); ++k, ++lobs)
 				if (!engine(DefensePlan::CATAPULT,lane,limit-3*support)) break;
-			for (int64_t k = 0; k < d.sides.rams; ++k)
+			// A ram bought to open a gate counts toward the column's limit.
+			for (int64_t k = bought_opener && opener == DefensePlan::RAM ? 1 : 0; k < d.sides.rams; ++k)
 				if (!engine(DefensePlan::RAM,lane,limit-3*support)) break;
 		}
 	}
