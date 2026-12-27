@@ -19,15 +19,14 @@ const HUNGRY_RAID_MODE := 128
 
 static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 	if (
-		w == null
-		or w.tick != 0
-		or w.attacker_controlled
-		or w.assault_player != null
-		or w.siege == null
-		or w.commander == null
-		or w.supplies == null
-		or w.morale == null
-		or w.camp == null
+		SiegeRefusal.hit(w == null, "day: missing world")
+		or SiegeRefusal.hit(w.tick != 0, "day: world.tick = %d, expected 0" % w.tick)
+		or SiegeRefusal.hit(w.attacker_controlled or w.assault_player != null, "day: not a defense")
+		or SiegeRefusal.hit(w.siege == null, "day: missing siege")
+		or SiegeRefusal.hit(w.commander == null, "day: missing commander")
+		or SiegeRefusal.hit(w.supplies == null, "day: missing battle supplies")
+		or SiegeRefusal.hit(w.morale == null, "day: missing morale state")
+		or SiegeRefusal.hit(w.camp == null, "day: missing enemy camp")
 		or (
 			w.front != null
 			and not (
@@ -62,8 +61,10 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		if SiegeRefusal.hit(not _night(w), "night: the raid's terms"):
 			return {}
 	elif (
-		not d.west_front
-		or (w.front == null and not s.machines.is_empty())
+		SiegeRefusal.hit(not d.west_front, "day: commander.west_front is disabled")
+		or SiegeRefusal.hit(
+			w.front == null and not s.machines.is_empty(), "day: machines already deployed"
+		)
 		or SiegeRefusal.hit(not _day_camp(w), "day: the enemy's camp")
 		or (
 			w.front == null
@@ -79,13 +80,16 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or (d.hard and ordinary_trial and w.front != null and (Orchard.fits(w) or Quay.fits(w)))
 	)
 	if (
-		d.endless
-		or (d.hard and not (veteran_trial or hard_front))
-		or d.west_raid != d.raid
-		or d.waves
-		or d.spent
-		or d.west_spent
-		or d.next_wave != 1
+		SiegeRefusal.hit(d.endless, "day: endless defense is unsupported")
+		or SiegeRefusal.hit(
+			d.hard and not (veteran_trial or hard_front), "day: unsupported Hard contract"
+		)
+		or SiegeRefusal.hit(d.west_raid != d.raid, "day: commander.west_raid differs from raid")
+		or SiegeRefusal.hit(d.waves != 0, "day: commander already deployed a wave")
+		or SiegeRefusal.hit(d.spent != 0 or d.west_spent != 0, "day: enemy purse already spent")
+		or SiegeRefusal.hit(
+			d.next_wave != 1, "day: commander.next_wave = %d, expected 1" % d.next_wave
+		)
 		or not d.recent_lane_losses.is_empty()
 		or d.smoke_until
 		or d.feint_until
@@ -124,7 +128,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 	):
 		return {}
 	for squad in w.squads:
-		if squad.team != 0:
+		if SiegeRefusal.hit(squad.team != 0, "day: enemy squad %d already deployed" % squad.id):
 			return {}
 	for tower: SiegeTower in s.towers.values():
 		if tower.ready_at or tower.struck_until or tower.heat_until or tower.sabotaged_until:

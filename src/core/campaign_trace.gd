@@ -74,9 +74,11 @@ static func battle_line(world: SimWorld, state: CampaignState, reason: String, u
 		)
 	if reason.is_empty():
 		return line + "; C++ took it in %d ms" % (usec / 1000)
-	return (
-		line + "; C++ REFUSED: %s [%s] [%s]" % [reason, SiegeRefusal.text(), SiegeRefusal.native()]
-	)
+	# Admission's reason already includes the attempt's trace on the normal route. A raw
+	# native trail could instead refer to a previous launch, command, or tick.
+	line += "; C++ REFUSED: " + reason
+	var detail := SiegeRefusal.text()
+	return line + " [%s]" % detail if SiegeRefusal.noted() and detail not in reason else line
 
 
 ## A save that did not open, with the first field that was wrong.

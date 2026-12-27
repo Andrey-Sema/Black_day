@@ -10727,6 +10727,9 @@ msgstr "Выступить"
 msgid "The road is safe again. Bruno nods: that is how it is done."
 msgstr "На дороге снова спокойно. Бруно кивает: вот так это и делается."
 
+msgid "The written battle could not be loaded. No result was recorded."
+msgstr "Сюжетный бой не удалось загрузить. Результат не записан."
+
 msgid "The caravan is lost. Load a checkpoint to retry."
 msgstr "Обоз потерян. Загрузите контрольную точку, чтобы попробовать снова."
 

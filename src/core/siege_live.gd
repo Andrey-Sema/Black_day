@@ -125,7 +125,7 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 		or info.get("defense_revision") != 1
 		or info.get("defense_display") != 1
 	):
-		return SiegeRefusal.no("the owner's first frame: %s" % SiegeRefusal.native())
+		return SiegeRefusal.no("admission: the owner did not publish a valid defense frame")
 	var checked := preload("res://src/core/siege_checked_state.gd").new()
 	return (
 		info.snapshot == checked.capture(w, generation)

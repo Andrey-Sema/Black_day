@@ -26,13 +26,19 @@ static func no(why: String) -> bool:
 	return false
 
 
+## Whether this admission has a reason more specific than a generic launch refusal.
+static func noted() -> bool:
+	return not _trail.is_empty()
+
+
 ## The last notes, the innermost first, with the owner's own.
 static func text() -> String:
 	var from := maxi(0, _trail.size() - SHOWN)
 	return " < ".join(_trail.slice(from)) if not _trail.is_empty() else "no reason noted"
 
 
-## Where the C++ owner itself last said no (file:line of native/src).
+## Last process-wide native notes (native/src file:line). Useful just after a failed command
+## or tick. They cannot prove which admission failed: the new attempt might not call C++ at all.
 static func native() -> String:
 	if not ClassDB.class_exists(&"NativeSiegeSession"):
 		return ""
