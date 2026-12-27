@@ -3,10 +3,14 @@ extends TestCase
 ## through SimCommand (tools/act1_play.gd, docs/ACT1_CPP.md): every battle on C++, validate,
 ## the owner's own replay, the victory recorded and the next scene begun.
 const Play = preload("res://tools/act1_play.gd")
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 
 
 func _assault(id: String) -> void:
 	var db := GameDB.load_default(20)
+	if id == "oak_barrier":
+		# 0.41.0 takes it on the first day; the numbers of 0.40.0 need the later one under test.
+		Lean.old_numbers(db)
 	var scene: Play.Scene = Play.new(db).play(id)
 	if not NativeBridge.enabled or not NativeBridge.available():
 		assert_eq(scene.battles, 0)
