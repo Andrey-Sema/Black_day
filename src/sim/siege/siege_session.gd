@@ -642,7 +642,15 @@ static func _launch(
 		or SiegeRefusal.hit(not Field.offer(kernel, source), "the field works (Field.offer)")
 	):
 		return null
-	if not kernel.call(
+	var access := preload("res://src/sim/siege/siege_session_access.gd").encode(source)
+	var speech := preload("res://src/sim/siege/siege_session_talk.gd").encode(
+		source, world if shop != null or captured.has("wave_templates") else null
+	)
+	var directives := Defense.encode(
+		source, captured.get("wave_templates", PackedFloat64Array()) as PackedFloat64Array
+	)
+	var tracing := SiegeRefusal.capture_native()
+	var bootstrapped: bool = kernel.call(
 		&"bootstrap",
 		header,
 		parameters,
@@ -655,16 +663,15 @@ static func _launch(
 		care,
 		spellbook,
 		campaign,
-		preload("res://src/sim/siege/siege_session_access.gd").encode(source),
+		access,
 		initial,
-		preload("res://src/sim/siege/siege_session_talk.gd").encode(
-			source, world if shop != null or captured.has("wave_templates") else null
-		),
-		Defense.encode(
-			source, captured.get("wave_templates", PackedFloat64Array()) as PackedFloat64Array
-		)
-	):
-		SiegeRefusal.no("native bootstrap: rejected the initial battle packet")
+		speech,
+		directives
+	)
+	var checks := SiegeRefusal.finish_native(tracing)
+	if not bootstrapped:
+		var why := "native bootstrap: rejected the initial battle packet"
+		SiegeRefusal.no(why if checks.is_empty() else "%s [%s]" % [why, checks])
 		return null
 	if (
 		source.supplies != null

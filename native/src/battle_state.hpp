@@ -29,7 +29,19 @@ struct RefusalTrail {
 	static inline std::atomic<uint32_t> head{0};
 	static inline std::atomic<const char *> places[SIZE]{};
 
+	// Optional trace of one synchronous admission call. Do not clear the shared ring:
+	// another battle may be ticking. Capture observes only the calling thread.
+	static constexpr uint32_t CAPTURE_SIZE = 8;
+	struct Capture {
+		int64_t ticket;
+		uint32_t count;
+		const char *places[CAPTURE_SIZE];
+	};
+	static inline std::atomic<int64_t> capture_ticket{0};
+	static inline thread_local Capture capture{};
+
 	static bool note(const char *place) {
+		if (capture.ticket) capture.places[capture.count++ % CAPTURE_SIZE] = place;
 		const auto at = head.load(std::memory_order_relaxed);
 		places[at % SIZE].store(place, std::memory_order_relaxed);
 		head.store(at + 1, std::memory_order_relaxed);
