@@ -4,6 +4,7 @@ extends TestCase
 ## after bootstrap. Snapshots include combat and speech RNG, all speaker fields,
 ## and ordered TALK events (origin, speaker, style, text/plain, priority, wink).
 const Campaign = preload("res://tests/sim/test_session_campaign.gd")
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Recorder = preload("res://tools/siege_baseline/session_snapshot.gd")
 const GEN := 1753
 
@@ -104,7 +105,7 @@ func test_legacy_dialogue_without_morale_effects() -> void:
 
 
 func test_conversation_loses_reply_when_participant_dies() -> void:
-	var db := GameDB.load_default(20)
+	var db := Lean.old_numbers(GameDB.load_default(20))
 	var w := fixture._ridge(db, 1785, true)
 	# Same Ridge battle; test-only catalog guarantees a two-way exchange
 	# still in progress when the answering squad is eliminated.

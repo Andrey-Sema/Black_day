@@ -16,8 +16,10 @@ func _morning(db: GameDB) -> StoryProfile:
 		var generation := GEN + int(raid)
 		if not CampaignBattle.begin(state, raid) or not trial.begin(state, db, generation):
 			return null
-		while trial.session.step():
-			pass
+		var duration := 3192 if raid else 6285
+		for i in duration:
+			if not trial.session.step():
+				return null
 		if not trial.settle(state, generation):
 			return null
 	if not state.advance() or state.day != 2:

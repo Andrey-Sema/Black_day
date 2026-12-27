@@ -55,10 +55,10 @@ func test_medics_click_the_general_not_the_wall_behind_him() -> void:
 	var order := scene.replay.commands.back() as MoveCommand
 	assert_true(order != null and order.point.is_equal_approx(hero.pos), "not a wall mount")
 	if order != null:
-		scene.runner.start(470)
+		scene.runner.start(280)
 		scene.runner.collect()
 		await _frames(1)
-		assert_eq(w.cpp_ticks, 470)
+		assert_eq(w.cpp_ticks, 280)
 		assert_eq(medics.wall_section, -1)
 		assert_true(scene.runner.live.stopped.is_empty(), scene.runner.live.stopped)
 		var reach := INF

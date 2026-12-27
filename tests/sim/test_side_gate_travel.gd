@@ -23,6 +23,7 @@ func _round_corner(north: bool, kind: StringName = &"captain") -> void:
 	# Keep unrelated battle pressure from deciding this navigation test.
 	db.units[kind].max_hp = 60000
 	db.units[kind].speed *= 2.0
+	db.units[kind].march_speed *= 2.0
 	var state := StoryProfile.new().prepare(db, db.story.start)
 	StoryBot.prepare(db, state)
 	var id := _post_at_gate(db, state, kind, north)

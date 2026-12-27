@@ -244,6 +244,7 @@ class Director:
 	var expedition_rank: Array[int] = []
 	var expedition_repairs: Array[int] = []
 	var story_assault_min_seconds: int
+	var story_assault_time_percent: int  ## the assault's term, stretched as the march is slowed
 	var story_first_day_gold: Array[int] = []
 	var story_last_day_gold: Array[int] = []
 	## A campaign night raid's gold, percent per difficulty (recruit, veteran, oathbound): raids

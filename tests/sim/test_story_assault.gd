@@ -45,6 +45,16 @@ func test_lower_lane_dispatch_and_equal_expedition_purses() -> void:
 		assert_empty(saved.audit())
 
 
+## 0.41.0: the army marches slower, so its term before the castle is longer, as the enemy's is.
+func test_the_term_of_an_assault_grows_with_the_slower_march() -> void:
+	var state := _state("ridge_pass")
+	var stretched := _world(state).siege.assault_end
+	var percent := db.rules.director.story_assault_time_percent
+	db.rules.director.story_assault_time_percent = 100
+	assert_true(percent > 100)
+	assert_eq(stretched, _world(state).siege.assault_end * percent / 100)
+
+
 func test_player_uses_same_roster_and_only_attackers_get_hardened() -> void:
 	var state := _state("ridge_pass")
 	state.days_before = 12

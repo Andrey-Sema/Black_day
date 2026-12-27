@@ -104,11 +104,11 @@ func test_real_roster_and_guard_idling() -> void:
 
 
 func test_real_ridge_assault_seed_71() -> void:
-	_compare(71, 3800, true)
+	_compare(71, 5700, true)
 
 
 func test_real_ridge_assault_seed_1785() -> void:
-	_compare(1785, 3800, true)
+	_compare(1785, 5700, true)
 
 
 func test_refuse_live_dialogue_running_world_or_invalid_order_bundle() -> void:

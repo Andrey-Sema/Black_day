@@ -214,6 +214,8 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			)
 		)
 		* SimWorld.TICK_RATE
+		* rules.story_assault_time_percent
+		/ 100
 	)
 	StoryOpening.install(world, configuration)
 	if assault.director != null:

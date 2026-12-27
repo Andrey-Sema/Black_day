@@ -577,6 +577,8 @@
     "expedition_rank": [0, 0, 0, 1, 0, 0, 0, 2, 1, 1, 1, 0, 0, 0],
     "expedition_repairs": [2, 3, 3, 1, 2, 2, 1, 4, 3, 3, 2, 1, 1, 1],
     "story_assault_min_seconds": 190,
+    "_story_assault_time": "story_assault_time_percent (0.41.0): the player's army marches at 60 % of its old speed, so an expedition's assault lasts this many percent of its term, as SideStats.slow_clock stretches the enemy's.",
+    "story_assault_time_percent": 150,
     "story_daily_enemy_cap": 140000,
     "_west_front": "Story defense with the western field: the day's assault gold grows by west_front_bonus_percent (inside the daily cap), and west_front_share_percent of that whole purse goes to the western column; the rest, camp included, is the eastern assault's.",
     "west_front_bonus_percent": 18,

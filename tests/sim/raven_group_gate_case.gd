@@ -8,6 +8,7 @@ func _prepared(native: bool, west: bool, ids: PackedInt32Array) -> void:
 	scene.experimental_defense = native
 	scene._hud.menu.allow_quit = false
 	tree.root.add_child(scene)
+	LeanEnemy.old_numbers(scene.db)
 	await _frames(3)
 	var hud := scene._hud
 	hud.options.native_battles = false  # The fixture selects the path via launch flags.

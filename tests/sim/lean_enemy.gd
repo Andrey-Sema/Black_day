@@ -7,6 +7,9 @@ extends RefCounted
 
 ## The author's scale of 0.31.0 (rules.json "_gold_scale"): 1.7 times.
 const SCALE: float = 1.7
+## The paces, health and blows of 0.40.0: 0.41.0 slowed every march by 40 % and hardened every
+## soldier, and the days and orders recorded in these tests are timed by the old ones.
+const OLD_NUMBERS: String = "res://tests/sim/fixtures/balance_0_40.json"
 
 
 static func load_db() -> GameDB:
@@ -21,7 +24,35 @@ static func old_levels(db: GameDB) -> GameDB:
 	return db
 
 
+## Every number of balance_0_40.json put back into [param db].
+static func old_numbers(db: GameDB) -> GameDB:
+	var saved: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(OLD_NUMBERS))
+	var units: Dictionary = saved["units"]
+	for id: String in units:
+		_restore(db.units[StringName(id)], units[id] as Dictionary)
+	var rules: Dictionary = saved["rules"]
+	for section: String in rules:
+		_restore(db.rules.get(section) as Object, rules[section] as Dictionary)
+	var siege: Dictionary = saved["siege"]
+	var walls: Dictionary = siege["rules"]
+	for key: String in walls:
+		db.siege.rules[key] = DataConvert.to_float(walls[key])
+	for id: String in siege["towers"] as Dictionary:
+		_restore(db.siege.towers[StringName(id)], (siege["towers"] as Dictionary)[id] as Dictionary)
+	for id: String in siege["machines"] as Dictionary:
+		_restore(
+			db.siege.machines[StringName(id)], (siege["machines"] as Dictionary)[id] as Dictionary
+		)
+	return db
+
+
+static func _restore(target: Object, numbers: Dictionary) -> void:
+	for field: String in numbers:
+		target.set(field, numbers[field])  # a typed field turns JSON's float back into an int
+
+
 static func thin(db: GameDB) -> GameDB:
+	old_numbers(db)
 	old_levels(db)
 	var director := db.rules.director
 	for purses: Array[int] in [director.story_first_day_gold, director.story_last_day_gold]:

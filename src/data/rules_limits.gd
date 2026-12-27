@@ -355,6 +355,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.expedition_rank": Vector2(0, 2),
 	"director.expedition_repairs": Vector2(0, 12),
 	"director.story_assault_min_seconds": Vector2(120, 360),
+	"director.story_assault_time_percent": Vector2(100, 300),
 	"director.story_daily_enemy_cap": Vector2(1000, 140000),
 	"director.west_front_bonus_percent": Vector2(0, 40),
 	"director.west_front_share_percent": Vector2(0, 50),

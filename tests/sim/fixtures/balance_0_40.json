@@ -1,0 +1,534 @@
+{
+ "_": "Numbers of 0.40.0 that 0.41.0 changed (tests/sim/lean_enemy.gd). The General's health allows for SideStats.GENERAL_HEALTH (45 -> 59).",
+ "rules": {
+  "act1_bot": {
+   "hero_sortie_window_ticks": 360
+  },
+  "bosses": {
+   "breath_damage": 26
+  },
+  "combat": {
+   "enemy_speed_percent": 70,
+   "player_speed_percent": 90
+  },
+  "director": {
+   "decoy_ticks": 70,
+   "formation_pace": 86.0
+  },
+  "economy": {
+   "barracks_squads": 6,
+   "squad_cap": 19
+  },
+  "events": {
+   "hard_squad_cap": 17,
+   "vassal_march_speed": 150.0
+  },
+  "heroes": {
+   "champion_ward_percent": 12,
+   "smite_damage": 24,
+   "smite_per_level": 4,
+   "sword_damage": 5,
+   "vest_armor": 4
+  },
+  "magic": {
+   "fire_splash_damage": 11,
+   "fire_splash_warded": 5,
+   "grenade_splash_damage": 16,
+   "heal_amount": 30,
+   "mage_splash_damage": 5,
+   "mage_splash_warded": 2
+  },
+  "player_captains": {
+   "base_hp": 350
+  },
+  "troops": {
+   "medic_heal": 16
+  }
+ },
+ "siege": {
+  "machines": {
+   "ladder": {
+    "hp": 190
+   },
+   "siege_tower": {
+    "hp": 410
+   }
+  },
+  "rules": {
+   "field_wall_hp": 520.0,
+   "gate_hp": 1190.0,
+   "ring_corner_hp": 420.0,
+   "ring_gatehouse_hp": 300.0,
+   "wall_hp": 850.0,
+   "wall_upgrade_hp": 300.0
+  },
+  "towers": {
+   "arcane": {
+    "damage": 29,
+    "hp": 418
+   },
+   "arquebus": {
+    "damage": 53,
+    "hp": 484
+   },
+   "arrow": {
+    "damage": 17,
+    "hp": 374
+   },
+   "ballista": {
+    "damage": 57,
+    "hp": 572
+   },
+   "bombard": {
+    "damage": 68,
+    "hp": 583
+   },
+   "cannon": {
+    "damage": 42,
+    "hp": 517
+   },
+   "catapult": {
+    "damage": 76,
+    "hp": 704
+   },
+   "crossbow": {
+    "damage": 38,
+    "hp": 407
+   },
+   "flame": {
+    "damage": 17,
+    "hp": 418
+   },
+   "frost": {
+    "damage": 14,
+    "hp": 396
+   },
+   "healing": {
+    "damage": 5,
+    "hp": 385
+   },
+   "mortar": {
+    "damage": 27,
+    "hp": 418
+   },
+   "tar": {
+    "damage": 15,
+    "hp": 396
+   },
+   "trapper": {
+    "damage": 25,
+    "hp": 429
+   },
+   "watch": {
+    "hp": 330
+   }
+  }
+ },
+ "units": {
+  "arbalester": {
+   "armor": 3,
+   "damage": 39,
+   "march_speed": 23.5,
+   "max_hp": 105,
+   "melee_damage": 7
+  },
+  "archer": {
+   "damage": 13,
+   "march_speed": 25.5,
+   "max_hp": 79,
+   "melee_damage": 4
+  },
+  "arquebusier": {
+   "damage": 69,
+   "march_speed": 22.0,
+   "max_hp": 125,
+   "melee_damage": 7
+  },
+  "badh_rodakh": {
+   "armor": 4,
+   "damage": 48,
+   "march_speed": 23.5,
+   "max_hp": 129,
+   "melee_damage": 8
+  },
+  "baron_general": {
+   "armor": 9,
+   "damage": 32,
+   "march_speed": 19.0,
+   "max_hp": 580
+  },
+  "billman": {
+   "armor": 3,
+   "damage": 14,
+   "march_speed": 22.5,
+   "max_hp": 134
+  },
+  "bone_guard": {
+   "armor": 4,
+   "damage": 14,
+   "march_speed": 21.0,
+   "max_hp": 167
+  },
+  "captain": {
+   "armor": 14,
+   "damage": 62,
+   "march_speed": 70.0,
+   "max_hp": 542
+  },
+  "crossbowman": {
+   "armor": 3,
+   "damage": 34,
+   "march_speed": 23.5,
+   "max_hp": 92,
+   "melee_damage": 6
+  },
+  "cuirassier": {
+   "armor": 10,
+   "damage": 44,
+   "march_speed": 66.0,
+   "max_hp": 551
+  },
+  "curse_mage": {
+   "damage": 33,
+   "march_speed": 23.0,
+   "max_hp": 119,
+   "melee_damage": 6
+  },
+  "dragon": {
+   "armor": 7,
+   "damage": 46,
+   "march_speed": 41.0,
+   "max_hp": 791,
+   "melee_damage": 24
+  },
+  "dragoon": {
+   "damage": 32,
+   "march_speed": 76.0,
+   "max_hp": 191,
+   "melee_damage": 9
+  },
+  "drill_captain": {
+   "armor": 7,
+   "damage": 23,
+   "march_speed": 20.0,
+   "max_hp": 314
+  },
+  "drummer": {
+   "damage": 5,
+   "march_speed": 25.0,
+   "max_hp": 101
+  },
+  "faith_sword": {
+   "armor": 11,
+   "damage": 41,
+   "march_speed": 17.0,
+   "max_hp": 392
+  },
+  "field_officer": {
+   "damage": 12,
+   "march_speed": 22.5,
+   "max_hp": 350
+  },
+  "fire_mage": {
+   "damage": 37,
+   "march_speed": 26.0,
+   "max_hp": 100,
+   "melee_damage": 5
+  },
+  "frost_mage": {
+   "damage": 26,
+   "march_speed": 25.0,
+   "max_hp": 98,
+   "melee_damage": 6
+  },
+  "gallowglass": {
+   "armor": 3,
+   "damage": 16,
+   "march_speed": 22.5,
+   "max_hp": 153
+  },
+  "gendarme": {
+   "armor": 10,
+   "damage": 39,
+   "march_speed": 66.0,
+   "max_hp": 483
+  },
+  "goblin_sapper": {
+   "damage": 8,
+   "march_speed": 36.0,
+   "max_hp": 80
+  },
+  "grave_lord": {
+   "armor": 8,
+   "damage": 34,
+   "march_speed": 18.0,
+   "max_hp": 605
+  },
+  "grave_pike": {
+   "armor": 4,
+   "damage": 15,
+   "march_speed": 20.0,
+   "max_hp": 143
+  },
+  "greatsword": {
+   "armor": 5,
+   "damage": 24,
+   "march_speed": 18.5,
+   "max_hp": 229
+  },
+  "grenadier": {
+   "damage": 20,
+   "march_speed": 22.5,
+   "max_hp": 113,
+   "melee_damage": 7
+  },
+  "guard_pike": {
+   "armor": 7,
+   "damage": 20,
+   "march_speed": 17.0,
+   "max_hp": 250
+  },
+  "halberdier": {
+   "armor": 6,
+   "damage": 20,
+   "march_speed": 18.5,
+   "max_hp": 235
+  },
+  "harpy": {
+   "damage": 14,
+   "march_speed": 57.0,
+   "max_hp": 106
+  },
+  "hill_giant": {
+   "armor": 3,
+   "damage": 47,
+   "march_speed": 19.0,
+   "max_hp": 518
+  },
+  "hobelar": {
+   "damage": 13,
+   "march_speed": 80.0,
+   "max_hp": 190
+  },
+  "imperial_guard": {
+   "armor": 8,
+   "damage": 22,
+   "march_speed": 17.0,
+   "max_hp": 244
+  },
+  "imperial_marshal": {
+   "armor": 11,
+   "damage": 35,
+   "march_speed": 18.5,
+   "max_hp": 645
+  },
+  "janissary": {
+   "damage": 78,
+   "march_speed": 22.0,
+   "max_hp": 142,
+   "melee_damage": 8
+  },
+  "landsknecht": {
+   "armor": 5,
+   "damage": 27,
+   "march_speed": 18.5,
+   "max_hp": 261
+  },
+  "life_mage": {
+   "armor": 3,
+   "damage": 15,
+   "march_speed": 24.0,
+   "max_hp": 128
+  },
+  "longbowman": {
+   "damage": 15,
+   "march_speed": 25.5,
+   "max_hp": 90,
+   "melee_damage": 5
+  },
+  "marshal": {
+   "armor": 17,
+   "damage": 74,
+   "march_speed": 20.0,
+   "max_hp": 930
+  },
+  "medic": {
+   "damage": 11,
+   "march_speed": 24.0,
+   "max_hp": 102
+  },
+  "militia": {
+   "damage": 8,
+   "march_speed": 25.0,
+   "max_hp": 86
+  },
+  "musketeer": {
+   "armor": 3,
+   "damage": 105,
+   "march_speed": 20.5,
+   "max_hp": 136,
+   "melee_damage": 7
+  },
+  "necromancer": {
+   "damage": 20,
+   "march_speed": 22.0,
+   "max_hp": 123,
+   "melee_damage": 6
+  },
+  "orc_raider": {
+   "damage": 14,
+   "march_speed": 34.0,
+   "max_hp": 144
+  },
+  "patriarch": {
+   "armor": 5,
+   "damage": 50,
+   "march_speed": 26.0,
+   "max_hp": 1200,
+   "melee_damage": 10
+  },
+  "pavise": {
+   "armor": 5,
+   "damage": 12,
+   "march_speed": 20.0,
+   "max_hp": 178
+  },
+  "pikeman": {
+   "armor": 4,
+   "damage": 13,
+   "march_speed": 20.0,
+   "max_hp": 185
+  },
+  "refugees": {
+   "march_speed": 24.0,
+   "max_hp": 89
+  },
+  "reiter": {
+   "armor": 5,
+   "damage": 49,
+   "march_speed": 72.0,
+   "max_hp": 246,
+   "melee_damage": 14
+  },
+  "risen": {
+   "damage": 8,
+   "march_speed": 23.0,
+   "max_hp": 67
+  },
+  "rondashier": {
+   "armor": 4,
+   "damage": 14,
+   "march_speed": 20.0,
+   "max_hp": 185
+  },
+  "routier": {
+   "damage": 9,
+   "march_speed": 25.0,
+   "max_hp": 98
+  },
+  "saboteur": {
+   "damage": 11,
+   "march_speed": 27.0,
+   "max_hp": 126
+  },
+  "sapper": {
+   "damage": 8,
+   "march_speed": 24.0,
+   "max_hp": 122
+  },
+  "scout_rider": {
+   "damage": 11,
+   "march_speed": 80.0,
+   "max_hp": 167
+  },
+  "shield_captain": {
+   "armor": 9,
+   "damage": 19,
+   "march_speed": 19.0,
+   "max_hp": 377
+  },
+  "slinger": {
+   "damage": 10,
+   "march_speed": 27.0,
+   "max_hp": 74,
+   "melee_damage": 3
+  },
+  "spearman": {
+   "damage": 9,
+   "march_speed": 25.0,
+   "max_hp": 101
+  },
+  "standard": {
+   "damage": 9,
+   "march_speed": 22.0,
+   "max_hp": 137
+  },
+  "stradiot": {
+   "armor": 5,
+   "damage": 56,
+   "march_speed": 72.0,
+   "max_hp": 280,
+   "melee_damage": 16
+  },
+  "swordmaster": {
+   "armor": 8,
+   "damage": 29,
+   "march_speed": 17.0,
+   "max_hp": 280
+  },
+  "swordsman": {
+   "armor": 3,
+   "damage": 12,
+   "march_speed": 22.5,
+   "max_hp": 144
+  },
+  "troll": {
+   "armor": 4,
+   "damage": 29,
+   "march_speed": 25.0,
+   "max_hp": 349
+  },
+  "tunneler": {
+   "damage": 14,
+   "march_speed": 28.0,
+   "max_hp": 139
+  },
+  "war_captain": {
+   "armor": 5,
+   "damage": 31,
+   "march_speed": 22.0,
+   "max_hp": 361
+  },
+  "warden": {
+   "armor": 10,
+   "damage": 70,
+   "march_speed": 23.0,
+   "max_hp": 850
+  },
+  "wight": {
+   "armor": 4,
+   "damage": 17,
+   "march_speed": 19.0,
+   "max_hp": 220
+  },
+  "winged_hussar": {
+   "armor": 6,
+   "damage": 28,
+   "march_speed": 69.0,
+   "max_hp": 371
+  },
+  "witch_hunter": {
+   "armor": 3,
+   "damage": 24,
+   "march_speed": 24.0,
+   "max_hp": 143,
+   "melee_damage": 11
+  },
+  "wyvern": {
+   "armor": 3,
+   "damage": 33,
+   "march_speed": 49.0,
+   "max_hp": 327
+  }
+ }
+}

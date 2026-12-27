@@ -15,7 +15,7 @@ func before_each() -> void:
 ## checked against the old ranks, no longer fitted, and the whole battle stopped (0.36.0).
 func test_an_order_spoilt_by_the_one_before_it_does_not_stop_the_battle() -> void:
 	var monkey := OrderMonkey.new()
-	assert_true(monkey.open(db, "bellfoundry", 104, 440), SiegeRefusal.text())
+	assert_true(monkey.open(db, "bellfoundry", 104, 400), SiegeRefusal.text())
 	var line := [16, 13, 29, 35, 7, 25, 11, 6, 49, 28, 38, 50, 9, 51, 47, 42, 12, 4]
 	var right := [31, 9, 25, 6, 50, 24, 44, 52, 40, 17, 10, 11, 35, 18, 55, 19, 32, 51, 34]
 	var centre := [41, 44, 28, 34, 42, 31, 27, 13, 47, 8, 7, 6, 26, 33, 45, 17, 11, 12, 1, 50]

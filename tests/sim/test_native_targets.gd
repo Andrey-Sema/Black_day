@@ -58,7 +58,7 @@ func test_native_targets_preserve_full_ticks_in_field_and_siege() -> void:
 
 func _compare_ticks(native_world: SimWorld, reference: SimWorld) -> void:
 	assert_true(native_world.grid.target_mirror != null)
-	for i in 500:
+	for i in 900:
 		native_world.step()
 		reference.step()
 		if native_world.checksum() != reference.checksum():
