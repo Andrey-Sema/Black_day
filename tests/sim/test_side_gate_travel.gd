@@ -2,6 +2,7 @@ extends TestCase
 ## The far side of an eastern corner is reachable through that side gate,
 ## even with both eastern leaves shut. A lowered grate still blocks the way.
 
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const PortalReplay = preload("res://tools/act1_defense_replay.gd")
 var _portal_gen := 71340
 
@@ -153,7 +154,8 @@ func _travel(
 # opposite-side pike itinerary is longer than this battle; prove each leg
 # separately rather than speed up its soldiers or extend the assault.
 func _portal_case(north: bool, kind: StringName) -> PortalCase:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	# At the pace of 0.41.0 a breach in the west opens a shorter way home before they get there.
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := StoryProfile.new().prepare(db, db.story.start)
 	StoryBot.prepare(db, state)
 	var fort := CampaignFort.saved_battle(db, state.fort).fortress
