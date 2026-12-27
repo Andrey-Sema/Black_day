@@ -53,16 +53,29 @@ static func apply(works: FieldWorks, rows: Array[int]) -> bool:
 	if rows.size() % ROW:
 		return false
 	var health: Dictionary[int, int] = {}
+	var positive := 0
 	for at in range(0, rows.size(), ROW):
-		health[rows[at]] = rows[at + 1]
-	var fallen := false
-	for i in range(works.walls.size() - 1, -1, -1):
-		var wall := works.walls[i]
+		var id := rows[at]
+		var hp := rows[at + 1]
+		if id < 1 or hp < 0 or health.has(id):
+			return false
+		health[id] = hp
+		positive += int(hp > 0)
+	# Validate EVERY standing wall before mutating one of them. Projection may still
+	# include old fallen walls, but an unknown live wall cannot appear in this stream.
+	var standing := 0
+	for wall in works.walls:
 		var hp: int = health.get(wall.id, -1)
 		if hp < 0 or hp > wall.max_hp:
 			return false
-		wall.hp = hp
-		if hp == 0:
+		standing += int(hp > 0)
+	if standing != positive:
+		return false
+	var fallen := false
+	for i in range(works.walls.size() - 1, -1, -1):
+		var wall := works.walls[i]
+		wall.hp = health[wall.id]
+		if wall.hp == 0:
 			works.walls.remove_at(i)
 			fallen = true
 	if fallen:
@@ -83,10 +96,16 @@ static func settle(works: FieldWorks, receipt: Dictionary) -> bool:
 static func project(works: FieldWorks, state: Dictionary) -> bool:
 	if not state.has("field_walls"):
 		return works.walls.is_empty()
-	var rows: PackedFloat64Array = state.field_walls
+	var raw: Variant = state["field_walls"]
+	if not raw is PackedFloat64Array:
+		return false
+	var rows: PackedFloat64Array = raw
 	var out: Array[int] = []
 	for value in rows:
-		out.append(int(value))
+		var whole := SquadCommand.read_int(value)
+		if whole < 0:
+			return false
+		out.append(whole)
 	return apply(works, out)
 
 

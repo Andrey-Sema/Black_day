@@ -101,6 +101,9 @@ jobs:
       - name: Check glibc imports of committed Linux libraries
         run: tools/check_native_glibc.sh
 
+      - name: Legacy defense profile equivalence
+        run: tools/check_defense_profiles.sh
+
       - name: Install SCons and Godot
         run: |
           pip install scons

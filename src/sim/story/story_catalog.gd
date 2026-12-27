@@ -3,6 +3,7 @@ extends RefCounted
 
 const PATH: String = "res://data/story.json"
 const PROLOGUE_PATH: String = "res://data/prologue.json"
+const BATTLE_ROLE := "battle_role"
 const REWARDS: Array[String] = ["powder", "mana", "gold", "troops"]
 const EFFECTS: Array[String] = ["powder", "mana", "gold", "medicine", "training", "armor", "horses"]
 const SPEAKERS: Array[String] = ["captain", "marshal", "warden"]
@@ -188,10 +189,30 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 		and _front_valid(row, db)
 		and _party_valid(row, db)
 		and _valid_scene(row, db, opponent(act))
+		and _role_valid(row)
 		and _expedition_valid(row, id)
 		and (
 			not row.has("opening")
 			or StoryOpening.scene_valid(id, row["opening"], is_assault(id), days)
+		)
+	)
+
+
+## Calendar battles, exercises and errands are currently defender-side capabilities.
+static func _role_valid(row: Dictionary) -> bool:
+	if not row.has(BATTLE_ROLE):
+		return true
+	var role: Variant = row[BATTLE_ROLE]
+	return (
+		role is String
+		and (
+			str(role) == "defense"
+			or (
+				str(role) == "assault"
+				and not row.has("calendar")
+				and not DataConvert.to_bool(row.get("drill"))
+				and not DataConvert.to_bool(row.get("errand"))
+			)
 		)
 	)
 
@@ -316,11 +337,15 @@ func finished(completed: PackedStringArray) -> bool:
 	return false
 
 
-## Upper and center nodes retain their defense rules; the authored lower lane is an attack.
+## Authored roles are independent of map placement. Old scenes without a battle role keep
+## the lower-lane convention; "at" for a role-bearing scene only moves its map pin.
 func is_assault(id: String) -> bool:
 	if not nodes.has(id):
 		return false
-	var at: Array = nodes[id]["at"]
+	var row := nodes[id]
+	if row.has(BATTLE_ROLE):
+		return str(row[BATTLE_ROLE]) == "assault"
+	var at: Array = row["at"]
 	return DataConvert.to_int(at[1]) == 2
 
 
