@@ -43,7 +43,7 @@ static func fits(w: SimWorld) -> bool:
 		and w.opening == null
 		and w.morale.wounded_routes
 		and d.difficulty == AssaultDirector.Difficulty.VETERAN
-		and d.escalation == 16
+		and not d.hard
 		and d.camp_day == 1
 		and d.wave_count == 3
 		and not d.oaths
@@ -65,6 +65,20 @@ static func fits(w: SimWorld) -> bool:
 		)
 		and EnemyCaptains.faction_row(w)["retinue"] == "swordsman"
 	)
+
+
+## All scheduled ruses have independent known seeds. Never start a typed
+## owner whose later wave would require an unimplemented tactic. The fresh
+## local generator never advances the world's combat RNG.
+static func unsupported_ruse_wave(w: SimWorld) -> int:
+	var d := w.commander
+	var chance := w.db.rules.stratagems.ruse_chance_percent[d.difficulty]
+	for wave in d.wave_count:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash([w.rng_seed, "ruse", wave, d.difficulty])
+		if dice.randi_range(0, 99) < chance and dice.randi_range(0, 2) == 0:
+			return wave + 1  # wheel: not part of the explicit Baron contract
+	return 0
 
 
 static func append(world: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:

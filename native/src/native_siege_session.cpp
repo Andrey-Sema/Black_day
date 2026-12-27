@@ -452,7 +452,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		const auto wave = [&](const siege_shadow::Map &ground) {
 			if (plan.make(d,w,ground)) return true;
 			// Never replace Hard Story tactics with the legacy plain plan.
-			if (d.hard_story) return false;
+			if (d.hard_story || d.ordered_faction_ruses) return false;
 			plan = {};
 			plan.plain = true;
 			return plan.make(d,w,ground);
@@ -674,7 +674,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 				put({alive ? officer.captain : -1,alive ? officer.escort : -1,alive ? officer.cry_ready : 0});
 			}
 		}
-		if (c.defense.hard_story) {
+		if (c.defense.hard_story || c.defense.single_officer_templates) {
 			const auto &d = c.defense;
 			const auto &officer = d.drill;
 			const bool alive = officer.captain > 0 && !w.squads[size_t(officer.captain-1)].members.empty();
@@ -702,7 +702,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 				put({w.tick ? c.defense.wave.reserve_gold : 0, c.defense.veteran.last_release_at});
 			// A cold typed roster has not published its roll. Reserve the same zero
 			// slot for every role until its officer actually enters the field.
-			if (c.defense.typed_barn_officer() || drill.cry_ticks || c.defense.evacuation.enabled)
+			if (c.defense.typed_barn_officer() || drill.cry_ticks || c.defense.evacuation.enabled || c.defense.single_officer_templates)
 				put({alive ? drill.cry_ready : 0});
 			if (c.defense.oaths == 1) {
 				const auto &d = c.defense;

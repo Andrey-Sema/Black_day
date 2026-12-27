@@ -451,6 +451,12 @@ func _process(delta: float) -> void:
 	_landscape.conditions = management or _hud.options.battle_bars
 	BattlePainter.bars = _landscape.conditions
 	_landscape.castle = db.story.castle(scene_id) if db.story != null else 0
+	if (
+		db.story != null
+		and (db.story.nodes.get(scene_id, {}) as Dictionary).has(StoryCatalog.WorldGeometry.KEY)
+	):
+		var ring := world.siege.fortress.ring if world.siege != null else null
+		_landscape.castle = ring.shape_id if ring != null else 0
 	if history != null:
 		terrain_started = Time.get_ticks_usec()
 	_landscape.render(

@@ -35,6 +35,8 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	const auto profile = defense_profile::lookup(int(p[0]));
 	const Mode mode = profile.mode;
 	hard_story = profile.has(Feature::HardStory);
+	single_officer_templates = profile.has(Feature::SingleOfficerTemplates);
+	ordered_faction_ruses = profile.has(Feature::OrderedFactionRuses);
 	if (hard_story && (!town || p[1] < 1 || (p[2] != 1 && p[2] != 2) || !(p[3] >= 0 && p[3] <= 7) || p[4])) return BD_NO;
 	veteran.enabled = profile.has(Feature::Veteran);
 	crossroads = profile.has(Feature::Crossroads);

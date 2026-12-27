@@ -1,4 +1,4 @@
-// Standalone ABI89 compatibility oracle; run tools/check_defense_profiles.sh.
+// Standalone ABI90 compatibility oracle for legacy profiles and the Baron extension.
 #include "battle_defense_profile.hpp"
 #include <iostream>
 #include <limits>
@@ -67,14 +67,17 @@ constexpr bool equivalent() {
 	}
 	return true;
 }
-static_assert(LAST_MODE == 39 && equivalent(), "ABI89 defense profile changed");
+static_assert(LAST_MODE == 40 && equivalent(), "Legacy defense profile or ABI90 extension changed");
+static_assert(lookup(40).features == (Marshal | BaronBoss | SingleOfficerTemplates | OrderedFactionRuses));
+static_assert(!lookup(40).has(Veteran) && !lookup(38).has(SingleOfficerTemplates));
+static_assert(!lookup(38).has(OrderedFactionRuses));
 static_assert(lookup(37).mode == Mode::Legacy37 && lookup(37).features == 0);
 static_assert(lookup(36).has(RamObjective) && !lookup(36).has(Company));
 static_assert(lookup(10).has(Beasts) && lookup(10).has(Sortie) && !lookup(10).has(Evacuation));
 
 // lookup accepts the normalized word only. Yard and hungry raid offsets are
 // separately validated and removed by the unchanged NativeDefense::load guards.
-constexpr int invalid[] = {-100, -1, 0, 40, 63, 64, 65, 103, 128, 129, 193,
+constexpr int invalid[] = {-100, -1, 0, 41, 63, 64, 65, 103, 128, 129, 193,
 	std::numeric_limits<int>::min(), std::numeric_limits<int>::max()};
 constexpr bool excludes_invalid() {
 	for (int id : invalid) {
@@ -87,5 +90,5 @@ static_assert(excludes_invalid());
 } // namespace
 
 int main() {
-	std::cout << "39 legacy defense profiles / 1248 feature facts and 13 invalid ids matched\n";
+	std::cout << "39 legacy defense profiles / 1248 feature facts and 13 invalid ids matched; separate mode40 officer capability\n";
 }

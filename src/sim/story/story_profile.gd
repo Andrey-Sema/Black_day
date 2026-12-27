@@ -156,6 +156,10 @@ func equip(id: String) -> bool:
 func prepare(db: GameDB, id: String) -> CampaignState:
 	if not available(db.story, id):
 		return null
+	if not StoryCatalog.WorldGeometry.authored(
+		db.story.nodes[id], db.siege, db.story.is_assault(id)
+	):
+		return null
 	if battle != null and battle.phase != CampaignState.Phase.VICTORY:
 		return null
 	if battle != null and db.story.apart(battle.story_id):

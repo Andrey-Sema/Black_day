@@ -461,7 +461,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				out.append(member.id)
 				out.append(member.escort_id)
 				out.append(member.ability_ready)
-		if hard_story:
+		if hard_story or Director.Baron.leader(w.front):
 			if incidents.barn_gold:
 				out.append(incidents.barn_gold)
 				out.append(int(incidents.barn_taken))
@@ -496,6 +496,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		if (
 			pair
 			or hard_story
+			or Director.Baron.leader(w.front)
 			or formation
 			or (w.front != null and w.front.terrain == "port" and w.commander.escalation == 18)
 		):

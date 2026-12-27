@@ -32,6 +32,9 @@ struct DefensePlan {
 	int64_t split_lane = -1;
 	bool wheel = false;
 	int64_t reserve_gold = 0, reserve_at = 0, reserve_front = SWORD;
+	// The explicit faction-ruse contract retains the same affordable mix
+	// (including all counter suffixes) and prices used by the ordered wave.
+	std::vector<std::pair<int64_t,int64_t>> reserve_mix;
 	std::vector<int> observed;
 	int64_t weakest(const NativeDefense &,const BattleState &,const siege_shadow::Map &,bool,
 			int64_t = -1,bool watch_crossfire = false) const;
@@ -49,6 +52,8 @@ struct DefensePlan {
 	// A wave whose drill or ruse no doctrine here covers attacks in a plain line instead:
 	// a battle under way must not stop for it.
 	bool plain = false;
+	// Predictable ruses must fit before the first tick, using only their own seeds.
+	static bool ordered_ruses_supported(const NativeDefense &d);
 	bool make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
 	godot::PackedInt64Array trace() const;
 };
