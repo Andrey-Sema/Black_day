@@ -44,11 +44,11 @@ struct SidePassage {
 	Vec inner, outer, road;
 };
 
-std::optional<SidePassage> side_passage(const siege_shadow::Map &map, Vec from, Vec goal, double body) {
+std::optional<SidePassage> side_passage(const siege_shadow::Map &map, Vec from, Vec goal, double body, int field = 0) {
 	std::optional<SidePassage> best;
 	double score = siege_shadow::inf;
 	for (int side : {-1,1}) for (const auto &door : side < 0 ? map.top : map.bottom) {
-		if (!door.open || door.gap(map.opening) <= body) continue;
+		if ((field && field != side) || !door.open || door.gap(map.opening) <= body) continue;
 		const auto inner = vec(door.middle(),door.line - side*(map.half + door.deep + body + 4));
 		const auto outer = vec(door.middle(),door.line + side*(map.half + body + 4));
 		if (!map.available(inner,body) || !map.available(outer,body) ||
@@ -65,28 +65,92 @@ std::optional<SidePassage> side_passage(const siege_shadow::Map &map, Vec from, 
 	return best;
 }
 
-// Finish the turn round the western tower before crossing into a side
-// field. The legacy outdoor route permits turning within 16 px of the road;
-// from the western field that can cut a swollen corner and send the walker
-// back and forth along the wall. Use a perpendicular, body-clear road here.
-Vec side_road_from_west(const siege_shadow::Map &map, Vec from, const SidePassage &passage, double body) {
-	double west = map.rear - map.half;
-	for (const auto &box : map.bastions) west = std::min(west,double(box.position.x));
-	west = std::max(west - SALLY_BERTH,double(map.bounds.position.x) + 30);
-	const int side = passage.side;
-	double rim = passage.road.y + side*(body + 8);
-	// Actual turret grounds along the corner, rather than castle-specific
-	// constants. Distant field works still use Map::detour.
-	for (const auto &box : map.solids) {
-		if (box.get_end().x < west - body || box.position.x > passage.road.x + body) continue;
-		if (side < 0 && box.get_end().y >= passage.road.y - SALLY_BERTH && box.position.y < rim + body)
-			rim = std::min(rim,double(box.position.y) - body - 8);
-		if (side > 0 && box.position.y <= passage.road.y + SALLY_BERTH && box.get_end().y > rim - body)
-			rim = std::max(rim,double(box.get_end().y) + body + 8);
+// The four roads are derived from the actual ring, swollen modules,
+// bastions and nearby turret grounds. A corner may be wider than the
+// straight curtain on a particular fortress; finish the perpendicular
+// leg before turning along its other face. Distant field works still
+// use Map::detour rather than expanding this rectangle indefinitely.
+struct PerimeterRoad {
+	double west, east, north, south;
+};
+
+PerimeterRoad perimeter_road(const siege_shadow::Map &map, double body) {
+	double west = map.rear-map.half, east = map.x+map.half;
+	double north = map.north-map.half, south = map.south+map.half;
+	const auto include = [&](const godot::Rect2 &box) {
+		west = std::min(west,double(box.position.x));
+		east = std::max(east,double(box.get_end().x));
+		north = std::min(north,double(box.position.y));
+		south = std::max(south,double(box.get_end().y));
+	};
+	for (const auto &box : map.ring) include(box);
+	for (const auto &box : map.bastions) include(box);
+	const auto edge = siege_shadow::rect(west,north,east-west,south-north).grow(real_t(SALLY_BERTH));
+	for (const auto &box : map.solids) if (edge.intersects(box)) include(box);
+	const auto margin = std::max(30.0,body+8);
+	return {
+		std::max(west-SALLY_BERTH,double(map.bounds.position.x)+margin),
+		std::min(east+SALLY_BERTH,double(map.bounds.get_end().x)-margin),
+		std::max(std::min(north-SALLY_BERTH,map.road(-1)-body-8),double(map.bounds.position.y)+margin),
+		std::min(std::max(south+SALLY_BERTH,map.road(1)+body+8),double(map.bounds.get_end().y)-margin)
+	};
+}
+
+enum class RoadFace { NORTH, EAST, SOUTH, WEST, NONE };
+
+RoadFace road_face(const siege_shadow::Map &map, Vec at) {
+	if (at.x >= map.x) return RoadFace::EAST;
+	if (at.x < map.rear) return RoadFace::WEST;
+	const int field = map.beside(at);
+	return field < 0 ? RoadFace::NORTH : field > 0 ? RoadFace::SOUTH : RoadFace::NONE;
+}
+
+bool clear_leg(const siege_shadow::Map &map, Vec from, Vec goal, double body) {
+	return map.available(goal,body) && map.step(from,goal,body).is_equal_approx(goal) &&
+			map.detour(from,goal,body).is_equal_approx(goal);
+}
+
+// Outside-to-outside travel is independent of whether another gate opens
+// during the walk. On the same field keep the old direct way when clear;
+// otherwise use a bounded number of perpendicular road legs. The existing
+// world geometry still clamps every actual step and detours round works.
+std::optional<Vec> perimeter_way(const siege_shadow::Map &map, Vec from, Vec goal, double body) {
+	using Face = RoadFace;
+	const auto here = road_face(map,from), there = road_face(map,goal);
+	if (here == Face::NONE || there == Face::NONE) return std::nullopt;
+	if (here == there && clear_leg(map,from,goal,body)) return std::nullopt;
+	const auto road = perimeter_road(map,body);
+	auto turn = there;
+	// Preserve the established western detour between the two side fields.
+	// Across east/west, use the nearer of the two end roads.
+	if ((here == Face::NORTH && there == Face::SOUTH) || (here == Face::SOUTH && there == Face::NORTH))
+		turn = Face::WEST;
+	else if ((here == Face::EAST && there == Face::WEST) || (here == Face::WEST && there == Face::EAST))
+		turn = from.y < map.y_middle() ? Face::NORTH : Face::SOUTH;
+	constexpr double REACHED = 2;
+	if (here == Face::NORTH || here == Face::SOUTH) {
+		const int normal = here == Face::NORTH ? -1 : 1;
+		const double road_y = normal < 0 ? road.north : road.south;
+		if ((from.y-road_y)*normal < -REACHED) return vec(from.x,road_y);
+		if (here == there)
+			return std::abs(goal.x-from.x) > REACHED ? vec(goal.x,road_y) : goal;
+		return vec(turn == Face::WEST ? road.west : road.east,road_y);
 	}
-	rim = siege_shadow::clip(rim,map.bounds.position.y + body + 8,map.bounds.get_end().y - body - 8);
-	if ((from.y - rim)*side < -2) return vec(west,rim);
-	return vec(passage.road.x,rim);
+	const int normal = here == Face::WEST ? -1 : 1;
+	const double road_x = normal < 0 ? road.west : road.east;
+	if (here == there) {
+		if ((from.x-road_x)*normal < -REACHED) return vec(road_x,from.y);
+		return std::abs(goal.y-from.y) > REACHED ? vec(road_x,goal.y) : goal;
+	}
+	const int bend = turn == Face::NORTH ? -1 : 1;
+	const double road_y = bend < 0 ? road.north : road.south;
+	// Once on the end road, its entire horizontal leg is free of the
+	// castle. Do not demand the old west/east x again after every step
+	// towards the new field: that would oscillate at the corner.
+	if ((from.y-road_y)*bend >= -REACHED)
+		return vec(turn == there ? goal.x : (normal < 0 ? road.east : road.west),road_y);
+	if ((from.x-road_x)*normal < -REACHED) return vec(road_x,from.y);
+	return vec(road_x,road_y);
 }
 
 bool abroad(const siege_shadow::Map &map, Vec p) {
@@ -261,25 +325,36 @@ std::optional<Vec> NativeSiegeSession::Core::east_way(Vec from, Vec goal, double
 // rides round the corner tower.
 Vec NativeSiegeSession::Core::sally_way(Vec from, Vec goal, double body) const {
 	const bool away = abroad(map,from), out = abroad(map,goal);
-	if ((away || out) && !front_way(map,body) && !back_way(map,body)) {
-		if (out && away && map.beside(from)) {
+	if (out && away) {
+		if (map.beside(from))
 			if (const auto clear = clear_side_door(map,from,goal,body)) return *clear;
+		if (const auto exterior_leg = perimeter_way(map,from,goal,body)) return *exterior_leg;
+	}
+	if (away && !out) {
+		const int field = map.beside(from);
+		if (field) {
+			const auto own = side_passage(map,from,goal,body,field);
+			// From a corner it is not enough just to be classified as on
+			// the correct side. First approach the real door, and only then
+			// turn towards the courtyard. Keep trying a nearby usable door
+			// even if an enemy opens another wall during the approach.
+			if (own && !clear_leg(map,from,own->inner,body) && !clear_leg(map,from,own->outer,body))
+				return perimeter_way(map,from,own->road,body).value_or(own->road);
 		}
-		if (away != out) {
-			const auto open = side_passage(map,from,goal,body);
-			const auto field = away ? from : goal;
-			if (!open && away) {
-				if (const auto post = return_post(map,from,goal,body)) return *post;
-			}
-			// When the destination's wall is shut, but the other side is
-			// open, the route contains an additional exterior leg. Keep the
-			// existing map's gate corridor logic by heading for its actual
-			// side road first, then let the outdoor corner routing take over.
-			if (open && !sally_breach(map,field,body)) {
-				if (!away) return open->road;
-				if (from.x < map.rear) return side_road_from_west(map,from,*open,body);
-				goal = open->road;
-			}
+	}
+	if (away != out && !front_way(map,body) && !back_way(map,body)) {
+		const auto open = side_passage(map,from,goal,body);
+		const auto field = away ? from : goal;
+		if (!open && away) {
+			if (const auto post = return_post(map,from,goal,body)) return *post;
+		}
+		if (open) {
+			if (!away && !sally_breach(map,field,body)) return open->road;
+			// On another exterior field, approach the selected side road
+			// first. At an eastern corner, merely sharing its height with
+			// the desired field is not yet a safe approach to the aperture.
+			if (away && (!map.beside(from) || !sally_breach(map,field,body)))
+				return perimeter_way(map,from,open->road,body).value_or(open->road);
 		}
 	}
 	if (const auto way = east_way(from,goal,body)) return *way;

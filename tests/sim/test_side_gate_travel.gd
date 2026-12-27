@@ -4,6 +4,7 @@ extends TestCase
 
 const Lean = preload("res://tests/sim/lean_enemy.gd")
 const PortalReplay = preload("res://tools/act1_defense_replay.gd")
+const PortalPlay = preload("res://tools/act1_play.gd")
 var _portal_gen := 71340
 
 
@@ -153,10 +154,14 @@ func _travel(
 # a paid bot preparation and a signed campaign round trip. The complete
 # opposite-side pike itinerary is longer than this battle; prove each leg
 # separately rather than speed up its soldiers or extend the assault.
-func _portal_case(north: bool, kind: StringName) -> PortalCase:
+func _portal_case(north: bool, kind: StringName, node := "") -> PortalCase:
 	# At the pace of 0.41.0 a breach in the west opens a shorter way home before they get there.
 	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
-	var state := StoryProfile.new().prepare(db, db.story.start)
+	var state := (
+		StoryProfile.new().prepare(db, db.story.start)
+		if node.is_empty()
+		else PortalPlay.new(db)._story_from_predecessor(node).prepare(db, node)
+	)
 	StoryBot.prepare(db, state)
 	var fort := CampaignFort.saved_battle(db, state.fort).fortress
 	var gate: SiegeSegment
@@ -236,7 +241,9 @@ func _portal_only(probe: PortalCase, gate: SiegeSegment) -> void:
 
 # Upper bound from the unit's actual stride, the gate and both exterior
 # corridors, with space for the castle's corner towers and formation assembly.
-func _portal_budget(probe: PortalCase, point: Vector2, gate: SiegeSegment) -> int:
+func _portal_budget(
+	probe: PortalCase, point: Vector2, gate: SiegeSegment, dynamic_gates := false
+) -> int:
 	var w := probe.runner.world
 	var ring := w.siege.fortress.ring
 	var outer := point if _portal_outside(w, point) else probe.squad.anchor
@@ -248,14 +255,91 @@ func _portal_budget(probe: PortalCase, point: Vector2, gate: SiegeSegment) -> in
 	var along := maxf(
 		absf(west - center.x) + absf(west - outer.x), absf(east - center.x) + absf(east - outer.x)
 	)
-	var length := inner.distance_to(center) + absf(outer.y - center.y) + along + 2.0 * padding
+	var vertical := absf(outer.y - center.y)
+	if dynamic_gates:
+		# The side gate can be inset hundreds of pixels from a swollen
+		# end of White Mill. Bound both possible full exterior road legs,
+		# including that inset, not just the straight line between gates.
+		var north := ring.yard.position.y - padding
+		var south := ring.yard.end.y + padding
+		vertical = maxf(
+			absf(center.y - north) + south - north + absf(outer.y - south),
+			absf(center.y - south) + south - north + absf(outer.y - north)
+		)
+	var length := inner.distance_to(center) + vertical + along + 2.0 * padding
 	var stride := probe.squad.def.speed / float(SimWorld.TICK_RATE)
 	return mini(w.siege.assault_end - w.tick, ceili(length * 1.25 / stride))
 
 
 ## No replacement order is sent by this helper. Verify each live body's
 ## actual wall-plane crossing, not just the squad anchor or the final flag.
-func _portal_arrive(probe: PortalCase, point: Vector2, gate: SiegeSegment) -> void:
+func _open_band(fort: SiegeFortress, section: SiegeSegment) -> Vector2:
+	if not section.gate or section.hp <= 0:
+		return section.band
+	var half_gap := minf((section.band.y - section.band.x) * 0.5, fort.gate_half_opening)
+	return Vector2(section.center() - half_gap, section.center() + half_gap)
+
+
+func _passed_open(fort: SiegeFortress, before: Vector2, after: Vector2, radius: float) -> bool:
+	# In White Mill the enemy can open another portal during the long
+	# exterior leg. Adjacent fallen modules on the same physical plane
+	# form a single wide breach: the entire body's width must fit in
+	# its contiguous open bands, including a crossing at their seam.
+	var sections := fort.segments + fort.ring.pieces
+	for section: SiegeSegment in sections:
+		if not section.passable():
+			continue
+		var center := fort.center(section)
+		var outward := fort.outward(section)
+		var first := (before - center).dot(outward)
+		var last := (after - center).dot(outward)
+		if first * last > 0 or absf(first - last) < 0.001:
+			continue
+		var cross := before.lerp(after, first / (first - last))
+		var along := cross.y if outward.x != 0 else cross.x
+		var aperture := _open_band(fort, section)
+		if along < aperture.x or along > aperture.y:
+			continue
+		var bands: Array[Vector2] = []
+		for neighbor: SiegeSegment in sections:
+			if (
+				neighbor.passable()
+				and fort.outward(neighbor) == outward
+				and absf((fort.center(neighbor) - center).dot(outward)) < 0.01
+			):
+				bands.append(_open_band(fort, neighbor))
+		bands.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		var covered := along - radius + 1.0
+		for band: Vector2 in bands:
+			if band.x <= covered + 0.01 and band.y > covered:
+				covered = band.y
+				if covered >= along + radius - 1.0:
+					return true
+	return false
+
+
+func _passed_closed(fort: SiegeFortress, before: Vector2, after: Vector2, radius: float) -> bool:
+	# A salient gate's true plane can lie west of the nominal courtyard
+	# boundary. Check actual masonry planes, not the outside flag changing.
+	for section: SiegeSegment in fort.segments + fort.ring.pieces:
+		if section.passable():
+			continue
+		var center := fort.center(section)
+		var outward := fort.outward(section)
+		var first := (before - center).dot(outward)
+		var last := (after - center).dot(outward)
+		if first * last >= 0 or absf(first - last) < 0.001:
+			continue
+		var cross := before.lerp(after, first / (first - last))
+		var along := cross.y if outward.x != 0 else cross.x
+		if along > section.band.x + radius and along < section.band.y - radius:
+			return true
+	return false
+
+
+func _portal_arrive(
+	probe: PortalCase, point: Vector2, gate: SiegeSegment, dynamic_gates := false
+) -> void:
 	var w := probe.runner.world
 	var fort := w.siege.fortress
 	var ring := fort.ring
@@ -266,15 +350,24 @@ func _portal_arrive(probe: PortalCase, point: Vector2, gate: SiegeSegment) -> vo
 	for unit in probe.squad.members:
 		previous[unit.id] = unit.pos
 		assert_true(_portal_outside(w, unit.pos) != outside)
-	var limit := _portal_budget(probe, point, gate)
+	var limit := _portal_budget(probe, point, gate, dynamic_gates)
 	var begin := w.tick
 	while w.tick - begin < limit and w.get_winner() == SimWorld.NO_WINNER:
-		probe.runner.start(mini(4, limit - (w.tick - begin)))
+		probe.runner.start(mini(1 if dynamic_gates else 4, limit - (w.tick - begin)))
 		probe.runner.collect()
 		if not probe.runner.live.stopped.is_empty() or probe.runner.last_tick_count <= 0:
 			break
 		for unit in probe.squad.members:
 			var before: Vector2 = previous[unit.id]
+			if dynamic_gates:
+				if _passed_open(fort, before, unit.pos, unit.def.radius):
+					crossed[unit.id] = true
+				assert_false(
+					_passed_closed(fort, before, unit.pos, unit.def.radius),
+					"body crosses closed actual masonry: %s → %s" % [before, unit.pos]
+				)
+				previous[unit.id] = unit.pos
+				continue
 			if _portal_outside(w, before) != _portal_outside(w, unit.pos):
 				assert_true(gate.passable(), "a body crossed while its only gate was shut")
 				var dy := unit.pos.y - before.y
@@ -438,3 +531,30 @@ func test_signed_homeward_order_waits_at_closed_side_gate_until_reopened() -> vo
 		_portal_gate(probe, probe.gate, SiegeCommand.Action.RAISE_GRATE)
 		_portal_arrive(probe, probe.home, probe.gate)
 		_portal_proof(probe)
+
+
+func test_signed_white_mill_perimeter_survives_new_breaches() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	for north: bool in [true, false]:
+		for corner: bool in [false, true]:
+			var probe := _portal_case(north, &"captain", "white_mill")
+			if probe == null:
+				return
+			var w := probe.runner.world
+			var ring := w.siege.fortress.ring
+			var point := (ring.center(probe.other) + ring.outward(probe.other) * 180).round()
+			if corner:
+				point.x = w.siege.fortress.x + 140
+			_portal_gate(probe, probe.gate, SiegeCommand.Action.OPEN_GATE)
+			_portal_only(probe, probe.gate)
+			assert_true(_portal_move(probe, point), probe.runner.refusal)
+			_portal_arrive(probe, point, probe.gate, true)
+			assert_true(_portal_move(probe, probe.home), probe.runner.refusal)
+			_portal_arrive(probe, probe.home, probe.gate, true)
+			if not corner:
+				var another_open := false
+				for gate: SiegeSegment in w.siege.fortress.all_gates:
+					another_open = another_open or (gate != probe.gate and gate.passable())
+				assert_true(another_open, "enemy opened another gate during this itinerary")
+			_portal_proof(probe)

@@ -62,6 +62,8 @@ static func encode(state: CampaignState) -> String:
 		and (state.buildings.has("chapel") or state.buildings.has("cathedral"))
 	):
 		data[BattleSupplies.SANCTUARY_LEVEL] = state.battle_sanctuary
+	if state.battle_typed_town and state.phase in BATTLES:
+		data[BattleSupplies.TYPED_STORELESS_DAY_TWO] = true
 	if not state.expedition_front.is_empty():
 		data["expedition_front"] = state.expedition_front
 	state.captains.store(data)
@@ -260,6 +262,18 @@ static func _decode_state(
 		if phase not in BATTLES or level != TownLife.sanctuary(state):
 			return _unread("the sanctuary level")
 		state.battle_sanctuary = level
+	if data.has(BattleSupplies.TYPED_STORELESS_DAY_TWO):
+		var authored: Variant = data[BattleSupplies.TYPED_STORELESS_DAY_TWO]
+		if (
+			not authored is bool
+			or not (authored as bool)
+			or phase != CampaignState.Phase.ASSAULT
+			or state.story_assault
+			or state.day != 2
+			or state.building_count("warehouse") != 0
+		):
+			return _unread("the authored storeless town format")
+		state.battle_typed_town = true
 	# Stocks over a cap that has shrunk (a store burnt down) are trimmed, the save still opens.
 	state.powder = mini(_read_range(data, "powder", 0, 100000), state.powder_cap())
 	state.mana = mini(_read_range(data, "mana", 0, 100000), state.mana_cap())

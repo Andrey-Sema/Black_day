@@ -82,6 +82,9 @@ var duration: int = 3
 var phase: Phase = Phase.MORNING
 ## The blessing frozen at a battle's start. Older live saves did not record it.
 var battle_sanctuary: int = -1
+## Explicitly authored for a newly begun storeless second daylight defense.
+## An older in-progress battle without this fact keeps its historical wire.
+var battle_typed_town: bool = false
 var gold: int:
 	get:
 		return _gold.value()

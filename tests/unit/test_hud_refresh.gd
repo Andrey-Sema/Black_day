@@ -30,7 +30,10 @@ func test_a_panel_refreshes_when_its_key_language_or_input_changes() -> void:
 	assert_false(refresh.due(&"b", [1]))
 	refresh.forget()
 	assert_true(refresh.due(&"b", [1]), "or all of them")
-	await tree.create_timer((HudRefresh.STALE_MSEC + 50) / 1000.0).timeout
+	# By the clock HudRefresh reads: a scene timer fires early after one long frame.
+	var stale := Time.get_ticks_msec() + HudRefresh.STALE_MSEC
+	while Time.get_ticks_msec() <= stale:
+		await tree.process_frame
 	assert_true(refresh.due(&"b", [1]), "a panel never goes longer than STALE_MSEC unrefreshed")
 	refresh.queue_free()
 	await frames(1)
