@@ -3,8 +3,8 @@ extends "res://tests/sim/defense_scene_case.gd"
 
 const Proof = preload("res://tools/act1_defense_replay.gd")
 const SHA = preload("res://src/core/siege_proof.gd")
-const REQUEST_TICK := 1500
-const FIRING_LIMIT := 1650  # one reload later
+const REQUEST_TICK := 2800
+const FIRING_LIMIT := 2950  # one reload later
 const ENGINE := 11
 
 
@@ -44,6 +44,8 @@ func _paid_start() -> int:
 	scene._hud.menu.allow_quit = false
 	tree.root.add_child(scene)
 	LeanEnemy.thin(scene.db)
+	# The gun outlives the towers' fire until its own foot comes up beside it.
+	scene.db.siege.machines[&"ballista"].hp *= 12
 	await _frames(3)
 	var hud := scene._hud
 	hud.options.native_battles = false

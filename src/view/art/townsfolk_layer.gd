@@ -140,15 +140,20 @@ func _read_places(siege: SiegeBattle, plots: Array[CitadelBuildings.Plot]) -> vo
 			_doors[building.kind] = door
 		if building.kind in ["house", "tenement"]:
 			_homes.append(door)
-	for piece in CourtTown.of(siege, CourtTown.laid_for(), not _hostile).pieces:
-		if piece.texture != null:
-			_cover(piece.body(), piece.foot.y)
+	var town := CourtTown.of(siege, CourtTown.laid_for(), not _hostile)
+	for home in town.homes:
+		_cover(home.body(), home.foot.y)
 	_doors["keep"] = _court + CitadelBuildings.KEEP_FOOT + Vector2(14.0, 8.0)
 	_doors["well"] = _court + CitadelCourt.WELL_FOOT + Vector2(-26.0, 6.0)
 	_doors["bakehouse"] = _court + CitadelCourt.BAKEHOUSE_FOOT + Vector2(-30.0, 6.0)
 	_doors["stable"] = _court + CitadelCourt.STABLE_FOOT + Vector2(-40.0, 6.0)
 	_doors["gate"] = _court + GATE_ROAD
 	_read_passages(siege.fortress)
+	# The row under the southern wall stands below the paving the lanes know: nobody walks out
+	# of it, or he would go round through the gate.
+	for home in town.homes:
+		if inside(home.foot + Vector2(0.0, 6.0)):
+			_homes.append(home.foot + Vector2(0.0, 6.0))
 
 
 ## The ways in and out of the walls, and the masonry that hides whoever is inside a passage.

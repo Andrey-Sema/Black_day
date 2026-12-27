@@ -1,7 +1,6 @@
 class_name SimWorld
 extends RefCounted
-## Deterministic fixed-tick battle state and update (see tests/sim/test_determinism.gd).
-## Rules: no Node, no Input, no Time, no autoloads, no float time accumulators.
+## Deterministic fixed-tick battle (test_determinism.gd): no Node, Input, autoloads or clocks.
 
 const TICK_RATE: int = 20
 const GRID_CELL: float = 64.0

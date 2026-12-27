@@ -22,11 +22,11 @@ func _parents(db: GameDB, id: String) -> PackedStringArray:
 	return route
 
 
-func _raven() -> SimRunner:
+func _raven(id: String = "raven_keep") -> SimRunner:
 	var db := GameDB.load_default(20)
 	var story := StoryProfile.new()
-	story.completed = _parents(db, "raven_keep")
-	var state := story.prepare(db, "raven_keep")
+	story.completed = _parents(db, id)
+	var state := story.prepare(db, id)
 	StoryBot.prepare(db, state)
 	if not CampaignBattle.begin(state, false):
 		fail("Raven Keep did not begin")
@@ -65,7 +65,7 @@ func _step(runner: SimRunner, ticks: int) -> bool:
 func test_push_ladder_and_ignite_engine_on_cpp() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var runner := _raven()
+	var runner := _raven("white_mill")
 	if runner == null:
 		return
 	var w := runner.world

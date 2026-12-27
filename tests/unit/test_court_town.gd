@@ -41,3 +41,15 @@ func _castle() -> SiegeBattle:
 	var siege := SiegeBattle.new(db.siege, db.siege.march_field(true, true))
 	siege.fortress.reshape(db.siege, 1)
 	return siege
+
+
+func test_residents_come_out_of_the_homes_within_the_walls_only() -> void:
+	var siege := _castle()
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 7, siege.fortress.bounds)
+	world.siege = siege
+	var layer := TownsfolkLayer.new()
+	layer.show_town(world, 8, 0, true)
+	assert_true(layer._homes.size() > 0, "a town without a bought house has residents")
+	for home in layer._homes:
+		assert_true(layer.inside(home), "nobody walks out through the southern wall")
+	layer.free()

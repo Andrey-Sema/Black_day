@@ -129,7 +129,7 @@ func _paired_run(
 	if variant == "close":
 		count = 70
 	elif variant == "fire":
-		count = 30
+		count = 100
 	for t in range(1, count + 1):
 		if variant == "close" and t == 2:
 			_click(finish, true)

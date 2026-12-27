@@ -10856,7 +10856,7 @@ msgstr "Ваше снаряжение · %d"
 msgid "Nothing bought yet."
 msgstr "Пока ничего не куплено."
 
-msgid "Gold lines work for the whole army while the officer who wears the piece leads a squad. Put pieces on in Heroes and captains."
+msgid "Gold lines work for the whole army while the wearer leads a squad (Heroes and captains)."
 msgstr "Золотые строки действуют на всю армию, пока офицер с этой вещью ведёт отряд. Надеть вещь можно в меню «Герои и капитаны»."
 
 msgid "Worn by: %s"

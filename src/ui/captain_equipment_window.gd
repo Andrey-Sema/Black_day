@@ -170,7 +170,7 @@ func _inventory(gear: PlayerCaptainEquipment) -> void:
 	words(
 		_page,
 		tr(
-			"Gold lines work for the whole army while the officer who wears the piece leads a squad. Put pieces on in Heroes and captains."
+			"Gold lines work for the whole army while the wearer leads a squad (Heroes and captains)."
 		),
 		UiTheme.MUTED,
 		14
