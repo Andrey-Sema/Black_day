@@ -104,6 +104,7 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 		or SiegeRefusal.hit(
 			w.rng_seed != CampaignBattle.scenario(state, w.db).rng_seed, "another battle's seed"
 		)
+		or SiegeRefusal.hit(not w.supplies.typed_town_matches(state), "town: the authored format")
 		or (
 			SiegeSession.Defense.Town.first(w)
 			and (

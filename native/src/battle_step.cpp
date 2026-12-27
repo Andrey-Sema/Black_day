@@ -17,6 +17,71 @@ double gap(const BattleActor &a, const BattleActor &b) {
 	return dist(a.position, b.position) - a.radius - b.radius;
 }
 
+// Keep a formation slot on the same side field as its anchor when a
+// neighbouring wall swells outward across it. In White Mill a rank beside
+// the gate can otherwise put its leftmost slots deep inside the masonry.
+// Only project slots that are already beyond the anchor's local wall;
+// the normal tail of a squad still crossing the gate is unchanged.
+Vec follower_side_slot(const siege_shadow::Map &map, Vec anchor, Vec slot, double radius) {
+	if (map.top.empty() || map.bottom.empty() || slot.x < map.rear || slot.x >= map.x) return slot;
+	const int field = map.beside(anchor);
+	if (!field) return slot;
+	const bool upper = field < 0;
+	const double pad = map.half + radius + 4;
+	const auto &own_piece = map.side_at(anchor.x,upper);
+	if ((slot.y - own_piece.line)*field < pad) return slot;
+	double required = slot.y;
+	for (double at_x : {double(slot.x)-radius,double(slot.x),double(slot.x)+radius}) {
+		const double edge = map.side_at(at_x,upper).line + field*pad;
+		required = upper ? std::min(required,edge) : std::max(required,edge);
+	}
+	const auto projected = vec(slot.x,required);
+	return map.beside(projected) == field && map.bounds.grow(real_t(-radius-2)).has_point(projected) &&
+			map.available(projected,radius) ? projected : slot;
+}
+
+// A body following its squad through a side gate can be on the wrong
+// side of a swollen neighbour. The generic corner chooser may change its
+// answer on every step across a visibility boundary, sending the body
+// back to precisely the same place two ticks later. Align it tangentially
+// with the actual gate before approaching the aperture along its normal.
+// All three legs must already clear the existing geometry; no body is
+// moved through a wall or granted a new path by ignoring a collision.
+std::optional<Vec> follower_side_alignment(const siege_shadow::Map &map, Vec from, Vec slot, double radius) {
+	if (map.top.empty() || map.bottom.empty()) return std::nullopt;
+	const auto inside = [&](Vec at) { return at.x >= map.rear && at.x < map.x && !map.outside(at); };
+	const bool entering = inside(slot), leaving = inside(from);
+	if (entering == leaving) return std::nullopt;
+	const int field = map.beside(entering ? from : slot);
+	if (!field) return std::nullopt;
+	const auto clear = [&](Vec start, Vec finish) {
+		return map.available(finish,radius) && map.step(start,finish,radius).is_equal_approx(finish) &&
+				map.detour(start,finish,radius).is_equal_approx(finish);
+	};
+	// Most members already have a direct way to their slot; retain it.
+	if (map.first_contact(from,slot,radius) >= 1 && clear(from,slot)) return std::nullopt;
+	double best_cost = siege_shadow::inf;
+	std::optional<Vec> best;
+	for (const auto &door : field < 0 ? map.top : map.bottom) {
+		if (!door.open || door.gap(map.opening) <= radius) continue;
+		const auto inner = vec(door.middle(),door.line - field*(map.half + door.deep + radius + 4));
+		const auto outer = vec(door.middle(),door.line + field*(map.half + radius + 4));
+		const auto entry = entering ? outer : inner;
+		const auto exit = entering ? inner : outer;
+		if (!clear(entry,exit)) continue;
+		// A straight approach to an open aperture needs no extra waypoint.
+		if (clear(from,entry)) return std::nullopt;
+		const auto aligned = vec(door.middle(),from.y);
+		if (dist(from,aligned) <= 1 || !clear(from,aligned) || !clear(aligned,entry)) continue;
+		const auto cost = dist(from,aligned) + dist(aligned,entry) + dist(exit,slot);
+		if (cost < best_cost) {
+			best_cost = cost;
+			best = aligned;
+		}
+	}
+	return best;
+}
+
 } // namespace
 
 BattleActor *NativeSiegeSession::Core::alive(int64_t id) {
@@ -30,11 +95,23 @@ bool NativeSiegeSession::Core::follow(size_t i, Vec point) {
 	auto &m = motion[i];
 	const auto &s = w.squads[size_t(a.squad_id - 1)];
 	const auto &d = roster[size_t(a.def_id)];
+	const auto &o = orders[size_t(a.squad_id-1)];
+	const bool side_follower = defense.commanded && map.sides && a.team == 0 && a.z <= 0 && !airborne(a) && !o.tunnel_open &&
+			!water.active() && s.wall_section < 0 && !s.routed && !a.withdrawing && !s.spirit.returning &&
+			o.mount < 0 && o.task <= 0 && o.defender_engine < 0 && o.tar_job < 0 && o.repair_job < 0;
+	if (side_follower) point = follower_side_slot(map,s.anchor,point,a.radius);
 	const double distance = dist(a.position, point);
 	if (s.anchor == s.previous && (distance <= a.radius * 0.35 ||
 			(distance <= a.radius * 1.2 && (a.still_ticks >= 2 || m.shoved.dot(point - a.position) < 0)))) return true;
 	const double catchup = 1 + 0.25 * std::min(1.0, distance / (a.radius * 3));
-	return walk_body(i, point, 0, (formation_speed(size_t(a.squad_id-1),d)*orders[size_t(a.squad_id-1)].wave.pace)*catchup);
+	const auto pace = (formation_speed(size_t(a.squad_id-1),d)*o.wave.pace)*catchup;
+	if (side_follower) {
+		if (const auto aligned = follower_side_alignment(map,a.position,point,a.radius)) {
+			walk_body(i,*aligned,0,pace);
+			return false; // way station reached is not the final place in rank
+		}
+	}
+	return walk_body(i, point, 0, pace);
 }
 
 bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, double pace) {
