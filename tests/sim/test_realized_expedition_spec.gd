@@ -2,6 +2,7 @@ extends TestCase
 ## Diagnostic scene projection: existing Iron Chapel with explicit supported shape0 only.
 const IRON := "iron_chapel"
 const GEN := 99100
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Play = preload("res://tools/act1_play.gd")
 const Spec = preload("res://src/sim/story/realized_expedition_spec.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
@@ -308,7 +309,8 @@ func _finish(runner: SimRunner) -> void:
 func test_authored_expedition_wins_after_verified_multiday_settlement() -> void:
 	if not NativeBridge.available() or not NativeBridge.enabled:
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	# 0.41.0 takes the chapel on the first day; the numbers of 0.40.0 need the inherited front.
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	db.story = _catalog(db)
 	var player := Play.new(db)
 	player.assist = false
