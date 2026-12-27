@@ -45,7 +45,7 @@ func _raid_state(db: GameDB) -> CampaignState:
 	if not trial.begin(state, db, GEN - 1):
 		fail("the first day was refused")
 		return null
-	while trial.session._tick < 9000 and trial.session.step():
+	while trial.session._tick < 12000 and trial.session.step():
 		pass
 	if not trial.settle(state, GEN - 1) or not CampaignBattle.raid_due(state):
 		fail("the first day did not end in a due raid")

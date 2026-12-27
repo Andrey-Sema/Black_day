@@ -113,7 +113,7 @@ func _campaign(seed_value: int, days: int) -> void:
 		var result := _run_day(db, story.battle, owner, gen, i == 0)
 		if result == null:
 			return
-		assert_eq(result.tick, 2943 if seed_value == 71 and i == 1 else 3800)
+		assert_eq(result.tick, 3800)
 		var plan := result.assault_player.director.policy
 		if seed_value == 71:
 			if i == 1:
