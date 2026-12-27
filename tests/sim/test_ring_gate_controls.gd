@@ -2,6 +2,12 @@ extends TestCase
 ## Four-way gate control and persistence, with no simulated siege waves.
 
 const ACTION := SiegeCommand.Action
+const SABOTAGE_REPAIR_PRICE := 137
+const PICKER_GATE_HP := 260
+const GATE_REPAIR_BASE := 63
+const GATE_REPAIR_MULTIPLIER := 2
+const LEDGER_DISCOUNT := 25
+const DISCOUNTED_GATE_REPAIR := 95
 
 var _db: GameDB
 
@@ -125,6 +131,7 @@ func test_a_broken_rear_gate_is_persisted_and_repaired_in_preparation() -> void:
 
 
 func test_morning_gate_quote_handles_sabotage_and_explains_a_missing_smithy() -> void:
+	_db.rules.events.gate_repair_cost = SABOTAGE_REPAIR_PRICE
 	var state := CampaignState.start(_db, 1, 0, 0)
 	state.gold = 2000
 	state.metal = 5
@@ -133,7 +140,6 @@ func test_morning_gate_quote_handles_sabotage_and_explains_a_missing_smithy() ->
 	var wall := world.siege.fortress
 	var gate := wall.segment(wall.gate_index)
 	state.fort = CampaignFort.snapshot(world.siege)
-	var cost := state.event_rules.gate_repair_cost
 	var blocked := SiegeGatePicker.preparation_quote(world.siege, gate, state)
 	assert_eq(blocked[0], "Build a smithy before repairing the gate.")
 	assert_eq(
@@ -142,10 +148,10 @@ func test_morning_gate_quote_handles_sabotage_and_explains_a_missing_smithy() ->
 	assert_eq(state.gold, 2000)
 	assert_true(state.gate_broken)
 	CampaignSupplyFixture.commission(_db, state)
-	state.gold = cost
+	state.gold = SABOTAGE_REPAIR_PRICE
 	var ready := SiegeGatePicker.preparation_quote(world.siege, gate, state)
 	assert_eq(ready[0], "")
-	assert_true(ready[1].contains(str(cost)))
+	assert_true(ready[1].contains(str(SABOTAGE_REPAIR_PRICE)))
 	assert_eq(CampaignFort.change(state, _db, ACTION.REPAIR, gate.index, &""), "")
 	assert_eq(state.gold, 0)
 	assert_eq(state.metal, 5)
@@ -157,17 +163,22 @@ func test_gate_quote_uses_the_same_doctrine_discount_as_payment() -> void:
 	var state := CampaignState.start(_db, 1, 0, 0)
 	state.gold = 2000
 	CampaignSupplyFixture.commission(_db, state)
+	state.economy.repair_cost = GATE_REPAIR_BASE
+	state.economy.gate_repair_multiplier = GATE_REPAIR_MULTIPLIER
+	var ledger := DoctrineCatalog.Rank.new()
+	ledger.effects["repair_percent"] = LEDGER_DISCOUNT
+	state.doctrines = DoctrineCatalog.new()
+	state.doctrines.ranks["ledger"] = [ledger]
+	state.doctrine["ledger"] = 1
 	var world := _world()
 	var wall := world.siege.fortress
 	var gate := wall.segment(wall.gate_index)
 	gate.hp -= 100
 	state.fort = CampaignFort.snapshot(world.siege)
-	state.doctrine["ledger"] = 6
-	var price := CampaignFort.repair_price(state.economy, gate)
-	var discounted := Doctrine.discount(state, "repair_percent", price)
-	assert_true(discounted < price)
-	state.gold = discounted
-	assert_eq(SiegeGatePicker.preparation_quote(world.siege, gate, state)[0], "")
+	state.gold = DISCOUNTED_GATE_REPAIR
+	var quote := SiegeGatePicker.preparation_quote(world.siege, gate, state)
+	assert_eq(quote[0], "")
+	assert_true(quote[1].contains(str(DISCOUNTED_GATE_REPAIR)))
 	assert_eq(CampaignFort.change(state, _db, ACTION.REPAIR, gate.index, &""), "")
 	assert_eq(state.gold, 0)
 
@@ -344,6 +355,7 @@ func test_gate_picker_matches_map_corners_and_highlights_only_the_chosen_gate() 
 
 
 func test_the_side_gates_of_a_castle_are_picked_and_named() -> void:
+	_db.siege.rules["gate_hp"] = float(PICKER_GATE_HP)
 	var world := SimWorld.new(_db, 1, _db.siege.march_field(true, true))
 	world.siege = SiegeBattle.new(_db.siege, world.bounds)
 	var wall := world.siege.fortress
@@ -358,7 +370,7 @@ func test_the_side_gates_of_a_castle_are_picked_and_named() -> void:
 	var names: Array[String] = []
 	for gate in wall.side_gates:
 		assert_true(picker.has_gate(gate.index))
-		assert_eq(gate.max_hp, roundi(_db.siege.number("gate_hp")))
+		assert_eq(gate.max_hp, PICKER_GATE_HP)
 		assert_false(gate.passable())
 		var point := BattleSpace.project(wall.center(gate), wall.height)
 		assert_eq(SiegeView.pick_wall(world.siege, point), gate.index)

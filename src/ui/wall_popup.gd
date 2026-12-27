@@ -102,7 +102,9 @@ func try_open(world: SimWorld, point: Vector2, at: Vector2, viewport_size: Vecto
 		_ring_section = -1
 		_position(at, viewport_size)
 		return true
-	var piece := rampart_at(siege, point)
+	var piece := _breach_gate_at(siege.fortress, point)
+	if piece == null:
+		piece = rampart_at(siege, point)
 	if piece != null and piece.index >= siege.fortress.segments.size():
 		_work_point = Vector2.INF
 		_ring_section = piece.index
@@ -138,7 +140,7 @@ func _position(at: Vector2, viewport_size: Vector2) -> void:
 
 ## Refreshes the section's state and which actions are available. [param campaign]: the
 ## campaign between battles (towers can be demolished), or null.
-func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
+func refresh(world: SimWorld, campaign: CampaignState = null, squads: Array[SimSquad] = []) -> void:
 	if not visible or world.siege == null:
 		visible = false
 		return
@@ -147,7 +149,7 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 	if _ring_section >= 0:
 		var section := siege.fortress.segment(_ring_section)
 		if section != null and not section.dismantled:
-			_refresh_perimeter(world, section, campaign)
+			_refresh_perimeter(world, section, campaign, squads)
 		else:
 			hide()
 		return
@@ -276,13 +278,17 @@ func _refresh_field(siege: SiegeBattle, campaign: CampaignState) -> void:
 		_field_repair.disabled = wall.hp >= wall.max_hp or campaign.gold < price
 
 
-func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: CampaignState) -> void:
+func _refresh_perimeter(
+	world: SimWorld, section: SiegeSegment, campaign: CampaignState, squads: Array[SimSquad]
+) -> void:
 	# Hiding a pressed BaseButton cancels mouse capture before its release can emit pressed.
 	var gate_controls := campaign == null and section.gate
 	_ring_door.visible = gate_controls
 	_ring_grate.visible = gate_controls
-	for button: Button in _buttons.values():
-		button.hide()
+	# Repair stays visible across frames too, or a click is lost before its release.
+	for action: int in _buttons:
+		if action != ACTION.REPAIR:
+			_buttons[action].hide()
 	_reinforce.hide()
 	_demolish.hide()
 	_field_repair.hide()
@@ -329,20 +335,30 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 		repair.disabled = section.hp >= section.max_hp or campaign.gold < price
 		repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], "")
 		repair.show()
-	elif section.gate:
+	else:
+		_live_perimeter(world, section, squads)
+
+
+func _live_perimeter(world: SimWorld, section: SiegeSegment, squads: Array[SimSquad]) -> void:
+	var repair := _buttons[ACTION.REPAIR]
+	repair.text = tr("Repair")
+	if section.gate:
 		_door_order = ACTION.CLOSE_GATE if section.leaves_open else ACTION.OPEN_GATE
 		_grate_order = ACTION.LOWER_GRATE if section.grate_raised else ACTION.RAISE_GRATE
 		_ring_door.text = "Close gate" if section.leaves_open else "Open gate"
 		_ring_grate.text = "Lower grate" if section.grate_raised else "Raise grate"
-		_ring_door.disabled = not siege_panel.reason_for(ACTION.OPEN_GATE).is_empty()
-		_ring_grate.disabled = not siege_panel.reason_for(ACTION.LOWER_GRATE).is_empty()
-
-	if campaign == null and not section.gate:
-		var repair := _buttons[ACTION.REPAIR]
-		repair.text = "Repair"
+		var mechanism := SiegeGatePicker.mechanism_reason(world.siege, section)
+		_ring_door.disabled = not mechanism.is_empty()
+		_ring_grate.disabled = not mechanism.is_empty()
+		_ring_door.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.OPEN_GATE], mechanism)
+		_ring_grate.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.LOWER_GRATE], mechanism)
+		var quote := SiegeGatePicker.repair_quote(world, section, squads, false, null, null, -1)
+		repair.disabled = not quote[0].is_empty()
+		repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], quote[0])
+	else:
 		repair.disabled = not siege_panel.reason_for(ACTION.REPAIR).is_empty()
 		repair.tooltip_text = siege_panel.tip(ACTION.REPAIR)
-		repair.show()
+	repair.show()
 
 
 func _prepare_gate(siege: SiegeBattle, gate: SiegeSegment, state: CampaignState) -> void:
@@ -352,6 +368,32 @@ func _prepare_gate(siege: SiegeBattle, gate: SiegeSegment, state: CampaignState)
 	repair.disabled = not quote[0].is_empty()
 	repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], quote[0]) + quote[1]
 	repair.show()
+
+
+## Unlike a wall walk or construction pick, the live popup can also be reached through the
+## visible caption above a destroyed gate. Do not reserve any invisible roof area.
+static func _breach_gate_at(wall: SiegeFortress, point: Vector2) -> SiegeSegment:
+	for gate in wall.all_gates:
+		if gate.hp <= 0 and not gate.dismantled:
+			var center := BattleSpace.project(wall.center(gate), wall.height)
+			if _breach_caption_rect(center).has_point(point):
+				return gate
+	return null
+
+
+static func _breach_caption_rect(center: Vector2) -> Rect2:
+	# Measure the same translated caption and baseline the fortress paints.
+	var font := ThemeDB.fallback_font
+	var size := SiegeView.BREACH_CAPTION_SIZE
+	var width := (
+		font
+		. get_string_size(UiText.t(SiegeView.BREACH_CAPTION), HORIZONTAL_ALIGNMENT_LEFT, -1.0, size)
+		. x
+	)
+	var drop := Vector2(0, font.get_ascent(size))
+	return Rect2(
+		center + SiegeView.SECTION_MARKER_OFFSET - drop, Vector2(width, font.get_height(size))
+	)
 
 
 ## Compare the front and returns together: near a corner the side's elevated sprite can

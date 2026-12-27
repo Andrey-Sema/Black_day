@@ -405,7 +405,7 @@ func _process(delta: float) -> void:
 		_hud.refresh.update_siege(
 			_hud.siege_panel, world, squads, _campaign.state if management else null
 		)
-		_hud.wall_popup.refresh(world, _campaign.state if management else null)
+		_hud.wall_popup.refresh(world, _campaign.state if management else null, squads)
 		_hud.building_popup.refresh(_campaign.state if scenario == 0 else null, world)
 	_hud.tower_popup.refresh(
 		world, _campaign.state if scenario == 0 else null, get_global_transform_with_canvas()

@@ -468,7 +468,24 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		};
 		if (!gate.is_empty()) {
 			auto preview = core_.map;
-			for (int64_t i=0;i<gate.size();i+=2) core_.preview_gate(gate.slice(i,i+2),preview);
+			if (gate.size() == 2) core_.preview_gate(gate,preview);
+			else {
+				// ORDER_LIST takes effect in its given order. Keep both latch bits
+				// between commands: OPEN + RAISE changes neither passability alone
+				// when the leaves and the grate initially both block the gate.
+				auto pending = core_.latches;
+				bool ring_changed = false;
+				for (int64_t i=0;i<gate.size();i+=2) {
+					const auto op = gate[i], id = gate[i+1];
+					auto &latch = pending[size_t(id)];
+					if (!core_.gate_change(id,op==OPEN || op==CLOSE,op==OPEN || op==RAISE,latch)) continue;
+					auto &part = curtain::segment(preview,size_t(id));
+					const bool passable = latch.leaves && latch.raised;
+					ring_changed |= part.open != passable && size_t(id) >= preview.front.size();
+					part.open = passable;
+				}
+				if (ring_changed) preview.rebuild_ring();
+			}
 			if (!wave(preview)) return refuse();
 		} else if (!wave(core_.map)) return refuse();
 		// A field that is full takes fewer newcomers: it never ends the battle.

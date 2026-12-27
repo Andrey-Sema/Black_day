@@ -121,6 +121,21 @@ func update_info(
 	label_widget.text = describe(wall, gate, quote if manage else PackedStringArray())
 
 
+## Evaluate the gate named by this control, not a different gate selected in another panel.
+static func mechanism_reason(siege: SiegeBattle, gate: SiegeSegment) -> String:
+	if siege.phase != SiegeBattle.Phase.ASSAULT:
+		return UiHints.NOT_NOW
+	if gate.hp <= 0 or gate.captured:
+		return UiHints.SECTION_TAKEN
+	if (
+		siege.incidents != null
+		and siege.incidents.gate_broken
+		and gate.index == siege.fortress.gate_index
+	):
+		return UiHints.GATE_BROKEN
+	return ""
+
+
 static func repair_reason(
 	siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSquad], management: bool
 ) -> String:
