@@ -4,6 +4,7 @@ extends RefCounted
 
 enum Rating { NORMAL, GOOD, EXCELLENT }
 
+const Realized = preload("res://src/sim/story/realized_expedition_spec.gd")
 const RANSOM_LIMIT: int = 12
 const MAX_RENT_KILLS: int = 600
 const RATING_TITLES: Array[String] = ["Normal", "Good", "Excellent"]
@@ -133,6 +134,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		works[CastleEventRecord.KEY] = state.castle_event_record.write()
 		works["vassal_room"] = maxi(0, state.squad_cap() - state.roster.size())
 	state.ledger.stamp(replay)
+	Realized.stamp(state, db, replay)
 	return replay
 
 

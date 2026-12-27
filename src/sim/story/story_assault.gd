@@ -3,6 +3,7 @@ extends RefCounted
 ## Expedition state belongs to a single battle/replay. The army progresses normally, but
 ## the garrison, fort, treasury and hardening cannot travel back into the defense branch.
 
+const Realized = preload("res://src/sim/story/realized_expedition_spec.gd")
 const KEEP_ORDERS_V1 := "expedition_keep_orders_v1"
 const REACH_MARGIN := 180.0
 const CAMP_X := 1160.0
@@ -165,13 +166,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		world.report("unsupported authored expedition geometry")
 		return world
 	var geometry := StoryCatalog.WorldGeometry.KEY
-	if (
-		configuration.has(geometry)
-		and (
-			not DataConvert.to_bool(configuration.get(contract))
-			or not StoryCatalog.WorldGeometry.valid(configuration[geometry], db.siege, true)
-		)
-	):
+	if not Realized.accepts_map(db, replay):
 		world.report("unsupported expedition map descriptor")
 		return world
 	var garrison_key := ExpeditionDirector.GARRISON_KEY
@@ -279,7 +274,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	BattleSetup.install_talk(world, replay)
 	if not DataConvert.to_bool(replay.setup.get("expedition_preparing")):
 		siege.message("Order your siege engines, then breach the wall and take the keep.")
-	return world
+	return Realized.publish(world, replay)
 
 
 func _read_offers(db: GameDB, raw: Variant, legacy: bool) -> void:
