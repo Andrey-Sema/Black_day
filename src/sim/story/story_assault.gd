@@ -107,6 +107,13 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 	var row := db.story.nodes[state.story_id]
 	if StoryCatalog.authored_expedition(row):
 		configuration[StoryCatalog.EXPEDITION_CONTRACT] = true
+	var geometry := StoryCatalog.WorldGeometry.KEY
+	if row.has(geometry):
+		configuration[geometry] = row.duplicate(true)[geometry]
+		if StoryCatalog.WorldGeometry.valid(configuration[geometry], db.siege, true):
+			configuration[geometry] = {
+				"field": StoryCatalog.WorldGeometry.ASSAULT_FIELD, "shape": 0
+			}
 	var garrison_key := ExpeditionDirector.GARRISON_KEY
 	if row.has(garrison_key):
 		var draft: Variant = row[garrison_key]
@@ -156,6 +163,16 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		)
 	):
 		world.report("unsupported authored expedition geometry")
+		return world
+	var geometry := StoryCatalog.WorldGeometry.KEY
+	if (
+		configuration.has(geometry)
+		and (
+			not DataConvert.to_bool(configuration.get(contract))
+			or not StoryCatalog.WorldGeometry.valid(configuration[geometry], db.siege, true)
+		)
+	):
+		world.report("unsupported expedition map descriptor")
 		return world
 	var garrison_key := ExpeditionDirector.GARRISON_KEY
 	if (
@@ -233,6 +250,13 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		RingTurrets.install(siege, act)
 		if siege.ring_turrets != null:
 			siege.ring_turrets.arm(world)
+	if (
+		configuration.has(geometry)
+		and not StoryCatalog.WorldGeometry.matches(siege.fortress, db.siege, 0, true)
+	):
+		world.siege = null
+		world.report("expedition map topology does not match its descriptor")
+		return world
 	siege.assault_end = (
 		maxi(
 			rules.story_assault_min_seconds,

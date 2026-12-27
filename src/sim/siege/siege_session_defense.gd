@@ -52,6 +52,13 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or SiegeRefusal.hit(w.bounds != w.db.siege.march_field(true, true), "day: the field's size")
 	):
 		return {}
+	if Baron.leader(w.front):
+		var unsupported := Baron.unsupported_ruse_wave(w)
+		if SiegeRefusal.hit(
+			unsupported > 0,
+			"day: Baron front wave %d requires unsupported wheel tactic" % unsupported
+		):
+			return {}
 	var d := w.commander
 	var s := w.siege
 	var o := w.opening
@@ -357,7 +364,7 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 		mode = 39
 	if w.front != null:
 		if Baron.leader(w.front):
-			mode = 38
+			mode = 40  # Baron front with an independent typed officer roster.
 		elif Orchard.Horde.bank(w):
 			mode = 36
 		elif d.hard and w.front.faction_id == "horde" and Orchard.company_profile(w):

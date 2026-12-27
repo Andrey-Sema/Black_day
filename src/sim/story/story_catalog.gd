@@ -4,6 +4,7 @@ extends RefCounted
 const PATH: String = "res://data/story.json"
 const PROLOGUE_PATH: String = "res://data/prologue.json"
 const BATTLE_ROLE := "battle_role"
+const WorldGeometry = preload("res://src/sim/story/story_world_geometry.gd")
 const EXPEDITION_CONTRACT := "expedition_contract_v1"
 const EXPEDITION_FRONT_FIELDS: Array[String] = [
 	"faction", "terrain", "weather", "layout", "objective", "boss", "boss_id"
@@ -158,6 +159,8 @@ func _entries(raw: Variant, db: GameDB, list: Array[String]) -> void:
 ## 0 outside the story.
 func castle(id: String) -> int:
 	var row: Dictionary = nodes.get(id, {})
+	if row.has(WorldGeometry.KEY):
+		return WorldGeometry.descriptor_shape(row[WorldGeometry.KEY])
 	return DataConvert.to_int(row.get("castle"), DataConvert.to_int(row.get("act")))
 
 
@@ -195,6 +198,7 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 		and _valid_scene(row, db, opponent(act))
 		and _role_valid(row)
 		and _expedition_valid(row, id, db)
+		and WorldGeometry.authored(row, db.siege, is_assault(id))
 		and (
 			not is_assault(id) or not authored_expedition(row) or expedition_geometry_supported(row)
 		)
@@ -241,6 +245,7 @@ func _expedition_valid(row: Dictionary, id: String, db: GameDB) -> bool:
 static func authored_expedition(row: Dictionary) -> bool:
 	if (
 		row.has(BATTLE_ROLE)
+		or row.has(WorldGeometry.KEY)
 		or row.has(ExpeditionDirector.AUTHORED_KEY)
 		or row.has(ExpeditionDirector.GARRISON_KEY)
 	):

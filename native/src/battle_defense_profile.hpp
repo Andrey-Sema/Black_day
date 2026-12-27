@@ -3,7 +3,7 @@
 
 namespace blackday::defense_profile {
 
-// ABI89 mode word, after removing the independent yard and hungry-raid modifiers.
+// ABI90 mode word: legacy ABI89 modes plus explicit Baron composition.
 // These are historical *profiles*, not individual feature bits. Some mode IDs
 // are tied to old authored fronts; keep this adapter at the wire boundary.
 enum class Mode : int {
@@ -47,6 +47,7 @@ enum class Mode : int {
 	Legacy37 = 37, // no current host encoder; preserve the historical decoder range
 	BaronBoss = 38,
 	HardStory = 39,
+	BaronRoster = 40,
 };
 
 // Independent feature facts consumed by the existing native loaders and systems.
@@ -84,6 +85,8 @@ enum Feature : uint64_t {
 	RamObjective = uint64_t{1} << 29,
 	Horde = uint64_t{1} << 30,
 	Company = uint64_t{1} << 31,
+	SingleOfficerTemplates = uint64_t{1} << 32,
+	OrderedFactionRuses = uint64_t{1} << 33,
 };
 
 struct Profile {
@@ -135,9 +138,10 @@ inline constexpr Profile LEGACY_PROFILES[] = {
 	{Mode::Legacy37, 0},
 	{Mode::BaronBoss, Marshal | BaronBoss},
 	{Mode::HardStory, HardStory | Veteran},
+	{Mode::BaronRoster, Marshal | BaronBoss | SingleOfficerTemplates | OrderedFactionRuses},
 };
 
-inline constexpr int LAST_MODE = int(Mode::HardStory);
+inline constexpr int LAST_MODE = int(Mode::BaronRoster);
 static_assert(sizeof(LEGACY_PROFILES) / sizeof(Profile) == LAST_MODE + 1);
 
 constexpr Profile lookup(int mode) {

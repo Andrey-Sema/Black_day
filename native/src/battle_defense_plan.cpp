@@ -1,5 +1,6 @@
 #include "battle_tactics.hpp"
 #include "battle_defense.hpp"
+#include "battle_defense_profile.hpp"
 #include "battle_events.hpp"
 #include "battle_ring.hpp"
 #include <algorithm>
@@ -503,7 +504,8 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	// the two officers. Other Empire packets retain the old ceiling.
 	// A courtyard front adds the counter pavise to the roster (Town.append_answer).
 	const int extra = yard ? 1 : 0;
-	types = p[0] == 39 ? get(7,32) : (p[0] == 18 || p[0] == 19) ? get(26,26+extra) : get(7,((p[0] == 9 || p[0] == 10) ? 26 : 25)+extra);
+	types = p[0] == int(defense_profile::Mode::BaronRoster) ? get(27,27) :
+			p[0] == 39 ? get(7,32) : (p[0] == 18 || p[0] == 19) ? get(26,26+extra) : get(7,((p[0] == 9 || p[0] == 10) ? 26 : 25)+extra);
 	for (auto &value : muster) value = get(0,double(types-1));
 	reserve_percent = get(0,100);
 	reserve_ticks = get(1,10000);
@@ -661,6 +663,13 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 	hire(f.line);
 	std::vector<int64_t> reserve = {f.line,lead,d.company.enabled ? d.wight : f.special};
 	reserve.insert(reserve.end(),counters.begin(),counters.end());
+	if (d.ordered_faction_ruses && reserve_at) {
+		for (auto kind : reserve) {
+			const auto cost = price_of(kind);
+			if (cost <= 0 || size_t(kind) >= d.troops.size() || d.troops[size_t(kind)].type < 0) return BD_NO;
+			reserve_mix.emplace_back(kind,cost);
+		}
+	}
 	const auto kinds = int64_t(reserve.size());
 	for (int64_t i=0; i<d.extra; ++i) {
 		int64_t j = 0;
@@ -722,6 +731,14 @@ int64_t DefensePlan::raid_lane(const NativeDefense &d, const BattleState &w, con
 	return winner;
 }
 
+bool DefensePlan::ordered_ruses_supported(const NativeDefense &d) {
+	for (int64_t wave = 0; wave < d.wave_count; ++wave) {
+		const auto ploy = ruse(d.rules,wave);
+		if (ploy != 0 && ploy != 2 && ploy != 3) return BD_NO;
+	}
+	return true;
+}
+
 bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
 	const auto &r = d.rules;
 	const bool recruit_two = d.recruit_two_front_day();
@@ -742,7 +759,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			b.position.x < map.x+2*d.wait)
 		++observed[size_t(&map.at(b.position.y) - map.front.data())];
 	const auto ploy = d.raid || plain ? 0 : ruse(r,d.waves);
-	if (d.field_front() && !d.company.enabled && ploy && !(d.baron_boss && ploy == 2)) return BD_NO;
+	if (d.field_front() && !d.company.enabled && ploy &&
+			!(d.baron_boss && (ploy == 2 || (d.ordered_faction_ruses && ploy == 3)))) return BD_NO;
 	// AssaultRuses.prepare: a hidden reserve on any difficulty. Veteran
 	// packets carry their own copy of the same stratagem rules.
 	const auto reserve_delay = d.veteran.reserve_delay ? d.veteran.reserve_delay : r.reserve_ticks;
@@ -843,7 +861,12 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (!plain && d.evacuation.beasts && !d.company.enabled && (threat || (!answer_shape && shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return BD_NO;
 	if (!plain && d.bank && (threat || (!answer_shape && shape != 1 && shape != 2 && shape != 4 &&
 			!(opening && (shape == 8 || shape == 11))))) return BD_NO;
-	const bool orchard_shape = d.baron_boss && (shape==10 || (opening && (shape==2 || shape==11)));
+	// The typed Baron uses the same ranged-faction variants in any wave. Wedges
+	// also rotate into the drill on an intact lane, and echelon is a standard
+	// ranged variant. All these offsets already exist in faction(). Keep the
+	// old narrow decoder and every unimplemented formation fail-closed.
+	const bool orchard_shape = d.baron_boss && (shape==10 || (opening && (shape==2 || shape==11)) ||
+			(d.ordered_faction_ruses && (shape==2 || shape==3 || shape==11)));
 	if (!plain && d.barons() && (threat || (!answer_shape && shape!=1 && shape!=8 && shape!=9 && !orchard_shape))) return BD_NO;
 	if (!plain && d.marshal.enabled && !d.baron_boss && !d.company.enabled && (threat || (!answer_shape && shape != 1 && shape != 3 && shape != 11))) return BD_NO;
 	if (!plain && d.sortie.enabled && !d.company.enabled && (threat || (!answer_shape && shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return BD_NO;
