@@ -478,7 +478,10 @@ func _process(delta: float) -> void:
 	_feedback.update(world, selection, ticker, _camera, delta, _landscape.camp_kit)
 	_voice.update(delta)
 	var free_view := not (over_interface or _battle_input.is_dragging() or _story.open)
-	_hover.update(world, ticker.drawn_alpha, _soldiers.drawn, free_view, not ids.is_empty())
+	var hover_display := runner.live.display if runner.live != null else null
+	_hover.update(
+		world, ticker.drawn_alpha, _soldiers.drawn, free_view, not ids.is_empty(), hover_display
+	)
 	_voice.paint(world, _soldiers.drawn)
 	_hud.captions.text = tr(_feedback.subtitle) if _hud.options.captions and not _story.open else ""
 	_update_hud()

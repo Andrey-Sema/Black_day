@@ -51,13 +51,32 @@ std::optional<Vec> follower_side_alignment(const siege_shadow::Map &map, Vec fro
 	if (map.top.empty() || map.bottom.empty()) return std::nullopt;
 	const auto inside = [&](Vec at) { return at.x >= map.rear && at.x < map.x && !map.outside(at); };
 	const bool entering = inside(slot), leaving = inside(from);
-	if (entering == leaving) return std::nullopt;
-	const int field = map.beside(entering ? from : slot);
-	if (!field) return std::nullopt;
 	const auto clear = [&](Vec start, Vec finish) {
 		return map.available(finish,radius) && map.step(start,finish,radius).is_equal_approx(finish) &&
 				map.detour(start,finish,radius).is_equal_approx(finish);
 	};
+	// Two full-width bodies can fit in a gate's actual aperture but
+	// jam if both are repeatedly told to converge on its exact center.
+	// A body already aligned within the legal radius-shrunk band keeps
+	// its own lateral coordinate until it has cleared the throat.
+	if (from.x >= map.rear && from.x < map.x) for (int side : {-1,1}) {
+		const auto &door = map.side_at(from.x,side < 0);
+		if (!door.open || !door.admits(map.opening,from.x,radius)) continue;
+		const double inner_offset = -(map.half + door.deep + radius + 4);
+		const double outer_offset = map.half + radius + 4;
+		const double offset = (from.y-door.line)*side;
+		const double target_offset = (slot.y-door.line)*side;
+		if (offset < inner_offset-radius || offset > outer_offset+radius) continue;
+		if (entering && (target_offset >= inner_offset || offset <= inner_offset+1)) continue;
+		if (!entering && ((map.beside(slot) == side && target_offset <= outer_offset) ||
+				offset >= outer_offset-1)) continue;
+		const double finish = entering ? inner_offset : outer_offset;
+		const auto lane = vec(from.x,door.line+side*finish);
+		if (dist(from,lane) > 1 && clear(from,lane)) return lane;
+	}
+	if (entering == leaving) return std::nullopt;
+	const int field = map.beside(entering ? from : slot);
+	if (!field) return std::nullopt;
 	// Most members already have a direct way to their slot; retain it.
 	if (map.first_contact(from,slot,radius) >= 1 && clear(from,slot)) return std::nullopt;
 	double best_cost = siege_shadow::inf;
@@ -71,12 +90,34 @@ std::optional<Vec> follower_side_alignment(const siege_shadow::Map &map, Vec fro
 		if (!clear(entry,exit)) continue;
 		// A straight approach to an open aperture needs no extra waypoint.
 		if (clear(from,entry)) return std::nullopt;
-		const auto aligned = vec(door.middle(),from.y);
-		if (dist(from,aligned) <= 1 || !clear(from,aligned) || !clear(aligned,entry)) continue;
-		const auto cost = dist(from,aligned) + dist(aligned,entry) + dist(exit,slot);
+		auto aligned = vec(door.middle(),from.y);
+		auto waypoint = aligned;
+		double approach_cost = dist(from,aligned);
+		if (approach_cost <= 1 || !clear(from,aligned) || !clear(aligned,entry)) {
+			// A member can be pressed against the outer face of an
+			// adjacent module. A tangent at its present height is then
+			// obstructed. Back away on the SAME side to a line clear
+			// of the actual intervening wall depths, then align.
+			const int normal = entering ? field : -field;
+			const double left = std::min(double(from.x),door.middle())-radius;
+			const double right = std::max(double(from.x),door.middle())+radius;
+			double safe_y = from.y;
+			for (const auto &part : field < 0 ? map.top : map.bottom) {
+				if (part.hi < left || part.lo > right) continue;
+				const double edge = part.line + normal*(map.half + (entering ? 0 : part.deep) + radius + 8);
+				safe_y = normal < 0 ? std::min(safe_y,edge) : std::max(safe_y,edge);
+			}
+			const auto retreat = vec(from.x,safe_y);
+			aligned = vec(door.middle(),safe_y);
+			if (dist(from,retreat) <= 1 || !clear(from,retreat) || !clear(retreat,aligned) ||
+					!clear(aligned,entry)) continue;
+			waypoint = retreat;
+			approach_cost = dist(from,retreat) + dist(retreat,aligned);
+		}
+		const auto cost = approach_cost + dist(aligned,entry) + dist(exit,slot);
 		if (cost < best_cost) {
 			best_cost = cost;
-			best = aligned;
+			best = waypoint;
 		}
 	}
 	return best;
