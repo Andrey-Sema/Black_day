@@ -8,6 +8,7 @@ extends RefCounted
 const MAX_ARMOR: int = 12
 const KEEP_ARMOR: String = "keep_armor"
 const SANCTUARY_LEVEL := "sanctuary_level"
+const TYPED_STORELESS_DAY_TWO := "typed_storeless_day_two_v1"
 ## Buildings with an effect in battle (rules.json "buildings"; the guild's and warehouse's
 ## shave misfortunes, see Misfortune).
 const BATTLE_BUILDINGS: Array[String] = [
@@ -43,6 +44,8 @@ var officer_deployment_failed: bool = false
 var well_mustering: bool = false
 ## Older recordings preserve the unrestricted repair behavior when the key is absent.
 var town_forge_rules: bool = false
+## 0: archived/unmarked; 1: explicitly authored; -1: malformed explicit value.
+var typed_storeless_town: int = 0
 var smithy_working: bool = false
 ## The town's part (TownDrill): the garrison went hungry this morning; books of the art of war
 ## (branch -> two qualities).
@@ -69,6 +72,9 @@ func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy, p_siege_tuning: bo
 	siege_tuning = p_siege_tuning
 	bow_school_stage = clampi(DataConvert.to_int(stocks.get(BowSchool.KEY)), 0, BowSchool.STAGES)
 	town_forge_rules = stocks.has("smithy_working")
+	if stocks.has(TYPED_STORELESS_DAY_TWO):
+		var marker: Variant = stocks[TYPED_STORELESS_DAY_TWO]
+		typed_storeless_town = 1 if marker is bool and (marker as bool) else -1
 	smithy_working = DataConvert.to_bool(stocks.get("smithy_working"))
 	well_mustering = DataConvert.to_bool(stocks.get(CampaignDeployment.WELL_MUSTER))
 	starting_gold = clampi(DataConvert.to_int(stocks.get("gold")), 0, costs.gold_limit)
@@ -290,6 +296,11 @@ func checksum() -> int:
 			+ ([raid_prices, raid_kits_used] if not raid_prices.is_empty() else [])
 		)  # battles without crystals keep their sums
 	)
+
+
+## The signed active campaign and the proposed display use the same yard wire.
+func typed_town_matches(state: CampaignState) -> bool:
+	return typed_storeless_town == int(state.battle_typed_town)
 
 
 ## The signed campaign, not a replay or the imported armor word, owns these facts.

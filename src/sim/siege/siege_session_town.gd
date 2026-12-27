@@ -42,6 +42,9 @@ const MAX_SITES := CampaignBuildings.MAX_SITES
 ## A campaign's castle with nothing built yet is a courtyard too: its owner takes every order
 ## and the enemy answers its defenders (before 0.36 group orders were refused there).
 static func first(w: SimWorld) -> bool:
+	# Validate explicit input as a full town even if its claims are malformed.
+	if w.supplies != null and w.supplies.typed_storeless_town != 0:
+		return true
 	if w.siege.works.buildings.is_empty() and not _campaign_castle(w):
 		return false
 	if w.commander.camp_day == 1 or w.siege.powder_hp != 0:
@@ -119,6 +122,8 @@ static func campaign(state: CampaignState, w: SimWorld) -> bool:
 				% [state.challenge, w.commander.difficulty, w.commander.oaths]
 			)
 		)
+	if not w.supplies.typed_town_matches(state):
+		return SiegeRefusal.no("town: the authored format")
 	if not w.supplies.armor_matches(state):
 		return SiegeRefusal.no("town: armor does not match the purchased garrison and forge")
 	if expected_sites(state, "warehouse") != (0 if absent_store else 1):
@@ -144,6 +149,20 @@ static func campaign(state: CampaignState, w: SimWorld) -> bool:
 		if not state.buildings.has(kind):
 			return SiegeRefusal.no("town: %s stands but was not bought" % kind)
 	return true
+
+
+## This authoring fact has a single semantic meaning, not a general bypass.
+static func _typed_storeless_fits(w: SimWorld) -> bool:
+	return (
+		w.supplies.typed_storeless_town == 0
+		or (
+			w.supplies.typed_storeless_town == 1
+			and w.commander.camp_day == 2
+			and not w.commander.raid
+			and w.assault_player == null
+			and no_store(w)
+		)
+	)
 
 
 static func _armor_fits(w: SimWorld, kinds: PackedStringArray) -> bool:
@@ -183,6 +202,7 @@ static func fits(w: SimWorld) -> bool:
 		or (s.powder_hp == 0 and not absent_store)
 		or not p.town_forge_rules
 		or ("warehouse" not in p.buildings and not absent_store)
+		or SiegeRefusal.hit(not _typed_storeless_fits(w), "town: invalid authored format")
 		or SiegeRefusal.hit(not _armor_fits(w, kinds), "town: invalid garrison or forge armor")
 		or (p.smithy_working and "smithy" not in kinds)
 		or s.incidents.buildings.size() > NAMED

@@ -69,6 +69,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	# Preserve old replay packets when there is no independently purchased armor.
 	if keep_armor > 0:
 		works[BattleSupplies.KEEP_ARMOR] = keep_armor
+	if state.battle_typed_town and state.phase == CampaignState.Phase.ASSAULT:
+		works[BattleSupplies.TYPED_STORELESS_DAY_TWO] = true
 	TownLife.project_sanctuary(state, works)
 	PlayerCaptainDeployment.capture(state, works)
 	BowSchool.prepare(state, db, works)
@@ -439,6 +441,14 @@ static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 		if not state.story_assault:
 			state.fort_plan = CampaignFort.plan_of(state.fort)
 	state.battle_sanctuary = TownLife.sanctuary(state)
+	# New preparations select the complete town contract even with no purchased
+	# armor or gear. An archived active fight is decoded, not begun again.
+	state.battle_typed_town = (
+		not enemy_raid
+		and not state.story_assault
+		and state.day == 2
+		and state.building_count("warehouse") == 0
+	)
 	return true
 
 

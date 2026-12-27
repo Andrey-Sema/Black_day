@@ -1,0 +1,518 @@
+{
+  "build": "",
+  "commands": [],
+  "seed": 1163,
+  "setup": {
+    "allied_walkaround_v1": true,
+    "army_balance_v1": true,
+    "campaign": {
+      "armor": 0,
+      "assault_intel": {
+        "cavalry": 0,
+        "lanes": [
+          120,
+          120,
+          120,
+          120,
+          120,
+          120,
+          120,
+          120,
+          105,
+          81,
+          75,
+          85,
+          106,
+          120,
+          60,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          50,
+          120,
+          120
+        ],
+        "ranged": 0
+      },
+      "barn": {},
+      "barracks_drill": false,
+      "books": {},
+      "buildings": [
+        "house",
+        "market",
+        "smithy"
+      ],
+      "castle": 0,
+      "challenge": 0,
+      "day": 2,
+      "deadline": 190,
+      "doctrine": {},
+      "enemy_camp": {
+        "buildings": [
+          "smithy",
+          "market"
+        ],
+        "day": 1.0,
+        "stakes": 1.0,
+        "tents": [
+          {
+            "branch": "shooters",
+            "level": 3.0,
+            "spent": 410.0
+          },
+          {
+            "branch": "cavalry",
+            "level": 3.0,
+            "spent": 410.0
+          }
+        ]
+      },
+      "escalation": 0,
+      "extra_ladders": 5,
+      "extra_squads": 7,
+      "fort": {
+        "buildings": [
+          {
+            "hp": 160.0,
+            "kind": "market",
+            "x": 212.0,
+            "y": 357.0
+          },
+          {
+            "hp": 52.0,
+            "kind": "house",
+            "x": 42.0,
+            "y": 357.0
+          },
+          {
+            "hp": 160.0,
+            "kind": "smithy",
+            "x": 452.0,
+            "y": 357.0
+          }
+        ],
+        "castle": 1.0,
+        "keep_hp": 488.0,
+        "perimeter": [
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          1190.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          850.0,
+          834.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          1190.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0
+        ],
+        "powder_site": {
+          "x": 864.0,
+          "y": 1002.0
+        },
+        "ring_turret_hp": {
+          "0": 420.0,
+          "1": 0.0,
+          "10": 0.0,
+          "11": 0.0,
+          "2": 420.0,
+          "3": 0.0,
+          "4": 0.0,
+          "5": 0.0,
+          "6": 0.0,
+          "7": 0.0,
+          "8": 0.0,
+          "9": 0.0
+        },
+        "towers": {
+          "1120": {
+            "branch": 0.0,
+            "hp": 0.0,
+            "kind": "watch",
+            "level": 1.0,
+            "site": 1120.0
+          },
+          "608": {
+            "branch": 0.0,
+            "hp": 0.0,
+            "kind": "arrow",
+            "level": 1.0,
+            "site": 608.0
+          },
+          "864": {
+            "aim": -60.0,
+            "branch": 1.0,
+            "hp": 0.0,
+            "kind": "cannon",
+            "level": 2.0,
+            "site": 864.0
+          }
+        },
+        "traps": {},
+        "wall_levels": {},
+        "walls": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          418.0,
+          850.0,
+          1190.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          850.0,
+          490.0,
+          0.0,
+          0.0
+        ],
+        "warehouse": 0.0,
+        "west_field": true,
+        "west_march_v1": true,
+        "works": {
+          "towers": [],
+          "traps": [],
+          "unified_field_walls_v1": true,
+          "walls": [
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": -26.0,
+              "y": 480.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 94.0,
+              "y": 480.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 214.0,
+              "y": 480.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 450.0,
+              "y": 480.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 570.0,
+              "y": 480.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 690.0,
+              "y": 480.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": -26.0,
+              "y": 1184.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 94.0,
+              "y": 1184.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 214.0,
+              "y": 1184.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 450.0,
+              "y": 1184.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 570.0,
+              "y": 1184.0
+            },
+            {
+              "across": true,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 690.0,
+              "y": 1184.0
+            },
+            {
+              "across": false,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": -92.0,
+              "y": 594.0
+            },
+            {
+              "across": false,
+              "hp": 21.0,
+              "level": 1.0,
+              "x": -92.0,
+              "y": 714.0
+            },
+            {
+              "across": false,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": -92.0,
+              "y": 1070.0
+            },
+            {
+              "across": false,
+              "hp": 312.0,
+              "level": 1.0,
+              "x": 756.0,
+              "y": 950.0
+            },
+            {
+              "across": false,
+              "hp": 520.0,
+              "level": 1.0,
+              "x": 756.0,
+              "y": 1070.0
+            }
+          ]
+        }
+      },
+      "gate_broken": true,
+      "general_raid_duty": false,
+      "gold": 11948,
+      "hard": false,
+      "hungry": false,
+      "keep_relief": true,
+      "mana": 10,
+      "manual_ground_facing_v1": true,
+      "mission": "raven_keep",
+      "opening": true,
+      "opening_v1": {
+        "kind": "reserve",
+        "radius": 100.0,
+        "reward": 24.0,
+        "seconds": 6.0
+      },
+      "palette": 1.0,
+      "powder": 0,
+      "quarry_workers": 0,
+      "raid_room": 0,
+      "roster": [
+        {
+          "fit": 0.0,
+          "gear": 0,
+          "id": 3.0,
+          "kind": "swordsman",
+          "wounded": [
+            3.0,
+            3.0,
+            3.0
+          ],
+          "xp": 24
+        },
+        {
+          "fit": 0.0,
+          "gear": 0,
+          "id": 4.0,
+          "kind": "swordsman",
+          "wounded": [
+            3.0,
+            3.0,
+            3.0,
+            3.0
+          ],
+          "xp": 24
+        },
+        {
+          "fit": 0.0,
+          "gear": 0,
+          "id": 5.0,
+          "kind": "archer",
+          "wall": 13.0,
+          "wall_modules": [
+            13.0,
+            14.0
+          ],
+          "wall_seats": [
+            52.0,
+            53.0,
+            54.0,
+            55.0,
+            56.0,
+            57.0,
+            58.0,
+            59.0
+          ],
+          "wounded": [
+            3.0,
+            3.0
+          ],
+          "xp": 24
+        },
+        {
+          "fit": 6.0,
+          "gear": 0,
+          "id": 9.0,
+          "kind": "sapper",
+          "wounded": [],
+          "xp": 36
+        },
+        {
+          "fit": 1.0,
+          "gear": 0,
+          "id": 10.0,
+          "kind": "captain",
+          "wounded": [],
+          "xp": 36
+        },
+        {
+          "fit": 2.0,
+          "gear": 0,
+          "id": 12.0,
+          "kind": "standard",
+          "wounded": [
+            3.0
+          ],
+          "xp": 36
+        }
+      ],
+      "sabotage": [
+        "market",
+        "smithy"
+      ],
+      "school": false,
+      "sealed_gate": false,
+      "smithy_working": true,
+      "story_budget": 10447,
+      "story_budget_limit": 135043,
+      "tiltyard_daily": false,
+      "traitor_bonus": 132,
+      "waves": 3,
+      "well_muster_v1": true,
+      "west_budget": 4477
+    },
+    "castle_balance_v1": true,
+    "commander": 0,
+    "crown_reserve_cap_v1": true,
+    "enemy_engine_durability_v1": true,
+    "frost_retirement_v1": true,
+    "layout": "march",
+    "left": {},
+    "left_holds": true,
+    "oaths": 2,
+    "patriarch_balance_v1": true,
+    "raid": false,
+    "right": {},
+    "shared_ranged_wall_slots_v1": true,
+    "siege": true,
+    "siege_tuning_v2": true,
+    "talk": true,
+    "tower_auto_guns_v1": true,
+    "unified_field_walls_v1": true,
+    "west_support_v2": true,
+    "wounded_routes_v1": true
+  },
+  "setup_id": "commander_assault",
+  "version": 10
+}
