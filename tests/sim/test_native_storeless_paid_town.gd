@@ -4,6 +4,7 @@ extends TestCase
 ## the signed second dawn. Built smithy, paid gear and workers are real actions.
 ## The obsolete three-site wire omitted the full smithy's armor and hero gear.
 const FIXTURE := "res://tests/sim/fixtures/raven_keep_d2_earned_storeless.json"
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Town = preload("res://src/sim/siege/siege_session_town.gd")
 const Verify = preload("res://tools/act1_defense_replay.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
@@ -61,7 +62,7 @@ func _morning(db: GameDB, workers: int, gear: int) -> CampaignState:
 func test_archived_three_sites_keep_the_legacy_packet_and_proof() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var active := FileAccess.get_file_as_string(OLD_ACTIVE)
 	var state := CampaignCodec.decode(active, db, true, true)
 	assert_true(state != null and state.verified, CampaignCodec.trouble)
