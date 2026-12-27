@@ -92,6 +92,7 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 		s.rallies = int(r[at + 23])
 		s.rally_until = int(r[at + 24])
 		s.wall_place = int(r[at + 25])
+		s.order_queue.clear()
 		s.order = SimSquad.Order.NONE
 		s.order_target_id = -1
 		if s.formation != FormationDef.Kind.TIGHT:
@@ -101,6 +102,30 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 		s.wall_modules.clear()
 		s.wall_walk_path.clear()
 		at += 26
+	return true
+
+
+static func _postures(
+	w: SimWorld, posture: PackedFloat64Array, pending: PackedFloat64Array
+) -> bool:
+	for at in range(0, posture.size(), 3):
+		var s := w.get_squad(int(posture[at]))
+		if s == null:
+			return false
+		s.stance = int(posture[at + 1]) as SimSquad.Stance
+		s.has_hold_point = posture[at + 2] != 0
+	for at in range(0, pending.size(), 8):
+		var s := w.get_squad(int(pending[at]))
+		if s == null:
+			return false
+		var order := SquadOrder.new(
+			int(pending[at + 1]) as SimSquad.Order,
+			Vector2(pending[at + 2], pending[at + 3]),
+			Vector2(pending[at + 4], pending[at + 5]),
+			int(pending[at + 6])
+		)
+		order.prioritize_keep = pending[at + 7] != 0
+		s.order_queue.append(order)
 	return true
 
 
@@ -270,6 +295,7 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 	if (
 		not _actors(w, p.actors as PackedFloat64Array)
 		or not _squads(w, p.squads as PackedFloat64Array)
+		or not _postures(w, p.postures as PackedFloat64Array, p.pending as PackedFloat64Array)
 		or not _orders(w, p.intents as PackedFloat64Array, p.stances as PackedFloat64Array)
 	):
 		return false

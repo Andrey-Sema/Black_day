@@ -21,7 +21,9 @@ bool NativeSiegeSession::Core::attack_order(int64_t source, int64_t target) {
 void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
-	const auto selected = (o.seeking || o.patrol || o.wave.lane >= 0) ? o.target : o.focus;
+	const bool uncommanded = !o.active() && o.stance != 2;
+	const bool guarding = uncommanded && o.stance == 1;
+	const auto selected = (uncommanded || o.seeking || o.patrol || o.wave.lane >= 0) ? o.target : o.focus;
 	const auto *b = first(selected);
 	const auto elapsed = s.thought_pass < 0 ? 1 : w.tick - s.thought_pass;
 	if (decide) {
@@ -29,6 +31,7 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 		s.thought_pass = s.thought_tick = w.tick;
 		if (!b) {
 			o.target = o.focus = -1;
+			o.hold_point = true;
 			s.think_now = true;
 			o.mode = 2;
 			return;
@@ -47,7 +50,8 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 		const auto axis = enemy.anchor - s.anchor;
 		const double distance = axis.length();
 		if (distance > 1) s.facing = axis / real_t(distance);
-		if (!ranged && set_pikes(i,enemy,false)) return;
+		if (!ranged && set_pikes(i,enemy,guarding)) return;
+		if (ranged && guarding) { o.mode = 2; return; }
 		o.mode = 1;
 		if (ranged && !(w.definitions[b->def_id].tags & BattleEvents::RANGED) &&
 				distance - a.radius - b->radius < 140 && std::any_of(s.members.begin(), s.members.end(),
@@ -56,7 +60,7 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 			o.kite = s.anchor + (s.anchor - enemy.anchor).normalized() * real_t(1000);
 		}
 	}
-	if (o.mode == 3 || regroup(i,enemy,decide,elapsed)) return;
+	if ((ranged && guarding) || o.mode == 3 || regroup(i,enemy,decide,elapsed)) return;
 	Vec point = o.mode == 4 ? o.kite : enemy.anchor;
 	if (!ranged && enemy.wall_section < 0 && !(d.tags & BattleEvents::CAVALRY)) {
 		double best = siege_shadow::inf;
@@ -72,7 +76,39 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 	}
 	const double stop = o.mode == 4 ? 0 : a.radius + b->radius + d.reach * (ranged ? 0.85 : 0.8);
 	const bool arrived = move_anchor(i, point, stop, o.mode == 4 ? 0.6 : 1, false);
+	if (guarding) o.mode = 2;
 	if (arrived && !decide) s.think_now = true;
+}
+
+// The player's stance affects idle behaviour only. Keep the remembered
+// advance goal between scheduled decisions, as SquadCadence does.
+void NativeSiegeSession::Core::autonomous(size_t i, bool decide) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	if (o.target > 0) {
+		fight(i,decide);
+		return;
+	}
+	if (decide) {
+		s.think_now = false;
+		s.thought_tick = s.thought_pass = w.tick;
+		o.mode = 2;
+		idle_engine_fire(i);
+		if (o.stance || o.hold_point) return;
+		o.mode = 0;
+		const auto &a = w.actors[size_t(s.members.front().id-1)];
+		o.kite = !airborne(a) && s.anchor.x >= map.x ? keep : s.anchor - Vec(1000,0);
+		double nearest_sq = siege_shadow::inf;
+		Vec behind;
+		for (const auto &b : w.squads) {
+			if (b.team == s.team || b.members.empty() || b.routed) continue;
+			if (b.anchor.x < s.anchor.x) { nearest_sq = siege_shadow::inf; break; }
+			const double d2 = b.anchor.distance_squared_to(s.anchor);
+			if (d2 < nearest_sq) { nearest_sq = d2; behind = b.anchor; }
+		}
+		if (nearest_sq < siege_shadow::inf) o.kite = behind;
+	}
+	if (o.mode == 0 && move_anchor(i,o.kite,0) && !decide) s.think_now = true;
 }
 
 // Retain an individual target in the designated squad until lost or obscured.
@@ -104,7 +140,7 @@ bool NativeSiegeSession::Core::approach(size_t i, const BattleActor &target, Vec
 	double leash = 50;
 	const size_t j = size_t(a.squad_id-1);
 	const auto &o = orders[j];
-	if (o.wave.lane >= 0) {
+	if (o.stance != 2 || o.wave.lane >= 0) {
 		// Flanking.track counts net progress across the whole contact window,
 		// not speed: a soldier blocked by friends is still being shoved.
 		auto &m = motion[i];

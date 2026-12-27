@@ -114,7 +114,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		out["camp_day"] = d.day;
 		out["gate_broken"] = d.incident.broken;
 		out["fallen_count"] = d.incident.fallen;
-		out["opening_complete"] = d.complete;
+		if (d.reserve_task) out["opening_complete"] = d.complete;
 		out["mana"] = d.mana;
 		out["found_gold"] = w.find.amount;
 		out["rng"] = int64_t(w.rng_state);

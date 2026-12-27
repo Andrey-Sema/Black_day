@@ -56,33 +56,19 @@ func _play(command: SquadCommand, ticks: int) -> bool:
 					fail("removed squad mismatch at t%d, id=%d" % [_ref.tick, id])
 					return false
 				continue
-			if (
-				actual.formation != expected.formation
-				or actual.order_target_id != expected.order_target_id
-				or actual.spacing() != expected.spacing()
-				or actual.projectile_damage_factor != expected.projectile_damage_factor
-				or actual.speed_factor != expected.speed_factor
-			):
-				fail(
-					(
-						"s%d t%d posture/focus mismatch f%d/%d target %d/%d"
-						% [
-							id,
-							_ref.tick,
-							actual.formation,
-							expected.formation,
-							actual.order_target_id,
-							expected.order_target_id
-						]
-					)
-				)
+			if not _posture(actual, expected, id):
 				return false
-			if expected.order == SimSquad.Order.NONE or not expected.is_alive():
+			if not expected.is_alive():
 				continue
 			if (
 				actual.order != expected.order
-				or actual.order_point != expected.order_point
-				or actual.order_facing != expected.order_facing
+				or (
+					expected.order != SimSquad.Order.NONE
+					and (
+						actual.order_point != expected.order_point
+						or actual.order_facing != expected.order_facing
+					)
+				)
 				or actual.order_prioritize_keep != expected.order_prioritize_keep
 			):
 				fail(
@@ -133,7 +119,7 @@ func test_orders_rejected_before_clock_event_roster_or_replay_queue() -> void:
 	var p := Vector2(1500.5, 260.75)
 	var before := _runner.live.owner.snapshot()
 	for cmd: SimCommand in [
-		MoveCommand.create(1, ids, p, FormationPlan.Arrangement.LINE, true),
+		RetreatCommand.create(1, ids, p, FormationPlan.Arrangement.SQUARE, true),
 		MoveCommand.create(1, ids, p, FormationPlan.Arrangement.SQUARE),
 		MoveCommand.create(1, PackedInt32Array([id, id]), p),
 		MoveCommand.create(1, PackedInt32Array([id, _ref.allied_squads(0)[0].id]), p),
@@ -194,7 +180,8 @@ func test_squad_focus_and_layout_invalid_inputs_do_not_change_members() -> void:
 	var mixed := PackedInt32Array([army[0].id, target.id])
 	var before := _runner.live.owner.snapshot()
 	for bad: SimCommand in [
-		AttackCommand.create(1, ids, target.id, true),
+		AttackCommand.create(1, mixed, target.id, true),
+		SetStanceCommand.create(1, mixed, SimSquad.Stance.AGGRESSIVE),
 		AttackCommand.create(1, ids, army[1].id),
 		AttackCommand.create(1, ids, 999999),
 		AttackCommand.create(1, mixed, target.id),
@@ -237,3 +224,125 @@ func test_turtle_on_a_late_purchased_shield_squad() -> void:
 		return
 	assert_eq(_runner.world.get_squad(squad.id).formation, FormationDef.Kind.TURTLE)
 	assert_true(_play(AttackMoveCommand.create(106, ids, _ref.siege.keep.point), 500))
+
+
+func test_shifted_line_retreat_attack_and_replacement() -> void:
+	if not _setup(71):
+		return
+	var army := _ref.allied_squads(1)
+	var ids := PackedInt32Array([army[3].id, army[1].id])
+	var point := army[1].anchor
+	var foe := _ref.allied_squads(0)[0].id
+	var line := FormationPlan.Arrangement.LINE
+	for cmd: SquadCommand in [
+		MoveCommand.create(1, ids, point + Vector2(-112, 45), line, true),
+		RetreatCommand.create(2, ids, point, line, true),
+		AttackMoveCommand.create(3, ids, point + Vector2(-48.5, -10), line, true),
+		AttackCommand.create(4, ids, foe, true)
+	]:
+		if not _play(cmd, 1):
+			return
+	assert_eq(army[1].order_queue.size(), 3)
+	if not _play(SetStanceCommand.create(5, ids, SimSquad.Stance.DEFENSIVE), 280):
+		return
+	assert_eq(army[1].order_queue.size(), 0)
+	assert_eq(army[1].order, SimSquad.Order.ATTACK)
+	if not _play(MoveCommand.create(285, ids, point, line, true), 1):
+		return
+	if not _play(RetreatCommand.create(286, ids, point), 60):
+		return
+	assert_eq(army[1].order_queue.size(), 0)
+
+
+func test_advance_on_stance_and_cancel() -> void:
+	if not _setup(1785):
+		return
+	var army := _ref.allied_squads(1)
+	var ids := PackedInt32Array([army[0].id, army[2].id, army[4].id])
+	var start := army[0].anchor
+	if not _play(SetStanceCommand.create(1, ids, SimSquad.Stance.AGGRESSIVE), 400):
+		return
+	assert_true(army[0].anchor != start)
+	if not _play(SetStanceCommand.create(401, ids, SimSquad.Stance.DEFENSIVE), 200):
+		return
+	assert_true(_play(SetStanceCommand.create(601, ids, SimSquad.Stance.HOLD_GROUND), 60))
+
+
+func _queued(actual: SimSquad, expected: SimSquad, id: int) -> bool:
+	if not expected.is_alive():
+		return true
+	if (
+		actual.stance != expected.stance
+		or actual.order_queue.size() != expected.order_queue.size()
+		or actual.has_hold_point != expected.has_hold_point
+	):
+		fail("stance/queue/hold mismatch on %d at %d" % [id, _ref.tick])
+		return false
+	for index in expected.order_queue.size():
+		var a := actual.order_queue[index]
+		var b := expected.order_queue[index]
+		if (
+			a.kind != b.kind
+			or a.point != b.point
+			or a.facing != b.facing
+			or a.target_id != b.target_id
+			or a.prioritize_keep != b.prioritize_keep
+		):
+			fail("queue mismatch on %d at %d" % [id, _ref.tick])
+			return false
+	return true
+
+
+func test_paused_click_order_and_batch_rejection() -> void:
+	if not _setup(71):
+		return
+	var army := _ref.allied_squads(1)
+	var ids := PackedInt32Array([army[0].id, army[3].id])
+	var point := army[0].anchor + Vector2(-149.5, 67)
+	var line := FormationPlan.Arrangement.LINE
+	for cmd: SquadCommand in [
+		MoveCommand.create(1, ids, point, line),
+		RetreatCommand.create(1, ids, point + Vector2(104.5, 23.25), line, true),
+		SetStanceCommand.create(1, ids, SimSquad.Stance.AGGRESSIVE)
+	]:
+		assert_true(_runner.queue_command(cmd))
+		assert_true(_ref.queue_command(cmd))
+	var packet := _runner.live._packet.duplicate()
+	assert_eq(packet[0], SiegeSession.Command.SQUAD_BATCH)
+	assert_eq(packet[1], 3)
+	var mixed := PackedInt32Array([ids[1], _ref.allied_squads(0)[0].id])
+	assert_false(_runner.queue_command(MoveCommand.create(1, mixed, point, line, true)))
+	assert_eq(_runner.world._pending.size(), 3)
+	assert_true(_runner.live._packet == packet)
+	var before := _runner.live.owner.snapshot()
+	for index: int in [1, 2, 3, 4, packet.size() - 1]:
+		var bad := packet.duplicate()
+		bad[index] = 99999999
+		assert_false(_runner.live.owner.step(bad))
+		assert_true(before == _runner.live.owner.snapshot())
+	assert_true(_play(AttackMoveCommand.create(1, ids, point + Vector2(10, -15), line, true), 180))
+
+
+func _posture(actual: SimSquad, expected: SimSquad, id: int) -> bool:
+	if (
+		actual.formation != expected.formation
+		or actual.order_target_id != expected.order_target_id
+		or actual.spacing() != expected.spacing()
+		or actual.projectile_damage_factor != expected.projectile_damage_factor
+		or actual.speed_factor != expected.speed_factor
+	):
+		fail(
+			(
+				"s%d t%d posture/focus mismatch f%d/%d target %d/%d"
+				% [
+					id,
+					_ref.tick,
+					actual.formation,
+					expected.formation,
+					actual.order_target_id,
+					expected.order_target_id
+				]
+			)
+		)
+		return false
+	return _queued(actual, expected, id)

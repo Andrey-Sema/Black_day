@@ -181,16 +181,19 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
 	if (!ok || at != p.size()) return false;
-	if (!(d.raid ? d.wave.night(d,w,map) : d.wave.make(d,w,map))) return true; // inspection only for an unsupported strategy
+	const bool inspect = d.reserve_task || d.raid;
+	// Ordinary defenses must not advertise an active owner if the first
+	// real wave is outside the supported doctrine. Legacy inspectors differ.
+	if (!(d.raid ? d.wave.night(d,w,map) : d.wave.make(d,w,map))) return inspect;
 	size_t population = w.actors.size();
 	for (const auto &e : d.wave.entries) {
 		if (e.engine) continue;
 		const auto type = d.troops[size_t(e.kind)].type;
-		if (type < 0) return true;
+		if (type < 0) return inspect;
 		population += size_t(roster[size_t(type)].size);
 	}
 	d.ready = population <= 2400;
-	return true;
+	return d.ready || inspect;
 }
 
 bool NativeSiegeSession::Core::deploy_opening() {

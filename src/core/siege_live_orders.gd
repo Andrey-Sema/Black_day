@@ -35,45 +35,43 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 		return p
 	if cmd is AssaultPlayerCommand:
 		return _support(cmd as AssaultPlayerCommand, owner)
-	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move"]:
+	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move", "retreat"]:
 		var move := cmd as MoveCommand
 		if (
-			move.queued
-			or (
-				move.arrangement
-				not in [FormationPlan.Arrangement.LINE, FormationPlan.Arrangement.COLUMN]
-			)
+			move.arrangement
+			not in [FormationPlan.Arrangement.LINE, FormationPlan.Arrangement.COLUMN]
 		):
 			return p
-		var assault := move is AttackMoveCommand
-		if assault and move.squad_ids.size() == 1 and move.point == world.siege.keep.point:
+		var op := C.NEXT_LINE if move.queued else C.LINE_MOVE
+		if move is RetreatCommand:
+			op = C.NEXT_RETREAT if move.queued else C.LINE_RETREAT
+		elif move is AttackMoveCommand:
+			op = C.NEXT_ASSAULT if move.queued else C.LINE_ATTACK
+		if (
+			op == C.LINE_ATTACK
+			and move.squad_ids.size() == 1
+			and move.point == world.siege.keep.point
+		):
 			return PackedInt64Array([C.ATTACK_MOVE, move.squad_ids[0], move.point.x, move.point.y])
 		var coords := (
 			PackedFloat32Array([move.point.x, move.point.y]).to_byte_array().to_int32_array()
 		)
-		p.append_array(
-			PackedInt64Array(
-				[
-					C.LINE_ATTACK if assault else C.LINE_MOVE,
-					move.squad_ids.size(),
-					coords[0],
-					coords[1]
-				]
-			)
-		)
+		p.append_array(PackedInt64Array([op, move.squad_ids.size(), coords[0], coords[1]]))
 		for id in move.squad_ids:
 			p.append_array(PackedInt64Array([id, move.arrangement]))
-	elif cmd is AttackCommand or cmd is SetFormationCommand:
+	elif cmd is AttackCommand or cmd is SetFormationCommand or cmd is SetStanceCommand:
 		var selected := cmd as SquadCommand
-		if cmd is AttackCommand and (cmd as AttackCommand).queued:
-			return p
-		var focus := cmd is AttackCommand
-		var argument := (
-			(cmd as AttackCommand).target_id
-			if focus
-			else int((cmd as SetFormationCommand).formation)
-		)
-		p.append_array(PackedInt64Array([C.SELECT_TARGET if focus else C.SET_RANKS, argument]))
+		if cmd is AttackCommand:
+			var attack := cmd as AttackCommand
+			p.append_array(
+				PackedInt64Array(
+					[C.NEXT_TARGET if attack.queued else C.SELECT_TARGET, attack.target_id]
+				)
+			)
+		elif cmd is SetStanceCommand:
+			p.append_array(PackedInt64Array([C.SET_STANCE, (cmd as SetStanceCommand).stance]))
+		else:
+			p.append_array(PackedInt64Array([C.SET_RANKS, (cmd as SetFormationCommand).formation]))
 		for id in selected.squad_ids:
 			p.append_array(PackedInt64Array([id, 0]))
 	elif cmd is SetFireModeCommand:
@@ -90,9 +88,18 @@ static func queue(
 	if part.is_empty():
 		return false
 	var candidate := packet + part
+	if not packet.is_empty() and packet[0] >= C.LINE_MOVE and part[0] >= C.LINE_MOVE:
+		if packet[0] == C.SQUAD_BATCH:
+			candidate = packet.duplicate()
+			candidate[1] += 1
+		else:
+			candidate = PackedInt64Array([C.SQUAD_BATCH, 2, packet.size(), 0]) + packet
+		candidate.append_array(PackedInt64Array([part.size(), 0]))
+		candidate.append_array(part)
 	if not owner._native.call(&"accepts", owner._generation, world.tick + 1, candidate):
 		return false
 	if not world.queue_command(cmd):
 		return false
-	packet.append_array(part)
+	packet.clear()
+	packet.append_array(candidate)
 	return true

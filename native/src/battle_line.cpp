@@ -103,9 +103,12 @@ void arrange(std::vector<Rank> &line, Vec center, Vec facing, Vec lo, Vec hi, bo
 bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 	if (!expedition.imported || p.size() < 6 || p[1] <= 0 || p[1] > 4094 ||
 			p.size() != 4 + 2 * p[1] || (p[5] != 0 && p[5] != 1)) return false;
+	const bool queued = p[0] == NEXT_LINE || p[0] == NEXT_ASSAULT || p[0] == NEXT_RETREAT;
+	const bool seeking = p[0] == LINE_ATTACK || p[0] == NEXT_ASSAULT;
+	const bool retreat = p[0] == LINE_RETREAT || p[0] == NEXT_RETREAT;
 	Vec point;
 	if (!coordinate(p[2], point.x) || !coordinate(p[3], point.y)) return false;
-	std::vector<Rank> line;
+	std::vector<Rank> ranks;
 	std::vector<bool> picked(w.squads.size());
 	Vec origin, direction;
 	for (int64_t j = 4; j < p.size(); j += 2) {
@@ -119,32 +122,31 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 				s.climb_machine >= 0) return false;
 		picked[i] = true;
 		const auto spacing = formation_spacing(i, roster[size_t(a->def_id)]);
-		origin += s.anchor;
-		direction += s.facing;
-		line.push_back({i, s.anchor, double(files)*spacing,
+		const auto &o = orders[i];
+		const bool has_order = queued && o.active();
+		const auto *tail = queued && !o.next.empty() ? &o.next.back() : nullptr;
+		const auto from = tail ? tail->point : (has_order ? o.destination : s.anchor);
+		origin += from;
+		direction += tail ? tail->facing : (has_order ? o.facing : s.facing);
+		ranks.push_back({i, from, double(files)*spacing,
 				double((s.members.size()-1)/files)*spacing + a->radius, a->radius, {}});
 	}
 	if (!apply) return true;
-	if (talk.active()) for (const auto &r : line) TalkTurn(talk,w,bodies).heard(r.index,false);
+	if (talk.active()) {
+		for (const auto &r : ranks) TalkTurn(talk,w,bodies).heard(r.index,false);
+		// SimWorld._heard_order: all hear the command, only the first
+		// selected speaker receives the retreat prompt, before sorting.
+		if (retreat) talk.note(ranks.front().index,NativeTalk::RETREAT);
+	}
 	const auto lo = w.combat.field_min, hi = w.combat.field_max;
 	const auto center = point.clamp(lo,hi);
-	origin /= real_t(line.size());
+	origin /= real_t(ranks.size());
 	const Vec facing = center.distance_squared_to(origin) > 1.0 ? (center-origin).normalized() :
-			(direction.is_zero_approx() ? w.squads[line.front().index].facing : direction.normalized());
-	arrange(line,center,facing,lo,hi,p[5] == 1);
-	for (const auto &r : line) {
-		auto &o = orders[r.index];
-		o.focus = o.target = o.mount = -1;
-		o.detour = 0;
-		o.progress = {};
-		o.every_tick = o.retreat = false;
-		o.direct = true;
-		o.seeking = p[0] == LINE_ATTACK;
-		o.marching = !o.seeking;
-		o.keep_priority = o.seeking && point.distance_squared_to(keep) <= radius*radius;
-		o.destination = r.point;
-		o.facing = facing;
-		w.squads[r.index].think_now = true;
+			(direction.is_zero_approx() ? w.squads[ranks.front().index].facing : direction.normalized());
+	arrange(ranks,center,facing,lo,hi,p[5] == 1);
+	for (const auto &r : ranks) {
+		issue(r.index,{r.point,facing,-1,seeking,retreat,
+				seeking && point.distance_squared_to(keep) <= radius*radius},queued);
 	}
 	return true;
 }

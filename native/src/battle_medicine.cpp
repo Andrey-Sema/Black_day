@@ -88,7 +88,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	const auto &r = morale;
 	std::vector<Vector2> guarded;
 	bool in_melee = false;
-	if (!ranged && !orders[i].seeking && !orders[i].patrol && orders[i].wave.lane < 0) {
+	if (!ranged && orders[i].stance && !orders[i].seeking && !orders[i].patrol && orders[i].wave.lane < 0) {
 		for (auto j : anchors.query(s.anchor, r.guard_reach + 1)) {
 			const auto &b = w.squads[j];
 			if (j == i || s.team != b.team || b.routed || b.members.empty()) continue;

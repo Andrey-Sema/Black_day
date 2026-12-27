@@ -38,6 +38,8 @@ static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) ->
 		return false
 	world.supplies.mana = r.mana
 	world.supplies.found_gold = r.found_gold
+	if (world.opening != null) != r.has("opening_complete"):
+		return false
 	if world.opening != null:
 		world.opening.complete = r.opening_complete
 	world.siege.incidents.fallen = r.fallen_count

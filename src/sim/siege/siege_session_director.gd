@@ -106,6 +106,13 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	):
 		return PackedFloat64Array()
 	var rules := inc.rules
+	var damage := 0
+	var guard := 0
+	if d.vigor_level >= 0:
+		# Same fixed integer rounding as CampWorks.harden. The native owner
+		# consumes these additive bonuses whenever the director hires.
+		damage = c.vigor_damage_percent[level] + d.escalation * c.escalation_damage[level] / 10
+		guard = c.vigor_guard_percent[level] + d.escalation * c.escalation_guard[level] / 10
 	var out := PackedFloat64Array(
 		[
 			d.rules.attacker_health_percent,
@@ -113,8 +120,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			d.rules.formation_pace,
 			SideStats.enemy_soldier_pace(world),
 			d.rules.wait_distance,
-			c.vigor_damage_percent[level] if d.vigor_level >= 0 else 0,
-			c.vigor_guard_percent[level] if d.vigor_level >= 0 else 0,
+			damage,
+			guard,
 			c.tent_damage_percent,
 			c.tent_guard_percent,
 			c.tent_level_percent,
