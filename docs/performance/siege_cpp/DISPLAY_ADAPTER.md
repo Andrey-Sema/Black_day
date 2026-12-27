@@ -73,7 +73,7 @@ xvfb-run -a godot --path . --rendering-driver opengl3 \
 
 ## Результаты
 
-Linux, Godot 4.7.2, #174 на `b886bd06`.
+Linux, Godot 4.7.2, #174 на `940cc465` (ABI владельца 22; на `b886bd06` — те же числа).
 
 **Настоящее ядро** (`tests/sim/test_siege_display_native.gd`, штурм Ridge из
 `test_session_campaign.gd` с репликами, рядом эталонный бой на GDScript):
