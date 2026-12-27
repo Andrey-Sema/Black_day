@@ -75,6 +75,10 @@ static func encode(state: CampaignState) -> String:
 		data["expedition_works"] = ExpeditionPlan.write(state.expedition_works)
 	if not state.expedition_stage.is_empty():
 		data[ExpeditionEngineStage.KEY] = ExpeditionEngineStage.write(state.expedition_stage)
+	# An active raid must carry its true flag. Keep ordinary pre-raid and new dawn
+	# saves byte-compatible; a completed/skipped raid remains marked through its night.
+	if state.raided or state.phase == CampaignState.Phase.RAID:
+		data["raided"] = state.raided
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
 	return JSON.stringify(
 		{
@@ -117,8 +121,40 @@ static func decode(
 		return _unread("the ledger or a part of the state")
 	if not state.audit().is_empty():
 		return _unread("the gold does not add up")
+	if not _restore_raid_flag(state, data):
+		return _unread("the raid phase and receipt")
 	state.verified = DataConvert.to_bool(data.get("verified"))
 	return state
+
+
+## Before this optional flag was saved, the active phase still identified a raid,
+## and even a zero-gold settled raid recorded its same-day receipt. Read the
+## authenticated old records without inventing a raid on an ordinary pre-raid night.
+static func _restore_raid_flag(state: CampaignState, data: Dictionary) -> bool:
+	var settled := false
+	for entry: Dictionary in state.ledger.entries:
+		if entry["day"] == state.day and entry["reason"] == "raid":
+			settled = true
+			break
+	var active := state.phase == CampaignState.Phase.RAID
+	if data.has("raided"):
+		var raw: Variant = data["raided"]
+		if not raw is bool:
+			return false
+		state.raided = DataConvert.to_bool(raw)
+	else:
+		state.raided = active or settled
+	# An expedition cannot have a defending raid. An ordinary new day must
+	# start unraided; the ledger may of course hold yesterday's receipt.
+	if (
+		state.story_assault
+		or state.phase in [CampaignState.Phase.MORNING, CampaignState.Phase.ASSAULT]
+	):
+		return not state.raided and not active and not settled
+	if active:
+		return state.raided and not settled
+	# A quiet or test-skipped night may be marked without paying a raid reward.
+	return state.raided or not settled
 
 
 static func _decode_state(

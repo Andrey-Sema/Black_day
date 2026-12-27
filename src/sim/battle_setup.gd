@@ -106,6 +106,12 @@ static func open_field(
 
 ## Rebuilds the battle a replay was recorded in (setup = {"left", "right", "left_holds"}).
 static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
+	# The opt-in realized descriptor must not fall through into another battle family.
+	if not preload("res://src/sim/story/realized_expedition_spec.gd").route_valid(replay):
+		var invalid := SimWorld.new(db, replay.rng_seed, FIELD)
+		invalid.set_meta(ScriptedBattle.INVALID, "invalid realized expedition routing")
+		invalid.report("invalid realized expedition routing")
+		return invalid
 	var world := _from_replay(db, replay)
 	world.trial = DataConvert.to_bool(replay.setup.get(TRIAL))
 	return world

@@ -7,6 +7,7 @@ const RECEIPT := 2
 const DefenseDay = preload("res://src/sim/siege/siege_session_defense_day.gd")
 const Logistics = preload("res://src/sim/siege/siege_session_logistics.gd")
 const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
+const Realized = preload("res://src/sim/story/realized_expedition_spec.gd")
 const Written = preload("res://src/sim/siege/siege_session_script.gd")
 
 var session: SiegeSession
@@ -15,6 +16,7 @@ var _original := ""
 var _identity := 0
 var _generation := 0
 var _committed := false
+var _frozen_proposal := ""
 
 
 func _input_refusal(state: CampaignState, db: GameDB, generation: int) -> String:
@@ -54,12 +56,23 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 	# Admission is by mechanics: every rule the trial flag opens is still checked
 	# by Defense.configuration and the owner, so any rebuilt day may try it.
 	var pilot := rebuilt
+	var proposal: Replay
+	var frozen := ""
 	if source == null:
-		source = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+		proposal = CampaignBattle.scenario(state, db)
+		source = BattleSetup.from_replay(db, proposal)
 	else:
 		var mismatch := _source_refusal(source, state, db)
 		if not mismatch.is_empty():
 			return SiegeRefusal.no(mismatch)
+	if Realized.needs_binding(state, db, source):
+		if proposal == null:
+			proposal = CampaignBattle.scenario(state, db)
+		var canonical := Realized.canonical_source(source, db, proposal)
+		if canonical == null:
+			return SiegeRefusal.no("realized expedition: different campaign proposal or topology")
+		source = canonical
+		frozen = proposal.to_json()
 	if (
 		not state.story_assault
 		and source != null
@@ -84,6 +97,7 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 	_identity = state.get_instance_id()
 	_original = CampaignCodec.encode(state)
 	_generation = generation
+	_frozen_proposal = frozen
 	return true
 
 
@@ -111,9 +125,10 @@ func settle(state: CampaignState, generation: int) -> bool:
 		return false
 	# Immutable mission data (tower profiles, campaign roster IDs, prices) is
 	# reconstructed once. This world is not stepped, rendered or saved.
-	var result := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	var result := _settlement_world(state)
 	if (
-		not _army(result, r)
+		result == null
+		or not _army(result, r)
 		or not _fort(result, r)
 		or not _castle(result, r)
 		or not _written(result, r)
@@ -146,6 +161,20 @@ func settle(state: CampaignState, generation: int) -> bool:
 	# XP, budget and victory rules, not a parallel implementation of them.
 	_committed = CampaignBattle.settle(state, result, true)
 	return _committed
+
+
+func _settlement_world(state: CampaignState) -> SimWorld:
+	if _frozen_proposal.is_empty():
+		return BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	var proposal := Replay.from_json(_frozen_proposal)
+	if proposal == null or not Realized.still_authored(_db, proposal):
+		SiegeRefusal.no("realized expedition: author changed since admission")
+		return null
+	var result := BattleSetup.from_replay(_db, proposal)
+	if result.siege == null or result.assault_player == null:
+		SiegeRefusal.no("realized expedition: frozen proposal no longer constructs")
+		return null
+	return result
 
 
 func _army(world: SimWorld, r: Dictionary) -> bool:
