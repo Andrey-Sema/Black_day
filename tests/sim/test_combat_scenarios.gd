@@ -160,7 +160,7 @@ func test_move_forms_a_line() -> void:
 	assert_true(a.order_point.y < b.order_point.y, "left-right order kept")
 	var gap := a.order_point.distance_to(b.order_point)
 	assert_true(gap >= (a.width() + b.width()) * 0.5, "no overlap (%s)" % gap)
-	for i in SimWorld.TICK_RATE * 25:
+	for i in SimWorld.TICK_RATE * 42:
 		world.step()
 	assert_eq(a.mode, SimSquad.Mode.HOLD, "holds after arrival")
 	assert_true(a.anchor.distance_to(a.order_point) < 1.0, "arrived")

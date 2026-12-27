@@ -60,14 +60,23 @@ static func model(kind: StringName) -> Texture2D:
 	return _cache[key]
 
 
+## An officer's portrait cropped to the figure ([param wounded]: lying).
+static func officer(kind: StringName, episcopal: bool, wounded: bool) -> Texture2D:
+	var key := "officer:%s/%s/%s" % [kind, episcopal, wounded]
+	if not _cache.has(key):
+		var portrait := ArmySpriteCatalog.officer_portrait(kind, episcopal, wounded) as AtlasTexture
+		_cache[key] = _unit_thumbnail(portrait.atlas, Vector2i(portrait.region.position))
+	return _cache[key]
+
+
 ## Keep only the icon's pixels; never pin a full standalone battle atlas through the menu.
-static func _unit_thumbnail(sheet: Texture2D) -> Texture2D:
+static func _unit_thumbnail(sheet: Texture2D, at := Vector2i.ZERO) -> Texture2D:
 	var image := sheet.get_image() if sheet != null else null
 	if image == null or image.is_empty():
-		return _crop(sheet, Rect2(Vector2.ZERO, ArmySpriteCatalog.CELL))
+		return _crop(sheet, Rect2(Vector2(at), ArmySpriteCatalog.CELL))
 	if image.is_compressed() and image.decompress() != OK:
-		return _crop(sheet, Rect2(Vector2.ZERO, ArmySpriteCatalog.CELL))
-	var cell := image.get_region(Rect2i(Vector2i.ZERO, Vector2i(ArmySpriteCatalog.CELL)))
+		return _crop(sheet, Rect2(Vector2(at), ArmySpriteCatalog.CELL))
+	var cell := image.get_region(Rect2i(at, Vector2i(ArmySpriteCatalog.CELL)))
 	var used := cell.get_used_rect()
 	return ImageTexture.create_from_image(cell.get_region(used) if used.has_area() else cell)
 

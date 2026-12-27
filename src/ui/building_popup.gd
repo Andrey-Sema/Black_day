@@ -76,7 +76,8 @@ var _reserve_note := Label.new()
 var _tilt := TiltyardMenu.new()
 var _clinic := ClinicMenu.new()
 var _school_panel := BowSchoolPanel.new()
-var _captain_panel := CaptainRosterPanel.new()
+var _commanders := CommandersWindow.new()
+var _commanders_button := Button.new()
 var _equipment_window := CaptainEquipmentWindow.new()
 var _equipment_button := Button.new()
 var _at := Vector2.ZERO
@@ -123,10 +124,14 @@ func _init() -> void:
 	_school_panel.research.connect(
 		func(stage: int) -> void: requested.emit("school_research", str(stage))
 	)
-	body.add_child(_captain_panel)
-	_captain_panel.hide()
-	_captain_panel.requested.connect(requested.emit)
+	_commanders_button.text = "Train squads and captains"
+	_commanders_button.focus_mode = Control.FOCUS_NONE
+	_commanders_button.hide()
+	_commanders_button.pressed.connect(_commanders.open_school)
+	body.add_child(_commanders_button)
 	body.add_child(_actions)
+	add_child(_commanders)
+	_commanders.requested.connect(requested.emit)
 	add_child(_equipment_window)
 	_equipment_window.requested.connect(requested.emit)
 	_add("crew_less", "− Worker", "crew", "-1", "Bring a quarry worker back to the houses.")
@@ -254,7 +259,8 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 	_tilt.visible = which == "tiltyard"
 	_clinic.visible = which == "infirmary"
 	_school_panel.visible = which == "school"
-	_captain_panel.visible = which == "war_school"
+	_commanders.hide()
+	_commanders_button.visible = which == "war_school"
 	_equipment_button.hide()
 	_equipment_window.hide()
 	_reserve_choice.select(0)
@@ -284,6 +290,7 @@ func _reposition() -> void:
 ## Refreshes the texts and which actions are open. [param state]: the campaign (null outside
 ## one: the popup closes); [param world]: the battle, for the workers at work.
 func refresh(state: CampaignState, world: SimWorld = null) -> void:
+	_commanders.observe(state, world.db if world != null else null)
 	_equipment_window.observe(state, world.db if world != null else null)
 	if not visible:
 		return
@@ -329,8 +336,7 @@ func refresh(state: CampaignState, world: SimWorld = null) -> void:
 			_school_panel.refresh(state, world.db if world != null else null)
 		"war_school":
 			_state.text = ""
-			_note.text = ""
-			_captain_panel.refresh(state, world.db if world != null else null)
+			_note.text = tr("Drills of squads, captains for hire and their doctrines.")
 		"chapel", "cathedral":
 			_state.text = ""
 			_note.text = tr(UiHints.BUILDINGS[kind])

@@ -81,7 +81,7 @@ func test_dragged_line_preserves_order_width_and_facing() -> void:
 	assert_near(gap, (first.width() + second.width()) * scale * 0.5 + FormationPlan.GAP)
 	assert_true(first.order_facing.is_equal_approx(Vector2.RIGHT))
 	assert_true(gap > (first.width() + second.width()) * 0.5)
-	for tick in 420:
+	for tick in 700:
 		_world.step()
 	assert_true(first.anchor.is_equal_approx(first.order_point))
 	assert_true(third.anchor.is_equal_approx(third.order_point))
@@ -159,7 +159,7 @@ func test_hold_ground_keeps_anchor_and_aggressive_pursues() -> void:
 	_world.queue_command(SetStanceCommand.create(1, [stationary.id], SimSquad.Stance.HOLD_GROUND))
 	_world.queue_command(SetStanceCommand.create(1, [aggressive.id], SimSquad.Stance.AGGRESSIVE))
 	var swung := false
-	for tick in 80:
+	for tick in 135:
 		_world.step()
 		for event in _world.events:
 			if (
@@ -257,7 +257,7 @@ func test_attack_move_engages_on_the_way_and_resumes() -> void:
 	var destination := Vector2(630, 420)
 	_world.queue_command(AttackMoveCommand.create(1, [squad.id], destination))
 	var engaged := false
-	for tick in 180:
+	for tick in 300:
 		_world.step()
 		if squad.mode == SimSquad.Mode.ENGAGE and squad.target_squad_id == enemy.id:
 			engaged = true
@@ -266,7 +266,7 @@ func test_attack_move_engages_on_the_way_and_resumes() -> void:
 	for member in enemy.members:
 		Combat.apply_damage(_world, member, member.hp, Vector2.ZERO)
 	# Walking pace comes from units.csv: wait for the arrival, with a generous bound.
-	for tick in 600:
+	for tick in 1000:
 		_world.step()
 		if squad.anchor.is_equal_approx(destination):
 			break
@@ -286,7 +286,7 @@ func test_shift_queues_legs_and_plain_order_replaces_queue() -> void:
 	assert_eq(squad.order_queue.size(), 1)
 	assert_eq(squad.order_queue[0].point, second)
 	var reached_first := false
-	for tick in 100:
+	for tick in 160:
 		_world.step()
 		reached_first = reached_first or squad.anchor.is_equal_approx(first)
 	assert_true(reached_first)

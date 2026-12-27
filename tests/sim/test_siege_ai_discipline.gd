@@ -123,7 +123,7 @@ func test_riders_with_no_way_in_ride_back_and_forth_in_bow_range() -> void:
 	riders.assault_lane = wall.gate_index
 	var rules := _db.rules.director
 	var ys: Array[float] = []
-	for second in 16:
+	for second in 26:
 		for tick in SimWorld.TICK_RATE:
 			_world.step()
 		ys.append(riders.anchor.y)

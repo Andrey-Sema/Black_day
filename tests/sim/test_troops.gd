@@ -308,7 +308,7 @@ func test_garrison_sets_a_working_ram_alight_and_sappers_countermine() -> void:
 	var miner := _engine(&"miner", section.index)
 	miner.state = SiegeMachine.State.WORK
 	miner.ready_at = 100000
-	_run(SimWorld.TICK_RATE * 6)
+	_run(SimWorld.TICK_RATE * 10)
 	assert_true(ram.heat_until > 0, "the ram was set alight")
 	assert_eq(miner.state, SiegeMachine.State.DESTROYED, "the sappers dug against the mine")
 	assert_empty(_world.validate())

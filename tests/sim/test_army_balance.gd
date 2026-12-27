@@ -10,7 +10,9 @@ func test_current_foot_ranks_and_mounted_soldiers_have_ordered_march_paces() -> 
 	var paces: Array[float] = []
 	for id: StringName in [&"militia", &"swordsman", &"rondashier", &"greatsword", &"swordmaster"]:
 		paces.append(world.spawn_squad(id, 0, Vector2(500, 400), Vector2.RIGHT, 1).def.speed)
-	assert_eq(paces, [26.25, 23.625, 21.0, 19.425, 17.85])
+	var wanted: Array[float] = [15.75, 14.175, 12.6, 11.655, 10.71]
+	for i in wanted.size():
+		assert_near(paces[i], wanted[i], 0.001)
 	for line: Array in [
 		[&"slinger", &"archer", &"crossbowman", &"arquebusier", &"musketeer"],
 		[&"scout_rider", &"dragoon", &"reiter", &"winged_hussar", &"gendarme"],
@@ -41,7 +43,7 @@ func test_player_bonus_applies_to_spawns_but_does_not_leak_into_the_enemy() -> v
 	var prior_hp := roundi(raw.max_hp * db.rules.combat.enemy_health_percent / 100.0)
 	assert_eq(enemy.def.max_hp, roundi(prior_hp * 1.05))
 	assert_true(enemy.drill == null)
-	assert_eq(raw.max_hp, 136)
+	assert_eq(raw.max_hp, 177)
 	var hp := ally.members[0].hp
 	Combat.apply_damage(world, ally.members[0], 107, ally.anchor)
 	assert_eq(ally.members[0].hp, hp - 100)
@@ -61,11 +63,14 @@ func test_general_and_bonuses_follow_player_control_even_on_the_attacking_side()
 		else:
 			assert_true(squad.drill == null)
 	var general := world.spawn_squad(&"captain", 1, Vector2(650, 320), Vector2.LEFT)
-	assert_eq(general.def.speed, 70.0)
+	assert_eq(general.def.speed, 45.5)
 	assert_eq(general.def.radius, 16.0)
 	assert_true(general.def.has_tag(&"cavalry"))
 	assert_true(general.def.has_tag(&"hero"))
-	assert_eq(general.members[0].max_hp, roundi((db.get_unit(&"captain").max_hp + 45) * 1.15))
+	assert_eq(
+		general.members[0].max_hp,
+		roundi((db.get_unit(&"captain").max_hp + SideStats.GENERAL_HEALTH) * 1.15)
+	)
 	var opposition := world.spawn_squad(&"captain", 0, Vector2(320, 320), Vector2.RIGHT)
 	assert_false(opposition.def.has_tag(&"cavalry"))
 
@@ -80,6 +85,6 @@ func test_recordings_without_balance_version_keep_their_original_units() -> void
 	var captain := world.squads[0]
 	assert_false(world.army_balance)
 	assert_false(captain.def.has_tag(&"cavalry"))
-	assert_eq(captain.def.max_hp, 711)
-	assert_eq(captain.def.speed, 27.9)
+	assert_eq(captain.def.max_hp, 924)
+	assert_eq(captain.def.speed, 16.74)
 	assert_true(captain.drill == null)

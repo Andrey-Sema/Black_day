@@ -10,8 +10,8 @@ extends Node2D
 
 enum Errand { STROLL, TRADE, WATER, CARRY, CHAT, PRAY, HURRY, WORK, HIDE, OUT }
 
-## Most people on screen (the houses hold 24, the quarry 8).
-const MAX_FOLK: int = 32
+## Most people on screen (the houses hold 24, the quarry 8, the castle's homes send out 12).
+const MAX_FOLK: int = 44
 ## Walking speeds (projected px per second) and how long a stop lasts.
 const WALK: float = 26.0
 const RUN: float = 70.0
@@ -78,6 +78,7 @@ var _courtyard := Rect2()
 var _masonry: Array[Rect2] = []
 var _revision: int = -1
 var _peaceful: bool = false
+var _hostile: bool = false  ## an enemy's castle: no homes of ours in it
 var _wanted: int = 0
 var _crew: int = 0
 
@@ -101,6 +102,7 @@ func show_town(
 		_crew = 0
 		walkers.clear()
 		return
+	_hostile = world.attacker_controlled
 	if world.siege.works.revision != _revision or _doors.is_empty() or replotted:
 		_revision = world.siege.works.revision
 		_read_places(world.siege, plots)
@@ -138,6 +140,9 @@ func _read_places(siege: SiegeBattle, plots: Array[CitadelBuildings.Plot]) -> vo
 			_doors[building.kind] = door
 		if building.kind in ["house", "tenement"]:
 			_homes.append(door)
+	for piece in CourtTown.of(siege, CourtTown.laid_for(), not _hostile).pieces:
+		if piece.texture != null:
+			_cover(piece.body(), piece.foot.y)
 	_doors["keep"] = _court + CitadelBuildings.KEEP_FOOT + Vector2(14.0, 8.0)
 	_doors["well"] = _court + CitadelCourt.WELL_FOOT + Vector2(-26.0, 6.0)
 	_doors["bakehouse"] = _court + CitadelCourt.BAKEHOUSE_FOOT + Vector2(-30.0, 6.0)

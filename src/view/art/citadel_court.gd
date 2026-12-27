@@ -41,8 +41,8 @@ static func paving_masks(ring := false) -> PackedVector4Array:
 	var result := PackedVector4Array()
 	for i in SURFACES.size():
 		var rect := SURFACES[i]
-		if ring and i > 1:
-			rect = Rect2(1.0e5, 1.0e5, 0.0, 0.0)  # the castle's streets are CastleWays
+		if ring:
+			rect = Rect2(1.0e5, 1.0e5, 0.0, 0.0)  # a castle's court is cobbled whole (CourtTown)
 		var center := rect.get_center()
 		result.append(Vector4(center.x, center.y, rect.size.x * 0.5, rect.size.y * 0.5))
 	return result

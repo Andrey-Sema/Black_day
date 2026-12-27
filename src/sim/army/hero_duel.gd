@@ -29,7 +29,12 @@ static func foes(db: GameDB) -> Array[StringName]:
 
 
 static func fight(db: GameDB, hero: StringName, foe: StringName, rng_seed: int) -> Result:
-	var world := BattleSetup.open_field(db, rng_seed, {hero: 1}, {foe: 1}, GAP)
+	# The General rides only under the army's rules (every battle of the game); on foot he
+	# would be shot down before he got there.
+	var mounted := hero == &"captain"
+	var world := BattleSetup.open_field(
+		db, rng_seed, {hero: 1}, {foe: 1}, GAP, BattleSetup.FIELD, mounted
+	)
 	var champion: SimUnit = null
 	for unit in world.units:
 		if unit.team == 0:

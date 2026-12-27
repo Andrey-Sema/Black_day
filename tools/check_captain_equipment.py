@@ -29,6 +29,15 @@ LIMITS = {
     "company_damage_percent": (3, 4, 4, 6),
     "company_guard_percent": (2, 3, 3, 5),
 }
+# What a piece lends to every squad of one arm: the ceilings are the whole army's.
+ARMS = ("foot", "ranged", "mounted")
+ARMY = {
+    "attack_percent": (4, 5, 7, 12),
+    "armor": (1, 1, 1, 2),
+    "move_percent": (3, 4, 5, 10),
+    "health_percent": (4, 6, 8, 12),
+}
+LIMITS.update({f"army_{arm}_{stat}": caps for arm in ARMS for stat, caps in ARMY.items()})
 ITEM_FIELDS = {"id", "name", "slot", "tier", "price", "role", "bonuses"}
 ID = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+\Z")
 SLOT_CAPACITY = {slot: 3 if slot == "ring" else 1 for slot in SLOT_TIERS}
@@ -104,7 +113,8 @@ def _entry(row: dict, number: int) -> tuple:
     require(type(price) is int and low <= price <= high, f"{path}: price outside {low}..{high}")
     require(role in ROLES, f"{path}: unknown company role")
     require(
-        isinstance(bonuses, dict) and 1 <= len(bonuses) <= 2, f"{path}: expected 1 or 2 fixed bonuses"
+        isinstance(bonuses, dict) and 1 <= len(bonuses) <= (3 if tier == 3 else 2),
+        f"{path}: expected 1 or 2 fixed bonuses, at most 3 for tier III",
     )
     for key, amount in bonuses.items():
         require(key in LIMITS, f"{path}: unknown stat {key}")

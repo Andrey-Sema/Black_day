@@ -3,7 +3,8 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/ui_shot.gd -- \
 ##       --out=/tmp/ui --locale=ru --tab=army --class=ranged
 ## Writes <out>_<tab>.png for the chosen tab (army, keep, towers, walls).
-## --window=options|doctrines|bindings|credits opens that window over the bar and writes
+## --window=options|doctrines|bindings|credits|commanders|market|forge opens that window over
+## the bar and writes
 ## <out>_<window>.png instead; --subtab=N picks the options page, --branch=N the doctrine.
 
 var _out := "/tmp/ui"
@@ -12,6 +13,7 @@ var _class := &"infantry"
 var _guide := ""  ## --guide=troops|rules opens the field guide on that tab
 var _window := ""
 var _subtab := 0
+var _hero := 0
 var _frames := 0
 var _hud: CanvasLayer  ## a BattleHud, loaded once the autoloads exist
 
@@ -67,8 +69,44 @@ func _setup() -> void:
 			state.doctrine = {"ledger": 3, "war": 6, "castle": 10, "house": 1}
 			state.mana = 14
 			(campaign.get("doctrines") as Node).call("refresh", state, db)
+		if _window in ["commanders", "market", "forge"]:
+			_staff(state, db)
+			campaign.call("update_state", state, world, "")
 		_open_window(campaign)
 		_tab = StringName(_window if _subtab == 0 else "%s_%d" % [_window, _subtab])
+
+
+## Three captains, a hero, an offer and a store of equipment, for the commanders' windows.
+func _staff(state: CampaignState, db: GameDB) -> void:
+	state.buildings = {"market": 2, "smithy": 2, "war_school": 1, "barracks": 1}
+	state.earn("assault", 20000)
+	for squad_id: int in [1, 2, 3]:
+		var officer := PlayerCaptain.new()
+		officer.id = squad_id
+		officer.kind = db.player_captains.entries[squad_id * 3].id
+		officer.origin_rank = 2
+		officer.squad_id = squad_id if squad_id < 3 else 0
+		state.captains.owned[squad_id] = officer
+	var gear := state.captains.equipment
+	for index in 24:
+		var item := PlayerCaptainEquipment.Item.new()
+		item.serial = index + 1
+		item.kind = db.captain_equipment.entries[(index * 37) % 155].id
+		gear.items[item.serial] = item
+	for item: PlayerCaptainEquipment.Item in gear.items.values():
+		for slot in PlayerCaptainEquipment.SLOTS:
+			var kind := PlayerCaptainEquipment.slot_type(slot)
+			if (
+				item.officer == 0
+				and db.captain_equipment.by_id[item.kind].slot == kind
+				and gear.equipped(1, slot) == null
+			):
+				item.officer = 1
+				item.slot = slot
+	gear.revision += 1
+	for row in state.roster:
+		if db.get_unit(StringName(str(row["kind"]))).has_tag(&"hero"):
+			_hero = DataConvert.to_int(row["id"])
 
 
 func _open_window(campaign: Node) -> void:
@@ -81,6 +119,15 @@ func _open_window(campaign: Node) -> void:
 			var doctrines := campaign.get("doctrines") as Node
 			doctrines.call("listen", "doctrines", "")
 			doctrines.call("_select", _subtab)
+		"commanders":
+			var window := campaign.get("_captain_window") as Node
+			window.call("open")
+			if _subtab > 0:  # 1: the first hero, 2: the school
+				window.call("_pick", 1 if _subtab == 1 else 3, _hero)
+		"market", "forge":
+			var gear := (_hud.get("building_popup") as Node).get("_equipment_window") as Node
+			gear.call("observe", campaign.get("_state"), campaign.get("_db"))
+			gear.call("open_section", 0 if _window == "market" else 1)
 		"bindings":
 			(_hud.get("bindings") as Node).call("open")
 		"credits":

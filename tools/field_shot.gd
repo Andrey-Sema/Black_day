@@ -20,6 +20,7 @@ var _houses := -1
 ## buildings already standing in the scene; the shot prints the kinds it has).
 var _ranks: Dictionary[String, int] = {}
 var _raided := false
+var _fast := false
 var _wait := 0
 ## --build=market,barracks,cathedral: courtyard buildings raised on their default plots
 ## (CampaignBuildings.default_site) before the shot, to check how the courtyard fills up.
@@ -34,6 +35,7 @@ var _engines: String = ""
 ## --shots=zoom,dx,dy,path;...: more pictures of the same battle after the first.
 var _more: PackedStringArray = []
 var _next_at: int = -1
+## --fast (with the engine's --fixed-fps 60): draws only the frames before each picture.
 ## --night: the same battle under the night raid's light (BattleAtmosphere).
 var _night := false
 var _sandbox: Node2D
@@ -67,6 +69,8 @@ func _initialize() -> void:
 			_more = arg.trim_prefix("--shots=").split(";", false)
 		elif arg == "--night":
 			_night = true
+		elif arg == "--fast":
+			_fast = true
 		elif arg == "--raided":
 			_raided = true
 		elif arg.begins_with("--wait="):
@@ -85,6 +89,11 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	_frames += 1
+	if _fast:
+		# Needs --fixed-fps 60: undrawn frames are very short. Remove it if the game gets GPU
+		# particles (they only advance on drawn frames).
+		var last := _next_at if _next_at > 0 else 40 + _ticks / 4 + 30 + _wait
+		RenderingServer.render_loop_enabled = _frames >= last - 6
 	if _frames == 6:
 		var hud := _sandbox.get("_hud") as Object
 		(hud.get("menu") as Object).call("choose", &"story")

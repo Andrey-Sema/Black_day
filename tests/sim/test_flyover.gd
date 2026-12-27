@@ -12,7 +12,7 @@ func test_allied_flyer_crosses_stationary_formation_without_pushes() -> void:
 		column.append(foot)
 	var pushes: Array[Vector2] = []
 	var query: Array[SimUnit] = []
-	for i in 80:
+	for i in 135:
 		world.tick = i
 		Movement.move_towards(world, flyer, Vector2(490, 360), 0.1, 1.0)
 		Movement.separate_bodies(world, pushes, query)

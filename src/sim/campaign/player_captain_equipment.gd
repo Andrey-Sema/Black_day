@@ -268,7 +268,7 @@ static func bonuses(
 			var company := String(key).begins_with("company_")
 			if company and (company_role == &"" or entry.role not in [&"any", company_role]):
 				continue
-			var cap := DataConvert.to_int(db.rules.captain_equipment.get(key))
+			var cap := db.rules.captain_equipment.ceiling(key)
 			var prior: int = totals.get(key, 0)
 			totals[key] = mini(cap, prior + entry.bonuses[key])
 	return totals

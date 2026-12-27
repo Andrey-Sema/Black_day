@@ -242,13 +242,13 @@ func test_shifted_line_retreat_attack_and_replacement() -> void:
 		if not _play(cmd, 1):
 			return
 	assert_eq(army[1].order_queue.size(), 3)
-	if not _play(SetStanceCommand.create(5, ids, SimSquad.Stance.DEFENSIVE), 280):
+	if not _play(SetStanceCommand.create(5, ids, SimSquad.Stance.DEFENSIVE), 440):
 		return
 	assert_eq(army[1].order_queue.size(), 0)
 	assert_eq(army[1].order, SimSquad.Order.ATTACK)
-	if not _play(MoveCommand.create(285, ids, point, line, true), 1):
+	if not _play(MoveCommand.create(445, ids, point, line, true), 1):
 		return
-	if not _play(RetreatCommand.create(286, ids, point), 60):
+	if not _play(RetreatCommand.create(446, ids, point), 60):
 		return
 	assert_eq(army[1].order_queue.size(), 0)
 

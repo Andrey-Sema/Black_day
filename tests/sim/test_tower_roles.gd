@@ -20,10 +20,10 @@ func test_every_tower_has_a_pierce_share_and_sane_bonuses() -> void:
 
 func test_siege_damage_meets_armour_bonuses_and_maluses() -> void:
 	var militia := _db.get_unit(&"militia")  # armour 0
-	var greatsword := _db.get_unit(&"greatsword")  # armour 5, armored
+	var greatsword := _db.get_unit(&"greatsword")  # armour 6, armored
 	var none: Dictionary[StringName, float] = {}
 	assert_eq(CombatRules.siege_damage(20, 1.0, none, greatsword), 20, "pierces everything")
-	assert_eq(CombatRules.siege_damage(20, 0.0, none, greatsword), 15, "armour 5 counts")
+	assert_eq(CombatRules.siege_damage(20, 0.0, none, greatsword), 14, "armour 6 counts")
 	assert_eq(CombatRules.siege_damage(20, 0.0, none, militia), 20)
 	var anti_armour: Dictionary[StringName, float] = {&"armored": 1.5}
 	assert_eq(CombatRules.siege_damage(20, 1.0, anti_armour, greatsword), 30)

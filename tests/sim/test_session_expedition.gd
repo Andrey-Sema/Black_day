@@ -314,7 +314,7 @@ func test_three_director_policies_prefer_their_building_over_the_closest_engine(
 			2: [C.BUILD_CAMP, 3, 2490, 336],
 			3: [C.BUILD_CAMP, 0, 2370, 412]
 		}
-		var w := _trial(rows, works, actions, 420)
+		var w := _trial(rows, works, actions, 700)
 		var name := ExpeditionDirector.TARGETS[policy - ExpeditionDirector.Plan.RAID]
 		var work: SiegeMachine = w.assault_player.field_camp.entries.get(name)
 		if work == null:

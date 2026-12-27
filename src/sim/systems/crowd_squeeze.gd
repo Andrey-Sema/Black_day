@@ -25,7 +25,7 @@ const GATHERED: float = 24.0
 const JAM_TICKS: int = SimWorld.TICK_RATE * 2
 ## Longest squeeze, and the rest after one (ticks): enough to pass a column, never a squad
 ## that walks through its own side for good.
-const SQUEEZE_TICKS: int = SimWorld.TICK_RATE * 4
+const SQUEEZE_TICKS: int = SimWorld.TICK_RATE * 7  # 4 s before the slow march of 0.41.0
 const REST_TICKS: int = SimWorld.TICK_RATE * 6
 ## No enemy squad's anchor within this (px) of the squad's.
 const CLEAR: float = 260.0
@@ -71,7 +71,8 @@ static func straggle(squad: SimSquad) -> float:
 
 
 ## Whether a soldier of [param squad] stands JAMMED from his slot, shoved back from it by the
-## bodies about him, with his slot on his side of the wall.
+## bodies about him, with his slot on his side of the wall or himself in an open gateway (two
+## men shoulder to shoulder in the arch hold each other there for good).
 static func held_up(world: SimWorld, squad: SimSquad) -> bool:
 	var wall := world.siege.fortress if world.siege != null else null
 	for member in squad.members:
@@ -79,11 +80,27 @@ static func held_up(world: SimWorld, squad: SimSquad) -> bool:
 			continue
 		var slot := squad.slot_position(member.slot_index)
 		var toward := slot - member.pos
-		if toward.length_squared() < JAMMED * JAMMED or member.shoved.dot(toward) >= 0.0:
+		if toward.length_squared() < JAMMED * JAMMED:
 			continue
 		if wall != null and wall.side(member.pos) != wall.side(slot):
+			# In a gateway the neighbour shoves him sideways, not back.
+			if member.shoved.length_squared() > 0.25 and _in_gateway(wall, member):
+				return true
+		elif member.shoved.dot(toward) < 0.0:
+			return true
+	return false
+
+
+static func _in_gateway(wall: SiegeFortress, member: SimUnit) -> bool:
+	var radius := member.def.radius
+	for section in wall.segments:
+		if not section.passable():
 			continue
-		return true
+		var band := wall.passage_band(section)
+		if band.y - band.x <= radius * 2.0 or member.pos.y < band.x or member.pos.y > band.y:
+			continue
+		if absf(member.pos.x - wall.center(section).x) <= wall.half_width + radius * 4.0:
+			return true
 	return false
 
 

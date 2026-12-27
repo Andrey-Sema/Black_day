@@ -23,7 +23,7 @@ func test_a_squad_ordered_through_a_shut_wall_gives_up_and_says_why() -> void:
 	var squad := world.spawn_squad(&"swordsman", 0, wall.face(section, 0, 100), Vector2.RIGHT)
 	var outside := wall.face(section, 1, 300)
 	assert_true(world.queue_command(MoveCommand.create(1, PackedInt32Array([squad.id]), outside)))
-	for i in SimWorld.TICK_RATE * 8:
+	for i in SimWorld.TICK_RATE * 14:
 		world.step()
 	assert_eq(squad.order, SimSquad.Order.NONE, "the squad no longer marches into the wall")
 	assert_eq(squad.mode, SimSquad.Mode.HOLD)

@@ -33,6 +33,45 @@ func test_assigned_defense_officer_is_native_and_replays() -> void:
 		_verify_restored_defense(db, state, world, live, leader, officer.id)
 
 
+## The army's bonus is in the troop types the C++ owner takes: the battle opens and runs on it.
+func test_army_gear_reaches_the_troops_and_the_native_battle() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		fail("requires the C++ owner")
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := _morning(db, "raven_keep")
+	if state == null:
+		return
+	var plain: Dictionary[StringName, int] = {}
+	var bare := _field(_morning(db, "raven_keep"), db)
+	if bare == null:
+		return
+	for squad in bare.squads:
+		if squad.team == 0:
+			plain[squad.def.id] = squad.def.damage
+	var gear := state.captains.equipment
+	gear._receive(&"weapon_oak_mace")
+	var officer := state.captains.for_squad(1)
+	assert_eq(gear.equip(state, db, officer.id, &"weapon", gear.items.size()), "")
+	var world := _field(state, db)
+	if world == null:
+		return
+	assert_eq(world.army_gear[&"army_foot_attack_percent"], 3)
+	var seen := 0
+	for squad in world.squads:
+		if squad.team != 0 or squad.def.damage <= 0:
+			continue
+		var base := plain[squad.def.id]
+		var foot := ArmyGear.arm(squad.def) == &"foot"
+		seen += int(foot)
+		assert_eq(squad.def.damage, roundi(base * 1.03) if foot else base, str(squad.def.id))
+	assert_true(seen > 0)
+	var live := _open(world, state)
+	assert_true(live != null)
+	if live != null:
+		assert_true(_advance_to(world, live, 150))
+
+
 func _verify_restored_defense(
 	db: GameDB, state: CampaignState, world: SimWorld, live: Live, leader: int, officer_id: int
 ) -> void:
@@ -193,7 +232,7 @@ func test_equipped_profile_changes_the_real_native_actor_and_its_company() -> vo
 		return
 	var gear := state.captains.equipment
 	var ring := gear._receive(&"ring_bastion_signet")
-	var weapon := gear._receive(&"weapon_gate_spear")
+	var weapon := gear._receive(&"weapon_oath_sabre")
 	assert_eq(gear.equip(state, db, 1, &"ring_1", ring), "")
 	assert_eq(gear.equip(state, db, 1, &"weapon", weapon), "")
 	var officer := state.captains.for_squad(1)
@@ -221,7 +260,7 @@ func test_equipped_profile_changes_the_real_native_actor_and_its_company() -> vo
 	if marker >= 0:
 		var profile: PlayerCaptainCatalog.Entry = db.player_captains.by_id[officer.kind]
 		assert_eq(
-			snapshot[marker + 7], profile.damage + 2, "the native company gains the spear bonus"
+			snapshot[marker + 5], profile.morale + 3, "the native company gains the sabre's resolve"
 		)
 	var recovered := CampaignCodec.decode(CampaignCodec.encode(state), db, true)
 	assert_true(recovered != null)

@@ -196,14 +196,14 @@ func test_wall_order_uses_weak_hits() -> void:
 			[&"militia", 0, Vector2(440, 520), 1], [&"scout_rider", 1, Vector2(1270, 160), 1]
 		]
 		var result := _case(rows, {1: [op, 2, 1100, 160]}, 65, true)
-		assert_eq(result.wall, 3)
+		assert_eq(result.wall, 4)
 
 
 func test_open_passage_is_a_move_not_an_assault() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var rows := [[&"militia", 0, Vector2(440, 520), 1], [&"gendarme", 1, Vector2(1430, 320), 1]]
-	var result := _case(rows, {1: [C.OPEN, 2], 2: [C.ATTACK_MOVE, 2, -1, 320]}, 139)
+	var result := _case(rows, {1: [C.OPEN, 2], 2: [C.ATTACK_MOVE, 2, -1, 320]}, 214)
 	assert_eq(result.crossed, 1)
 
 
@@ -222,13 +222,13 @@ func test_whole_companies_and_defensive_pikes() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var rows := [[&"guard_pike", 0, Vector2(1440, 290), 5], [&"gendarme", 1, Vector2(1680, 290), 4]]
-	var result := _case(rows, {1: [C.ATTACK, 2, 1, 0]}, 85)
+	var result := _case(rows, {1: [C.ATTACK, 2, 1, 0]}, 131)
 	assert_eq(result.brace, 4)
 	var campaign := [
 		[&"militia", 0, Vector2(440, 520), 1], [&"scout_rider", 1, Vector2(1270, 192), 8]
 	]
 	result = _case(campaign, {1: [C.MOVE, 2, 1100, 192]}, 65, true)
-	assert_eq(result.wall, 18)
+	assert_eq(result.wall, 24)
 
 
 func test_bounty_and_conservation_when_shooter_is_in_the_expedition() -> void:

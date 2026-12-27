@@ -80,7 +80,7 @@ func test_a_wounded_soldier_does_not_stop_eight_pixels_short_of_an_exit() -> voi
 			soldier.pos = origin
 			world.grid.move(soldier)
 			var goal := wall.face(gate, side, 94.0) + Vector2(0, 70)
-			for i in 240:
+			for i in 400:
 				if Movement.move_towards(world, soldier, goal, 8.0, 0.9):
 					break
 			assert_near(

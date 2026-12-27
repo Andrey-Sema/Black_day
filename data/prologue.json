@@ -27,7 +27,7 @@
 			"calendar": [
 				{
 					"day": 1,
-					"clock": 240,
+					"clock": 360,
 					"vanguard": 800,
 					"crowd": 300,
 					"marches": [
@@ -67,7 +67,7 @@
 			"calendar": [
 				{
 					"day": 1,
-					"clock": 240,
+					"clock": 360,
 					"goal": "rout",
 					"vanguard": 0,
 					"crowd": 200,
@@ -105,9 +105,9 @@
 			"calendar": [
 				{
 					"day": 1,
-					"clock": 300,
+					"clock": 420,
 					"goal": "convoy",
-					"patience": 40,
+					"patience": 65,
 					"convoy": {"kind": "escort", "radius": 180, "speed": 26, "distance": 900},
 					"vanguard": 0,
 					"crowd": 200,

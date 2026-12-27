@@ -40,7 +40,7 @@ func test_four_wall_states_and_breach_changes_squad_navigation() -> void:
 	_siege.damage_wall(_world, section, section.hp)
 	assert_eq(section.state(), SiegeSegment.State.BREACHED)
 	assert_true(section.passable())
-	_run(160)
+	_run(400)
 	# A squad of four riders at the field's edge stands a little inside it (0.17.0).
 	assert_true(squad.anchor.distance_to(destination) < 24.0, "anchor %s" % squad.anchor)
 	assert_true(squad.members[0].pos.x > _wall.x + _wall.half_width)
@@ -78,11 +78,11 @@ func test_off_axis_orders_route_through_the_open_gate_and_back() -> void:
 	_spawn(&"militia", Vector2(2300, 600), 1)
 	var outside := Vector2(1470, 110)
 	_world.queue_command(MoveCommand.create(1, [squad.id], outside))
-	_run(350)
+	_run(640)
 	assert_true(squad.anchor.is_equal_approx(outside), "walked out through the gate")
 	var inside := Vector2(760, 500)
 	_world.queue_command(RetreatCommand.create(_world.tick + 1, [squad.id], inside))
-	_run(410)
+	_run(740)
 	assert_true(squad.anchor.is_equal_approx(inside), "retreated through the gate")
 	assert_true(squad.members[0].pos.x < _wall.x)
 
@@ -97,11 +97,11 @@ func test_sortie_waits_at_the_closed_gate_then_moves_out() -> void:
 		1, [riders.id], rally, objective, FormationPlan.Arrangement.LINE, false
 	)
 	assert_true(_world.queue_command(order))
-	_run(110)
+	_run(170)
 	assert_eq(riders.order, SimSquad.Order.ATTACK_MOVE)
 	assert_true(riders.anchor.x < _wall.x)
 	assert_true(_world.queue_command(SiegeCommand.create(_world.tick + 1, ACTION.OPEN_GATE)))
-	_run(150)
+	_run(420)
 	assert_true(riders.anchor.is_equal_approx(objective))
 
 
@@ -303,7 +303,7 @@ func test_captain_swings_at_engine_and_keeps_control_after_destroying_it() -> vo
 	assert_eq(_world.get_squad(captain.id), captain, "the hero remains under player control")
 	assert_false(_siege.tasks.has(captain.id))
 	_world.queue_command(MoveCommand.create(_world.tick + 1, [captain.id], spot + Vector2(0, 120)))
-	_run(85)
+	_run(135)
 	assert_true(captain.anchor.y > spot.y + 80)
 
 

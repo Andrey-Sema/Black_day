@@ -92,10 +92,7 @@ func test_equipment_market_opens_a_separate_window_and_pays_through_campaign_flo
 	_popup._equipment_button.pressed.emit()
 	var menu := _popup._equipment_window
 	assert_true(menu.visible)
-	var cards: Array[Button] = []
-	for child in menu._body.get_children():
-		if child is Button:
-			cards.append(child as Button)
+	var cards: Array[Button] = menu._orders.duplicate()
 	assert_eq(cards.size(), 2)
 	if not cards.is_empty():
 		var expected: Dictionary = _state.captains.equipment.offers(_state, _db)[0]
@@ -121,10 +118,8 @@ func test_a_stale_equipment_button_does_not_dispatch_after_the_window_closes() -
 	_popup._equipment_button.pressed.emit()
 	var menu := _popup._equipment_window
 	var former: Button
-	for child in menu._body.get_children():
-		if child is Button:
-			former = child as Button
-			break
+	if not menu._orders.is_empty():
+		former = menu._orders[0]
 	assert_true(former != null)
 	if former != null:
 		menu.observe(null, null)

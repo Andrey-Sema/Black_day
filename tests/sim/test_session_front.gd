@@ -9,7 +9,7 @@ const FRONT := {
 	"terrain": "plain",
 	"layout": "plain"
 }
-const DURATION := 460
+const DURATION := 770
 
 
 func _play(seed_value: int, dig: bool) -> void:

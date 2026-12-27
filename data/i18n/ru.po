@@ -10765,3 +10765,138 @@ msgstr "Вместо вас поехал капитан."
 
 msgid "Caravan"
 msgstr "Обоз"
+
+msgid "Heroes and captains"
+msgstr "Герои и капитаны"
+
+msgid "Everyone who leads your squads: equipment, assignment and training."
+msgstr "Все, кто ведёт ваши отряды: снаряжение, назначение и обучение."
+
+msgid "Without a squad"
+msgstr "Без отряда"
+
+msgid "Hero · level %d"
+msgstr "Герой · уровень %d"
+
+msgid "Officers for hire: %d"
+msgstr "Офицеров к найму: %d"
+
+msgid "Train squads, find captains"
+msgstr "Учить отряды, искать капитанов"
+
+msgid "Level %d · %d HP · %d attack · %d armor"
+msgstr "Уровень %d · %d здоровья · %d атаки · %d брони"
+
+msgid "%d experience to the next level"
+msgstr "До следующего уровня: %d опыта"
+
+msgid "Leads their own squad: %d fit"
+msgstr "Ведёт свой отряд: в строю %d"
+
+msgid "Equipment"
+msgstr "Снаряжение"
+
+msgid "Armor +%d"
+msgstr "Броня +%d"
+
+msgid "Attack +%d"
+msgstr "Атака +%d"
+
+msgid "The hero's squads hold firmer."
+msgstr "Отряды героя держатся крепче."
+
+msgid "Equipped"
+msgstr "Надето"
+
+msgid "Buy · %d g"
+msgstr "Купить · %d з."
+
+msgid "A hero wears one piece at a time; a new one replaces it."
+msgstr "Герой носит одну вещь: новая заменяет старую."
+
+msgid "Veteran hero's path"
+msgstr "Путь героя-ветерана"
+
+msgid "Squad under command"
+msgstr "Отряд под командованием"
+
+msgid "Click to relieve the captain of this squad."
+msgstr "Нажмите, чтобы снять капитана с этого отряда."
+
+msgid "Click to give the captain this squad. ★: the captain's own arm."
+msgstr "Нажмите, чтобы дать капитану этот отряд. ★ — его род войск."
+
+msgid "Every squad has a captain already."
+msgstr "У каждого отряда уже есть капитан."
+
+msgid "Without a squad the captain stays in the camp and the equipment does not work."
+msgstr "Без отряда капитан остаётся в лагере, и его снаряжение не действует."
+
+msgid "All captains together give the army: %s"
+msgstr "Все капитаны вместе дают армии: %s"
+
+msgid "Nothing in store for this place. The market sells equipment, the smithy makes it."
+msgstr "Для этого места на складе ничего нет. Снаряжение продаёт рынок и куёт кузница."
+
+msgid "Rank %d/%d"
+msgstr "Ранг %d/%d"
+
+msgid "A paid drill of a squad can reveal a captain for hire."
+msgstr "Платное учение отряда может открыть капитана для найма."
+
+msgid "Train squads and captains"
+msgstr "Учить отряды и капитанов"
+
+msgid "Drills of squads, captains for hire and their doctrines."
+msgstr "Учения отрядов, найм капитанов и их доктрины."
+
+msgid "Your equipment · %d"
+msgstr "Ваше снаряжение · %d"
+
+msgid "Nothing bought yet."
+msgstr "Пока ничего не куплено."
+
+msgid "Gold lines work for the whole army while the officer who wears the piece leads a squad. Put pieces on in Heroes and captains."
+msgstr "Золотые строки действуют на всю армию, пока офицер с этой вещью ведёт отряд. Надеть вещь можно в меню «Герои и капитаны»."
+
+msgid "Worn by: %s"
+msgstr "Носит: %s"
+
+msgid "Tier %d"
+msgstr "Ступень %d"
+
+msgid "Infantry attack +%d%%"
+msgstr "Атака пехоты +%d%%"
+
+msgid "Infantry armor +%d"
+msgstr "Броня пехоты +%d"
+
+msgid "Infantry speed +%d%%"
+msgstr "Скорость пехоты +%d%%"
+
+msgid "Infantry health +%d%%"
+msgstr "Здоровье пехоты +%d%%"
+
+msgid "Ranged attack +%d%%"
+msgstr "Атака стрелков +%d%%"
+
+msgid "Ranged armor +%d"
+msgstr "Броня стрелков +%d"
+
+msgid "Ranged speed +%d%%"
+msgstr "Скорость стрелков +%d%%"
+
+msgid "Ranged health +%d%%"
+msgstr "Здоровье стрелков +%d%%"
+
+msgid "Cavalry attack +%d%%"
+msgstr "Атака конницы +%d%%"
+
+msgid "Cavalry armor +%d"
+msgstr "Броня конницы +%d"
+
+msgid "Cavalry speed +%d%%"
+msgstr "Скорость конницы +%d%%"
+
+msgid "Cavalry health +%d%%"
+msgstr "Здоровье конницы +%d%%"

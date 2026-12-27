@@ -27,7 +27,7 @@ const RETARGET_MARGIN_SQ: float = 0.7225
 ## A travelling squad that has not come STALL_PROGRESS px closer to its goal for STALL_TICKS
 ## (and is not fighting) gives the order up and holds where it is: pressed against a shut
 ## gate it used to march in place for good, deaf to the enemy beating on it.
-const STALL_TICKS: int = SimWorld.TICK_RATE * 4
+const STALL_TICKS: int = SimWorld.TICK_RATE * 27 / 4  # 4 s before the slow march of 0.41.0
 const STALL_PROGRESS: float = 6.0
 ## Do not let repeatedly switching corners keep an unreachable order alive forever.
 const STALL_ROUTE_LIMIT: int = 8

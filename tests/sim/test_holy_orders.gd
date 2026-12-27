@@ -43,9 +43,9 @@ func test_patriarch_price_and_side_bonuses_apply_once() -> void:
 	var state := _keep()
 	var base := db.get_unit(&"patriarch")
 	assert_eq(base.cost_gold, 600)
-	assert_eq(base.max_hp, 1200)
-	assert_eq(base.damage, 50)
-	assert_eq(base.melee_damage, 10)
+	assert_eq(base.max_hp, 1560)
+	assert_eq(base.damage, 70)
+	assert_eq(base.melee_damage, 14)
 	state.gold = 599
 	assert_eq(state.hire(db, base.id), "This squad costs 600 gold.")
 	assert_eq(state.gold, 599)
@@ -60,14 +60,14 @@ func test_patriarch_price_and_side_bonuses_apply_once() -> void:
 	var fighter := world.get_unit(_member(world, 0))
 	assert_true(fighter != null)
 	if fighter != null:
-		assert_eq(fighter.def.max_hp, 1380)
-		assert_eq(fighter.def.damage, 55)
-		assert_eq(fighter.def.melee_damage, 12)
+		assert_eq(fighter.def.max_hp, 1794)
+		assert_eq(fighter.def.damage, 76)
+		assert_eq(fighter.def.melee_damage, 16)
 
 
 func test_patriarch_volleys_only_scale_their_own_hits_and_splash() -> void:
-	_check_fire(db, &"patriarch", 50, 9, 4)
-	_check_fire(db, &"fire_mage", 37, 11, 5)
+	_check_fire(db, &"patriarch", 70, 12, 6)
+	_check_fire(db, &"fire_mage", 52, 15, 7)
 
 
 func _check_fire(catalog: GameDB, kind: StringName, hit: int, area: int, warded: int) -> void:
@@ -103,9 +103,9 @@ func test_recorded_patriarch_is_private_to_the_old_battle() -> void:
 	assert_eq(veteran.def.melee_damage, 15)
 	assert_eq(original.db.get_unit(&"patriarch").cost_gold, 500)
 	assert_eq(current.db.get_unit(&"patriarch").cost_gold, 600)
-	assert_eq(current.get_unit(_member(current, 0)).max_hp, 1380)
-	_check_fire(original.db, &"patriarch", 63, 11, 5)
-	_check_fire(db, &"patriarch", 50, 9, 4)
+	assert_eq(current.get_unit(_member(current, 0)).max_hp, 1794)
+	_check_fire(original.db, &"patriarch", 63, 15, 7)
+	_check_fire(db, &"patriarch", 70, 12, 6)
 
 
 func test_truce_panel_and_command_use_the_same_recorded_price() -> void:
@@ -215,7 +215,7 @@ func test_patriarch_heals_two_then_casts_and_volleys_twice() -> void:
 	var priest := patriarch.members[0]
 	assert_eq(Arcana.shots(world, priest), 2)
 	var line := _spawn(world, &"swordsman", 0, 330)
-	line.members[0].hp -= 40
+	line.members[0].hp -= 49
 	line.members[1].hp -= 20
 	priest.cooldown_ticks = 0
 	HolyOrders.patriarch_heal(world, patriarch)

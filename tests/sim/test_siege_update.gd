@@ -232,7 +232,7 @@ func test_gate_strength_and_paid_repair() -> void:
 	var state := _campaign()
 	var world := _battle(state)
 	var gate := world.siege.fortress.segments[world.siege.fortress.gate_index]
-	assert_eq(gate.max_hp, 1190)
+	assert_eq(gate.max_hp, 1309)
 	gate.hp -= 100
 	state.fort = CampaignFort.snapshot(world.siege)
 	CampaignSupplyFixture.commission(db, state)

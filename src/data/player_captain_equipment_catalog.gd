@@ -16,6 +16,18 @@ const KEYS: Dictionary[StringName, Vector3i] = {
 	&"company_cohesion": Vector3i(2, 3, 3),
 	&"company_damage_percent": Vector3i(3, 4, 4),
 	&"company_guard_percent": Vector3i(2, 3, 3),
+	&"army_foot_attack_percent": Vector3i(4, 5, 7),
+	&"army_foot_armor": Vector3i(1, 1, 1),
+	&"army_foot_move_percent": Vector3i(3, 4, 5),
+	&"army_foot_health_percent": Vector3i(4, 6, 8),
+	&"army_ranged_attack_percent": Vector3i(4, 5, 7),
+	&"army_ranged_armor": Vector3i(1, 1, 1),
+	&"army_ranged_move_percent": Vector3i(3, 4, 5),
+	&"army_ranged_health_percent": Vector3i(4, 6, 8),
+	&"army_mounted_attack_percent": Vector3i(4, 5, 7),
+	&"army_mounted_armor": Vector3i(1, 1, 1),
+	&"army_mounted_move_percent": Vector3i(3, 4, 5),
+	&"army_mounted_health_percent": Vector3i(4, 6, 8),
 }
 const PRICES: Array[Vector2i] = [Vector2i(500, 1200), Vector2i(1300, 2500), Vector2i(2700, 4350)]
 
@@ -92,7 +104,8 @@ static func _entry(raw: Variant) -> Entry:
 		or entry.role not in PlayerCaptainCatalog.ROLES
 		or entry.price < range_price.x
 		or entry.price > range_price.y
-		or effects.size() not in [1, 2]
+		or effects.is_empty()
+		or effects.size() > (3 if entry.tier == 3 else 2)
 	):
 		return null
 	for raw_key: Variant in effects:

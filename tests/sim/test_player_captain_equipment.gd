@@ -173,18 +173,60 @@ func test_campaign_route_carries_equipment_but_starts_a_new_market_day() -> void
 
 
 func test_only_the_assigned_matching_company_gets_gear_and_ids_cannot_repeat() -> void:
-	var rows: Array[Array] = [[1, "weapon_oak_mace", "weapon"]]
+	var rows: Array[Array] = [[1, "pendant_forge_medallion", "pendant"]]
 	var used: Dictionary = {}
 	assert_true(PlayerCaptainEquipment.valid_loadout(rows, _db, used))
 	assert_false(PlayerCaptainEquipment.valid_loadout(rows, _db, used))
-	var foot := PlayerCaptainEquipment.bonuses(rows, _db, &"foot")
+	var crew := PlayerCaptainEquipment.bonuses(rows, _db, &"engine")
 	var cavalry := PlayerCaptainEquipment.bonuses(rows, _db, &"mounted")
 	var unassigned := PlayerCaptainEquipment.bonuses(rows, _db, &"")
-	assert_eq(foot[&"company_damage_percent"], 2)
+	assert_eq(crew[&"company_damage_percent"], 3)
 	assert_false(cavalry.has(&"company_damage_percent"))
 	assert_false(unassigned.has(&"company_damage_percent"))
 	assert_eq(cavalry[&"officer_attack_percent"], 1)
 	assert_eq(unassigned[&"officer_attack_percent"], 1)
+
+
+## Army bonuses (0.41.0) count the officers who lead a squad, add up and stop at the ceiling.
+func test_gear_of_leading_officers_lifts_an_arm_of_the_army_up_to_the_ceiling() -> void:
+	var state := _morning()
+	var gear := state.captains.equipment
+	for id: int in [1, 2]:
+		_add_officer(state, id)
+		for _i in 3:
+			gear._receive(&"ring_bastion_signet")
+	for serial in range(1, 7):
+		var slot := PlayerCaptainEquipment.SLOTS[2 + (serial - 1) % 3]
+		assert_eq(gear.equip(state, _db, 1 if serial <= 3 else 2, slot, serial), "")
+	state.captains.owned[1].squad_id = 0
+	assert_true(ArmyGear.of_state(state, _db).is_empty(), "captains without squads bring nothing")
+	state.captains.owned[1].squad_id = 1
+	var key := &"army_mounted_move_percent"
+	var limit := _db.rules.captain_equipment.army_move_percent
+	assert_eq(ArmyGear.of_state(state, _db)[key], mini(12, limit))
+	state.captains.owned[2].squad_id = 2
+	assert_eq(ArmyGear.of_state(state, _db)[key], limit)
+
+
+func test_army_gear_changes_only_its_own_arm_and_never_heroes() -> void:
+	var gear: Dictionary[StringName, int] = {
+		&"army_foot_attack_percent": 10,
+		&"army_foot_armor": 1,
+		&"army_foot_move_percent": 10,
+		&"army_foot_health_percent": 10
+	}
+	var plain := _db.get_unit(&"swordsman")
+	var better := plain.scaled(100, 100, 100, 100)
+	ArmyGear.apply(better, gear)
+	assert_eq(better.damage, roundi(plain.damage * 1.1))
+	assert_eq(better.max_hp, roundi(plain.max_hp * 1.1))
+	assert_eq(better.armor, plain.armor + 1)
+	assert_near(better.speed, plain.speed * 1.1, 0.001)
+	for other: StringName in [&"archer", &"captain"]:
+		var def := _db.get_unit(other).scaled(100, 100, 100, 100)
+		ArmyGear.apply(def, gear)
+		assert_eq(def.damage, _db.get_unit(other).damage, str(other))
+		assert_eq(def.max_hp, _db.get_unit(other).max_hp, str(other))
 
 
 static func _add_officer(state: CampaignState, id: int) -> void:

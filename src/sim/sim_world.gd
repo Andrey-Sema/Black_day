@@ -26,6 +26,7 @@ var opening: StoryOpening
 var allied_walkaround: bool = true
 var trial: bool = false  ## the author's test mode (TestCommand), fixed by the replay setup
 var side_defs: Dictionary[String, UnitDef] = {}  ## SideStats.def_for, by id/side
+var army_gear: Dictionary[StringName, int] = {}  ## ArmyGear: the officers' gear, by arm and stat
 var front: Battlefront
 var water: FrontWater
 var commander: AssaultDirector

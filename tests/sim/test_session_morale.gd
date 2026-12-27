@@ -78,12 +78,12 @@ func test_wounded_and_field_medic() -> void:
 	var wounds := [[3, 8], [4, 8], [5, 8]]
 	var w := _case("wounded", team, wounds, 21)
 	if w != null:
-		assert_eq(w.get_unit(3).hp, 24)
-		assert_eq(w.get_unit(4).hp, 24)
+		assert_eq(w.get_unit(3).hp, 29)
+		assert_eq(w.get_unit(4).hp, 29)
 		assert_eq(w.get_unit(5).hp, 8)
 		assert_true(w.get_unit(3).withdrawing)
 		assert_true(w.get_unit(3).pos.x < 510)
-	w = _case("return", team, wounds, 245)
+	w = _case("return", team, wounds, 410)
 	if w != null:
 		assert_true(not w.get_unit(3).withdrawing)
 		assert_eq(w.get_unit(3).hp, w.get_unit(3).max_hp)
@@ -99,7 +99,7 @@ func test_night_does_not_run_field_treatment() -> void:
 	]
 	var w := _case("night", team, [[2, 9]], 80, 21)
 	if w != null:
-		assert_eq(w.get_unit(2).hp, 25)
+		assert_eq(w.get_unit(2).hp, 30)
 		assert_eq(w.siege.phase, SiegeBattle.Phase.NIGHT)
 
 
@@ -172,7 +172,7 @@ func test_grade_separation_and_medic_order() -> void:
 	troops[1][2] = Vector2(650, 220)
 	w = _case("medic on wall", troops, [[1, 5]], 59, 500, [[1, 1], [2, 1]])
 	if w != null:
-		assert_eq(w.get_unit(1).hp, 53)
+		assert_eq(w.get_unit(1).hp, 68)
 		assert_false(w.get_unit(1).withdrawing)
 
 

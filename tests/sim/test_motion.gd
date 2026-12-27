@@ -112,7 +112,7 @@ func test_armies_that_passed_each_other_turn_back() -> void:
 	var ours := world.spawn_squad(&"militia", 0, Vector2(2400, 400), Vector2.RIGHT)
 	var theirs := world.spawn_squad(&"militia", 1, Vector2(700, 420), Vector2.LEFT)
 	var start := ours.anchor.distance_to(theirs.anchor)
-	for i in SimWorld.TICK_RATE * 23:  # 16 s before the enemy marched 30% slower (0.20.0)
+	for i in SimWorld.TICK_RATE * 39:  # 23 s before everyone marched 40% slower (0.41.0)
 		world.step()
 	assert_true(
 		ours.anchor.distance_to(theirs.anchor) < start * 0.5,

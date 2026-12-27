@@ -43,10 +43,10 @@ func test_the_reserve_clears_the_keep_and_returns_to_its_post() -> void:
 		Vector2.LEFT,
 		1
 	)
-	_run(60)
+	_run(100)
 	assert_true(squad.anchor.distance_to(post) > 60.0, "it goes to the keep")
 	assert_eq(archers.anchor, shooters, "shooters keep their post")
-	_run(700)
+	_run(1170)
 	assert_false(foe.is_alive(), "the keep is clear")
 	assert_true(squad.anchor.distance_to(post) < 20.0, "back at the post: %s" % squad.anchor)
 	assert_eq(squad.stance, SimSquad.Stance.HOLD_GROUND, "and holds it again")
@@ -62,6 +62,6 @@ func test_orders_and_distance_keep_a_squad_out_of_it() -> void:
 	)
 	_run(30)
 	_world.queue_command(MoveCommand.create(_world.tick + 1, [sent.id], goal))
-	_run(200)
+	_run(335)
 	assert_eq(far.anchor, post, "too far from the keep")
 	assert_true(sent.anchor.distance_to(goal) < 90.0, "the player's order comes first")

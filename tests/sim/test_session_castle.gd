@@ -6,7 +6,7 @@ const DefenseBot = preload("res://tools/act1_defense_bot.gd")
 const Player = preload("res://tools/act1_play.gd")
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const LINDEN := "res://tests/sim/fixtures/linden_gate_d4_morning.json"
-const TICKS: int = 900
+const TICKS: int = 1500
 
 
 ## The vassal's two riders ride to the well and the corrupt official's gold is found.

@@ -39,6 +39,11 @@ var _village := Vector2i(1, 0)
 ## The troops on the field this frame (projected) and whether it is night, for FieldLife.
 var _troops := PackedVector2Array()
 var _night: bool = false
+## What the court's town was last laid for (CourtTown).
+var _towned: SiegeBattle = null
+var _works: int = -1
+var _season: String = "summer"
+var _friendly: bool = true
 ## Share of the screen's resolution the ground shader is painted at (set_detail_scale). Below
 ## 1 the shader paints a smaller off-screen image that this node stretches over the view: on
 ## a phone the full-screen ground shader is the costliest pass of the frame.
@@ -83,6 +88,7 @@ func render_battle(camera: Rect2, world: SimWorld, alpha: float, scene_id: Strin
 	for squad in world.squads:
 		if not squad.members.is_empty():
 			_troops.append(BattleSpace.project(squad.anchor))
+	_friendly = not world.attacker_controlled
 	_night = BattleAtmosphere.mood_for(world) == BattleAtmosphere.Mood.NIGHT
 	render(camera, world.siege, world.tick + alpha, terrain, scene_id)
 
@@ -147,7 +153,7 @@ func render(
 		_scene = scene_id
 		_take_countryside(layout)
 		_dressing.keep_off(_country.plan)
-		_take_streets(siege)
+	_meet_town(siege, scene_id)
 	var seconds := time / SimWorld.TICK_RATE
 	_surface.set_shader_parameter("battle_seconds", seconds)
 	_country.life.set_clock(seconds)
@@ -181,6 +187,11 @@ func _take_streets(siege: SiegeBattle) -> void:
 	widths.resize(CastleWays.MOST)
 	_surface.set_shader_parameter("ways", ends)
 	_surface.set_shader_parameter("way_widths", widths)
+	var town := CourtTown.of(siege, _season, _friendly)
+	var greens := town.greens.duplicate()
+	_surface.set_shader_parameter("court_green_count", greens.size())
+	greens.resize(CourtTown.MOST_GREENS)
+	_surface.set_shader_parameter("court_greens", greens)
 	if ring != null:
 		var court: Rect2 = BattleSpace.PROJECTION * ring.courtyard
 		_surface.set_shader_parameter(
@@ -190,6 +201,17 @@ func _take_streets(siege: SiegeBattle) -> void:
 		_surface.set_shader_parameter("court_strips", lines.size())
 		lines.resize(COURT_STRIPS)
 		_surface.set_shader_parameter("court_lines", lines)
+
+
+## A building raised or lost moves the town's beds of turf (CourtTown).
+func _meet_town(siege: SiegeBattle, scene_id: String) -> void:
+	var season := CountryScene.named(scene_id).season
+	if _works == siege.works.revision and _season == season and _towned == siege:
+		return
+	_works = siege.works.revision
+	_season = season
+	_towned = siege
+	_take_streets(siege)
 
 
 ## The streets out of the long walls' passages end at the village lane they come to: neither

@@ -32,11 +32,12 @@ func test_medics_get_through_a_pike_wall_too_long_to_walk_round() -> void:
 	var goal := Vector2(715.0, 320.0)
 	world.queue_command(MoveCommand.create(1, PackedInt32Array([medics.id]), goal))
 	var squeezed := false
-	for tick in 600:
+	for tick in 1400:
 		world.step()
 		squeezed = squeezed or medics.squeezing
 	assert_true(squeezed, "the medics squeezed through")
-	assert_true(_rearmost(medics) > 680.0, "every medic is through: %.0f" % _rearmost(medics))
+	# Past the last rank; the slow march of 0.41.0 lets the order end short of the goal here.
+	assert_true(_rearmost(medics) > 650.0, "every medic is through: %.0f" % _rearmost(medics))
 	assert_false(medics.squeezing, "gathered again, the squeeze is over")
 	for i in wall.size():
 		assert_eq(wall[i].anchor, anchors[i], "the pikes keep their places")
@@ -127,3 +128,23 @@ func test_a_crowd_held_by_the_wall_does_not_squeeze() -> void:
 	straggler.shoved = (straggler.pos - slot).normalized()
 	assert_true(wall.side(straggler.pos) != wall.side(slot))
 	assert_false(CrowdSqueeze.held_up(world, squad))
+
+
+## Two men side by side in an open gateway held each other there for good: the wall lay
+## between them and their slots, so nobody took them for held up (0.41.0).
+func test_two_men_shoulder_to_shoulder_in_a_gateway_get_through() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := SimWorld.new(db, 182, BattleSetup.FIELD)
+	world.attacker_controlled = true
+	world.army_balance = true
+	world.siege = SiegeBattle.new(db.siege, world.bounds)
+	world.siege.assault_end = 6000
+	world.spawn_squad(&"militia", 0, Vector2(320, 65), Vector2.RIGHT, 1)
+	var squad := world.spawn_squad(&"swordsman", 1, Vector2(1430, 320), Vector2.LEFT, 6)
+	var gate := world.siege.fortress.gate_index
+	world.queue_command(SiegeCommand.create(1, SiegeCommand.Action.OPEN_GATE, gate))
+	world.queue_command(MoveCommand.create(2, PackedInt32Array([squad.id]), Vector2(700, 320)))
+	for tick in 1400:
+		world.step()
+	for member in squad.members:
+		assert_true(member.pos.x < world.siege.fortress.x, "left at the gate: %s" % member.pos)

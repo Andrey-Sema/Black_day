@@ -79,6 +79,7 @@ const COURT_WALL_CLEAR: float = 36.0
 ## Trees in the court: how far off the streets and houses, how deep the orchards under the walls
 ## run (field px), and the open ground east of the keep (from its court point, projected px).
 const COURT_TREE_CLEAR: float = 24.0
+const COURT_VERGE: float = 48.0
 const COURT_ORCHARD: float = 60.0
 const COURT_MUSTER := Vector2(130.0, 215.0)
 ## A slope holds this many times the detail of the open field.
@@ -355,11 +356,13 @@ static func courtyard(
 		var x := yard.position.x + 10.0
 		while x < yard.end.x - COURT_WALL_CLEAR:
 			var spot := Vector2(x, y) + _jitter(rng, FIELD_CELL)
-			for i in _clump(rng, clumps, spot, COURT_CLUMP):
+			# A castle's court is cobbled: only the verge under its walls is green (CourtTown).
+			var verge := not walled or _under_wall(wall, spot) < COURT_VERGE
+			for i in _clump(rng, clumps, spot, COURT_CLUMP) if verge else 0:
 				var at := spot + Vector2(rng.randf_range(-18, 18), rng.randf_range(-9, 9))
 				if _court_open(at, yard, ways, plots, court, 4.0):
 					_detail(plan, rng, at, _pick(rng, mix, drifts.get_noise_2dv(at)), tint)
-			if walled and _court_open(spot, yard, ways, plots, court, COURT_TREE_CLEAR):
+			if walled and verge and _court_open(spot, yard, ways, plots, court, COURT_TREE_CLEAR):
 				_court_green(plan, rng, spot, scene, court, yard)
 			x += FIELD_CELL.x
 		y += FIELD_CELL.y
@@ -367,6 +370,17 @@ static func courtyard(
 		func(a: CountrysideLayout.Item, b: CountrysideLayout.Item) -> bool:
 			return a.foot.y < b.foot.y
 	)
+
+
+## How far a spot of the court (projected px) lies from the nearest of the castle's walls.
+static func _under_wall(wall: SiegeFortress, spot: Vector2) -> float:
+	var ring := wall.ring
+	var court: Rect2 = BattleSpace.PROJECTION * ring.courtyard
+	var x := spot.x / BattleSpace.PROJECTION.get_scale().x
+	var north := ring.wall_line(ring.side_section_at(x, true)) * BattleSpace.DEPTH
+	var south := ring.wall_line(ring.side_section_at(x, false)) * BattleSpace.DEPTH
+	var beside := minf(spot.x - court.position.x, court.end.x - spot.x)
+	return minf(beside, minf(spot.y - north, south - spot.y))
 
 
 ## A tree or a bush in the castle's court: thick along the walls, thin between the houses, none

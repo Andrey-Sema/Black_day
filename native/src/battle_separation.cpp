@@ -23,6 +23,15 @@ void NativeSiegeSession::Core::squeeze(size_t i) {
 			}
 		}
 	}
+	// Two men shoulder to shoulder in an open gateway hold each other there: his slot beyond
+	// the wall is no reason to call him stopped by it.
+	const auto gateway = [&](godot::Vector2 at, double radius) {
+		return std::any_of(map.front.begin(), map.front.end(), [&](const auto &part) {
+			const auto band = part.band(map.opening);
+			return part.open && double(band.y) - band.x > radius * 2 && at.y >= band.x && at.y <= band.y &&
+					std::abs(double(at.x) - part.line) <= map.half + radius * 4;
+		});
+	};
 	bool jam = false, gathered = true;
 	for (size_t n = 0; !unsafe && n < s.members.size(); ++n) {
 		const size_t j = size_t(s.members[n].id - 1);
@@ -32,8 +41,9 @@ void NativeSiegeSession::Core::squeeze(size_t i) {
 		const auto spot = slot(s, d, o.files, n);
 		const auto toward = spot - b.position;
 		if (toward.length_squared() >= 24 * 24) gathered = false;
-		if (toward.length_squared() >= 70 * 70 && motion[j].shoved.dot(toward) < 0 &&
-				(b.position.x < map.x) == (spot.x < map.x)) jam = true;
+		if (toward.length_squared() < 70 * 70) continue;
+		if ((b.position.x < map.x) == (spot.x < map.x)) jam |= motion[j].shoved.dot(toward) < 0;
+		else jam |= motion[j].shoved.length_squared() > 0.25 && gateway(b.position, b.radius);
 	}
 	if (unsafe) {
 		if (o.squeezing) o.squeeze_rest = w.tick;
@@ -46,7 +56,7 @@ void NativeSiegeSession::Core::squeeze(size_t i) {
 	} else if ((o.squeezed += 10) >= 40) {
 		o.squeezed = 0;
 		o.squeezing = true;
-		o.squeeze_rest = w.tick + 200;
+		o.squeeze_rest = w.tick + 260;
 	}
 	for (const auto &key : s.members) motion[size_t(key.id - 1)].squeezing = o.squeezing;
 }

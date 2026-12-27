@@ -185,6 +185,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	for key: String in ["armor", "hungry", "buildings", "books", "doctrine"]:
 		supplies.erase(key)
 	world.supplies = BattleSupplies.new(supplies, db.rules.economy, world.siege_tuning)
+	ArmyGear.install(world, configuration)
 	assault.defender_powder = db.rules.economy.defender_powder
 	for kind in KIT:
 		var price: int = rules.engine_cost.get(String(kind), 0)

@@ -11,7 +11,7 @@ func _blocked_move(kind: StringName, enabled: bool) -> SimWorld:
 		var line := world.spawn_squad(&"pikeman", 0, Vector2(x, 320.0), Vector2.RIGHT)
 		line.stance = SimSquad.Stance.HOLD_GROUND
 	world.queue_command(MoveCommand.create(1, PackedInt32Array([mover.id]), Vector2(715.0, 320.0)))
-	for tick in 450:
+	for tick in 750:
 		world.step()
 	return world
 

@@ -80,7 +80,7 @@ func test_a_hero_ringed_by_foes_leaves_on_a_move_or_retreat_order() -> void:
 			else MoveCommand.create(world.tick, ids, away)
 		)
 		order.apply(world)
-		for unused in SimWorld.TICK_RATE * 20:
+		for unused in SimWorld.TICK_RATE * 34:
 			world.step()
 		var moved := start.distance_to(hero.members[0].pos)
 		assert_true(moved > 200.0, "%s: the hero got out (%.0f px)" % [order.get_kind(), moved])

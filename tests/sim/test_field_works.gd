@@ -61,7 +61,7 @@ func test_soldiers_walk_round_a_field_wall() -> void:
 	var goal := Vector2(900, 320)
 	assert_true(world.queue_command(MoveCommand.create(1, PackedInt32Array([squad.id]), goal)))
 	var area := world.siege.works.wall_rect(world.siege.works.walls[0])
-	for i in SimWorld.TICK_RATE * 25:
+	for i in SimWorld.TICK_RATE * 42:
 		world.step()
 		for unit in squad.members:
 			assert_false(area.has_point(unit.pos), "nobody walks through the wall")
@@ -159,7 +159,7 @@ func test_a_ram_goes_round_field_walls_or_batters_them() -> void:
 	var line_x := siege.fortress.x + 260.0
 	works.build_wall(Vector2(line_x, gate.center()), false)
 	var ram := siege.add_machine(&"ram", gate.index, Vector2(line_x + 300.0, gate.center()))
-	for tick in SimWorld.TICK_RATE * 50:
+	for tick in SimWorld.TICK_RATE * 85:
 		world.step()
 		for wall in works.walls:
 			var inside := works.wall_rect(wall).grow(EngineRoute.RADIUS - 1.0)
@@ -245,8 +245,8 @@ func test_wall_upgrades_and_paid_repairs_survive_a_campaign_save() -> void:
 	assert_eq(CampaignFort.change(state, db, ACTION.UPGRADE_WALL, 1, &""), "")
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var wall := world.siege.works.wall_at(at)
-	assert_eq(wall.max_hp, int(db.siege.number("field_wall_hp")) + 300)
-	assert_eq(world.siege.fortress.segments[1].max_hp, int(db.siege.number("wall_hp")) + 300)
+	assert_eq(wall.max_hp, int(db.siege.number("field_wall_hp")) + 330)
+	assert_eq(world.siege.fortress.segments[1].max_hp, int(db.siege.number("wall_hp")) + 330)
 	wall.hp -= 42
 	state.fort = CampaignFort.snapshot(world.siege)
 	var saved := CampaignCodec.decode(CampaignCodec.encode(state), db)

@@ -94,7 +94,7 @@ func test_a_grenade_hurts_everyone_near_where_it_lands() -> void:
 		if not _begin(state):
 			fail("grenadiers on the wall were refused")
 			return
-		for turn in 12:
+		for turn in 20:
 			_play(100)
 		fallen.append(runner.world.supplies.kills)
 	assert_true(fallen[1] > fallen[0], "splash fells more: %s" % str(fallen))

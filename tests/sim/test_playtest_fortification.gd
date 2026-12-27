@@ -93,7 +93,7 @@ func test_a_ground_move_onto_the_masonry_keeps_swordsmen_on_their_side() -> void
 	var sword := _spawn(&"swordsman", _wall.face(section, 0, 120.0))
 	var lip := Vector2(_wall.x + 3.0, section.center())
 	assert_true(_world.queue_command(MoveCommand.create(1, [sword.id], lip)))
-	_run(220)
+	_run(370)
 	var inner_edge := _wall.x - _wall.half_width - sword.def.radius
 	assert_true(sword.anchor.x < inner_edge - 1.0, "leave a margin for the formation")
 	assert_true(sword.anchor.x > inner_edge - 8.0, "move to the safe edge, not away from the wall")
@@ -101,7 +101,7 @@ func test_a_ground_move_onto_the_masonry_keeps_swordsmen_on_their_side() -> void
 	assert_false(_siege.warning_log.has("A squad cannot get through the wall: open the gate"))
 	var courtyard := _wall.face(section, 0, 185.0)
 	assert_true(_world.queue_command(MoveCommand.create(_world.tick + 1, [sword.id], courtyard)))
-	_run(220)
+	_run(370)
 	assert_true(sword.anchor.distance_to(courtyard) < 10.0, str(sword.anchor))
 
 
@@ -114,7 +114,7 @@ func test_swordsmen_walk_around_the_inner_end_of_a_joined_wall() -> void:
 	var sword := _spawn(&"swordsman", start)
 	var at := start + Vector2.DOWN * 98.0
 	assert_true(_world.queue_command(MoveCommand.create(1, [sword.id], at)))
-	_run(480)
+	_run(800)
 	assert_true(sword.anchor.distance_to(at) < 10.0, str(sword.anchor))
 	for member in sword.members:
 		assert_true(member.pos.x + member.def.radius <= _wall.x - _wall.half_width)
@@ -212,7 +212,7 @@ func _ride_across_frontage(
 	assert_true(_world.queue_command(MoveCommand.create(1, [rider.id], goal)))
 	var route := "%s from %s to %s, opening %d" % [kind, start, goal, open_label]
 	# Eight horses fit only one abreast in the intact arch. Breaches keep the original limit.
-	var time_limit := 360 if through_gate else 220
+	var time_limit := 560 if through_gate else 340
 	for tick in time_limit:
 		_world.step()
 		if not _legal_crossing(rider.prev_anchor, rider.anchor, rider.def.radius, open_label):
@@ -268,7 +268,7 @@ func _ride_around_joint(side: float) -> void:
 	var goal := start + outward * 42.0 + Vector2.DOWN * 160.0
 	var squad := _spawn(&"scout_rider", start)
 	assert_true(_world.queue_command(MoveCommand.create(_world.tick + 1, [squad.id], goal)))
-	for tick in 360:
+	for tick in 560:
 		_world.step()
 		for unit in squad.members:
 			if (

@@ -21,6 +21,19 @@ var company_morale: int
 var company_cohesion: int
 var company_damage_percent: int
 var company_guard_percent: int
+## The most the pieces of all officers in the field lend together to one arm of the army
+## (ArmyGear): foot, ranged or mounted.
+var army_attack_percent: int
+var army_armor: int
+var army_move_percent: int
+var army_health_percent: int
+
+
+## The ceiling of bonus [param key]: "army_mounted_armor" has the army's ("army_armor").
+func ceiling(key: StringName) -> int:
+	var parts := String(key).split("_", true, 2)
+	var field := "army_" + parts[2] if parts[0] == "army" else String(key)
+	return DataConvert.to_int(get(field))
 
 
 func forge_odds(honor_rank: int) -> Vector3i:

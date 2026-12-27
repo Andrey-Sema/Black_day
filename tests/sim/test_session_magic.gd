@@ -87,8 +87,8 @@ func test_priest_heal_spends_an_action_then_double_casts() -> void:
 	var hurts := [[2, 6], [3, 6], [4, 6]]
 	var w := _case("action", team, hurts, 1)
 	if w != null:
-		assert_eq(w.get_unit(2).hp, 36)
-		assert_eq(w.get_unit(3).hp, 36)
+		assert_eq(w.get_unit(2).hp, 45)
+		assert_eq(w.get_unit(3).hp, 45)
 		assert_eq(w.get_unit(4).hp, 6)
 		assert_eq(w.get_unit(1).cooldown_ticks, 10)
 		assert_eq(w.projectiles.active.size(), 0)
@@ -112,11 +112,11 @@ func test_double_cast_outlives_first_target_and_splashes() -> void:
 	var w := _case("victim", team, [[2, 1]], 25)
 	if w != null:
 		assert_true(w.get_unit(2) == null)
-		assert_eq(w.get_unit(3).hp, 77)
+		assert_eq(w.get_unit(3).hp, 100)
 		assert_eq(w.projectiles.active.size(), 1)
 	w = _case("second hit", team, [[2, 1]], 26)
 	if w != null:
-		assert_eq(w.get_unit(3).hp, 68)
+		assert_eq(w.get_unit(3).hp, 88)
 		assert_eq(w.projectiles.active.size(), 0)
 
 
@@ -130,7 +130,7 @@ func test_life_ties_and_new_surge_clock() -> void:
 	]
 	var w := _case("life", team, [[3, 14], [4, 14]], 1)
 	if w != null:
-		assert_eq(w.get_unit(3).hp, 44)
+		assert_eq(w.get_unit(3).hp, 53)
 		assert_eq(w.get_unit(4).hp, 14)
 		assert_eq(w.get_squad(1).support_ready, 61)
 	w = _case("surges", team, [], 990, 1200)

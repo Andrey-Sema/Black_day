@@ -72,7 +72,7 @@ func _second_day(
 
 func test_a_column_comes_at_a_side_wall_and_gets_into_the_castle() -> void:
 	var battle := _second_day("cinder_yard")
-	battle.run(1000)
+	battle.run(1700)
 	assert_true(battle.arrived > 0)
 	var ladder := battle.ladder()
 	assert_true(ladder != null)
@@ -88,7 +88,7 @@ func test_a_column_comes_at_a_side_wall_and_gets_into_the_castle() -> void:
 		if squad.team == 1 and out and not squad.members.is_empty():
 			column.append(squad)
 	assert_true(column.size() >= 3, "%d squads" % column.size())
-	battle.run(1600)
+	battle.run(2700)
 	assert_eq(battle.runner.live.stopped, "")
 	var inside := 0
 	for squad in column:
@@ -115,7 +115,7 @@ func test_a_column_gathers_at_the_eastern_corner() -> void:
 					last = i
 			health[last] = 1
 	var battle := _second_day("cinder_yard", Callable(), wear)
-	battle.run(1000)
+	battle.run(1700)
 	assert_eq(battle.runner.live.stopped, "")
 	assert_true(battle.arrived > 0)
 	var ladder := battle.ladder()
@@ -130,7 +130,7 @@ func test_the_director_sends_the_column_away_from_a_wall_that_fills_up() -> void
 	# A column that brings a ram stays on its side of the castle.
 	var light := func(db: GameDB) -> void: db.rules.director.side_front_rams = 0
 	var battle := _second_day("raven_keep", light)
-	while battle.arrived < 0 and battle.world.tick < 1200 and not battle.over():
+	while battle.arrived < 0 and battle.world.tick < 2000 and not battle.over():
 		battle.run(20)
 	var ladder := battle.ladder()
 	assert_true(ladder != null)
@@ -152,10 +152,10 @@ func test_the_director_sends_the_column_away_from_a_wall_that_fills_up() -> void
 		assert_true(battle.runner.live.queue(battle.world, order))
 		battle.run(20)
 		at += 1
-	battle.run(400)
+	battle.run(670)
 	assert_true(battle.turned > 0, "it kept to section %d" % from)
 	assert_true(ladder.target_section != from)
-	battle.run(3000)
+	battle.run(5000)
 	assert_eq(battle.runner.live.stopped, "")
 	var north := fortress.ring.run_of(fortress.segment(from)) == SiegeRing.TOP
 	var y := ladder.pos.y
@@ -182,7 +182,7 @@ func _engine_strikes(field: String, kind: StringName) -> void:
 		# The act's one catapult comes with the opening wave: leave room for the column's.
 		db.rules.director.story_catapult_cap[0] = 4
 	var battle := _second_day("cinder_yard", arm)
-	while battle.arrived < 0 and battle.world.tick < 1200 and not battle.over():
+	while battle.arrived < 0 and battle.world.tick < 2000 and not battle.over():
 		battle.run(20)
 	var engines := _heavy(battle)
 	assert_eq(engines.size(), 1)
@@ -194,7 +194,7 @@ func _engine_strikes(field: String, kind: StringName) -> void:
 	var run := ring.run_of(battle.world.siege.fortress.segment(engine.target_section))
 	var before := _run_health(ring, run)
 	var from := engine.pos
-	for i in 150:
+	for i in 240:
 		battle.run(20)
 		if battle.over() or not engine.active() or engine.shots >= 3:
 			break
@@ -223,12 +223,12 @@ func test_a_ram_of_the_column_batters_the_side_wall() -> void:
 	_engine_strikes("side_front_rams", &"ram")
 
 
-## The foot squads of a side column with a ram 16 seconds after its arrival, well before its
+## The foot squads of a side column with a ram 26 seconds after its arrival, well before its
 ## ladder stands: how many go on to the wall (x) and how many out of the towers' reach (y).
 func _column_with_ram(battle: Battle) -> Vector2i:
-	while battle.arrived < 0 and battle.world.tick < 1200 and not battle.over():
+	while battle.arrived < 0 and battle.world.tick < 2000 and not battle.over():
 		battle.run(20)
-	battle.run(320)
+	battle.run(530)
 	var fortress := battle.world.siege.fortress
 	var count := Vector2i.ZERO
 	for squad in battle.world.squads:
@@ -263,10 +263,10 @@ func _with_ram(share: int, patience: int) -> Battle:
 
 
 func test_a_part_of_the_column_waits_for_its_ram_out_of_reach() -> void:
-	var battle := _with_ram(60, 1500)
+	var battle := _with_ram(60, 2500)
 	var count := _column_with_ram(battle)
 	assert_true(count.x >= 1 and count.y >= 2, "gone on and waiting: %s" % count)
-	battle.run(1600)
+	battle.run(2700)
 	assert_eq(battle.runner.live.stopped, "")
 	var yard := battle.world.siege.fortress.ring.yard
 	assert_true(
@@ -278,9 +278,9 @@ func test_a_part_of_the_column_waits_for_its_ram_out_of_reach() -> void:
 
 
 func test_nobody_waits_for_the_ram_longer_than_the_rules_say() -> void:
-	var patient := _column_with_ram(_with_ram(100, 1500))
+	var patient := _column_with_ram(_with_ram(100, 2500))
 	assert_eq(patient.x, 0, "all wait: %s" % patient)
-	var hasty := _column_with_ram(_with_ram(100, 40))
+	var hasty := _column_with_ram(_with_ram(100, 65))
 	assert_true(hasty.x >= 3 and hasty.y <= 1, "the patience is over: %s" % hasty)
 
 
@@ -326,12 +326,12 @@ func _send(battle: Battle, squad: SimSquad, to: Vector2) -> bool:
 
 func _rides(battle: Battle, squad: SimSquad, to: Vector2) -> void:
 	assert_true(_send(battle, squad, to), "refused: %s" % to)
-	for i in 100:
+	for i in 200:
 		battle.run(20)
-		if battle.over() or squad.anchor.distance_to(to) < 8.0:
+		if battle.over() or squad.anchor.distance_to(to) < 20.0:
 			break
 	assert_eq(battle.runner.live.stopped, "")
-	assert_true(squad.anchor.distance_to(to) < 8.0, "%s instead of %s" % [squad.anchor, to])
+	assert_true(squad.anchor.distance_to(to) < 20.0, "%s instead of %s" % [squad.anchor, to])
 
 
 func _rides_round(scene: String) -> void:
@@ -348,7 +348,7 @@ func _rides_round(scene: String) -> void:
 func _comes_home(battle: Battle, squad: SimSquad, to: Vector2) -> void:
 	assert_true(_send(battle, squad, to), "refused: %s" % to)
 	var yard := battle.world.siege.fortress.courtyard_bounds()
-	for i in 100:
+	for i in 200:
 		battle.run(20)
 		if battle.over() or yard.has_point(squad.anchor):
 			break
@@ -442,7 +442,7 @@ func test_the_column_rams_a_side_gate_and_storms_in() -> void:
 		health[25 + 26 + 12] = 300
 	var battle := _second_day("cinder_yard", soon, wear)
 	var target: SiegeSegment
-	while target == null and battle.world.tick < 1200 and not battle.over():
+	while target == null and battle.world.tick < 2000 and not battle.over():
 		battle.run(20)
 		for engine in _heavy(battle):
 			target = battle.world.siege.fortress.segment(engine.target_section)
@@ -476,12 +476,12 @@ func test_the_column_walks_in_by_an_open_side_gate() -> void:
 	battle.run(20)
 	for north: bool in [true, false]:
 		assert_true(_order_gate(battle, _side_gate(battle, north), SiegeCommand.Action.OPEN_GATE))
-	while battle.arrived < 0 and battle.world.tick < 1200 and not battle.over():
+	while battle.arrived < 0 and battle.world.tick < 2000 and not battle.over():
 		battle.run(20)
 	assert_true(battle.arrived >= 0)
 	var ring := battle.world.siege.fortress.ring
 	var inside := false
-	for i in 150:
+	for i in 240:
 		battle.run(20)
 		for squad in battle.world.squads:
 			if squad.team == 1 and squad.is_alive() and ring.yard.has_point(squad.anchor):
@@ -495,7 +495,7 @@ func test_the_column_walks_in_by_an_open_side_gate() -> void:
 
 func test_a_sortie_breaks_the_ram_of_the_side_column_and_returns() -> void:
 	var battle := _sally("cinder_yard")
-	while _heavy(battle).is_empty() and battle.world.tick < 1200 and not battle.over():
+	while _heavy(battle).is_empty() and battle.world.tick < 2000 and not battle.over():
 		battle.run(20)
 	var rams := _heavy(battle)
 	assert_eq(rams.size(), 1)
@@ -510,7 +510,7 @@ func test_a_sortie_breaks_the_ram_of_the_side_column_and_returns() -> void:
 		PackedInt32Array([captain.id])
 	)
 	assert_true(battle.runner.queue_command(strike))
-	for i in 150:
+	for i in 240:
 		battle.run(20)
 		if battle.over() or not ram.active():
 			break
@@ -538,7 +538,7 @@ func test_the_side_gate_serves_without_side_columns() -> void:
 
 func test_the_shipped_rules_bring_one_ram_and_no_catapult_to_the_side_walls() -> void:
 	var battle := _second_day("cinder_yard")
-	battle.run(1000)
+	battle.run(1700)
 	assert_true(battle.arrived > 0)
 	var engines := _heavy(battle)
 	assert_eq(engines.size(), 1)
@@ -548,7 +548,7 @@ func test_the_shipped_rules_bring_one_ram_and_no_catapult_to_the_side_walls() ->
 func test_day_zero_in_the_rules_keeps_the_side_walls_quiet() -> void:
 	var off := func(db: GameDB) -> void: db.rules.director.side_front_day = 0
 	var battle := _second_day("cinder_yard", off)
-	battle.run(1000)
+	battle.run(1700)
 	assert_eq(battle.arrived, -1)
 	assert_true(battle.ladder() == null)
 

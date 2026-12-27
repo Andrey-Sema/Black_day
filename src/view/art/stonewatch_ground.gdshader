@@ -17,6 +17,8 @@ uniform sampler2D rocks : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool valley_yards = false;
 uniform bool hay_meadow = false;
 uniform vec4 court_paving[8];
+uniform vec4 court_greens[40];
+uniform int court_green_count = 0;
 // The castle's streets (CastleWays): ends (projected px) and half widths, negative for a cart
 // track outside the walls; the court inside the walls (left, top, right, bottom).
 // How far the woods close in on the eastern approach (CountrysideLayout.wildness).
@@ -1053,8 +1055,34 @@ float within_court(vec2 p) {
 	return smoothstep(-6.0, 4.0, min(inside.x, inside.y));
 }
 
-// The ground of a castle's court: mown turf in soft shades, worn to earth beside the streets
-// and where the garrison forms up, and the streets' laid stone.
+// How far a point lies in the court's beds of turf: the trees' and the homes' gardens.
+float in_greens(vec2 p, float roughness) {
+	float deep = 0.0;
+	for (int i = 0; i < 40; i++) {
+		if (i >= court_green_count) {
+			break;
+		}
+		vec4 bed = court_greens[i];
+		float edge = 1.0 - length((p - bed.xy) / bed.zw);
+		float ragged = (noise(p * .045) - .5) * .62 + (noise(p * .14) - .5) * .26;
+		deep = max(deep, smoothstep(-.02, .16, edge + ragged * step(30.0, bed.z)));
+	}
+	return deep;
+}
+
+// The turf left in a cobbled court: a verge under the walls, broken by the stones.
+float in_verge(vec2 p, float drift) {
+	vec2 inside = min(p - court_rect.xy, court_rect.zw - p);
+	if (court_strips > 0) {
+		float strip = (p.x - court_rect.x) / (court_rect.z - court_rect.x) * float(court_strips);
+		vec2 lines = court_lines[clamp(int(strip), 0, court_strips - 1)];
+		inside.y = min(p.y - lines.x, lines.y - p.y);
+	}
+	return 1.0 - smoothstep(14.0, 46.0, min(inside.x, inside.y) - (drift - .5) * 46.0);
+}
+
+// The ground of a castle's court (0.41.0): cobbled from wall to wall, worn down to the earth
+// in places, with turf under the walls and in the gardens, and the streets' larger flags.
 vec3 paint_castle(vec3 ground, vec2 p, vec3 turf, vec2 deep, float roughness) {
 	float court = within_court(p);
 	deep += (noise(p * 0.053) - 0.5) * 9.0;
@@ -1068,8 +1096,15 @@ vec3 paint_castle(vec3 ground, vec2 p, vec3 turf, vec2 deep, float roughness) {
 		/ vec2(250.0, 250.0);
 	float trodden = (1.0 - smoothstep(.35, 1.0, length(field))) * smoothstep(.34, .62, drift) * .6;
 	float shoulder = smoothstep(-34.0, 0.0, deep.x) * (.35 + .4 * smoothstep(.35, .7, drift));
-	lawn = mix(lawn, earth, max(trodden, shoulder));
-	ground = mix(ground, lawn, court);
+	lawn = mix(lawn, earth, max(trodden * .4, shoulder * .6));
+	float green = court > 0.0 ? max(in_greens(p, roughness), in_verge(p, drift)) : 0.0;
+	// The town's cobbles: smaller, darker setts than the streets', bedded in trodden earth.
+	float patchy = noise(p * vec2(.019, .027) + 7.0);
+	vec3 bed = mix(mix(earth, vec3(dot(earth, vec3(.33))), .45) * .84, lawn, green);
+	float setts = court * (1.0 - green) * (.98 - .3 * smoothstep(.66, .95, patchy));
+	vec3 shade = mix(vec3(.83, .815, .78), vec3(1.0, .965, .895), smoothstep(.22, .78, drift));
+	bed = lay_stones(bed, p + 31.0, vec2(158.0, 68.0), shade, setts);
+	ground = mix(ground, bed, court);
 	float worn = noise(p * 0.031);
 	float cover = smoothstep(-5.0, 5.0, deep.x) * (1.0 - worn * .22);
 	return lay_stones(ground, p, vec2(246.0, 106.0), vec3(1.06, 1.04, 0.96), cover);

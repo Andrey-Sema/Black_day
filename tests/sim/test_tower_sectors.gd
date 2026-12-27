@@ -35,10 +35,10 @@ func test_only_engine_towers_have_a_sector_and_artillery_hits_softer_and_slower(
 		assert_eq(_db.siege.towers[kind].arc, 0.0, "%s shoots all round" % kind)
 	# 0.21.0: artillery towers lost a tenth of their damage and reload 1.2 s slower.
 	var expected := {
-		&"ballista": [57, 4.45],
-		&"catapult": [76, 6.92],
-		&"cannon": [42, 4.94],
-		&"mortar": [27, 4.94]
+		&"ballista": [68, 4.45],
+		&"catapult": [90, 6.92],
+		&"cannon": [50, 4.94],
+		&"mortar": [33, 4.94]
 	}
 	for kind: StringName in expected:
 		var profile: SiegeProfile = _db.siege.towers[kind]

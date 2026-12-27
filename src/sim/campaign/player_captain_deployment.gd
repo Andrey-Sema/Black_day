@@ -12,12 +12,13 @@ const RESERVE := &"reserve_engine"
 
 static func requires_owner(state: CampaignState) -> bool:
 	for officer: PlayerCaptain in state.captains.owned.values():
-		if _deployed(state, officer):
+		if takes_field(state, officer):
 			return true
 	return false
 
 
-static func _deployed(state: CampaignState, officer: PlayerCaptain) -> bool:
+## A fit officer at the head of a squad with men in it.
+static func takes_field(state: CampaignState, officer: PlayerCaptain) -> bool:
 	if officer.squad_id <= 0 or officer.resting(state.day):
 		return false
 	var row := PlayerCaptainRoster.squad_row(state, officer.squad_id)
@@ -31,7 +32,7 @@ static func capture(state: CampaignState, configuration: Dictionary) -> void:
 	ids.sort()
 	for id: int in ids:
 		var officer := state.captains.owned[id]
-		if _deployed(state, officer):
+		if takes_field(state, officer):
 			var row := officer.write()
 			var loadout := state.captains.equipment.loadout(id)
 			if not loadout.is_empty():
@@ -68,7 +69,7 @@ static func _rows(
 			or officer.squad_id <= 0
 			or officer.squad_id in used
 			or officer.resting(day)
-			or (state != null and not _deployed(state, officer))
+			or (state != null and not takes_field(state, officer))
 		):
 			return []
 		var record: Dictionary = row

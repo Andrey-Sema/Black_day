@@ -318,7 +318,7 @@ func test_battle_statistics_credit_kills_to_squads_and_towers() -> void:
 	var world := BattleSetup.open_field(db, 11, {&"archer": 3, &"swordsman": 2}, {&"militia": 4})
 	var stats := BattleStats.new()
 	var crits := 0
-	for i in SimWorld.TICK_RATE * 40:
+	for i in SimWorld.TICK_RATE * 67:
 		world.step()
 		stats.feed(world, world.events, 0)
 		for event in world.events:

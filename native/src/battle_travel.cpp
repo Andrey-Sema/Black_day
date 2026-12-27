@@ -202,7 +202,7 @@ void NativeSiegeSession::Core::march(size_t i, bool decide) {
 			for (const auto &key : s.members) engaged |= w.actors[size_t(key.id - 1)].engaged_ticks > 0;
 			// Out of the castle squads queue at the gate: an order given up there leaves a cork
 			// in the gateway, so the garrison keeps trying for a good while.
-			constexpr int64_t PATIENCE = 80, QUEUE = 1200;
+			constexpr int64_t PATIENCE = 135, QUEUE = 1200; // 80 before the slow march of 0.41.0
 			const bool queues = defense.commanded && map.sides && s.team == 0;
 			if (o.progress.stalled(s.anchor, s.previous, o.destination, elapsed, engaged, queues ? QUEUE : PATIENCE)) {
 				o.next.clear();

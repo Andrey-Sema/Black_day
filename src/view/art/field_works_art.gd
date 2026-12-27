@@ -32,7 +32,8 @@ static func paint(
 	light: Color,
 	plots: Array[CitadelBuildings.Plot] = [],
 	tick: int = 0,
-	ruins: FieldDamageRuins = null
+	ruins: FieldDamageRuins = null,
+	town: CourtTown.Town = null
 ) -> void:
 	var works := siege.works
 	var tint := MarchFortress.stone_tint(light)
@@ -45,7 +46,7 @@ static func paint(
 			areas[wall] = area
 	var court := CourtArt.of(siege.fortress) if works.unified_walls else null
 	var laid: Array[FieldWall] = []
-	for entry in depth_order(siege, plots, ruins):
+	for entry in depth_order(siege, plots, ruins, town):
 		if entry[1] is int:
 			var foot: Vector2 = entry[2]
 			var damage := DataConvert.to_int(entry[3]) as StructureDamageArt.Stage
@@ -54,6 +55,8 @@ static func paint(
 			CitadelBuildings.keep(canvas, siege, light)
 		elif entry[1] is CitadelBuildings.Plot:
 			CitadelBuildings.building_at(canvas, entry[1] as CitadelBuildings.Plot, tick, light)
+		elif entry[1] is CourtTown.Piece:
+			CourtTown.paint(canvas, entry[1] as CourtTown.Piece, tick, light)
 		elif entry[1] is FieldWall and court != null:
 			var piece := entry[1] as FieldWall
 			_court_wall(canvas, court, piece, works.wall_rect(piece), light, grounds)
@@ -74,12 +77,18 @@ static func paint(
 ## [field y of its near edge, what stands there: FieldWall, SiegeTower, SiegeKeep, a Plot or
 ## the row of a tower of CourtArt with its foot].
 static func depth_order(
-	siege: SiegeBattle, plots: Array[CitadelBuildings.Plot], ruins: FieldDamageRuins = null
+	siege: SiegeBattle,
+	plots: Array[CitadelBuildings.Plot],
+	ruins: FieldDamageRuins = null,
+	town: CourtTown.Town = null
 ) -> Array[Array]:
 	var works := siege.works
 	var order: Array[Array] = [[siege.court.y, siege.keep]]
 	for plot in plots:
 		order.append([plot.building.point.y, plot])
+	if town != null:
+		for piece in town.pieces:
+			order.append([piece.point.y, piece])
 	var grounds: Array[Rect2] = []
 	for wall in works.walls:
 		var area := works.wall_rect(wall)

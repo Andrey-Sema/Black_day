@@ -12,7 +12,7 @@ const TUNING_V2: String = "siege_tuning_v2"
 const PLAYER_HEALTH: int = 115
 const PLAYER_ATTACK: int = 107
 const PLAYER_DEFENSE: int = 7
-const GENERAL_HEALTH: int = 45
+const GENERAL_HEALTH: int = 59
 const GENERAL_RADIUS: float = 16.0
 
 
@@ -75,6 +75,8 @@ static func def_for(world: SimWorld, def: UnitDef, team: int) -> UnitDef:
 	if world.siege_tuning and not player and not def.civilian:
 		copy.speed *= rules.tuned_enemy_speed_percent / 100.0
 		copy.max_hp = roundi(copy.max_hp * rules.tuned_enemy_health_percent / 100.0)
+	if player:
+		ArmyGear.apply(copy, world.army_gear)
 	world.side_defs[key] = copy
 	return copy
 

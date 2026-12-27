@@ -1,0 +1,43 @@
+extends TestCase
+## The town inside the castle (CourtTown, 0.41.0): ten homes, trees and gardens that give way
+## to whatever the player builds and are never part of the battle.
+
+
+func test_a_story_castle_has_ten_homes_clear_of_the_town_and_the_streets() -> void:
+	var siege := _castle()
+	var town := CourtTown.of(siege)
+	assert_eq(town.homes.size(), CourtTown.HOMES)
+	assert_true(town.greens.size() <= CourtTown.MOST_GREENS and town.greens.size() > 10)
+	assert_true(town.pieces.size() > 40, "trees and things by the doors")
+	var ways := CastleWays.of(siege.fortress, siege.court)
+	for home in town.homes:
+		assert_true(siege.fortress.ring.outside(home.point) == false, "within the walls")
+		assert_true(CastleWays.distance(ways, home.point) > 0.0, "off the street")
+		for kind: String in CampaignBuildings.DEFAULT_PLOTS:
+			for at in CampaignBuildings.plots(kind):
+				var foot := CitadelBuildings.footprint(kind, BattleSpace.project(siege.court + at))
+				var strip := Rect2(foot.position.x, foot.end.y - 26.0, foot.size.x, 22.0)
+				var mine := home.body()
+				var step := Rect2(mine.position.x, mine.end.y - 26.0, mine.size.x, 22.0)
+				assert_false(strip.intersects(step), "%s keeps its plot" % kind)
+
+
+func test_a_building_takes_the_place_of_a_home_and_the_battle_is_untouched() -> void:
+	var siege := _castle()
+	var before := CourtTown.of(siege).homes.size()
+	var spot := CourtTown.of(siege).homes[0].point
+	siege.works.buildings.append(SiegeBuilding.new("house", spot, 100))
+	siege.works.revision += 1
+	assert_eq(CourtTown.of(siege).homes.size(), before - 1)
+	assert_eq(siege.works.buildings.size(), 1, "homes are not buildings")
+
+
+func test_an_enemy_castle_shows_no_homes_of_ours() -> void:
+	assert_empty(CourtTown.of(_castle(), "summer", false).pieces)
+
+
+func _castle() -> SiegeBattle:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field(true, true))
+	siege.fortress.reshape(db.siege, 1)
+	return siege

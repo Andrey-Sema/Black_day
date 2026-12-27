@@ -35,6 +35,12 @@ func render(camera: Rect2, world: SimWorld, time: float) -> void:
 	_surface.set_shader_parameter("keep", keep)
 	var west := west_entrances(world.siege) if mood == Mood.NIGHT else Vector3.ZERO
 	_surface.set_shader_parameter("west_gate", west)
+	var doors := PackedVector2Array()
+	if mood == Mood.NIGHT and world.siege != null:
+		doors = CourtTown.lamps(world.siege, not world.attacker_controlled)
+	_surface.set_shader_parameter("home_count", doors.size())
+	doors.resize(CourtTown.HOMES)
+	_surface.set_shader_parameter("homes", doors)
 	var cover := camera.grow(28)
 	if not _area.is_equal_approx(cover):
 		_area = cover
@@ -97,6 +103,8 @@ static func lamplight(canvas: Node2D, world: SimWorld, time: float) -> void:
 	for y: float in [rear.y, rear.z]:
 		if y > 0.0:
 			_gate_lamps(canvas, Vector2(rear.x, y), time, -1.0)
+	for door in CourtTown.lamps(world.siege, not world.attacker_controlled):
+		_lamp(canvas, door, time + door.x)
 	var keep := Vector2(world.siege.objective_x - 35, foot.y)
 	_lamp(canvas, keep + Vector2(-37, -36), time + 8.4)
 	_lamp(canvas, keep + Vector2(38, -36), time + 2.2)

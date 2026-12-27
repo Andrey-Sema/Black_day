@@ -6,7 +6,7 @@ const Recorder = preload("res://tools/siege_baseline/session_snapshot.gd")
 const GENERATION := 617
 const C = SiegeSession.Command
 const BANKS := [Rect2(1780, 0, 100, 210), Rect2(1780, 370, 100, 270)]
-const DURATION := 1050
+const DURATION := 1500
 
 
 func _front(terrain: String, layout: String) -> Dictionary:
@@ -106,16 +106,16 @@ func test_crossing_and_overflight() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	for kind: StringName in [&"militia", &"harpy"]:
-		_walk({"water": BANKS}, Vector2(2200, 140), Vector2(1480, 140), kind, 3, 820)
+		_walk({"water": BANKS}, Vector2(2200, 140), Vector2(1480, 140), kind, 3, 1370)
 
 
 func test_authored_fronts() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	_walk(_front("ford", "plain"), Vector2(1550, 130), Vector2(1192, 130), &"militia", 1, 700)
-	_walk(_front("plain", "river"), Vector2(1550, 530), Vector2(1180, 530), &"militia", 1, 700)
-	_walk(_front("pass", "hill"), Vector2(1550, 110), Vector2(1192, 110), &"militia", 1, 650)
-	_walk(_front("port", "double"), Vector2(1550, 350), Vector2(1192, 350), &"militia", 1, 550)
+	_walk(_front("ford", "plain"), Vector2(1550, 130), Vector2(1192, 130), &"militia", 1, 1170)
+	_walk(_front("plain", "river"), Vector2(1550, 530), Vector2(1180, 530), &"militia", 1, 1170)
+	_walk(_front("pass", "hill"), Vector2(1550, 110), Vector2(1192, 110), &"militia", 1, 1085)
+	_walk(_front("port", "double"), Vector2(1550, 350), Vector2(1192, 350), &"militia", 1, 920)
 
 
 func test_unsupported_fronts_refused() -> void:

@@ -44,7 +44,7 @@ func _orders(w: SimWorld, scenario: int) -> PackedInt64Array:
 			return PackedInt64Array([C.MOVE, id, int(point.x), int(point.y)])
 	if scenario in [10, 11] or (scenario >= 500 and scenario < 510):
 		var gate_id := w.siege.fortress.gate_index
-		if w.tick == 0 or (scenario < 500 and w.tick == 100):
+		if w.tick == 0 or (scenario < 500 and w.tick == 167):
 			var opening := w.tick == 0
 			var action := (
 				SiegeCommand.Action.OPEN_GATE if opening else SiegeCommand.Action.CLOSE_GATE
@@ -280,7 +280,7 @@ func test_session_parity_to_victory_and_timeout() -> void:
 				seed_value,
 				index,
 				cases[index],
-				1750 if index in [10, 11] else 1000 if index in [8, 9] else 400,
+				2917 if index in [10, 11] else 1000 if index in [8, 9] else 400,
 				index >= 3
 			)
 			assert_true(ticks > 0)
@@ -338,19 +338,19 @@ func test_session_replay_is_independent_of_snapshot_frequency() -> void:
 		return
 	var db := GameDB.load_default(20)
 	var roster := [[&"militia", 0, Vector2(1760, 10)], [&"militia", 1, Vector2(1220, 320)]]
-	var eager := SiegeSession.start(db, 1785, GENERATION, roster, 1750, true)
-	var sparse := SiegeSession.start(db, 1785, GENERATION, roster, 1750, true)
-	var unattended := SiegeSession.start(db, 1785, GENERATION, roster, 1750, true)
+	var eager := SiegeSession.start(db, 1785, GENERATION, roster, 2917, true)
+	var sparse := SiegeSession.start(db, 1785, GENERATION, roster, 2917, true)
+	var unattended := SiegeSession.start(db, 1785, GENERATION, roster, 2917, true)
 	if eager == null or sparse == null or unattended == null:
 		assert_true(false, "admission failed")
 		return
 	var commands: Dictionary[int,PackedInt64Array] = {
 		1: PackedInt64Array([C.OPEN, 2]),
 		2: PackedInt64Array([C.MARCH_KEEP, 2]),
-		101: PackedInt64Array([C.CLOSE, 2])
+		168: PackedInt64Array([C.CLOSE, 2])
 	}
 	var final := PackedInt64Array()
-	for tick in range(1, 1751):
+	for tick in range(1, 2918):
 		var input: PackedInt64Array = commands.get(tick, PackedInt64Array())
 		for session: SiegeSession in [eager, sparse, unattended]:
 			if not session.step(input):

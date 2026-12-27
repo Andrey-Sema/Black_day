@@ -37,7 +37,8 @@ static func steps(
 	plots: Array[CitadelBuildings.Plot],
 	masonry: int,
 	doors_open: bool,
-	ruins: FieldDamageRuins = null
+	ruins: FieldDamageRuins = null,
+	season: String = "summer"
 ) -> Array[Step]:
 	var out: Array[Step] = []
 	var siege := world.siege
@@ -70,13 +71,14 @@ static func steps(
 		var outside := func(canvas: Node2D, _tick: int) -> void:
 			SiegeView._relief_convoys(canvas, world, events, false, light)
 		out.append(Step.new("convoys outside", riding, outside))
+	var town := CourtTown.of(siege, season, not world.attacker_controlled)
 	# The houses stand among the court's walls and towers: one step, in one depth order.
 	var works := func(canvas: Node2D, tick: int) -> void:
 		for trap: SiegeTrap in siege.traps.values():
 			SiegeView._trap(canvas, trap, tick, frozen, light)
 		for trap in siege.works.traps:
 			SiegeView._trap(canvas, trap, tick, frozen, light)
-		FieldWorksArt.paint(canvas, siege, light, plots, tick, ruins)
+		FieldWorksArt.paint(canvas, siege, light, plots, tick, ruins, town)
 		if wall.ring == null:
 			MarchFortress.galleries(canvas, wall, light)
 	var fallen := ruins.revision if ruins != null else 0

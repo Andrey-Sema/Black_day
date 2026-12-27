@@ -6,6 +6,9 @@ uniform float battle_seconds;
 uniform vec2 gate;
 uniform vec2 keep;
 uniform vec3 west_gate = vec3(0.0);
+// The lit doors of the castle's homes (CourtTown.lamps).
+uniform vec2 homes[10];
+uniform int home_count = 0;
 varying vec2 field_position;
 
 void vertex() {
@@ -64,6 +67,12 @@ void fragment() {
 		}
 		if (west_gate.z > 0.0) {
 			torch = max(torch, lantern(p, west_gate.xz + vec2(-13.0, -32.0), 288.0));
+		}
+		for (int i = 0; i < 10; i++) {
+			if (i >= home_count) {
+				break;
+			}
+			torch = max(torch, lantern(p, homes[i] + vec2(0.0, 6.0), 104.0) * .82);
 		}
 		torch *= .95 + .05 * sin(t * 9.0) * sin(t * 4.7);
 		air = vec4(mix(vec3(.045, .105, .215), vec3(.62, .36, .14), torch),

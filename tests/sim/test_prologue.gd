@@ -208,7 +208,7 @@ func test_the_caravan_needs_an_escort_and_is_lost_to_the_gang() -> void:
 	assert_eq(runner.world.siege.scripted.outcome, ScriptedBattle.Outcome.LOST, "plundered")
 	_errand(CARAVAN, terms.merged({"marches": []}))
 	runner = _begin(_first(CARAVAN))
-	_sally(runner, 200)
+	_sally(runner, 235)
 	assert_eq(runner.world.siege.scripted.outcome, ScriptedBattle.Outcome.HELD, "brought in")
 	assert_eq(runner.live.winner, 0)
 

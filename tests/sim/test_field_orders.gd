@@ -38,6 +38,9 @@ func _first_day(scene: String) -> Battle:
 	var captain: UnitDef = db.units[&"captain"]
 	captain.max_hp = 60000
 	captain.speed *= 3.0
+	db.siege.rules["wall_hp"] = 60000.0
+	db.siege.rules["keep_hp"] = 60000.0  # the ride round takes longer than a storm
+	db.siege.rules["keep_hold_seconds"] = 300.0
 	var state := TrialPowers.open_scene(db, scene, StoryFlow.TRIAL_PROFILE).battle
 	CampaignLedger.mark_trial(state)
 	assert_true(CampaignBattle.begin(state, false))
@@ -52,7 +55,7 @@ func _first_day(scene: String) -> Battle:
 	return battle
 
 
-func _rides(battle: Battle, to: Vector2, seconds: int = 60) -> void:
+func _rides(battle: Battle, to: Vector2, seconds: int = 100) -> void:
 	var from := battle.rider.anchor
 	assert_true(battle.send(to), "refused: %s to %s" % [from, to])
 	for i in seconds:
@@ -96,7 +99,7 @@ func test_a_squad_comes_home_from_the_field_beside_the_castle() -> void:
 	assert_true(battle.gate(true))
 	_rides(battle, Vector2(wall.x - 300, roundf(wall.ring.yard.end.y) + 200))
 	assert_true(battle.send(home))
-	battle.run(700)
+	battle.run(1100)
 	assert_true(wall.courtyard_bounds().has_point(battle.rider.anchor), str(battle.rider.anchor))
 
 
@@ -109,11 +112,11 @@ func test_a_squad_waits_before_the_shut_gate_and_comes_home() -> void:
 	_rides(battle, Vector2(wall.x + 420, 200))
 	assert_true(battle.gate(false))
 	assert_true(battle.send(home), "a shut gate refuses the way home")
-	battle.run(600)
+	battle.run(500)
 	assert_true(battle.rider.anchor.x > wall.x, "through a shut gate")
 	assert_true(battle.rider.anchor.x < wall.x + 120.0, "waits at %s" % battle.rider.anchor)
 	assert_true(battle.gate(true))
-	battle.run(400)
+	battle.run(1000)
 	assert_eq(battle.runner.live.stopped, "")
 	var yard := wall.courtyard_bounds()
 	assert_true(yard.has_point(battle.rider.anchor), "still at %s" % battle.rider.anchor)
@@ -126,7 +129,7 @@ func test_a_click_off_the_map_leads_to_its_edge() -> void:
 	assert_true(battle.gate(true))
 	_rides(battle, Vector2(wall.x + 420, 200))
 	assert_true(battle.send(Vector2(90000, 200)))
-	battle.run(1200)
+	battle.run(1900)
 	assert_eq(battle.runner.live.stopped, "")
 	var edge := battle.world.bounds.end.x
 	assert_true(battle.rider.anchor.x > wall.x + 420.0, str(battle.rider.anchor))
@@ -157,7 +160,7 @@ func test_every_kind_of_march_is_taken_in_the_field() -> void:
 		battle.world.tick + 1, group, to + Vector2(0, -150), to + Vector2(0, 150), false, true
 	)
 	assert_true(battle.runner.queue_command(line), "front line")
-	battle.run(200)
+	battle.run(320)
 	assert_eq(battle.runner.live.stopped, "")
 
 

@@ -32,7 +32,7 @@ var army_page := VBoxContainer.new()
 var action_buttons: Dictionary[String, Button] = {}
 var keep_page := VBoxContainer.new()
 var enemy_gift: int = 0  ## test mode: gold promised to the enemy, not in his purse yet
-var _captain_window: CaptainRosterWindow
+var _captain_window: CommandersWindow
 var _header := Label.new()
 var _stocks := Label.new()
 ## The player's gold, large and in gold; the enemy's war chest (_preview) is red (0.18.0).
@@ -66,7 +66,6 @@ var _state: CampaignState
 var _db: GameDB
 var _manage_buttons: Array[Button] = []
 var _roster := OptionButton.new()
-var _gear := OptionButton.new()
 var _banner := OptionButton.new()
 var _advance: Button
 var _load: Button
@@ -100,6 +99,7 @@ func _ready() -> void:
 	_advance.tooltip_text = "Finish preparations and move on to the next part of the day."
 	_retry = _button(actions, "Retry day", "retry")
 	_retry.tooltip_text = "Return to this day's morning preparations and try again."
+	_captain_window = CommandersWindow.install(self, actions, requested.emit)
 	_details = FoldableContainer.new()
 	_details.title = "Campaign details"
 	_details.folding_changed.connect(func(_folded: bool) -> void: reset_size.call_deferred())
@@ -124,7 +124,6 @@ func _ready() -> void:
 	add_child(doctrines)
 	requested.connect(doctrines.listen)
 	doctrines.requested.connect(requested.emit)
-	_captain_window = CaptainRosterWindow.install(self, actions, requested.emit)
 	body.add_child(_reinforcements)
 	_reinforcements.add_theme_color_override("font_color", Color("f2c94c"))
 	_reinforcements.add_theme_font_size_override("font_size", 17)
@@ -156,13 +155,13 @@ func _build_army() -> void:
 		page.visible = false
 		split.add_child(page)
 		_class_pages[kind] = page
-	for picker: OptionButton in [_roster, _gear, _banner]:
+	for picker: OptionButton in [_roster, _banner]:
 		picker.focus_mode = Control.FOCUS_NONE
 	_roster.item_selected.connect(func(_index: int) -> void: _show_roster_card())
 	show_class(&"infantry")
 
 
-## Roster management: dismiss a squad, equip and train heroes.
+## Roster management: dismiss a squad, refill it; heroes and captains have their own window.
 func _squads_page() -> VBoxContainer:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", UiTiles.GAP)
@@ -172,34 +171,7 @@ func _squads_page() -> VBoxContainer:
 	var dismiss := _tile(roster_row, "Dismiss", &"danger", "dismiss", _roster)
 	dismiss.tooltip_text = "Send the chosen squad home (frees a squad slot)."
 	_manage_buttons.append(dismiss)
-	var heroes := UiTiles.add_row(page)
-	UiTiles.add_caption(heroes, "Hero gear:")
-	heroes.add_child(_gear)
-	var equip := UiTiles.tile("Equip hero", "", &"upgrade", UiTiles.SMALL_SIZE)
-	equip.tooltip_text = "Buy the chosen gear for the hero chosen in your squads."
-	equip.pressed.connect(
-		func() -> void:
-			requested.emit(
-				"gear", "%s %s" % [UiTiles.picker_value(_roster), UiTiles.picker_value(_gear)]
-			)
-	)
-	heroes.add_child(equip)
-	_manage_buttons.append(equip)
-	var paths := UiTiles.add_row(page)
-	UiTiles.add_caption(paths, "Veteran hero's path:")
-	for entry: Array in [
-		["steady", "Steady", "The hero's own squad never wavers."],
-		["inspiring", "Inspiring", "Squads near the hero stand firmer, a legend twice as much."],
-	]:
-		var path := str(entry[0])
-		var button := UiTiles.tile(str(entry[1]), "", &"heroes", UiTiles.TILE_SIZE)
-		button.tooltip_text = str(entry[2])
-		button.pressed.connect(
-			func() -> void:
-				requested.emit("mastery", "%s %s" % [UiTiles.picker_value(_roster), path])
-		)
-		paths.add_child(button)
-		_manage_buttons.append(button)
+	CommandersWindow.shortcut(roster_row, _captain_window)
 	var town := UiTiles.add_row(page)
 	UiTiles.add_caption(town, "Townsfolk:")
 	town.add_child(_townsfolk)
@@ -241,6 +213,7 @@ func _show_roster_card() -> void:
 			var def := _db.get_unit(StringName(str(row["kind"])))
 			var combat := _db.rules.combat
 			var battle_def := SideStats.player_type(def, combat.player_speed_percent, true, combat)
+			ArmyGear.apply(battle_def, ArmyGear.of_state(_state, _db))
 			_card.show_unit(battle_def, _state.hire_price(def), _db)
 
 
@@ -301,12 +274,6 @@ func bind(db: GameDB, state: CampaignState) -> void:
 	var tint := Color("eed2a7") if state.story_assault else SiegeView.ENEMY_RED
 	_preview.add_theme_color_override("font_color", tint)
 	_banner.select(state.heraldry)
-	if _gear.item_count == 0:
-		for item in range(1, HeroProgress.GEAR_NAMES.size()):
-			var label := tr(HeroProgress.GEAR_NAMES[item])
-			UiTiles.picker_item(
-				_gear, "%s · %dg" % [label, HeroProgress.gear_cost(db, item)], str(item)
-			)
 	var locale := TranslationServer.get_locale()
 	var reuse := (
 		db == _db

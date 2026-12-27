@@ -156,6 +156,9 @@ func render(
 		buildings["school"] = 2  # the research shows on the school (CitadelBuildings)
 	var folk := campaign.reserve if campaign != null else 0
 	var crew := campaign.quarry_crew if campaign != null else 0
+	if campaign != null and world.siege != null and not world.attacker_controlled:
+		if not CourtTown.of(world.siege, season).homes.is_empty():
+			folk += CourtTown.RESIDENTS
 	var moved := world.siege == null and camera != _camera
 	var weather := world.front.weather if world.front != null else ""
 	var works := world.siege.works.revision if world.siege != null else -1
@@ -239,7 +242,7 @@ func _sort_chunks(all: bool, late: bool = false) -> void:
 	var light := BattleLight.at(_world.front)
 	var frozen := _weather == "winter"
 	var steps := FortressChunks.steps(
-		_world, _palette, frozen, light, plots, _masonry, _doors_open, _ruins
+		_world, _palette, frozen, light, plots, _masonry, _doors_open, _ruins, season
 	)
 	_clear_state()
 	var queued := 0

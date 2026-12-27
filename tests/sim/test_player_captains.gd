@@ -19,10 +19,10 @@ func test_catalog_and_bounded_stats_use_real_rank_two_damage() -> void:
 	var officer := PlayerCaptain.new()
 	officer.origin_rank = 1
 	officer.kind = &"garrison"
-	assert_eq(officer.stats(_db), Vector2i(350, roundi(_db.get_unit(&"swordsman").damage)))
+	assert_eq(officer.stats(_db), Vector2i(455, roundi(_db.get_unit(&"swordsman").damage)))
 	officer.origin_rank = 5
 	officer.kind = &"last_line"
-	assert_eq(officer.stats(_db), Vector2i(493, 17))
+	assert_eq(officer.stats(_db), Vector2i(641, 24))
 	assert_true(PlayerCaptainRoster.bishop_origin(_db.get_unit(&"patriarch")))
 	assert_false(PlayerCaptainRoster.bishop_origin(_db.get_unit(&"swordsman")))
 
@@ -116,10 +116,14 @@ func test_workshop_request_refuses_stale_screen_and_building_exposes_training() 
 	tree.root.add_child(popup)
 	popup.open("war_school", Vector2.ZERO, Vector2(960, 720))
 	popup.refresh(state, world)
-	assert_true(popup._captain_panel.visible and not popup._captain_panel._train.disabled)
+	assert_true(popup._commanders_button.visible)
+	popup._commanders_button.pressed.emit()
+	assert_true(popup._commanders.visible)
+	var train: Button = popup._commanders.orders["captain_train 1"]
+	assert_false(train.disabled)
 	popup.requested.connect(flow.receive)
 	var gold := state.gold
-	popup._captain_panel._train.pressed.emit()
+	train.pressed.emit()
 	assert_true(flow.process(world, null))
 	assert_eq(state.gold, gold - _db.rules.player_captains.training_gold)
 	flow.receive("captain_train", "2")
