@@ -400,7 +400,8 @@ static func _defense(w: SimWorld, p: Dictionary, full_yard: bool) -> bool:
 			return false
 		officer_kind = p.single_captain_kind
 		war = officer_kind == 1
-	var pair := d.hard and w.front == null and d.escalation in [12, 13] and not hard_story
+	var sworn := d.hard and not d.raid and w.front == null
+	var pair := sworn and d.escalation in [12, 13] and not hard_story
 	var company := SiegeSession.Defense.Orchard.company_profile(w)
 	var tracked := (
 		pair

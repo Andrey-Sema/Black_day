@@ -338,6 +338,15 @@ func _place_battle_tabs() -> void:
 	bar.offset_top = bar.offset_bottom - height
 
 
+## The title menu or the world map is in front of the battle (their music plays then).
+func at_title() -> bool:
+	return title_covers(story.visible, menu.visible, menu.mode)
+
+
+static func title_covers(map: bool, menu_open: bool, mode: GameMenu.Mode) -> bool:
+	return map or (menu_open and mode == GameMenu.Mode.MAIN)
+
+
 ## Esc: closes the wall popup or the pause menu, else opens the pause menu in a battle
 ## ([param in_battle]) or the title menu over the world map.
 func cancel(in_battle: bool, story_battle: bool) -> void:

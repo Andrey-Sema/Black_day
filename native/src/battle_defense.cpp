@@ -35,7 +35,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
 	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 39 && p[0] == std::floor(p[0])) || !rules.load(p)) return BD_NO;
 	hard_story = p[0] == 39;
-	if (hard_story && (!town || p[1] != 1 || p[2] != 1 || (p[3] != 5 && p[3] != 7) || p[4])) return BD_NO;
+	if (hard_story && (!town || p[1] < 1 || (p[2] != 1 && p[2] != 2) || !(p[3] >= 0 && p[3] <= 7) || p[4])) return BD_NO;
 	veteran.enabled = p[0] == 4 || hard_story;
 	crossroads = p[0] == 17; // dry palisade with a field camp, no barn or water
 	sunken = p[0] == 27; // Fogged river, field camp, two independent shield escorts.
@@ -89,12 +89,12 @@ bool NativeDefense::load(const godot::PackedFloat64Array &header) {
 		if (p[5] < 1 || p[5] != p[6] || p[9] <= 0) return BD_NO;
 	} else {
 		// Dread needs a distinct reserve roster and two officers.
-		const bool hard = (veteran.enabled || company.enabled) && p[2] == 2 && p[3] == 5;
+		const bool hard = ((veteran.enabled && !hard_story) || company.enabled) && p[2] == 2 && p[3] == 5;
 		const bool recruit_two = p[0] == 2 && p[2] == 0 && (p[3] == 1 || p[3] == 3);
 		// A plain recruit day (mode 2) also stands on every later morning.
 		// NIGHT_RAIDS only schedules nights; it does not change this daylight wave.
 		// A plain veteran (mode 4) stands on later mornings too, with intel.
-		if ((p[1] != 1 && !(p[1] >= 2 && (p[0] == 2 || (p[0] == 4 && !hard)))) || (!hard && p[2] != int(faction_wave() || veteran.enabled)) ||
+		if ((p[1] != 1 && !(p[1] >= 2 && (p[0] == 2 || hard_story || (p[0] == 4 && !hard)))) || (!hard && !hard_story && p[2] != int(faction_wave() || veteran.enabled)) ||
 				(p[3] && !hard && !hard_story && !recruit_two && !(veteran.enabled && p[3] == 1) && !((p[0] == 2 || veteran.enabled) && p[3] == 2)) || p[5] || p[6] || p[7] || p[8] || p[9]) return BD_NO;
 	}
 	if (p[1] < 1 || p[2] > 2 ||

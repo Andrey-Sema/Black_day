@@ -296,6 +296,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.raid_flank_cost = count(100000,1);
 			if (!ok || d.troops[size_t(d.raid_flank)].type < 0) return BD_NO;
 		}
+		if (d.oaths & 4) {
+			d.wight = count(n-1,P::ARCHER+1);
+			d.wight_cost = count(10000,1);
+			if (!ok || d.troops[size_t(d.wight)].type < 0 ||
+					!(w.definitions[size_t(d.troops[size_t(d.wight)].type)].tags & BattleEvents::UNDEAD)) return BD_NO;
+		}
 	}
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
@@ -508,7 +514,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (sample%100 < chance) {
 				do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
 				while (sample < (0u-3u)%3u);
-				story_officer = int(sample%3);
+				// As on the authored mornings, only the Hard level's officer goes out after day one.
+				if (d.day == 1 || d.dread_line()) story_officer = int(sample%3);
 			}
 		} else if (d.oathbound()) {
 			// The opening pair is guaranteed; any late reinforcements
@@ -548,7 +555,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		const auto tail = p.size()-at-9-d.wave_count;
 		// A later veteran morning adds the camp and intel block read above.
-		if ((!d.hard_story && d.wave_count != 3) || (d.day != 1 && d.dread_line())) return BD_NO;
+		if ((!d.hard_story && d.wave_count != 3) || (d.day != 1 && d.oathbound())) return BD_NO;
 		// A later veteran morning carries no officer contract: a rolled officer stays home.
 		if (d.day >= 2) war = shield = false;
 		if (d.hard_story) {
@@ -992,10 +999,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!ok || d.veteran.reserve_delay >= q.interval*100/q.speed) return BD_NO;
 		}
 	} else if (at < p.size()) {
-		constexpr int64_t BARN = 5, LEGACY_OFFICER = 8, OFFICER_SEED = 3, OFFICER_ROLES = 17;
+		constexpr int64_t BARN = 5, OFFICER_SEED = 3, OFFICER_ROLES = 17;
 		const int64_t tail = p.size()-at;
 		const bool typed = tail == BARN+OFFICER_SEED+OFFICER_ROLES;
-		if ((tail != BARN && tail != BARN+LEGACY_OFFICER && !typed) || d.raid || d.reserve_task ||
+		if ((tail != BARN && !typed) || d.raid || d.reserve_task ||
 				d.troops[P::RONDASH].type < 0) return BD_NO;
 		auto &barn = d.barn;
 		barn.gold = count(10000,1);
@@ -1017,23 +1024,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 					if (sample >= (0u-cap)%cap) return int(sample%cap);
 				}
 			};
-			if (typed) {
-				const int pick = draw(100) < chance ? draw(3) : -1;
-				if (!import_single_officer(pick)) return BD_NO;
-			} else {
-				auto &drill = d.drill;
-				drill.cost = count(100000,1);
-				drill.gap = read(1000,1);
-				drill.reach = read(1000,1);
-				drill.support = count();
-				drill.pull = read(1,0.001);
-				if (!ok || d.difficulty || n <= P::ARCHER+1 || d.troops[size_t(n-1)].type < 0) return BD_NO;
-				if (draw(100)<chance) {
-					if (draw(3)!=0) return BD_NO;
-					drill.kind = n-1;
-					w.definitions[size_t(d.troops[size_t(drill.kind)].type)].tags |= BattleEvents::DRILL;
-				}
-			}
+			const int pick = draw(100) < chance ? draw(3) : -1;
+			if (!import_single_officer(pick)) return BD_NO;
 		} else if (talk.active()) {
 			barn.line = int64_t(talk.words.size());
 			talk.words.push_back(text);
@@ -1094,8 +1086,9 @@ bool NativeSiegeSession::Core::deploy_opening() {
 		BattleEvents events(w);
 		BattleStructures(events).field_rams(plan.breakers);
 	}
-	if (d.sides.enabled) for (const auto &e : plan.entries) {
-		if (!curtain::across(curtain::lane_run(map,e.lane))) continue;
+	// One warning for each side column of the wave.
+	if (d.sides.enabled) for (const auto side : {curtain::NORTH,curtain::SOUTH}) for (const auto &e : plan.entries) {
+		if (curtain::lane_run(map,e.lane) != side) continue;
 		BattleEvents events(w);
 		BattleStructures(events).side_assault(e.lane);
 		break;

@@ -82,3 +82,38 @@ func test_single_soldiers_are_heard_only_zoomed_in_on_them() -> void:
 		"the din of the fighting is heard from afar, single blows up close"
 	)
 	assert_true(BattleSounds.din_volume(0.0, battle_view) < -60.0, "no fighting, no din")
+
+
+const Deck := preload("res://src/view/art/music_deck.gd")
+
+
+## The title menu and the world map have a theme of their own; the pause menu keeps the battle's.
+func test_the_title_menu_and_the_map_play_the_theme() -> void:
+	assert_true(BattleHud.title_covers(false, true, GameMenu.Mode.MAIN))
+	assert_true(BattleHud.title_covers(true, false, GameMenu.Mode.PAUSE), "the world map")
+	assert_false(BattleHud.title_covers(false, true, GameMenu.Mode.PAUSE), "a paused battle")
+	assert_false(BattleHud.title_covers(false, false, GameMenu.Mode.MAIN), "the battle itself")
+
+
+func test_one_piece_gives_way_to_the_next() -> void:
+	var deck := Deck.new()
+	deck.current = BattleFeedback.QUIET
+	deck._players[0].stream = BattleFeedback.QUIET
+	deck._front = 0
+	deck.turn_to(BattleFeedback.TITLE)
+	assert_eq(deck.share, 0.0)
+	deck.step(Deck.FADE * 0.5, -21.0)
+	assert_near(deck._players[0].volume_db, -24.0, 0.1)
+	assert_near(deck._players[1].volume_db, -24.0 + Deck.trim(BattleFeedback.TITLE), 0.1)
+	deck.step(Deck.FADE, -21.0)
+	assert_true(deck._players[0].stream == null, "the old piece is let go")
+	assert_eq(deck._players[1].stream, BattleFeedback.TITLE)
+	deck.silence()
+	deck.free()
+
+
+## The theme was mastered far quieter than the battle music.
+func test_the_theme_is_as_loud_as_the_quiet_music() -> void:
+	assert_true((BattleFeedback.TITLE as AudioStreamOggVorbis).loop)
+	assert_true(Deck.trim(BattleFeedback.TITLE) > 6.0)
+	assert_eq(Deck.trim(BattleFeedback.COMBAT), 0.0)

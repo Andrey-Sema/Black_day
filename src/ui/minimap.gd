@@ -173,11 +173,14 @@ func _capture_arrows(world: SimWorld) -> void:
 		_arrows.append(wall.center(column.section))
 		_arrows.append(CastleSides.outward(column.side))
 		_arrow_kinds.append(Arrow.COLUMN)
+	var both := SideForecast.both_walls(world)
 	for side in SideForecast.expected(world):
 		if side not in taken:
 			_arrows.append(CastleSides.middle(wall, side))
 			_arrows.append(CastleSides.outward(side))
-			_arrow_kinds.append(Arrow.EXPECTED if side == CastleSides.WEST else Arrow.POSSIBLE)
+			_arrow_kinds.append(
+				Arrow.EXPECTED if both or side == CastleSides.WEST else Arrow.POSSIBLE
+			)
 
 
 ## What the map under the frame and the squads shows: it is redrawn only when this changes.

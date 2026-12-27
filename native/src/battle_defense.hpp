@@ -29,6 +29,7 @@ struct NativeDefense {
 		// While its ram is on the way or at work, so many percent of the foot soldiers wait out of
 		// the towers' reach, at most so many ticks after they entered the field.
 		int64_t waiting = 0, patience = 0;
+		int64_t pair = 0; // both walls at once when each column can pay so many squads (0: never)
 		std::vector<int64_t> manned; // per squad of the garrison on its walls, or ordered there: the section
 		bool due(int64_t wave) const { return enabled && wave >= first && (wave - first) % every == 0; }
 	} sides;
@@ -287,8 +288,8 @@ struct NativeDefense {
 		return !raid && !veteran.enabled && !faction_wave() && difficulty == 0 && (oaths == 1 || oaths == 3);
 	}
 	bool hard_story = false;
-	bool oathbound() const { return veteran.enabled && difficulty == 2 && oaths == 5; }
-	bool dread_line() const { return oathbound() || hard_story; }
+	bool oathbound() const { return veteran.enabled && !hard_story && difficulty == 2 && oaths == 5; }
+	bool dread_line() const { return oathbound() || (hard_story && (oaths & 4)); }
 	bool ordered_ruses() const { return oathbound() || hard_story || company.enabled || (sortie.enabled && !sortie.winter); }
 	const Drill &officer(int index) const { return (oathbound() && (index == 0) == war_first) ? war : drill; }
 	struct Barn {
@@ -297,10 +298,10 @@ struct NativeDefense {
 		int64_t gold = 0, line = -1;
 		bool taken = false, armed = true;
 	} barn;
-	// The ordinary third morning's unarmed barn can draw any of the three officers.
+	// An ordinary morning's unarmed barn can draw any of the three officers.
 	bool typed_barn_officer() const {
 		return active && !raid && !reserve_task && !veteran.enabled && !faction_wave() &&
-				day >= 3 && difficulty == 0 && barn.gold > 0 && !barn.armed;
+				difficulty == 0 && barn.gold > 0 && !barn.armed;
 	}
 	int64_t single_officer_kind() const {
 		return drill.kind < 0 ? -1 : drill.cry_ticks ? 1 : drill.bulwark_rallies ? 2 : 0;

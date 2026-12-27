@@ -6,7 +6,7 @@ extends RefCounted
 const PLAN_HINT := (
 	"Shares of each wave's gold, roughly. A column for the north or south picks the weaker of"
 	+ " the two walls when it enters the field: squads on a wall, towers and whole masonry"
-	+ " send it to the other one."
+	+ " send it to the other one. When both are named, a column comes at each, on half of that gold."
 )
 
 
@@ -61,4 +61,6 @@ static func fronts(world: SimWorld, index: int) -> String:
 			return UiText.t("east ~%d%%, west ~%d%%") % [100 - other, other]
 		SideForecast.Second.NORTH_OR_SOUTH:
 			return UiText.t("east ~%d%%, north or south ~%d%%") % [100 - other, other]
+		SideForecast.Second.NORTH_AND_SOUTH:
+			return UiText.t("east ~%d%%, north and south ~%d%%") % [100 - other, other]
 	return UiText.t("east only")

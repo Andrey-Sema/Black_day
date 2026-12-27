@@ -359,6 +359,8 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.west_front_bonus_percent": Vector2(0, 40),
 	"director.west_front_share_percent": Vector2(0, 50),
 	"director.side_front_day": Vector2(0, 30),
+	"director.side_front_pair_day": Vector2(0, 30),
+	"director.side_front_pair_squads": Vector2(1, 12),
 	"director.side_front_wave": Vector2(2, 20),
 	"director.side_front_every": Vector2(1, 20),
 	"director.side_front_think_seconds": Vector2(0.05, 50),

@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 16000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 88
+const VERSION: int = 89
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -588,7 +588,9 @@ static func _launch(
 	var layout := SiegeLayout.capture(source.siege)
 	var spellbook := Magic.encode(world)
 	var leader_chain := (
-		source.commander != null and source.commander.hard and not source.commander.raid
+		source.commander != null
+		and not source.commander.raid
+		and (source.commander.hard or Defense.Hard.fits(source))
 	)
 	# Templates have no weather. Use the live front for first-tick omen odds.
 	var dark := source.front != null and source.front.weather in ["fog", "night"]

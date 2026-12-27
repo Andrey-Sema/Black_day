@@ -7,8 +7,9 @@ extends RefCounted
 ## on the tick the column enters the field, so until then the answer is "one of the two".
 ## Reads the world, changes nothing.
 
-## Where a wave's second column goes: nowhere, the western wall, the northern or southern one.
-enum Second { NONE, WEST, NORTH_OR_SOUTH }
+## Where a wave's second front goes: nowhere, the western wall, the northern or southern one,
+## or both of these at once.
+enum Second { NONE, WEST, NORTH_OR_SOUTH, NORTH_AND_SOUTH }
 
 const Rules = preload("res://src/sim/siege/siege_session_sides.gd")
 ## Shares are estimates: whole squads never spend a purse exactly.
@@ -45,9 +46,12 @@ static func second(world: SimWorld, index: int) -> Second:
 		return Second.WEST
 	var rule := world.db.rules.director
 	var since := index - (rule.side_front_wave - 1)
-	return (
-		Second.NORTH_OR_SOUTH if since >= 0 and since % rule.side_front_every == 0 else Second.WEST
-	)
+	if since < 0 or since % rule.side_front_every != 0:
+		return Second.WEST
+	# Every wave left takes an equal part of the purse, so a later one has about as much.
+	var d := world.commander
+	var part := maxi(0, d.west_budget - d.west_spent) / maxi(1, d.wave_count - d.waves)
+	return Second.NORTH_AND_SOUTH if Rules.pays_both(world, part) else Second.NORTH_OR_SOUTH
 
 
 ## The GDScript simulator has no such columns: a battle that already runs on it expects none.
@@ -92,9 +96,24 @@ static func expected(world: SimWorld) -> PackedInt32Array:
 		var where := second(world, index)
 		if where == Second.WEST and CastleSides.WEST not in sides:
 			sides.append(CastleSides.WEST)
-		elif where == Second.NORTH_OR_SOUTH and CastleSides.NORTH not in sides:
+		elif (
+			where in [Second.NORTH_OR_SOUTH, Second.NORTH_AND_SOUTH]
+			and CastleSides.NORTH not in sides
+		):
 			sides.append_array([CastleSides.NORTH, CastleSides.SOUTH])
 	return sides
+
+
+## Both walls are named for certain, not as "one of the two" (Minimap).
+static func both_walls(world: SimWorld) -> bool:
+	if not known(world) or world.siege.scripted != null:
+		return false
+	var d := world.commander
+	var last := d.wave_count if world.tick == 0 else mini(d.waves + 1, d.wave_count)
+	for index in range(d.waves, last):
+		if second(world, index) == Second.NORTH_AND_SOUTH:
+			return true
+	return false
 
 
 ## The enemy columns that stand on the other three fields now: what a lookout sees, so it is

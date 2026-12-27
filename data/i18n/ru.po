@@ -10331,11 +10331,14 @@ msgstr "восток ~%d%%, запад ~%d%%"
 msgid "east ~%d%%, north or south ~%d%%"
 msgstr "восток ~%d%%, север или юг ~%d%%"
 
+msgid "east ~%d%%, north and south ~%d%%"
+msgstr "восток ~%d%%, север и юг вместе ~%d%%"
+
 msgid "east only"
 msgstr "только восток"
 
-msgid "Shares of each wave's gold, roughly. A column for the north or south picks the weaker of the two walls when it enters the field: squads on a wall, towers and whole masonry send it to the other one."
-msgstr "Примерные доли золота каждой волны. Колонна на север или юг выбирает из двух стен ту, что слабее, когда выходит в поле: отряды на стене, башни и целая кладка отправляют её к другой."
+msgid "Shares of each wave's gold, roughly. A column for the north or south picks the weaker of the two walls when it enters the field: squads on a wall, towers and whole masonry send it to the other one. When both are named, a column comes at each, on half of that gold."
+msgstr "Примерные доли золота каждой волны. Колонна на север или юг выбирает из двух стен ту, что слабее, когда выходит в поле: отряды на стене, башни и целая кладка отправляют её к другой. Если названы обе, колонна идёт на каждую, с половиной этого золота."
 
 msgid "A column has left the field's edge for this wall. The button of that side picks its guards."
 msgstr "Колонна вышла с края поля к этой стене. Кнопка стороны выделит её защитников."

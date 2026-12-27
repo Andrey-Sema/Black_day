@@ -18,6 +18,28 @@ static func due(w: SimWorld) -> bool:
 	)
 
 
+## Squads each of two columns must afford for a side wave to attack both walls at once; 0 when
+## this day's side waves keep to one wall.
+static func pair_squads(w: SimWorld) -> int:
+	var rule := w.db.rules.director
+	var paired := rule.side_front_pair_day > 0 and w.commander.camp_day >= rule.side_front_pair_day
+	return rule.side_front_pair_squads if paired else 0
+
+
+## Whether [param gold], the second front's part of a wave, pays for both columns
+## (battle_defense_plan.cpp, send_sides). A wall with no place to attack still leaves one.
+static func pays_both(w: SimWorld, gold: int) -> bool:
+	var squads := pair_squads(w)
+	if squads == 0:
+		return false
+	var cheapest := mini(
+		w.db.get_unit(&"swordsman").cost_gold,
+		mini(w.db.get_unit(&"archer").cost_gold, w.db.get_unit(&"militia").cost_gold)
+	)
+	var ladder := DataConvert.to_int(w.db.rules.director.engine_cost.get("ladder"))
+	return gold / 2 >= ladder + cheapest * squads
+
+
 static func configure(kernel: Object, generation: int, w: SimWorld) -> bool:
 	if not due(w):
 		return true
@@ -33,7 +55,8 @@ static func configure(kernel: Object, generation: int, w: SimWorld) -> bool:
 			rule.side_front_catapults,
 			rule.side_front_rams,
 			rule.side_front_wait_percent,
-			rule.side_front_wait_ticks
+			rule.side_front_wait_ticks,
+			pair_squads(w)
 		]
 	)
 	return DataConvert.to_bool(kernel.call(&"side_fronts", generation, data))

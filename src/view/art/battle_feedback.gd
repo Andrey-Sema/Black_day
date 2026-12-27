@@ -3,6 +3,9 @@ extends Node2D
 
 ## The wind over the field, under the music while a battle lasts.
 const WIND := preload("res://assets/audio/ambience_wind.ogg")
+const MusicDeck := preload("res://src/view/art/music_deck.gd")
+## The title menu, its settings and the world map: "While the City Wakes", the project's own.
+const TITLE := preload("res://assets/audio/music_woyens.ogg")
 const QUIET := preload("res://assets/audio/music_quiet.ogg")
 const COMBAT := preload("res://assets/audio/music_combat.ogg")
 ## Battle music for each enemy faction; other battles use COMBAT.
@@ -36,7 +39,9 @@ var _subtitle_until: float = 0.0
 var _audible: bool = true
 
 var _voices: Array[AudioStreamPlayer2D] = []
-var _music := AudioStreamPlayer.new()
+var _music := MusicDeck.new()
+## The title menu or the world map covers the battle: their theme plays instead of its music.
+var title: bool = false
 var _wind := AudioStreamPlayer.new()
 var _din := AudioStreamPlayer.new()
 ## How fierce the fighting is (0..1): each blow or death adds, it fades in seconds.
@@ -123,9 +128,7 @@ func _ready() -> void:
 	_audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
 	if not _audible:
 		return
-	_music.volume_db = MUSIC_DB
-	_music.bus = GameOptions.MUSIC_BUS
-	_music.finished.connect(_loop_music)
+	_music.once = [VICTORY, DEFEAT]
 	_wind.stream = WIND
 	_wind.volume_db = -12.0
 	_wind.bus = GameOptions.EFFECTS_BUS
@@ -145,10 +148,7 @@ func _ready() -> void:
 ## Players still holding a stream at shutdown keep their playback alive and the engine
 ## reports leaked AudioStream instances, so every voice is stopped and released here.
 func _exit_tree() -> void:
-	if _music.finished.is_connected(_loop_music):
-		_music.finished.disconnect(_loop_music)
-	_music.stop()
-	_music.stream = null
+	_music.silence()
 	if _wind.finished.is_connected(_wind.play):
 		_wind.finished.disconnect(_wind.play)
 	_wind.stop()
@@ -306,10 +306,8 @@ func update(
 	_talk_queue.clear()
 	var drawn: Dictionary[int, Vector2] = soldiers.drawn if soldiers != null else {}
 	talk.update(delta, world, drawn, camera, ticker.paused)
-	var music := pick_music(world)
-	if _audible and _music.stream != music:
-		_music.stream = music
-		_music.play()
+	if _audible:
+		_music.turn_to(TITLE if title else pick_music(world))
 	if _audible and not _wind.playing:
 		_wind.play()
 	_launches(world, camera)
@@ -358,7 +356,7 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 		_din.volume_db = BattleSounds.din_volume(_heat, _zoom)
 	_duck = move_toward(_duck, talk.babble.heard_share(), delta * 4.0)
 	if _audible:
-		_music.volume_db = music_volume(_duck)
+		_music.step(delta, music_volume(_duck))
 	_air.queue_redraw()
 	_moving.queue_redraw()
 	_tower_casters.refresh(_snapshot, _alpha, _shown)
@@ -394,12 +392,6 @@ static func gate_in_danger(siege: SiegeBattle) -> bool:
 			if _alarm_gate(wall, machine.target_section) != null:
 				return true
 	return false
-
-
-## Loops repeat; the fanfare and the lament play once.
-func _loop_music() -> void:
-	if _music.stream != VICTORY and _music.stream != DEFEAT:
-		_music.play()
 
 
 static func _alarm_gate(wall: SiegeFortress, index: int) -> SiegeSegment:

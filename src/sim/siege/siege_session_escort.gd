@@ -1,4 +1,5 @@
 extends RefCounted
+const Hard = preload("res://src/sim/siege/siege_session_hard.gd")
 ## The escort opening on the C++ owner (NativeSiegeSession::escort_opening): the Salt Road's
 ## convoy walks from the road to the gate on an ordinary recruit day. The owner moves it and
 ## reports whether it arrived; the campaign pays the reward (StoryOpening.finish).
@@ -23,8 +24,10 @@ static func fits(w: SimWorld) -> bool:
 		and o.point == wall.face(gate, 1, o.distance)
 		and o.goal == wall.face(gate, 0, 85.0)
 		and not d.raid
-		and d.difficulty == 0
-		and (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) == 0
+		and (
+			Hard.fits(w)
+			or (d.difficulty == 0 and (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) == 0)
+		)
 	)
 
 

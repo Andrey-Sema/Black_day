@@ -219,8 +219,24 @@ std::pair<int64_t,double> column_lane(const NativeDefense &d, const BattleState 
 	return {lane,best};
 }
 
+// The western purse's part of one wave: every wave left takes an equal share of what it holds.
+int64_t western_share(const DefensePlan &plan, const NativeDefense &d) {
+	return (d.west_budget-plan.western)/(d.wave_count-d.waves);
+}
+
+std::array<int64_t,3> column_kinds(const NativeDefense &d) {
+	const auto &f = d.sortie;
+	if (!d.faction_wave()) return {DefensePlan::SWORD,DefensePlan::ARCHER,DefensePlan::MILITIA};
+	return {f.line,f.special,f.screen >= 0 ? f.screen : f.line};
+}
+int64_t column_cost(const NativeDefense &d, int64_t kind) {
+	return d.faction_wave() ? d.sortie.cost[size_t(kind)] : d.rules.troops[size_t(kind)];
+}
+
+// A column of [share] gold (-1: the wave's whole western part) at the wall that is not the front.
+// Only a column alone may borrow from later waves for a ladder; one of a pair keeps to its half.
 bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, const Map &map, int64_t &squads,
-		curtain::Run wall = curtain::WEST) {
+		curtain::Run wall = curtain::WEST, int64_t share = -1) {
 	const auto &r = d.rules;
 	const bool aside = curtain::across(wall);
 	const auto &modules = curtain::row(map,wall);
@@ -246,12 +262,11 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		if (crew > 0) plan.entries.push_back({false,DefensePlan::CREW,base+index,point,rally(index),0,-1});
 		return true;
 	};
-	auto limit = spent+(d.west_budget-spent)/(d.wave_count-d.waves);
+	const bool paired = share >= 0;
+	auto limit = spent+(paired ? share : western_share(plan,d));
 	const auto &main = modules[size_t(lane)];
-	const auto &f = d.sortie;
-	const int64_t kinds[] = {d.faction_wave() ? f.line : int64_t(DefensePlan::SWORD),
-			d.faction_wave() ? f.special : int64_t(DefensePlan::ARCHER),d.faction_wave() ? (f.screen >= 0 ? f.screen : f.line) : int64_t(DefensePlan::MILITIA)};
-	auto cost = [&](int64_t k) { return d.faction_wave() ? f.cost[size_t(k)] : r.troops[size_t(k)]; };
+	const auto kinds = column_kinds(d);
+	auto cost = [&](int64_t k) { return column_cost(d,k); };
 	if (!main.open && main.standing) {
 		const auto support = std::min({cost(kinds[0]),cost(kinds[1]),cost(kinds[2])});
 		double distance = inf;
@@ -281,7 +296,8 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 				const auto index = lane + (turn+1)/2 * (turn % 2 ? -1 : 1);
 				if (index < 0 || index >= count || modules[size_t(index)].gate || !modules[size_t(index)].standing ||
 						w.sections[size_t(base+index)].closed) continue;
-				if (engine(DefensePlan::LADDER,index,d.west_budget-support*(d.wave_count-d.waves))) limit = std::max(limit,spent+support);
+				const auto most = paired ? limit-support : d.west_budget-support*(d.wave_count-d.waves);
+				if (engine(DefensePlan::LADDER,index,most)) limit = std::max(limit,spent+support);
 				break;
 			}
 		}
@@ -310,6 +326,22 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		++squads;
 	}
 	return true;
+}
+
+// The columns of a side wave: one at the weaker of the northern and the southern wall, or both
+// walls at once on two halves of the same gold. Both come only when each has a place to attack
+// and its half pays a ladder and the rule's number of squads.
+bool send_sides(DefensePlan &plan, const NativeDefense &d, const BattleState &w, const Map &map, int64_t &squads) {
+	const auto north = DefensePlan::side_order(d,w,map,curtain::NORTH), south = DefensePlan::side_order(d,w,map,curtain::SOUTH);
+	const auto first = north.second <= south.second ? curtain::NORTH : curtain::SOUTH;
+	const auto whole = western_share(plan,d);
+	const auto kinds = column_kinds(d);
+	const auto support = std::min({column_cost(d,kinds[0]),column_cost(d,kinds[1]),column_cost(d,kinds[2])});
+	if (!d.sides.pair || north.first < 0 || south.first < 0 || whole/2 < d.rules.cost[DefensePlan::LADDER]+support*d.sides.pair)
+		return send_west(plan,d,w,map,squads,first);
+	const auto before = plan.western;
+	return send_west(plan,d,w,map,squads,first,whole/2) &&
+			send_west(plan,d,w,map,squads,first == curtain::NORTH ? curtain::SOUTH : curtain::NORTH,before+whole-plan.western);
 }
 } // namespace
 
@@ -695,14 +727,14 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	const bool recruit_two = d.recruit_two_front_day();
 	if (!d.active || w.tick+1 != d.next || d.day < 1 || d.waves >= d.wave_count ||
 			(!d.faction_wave() && !d.veteran.enabled && !d.raid && (d.difficulty || r.split || r.battery <= 1)) ||
-			(d.oaths & 5 && !recruit_two && !(d.veteran.enabled && d.oaths == 1) && !d.dread_line() && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2 || (d.day >= 3 && !d.raid)) ||
+			(d.oaths & 5 && !recruit_two && !(d.veteran.enabled && d.oaths == 1) && !d.hard_story && !d.dread_line() && !d.raid && !d.company.enabled) || r.captains || bool(r.intel) != (d.day == 2 || (d.day >= 3 && !d.raid)) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.band.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers) return BD_NO;
 	// NightRaid.send: one wave from the raid purse, no ruses, captains,
 	// battery or second front (a split needs veterans or two fronts).
 	// The night-raid oath only schedules raids; an even-night story raid has no oath.
-	// A veteran raid adds a second front (below); oathbound raids are not ported.
-	if (d.raid && (d.faction_wave() || d.waves || d.difficulty > 1 || (d.oaths & ~int64_t(2)) || d.wave_count != 1)) return BD_NO;
+	// A veteran raid adds a second front (below), the oath of dread wights to the follow-up.
+	if (d.raid && (d.faction_wave() || d.waves || (d.oaths & 4 && d.wight < 0) || d.wave_count != 1)) return BD_NO;
 	// AssaultDirector.observe_wave_losses samples at wave entry, not
 	// again at reserve release. Avoid one full corpse scan per lane.
 	observed.assign(map.front.size(),0);
@@ -1133,7 +1165,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			// NightRaid._second_front (veterans): an escort and its support at the next
 			// cheapest east lane with its own way in, all or nothing. A horse cannot climb
 			// a ladder: a standing wall gets crossbowmen. The western option is not ported.
-			const auto other = d.difficulty == 1 ? raid_lane(d,w,map,main) : -1;
+			const auto other = d.difficulty >= 1 || (d.oaths & 1) ? raid_lane(d,w,map,main) : -1;
 			if (other >= 0 && d.raid_flank >= 0) {
 				const auto &row = map.front[size_t(other)];
 				const auto &part = w.sections[size_t(other)];
@@ -1161,6 +1193,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			mix[0] = RONDASH;
 			mix[1] = escorting;
 			mix[2] = CROSSBOW;
+			if (d.oaths & 4) mix.push_back(d.wight);
 			behind = 195.0;
 			extra = d.raid_extra;
 		}
@@ -1230,11 +1263,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	}
 	east = entries.size();
 	if (!d.raid) {
-		auto wall = curtain::WEST;
-		if (d.sides.due(d.waves))
-			wall = side_order(d,w,map,curtain::NORTH).second <= side_order(d,w,map,curtain::SOUTH).second ?
-					curtain::NORTH : curtain::SOUTH;
-		if (!send_west(*this,d,w,map,squads,wall)) return BD_NO;
+		if (!(d.sides.due(d.waves) ? send_sides(*this,d,w,map,squads) : send_west(*this,d,w,map,squads))) return BD_NO;
 	}
 	for (size_t i = 0; !d.waves && i < tents.size(); ++i) {
 		const auto &t = tents[i];

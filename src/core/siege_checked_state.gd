@@ -442,6 +442,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		var hard_story := Director.Hard.fits(w)
 		var pair := (
 			w.commander.hard
+			and not w.commander.raid
 			and w.front == null
 			and w.commander.escalation in [12, 13]
 			and not hard_story

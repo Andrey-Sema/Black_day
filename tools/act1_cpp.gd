@@ -8,6 +8,10 @@ extends SceneTree
 ## (an assault's is required; a defense's admission is reported, it is the defense's own row).
 ## Usage: godot --headless --path . -s res://tools/act1_cpp.gd -- [--scenes=raven_keep,salt_road]
 ##   [--max-days=N] (play at most N days of each scene) [--act=1]
+##   [--challenge=-1|0|1] (the story's level: easy, medium, hard; default medium)
+##   [--enemy-gold=N] (the enemy's purse in percent of the authored one: with a small one the
+##   garrison holds every day, so the run checks that the core takes them all)
+##   [--days-shift=N] (N more scenes won before this one: another route of the story)
 ##   [--no-prep] (no morning purchases: the authored start of every day as it is)
 ##   [--player-tactics] (use the player-inspired tool defender; no extra gold)
 ##   [--no-assist] (no replay of a lost day with the bot's reinforcement)
@@ -43,6 +47,12 @@ func _initialize() -> void:
 			only = arg.trim_prefix("--scenes=").split(",", false)
 		elif arg.begins_with("--max-days="):
 			player.max_days = maxi(0, arg.trim_prefix("--max-days=").to_int())
+		elif arg.begins_with("--challenge="):
+			player.challenge = clampi(arg.trim_prefix("--challenge=").to_int(), -1, 1)
+		elif arg.begins_with("--enemy-gold="):
+			_thin_purse(db, clampi(arg.trim_prefix("--enemy-gold=").to_int(), 1, 100))
+		elif arg.begins_with("--days-shift="):
+			player.days_shift = arg.trim_prefix("--days-shift=").to_int()
 		elif arg == "--test-daily-gold":
 			player.test_daily_gold = true
 		elif arg == "--test-retry-gold":
@@ -97,6 +107,15 @@ func _initialize() -> void:
 		return
 	_play_act(player, act, only, jobs)
 	quit(0)
+
+
+static func _thin_purse(db: GameDB, percent: int) -> void:
+	var director := db.rules.director
+	for level in director.challenge_budget_percent.size():
+		director.challenge_budget_percent[level] = maxi(
+			1, director.challenge_budget_percent[level] * percent / 100
+		)
+	db.rules.events.hard_enemy_gold = db.rules.events.hard_enemy_gold * percent / 100
 
 
 static func _validate_experiments(
@@ -173,6 +192,9 @@ func _rows_in_processes(ids: PackedStringArray, jobs: int) -> Dictionary:
 	for arg in OS.get_cmdline_user_args():
 		if (
 			arg.begins_with("--max-days=")
+			or arg.begins_with("--challenge=")
+			or arg.begins_with("--enemy-gold=")
+			or arg.begins_with("--days-shift=")
 			or arg in ["--no-prep", "--no-assist", "--player-tactics"]
 		):
 			passed.append(arg)

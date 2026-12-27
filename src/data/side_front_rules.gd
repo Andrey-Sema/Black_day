@@ -4,6 +4,8 @@ extends RefCounted
 ## "director" in data/rules.json (see _side_front there). RulesCatalog.Director reads them.
 
 var side_front_day: int
+var side_front_pair_day: int
+var side_front_pair_squads: int
 var side_front_wave: int
 var side_front_every: int
 var side_front_think_ticks: int

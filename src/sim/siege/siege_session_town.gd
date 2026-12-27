@@ -77,7 +77,7 @@ static func challenge_fits(state: CampaignState, w: SimWorld) -> bool:
 	if state.challenge == 0 or w.siege.scripted != null:
 		return true
 	if state.challenge == 1:
-		return Hard.fits(w)
+		return Hard.fits(w) or Hard.night(w)
 	var d := w.commander
 	return (
 		state.challenge == -1

@@ -26,6 +26,10 @@ const Proof = preload("res://src/core/siege_proof.gd")
 const Refusal = preload("res://tools/defense_refusal.gd")
 
 var db: GameDB
+## The story's level the scenes are played at (ChallengeLevel): -1 easy, 0 medium, 1 hard.
+var challenge: int = 0
+## Scenes won before this one besides the tool's route: a player may take the side roads.
+var days_shift: int = 0
 var max_days: int = 0  ## play at most this many days of a scene (0: all)
 var prep: bool = true  ## the scripted morning purchases of a defense day
 var player_tactics: bool = false
@@ -107,6 +111,8 @@ func _play(id: String, scene: Scene) -> void:
 	if state == null:
 		scene.result = "the campaign could not prepare the scene"
 		return
+	ChallengeLevel.choose(state, challenge)
+	state.days_before = maxi(0, state.days_before + days_shift)
 	scene.days = state.duration
 	var last := state.duration if max_days == 0 else mini(state.duration, max_days)
 	var played := 0
@@ -177,6 +183,7 @@ func _advance_story(story: StoryProfile, scene: Scene) -> String:
 		var state := story.prepare(db, id)
 		if state == null:
 			return "the next scene %s could not be prepared" % id
+		ChallengeLevel.choose(state, challenge)
 		fund_test_dawn(state)
 		if prep and not state.story_assault:
 			StoryBot.prepare(db, state)

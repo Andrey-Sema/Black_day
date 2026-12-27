@@ -468,6 +468,7 @@ func _process(delta: float) -> void:
 	_mark_stage(FrameHistory.Stage.TERRAIN)
 	_soldiers.render(world, ticker.drawn_alpha, view, delta)
 	_mark_stage(FrameHistory.Stage.SPRITES)
+	_feedback.title = _hud.at_title()
 	_feedback.update(world, selection, ticker, _camera, delta, _landscape.camp_kit)
 	_voice.update(delta)
 	var free_view := not (over_interface or _battle_input.is_dragging() or _story.open)

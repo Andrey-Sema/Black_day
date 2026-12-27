@@ -75,7 +75,8 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 	):
 		return {}
 	var hard_front := (
-		d.hard and ordinary_trial and w.front != null and (Orchard.fits(w) or Quay.fits(w))
+		(d.hard and Hard.night(w))
+		or (d.hard and ordinary_trial and w.front != null and (Orchard.fits(w) or Quay.fits(w)))
 	)
 	if (
 		d.endless
@@ -240,52 +241,8 @@ static func _empire_sortie(w: SimWorld) -> bool:
 	)
 
 
-# Plain veteran: no frontier doctrine, preassigned captain or field works, raid or
-# opening. The day boundary separately requires the authored campaign route. A later
-# veteran morning (not oathbound) carries yesterday's intel and the enemy camp.
 static func _veteran(w: SimWorld) -> bool:
-	var d := w.commander
-	var s := w.siege
-	var later := d.camp_day >= 2 and d.difficulty == AssaultDirector.Difficulty.VETERAN
-	var day_oaths := AssaultDirector.Oath.DOUBLE_FRONT if d.escalation in [8, 10] else 0
-	return (
-		w.front == null
-		and w.opening == null
-		and (d.camp_day == 1 or later)
-		and not d.raid
-		and (
-			(
-				d.difficulty == AssaultDirector.Difficulty.VETERAN
-				and not d.hard
-				and d.escalation in [5, 6, 7, 8, 9, 10, 11]
-				# A raid-scheduling oath alone does not change this daylight contract.
-				and (
-					d.oaths == day_oaths
-					or (day_oaths == 0 and d.oaths == AssaultDirector.Oath.NIGHT_RAIDS)
-				)
-			)
-			or (
-				d.difficulty == AssaultDirector.Difficulty.OATHBOUND
-				and d.hard
-				and d.escalation in [12, 13]
-				and d.oaths == AssaultDirector.HARD_OATHS
-			)
-		)
-		and (d.intel != null) == later
-		and d.wave_count == 3
-		and d.captain_kinds.is_empty()
-		and s.incidents != null
-		and (
-			not s.incidents.barn_bandits
-			if later
-			else (
-				(s.incidents.barn_gold > 0 and not s.incidents.barn_bandits)
-				if d.escalation in [6, 7, 8, 10, 12]
-				else s.incidents.barn_gold == 0
-			)
-		)
-		and w.morale.wounded_routes
-	)
+	return Hard.authored(w) and w.commander.captain_kinds.is_empty()
 
 
 static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: bool) -> bool:
@@ -332,7 +289,9 @@ static func _day_camp(w: SimWorld) -> bool:
 		and d.intel != null
 		and d.intel.lanes.size() == w.siege.fortress.segments.size()
 		and (
-			not d.difficulty or (d.difficulty == AssaultDirector.Difficulty.VETERAN and not d.hard)
+			not d.difficulty
+			or (d.difficulty == AssaultDirector.Difficulty.VETERAN and not d.hard)
+			or Hard.fits(w)
 		)
 		and not SiegeRefusal.hit(
 			c.day != d.camp_day - 1, "camp: of day %d on day %d" % [c.day, d.camp_day]
@@ -354,9 +313,15 @@ static func _night(w: SimWorld) -> bool:
 		or d.wave_count != 1
 		or d.raid_smoke_squad != -1
 		or d.vigor_level >= 0
-		or (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) != 0  # the oath only schedules raids
-		# A veteran raid adds a second front (NightRaid._second_front); oathbound is not ported.
-		or (d.difficulty and (d.hard or d.difficulty != AssaultDirector.Difficulty.VETERAN))
+		# A veteran raid adds a second front (NightRaid._second_front), the Hard level's one
+		# wights as well; the oath of night raids only schedules them.
+		or (
+			not Hard.night(w)
+			and (
+				(d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) != 0
+				or (d.difficulty and (d.hard or d.difficulty != AssaultDirector.Difficulty.VETERAN))
+			)
+		)
 		or w.siege.machines.size() != camp.tents.size() + camp.buildings.size()
 	):
 		return false

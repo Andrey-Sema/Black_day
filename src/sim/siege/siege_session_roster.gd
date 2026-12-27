@@ -35,6 +35,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 		or not world.projectiles.active.is_empty()
 		or not world.validate().is_empty()
 	):
+		SiegeRefusal.no("roster: the world is not fresh")
 		return {}
 	var rows: Array = []
 	var garrison: Array = []
@@ -56,6 +57,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 			not _ready_squad(s, rows.size() + 1, patrol, guard, _holding(s, world))
 			or world.get_squad(s.id) != s
 		):
+			SiegeRefusal.no("roster: %s (squad %d) is not ready" % [s.def.id, s.id])
 			return {}
 		if (
 			s.drill != null
@@ -68,6 +70,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 				and world.supplies.hungry
 			)
 		):
+			SiegeRefusal.no("roster: %s (squad %d) starts below its resolve" % [s.def.id, s.id])
 			return {}
 		var kind := s.def.id
 		if not (
@@ -81,6 +84,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 			or kind in SiegeSession.Care.ROLES.slice(1)
 			or kind in SiegeSession.Magic.ROLES.slice(1)
 		):
+			SiegeRefusal.no("roster: %s has no place in the core" % kind)
 			return {}
 		var definition := SiegeSession._definition(s, world.db)
 		if SiegeRefusal.hit(definition.is_empty(), "a rule of %s" % kind):
@@ -96,6 +100,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 				kind, s.team, templates.bounds.get_center(), s.facing, 1
 			)
 			if shape == null or shape.members.is_empty():
+				SiegeRefusal.no("roster: no template for %s" % kind)
 				return {}
 			shape.def = s.def
 			shape.members[0].def = s.def
@@ -120,12 +125,15 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 				or s.members[u.slot_index] != u
 				or world.clamp_to_field(u.pos) != u.pos
 			):
+				SiegeRefusal.no("roster: a soldier of %s (squad %d) is out of place" % [kind, s.id])
 				return {}
 			initial.append_array(PackedFloat64Array([u.id, u.pos.x, u.pos.y, u.z, u.hp, u.max_hp]))
 			next += 1
 	if not _relief(world, templates, initial, indexes):
+		SiegeRefusal.no("roster: the relief at the gates")
 		return {}
 	if next != world.units.size() or not _turrets(world, templates, initial, definitions, indexes):
+		SiegeRefusal.no("roster: the towers of the castle")
 		return {}
 	return {
 		"roster": [definitions, actors, indexes],
