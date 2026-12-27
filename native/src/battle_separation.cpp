@@ -25,11 +25,11 @@ void NativeSiegeSession::Core::squeeze(size_t i) {
 	}
 	// Two men shoulder to shoulder in an open gateway hold each other there: his slot beyond
 	// the wall is no reason to call him stopped by it.
-	const auto gateway = [&](godot::Vector2 at, double radius) {
+	const auto gateway = [&](godot::Vector2 at, double body) {
 		return std::any_of(map.front.begin(), map.front.end(), [&](const auto &part) {
 			const auto band = part.band(map.opening);
-			return part.open && double(band.y) - band.x > radius * 2 && at.y >= band.x && at.y <= band.y &&
-					std::abs(double(at.x) - part.line) <= map.half + radius * 4;
+			return part.open && double(band.y) - band.x > body * 2 && at.y >= band.x && at.y <= band.y &&
+					std::abs(double(at.x) - part.line) <= map.half + body * 4;
 		});
 	};
 	bool jam = false, gathered = true;
