@@ -104,6 +104,11 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 	if test_gold >= 0 and not state.verified:
 		configuration[CampaignLedger.TEST_DAILY_REASON] = test_gold
 	configuration["fortress_director_v1"] = ExpeditionDirector.select(state, db)
+	var row := db.story.nodes[state.story_id]
+	var garrison_key := ExpeditionDirector.GARRISON_KEY
+	if row.has(garrison_key):
+		var draft: Variant = row[garrison_key]
+		configuration[garrison_key] = (draft as Array).duplicate() if draft is Array else draft
 	if not state.expedition_front.is_empty():
 		configuration["expedition_front"] = state.expedition_front.duplicate(true)
 	var quotes: Dictionary = {}
@@ -137,6 +142,16 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		world.report("invalid story assault mission")
 		return world
 	var row := db.story.nodes[mission]
+	var garrison_key := ExpeditionDirector.GARRISON_KEY
+	if (
+		configuration.has(garrison_key)
+		and (
+			not configuration.has("fortress_director_v1")
+			or not ExpeditionDirector.garrison_valid(configuration[garrison_key], db, row)
+		)
+	):
+		world.report("invalid expedition garrison")
+		return world
 	var assault := StoryAssault.new()
 	world.assault_player = assault
 	assault.prioritize_keep = DataConvert.to_bool(replay.setup.get(KEEP_ORDERS_V1))

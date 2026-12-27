@@ -190,7 +190,7 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 		and _party_valid(row, db)
 		and _valid_scene(row, db, opponent(act))
 		and _role_valid(row)
-		and _expedition_valid(row, id)
+		and _expedition_valid(row, id, db)
 		and (
 			not row.has("opening")
 			or StoryOpening.scene_valid(id, row["opening"], is_assault(id), days)
@@ -218,9 +218,16 @@ static func _role_valid(row: Dictionary) -> bool:
 
 
 ## An assault may choose an existing fortress defense rather than depending on its route order.
-func _expedition_valid(row: Dictionary, id: String) -> bool:
+func _expedition_valid(row: Dictionary, id: String, db: GameDB) -> bool:
 	var key := ExpeditionDirector.AUTHORED_KEY
-	return not row.has(key) or (is_assault(id) and ExpeditionDirector.authored_plan(row[key]) >= 0)
+	var roster := ExpeditionDirector.GARRISON_KEY
+	return (
+		(not row.has(key) or (is_assault(id) and ExpeditionDirector.authored_plan(row[key]) >= 0))
+		and (
+			not row.has(roster)
+			or (is_assault(id) and ExpeditionDirector.garrison_valid(row[roster], db, row))
+		)
+	)
 
 
 ## Whether the player may pass the scene by: Bruno's exercise and the errands before the war.
