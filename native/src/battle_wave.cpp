@@ -168,15 +168,15 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (armor <= 2) {
 				w.combat.supply_armor = armor; // byte-compatible legacy inputs
 			} else {
-				const auto keep = armor & bonus_mask;
+				const auto keep_bonus = armor & bonus_mask;
 				const bool forge = armor & full_forge;
 				constexpr int64_t forge_sites = (int64_t{1} << 1) | (int64_t{1} << 3);
 				// Daylight's camp mask has the defender's purchases. Raids do
 				// not import that mask; the signed host verifies the two sites
 				// and their crew on both paths.
-				if (!(armor & keep_armor_tag) || keep < 1 || keep > 10 ||
+				if (!(armor & keep_armor_tag) || keep_bonus < 1 || keep_bonus > 10 ||
 						(forge && !d.raid && (q.keep & forge_sites) != forge_sites)) return BD_NO;
-				w.combat.supply_armor = keep + (forge ? 2 : 0);
+				w.combat.supply_armor = keep_bonus + (forge ? 2 : 0);
 			}
 			rallies = count(10);
 			// Zero without the barracks or the infirmary among the battle's buildings.
