@@ -105,6 +105,8 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 		configuration[CampaignLedger.TEST_DAILY_REASON] = test_gold
 	configuration["fortress_director_v1"] = ExpeditionDirector.select(state, db)
 	var row := db.story.nodes[state.story_id]
+	if StoryCatalog.authored_expedition(row):
+		configuration[StoryCatalog.EXPEDITION_CONTRACT] = true
 	var garrison_key := ExpeditionDirector.GARRISON_KEY
 	if row.has(garrison_key):
 		var draft: Variant = row[garrison_key]
@@ -142,6 +144,19 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		world.report("invalid story assault mission")
 		return world
 	var row := db.story.nodes[mission]
+	var contract := StoryCatalog.EXPEDITION_CONTRACT
+	if (
+		configuration.has(contract)
+		and (
+			not configuration[contract] is bool
+			or not DataConvert.to_bool(configuration[contract])
+			or not StoryCatalog.expedition_geometry_supported(row)
+			# The replay's castle field is the player's home building count, not its enemy shape.
+			or not StoryCatalog.expedition_front_supported(configuration)
+		)
+	):
+		world.report("unsupported authored expedition geometry")
+		return world
 	var garrison_key := ExpeditionDirector.GARRISON_KEY
 	if (
 		configuration.has(garrison_key)

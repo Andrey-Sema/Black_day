@@ -64,23 +64,55 @@ run_shard() {
 		--durations="$(godot_path "$WORK/durations$k.json")" ${ARGS[@]+"${ARGS[@]}"}
 }
 STATUS=0
+PASSED=0
+FAILED=0
+# Each launched child must report one terminal test summary. A filtered run may
+# legitimately deal no tests to a child (0/0), but silence is not a test result.
+# Keep the raw exit code even for a launch failure before Godot prints its banner.
+report_shard() {
+	local k="$1" exit_status="$2" log="$WORK/log$1"
+	local global="$((PART_INDEX * JOBS + k))/$((PARTS * JOBS))"
+	local count=0 p=0 f=0 summary=""
+	if [ -s "$log" ]; then
+		count="$(grep -cE '^[0-9]+ passed, [0-9]+ failed in ' "$log")"
+		if [ "$count" -eq 1 ]; then
+			summary="$(grep -E '^[0-9]+ passed, [0-9]+ failed in ' "$log")"
+			read -r p _ f _ <<<"$summary"
+		else
+			echo "Shard $global (process $k): expected one terminal summary, found $count." >&2
+			STATUS=1
+		fi
+	else
+		echo "Shard $global (process $k): missing or empty child log." >&2
+		STATUS=1
+	fi
+	if [ "$exit_status" != "0" ] || [ "$f" -ne 0 ]; then
+		[ "$STATUS" -ne 0 ] || STATUS=1
+	fi
+	PASSED=$((PASSED + p))
+	FAILED=$((FAILED + f))
+	echo "Shard $global (process $k): exit=$exit_status, summaries=$count, passed=$p, failed=$f"
+}
 if [ "$JOBS" -eq 1 ]; then
 	run_shard 0 2>&1 | tee "$WORK/log0"
-	STATUS=${PIPESTATUS[0]}
+	child_status=${PIPESTATUS[0]}
+	STATUS=$child_status
+	report_shard 0 "$child_status"
 else
 	echo "Running the tests in $JOBS processes..."
 	for ((k = 0; k < JOBS; k++)); do
 		(run_shard "$k" >"$WORK/log$k" 2>&1; echo $? >"$WORK/status$k") &
 	done
 	wait
-	PASSED=0
-	FAILED=0
 	for ((k = 0; k < JOBS; k++)); do
-		grep -v "^[0-9]* passed, [0-9]* failed in" "$WORK/log$k"
-		[ "$(cat "$WORK/status$k")" = "0" ] || STATUS=1
-		read -r p f < <(grep -o "^[0-9]* passed, [0-9]* failed" "$WORK/log$k" | tr -dc '0-9 \n' | awk '{print $1, $2}')
-		PASSED=$((PASSED + ${p:-0}))
-		FAILED=$((FAILED + ${f:-0}))
+		if [ -f "$WORK/log$k" ]; then
+			grep -vE '^[0-9]+ passed, [0-9]+ failed in ' "$WORK/log$k"
+		fi
+		child_status="missing"
+		if [ -s "$WORK/status$k" ]; then
+			child_status="$(cat "$WORK/status$k")"
+		fi
+		report_shard "$k" "$child_status"
 	done
 	echo
 	echo "$PASSED passed, $FAILED failed ($JOBS processes)"
