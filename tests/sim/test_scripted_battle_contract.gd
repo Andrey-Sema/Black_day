@@ -136,8 +136,14 @@ func test_the_scene_never_ticks_or_saves_an_invalid_script() -> void:
 	scene.runner.collect()
 	assert_eq(scene.world.tick, 0)
 	assert_eq(scene.runner.backlog(), 0)
+	var existed := BattleSave.exists()
+	var previous := FileAccess.get_file_as_string(BattleSave.PATH) if existed else ""
 	scene._save_battle()
-	assert_false(BattleSave.exists())
+	assert_eq(BattleSave.exists(), existed, "invalid scene must not create or remove a save")
+	if existed:
+		assert_eq(
+			FileAccess.get_file_as_string(BattleSave.PATH), previous, "existing save unchanged"
+		)
 	scene.free()
 
 
