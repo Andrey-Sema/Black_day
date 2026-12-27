@@ -56,6 +56,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 		if (
 			not _ready_squad(s, rows.size() + 1, patrol, guard, _holding(s, world))
 			or not _hero_gear_fits(s, world)
+			or not _hero_mastery_fits(s, world)
 			or world.get_squad(s.id) != s
 		):
 			SiegeRefusal.no("roster: %s (squad %d) is not ready" % [s.def.id, s.id])
@@ -302,7 +303,6 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false, hel
 		or s.morale_immune
 		or s.hero_level < 1
 		or s.hero_level > 1 and not s.def.has_tag(&"hero")
-		or s.hero_mastery
 		or s.veteran_grade not in [0, 1, 2, 3]
 	):
 		return false
@@ -331,6 +331,32 @@ static func _hero_gear_fits(s: SimSquad, world: SimWorld) -> bool:
 		or world.commander == null
 		or world.supplies == null
 		or not SiegeSession.Defense.Town.first(world)
+	):
+		return false
+	var captains := 0
+	for squad in world.squads:
+		if squad.team == 0 and squad.def.id == &"captain":
+			captains += 1
+	return captains == 1
+
+
+## Inspiring uses the existing captain's VETERAN and AURA fields, including the
+## loss of his own veteran resolve. Other paths and leader types need their own
+## admission evidence; no ability or progression rule is installed here.
+static func _hero_mastery_fits(s: SimSquad, world: SimWorld) -> bool:
+	if s.hero_mastery == HeroProgress.Mastery.UNDECIDED:
+		return true
+	if (
+		s.hero_mastery != HeroProgress.Mastery.INSPIRING
+		or s.def.id != &"captain"
+		or not s.def.has_tag(&"hero")
+		or s.hero_level < world.db.rules.heroes.veteran_level
+		or s.hero_level > HeroProgress.MAX_LEVEL
+		or s.team != 0
+		or world.assault_player != null
+		or world.commander == null
+		or world.supplies == null
+		or not world.supplies.deployment.values().has(s.id)
 	):
 		return false
 	var captains := 0
