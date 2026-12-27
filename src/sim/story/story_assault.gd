@@ -258,19 +258,10 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		world.siege = null
 		world.report("expedition map topology does not match its descriptor")
 		return world
-	siege.assault_end = (
-		maxi(
-			rules.story_assault_min_seconds,
-			clampi(
-				DataConvert.to_int(configuration.get("deadline")),
-				CampaignBattle.MIN_DEADLINE,
-				CampaignBattle.MAX_DEADLINE
-			)
-		)
-		* SimWorld.TICK_RATE
-		* rules.story_assault_time_percent
-		/ 100
-	)
+	var term := DataConvert.to_int(configuration.get("deadline"))
+	term = clampi(term, CampaignBattle.MIN_DEADLINE, CampaignBattle.MAX_DEADLINE)
+	term = maxi(rules.story_assault_min_seconds, term) * SimWorld.TICK_RATE
+	siege.assault_end = term * rules.story_assault_time_percent / 100
 	StoryOpening.install(world, configuration)
 	if assault.director != null:
 		assault.director.install(world, row, configuration)
