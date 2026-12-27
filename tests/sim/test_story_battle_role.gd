@@ -103,7 +103,13 @@ func _compare_native(
 		return
 	var a := CampaignBattle.scenario(canonical, original)
 	var b := CampaignBattle.scenario(relocated, moved)
+	var settings: Dictionary = b.setup["campaign"]
+	if relocated.story_assault:
+		assert_eq(settings.get(StoryCatalog.EXPEDITION_CONTRACT), true)
+		settings.erase(StoryCatalog.EXPEDITION_CONTRACT)
 	assert_eq(b.to_json(), a.to_json(), "the map slot does not enter the combat payload")
+	if relocated.story_assault:
+		settings[StoryCatalog.EXPEDITION_CONTRACT] = true
 	var wa := BattleSetup.from_replay(original, a)
 	var wb := BattleSetup.from_replay(moved, b)
 	assert_eq(wb.checksum(), wa.checksum())

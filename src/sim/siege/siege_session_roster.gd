@@ -55,6 +55,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 		var guard := s.autonomous_guard and world.siege.keep.defense != null
 		if (
 			not _ready_squad(s, rows.size() + 1, patrol, guard, _holding(s, world))
+			or not _hero_gear_fits(s, world)
 			or world.get_squad(s.id) != s
 		):
 			SiegeRefusal.no("roster: %s (squad %d) is not ready" % [s.def.id, s.id])
@@ -301,12 +302,6 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false, hel
 		or s.morale_immune
 		or s.hero_level < 1
 		or s.hero_level > 1 and not s.def.has_tag(&"hero")
-		# The captain's paid sword only adds melee damage, already carried in HERO_BONUS.
-		# A vest changes incoming armour and a seal has another ability contract.
-		or (
-			s.hero_gear != HeroProgress.Gear.NONE
-			and not (s.def.id == &"captain" and s.hero_gear == HeroProgress.Gear.SWORD)
-		)
 		or s.hero_mastery
 		or s.veteran_grade not in [0, 1, 2, 3]
 	):
@@ -315,6 +310,34 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false, hel
 	# a book's steadiness travels in its own column. Town.configure_work sends what makes the
 	# garrison fearless and its blows on engines heavier.
 	return s.team == 0 or s.drill == null or not (s.drill.fearless or s.drill.engine_percent)
+
+
+## The captain's sword travels in HERO_BONUS. His command seal changes only Rally's
+## cooldown, and Town._append_rally carries that value for a single defending captain.
+## A different hero, expedition, or old packet without a town still has no seal contract.
+static func _hero_gear_fits(s: SimSquad, world: SimWorld) -> bool:
+	if s.hero_gear == HeroProgress.Gear.NONE:
+		return true
+	if s.def.id != &"captain" or not s.def.has_tag(&"hero"):
+		return false
+	if s.hero_gear == HeroProgress.Gear.SWORD:
+		return true
+	if (
+		s.hero_gear != HeroProgress.Gear.SEAL
+		or s.team != 0
+		or s.def.has_tag(&"hero_smite")
+		or s.def.has_tag(&"hero_guard")
+		or world.assault_player != null
+		or world.commander == null
+		or world.supplies == null
+		or not SiegeSession.Defense.Town.first(world)
+	):
+		return false
+	var captains := 0
+	for squad in world.squads:
+		if squad.team == 0 and squad.def.id == &"captain":
+			captains += 1
+	return captains == 1
 
 
 static func _ready_actor(u: SimUnit, s: SimSquad, id: int) -> bool:

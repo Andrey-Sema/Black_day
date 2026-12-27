@@ -159,7 +159,7 @@ func test_other_hero_items_and_a_nonhero_sword_are_not_admitted() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	for gear: int in [HeroProgress.Gear.VEST, HeroProgress.Gear.SEAL]:
+	for gear: int in [HeroProgress.Gear.VEST]:
 		var state := _morning(db, gear)
 		assert_true(CampaignBattle.begin(state, false))
 		var w := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))

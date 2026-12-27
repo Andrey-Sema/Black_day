@@ -83,7 +83,7 @@ func _run() -> void:
 		if not _wanted(path, filter):
 			continue
 		var script := load(path) as GDScript
-		if script == null:
+		if script == null or not script.can_instantiate():
 			if shard == 0:
 				printerr("FAIL  %s: cannot load script" % path)
 				failed += 1

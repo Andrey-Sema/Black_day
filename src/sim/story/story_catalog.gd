@@ -4,6 +4,10 @@ extends RefCounted
 const PATH: String = "res://data/story.json"
 const PROLOGUE_PATH: String = "res://data/prologue.json"
 const BATTLE_ROLE := "battle_role"
+const EXPEDITION_CONTRACT := "expedition_contract_v1"
+const EXPEDITION_FRONT_FIELDS: Array[String] = [
+	"faction", "terrain", "weather", "layout", "objective", "boss", "boss_id"
+]
 const REWARDS: Array[String] = ["powder", "mana", "gold", "troops"]
 const EFFECTS: Array[String] = ["powder", "mana", "gold", "medicine", "training", "armor", "horses"]
 const SPEAKERS: Array[String] = ["captain", "marshal", "warden"]
@@ -192,6 +196,9 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 		and _role_valid(row)
 		and _expedition_valid(row, id, db)
 		and (
+			not is_assault(id) or not authored_expedition(row) or expedition_geometry_supported(row)
+		)
+		and (
 			not row.has("opening")
 			or StoryOpening.scene_valid(id, row["opening"], is_assault(id), days)
 		)
@@ -228,6 +235,31 @@ func _expedition_valid(row: Dictionary, id: String, db: GameDB) -> bool:
 			or (is_assault(id) and ExpeditionDirector.garrison_valid(row[roster], db, row))
 		)
 	)
+
+
+## The opt-in constructor is stricter than the old assault reader.
+static func authored_expedition(row: Dictionary) -> bool:
+	if (
+		row.has(BATTLE_ROLE)
+		or row.has(ExpeditionDirector.AUTHORED_KEY)
+		or row.has(ExpeditionDirector.GARRISON_KEY)
+	):
+		return true
+	var opening: Variant = row.get("opening")
+	return opening is Dictionary and (opening as Dictionary).has("when")
+
+
+## Expedition currently builds the default ring, not a Battlefront or another castle shape.
+## Don't accept declarations whose physical geometry or objective we won't construct.
+static func expedition_geometry_supported(row: Dictionary) -> bool:
+	return not row.has("castle") and expedition_front_supported(row)
+
+
+static func expedition_front_supported(fields: Dictionary) -> bool:
+	for key in EXPEDITION_FRONT_FIELDS:
+		if fields.has(key):
+			return false
+	return true
 
 
 ## Whether the player may pass the scene by: Bruno's exercise and the errands before the war.
