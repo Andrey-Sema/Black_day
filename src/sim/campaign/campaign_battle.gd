@@ -20,6 +20,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	var raid := state.phase == CampaignState.Phase.RAID
 	# A written battle takes its weight from its own columns (SceneCalendar.configure).
 	var written := not state.calendar.is_empty()
+	var keep_armor := KeepWorks.armor(state.keep_rules, state.keep) if state.keep_rules else 0
 	var hard := CampaignEvents.hard(state) and not written
 	var replay := BattleSetup.commander_replay(
 		state.seed_value + state.day * 137 + int(raid) * 71,
@@ -35,11 +36,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"assault_intel": state.assault_intel.duplicate(true),
 		"powder": state.powder,
 		"mana": state.mana,
-		"armor":
-		(
-			(2 if CampaignSmithy.full(state) else 0)
-			+ (KeepWorks.armor(state.keep_rules, state.keep) if state.keep_rules != null else 0)
-		),
+		"armor": (2 if CampaignSmithy.full(state) else 0) + keep_armor,
 		"fort":
 		(CampaignBuildings.ready_fort(state, db) if db != null else state.fort).duplicate(true),
 		"castle": state.building_count("castle"),
@@ -68,6 +65,9 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	if db != null and not state.story_assault and DataConvert.to_bool(state.fort.get("west_field")):
 		replay.setup[SiegeBattle.WEST_SUPPORT_V2] = true
 	var works: Dictionary = replay.setup["campaign"]
+	# Preserve old replay packets when there is no independently purchased armor.
+	if keep_armor > 0:
+		works[BattleSupplies.KEEP_ARMOR] = keep_armor
 	TownLife.project_sanctuary(state, works)
 	PlayerCaptainDeployment.capture(state, works)
 	BowSchool.prepare(state, db, works)

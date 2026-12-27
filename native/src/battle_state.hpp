@@ -189,6 +189,7 @@ struct BattleSquad {
 	int64_t officer_aim = 0, officer_engine = 0, officer_charge = 0;
 	bool officer_aim_used = false, officer_charge_used = false;
 	int64_t hero_bonus = 0, veteran_resolve = 0;
+	int64_t hero_vest_armor = 0; // paid steel vest, not unit armor or drill
 	int64_t hero_aura_reach = 100; // percent of the common reach: a paragon commands further
 	int64_t hero_aura = 0; // Leadership.aura_of: the resolve a legend lends to allies in reach
 	// A named squad's grade from its experience (SimSquad.veteran_grade, 0..3) and the morale
