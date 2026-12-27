@@ -2,6 +2,7 @@ extends TestCase
 ## The same legally earned D2 dawn as the storeless Town test, with three gates
 ## naturally lost. Work is done by the paid, surviving sapper at the broken rear
 ## gate, not through a debug repair or fixtured gold/HP.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const FIXTURE := "res://tests/sim/fixtures/raven_keep_d2_earned_storeless.json"
 const Play = preload("res://tools/act1_play.gd")
 const Verify = preload("res://tools/act1_defense_replay.gd")
@@ -191,7 +192,7 @@ func _gate_operations(runner: SimRunner, replay: Replay, sapper: int) -> void:
 func test_actual_broken_gate_rebuild_matches_script_and_native() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	_repair(db, false)
 	_repair(db, true)
 
@@ -199,7 +200,7 @@ func test_actual_broken_gate_rebuild_matches_script_and_native() -> void:
 func test_no_working_forge_cannot_rebuild_a_broken_gate() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	for forge: bool in [false, true]:
 		var state := _morning(db, forge, false)
 		if state == null:
@@ -226,7 +227,7 @@ func test_no_working_forge_cannot_rebuild_a_broken_gate() -> void:
 func test_repair_waits_until_the_actual_gate_passage_is_empty() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := _morning(db, true, true)
 	if state == null:
 		return
@@ -276,7 +277,7 @@ func test_repair_waits_until_the_actual_gate_passage_is_empty() -> void:
 func test_primary_gate_with_existing_work_packet_clears_broken_incident() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	for native: bool in [false, true]:
 		_primary_gate(db, native)
 
