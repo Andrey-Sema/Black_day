@@ -27,10 +27,18 @@ var _looked_usec: int = -LOOK_USEC
 var _was_active: bool = false
 var _point := Vector2.ZERO
 var _drawn: Dictionary[int, Vector2] = {}
+var _packed_check: PackedHover
+var _packed_view: bool = false
 
 
 func _ready() -> void:
 	z_index = 7
+	if OS.is_debug_build():
+		var args := OS.get_cmdline_user_args()
+		var shadow := args.has("--packed-hover-shadow")
+		_packed_view = args.has("--packed-hover") and not shadow
+		if shadow or _packed_view:
+			_packed_check = PackedHover.new()
 
 
 ## The thing at [param point] (battlefield canvas coordinates): [kind, id].
@@ -40,6 +48,26 @@ static func pick(world: SimWorld, point: Vector2, alpha: float, team: int) -> Ar
 	for unit in Selection.units_at(world.units, point, BattleSpace.PROJECTION, alpha, team):
 		if unit != null:
 			return [Kind.SQUAD, unit.squad_id]
+	return _ground_pick(world, point)
+
+
+## Same world-visible priority; an opt-in shadow compares this with pick().
+static func pick_packed(
+	world: SimWorld, pointer: Vector2, alpha: float, team: int, read: PackedHover
+) -> Array[int]:
+	var ids := read.units_at(pointer, alpha, team)
+	if ids.size() != 2:
+		return pick(world, pointer, alpha, team)
+	for id in ids:
+		if id > 0:
+			var unit := world.get_unit(id)
+			if unit == null:
+				return pick(world, pointer, alpha, team)
+			return [Kind.SQUAD, unit.squad_id]
+	return _ground_pick(world, pointer)
+
+
+static func _ground_pick(world: SimWorld, point: Vector2) -> Array[int]:
 	if world.siege != null and not world.attacker_controlled:
 		var engine := SiegeView.pick_machine(world.siege, point)
 		if engine >= 0:
@@ -57,7 +85,8 @@ func update(
 	alpha: float,
 	drawn: Dictionary[int, Vector2],
 	active: bool,
-	has_selection: bool
+	has_selection: bool,
+	read_display: SiegeDisplay = null
 ) -> void:
 	var now := Time.get_ticks_usec()
 	var due := world != _world or active != _was_active or now - _looked_usec >= LOOK_USEC
@@ -73,7 +102,7 @@ func update(
 	var team := 1 if world.attacker_controlled else 0
 	var found: Array[int] = [Kind.NONE, -1]
 	if active:
-		found = pick(world, _point, alpha, team)
+		found = _pick_visible(world, alpha, team, read_display)
 	kind = found[0] as Kind
 	target = found[1]
 	var next := describe(world, kind, target, team, has_selection)
@@ -83,6 +112,23 @@ func update(
 	var shape := Input.CURSOR_ARROW if kind == Kind.NONE else Input.CURSOR_POINTING_HAND
 	if Input.get_current_cursor_shape() != shape and DisplayServer.get_name() != "headless":
 		Input.set_default_cursor_shape(shape)
+
+
+## Debug-only opt-in. Shadow keeps the existing visible result, while the
+## experimental route falls back to it if this accepted read frame is unusable.
+func _pick_visible(world: SimWorld, alpha: float, team: int, display: SiegeDisplay) -> Array[int]:
+	if _packed_check == null:
+		return pick(world, _point, alpha, team)
+	if display == null or not _packed_check.prepare(world, display.latest()):
+		_packed_check.clear()
+		return pick(world, _point, alpha, team)
+	var result := pick_packed(world, _point, alpha, team, _packed_check)
+	if _packed_view:
+		return result
+	var expected := pick(world, _point, alpha, team)
+	if result != expected:
+		push_error("packed hover pick differs at tick %d" % world.tick)
+	return expected
 
 
 ## The label for [param id] of [param what]: what it is, its state and what a click does.

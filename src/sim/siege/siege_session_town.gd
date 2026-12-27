@@ -240,14 +240,25 @@ static func fits(w: SimWorld) -> bool:
 static func configure_work(kernel: Object, generation: int, w: SimWorld) -> bool:
 	var siege := w.siege
 	var trained := PackedFloat64Array()
+	var gate_work := false
 	for squad in w.squads:
+		gate_work = gate_work or (squad.team == 0 and squad.def.has_tag(&"sapper"))
 		var hired := squad.team == 0 and squad.def.has_tag(&"mercenary")
 		var drill := squad.drill if squad.team == 0 else null
 		var fearless := drill != null and drill.fearless
 		var engines := drill.engine_percent if drill != null else 0
 		if hired or fearless or engines > 0:
 			trained.append_array(PackedFloat64Array([squad.id, int(hired), int(fearless), engines]))
-	if siege.quarry_workers <= 0 and trained.is_empty():
+	# The newly authored storeless Town may mend a ruined gate even when it
+	# has no quarry or trained company; the same packet certifies its forge.
+	# Do not change workless historical replay packets.
+	gate_work = (
+		gate_work
+		and w.supplies.typed_storeless_town == 1
+		and w.supplies.town_forge_rules
+		and w.supplies.smithy_working
+	)
+	if siege.quarry_workers <= 0 and trained.is_empty() and not gate_work:
 		return true
 	var rules := w.db.rules.settlement
 	var share := SiegeQuarry.PERIOD / (60.0 * SimWorld.TICK_RATE)

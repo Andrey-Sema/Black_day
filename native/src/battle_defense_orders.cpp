@@ -631,6 +631,7 @@ void NativeSiegeSession::Core::repair_stone(size_t i) {
 	if (rebuilding && part.hp>0) {
 		++w.passage_revision;
 		set_standing(part,true);
+		if (part.flammable_gate && o.repair_job == gate) defense.incident.broken = false;
 	}
 	if (!needs_mending(o.repair_job)) o.repair_job = -2;
 }
