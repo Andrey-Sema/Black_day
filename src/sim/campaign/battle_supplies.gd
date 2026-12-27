@@ -6,6 +6,7 @@ extends RefCounted
 ## keep.armor (at most 10 by RulesLimits). It used to be 2, which silently swallowed the
 ## garrison's third rank whenever the smithy stood.
 const MAX_ARMOR: int = 12
+const KEEP_ARMOR: String = "keep_armor"
 const SANCTUARY_LEVEL := "sanctuary_level"
 ## Buildings with an effect in battle (rules.json "buildings"; the guild's and warehouse's
 ## shave misfortunes, see Misfortune).
@@ -20,6 +21,9 @@ var powder: int
 var powder_spent: int = 0
 var mana: int
 var armor: int
+## Positive provenance only on replays with a purchased Garrison rank. Zero is
+## the old packet; -1 means the new fact was malformed and cannot enter the owner.
+var keep_armor: int = 0
 var warehouse_lost: bool = false
 ## Keep buildings standing for this battle (their small battle effects, rules "buildings").
 var buildings: PackedStringArray = []
@@ -71,6 +75,14 @@ func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy, p_siege_tuning: bo
 	powder = maxi(0, DataConvert.to_int(stocks.get("powder")))
 	mana = maxi(0, DataConvert.to_int(stocks.get("mana")))
 	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, MAX_ARMOR)
+	if stocks.has(KEEP_ARMOR):
+		var keep := DataConvert.to_float(stocks[KEEP_ARMOR], -1.0)
+		var total := DataConvert.to_float(stocks.get("armor"), -1.0)
+		keep_armor = (
+			int(keep)
+			if keep >= 1 and keep <= MAX_ARMOR - 2 and keep == floorf(keep) and total == armor
+			else -1
+		)
 	general_raid_duty = DataConvert.to_bool(stocks.get(CampaignCasualties.RAID_DUTY))
 	raid_room = clampi(DataConvert.to_int(stocks.get("raid_room")), 0, 10)
 	if raid_room > 0:
@@ -278,3 +290,9 @@ func checksum() -> int:
 			+ ([raid_prices, raid_kits_used] if not raid_prices.is_empty() else [])
 		)  # battles without crystals keep their sums
 	)
+
+
+## The signed campaign, not a replay or the imported armor word, owns these facts.
+func armor_matches(state: CampaignState) -> bool:
+	var bought := KeepWorks.armor(state.keep_rules, state.keep) if state.keep_rules else 0
+	return keep_armor == bought and armor == bought + (2 if CampaignSmithy.full(state) else 0)

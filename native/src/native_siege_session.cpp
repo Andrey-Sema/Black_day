@@ -216,6 +216,15 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return BD_NO;
 	if (defense.active) {
 		if (turrets.count != int64_t(defense.fixed_towers) || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return BD_NO;
+		if (!initial.is_empty() && initial[0] == 6) {
+			// wave_setup has validated the town's single-member Rally hero.
+			int captains = 0;
+			for (const auto &s : w.squads) {
+				if (s.team == 0 && s.spirit.role == BattleSpirit::CAPTAIN) ++captains;
+				if (s.hero_vest_armor && s.key.id != defense.hero.hero) return BD_NO;
+			}
+			if (captains != 1) return BD_NO;
+		}
 	} else if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
@@ -782,6 +791,9 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 					link.rally_used, s.officer_aim_used, s.officer_charge_used});
 		}
 	}
+	// No marker for an ordinary roster or a fallen hero.
+	for (const auto &s : w.squads)
+		if (!s.members.empty() && s.hero_vest_armor) put({0x56455354,s.key.id,s.hero_vest_armor});
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));
 	return out;

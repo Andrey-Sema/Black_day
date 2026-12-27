@@ -29,6 +29,10 @@ const STOCK := ["barracks", "infirmary", "warehouse", "war_school", "cathedral",
 ## Added to the ordinary defense mode in the native header (NativeDefense::YARD_MODE).
 const YARD_MODE := 64
 const NAMED := 8
+# Existing yard scalar. 0–2 retain their original wire meanings. The new tag
+# declares the keep bonus 1–10 and, independently, the complete forge's +2.
+const KEEP_ARMOR_TAG := 32
+const FULL_FORGE_BIT := 16
 ## Most buildings a yard projects: several of a kind (barracks) count each (MAX_YARD_SITES).
 const MAX_SITES := CampaignBuildings.MAX_SITES
 
@@ -97,6 +101,8 @@ static func campaign(state: CampaignState, w: SimWorld) -> bool:
 				% [state.challenge, w.commander.difficulty, w.commander.oaths]
 			)
 		)
+	if not w.supplies.armor_matches(state):
+		return SiegeRefusal.no("town: armor does not match the purchased garrison and forge")
 	if expected_sites(state, "warehouse") != (0 if absent_store else 1):
 		return SiegeRefusal.no("town: the powder store")
 	var placed := {}
@@ -122,6 +128,27 @@ static func campaign(state: CampaignState, w: SimWorld) -> bool:
 	return true
 
 
+static func _armor_fits(w: SimWorld, kinds: PackedStringArray) -> bool:
+	var p := w.supplies
+	if p.keep_armor == 0:
+		return p.armor in [0, 2] and (not p.armor or p.smithy_working)
+	var forge := p.armor - p.keep_armor
+	return (
+		p.keep_armor > 0
+		and p.keep_armor == w.db.rules.keep.armor
+		and forge in [0, 2]
+		and (not forge or (p.smithy_working and "smithy" in kinds and "market" in kinds))
+	)
+
+
+static func armor_word(w: SimWorld) -> int:
+	var p := w.supplies
+	if p.keep_armor <= 0:
+		return p.armor
+	var forge := FULL_FORGE_BIT if p.armor - p.keep_armor == 2 else 0
+	return KEEP_ARMOR_TAG | forge | p.keep_armor
+
+
 static func fits(w: SimWorld) -> bool:
 	var p := w.supplies
 	var s := w.siege
@@ -138,8 +165,7 @@ static func fits(w: SimWorld) -> bool:
 		or (s.powder_hp == 0 and not absent_store)
 		or not p.town_forge_rules
 		or ("warehouse" not in p.buildings and not absent_store)
-		or p.armor not in [0, 2]
-		or (p.armor and not p.smithy_working)
+		or SiegeRefusal.hit(not _armor_fits(w, kinds), "town: invalid garrison or forge armor")
 		or (p.smithy_working and "smithy" not in kinds)
 		or s.incidents.buildings.size() > NAMED
 	):
@@ -211,7 +237,7 @@ static func append_sites(w: SimWorld, out: PackedFloat64Array) -> void:
 	if first_day:
 		var rules := w.db.rules.buildings
 		var infirmary := Misfortune.has_building(w, "infirmary")
-		out.append(w.supplies.armor)
+		out.append(armor_word(w))
 		out.append(rules.barracks_rallies if Misfortune.has_building(w, "barracks") else 0)
 		out.append(rules.infirmary_heal if infirmary else 0)
 		out.append(rules.infirmary_return_percent if infirmary else 0)

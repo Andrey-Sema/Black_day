@@ -82,8 +82,8 @@ func test_seal_requires_the_single_defending_rally_hero_and_town_contract() -> v
 	assert_true(SiegeSession._begin_defense(w, GEN, true) == null)
 	assert_true("roster:" in SiegeRefusal.text(), SiegeRefusal.text())
 	nonhero.hero_gear = HeroProgress.Gear.NONE
-	hero.hero_gear = HeroProgress.Gear.VEST
-	assert_false(Roster._hero_gear_fits(hero, w), "incoming armour has no contract")
+	hero.hero_gear = 999
+	assert_false(Roster._hero_gear_fits(hero, w), "an unknown item has no contract")
 	hero.hero_gear = HeroProgress.Gear.SEAL
 	var commander := w.commander
 	w.commander = null

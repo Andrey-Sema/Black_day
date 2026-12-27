@@ -15,7 +15,7 @@ enum DeploymentField {
 	SQUAD_ID, FACE_X, FACE_Y, STANCE, WALL, PIECES, CAP, SPACING, BONUS_REACH,
 	MORALE, RESOLVE, DAMAGE, FLAT, GUARD, ARMOR, AIM, CRIT, POWDER, SCHOOL,
 	SHOT, KILL, EXTRA, WARD, HERO_BONUS, VETERAN, STEADY, GRADE, GRADE_SUPPORT, AURA,
-	AURA_REACH, DEPLOYMENT
+	AURA_REACH, DEPLOYMENT, HERO_VEST_ARMOR = DEPLOYMENT, VEST_DEPLOYMENT
 };
 enum SoldierField { ACTOR_ID, POS_X, POS_Y, ELEVATION, HP, MAX_HP, SOLDIER };
 
@@ -91,17 +91,21 @@ bool reserve_seat(int64_t seat, const BattleState &state, const siege_shadow::Ma
 // including the spellbook, director, fort and restore_roster, has validated.
 bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) {
 	if (actors.is_empty() || actors.size() % 4 || actors.size() > 4 * MAX_ACTORS ||
-			initial.size() < 3 || initial.size() > 100000 || initial[0] != 5 ||
+			initial.size() < 3 || initial.size() > 100000 || (initial[0] != 5 && initial[0] != 6) ||
 			initial[1] != double(actors.size() / 4) || initial[2] < 1 || initial[2] > MAX_ACTORS ||
 			!finite_packet(actors) || !finite_packet(initial)) return BD_NO;
 	std::vector<size_t> reserved;
 	std::vector<int64_t> claimed_seats;
+	const bool vest_wire = initial[0] == 6;
+	const int fields = vest_wire ? VEST_DEPLOYMENT : DEPLOYMENT;
+	if (vest_wire && (!defense.active || !defense.town)) return BD_NO;
+	bool vest_found = false;
 	int teams = 0;
 	int64_t at = 3;
 	for (int64_t i = 0; i < actors.size(); i += 4) {
 		const auto *record = actors.ptr() + i;
 		if (record[0] < 0 || record[0] != std::floor(record[0]) || size_t(record[0]) >= roster.size() ||
-				at + DEPLOYMENT > initial.size()) return BD_NO;
+				at + fields > initial.size()) return BD_NO;
 		const auto type = size_t(record[0]);
 		const auto &d = roster[type];
 		const auto count = int64_t(record[3]);
@@ -109,8 +113,8 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		if (!map.bounds.has_point(anchor) || count <= 0 || count > d.size || double(count) != record[3] ||
 				int64_t(w.actors.size()) + count > MAX_ACTORS) return BD_NO;
 		const auto *row = initial.ptr() + at;
-		at += DEPLOYMENT;
-		for (int k = 0; k < DEPLOYMENT; ++k) {
+		at += fields;
+		for (int k = 0; k < fields; ++k) {
 			if (k != FACE_X && k != FACE_Y && k != SPACING && k != BONUS_REACH &&
 					row[k] != std::floor(row[k])) return BD_NO;
 		}
@@ -130,6 +134,9 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		}
 		if (row[AIM] > 100 || row[POWDER] > 100 || row[WARD] > 100 || row[STEADY] > 100 || row[GRADE] > 3 ||
 				row[AURA_REACH] < 100 || row[AURA_REACH] > 300) return BD_NO;
+		const auto vest = vest_wire ? int64_t(row[HERO_VEST_ARMOR]) : 0;
+		if (vest < 0 || vest > 100 || (vest && (vest_found || d.team != 0 || count != 1))) return BD_NO;
+		vest_found = vest_found || vest != 0;
 		teams |= 1 << d.team;
 		anchors.insert_team(anchor,w.squads.size(), d.team);
 		auto &s = w.squads.emplace_back();
@@ -144,6 +151,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		s.key = {int64_t(w.squads.size()), w.generation};
 		s.team = d.team;
 		s.hero_bonus = int64_t(row[HERO_BONUS]);
+		s.hero_vest_armor = vest;
 		s.veteran_resolve = int64_t(row[VETERAN]);
 		s.veteran_grade = int64_t(row[GRADE]);
 		s.veteran_support = int64_t(row[GRADE_SUPPORT]);
@@ -218,16 +226,18 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		}
 		if (high && middle / real_t(count) != anchor) return BD_NO;
 	}
-	return teams == (defense.active ? 1 : 3) && at < initial.size() && double(w.actors.size()) == initial[2];
+	return vest_found == vest_wire && teams == (defense.active ? 1 : 3) &&
+			at < initial.size() && double(w.actors.size()) == initial[2];
 }
 
 // Morale and wall rules arrive after bodies. Verify that no second allocator
 // or wounds payload moved soldiers, changed their HP or reoccupied the wall.
 bool NativeSiegeSession::Core::restore_roster(const F &initial) {
 	if (!w.combat.morale || w.squads.size() != orders.size() || w.actors.size() != motion.size()) return BD_NO;
+	const int fields = initial[0] == 6 ? VEST_DEPLOYMENT : DEPLOYMENT;
 	int64_t at = 3;
 	for (auto &s : w.squads) {
-		if (at + DEPLOYMENT > initial.size()) return BD_NO;
+		if (at + fields > initial.size()) return BD_NO;
 		const auto *row = initial.ptr() + at;
 		const auto &d = roster[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
 		const auto &o = orders[size_t(s.key.id - 1)];
@@ -240,7 +250,7 @@ bool NativeSiegeSession::Core::restore_roster(const F &initial) {
 				(s.wall_section >= 0 && row[SPACING] != std::min(d.spacing, d.radius * wall_ratio))) return BD_NO;
 		s.spirit.baseline = int64_t(row[MORALE]);
 		s.spirit.resolve = int64_t(row[RESOLVE]);
-		at += DEPLOYMENT + int64_t(s.wall_modules.size());
+		at += fields + int64_t(s.wall_modules.size());
 		for (auto key : s.members) {
 			if (at + SOLDIER > initial.size()) return BD_NO;
 			const auto &a = w.actors[size_t(key.id - 1)];

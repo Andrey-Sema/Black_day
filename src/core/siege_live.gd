@@ -108,9 +108,7 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 			SiegeSession.Defense.Town.first(w)
 			and (
 				not SiegeSession.Defense.Town.fits(w)
-				or SiegeRefusal.hit(
-					w.supplies.armor != (2 if CampaignSmithy.full(state) else 0), "forge: armor"
-				)
+				or SiegeRefusal.hit(not w.supplies.armor_matches(state), "forge: armor")
 				or SiegeRefusal.hit(
 					w.supplies.smithy_working != CampaignSmithy.staffed(state), "forge: smithy crew"
 				)

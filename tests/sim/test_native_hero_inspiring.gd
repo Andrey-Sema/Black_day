@@ -111,11 +111,15 @@ func test_inspiring_has_the_same_own_and_nearby_ally_morale_as_reference() -> vo
 	print("Inspiring morale: ", observed[0][0], " -> ", observed[1][0])
 
 
-func _finish(runner: SimRunner, replay: Replay, state: CampaignState, winner: int) -> void:
+func _finish(
+	runner: SimRunner, replay: Replay, state: CampaignState, winner: int, mastery := "inspiring"
+) -> void:
 	var w := runner.world
 	while w.tick < w.siege.assault_end + 2400 and w.get_winner() == SimWorld.NO_WINNER:
 		runner.start(100)
 		runner.collect()
+		if runner.live.display != null:
+			runner.live.take_display(w)
 		if runner.last_tick_count <= 0 or w.cpp_failed:
 			break
 	assert_false(w.cpp_failed)
@@ -141,9 +145,11 @@ func _finish(runner: SimRunner, replay: Replay, state: CampaignState, winner: in
 	else:
 		# Defeats are not reopenable checkpoints by design; the signed morning is retried.
 		assert_eq(state.phase, CampaignState.Phase.DEFEAT)
-	assert_eq(row.get("mastery"), "inspiring", "permanent choice stays in the signed roster")
+	assert_eq(row.get("mastery"), mastery, "permanent choice stays in the signed roster")
 	print(
-		"Inspiring terminal: ",
+		"Hero mastery ",
+		mastery,
+		" terminal: ",
 		state.story_id,
 		" t",
 		w.tick,
@@ -157,22 +163,21 @@ func test_inspiring_respects_the_existing_veteran_and_single_hero_contract() -> 
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	var state := _state(db, "steady")
+	var state := _state(db, "inspiring")
 	if state == null:
 		return
 	assert_true(CampaignBattle.begin(state, false))
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	assert_false(SimRunner.new(world, false).begin_defense(state, GEN + 20))
-	assert_true("roster: captain" in SiegeRefusal.text(), SiegeRefusal.text())
 	var hero := world.get_squad(world.supplies.deployment[HERO])
-	assert_false(Roster._hero_mastery_fits(hero, world), "STEADY has a different effect")
+	assert_true(Roster._hero_mastery_fits(hero, world))
 	hero.hero_mastery = 999
 	assert_false(Roster._hero_mastery_fits(hero, world), "unknown mastery")
 	assert_true(SiegeSession._begin_defense(world, GEN + 21, true) == null)
-	hero.hero_mastery = HeroProgress.Mastery.INSPIRING
 	hero.hero_level = db.rules.heroes.veteran_level - 1
-	assert_false(Roster._hero_mastery_fits(hero, world), "not a veteran yet")
-	assert_true(SiegeSession._begin_defense(world, GEN + 22, true) == null)
+	for choice: int in [HeroProgress.Mastery.INSPIRING, HeroProgress.Mastery.STEADY]:
+		hero.hero_mastery = choice
+		assert_false(Roster._hero_mastery_fits(hero, world), "not a veteran yet")
+		assert_true(SiegeSession._begin_defense(world, GEN + 22, true) == null)
 	hero.hero_level = 3
 	hero.hero_mastery = HeroProgress.Mastery.UNDECIDED
 	world.squads[0].hero_mastery = HeroProgress.Mastery.INSPIRING
@@ -224,3 +229,93 @@ func test_inspiring_prepared_veteran_keeps_choice_after_victory() -> void:
 		return
 	_finish(runner, replay, state, 0)
 	assert_true(state.phase in [CampaignState.Phase.NIGHT, CampaignState.Phase.VICTORY])
+
+
+func test_steady_choice_is_exactly_the_existing_veteran_passive() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var packet := PackedByteArray()
+	var hits: Array = []
+	for option: String in ["", "steady"]:
+		var gd := _open(db, option, false, GEN + 40)
+		var native := _open(db, option, true, GEN + 41 + int(option == "steady"))
+		if gd.is_empty() or native.is_empty():
+			return
+		var runner: SimRunner = native[0]
+		var reference: SimRunner = gd[0]
+		var actual := _roster_bytes(runner.world)
+		assert_false(actual.is_empty())
+		if option.is_empty():
+			packet = actual
+		else:
+			assert_true(packet == actual, "explicit Steady must not change the roster packet")
+		var native_morale := _morale(runner)
+		var gd_morale := _morale(reference)
+		assert_eq(native_morale, gd_morale)
+		assert_eq(native_morale[0], PackedInt32Array([129, 245, 118, 118, 150, 150]))
+		var actual_hit := _steady_melee(runner, native[1] as Replay, true)
+		var oracle_hit := _steady_melee(reference, gd[1] as Replay, false)
+		assert_false(
+			actual_hit.is_empty() or oracle_hit.is_empty(), "actual hero melee is required"
+		)
+		if actual_hit.is_empty() or oracle_hit.is_empty():
+			return
+		# The solvers take different routes and need not share critical RNG.
+		# Within each solver the choice must change nothing about the actual hit.
+		if option.is_empty():
+			hits = [actual_hit, oracle_hit]
+		else:
+			assert_eq(hits, [actual_hit, oracle_hit], "same damage, tick, target and critical")
+			print("Steady roster bytes identical: ", actual.size(), "; hero melee C++/GD: ", hits)
+			_finish(runner, native[1] as Replay, native[2] as CampaignState, 1, "steady")
+
+
+func _roster_bytes(w: SimWorld) -> PackedByteArray:
+	var works := SiegeSession.Defense.configuration(w, true)
+	var templates := SiegeSession.Ring.fresh(w.db, w.rng_seed, w.army_balance, works)
+	if templates == null:
+		return PackedByteArray()
+	templates.attacker_controlled = false
+	templates.siege_tuning = w.siege_tuning
+	templates.castle_balance = w.castle_balance
+	templates.siege.tower_rate = w.siege.tower_rate
+	var payload := Roster.capture(w, templates)
+	return PackedByteArray() if payload.is_empty() else var_to_bytes(payload)
+
+
+func _steady_melee(runner: SimRunner, replay: Replay, native: bool) -> Array:
+	var w := runner.world
+	var hero := w.get_squad(w.supplies.deployment[HERO])
+	if native:
+		assert_true(runner.live.enable_display(w))
+	var enemies := w.allied_squads(1)
+	if enemies.is_empty():
+		return []
+	var soldier_id := hero.members[0].id
+	var attack := AttackCommand.create(w.tick + 1, PackedInt32Array([hero.id]), enemies[0].id)
+	if not _record_order(runner, replay, attack):
+		return []
+	while w.tick < 2400 and hero.is_alive() and w.get_winner() == SimWorld.NO_WINNER:
+		runner.start(1)
+		var events := runner.collect()
+		if native:
+			events.append_array(runner.live.take_display(w))
+		if runner.last_tick_count != 1 or w.cpp_failed:
+			break
+		for event: SimEvent in events:
+			if (
+				event.type == SimEvent.Type.HIT
+				and event.source_id == soldier_id
+				and not event.ranged
+			):
+				return [w.tick, event.amount, event.target_id, event.critical]
+	return []
+
+
+func _record_order(runner: SimRunner, replay: Replay, command: SimCommand) -> bool:
+	if not runner.queue_command(command):
+		fail("valid order rejected: %s / %s" % [command.get_kind(), runner.refusal])
+		return false
+	replay.record(command)
+	return true
