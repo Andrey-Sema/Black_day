@@ -19,7 +19,6 @@ const FALLEN := "This part of the wall has fallen: nobody can stand there."
 const TAKEN := "The enemy holds this part of the wall."
 const WHOLE := "There is nothing to repair here."
 const SMITHY := "The gates are mended only while the smithy works."
-const BROKEN_GATE := "A broken gate is rebuilt only after the battle."
 const GATE_GONE := "The gate is broken down."
 const NO_TAR := "There is no tar to light here."
 const NO_LADDER := "Only a ladder or a siege tower can be pushed off the wall."
@@ -147,11 +146,8 @@ static func _of_repair(world: SimWorld, target: int) -> String:
 		return TAKEN
 	if not siege.needs_repair(section):
 		return WHOLE
-	if section.gate:
-		if section.hp <= 0:
-			return BROKEN_GATE
-		if CampaignSmithy.siege_gate_blocked(world, siege):
-			return SMITHY
+	if section.gate and CampaignSmithy.siege_gate_blocked(world, siege):
+		return SMITHY
 	return ""
 
 

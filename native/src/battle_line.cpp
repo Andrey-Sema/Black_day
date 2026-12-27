@@ -24,6 +24,23 @@ struct Rank {
 	Vec facing;
 };
 
+// A wide selection can put peripheral ranks on the other side of a
+// swollen wall than the clicked destination. Fit those ranks to the
+// requested field (or courtyard) before testing their paths.
+Vec rank_on_side(const siege_shadow::Map &geometry, const Rank &r, int side, bool outward) {
+	const Vec lateral(-r.facing.y,r.facing.x);
+	const double x_span = std::abs(r.facing.x)*r.depth + std::abs(lateral.x)*r.width*0.5 + r.body;
+	const double y_span = std::abs(r.facing.y)*r.depth + std::abs(lateral.y)*r.width*0.5 + r.body + 8;
+	const int normal = outward ? side : -side;
+	double y = r.point.y;
+	for (const auto &part : side < 0 ? geometry.top : geometry.bottom) {
+		if (part.hi < r.point.x-x_span || part.lo > r.point.x+x_span) continue;
+		const double edge = part.line + normal*(geometry.half+(outward ? 0 : part.deep)+y_span);
+		y = normal < 0 ? std::min(y,edge) : std::max(y,edge);
+	}
+	return vec(r.point.x,y);
+}
+
 bool coordinate(int64_t raw, real_t &value) {
 	if (raw < INT32_MIN || raw > INT32_MAX) return BD_NO;
 	const auto bits = int32_t(raw);
@@ -295,17 +312,41 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 					!geometry.step(r.anchor,r.point,r.body).is_equal_approx(r.point)));
 	};
 	if (defense.commanded) {
+		const auto is_yard = [&](Vec pnt) {
+			return pnt.x >= geometry.rear && pnt.x < geometry.x && !geometry.outside(pnt);
+		};
+		const bool ring_group = ranks.size() > 1 && geometry.west &&
+				!geometry.top.empty() && !geometry.bottom.empty();
+		const int field = ring_group ? geometry.beside(center) : 0;
+		const bool outward = field && std::any_of(ranks.begin(),ranks.end(),
+				[&](const Rank &r) { return is_yard(r.anchor); });
+		const bool homeward = ring_group && is_yard(center) &&
+				std::any_of(ranks.begin(),ranks.end(),
+						[&](const Rank &r) { return geometry.beside(r.anchor) != 0; });
+		const auto same_field = [&](Vec pnt) {
+			if (outward && pnt.x >= geometry.rear && pnt.x < geometry.x)
+				return geometry.beside(pnt) == field;
+			return !homeward || is_yard(pnt);
+		};
 		// A long line does not fit every yard: a squad whose place is behind a wall or a house
 		// closes up to the middle of the line; one with no way there at all keeps its post.
 		const auto settles = [&](Rank &r) {
-			if (reaches(r)) return true;
+			const auto ok = [&] { return same_field(r.point) && reaches(r); };
+			if (ok()) return true;
 			const auto place = r.point;
+			if (!same_field(place)) {
+				const int edge = outward ? field : geometry.beside(place);
+				if (edge) {
+					r.point = rank_on_side(geometry,r,edge,outward);
+					if (geometry.available(r.point,r.body) && ok()) return true;
+				}
+			}
 			for (int step = CLOSE_UP-1; ranks.size() > 1 && step >= 0; --step) {
 				r.point = point + (place-point)*real_t(double(step)/CLOSE_UP);
-				if (reaches(r)) return true;
+				if (ok()) return true;
 			}
 			r.point = place;
-			return near_ground(map,r.point,[&] { return reaches(r); });
+			return near_ground(map,r.point,ok);
 		};
 		const auto kept = std::stable_partition(ranks.begin(),ranks.end(),settles);
 		if (kept == ranks.begin()) return BD_NO;

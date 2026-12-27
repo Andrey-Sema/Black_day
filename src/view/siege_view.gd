@@ -8,6 +8,9 @@ const CONDITION_HEAVY := Color("c8553d")
 ## The attackers' colour on works and labels (the enemy camp).
 const ENEMY_RED := Color("ff6a55")
 const CAMP_FOOT_OFFSET := Vector2(0.0, 12.0)
+const SECTION_MARKER_OFFSET := Vector2(-16, 16)
+const BREACH_CAPTION := "BREACH"
+const BREACH_CAPTION_SIZE := 14
 
 ## While set, labels are kept here (point, text, colour, size) instead of drawn: the landscape
 ## draws them on a layer of their own, clear of the season's cover (SeasonCap).
@@ -369,9 +372,9 @@ static func _section_towers(
 
 
 static func _section_status(canvas: Node2D, section: SiegeSegment, center: Vector2) -> void:
-	var marker := center + Vector2(-16, 16)
+	var marker := center + SECTION_MARKER_OFFSET
 	if section.hp == 0:
-		_label(canvas, marker, "BREACH", Color("f1dcac"), 14)
+		_label(canvas, marker, BREACH_CAPTION, Color("f1dcac"), BREACH_CAPTION_SIZE)
 		return
 	var bar := func(on: Node2D) -> void: condition_bar(on, marker, 32.0, section.hp, section.max_hp)
 	health_bar(canvas, bar)

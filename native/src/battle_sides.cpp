@@ -110,6 +110,23 @@ bool clear_leg(const siege_shadow::Map &map, Vec from, Vec goal, double body) {
 			map.detour(from,goal,body).is_equal_approx(goal);
 }
 
+// Once a returning squad reaches a fallen rear module, cross that actual
+// opening before reconsidering another one. Map::goal's legacy rear scoring
+// can change its mind when the first entry becomes an exit, or keep offering
+// the entry of a swollen module because it is far from the nominal rear.
+std::optional<Vec> rear_breach_exit(const siege_shadow::Map &map, Vec from, Vec goal, double body) {
+	const auto pad = map.half + body + 4;
+	if (from.x >= map.rear + pad || goal.x <= map.rear || map.beside(from)) return std::nullopt;
+	if (from.x >= map.rear && clear_leg(map,from,goal,body)) return std::nullopt;
+	for (const auto &gap : map.back) {
+		if (!gap.open || gap.standing || !gap.admits(map.opening,from.y,0)) continue;
+		const auto inside = vec(gap.line + gap.deep + pad,gap.middle());
+		if (from.x < gap.line - pad - 6 || from.x >= inside.x - 2 || goal.x < inside.x) continue;
+		if (clear_leg(map,from,inside,body)) return inside;
+	}
+	return std::nullopt;
+}
+
 // The taut corner chooser may alternate between two different corners
 // of a swollen inner curtain after a squad rallies close to it. When the
 // chosen door cannot be approached directly, first align along a clear
@@ -349,6 +366,7 @@ std::optional<Vec> NativeSiegeSession::Core::east_way(Vec from, Vec goal, double
 // rides round the corner tower.
 Vec NativeSiegeSession::Core::sally_way(Vec from, Vec goal, double body) const {
 	const bool away = abroad(map,from), out = abroad(map,goal);
+	if (!out) if (const auto exit = rear_breach_exit(map,from,goal,body)) return *exit;
 	if (out && away) {
 		if (map.beside(from))
 			if (const auto clear = clear_side_door(map,from,goal,body)) return *clear;

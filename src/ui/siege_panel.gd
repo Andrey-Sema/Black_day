@@ -465,16 +465,9 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 	var infantry := squads.any(
 		func(squad: SimSquad) -> bool: return not squad.def.has_tag(&"cavalry")
 	)
-	var gate_lost := gate.hp == 0 or gate.captured
-	_block(ACTION.OPEN_GATE, gate_lost, UiHints.SECTION_TAKEN)
-	_block(ACTION.LOWER_GRATE, gate_lost, UiHints.SECTION_TAKEN)
-	var broken := (
-		siege.incidents != null
-		and siege.incidents.gate_broken
-		and gate.index == siege.fortress.gate_index
-	)
-	_block(ACTION.OPEN_GATE, broken, UiHints.GATE_BROKEN)
-	_block(ACTION.LOWER_GRATE, broken, UiHints.GATE_BROKEN)
+	var mechanism := SiegeGatePicker.mechanism_reason(siege, gate)
+	_block(ACTION.OPEN_GATE, not mechanism.is_empty(), mechanism)
+	_block(ACTION.LOWER_GRATE, not mechanism.is_empty(), mechanism)
 	var post := siege.fortress.segment(_repair_choice) if _repair_choice >= 0 else section
 	_block(ACTION.MOUNT, post.hp == 0, UiHints.SECTION_DOWN)
 	_block(ACTION.MOUNT, not infantry, UiHints.NEEDS_INFANTRY)
