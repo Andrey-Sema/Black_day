@@ -22,6 +22,7 @@ const COUNT := 14
 ## Named plans are stable story data. The last three plans respond to a previous day's camp
 ## and remain the director's decision, not an opening option.
 const AUTHORED_KEY := "expedition_defense"
+const GARRISON_KEY := "expedition_garrison"
 const OPENING_PLANS: Dictionary[String, int] = {
 	"line": Plan.LINE,
 	"north": Plan.NORTH,
@@ -106,6 +107,29 @@ static func authored_plan(value: Variant) -> int:
 	return DataConvert.to_int(OPENING_PLANS.get(str(value), -1))
 
 
+## A draft names existing faction slots. It can repeat up to the normal garrison cap.
+## The purse still buys each squad, inherited survivors survive, and patrol policy wins.
+static func garrison_valid(value: Variant, db: GameDB, row: Dictionary) -> bool:
+	if not value is Array or db.factions == null:
+		return false
+	var act := DataConvert.to_int(row.get("act"), 0)
+	var caps := db.rules.director.story_garrison_squads
+	if act < 1 or act > caps.size():
+		return false
+	var roles := value as Array
+	if roles.is_empty() or roles.size() > caps[act - 1]:
+		return false
+	var faction: Dictionary = db.factions.factions.get(
+		str(row.get("faction")), db.factions.factions["barons"]
+	)
+	for role: Variant in roles:
+		if not role is String or role not in ROLES.values():
+			return false
+		if not db.has_unit(StringName(str(faction.get(role, "")))):
+			return false
+	return true
+
+
 static func _opening_plan(state: CampaignState, db: GameDB) -> int:
 	var node := db.story.nodes[state.story_id]
 	if node.has(AUTHORED_KEY):
@@ -170,7 +194,8 @@ func install(world: SimWorld, row: Dictionary, configuration: Dictionary) -> voi
 		_repair(world)
 	_grow_keep(world)
 	_build(world)
-	_muster(world, row, front)
+	var authored: Array = configuration.get(GARRISON_KEY, [])
+	_muster(world, row, front, authored)
 
 
 func _pay(category: String, price: int) -> bool:
@@ -247,7 +272,7 @@ func _build(world: SimWorld) -> void:
 					_pay("traps", price)
 
 
-func _muster(world: SimWorld, row: Dictionary, front: Dictionary) -> void:
+func _muster(world: SimWorld, row: Dictionary, front: Dictionary, authored: Array) -> void:
 	var faction: Dictionary = world.db.factions.factions.get(
 		str(row.get("faction")), world.db.factions.factions["barons"]
 	)
@@ -263,10 +288,14 @@ func _muster(world: SimWorld, row: Dictionary, front: Dictionary) -> void:
 			kind = StringName(str(guard["kind"]))
 			fit = DataConvert.to_int(guard["fit"])
 		else:
-			var key := draft[i % draft.length()]
+			var role := (
+				str(authored[i % authored.size()])
+				if not authored.is_empty()
+				else str(ROLES[draft[i % draft.length()]])
+			)
 			if i < rules.expedition_sortie[policy]:
-				key = "F" if policy != Plan.BREAKOUT or i % 2 == 0 else "L"
-			kind = StringName(str(faction[ROLES[key]]))
+				role = "flank" if policy != Plan.BREAKOUT or i % 2 == 0 else "line"
+			kind = StringName(str(faction[role]))
 			if not _pay("army", world.db.get_unit(kind).cost_gold):
 				continue
 		if fit < 0 and world.opening != null and world.opening.defer_garrison(i, cap, kind):

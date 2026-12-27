@@ -301,7 +301,12 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false, hel
 		or s.morale_immune
 		or s.hero_level < 1
 		or s.hero_level > 1 and not s.def.has_tag(&"hero")
-		or s.hero_gear
+		# The captain's paid sword only adds melee damage, already carried in HERO_BONUS.
+		# A vest changes incoming armour and a seal has another ability contract.
+		or (
+			s.hero_gear != HeroProgress.Gear.NONE
+			and not (s.def.id == &"captain" and s.hero_gear == HeroProgress.Gear.SWORD)
+		)
 		or s.hero_mastery
 		or s.veteran_grade not in [0, 1, 2, 3]
 	):
