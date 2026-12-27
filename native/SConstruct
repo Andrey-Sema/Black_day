@@ -45,6 +45,10 @@ if env["platform"] == "windows" and env.get("is_msvc", False):
     env.Append(CCFLAGS=["/external:anglebrackets", "/external:W0"])
 else:
     env.Append(CCFLAGS=["-ffp-contract=off", "-fno-fast-math", "-Wall", "-Wextra", "-Werror"])
+    # Catch member/local shadowing on the fast Linux build too (MSVC C4458 is /WX).
+    # The cloned extension environment does not add this flag to godot-cpp itself.
+    if env["platform"] == "linux":
+        env.Append(CCFLAGS=["-Wshadow"])
     # godot-cpp's own headers (class macros) trip -Wunused-parameter.
     env.Append(CCFLAGS=["-Wno-unused-parameter"])
 for flag in ["-ffast-math", "-Ofast", "-funsafe-math-optimizations", "-ffp-contract=fast",

@@ -38,17 +38,35 @@ const MAX_SITES := CampaignBuildings.MAX_SITES
 
 
 ## A full courtyard, including a later defense after the physical magazine was lost.
-## Leave a valid old three-site second morning on its original packet.
+## Leave an unenhanced old three-site second morning on its original packet.
 ## A campaign's castle with nothing built yet is a courtyard too: its owner takes every order
 ## and the enemy answers its defenders (before 0.36 group orders were refused there).
 static func first(w: SimWorld) -> bool:
 	if w.siege.works.buildings.is_empty() and not _campaign_castle(w):
 		return false
-	return (
-		w.commander.camp_day == 1
-		or w.siege.powder_hp != 0
-		or (no_store(w) and not _legacy_courtyard(w))
-	)
+	if w.commander.camp_day == 1 or w.siege.powder_hp != 0:
+		return true
+	var legacy := _legacy_courtyard(w)
+	if legacy:
+		return w.supplies.town_forge_rules and _requires_full_yard(w)
+	return no_store(w)
+
+
+## The legacy three-site packet has neither total armor nor the captain's
+## Rally/vest contract. Author those already supported mechanics as a full town.
+## The required format is chosen before validating the facts: a false claim
+## about the destroyed magazine must still meet the typed town's checks.
+static func _requires_full_yard(w: SimWorld) -> bool:
+	if w.supplies.armor > 0:
+		return true
+	for squad in w.squads:
+		if (
+			squad.team == 0
+			and squad.def.id == &"captain"
+			and squad.hero_gear in [HeroProgress.Gear.SEAL, HeroProgress.Gear.VEST]
+		):
+			return true
+	return false
 
 
 static func _campaign_castle(w: SimWorld) -> bool:
