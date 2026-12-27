@@ -110,6 +110,30 @@ bool clear_leg(const siege_shadow::Map &map, Vec from, Vec goal, double body) {
 			map.detour(from,goal,body).is_equal_approx(goal);
 }
 
+// The taut corner chooser may alternate between two different corners
+// of a swollen inner curtain after a squad rallies close to it. When the
+// chosen door cannot be approached directly, first align along a clear
+// tangent on the courtyard side. Retreat to the actual deepest intervening
+// module if necessary; every leg is still subject to the normal collision.
+std::optional<Vec> inner_side_approach(const siege_shadow::Map &map, const SidePassage &door, Vec from, double body) {
+	if (clear_leg(map,from,door.inner,body)) return std::nullopt;
+	auto aligned = vec(door.inner.x,from.y);
+	if (clear_leg(map,from,aligned,body) && clear_leg(map,aligned,door.inner,body)) return aligned;
+	const double left = std::min(double(from.x),double(door.inner.x))-body;
+	const double right = std::max(double(from.x),double(door.inner.x))+body;
+	double safe_y = from.y;
+	for (const auto &part : door.side < 0 ? map.top : map.bottom) {
+		if (part.hi < left || part.lo > right) continue;
+		const auto edge = part.line - door.side*(map.half + part.deep + body + 8);
+		safe_y = door.side < 0 ? std::max(safe_y,edge) : std::min(safe_y,edge);
+	}
+	const auto retreat = vec(from.x,safe_y);
+	aligned = vec(door.inner.x,safe_y);
+	if (siege_shadow::dist(from,retreat) > 1 && clear_leg(map,from,retreat,body) &&
+			clear_leg(map,retreat,aligned,body) && clear_leg(map,aligned,door.inner,body)) return retreat;
+	return std::nullopt;
+}
+
 // Outside-to-outside travel is independent of whether another gate opens
 // during the walk. On the same field keep the old direct way when clear;
 // otherwise use a bounded number of perpendicular road legs. The existing
@@ -349,6 +373,8 @@ Vec NativeSiegeSession::Core::sally_way(Vec from, Vec goal, double body) const {
 			if (const auto post = return_post(map,from,goal,body)) return *post;
 		}
 		if (open) {
+			if (!away && !clear_leg(map,from,goal,body))
+				if (const auto approach = inner_side_approach(map,*open,from,body)) return *approach;
 			if (!away && !sally_breach(map,field,body)) return open->road;
 			// On another exterior field, approach the selected side road
 			// first. At an eastern corner, merely sharing its height with

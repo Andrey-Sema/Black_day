@@ -38,7 +38,17 @@ bool NativeSiegeSession::Core::needs_mending(int64_t section) const {
 	if (section<0 || size_t(section)>=w.sections.size() || repairs<=0) return false;
 	const auto &part = w.sections[size_t(section)];
 	if (part.captured || part.field) return false;
-	if (part.flammable_gate && (part.hp<=0 || !gates_mended())) return false;
+	if (part.flammable_gate) {
+		if (!gates_mended()) return false;
+		if (part.hp<=0) {
+			// A ruined gate may be raised only by a real town's staffed forge.
+			// The old/untyped workless packets do not name the smithy and market.
+			const auto &work = defense.work;
+			if (!defense.town || !work.enabled ||
+					std::count_if(work.sites.begin(),work.sites.end(),[](const auto &site) { return site.forge; })<2)
+				return false;
+		}
+	}
 	if (part.hp<part.max_hp) return true;
 	return std::any_of(w.towers.begin(),w.towers.end(),[&](const auto &t) {
 		return !t.on_field && t.section==section && t.hp>0 && t.hp<t.max_hp;
