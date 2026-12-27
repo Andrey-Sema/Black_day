@@ -6,13 +6,14 @@ const SIEGE := "union_siege"
 const ARCHER := 6
 const GEN := 20391
 const PATH := "user://evacuation-receipt-save.json"
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const DefenseDay = preload("res://src/sim/siege/siege_session_defense_day.gd")
 
 
 func test_partial_evacuation_with_wall_garrison_settles_after_signed_restore() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := _morning(db)
 	if state == null:
 		return
@@ -147,7 +148,7 @@ func _completed_profile(state: CampaignState, db: GameDB) -> void:
 
 
 func test_destroyed_keep_cannot_be_loaded_into_a_playable_battle() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := _morning(db)
 	if state == null:
 		return

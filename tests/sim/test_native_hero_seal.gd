@@ -6,6 +6,7 @@ const RAVEN := "res://tests/sim/fixtures/raven_keep_d3_morning.json"
 const SALT := "res://tests/sim/fixtures/salt_road_d2_night.json"
 const GEN := 20875
 const HERO := 10
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Town = preload("res://src/sim/siege/siege_session_town.gd")
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 
@@ -21,7 +22,7 @@ func test_paid_seal_rallies_in_real_salt_second_night() -> void:
 func test_paid_seal_survives_a_won_battle_and_casualty_settlement() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := StoryProfile.new().prepare(db, "raven_keep")
 	var before := state.gold
 	assert_eq(HeroProgress.equip(state, HERO, HeroProgress.Gear.SEAL, db), "")
@@ -61,7 +62,7 @@ func test_paid_seal_survives_a_won_battle_and_casualty_settlement() -> void:
 func test_seal_requires_the_single_defending_rally_hero_and_town_contract() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var fight := _open(RAVEN, db, HeroProgress.Gear.SEAL, false)
 	if fight.is_empty():
 		return
@@ -107,7 +108,7 @@ func test_seal_requires_the_single_defending_rally_hero_and_town_contract() -> v
 func _case(path: String, seed_value: int, affected: PackedInt32Array) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	# Both solvers preserve the ordinary cooldown. The GDScript paid control
 	# is the oracle for the already present native Rally packet.
 	for gear: int in [HeroProgress.Gear.NONE, HeroProgress.Gear.SEAL]:

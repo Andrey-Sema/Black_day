@@ -1,6 +1,7 @@
 extends TestCase
 ## Non-canonical QA compatibility projection. It exercises Act I's current
 ## battle mechanics under the draft's actual fields and route, not playable Act III.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Draft = preload("res://tools/qa/future_contract_probe.gd")
 const Play = preload("res://tools/act1_play.gd")
 const Verify = preload("res://tools/act1_defense_replay.gd")
@@ -95,7 +96,7 @@ func _finish(runner: SimRunner, replay: Replay, state: CampaignState) -> void:
 func test_projected_baron_paid_shield_captain_matches_actual_first_wave() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	# CampaignCodec decodes with the compatibility catalog, never edits story.json.
 	var state := _morning(db)
 	assert_true(CampaignBattle.begin(state, false))
@@ -189,7 +190,7 @@ func _reserve_release(runner: SimRunner, reference: SimWorld) -> void:
 
 
 func test_baron_route_generalization_keeps_actual_feature_guards() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := _morning(db)
 	assert_true(CampaignBattle.begin(state, false))
 	var replay := CampaignBattle.scenario(state, db)
@@ -309,7 +310,7 @@ class CorruptBaronPacket:
 func test_mode40_rejects_malformed_counts_roles_and_legacy_packet() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := _morning(db)
 	assert_true(CampaignBattle.begin(state, false))
 	var replay := CampaignBattle.scenario(state, db)
@@ -341,7 +342,7 @@ func test_mode40_rejects_malformed_counts_roles_and_legacy_packet() -> void:
 func test_later_unsupported_wheel_is_refused_before_owner_starts() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := _morning(db, 1752026327)
 	assert_true(CampaignBattle.begin(state, false))
 	var replay := CampaignBattle.scenario(state, db)
@@ -375,10 +376,10 @@ func test_mode40_ranged_formation_drills_survive_closed_lane_waves() -> void:
 		[1752026422, [3535, 7110, 10700], [0, 2, 2]],
 		[1752026436, [3285, 6605, 9975], [0, 0, 0]],
 	]
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	for i in CASES.size():
 		# Build a fresh catalog for each replay, not the previous projection.
-		db = GameDB.load_default(SimWorld.TICK_RATE)
+		db = Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 		var state := _morning(db, DataConvert.to_int(CASES[i][0]), false)
 		assert_true(state != null and state.verified)
 		assert_true(CampaignBattle.begin(state, false))

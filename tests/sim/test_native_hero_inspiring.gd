@@ -3,6 +3,7 @@ extends TestCase
 ## columns. No mirrored ability or battle balance is needed to admit it.
 const RAVEN := "res://tests/sim/fixtures/raven_keep_d3_morning.json"
 const WHITE_MILL := "res://tests/sim/fixtures/white_mill_d1_after_salt_road.json"
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Verify = preload("res://tools/act1_defense_replay.gd")
 const HERO := 10
@@ -84,7 +85,7 @@ func _morale(runner: SimRunner) -> Array:
 func test_inspiring_has_the_same_own_and_nearby_ally_morale_as_reference() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var observed: Array = []
 	for option: String in ["", "inspiring"]:
 		var gd := _open(db, option, false, GEN)
@@ -156,7 +157,7 @@ func _finish(runner: SimRunner, replay: Replay, state: CampaignState, winner: in
 func test_inspiring_respects_the_existing_veteran_and_single_hero_contract() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := _state(db, "steady")
 	if state == null:
 		return
@@ -195,7 +196,7 @@ func test_inspiring_respects_the_existing_veteran_and_single_hero_contract() -> 
 func test_inspiring_prepared_veteran_keeps_choice_after_victory() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	# A signed real carry-over, not a freshly minted XP/treasury or a verified profile.
 	var state := CampaignCodec.decode(FileAccess.get_file_as_string(WHITE_MILL), db, false, true)
 	assert_true(state != null, CampaignCodec.trouble)
