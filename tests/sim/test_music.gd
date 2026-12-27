@@ -1,6 +1,7 @@
 extends TestCase
 ## The battle music follows the battle: quiet before it, the combat loop (Act 1 has no enemy
 ## factions), a tense loop while the gate is about to fall, then a fanfare or a lament.
+const Deck := preload("res://src/view/art/music_deck.gd")
 
 
 func test_music_follows_the_battle() -> void:
@@ -82,9 +83,6 @@ func test_single_soldiers_are_heard_only_zoomed_in_on_them() -> void:
 		"the din of the fighting is heard from afar, single blows up close"
 	)
 	assert_true(BattleSounds.din_volume(0.0, battle_view) < -60.0, "no fighting, no din")
-
-
-const Deck := preload("res://src/view/art/music_deck.gd")
 
 
 ## The title menu and the world map have a theme of their own; the pause menu keeps the battle's.

@@ -35,13 +35,13 @@ const EVERYWHERE := Rect2(-1e9, -1e9, 2e9, 2e9)
 var soldiers: SoldierArt
 var talk := TalkView.new()
 var subtitle: String = ""
+## The title menu or the world map covers the battle: their theme plays instead of its music.
+var title: bool = false
 var _subtitle_until: float = 0.0
 var _audible: bool = true
 
 var _voices: Array[AudioStreamPlayer2D] = []
 var _music := MusicDeck.new()
-## The title menu or the world map covers the battle: their theme plays instead of its music.
-var title: bool = false
 var _wind := AudioStreamPlayer.new()
 var _din := AudioStreamPlayer.new()
 ## How fierce the fighting is (0..1): each blow or death adds, it fades in seconds.
