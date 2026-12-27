@@ -37,6 +37,26 @@ static func text() -> String:
 	return " < ".join(_trail.slice(from)) if not _trail.is_empty() else "no reason noted"
 
 
+## The native owner can optionally capture notes from this thread for one synchronous call.
+## Older libraries of the same packet version already have the stage name but not these notes.
+static func capture_native() -> int:
+	if (
+		not ClassDB.class_exists(&"NativeSiegeSession")
+		or not ClassDB.class_has_method(&"NativeSiegeSession", &"admission_trace_begin")
+		or not ClassDB.class_has_method(&"NativeSiegeSession", &"admission_trace_end")
+	):
+		return 0
+	var ticket: int = ClassDB.class_call_static(&"NativeSiegeSession", &"admission_trace_begin")
+	return ticket
+
+
+## Always finish a started capture, even after success; the caller reports it only on refusal.
+static func finish_native(ticket: int) -> String:
+	if ticket == 0:
+		return ""
+	return str(ClassDB.class_call_static(&"NativeSiegeSession", &"admission_trace_end", ticket))
+
+
 ## Last process-wide native notes (native/src file:line). Useful just after a failed command
 ## or tick. They cannot prove which admission failed: the new attempt might not call C++ at all.
 static func native() -> String:

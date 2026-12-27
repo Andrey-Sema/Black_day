@@ -19,6 +19,22 @@ enum Plan {
 	BREAKOUT
 }
 const COUNT := 14
+## Named plans are stable story data. The last three plans respond to a previous day's camp
+## and remain the director's decision, not an opening option.
+const AUTHORED_KEY := "expedition_defense"
+const OPENING_PLANS: Dictionary[String, int] = {
+	"line": Plan.LINE,
+	"north": Plan.NORTH,
+	"south": Plan.SOUTH,
+	"crossfire": Plan.CROSSFIRE,
+	"battery": Plan.BATTERY,
+	"snipers": Plan.SNIPERS,
+	"marsh": Plan.MARSH,
+	"redoubt": Plan.REDOUBT,
+	"pikes": Plan.PIKES,
+	"fire": Plan.FIRE,
+	"reserve": Plan.RESERVE,
+}
 ## Faction slots: line, brace, screen, special and flanker. Strings repeat to the cap.
 const ROLES := {"L": "line", "B": "brace", "S": "screen", "R": "special", "F": "flank"}
 const DRAFT: Array[String] = [
@@ -84,18 +100,30 @@ func _init(plan: int, gold: int) -> void:
 	purse = gold
 
 
-static func select(state: CampaignState, db: GameDB) -> int:
-	# Deal each doctrine twice across the 28 authored lower routes. A seeded
-	# sandbox may vary its opening without affecting the regular campaign.
+static func authored_plan(value: Variant) -> int:
+	if not value is String:
+		return -1
+	return DataConvert.to_int(OPENING_PLANS.get(str(value), -1))
+
+
+static func _opening_plan(state: CampaignState, db: GameDB) -> int:
+	var node := db.story.nodes[state.story_id]
+	if node.has(AUTHORED_KEY):
+		return authored_plan(node[AUTHORED_KEY])
+	# The old seeded deal is unchanged for scenes that don't name their plan.
 	var ordinal := 0
 	for id in db.story.order:
 		if id == state.story_id:
 			break
 		ordinal += int(db.story.is_assault(id))
-	var seed_offset := state.seed_value - DataConvert.to_int(db.story.nodes[state.story_id]["seed"])
-	var opening := posmod(ordinal * 5 + seed_offset, COUNT)
+	var seed_offset := state.seed_value - DataConvert.to_int(node["seed"])
+	return posmod(ordinal * 5 + seed_offset, COUNT)
+
+
+static func select(state: CampaignState, db: GameDB) -> int:
+	var opening := _opening_plan(state, db)
 	var front := state.expedition_front
-	if front.is_empty():
+	if opening < 0 or front.is_empty():
 		return opening
 	var previous := DataConvert.to_int(front["policy"])
 	if (

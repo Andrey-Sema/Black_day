@@ -88,23 +88,39 @@ static func read(path: String = PATH) -> BattleSave:
 	var data: Variant = DataConvert.parse_json(payload)
 	if not data is Dictionary:
 		return null
-	var fields: Dictionary = data
+	var save := _read_fields(data as Dictionary)
+	if save != null:
+		save.latest = SaveJournal.is_latest(path, text)
+	return save
+
+
+static func _read_fields(fields: Dictionary) -> BattleSave:
 	if str(fields.get("build", "")) != BugReport.build_version():
 		return null
 	var stored: Variant = fields.get("replay")
-	if not stored is Dictionary:
+	var saved_tick := SquadCommand.read_int(fields.get("tick"))
+	var saved_scenario := SquadCommand.read_int(fields.get("scenario"))
+	var saved_checksum: Variant = fields.get("checksum")
+	if (
+		not stored is Dictionary
+		or saved_tick < 0
+		or saved_scenario not in range(6)
+		or not saved_checksum is String
+		or str(saved_checksum).is_empty()
+	):
 		return null
 	var save := BattleSave.new()
-	save.replay = Replay.from_dict(stored as Dictionary)
-	save.tick = maxi(0, DataConvert.to_int(fields.get("tick")))
-	save.checksum = str(fields.get("checksum", ""))
-	save.scenario = clampi(DataConvert.to_int(fields.get("scenario")), 0, 5)
+	save.replay = Replay.from_dict(stored as Dictionary, true)
+	if save.replay == null or not save.replay.journal_valid(saved_tick):
+		return null
+	save.tick = saved_tick
+	save.checksum = str(saved_checksum)
+	save.scenario = saved_scenario
 	save.profile_name = str(fields.get("profile", ""))
 	save.campaign = str(fields.get("campaign", ""))
 	save.retry = str(fields.get("retry", ""))
 	save.group_layout = SquadGroupLayout.read(fields.get("group_layout"))
-	save.latest = SaveJournal.is_latest(path, text)
-	return save if save.replay != null else null
+	return save
 
 
 ## Plays the saved orders on [param world] (fresh from the same replay) up to the saved tick.
@@ -112,13 +128,21 @@ static func read(path: String = PATH) -> BattleSave:
 ## Each order goes in at the tick the battle took it (BattleWitness.feed): truce hires of the
 ## endless siege pass their checks only during a truce.
 func fast_forward(world: SimWorld, observe: Callable = Callable()) -> bool:
+	if world.tick != 0 or not replay.journal_valid(tick):
+		return false
 	var orders := BattleWitness.taken_orders(replay)
 	var next := 0
 	while true:
-		next = BattleWitness.feed(world, orders, next)
+		while next < orders.size() and orders[next].queued_at <= world.tick:
+			var order := orders[next]
+			# Queueing mutates the command; preserve the recorded journal for a retry.
+			var copy := SimCommand.from_dict(order.to_dict())
+			if order.queued_at != world.tick or copy == null or not world.queue_command(copy):
+				return false
+			next += 1
 		if world.tick >= tick or world.get_winner() != SimWorld.NO_WINNER:
 			break
 		world.step()
 		if observe.is_valid():
 			observe.call(world, world.events)
-	return world.tick == tick and Proof.matches(world, checksum)
+	return next == orders.size() and world.tick == tick and Proof.matches(world, checksum)
