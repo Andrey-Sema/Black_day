@@ -24,17 +24,25 @@ func _profile(db: GameDB, mission := "pale_bridge") -> StoryProfile:
 	return p
 
 
-func test_veteran_without_front_still_needs_a_verified_route() -> void:
+## The story admits its veteran scene by any route (SiegeSessionHard.fits); a veteran morning
+## outside the story still needs the authored one.
+func test_veteran_without_front_needs_a_verified_route_only_outside_the_story() -> void:
 	var db := Lean.load_db()
 	var p := _profile(db)
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
-	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	assert_true(w.commander.vigor_level >= 0, "a battle of the story")
 	assert_true(SiegeSession.start_defense(w, GEN) == null)
-	w.commander.oaths = 1
-	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
-	w.commander.oaths = 0
-	w.commander.escalation += 1
-	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	var story := w.commander.vigor_level
+	for level: int in [story, -1]:
+		w.commander.vigor_level = level
+		w.commander.oaths = 0
+		w.commander.escalation = 5
+		assert_false(SiegeSession.Defense.configuration(w, true).is_empty(), "authored route")
+		w.commander.oaths = AssaultDirector.Oath.DOUBLE_FRONT
+		assert_eq(SiegeSession.Defense.configuration(w, true).is_empty(), level < 0, "oath")
+		w.commander.oaths = 0
+		w.commander.escalation = 6
+		assert_eq(SiegeSession.Defense.configuration(w, true).is_empty(), level < 0, "route")
 
 
 func test_pale_bridge_veteran_matches_both_fronts_and_settlement() -> void:
