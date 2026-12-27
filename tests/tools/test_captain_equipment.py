@@ -48,7 +48,10 @@ class CatalogTest(unittest.TestCase):
     def test_an_equal_price_or_cheaper_item_cannot_eclipse_the_same_role(self):
         changed = deepcopy(self.catalog)
         item = next(row for row in changed["items"] if row["id"] == "ring_war_rhythm")
-        item["bonuses"]["company_damage_percent"] = 2
+        cheaper = self.by_id["ring_storm_edge"]
+        self.assertGreaterEqual(item["price"], cheaper["price"])
+        item["role"] = cheaper["role"]
+        item["bonuses"] = {**cheaper["bonuses"], "officer_attack_percent": 2}
         with self.assertRaisesRegex(ValueError, "eclipsed by cheaper/equal ring_storm_edge"):
             gear.validate(changed, self.labels)
 
@@ -75,11 +78,11 @@ class CatalogTest(unittest.TestCase):
             gear.audit_loadout([self.by_id["chest_oath_plate"]] * 2, "foot")
 
     def test_role_gate_does_not_apply_to_personal_bonuses(self):
-        weapon = self.by_id["weapon_harbinger_rapier"]
-        for role in ("foot", "mounted", None):
-            _raw, caps = gear.audit_loadout([weapon], role)
-            self.assertEqual(caps["officer_attack_percent"], 4)
-            self.assertEqual(caps["company_damage_percent"], 4 if role == "foot" else 0)
+        medallion = self.by_id["pendant_forge_medallion"]
+        for role in ("engine", "mounted", None):
+            _raw, caps = gear.audit_loadout([medallion], role)
+            self.assertEqual(caps["officer_attack_percent"], 1)
+            self.assertEqual(caps["company_damage_percent"], 3 if role == "engine" else 0)
 
     def test_missing_translation_and_duplicate_json_fields_fail_closed(self):
         labels = dict(self.labels)
