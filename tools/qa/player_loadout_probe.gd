@@ -15,6 +15,7 @@ const CASES: Array[Dictionary] = [
 	{"id": "night-vest", "fixture": NIGHT, "action": "vest"},
 	{"id": "night-seal", "fixture": NIGHT, "action": "seal"},
 	{"id": "day-mastery", "fixture": DAY, "action": "mastery"},
+	{"id": "day-seal-inspiring", "fixture": DAY, "action": "seal_inspiring", "full": true},
 	{"id": "day-captain", "fixture": DAY, "action": "captain"},
 	{"id": "day-equipped-captain", "fixture": DAY, "action": "equipped", "full": true},
 	{"id": "night-captain", "fixture": NIGHT, "action": "captain"},
@@ -140,6 +141,16 @@ static func _action(state: CampaignState, db: GameDB, action: String, row: Dicti
 			return HeroProgress.equip(state, 10, HeroProgress.Gear.SEAL, db)
 		"mastery":
 			return HeroProgress.choose_mastery(state, 10, "inspiring", db)
+		"seal_inspiring":
+			var before := state.gold
+			var notice := HeroProgress.equip(state, 10, HeroProgress.Gear.SEAL, db)
+			if not notice.is_empty():
+				return notice
+			row["seal_price"] = HeroProgress.gear_cost(db, HeroProgress.Gear.SEAL)
+			notice = HeroProgress.choose_mastery(state, 10, "inspiring", db)
+			if notice.is_empty() and before - state.gold != row["seal_price"]:
+				return "Seal or mastery charged an unexpected amount"
+			return notice
 		"captain", "equipped":
 			if not state.working("war_school"):
 				var notice := state.build(db, "war_school")
@@ -271,8 +282,27 @@ func _run(
 		else:
 			row["status"] = "completed"
 			row["settlement"] = "applied"
-			row["officer_retained"] = state.captains.owned.has(1)
-			if not DataConvert.to_bool(row["officer_retained"]):
-				row["status"] = "settlement_failed"
-				row["detail"] = "paid officer disappeared from ownership"
+			return _verify_retention(state, entry, row)
+	return row
+
+
+static func _verify_retention(
+	state: CampaignState, entry: Dictionary, row: Dictionary
+) -> Dictionary:
+	if entry["action"] == "equipped":
+		row["officer_retained"] = state.captains.owned.has(1)
+		if not DataConvert.to_bool(row["officer_retained"]):
+			row["status"] = "settlement_failed"
+			row["detail"] = "paid officer disappeared from ownership"
+	elif entry["action"] == "seal_inspiring":
+		var hero := PlayerCaptainRoster.squad_row(state, 10)
+		row["retained_hero"] = hero
+		if (
+			not state.verified
+			or not state.audit().is_empty()
+			or DataConvert.to_int(hero.get("gear")) != HeroProgress.Gear.SEAL
+			or HeroProgress.mastery(hero) != HeroProgress.Mastery.INSPIRING
+		):
+			row["status"] = "settlement_failed"
+			row["detail"] = "verified hero lost paid Seal or Inspiring after settlement"
 	return row
