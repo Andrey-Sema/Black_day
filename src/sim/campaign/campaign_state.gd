@@ -85,6 +85,8 @@ var battle_sanctuary: int = -1
 ## Explicitly authored for a newly begun storeless second daylight defense.
 ## An older in-progress battle without this fact keeps its historical wire.
 var battle_typed_town: bool = false
+## Signed active daylight authoring fact; an older fight without it stays unmarked.
+var battle_staffed_gate_work: bool = false
 var gold: int:
 	get:
 		return _gold.value()

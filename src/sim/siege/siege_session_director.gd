@@ -259,6 +259,17 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	var c := world.db.rules.camp
 	var level := clampi(d.vigor_level, 0, c.vigor_damage_percent.size() - 1)
 	var inc := world.siege.incidents
+	# The ordinary Recruit reserve and the barn are independent objectives.
+	# The opening has already passed the day's untouched-reserve checks.
+	var reserve_barn := (
+		inc != null
+		and world.front == null
+		and world.opening != null
+		and world.opening.kind == "reserve"
+		and d.camp_day == 1
+		and d.difficulty == 0
+		and (d.oaths & AssaultDirector.Oath.DREAD) == 0
+	)
 	if (
 		inc == null
 		or inc.hard != d.hard
@@ -270,7 +281,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		or (
 			inc.barn_gold
 			and (
-				inc.barn_spot != SiegeIncidents.barn_point(world) or d.raid or world.opening != null
+				inc.barn_spot != SiegeIncidents.barn_point(world)
+				or d.raid
+				or (world.opening != null and not reserve_barn)
 			)
 		)
 		or inc.barn_taken
@@ -572,11 +585,15 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					inc.barn_spot.x,
 					inc.barn_spot.y,
 					rules.barn_reach,
-					SiegeIncidents.BANDIT_LINE.hash()
+					(
+						0
+						if reserve_barn and not inc.barn_bandits
+						else SiegeIncidents.BANDIT_LINE.hash()
+					)
 				]
 			)
 		)
-		if not inc.barn_bandits and world.front == null:
+		if not inc.barn_bandits and world.front == null and not reserve_barn:
 			# Recruit only: the director rolls for a captain from an independent
 			# stream. Send the initial state and rules, not the roll or result.
 			if (

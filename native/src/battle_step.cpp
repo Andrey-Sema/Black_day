@@ -2,6 +2,7 @@
 #include "native_siege_session.h"
 #include "battle_fire.hpp"
 #include "battle_ring.hpp"
+#include "battle_breach_exit.hpp"
 
 namespace blackday {
 namespace {
@@ -88,8 +89,14 @@ std::optional<Vec> follower_side_alignment(const siege_shadow::Map &map, Vec fro
 		const auto entry = entering ? outer : inner;
 		const auto exit = entering ? inner : outer;
 		if (!clear(entry,exit)) continue;
-		// A straight approach to an open aperture needs no extra waypoint.
-		if (clear(from,entry)) return std::nullopt;
+		// A body exactly on an expanded jamb's face may appear to have a
+		// clear chord to the gate's inside waypoint, while the first step
+		// digs into the jamb. Align on this side instead of retrying that chord.
+		if (clear(from,entry)) {
+			const auto approach = entry - from;
+			if (approach.length_squared() <= 1 || map.first_contact(from,from+approach.normalized(),radius) >= 1)
+				return std::nullopt;
+		}
 		auto aligned = vec(door.middle(),from.y);
 		auto waypoint = aligned;
 		double approach_cost = dist(from,aligned);
@@ -166,14 +173,29 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	// SiegeBattle.unit_goal/unit_step: a ring rampart position is a
 	// fixed seat, even while an adjacent elevated enemy is targeted.
 	if (defense.commanded && high && !s.wall_modules.empty()) return true;
-	const auto goal = high ? map.walk(a.position,point,a.radius) : (bypass_wall ? point : map.detour(a.position, map.goal(a.position, point, a.radius), a.radius));
+	auto goal = high ? map.walk(a.position,point,a.radius) : (bypass_wall ? point : map.detour(a.position, map.goal(a.position, point, a.radius), a.radius));
+	const auto &o = orders[size_t(a.squad_id-1)];
+	bool breach_detour = false;
+	if (defense.commanded && map.sides && a.team == 0 && checks_water && !bypass_wall && !high &&
+			!water.active() && s.members.size() == 1 && !s.routed && !a.withdrawing && !s.spirit.returning &&
+			(o.direct || point.is_equal_approx(s.anchor)) && !a.engaged_ticks && o.mount < 0 && o.task <= 0 && o.defender_engine < 0 &&
+			o.tar_job < 0 && o.repair_job < 0) {
+		const auto exit = around_breach_turret(map,a.position,point,a.radius);
+		// This leg already passed the full physical clearance checks; do not
+		// reject its narrow passage a second time with the detour's extra pad.
+		if (exit != point) {
+			goal = exit;
+			stop = 0;
+			breach_detour = true;
+		}
+	}
 	auto waypoint = goal;
 	if (checks_water && water.active()) waypoint = water.goal(a.position, waypoint.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	const Vec delta = waypoint - a.position;
 	const double length = delta.length();
 	if (high && s.team == 0) return true;
 	if (waypoint != goal) stop = 0;
-	if (length <= stop) return waypoint == goal;
+	if (length <= stop) return waypoint == goal && !breach_detour;
 	double slow = a.slow_until > w.tick ? a.slow_factor : 1.0;
 	if (!airborne(a)) slow *= water.speed(a.position);
 	if (defense.horde && a.team == 1 && a.hp*100 <= a.max_hp*defense.frenzy_percent)
@@ -185,7 +207,7 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	const auto moved = high ? map.walk(a.position, at, a.radius) : (bypass_wall ? at : map.slide(old, map.step(old, at, a.radius), a.radius));
 	a.position = checks_water ? water.step(old,moved,a.radius) : moved;
 	bodies.move(old, a.position, i);
-	return waypoint == goal && travel < step;
+	return waypoint == goal && travel < step && !breach_detour;
 }
 
 BattleActor *NativeSiegeSession::Core::first(int64_t id) {

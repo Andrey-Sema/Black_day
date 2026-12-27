@@ -68,7 +68,7 @@ func _initialize() -> void:
 				print("SIDE_GATE ", JSON.stringify(row))
 				var status := str(row["status"])
 				totals[status] = totals.get(status, 0) + 1
-				passed += int(status in ["completed", "combat_interference"])
+				passed += int(status in ["completed", "combat_interference", "battle_ended"])
 				checked += 1
 	print("SIDE_GATE_TOTAL ", JSON.stringify({"count": checked, "summary": totals}))
 	quit(2 if checked == 0 else int(checked != passed))
@@ -106,6 +106,10 @@ func _orders(
 	row["exit"] = out
 	if out["status"] != "arrived":
 		row["status"] = out["status"]
+		return _proof(state, replay, r, row)
+	if _battle_ended(r):
+		row["status"] = "battle_ended"
+		row["winner"] = r.live.winner
 		return _proof(state, replay, r, row)
 	var incoming := Oracle.new(fort, gate, false)
 	incoming.observe(w, ids)
@@ -150,9 +154,9 @@ func _wait_for_bodies(
 			status = "arrived"
 			break
 		if not _observe_step(r, ids, oracle):
-			status = "late_owner"
+			status = "battle_ended" if _battle_ended(r) else "late_owner"
 			break
-	return {
+	var observation := {
 		"status": status,
 		"tick": r.world.tick,
 		"bodies": oracle.arrived,
@@ -161,13 +165,22 @@ func _wait_for_bodies(
 		"missing": oracle.missing.duplicate(true),
 		"violations": oracle.rejected.duplicate(true),
 	}
+	if status == "battle_ended":
+		observation["winner"] = r.live.winner
+	return observation
+
+
+func _battle_ended(r: SimRunner) -> bool:
+	return not r.world.cpp_failed and r.live.winner != SimWorld.NO_WINNER
 
 
 func _observe_step(r: SimRunner, ids: PackedInt32Array, oracle: Oracle) -> bool:
+	var previous_tick := r.world.tick
 	r.start(1)
 	r.collect()
 	oracle.observe(r.world, ids)
-	return not r.world.cpp_failed and r.last_tick_count == 1
+	# A terminal native world leaves the previous job's counters intact.
+	return not r.world.cpp_failed and r.last_tick_count == 1 and r.world.tick == previous_tick + 1
 
 
 # gdlint: disable=max-returns
@@ -185,7 +198,11 @@ func _interlock(
 	var deadline := w.tick + SPLIT_LIMIT
 	while w.tick < deadline:
 		if not _observe_step(r, ids, oracle) or not oracle.rejected.is_empty():
-			row["status"] = "unsafe_or_stopped_during_split"
+			row["status"] = (
+				"battle_ended"
+				if oracle.rejected.is_empty() and _battle_ended(r)
+				else "unsafe_or_stopped_during_split"
+			)
 			return false
 		if oracle.live_count < expected:
 			row["status"] = "combat_interference"
@@ -208,7 +225,7 @@ func _interlock(
 	oracle.observe(w, ids)
 	for i in HOLD_TICKS:
 		if not _observe_step(r, ids, oracle):
-			row["status"] = "late_owner"
+			row["status"] = "battle_ended" if _battle_ended(r) else "late_owner"
 			return false
 		if oracle.live_count < expected or gate.hp <= 0:
 			row["status"] = "combat_interference"

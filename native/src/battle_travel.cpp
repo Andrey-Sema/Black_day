@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_ring.hpp"
+#include "battle_breach_exit.hpp"
 #include "battle_tactics.hpp"
 #include "battle_formation.hpp"
 #include "steady_angle.hpp"
@@ -276,8 +277,11 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	}
 	if (!bypass_wall) {
 		const auto straight = via;
+		const auto inside = [&](auto at) { return at.x >= map.rear && at.x < map.x && !map.outside(at); };
+		const bool finish_field_corner = defense.commanded && map.sides && !map.field.empty() && s.team == 0 &&
+				order.direct && s.wall_section < 0 && inside(s.anchor) && inside(point);
 		via = s.team == 1 && (expedition.imported || defense.active) ? map.route(s.anchor,via,a.radius,danger,true) :
-				map.detour(s.anchor, via, a.radius);
+				map.detour(s.anchor, via, a.radius, finish_field_corner);
 		// The straight way through a breach can meet a work far out in the field whose corners
 		// nobody reaches from the yard. "No way round" is no reason to stand: go up to it first.
 		if (sally && via.is_equal_approx(s.anchor)) via = straight;
@@ -287,6 +291,9 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 		if (siege_shadow::side(s.anchor.x,map.x) != siege_shadow::side(point.x,map.x)) orders[i].detour = 0;
 		else via = around(i,point,via);
 	}
+	if (sally && defense.commanded && order.direct && s.members.size() == 1 && !s.routed &&
+			!a.withdrawing && !a.engaged_ticks && !water.active())
+		via = around_breach_turret(map,s.anchor,via,a.radius);
 	if (checks_water && water.active()) via = water.goal(s.anchor, via.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	orders[i].progress.waypoint = via;
 	const bool routed = !via.is_equal_approx(point);
