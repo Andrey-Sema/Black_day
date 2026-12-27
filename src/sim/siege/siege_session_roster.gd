@@ -3,6 +3,8 @@ extends RefCounted
 ## camp drill and wall placement. Never replay purchases or run AI to rebuild it.
 ## A refusal doesn't touch either the live world or the native owner.
 const VERSION := 5
+const VEST_VERSION := 6
+const HeroGear = preload("res://src/sim/siege/siege_session_hero_gear.gd")
 ## The stance column of a defender that starts holding ground in Mode.HOLD.
 const HOLDING: int = 3
 ## Defenders, not player offers.
@@ -40,7 +42,8 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 	var rows: Array = []
 	var garrison: Array = []
 	var actors := PackedFloat64Array()
-	var initial := PackedFloat64Array([VERSION, world.squads.size(), world.units.size()])
+	var version := VEST_VERSION if HeroGear.has_armor(world) else VERSION
+	var initial := PackedFloat64Array([version, world.squads.size(), world.units.size()])
 	var definitions := PackedFloat64Array()
 	var indexes := {}
 	var stats: Dictionary = {}
@@ -206,6 +209,8 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 			]
 		)
 	)
+	if out[0] == VEST_VERSION:
+		out.append(world.db.rules.heroes.vest_armor if s.hero_gear == HeroProgress.Gear.VEST else 0)
 	for piece in s.wall_modules:
 		out.append(piece)
 
@@ -312,32 +317,8 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false, hel
 	return s.team == 0 or s.drill == null or not (s.drill.fearless or s.drill.engine_percent)
 
 
-## The captain's sword travels in HERO_BONUS. His command seal changes only Rally's
-## cooldown, and Town._append_rally carries that value for a single defending captain.
-## A different hero, expedition, or old packet without a town still has no seal contract.
 static func _hero_gear_fits(s: SimSquad, world: SimWorld) -> bool:
-	if s.hero_gear == HeroProgress.Gear.NONE:
-		return true
-	if s.def.id != &"captain" or not s.def.has_tag(&"hero"):
-		return false
-	if s.hero_gear == HeroProgress.Gear.SWORD:
-		return true
-	if (
-		s.hero_gear != HeroProgress.Gear.SEAL
-		or s.team != 0
-		or s.def.has_tag(&"hero_smite")
-		or s.def.has_tag(&"hero_guard")
-		or world.assault_player != null
-		or world.commander == null
-		or world.supplies == null
-		or not SiegeSession.Defense.Town.first(world)
-	):
-		return false
-	var captains := 0
-	for squad in world.squads:
-		if squad.team == 0 and squad.def.id == &"captain":
-			captains += 1
-	return captains == 1
+	return HeroGear.fits(s, world)
 
 
 ## Inspiring uses the existing captain's VETERAN and AURA fields, including the
@@ -347,7 +328,9 @@ static func _hero_mastery_fits(s: SimSquad, world: SimWorld) -> bool:
 	if s.hero_mastery == HeroProgress.Mastery.UNDECIDED:
 		return true
 	if (
-		s.hero_mastery != HeroProgress.Mastery.INSPIRING
+		# Steady is the default veteran passive. The identically named native
+		# STEADY column is doctrine's steadiness, not mastery.
+		s.hero_mastery not in [HeroProgress.Mastery.STEADY, HeroProgress.Mastery.INSPIRING]
 		or s.def.id != &"captain"
 		or not s.def.has_tag(&"hero")
 		or s.hero_level < world.db.rules.heroes.veteran_level

@@ -519,6 +519,7 @@ private:
 			amount = positive(rounded(double(armored)*100.0/(100.0+rules.bearer_health)));
 		}
 		if (bs.guard_until > w.tick) amount = positive(rounded(double(amount) * rules.guard_damage_factor));
+		if (bs.hero_vest_armor) amount = positive(amount - bs.hero_vest_armor);
 		amount = positive(amount * 100 / std::max<int64_t>(10, 100 + bs.drill.guard_percent) - bs.drill.armor);
 		if (bs.spirit.role == BattleSpirit::CAPTAIN) amount = positive(amount * rules.hero_ward / 100);
 		if (w.pressure.enabled && b.team == 1 && !(def(b).tags & FLYER) && b.z == 0 &&

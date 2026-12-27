@@ -630,4 +630,9 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 	preload("res://src/sim/siege/siege_session_talk.gd").record(w, out)
 	preload("res://src/core/siege_frontage.gd").record(w, out)
 	preload("res://src/core/siege_walk_route.gd").record(w, out)
+	var armor := w.db.rules.heroes.vest_armor
+	if armor > 0:
+		for squad in w.squads:
+			if not squad.members.is_empty() and squad.hero_gear == HeroProgress.Gear.VEST:
+				out.append_array(PackedInt64Array([0x56455354, squad.id, armor]))
 	return out

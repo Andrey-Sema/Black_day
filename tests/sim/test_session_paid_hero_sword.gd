@@ -155,16 +155,10 @@ func test_paid_officer_sword_works_in_actual_melee_and_settlement() -> void:
 	)
 
 
-func test_other_hero_items_and_a_nonhero_sword_are_not_admitted() -> void:
+func test_unknown_hero_items_and_a_nonhero_sword_are_not_admitted() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	for gear: int in [HeroProgress.Gear.VEST]:
-		var state := _morning(db, gear)
-		assert_true(CampaignBattle.begin(state, false))
-		var w := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-		assert_false(SimRunner.new(w, false).begin_defense(state, GEN))
-		assert_true("roster: captain" in SiegeRefusal.text(), SiegeRefusal.text())
 	var state := _morning(db, HeroProgress.Gear.NONE)
 	var gold := state.gold
 	var nonhero_id := DataConvert.to_int(state.roster[0]["id"])
