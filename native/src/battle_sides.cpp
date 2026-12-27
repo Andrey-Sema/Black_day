@@ -37,6 +37,79 @@ bool front_way(const siege_shadow::Map &map, double body) {
 bool back_way(const siege_shadow::Map &map, double body) {
 	return std::any_of(map.back.begin(),map.back.end(),[&](const auto &s) { return s.open && s.gap(map.opening) > body; });
 }
+// A side passage must be wide enough, have standing ground on both sides and
+// a clear perpendicular corridor. A lowered grate is already encoded as !open.
+struct SidePassage {
+	int side;
+	Vec inner, outer, road;
+};
+
+std::optional<SidePassage> side_passage(const siege_shadow::Map &map, Vec from, Vec goal, double body) {
+	std::optional<SidePassage> best;
+	double score = siege_shadow::inf;
+	for (int side : {-1,1}) for (const auto &door : side < 0 ? map.top : map.bottom) {
+		if (!door.open || door.gap(map.opening) <= body) continue;
+		const auto inner = vec(door.middle(),door.line - side*(map.half + door.deep + body + 4));
+		const auto outer = vec(door.middle(),door.line + side*(map.half + body + 4));
+		if (!map.available(inner,body) || !map.available(outer,body) ||
+				map.first_contact(inner,outer,body) < 1) continue;
+		const auto road = vec(door.middle(),map.road(side));
+		const bool entering = from.x >= map.x || curtain::outside(map,from);
+		const auto cost = entering ? siege_shadow::dist(from,outer) + siege_shadow::dist(inner,goal) :
+				siege_shadow::dist(from,inner) + siege_shadow::dist(outer,goal);
+		if (cost < score) {
+			score = cost;
+			best = SidePassage{side,inner,outer,road};
+		}
+	}
+	return best;
+}
+
+// Finish the turn round the western tower before crossing into a side
+// field. The legacy outdoor route permits turning within 16 px of the road;
+// from the western field that can cut a swollen corner and send the walker
+// back and forth along the wall. Use a perpendicular, body-clear road here.
+Vec side_road_from_west(const siege_shadow::Map &map, Vec from, const SidePassage &passage, double body) {
+	double west = map.rear - map.half;
+	for (const auto &box : map.bastions) west = std::min(west,double(box.position.x));
+	west = std::max(west - SALLY_BERTH,double(map.bounds.position.x) + 30);
+	const int side = passage.side;
+	double rim = passage.road.y + side*(body + 8);
+	// Actual turret grounds along the corner, rather than castle-specific
+	// constants. Distant field works still use Map::detour.
+	for (const auto &box : map.solids) {
+		if (box.get_end().x < west - body || box.position.x > passage.road.x + body) continue;
+		if (side < 0 && box.get_end().y >= passage.road.y - SALLY_BERTH && box.position.y < rim + body)
+			rim = std::min(rim,double(box.position.y) - body - 8);
+		if (side > 0 && box.position.y <= passage.road.y + SALLY_BERTH && box.get_end().y > rim - body)
+			rim = std::max(rim,double(box.get_end().y) + body + 8);
+	}
+	rim = siege_shadow::clip(rim,map.bounds.position.y + body + 8,map.bounds.get_end().y - body - 8);
+	if ((from.y - rim)*side < -2) return vec(west,rim);
+	return vec(passage.road.x,rim);
+}
+
+bool abroad(const siege_shadow::Map &map, Vec p) {
+	return p.x >= map.x || curtain::outside(map,p);
+}
+
+// Clear the side doorway along its normal before making a turn along the
+// outside. This also covers the instant when the anchor is already classified
+// as outside but some members are still following in the aperture.
+std::optional<Vec> clear_side_door(const siege_shadow::Map &map, Vec from, Vec goal, double body) {
+	for (int side : {-1,1}) for (const auto &door : side < 0 ? map.top : map.bottom) {
+		if (!door.open || !door.admits(map.opening,from.x,body)) continue;
+		const auto distance = (from.y - door.line) * side;
+		const auto clear = map.half + body + 24;
+		if (distance < 0 || distance >= clear - 2) continue;
+		// A final position in the same field close to the wall does not need a
+		// longer detour; only a march round the corner or down the curtain.
+		if (map.beside(goal) == side && ((goal.y - door.line)*side < clear || std::abs(goal.x - from.x) < 90)) continue;
+		return vec(door.middle(),door.line + side*clear);
+	}
+	return std::nullopt;
+}
+
 // The front gate nearest to that height of the field, for those who wait before a shut one.
 double gate_height(const siege_shadow::Map &map, double y) {
 	double best = siege_shadow::inf, at = y;
@@ -46,6 +119,27 @@ double gate_height(const siege_shadow::Map &map, double y) {
 			at = s.middle();
 		}
 	return at;
+}
+// For a homeward order with every entrance shut, pick the gate on the
+// field where the squad actually stands, not a gate on the opposite side.
+std::optional<Vec> return_post(const siege_shadow::Map &map, Vec from, Vec home, double body) {
+	const auto pad = map.half + body + 24;
+	if (from.x >= map.x)
+		return vec(map.x + pad,gate_height(map,home.y));
+	const int side = map.beside(from);
+	const auto &row = side < 0 ? map.top : side > 0 ? map.bottom : map.back;
+	std::optional<Vec> best;
+	double score = siege_shadow::inf;
+	for (const auto &door : row) {
+		if (!door.gate || !door.standing) continue;
+		const auto point = side ? vec(door.middle(),door.line + side*pad) : vec(door.line - pad,door.middle());
+		const auto cost = siege_shadow::dist(from,point);
+		if (cost < score && map.available(point,body)) {
+			score = cost;
+			best = point;
+		}
+	}
+	return best;
 }
 constexpr double RALLY = 160;
 constexpr double FAR_SIDE = 60; // the price of the way round the castle
@@ -166,6 +260,28 @@ std::optional<Vec> NativeSiegeSession::Core::east_way(Vec from, Vec goal, double
 // front wall goes on, so when that wall is shut a squad leaves by an open western gate and
 // rides round the corner tower.
 Vec NativeSiegeSession::Core::sally_way(Vec from, Vec goal, double body) const {
+	const bool away = abroad(map,from), out = abroad(map,goal);
+	if ((away || out) && !front_way(map,body) && !back_way(map,body)) {
+		if (out && away && map.beside(from)) {
+			if (const auto clear = clear_side_door(map,from,goal,body)) return *clear;
+		}
+		if (away != out) {
+			const auto open = side_passage(map,from,goal,body);
+			const auto field = away ? from : goal;
+			if (!open && away) {
+				if (const auto post = return_post(map,from,goal,body)) return *post;
+			}
+			// When the destination's wall is shut, but the other side is
+			// open, the route contains an additional exterior leg. Keep the
+			// existing map's gate corridor logic by heading for its actual
+			// side road first, then let the outdoor corner routing take over.
+			if (open && !sally_breach(map,field,body)) {
+				if (!away) return open->road;
+				if (from.x < map.rear) return side_road_from_west(map,from,*open,body);
+				goal = open->road;
+			}
+		}
+	}
 	if (const auto way = east_way(from,goal,body)) return *way;
 	const int here = map.beside(from), there = map.beside(goal);
 	const bool inside = from.x >= map.rear && !here, home = goal.x >= map.rear && !there;
@@ -184,8 +300,8 @@ Vec NativeSiegeSession::Core::sally_way(Vec from, Vec goal, double body) const {
 			if (!s.gate && s.standing) continue;
 			// A fallen module in the corner leads into the masonry of the side wall.
 			const double pad = map.half + body + 4;
-			const auto in = siege_shadow::vec(s.line + pad,s.middle()), out = siege_shadow::vec(s.line - pad,s.middle());
-			if (s.open && (!map.available(in,body) || !map.available(out,body) || map.first_contact(in,out,body) < 1)) continue;
+			const auto in = siege_shadow::vec(s.line + pad,s.middle()), outside_anchor = siege_shadow::vec(s.line - pad,s.middle());
+			if (s.open && (!map.available(in,body) || !map.available(outside_anchor,body) || map.first_contact(in,outside_anchor,body) < 1)) continue;
 			const double cost = std::abs(s.middle() - y) + siege_shadow::dist(from,siege_shadow::vec(s.line,s.middle())) +
 					(s.open ? 0 : 1e6);
 			if (cost < best) { best = cost; door = &s; }
@@ -249,23 +365,21 @@ bool NativeSiegeSession::Core::sally_march(const siege_shadow::Map &geometry, Ve
 	if (away && !out && !east && !geometry.beside(from)) for (const auto &s : geometry.back)
 		if (!s.standing && from.x > s.line - geometry.half - SALLY_BERTH && from.y > s.lo - body && from.y < s.hi + body)
 			return BD_NO;
-	return away || front_way(geometry,body) || back_way(geometry,body) || sally_breach(geometry,to,body);
+	return away || front_way(geometry,body) || back_way(geometry,body) || sally_breach(geometry,to,body) ||
+			side_passage(geometry,from,to,body).has_value();
 }
 
-// Whether that squad, told to come home from the eastern field, stands before the shut gate with
-// no other way in: it keeps its order until somebody opens.
+// Preserve a homeward order before any closed gate until an entrance opens.
 bool NativeSiegeSession::Core::awaits_gate(size_t i) const {
 	const auto &s = w.squads[i];
 	const auto &o = orders[i];
-	if (!defense.commanded || !map.sides || s.team != 0 || s.anchor.x < map.x || o.destination.x >= map.x ||
-			curtain::outside(map,o.destination)) return BD_NO;
+	if (!defense.commanded || !map.sides || s.team != 0 || !abroad(map,s.anchor) ||
+			abroad(map,o.destination)) return BD_NO;
 	const double body = w.actors[size_t(s.members.front().id-1)].radius;
-	const auto post = vec(map.x + map.half + body + 24,gate_height(map,o.destination.y));
-	if (s.anchor.distance_squared_to(post) > 40 * 40 || front_way(map,body) || back_way(map,body)) return BD_NO;
-	const double middle = (map.x + map.rear) * 0.5;
-	const auto yard = map.yard();
-	return !sally_breach(map,vec(middle,yard.position.y - SALLY_BERTH),body) &&
-			!sally_breach(map,vec(middle,double(yard.get_end().y) + SALLY_BERTH),body);
+	if (front_way(map,body) || back_way(map,body) ||
+			side_passage(map,s.anchor,o.destination,body)) return BD_NO;
+	const auto post = return_post(map,s.anchor,o.destination,body);
+	return post && s.anchor.distance_squared_to(*post) <= 40 * 40;
 }
 
 // Whether a squad of a side column stands back for the column's ram instead of waiting under the

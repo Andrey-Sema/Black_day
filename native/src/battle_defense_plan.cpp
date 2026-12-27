@@ -988,8 +988,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		for (size_t i = 0; i < counts.size(); ++i)
 			if (w.sections[i].hp > 0 && counts[i] > 0) busy.push_back(int64_t(i));
 		if (busy.empty()) busy.push_back(r.gate);
-		std::stable_sort(busy.begin(),busy.end(),[&](int64_t x, int64_t y) {
-			return counts[size_t(x)] > counts[size_t(y)];
+		std::stable_sort(busy.begin(),busy.end(),[&](int64_t left, int64_t right) {
+			return counts[size_t(left)] > counts[size_t(right)];
 		});
 		for (int64_t hire = 0; hire < hires && spent+r.troops[SAPPER] <= limit; ++hire) {
 			const auto slot = busy[size_t(hire)%busy.size()];
@@ -1168,9 +1168,9 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		auto extra = d.extra;
 		if (d.raid) {
 			// NightRaid._escort: pikes against riders, pavises against shooters.
-			const auto answer = [&](int64_t ranged, int64_t riders) -> int64_t {
-				if (riders >= d.adapt_riders && riders > ranged) return d.pike;
-				return ranged >= d.adapt_ranged ? d.pavise : int64_t(RONDASH);
+			const auto answer = [&](int64_t shooters, int64_t horsemen) -> int64_t {
+				if (horsemen >= d.adapt_riders && horsemen > shooters) return d.pike;
+				return shooters >= d.adapt_ranged ? d.pavise : int64_t(RONDASH);
 			};
 			const auto escorting = answer(opposing_ranged,opposing_riders);
 			for (const auto &[kind,distance] : {std::pair<int64_t,double>{escorting,110.0},{CROSSBOW,155.0}}) {
