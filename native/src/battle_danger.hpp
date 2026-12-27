@@ -24,6 +24,23 @@ class ExpeditionDanger {
 	}
 	void add(Vec point, int score) { add(cells,point,score); }
 
+	// add() keeps one integer score per cell. Sort only once at the refresh
+	// boundary, then query the same cell without rescanning the full map.
+	static bool precedes(const Cell &a, const Cell &b) {
+		return a.x < b.x || (a.x == b.x && a.y < b.y);
+	}
+	static void prepare(std::vector<Cell> &into) {
+		std::sort(into.begin(),into.end(),precedes);
+	}
+	static int score_at(const std::vector<Cell> &from_cells, int x, int y) {
+		if (from_cells.size() <= 8) {
+			for (const auto &cell : from_cells) if (cell.x == x && cell.y == y) return cell.score;
+			return 0;
+		}
+		const auto match = std::lower_bound(from_cells.begin(),from_cells.end(),Cell{x,y,0},precedes);
+		return match != from_cells.end() && match->x == x && match->y == y ? match->score : 0;
+	}
+
 	static int along(const std::vector<Cell> &from_cells, Vec from, Vec to) {
 		if (from_cells.empty()) return 0;
 		const int steps = std::max(1,int(std::ceil(double(from.distance_to(to))/64)));
@@ -31,9 +48,7 @@ class ExpeditionDanger {
 		for (int i = 1; i <= steps; ++i) {
 			const auto p = from.lerp(to, real_t(double(i)/steps));
 			const int x = int(std::floor(p.x/64)), y = int(std::floor(p.y/64));
-			for (const auto &cell : from_cells) {
-				if (cell.x == x && cell.y == y) total += cell.score;
-			}
+			total += score_at(from_cells,x,y);
 		}
 		return total;
 	}
@@ -71,6 +86,9 @@ public:
 			if (trap.hp && trap.mode != BattleTrap::MINE && approach(trap.position))
 				add(trap.position,12);
 		}
+		prepare(cells);
+		prepare(losses);
+		prepare(fire);
 	}
 
 	// WestAssault reads observed_along (not traps); non-lethal fire
@@ -83,6 +101,7 @@ public:
 			if (body.team == 1 && body.tick >= w.tick - 1800 && body.position.x <= rear)
 				add(body.position,3);
 		}
+		prepare(cells);
 	}
 
 	int fire_along(Vec from, Vec to) const { return along(fire,from,to); }
@@ -100,9 +119,7 @@ public:
 		for (int i = 1; i <= steps; ++i) {
 			const auto p = from.lerp(to, real_t(double(i)/steps));
 			const int x = int(std::floor(p.x/64)), y = int(std::floor(p.y/64));
-			for (const auto &cell : cells) {
-				if (cell.x == x && cell.y == y) total += cell.score;
-			}
+			total += score_at(cells,x,y);
 		}
 		return total * 9.0;
 	}

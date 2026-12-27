@@ -76,11 +76,13 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 	std::vector<bool> away(w.actors.size());
 	for (const auto id : c.script.left) away[size_t(id-1)] = true;
 	const bool given_up = c.script.outcome == Core::Script::AWAY;
+	const auto lives_in_receipt = [&](const auto &a) {
+		return away[size_t(a.key.id-1)] || (a.alive && !(given_up && a.team == 0));
+	};
 	for (const auto &a : w.actors) {
-		const bool lives = away[size_t(a.key.id-1)] || (a.alive && !(given_up && a.team == 0));
 		troops.append(a.squad_id);
 		troops.append(a.def_id);
-		troops.append(lives ? a.hp : 0);
+		troops.append(lives_in_receipt(a) ? a.hp : 0);
 		troops.append(a.max_hp);
 	}
 	if (c.defense.active) {
@@ -147,7 +149,10 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		I post_seats;
 		if (c.shared_posts) {
 			for (const auto &actor : w.actors) {
-				if (!actor.alive || actor.team || actor.squad_id < 1) continue;
+				// A company left behind during a successful evacuation is lost in
+				// the terminal army even if the arena still has it manning a post.
+				// Evacuated actors are no longer on the wall, either.
+				if (!actor.alive || actor.team || actor.squad_id < 1 || !lives_in_receipt(actor)) continue;
 				const auto &s = w.squads[size_t(actor.squad_id - 1)];
 				if (!s.shared_wall_slots) continue;
 				int64_t seat = -1;

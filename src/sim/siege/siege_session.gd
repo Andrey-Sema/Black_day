@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 16000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 90
+const VERSION: int = 91
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -365,18 +365,24 @@ static func _expedition(
 
 
 static func _open() -> Object:
-	if (
-		not NativeBridge.enabled
-		or not NativeBridge.available()
-		or not ClassDB.class_exists(&"NativeSiegeSession")
+	SiegeRefusal.clear()
+	if SiegeRefusal.hit(not NativeBridge.enabled, "admission: native code disabled"):
+		return null
+	if SiegeRefusal.hit(not NativeBridge.available(), "admission: native library unavailable"):
+		return null
+	if SiegeRefusal.hit(
+		not ClassDB.class_exists(&"NativeSiegeSession"), "admission: native siege owner unavailable"
 	):
 		return null
 	var kernel: Object = ClassDB.instantiate(&"NativeSiegeSession")
-	if (
-		kernel == null
-		or not kernel.has_method(&"owner_version")
-		or kernel.call(&"owner_version") != VERSION
+	if SiegeRefusal.hit(
+		kernel == null or not kernel.has_method(&"owner_version"),
+		"admission: native siege owner has no version"
 	):
+		return null
+	var version: Variant = kernel.call(&"owner_version")
+	if version != VERSION:
+		SiegeRefusal.no("admission: native owner version %s, expected %d" % [version, VERSION])
 		return null
 	return kernel
 
@@ -410,7 +416,8 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 	if kernel == null:
 		return null
 	# A battle written out by the author brings its own terms, the first day's included.
-	var works := Defense.configuration(source, ordinary_trial or source.siege.scripted != null)
+	var written := source != null and source.siege != null and source.siege.scripted != null
+	var works := Defense.configuration(source, ordinary_trial or written)
 	if SiegeRefusal.hit(works.is_empty(), "the day's rules (Defense.configuration)"):
 		return null
 	var templates := Ring.fresh(source.db, source.rng_seed, source.army_balance, works)
@@ -441,21 +448,30 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 		or SiegeRefusal.hit(
 			not Raid.configure(s, source, templates, captured.roster as Array), "companies for hire"
 		)
-		or not preload("res://src/sim/siege/siege_session_keep.gd").configure(
-			kernel, generation, source, s._types
+		or SiegeRefusal.hit(
+			not preload("res://src/sim/siege/siege_session_keep.gd").configure(
+				kernel, generation, source, s._types
+			),
+			"admission: keep defense or relief"
 		)
 		or SiegeRefusal.hit(
 			not Castle.configure(s, source, templates, captured.roster as Array), "castle events"
 		)
-		or not preload("res://src/sim/siege/siege_session_escort.gd").configure(
-			kernel, generation, source
+		or SiegeRefusal.hit(
+			not preload("res://src/sim/siege/siege_session_escort.gd").configure(
+				kernel, generation, source
+			),
+			"admission: escort opening"
 		)
 		or SiegeRefusal.hit(
 			not Written.configure(s, source, templates, captured.roster as Array),
 			"the written battle"
 		)
-		or not preload("res://src/sim/siege/siege_session_sides.gd").configure(
-			kernel, generation, source
+		or SiegeRefusal.hit(
+			not preload("res://src/sim/siege/siege_session_sides.gd").configure(
+				kernel, generation, source
+			),
+			"admission: side fronts"
 		)
 		or SiegeRefusal.hit(
 			not Defense.Town.configure_work(kernel, generation, source), "the town at work"
@@ -476,6 +492,7 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 			or not kernel.has_method(&"raid_matchups")
 			or not kernel.call(&"raid_matchups", generation, factors)
 		):
+			SiegeRefusal.no("admission: raid matchups")
 			return null
 	return s
 
@@ -540,6 +557,7 @@ static func _launch(
 			parameters.append(db.siege.number(key))
 	var powder: Variant = works.get("powder", -1)
 	if not powder is int or powder < -1 or powder > 100000:
+		SiegeRefusal.no("admission: starting powder out of range (%s)" % [powder])
 		return null
 	var combat := db.rules.combat
 	var tactics := db.rules.tactics
@@ -622,29 +640,38 @@ static func _launch(
 		or SiegeRefusal.hit(spellbook.is_empty(), "the spells (Magic.encode)")
 		or SiegeRefusal.hit(artillery.is_empty(), "the towers and engines (Towers)")
 		or SiegeRefusal.hit(not Field.offer(kernel, source), "the field works (Field.offer)")
-		or not kernel.call(
-			&"bootstrap",
-			header,
-			parameters,
-			layout,
-			sections,
-			roster[0],
-			roster[1],
-			artillery,
-			guards,
-			care,
-			spellbook,
-			campaign,
-			preload("res://src/sim/siege/siege_session_access.gd").encode(source),
-			initial,
-			preload("res://src/sim/siege/siege_session_talk.gd").encode(
-				source, world if shop != null or captured.has("wave_templates") else null
-			),
-			Defense.encode(
-				source, captured.get("wave_templates", PackedFloat64Array()) as PackedFloat64Array
-			)
-		)
 	):
+		return null
+	var access := preload("res://src/sim/siege/siege_session_access.gd").encode(source)
+	var speech := preload("res://src/sim/siege/siege_session_talk.gd").encode(
+		source, world if shop != null or captured.has("wave_templates") else null
+	)
+	var directives := Defense.encode(
+		source, captured.get("wave_templates", PackedFloat64Array()) as PackedFloat64Array
+	)
+	var tracing := SiegeRefusal.capture_native()
+	var bootstrapped: bool = kernel.call(
+		&"bootstrap",
+		header,
+		parameters,
+		layout,
+		sections,
+		roster[0],
+		roster[1],
+		artillery,
+		guards,
+		care,
+		spellbook,
+		campaign,
+		access,
+		initial,
+		speech,
+		directives
+	)
+	var checks := SiegeRefusal.finish_native(tracing)
+	if not bootstrapped:
+		var why := "native bootstrap: rejected the initial battle packet"
+		SiegeRefusal.no(why if checks.is_empty() else "%s [%s]" % [why, checks])
 		return null
 	if (
 		source.supplies != null
@@ -656,6 +683,7 @@ static func _launch(
 			)
 		)
 	):
+		SiegeRefusal.no("admission: player officer deployment")
 		return null
 	var session := SiegeSession.new()
 	session._native = kernel

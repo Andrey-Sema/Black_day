@@ -307,7 +307,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
 	// Read the same authored triplet for any single-officer contract. The
 	// troop-kind indices and the definition indices belong to different tables.
-	const auto import_single_officer = [&](int pick) {
+	const auto import_single_officer = [&](int pick, int64_t first_slot = -1) {
 		struct Role { int64_t kind, cost, type; };
 		std::array<Role,3> roles{};
 		for (auto &role : roles) {
@@ -327,7 +327,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			const auto &role = roles[i];
 			const auto idx = size_t(role.type);
 			const auto tags = w.definitions[idx].tags;
-			if (d.troops[size_t(role.kind)].type != role.type ||
+			if ((first_slot >= 0 && role.kind != first_slot+int64_t(i)) ||
+					d.troops[size_t(role.kind)].type != role.type ||
 					roster[idx].team != 1 || roster[idx].size != 1 || !(tags & BattleEvents::INFANTRY) ||
 					(tags & (BattleEvents::CAVALRY | BattleEvents::RANGED)) ||
 					std::count_if(d.troops.begin(),d.troops.end(),[&](const auto &t){ return t.type == role.type; }) != 1)
@@ -443,7 +444,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		// The Empire ford and the Baron hill have different barn and weather contracts.
 		if (d.baron_boss) {
 			// Orchard Camp: an unguarded purse and no ford.
-			if (water.active() || n != 24 || p.size()-at != 5+3+8+8+4+d.wave_count) return BD_NO;
+			const int64_t roster_slots = d.single_officer_templates ? 3 : 0;
+			const int64_t role_fields = d.single_officer_templates ? 17 : 0;
+			if (water.active() || n != 24+roster_slots || p.size()-at != 5+3+8+8+4+d.wave_count+role_fields) return BD_NO;
 		} else if (!water.plain_ford() || water.primary_gate() != q.gate ||
 				d.troops[P::RONDASH].type < 0 || p.size()-at != 5+3+6+14+d.wave_count+17) return BD_NO;
 		auto &barn = d.barn;
@@ -510,6 +513,14 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			} else if (d.company_evacuation()) {
 				if (group.count != 2 || group.picks[0] != 2 || group.picks[1] != 2) return BD_NO;
 			} else if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return BD_NO;
+		} else if (d.single_officer_templates) {
+			// This is a single ordinary (non-oathbound) officer. Do not
+			// enable veteran tactics merely to make a paid roster legal.
+			if (sample%100 < chance) {
+				do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
+				while (sample < (0u-3u)%3u);
+				story_officer = int(sample%3);
+			}
 		} else if (d.hard_story) {
 			if (sample%100 < chance) {
 				do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
@@ -917,12 +928,18 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		if (front.line != P::SWORD || front.special != P::CROSSBOW || front.flank != 21 || front.screen != 22 ||
 				front.cost[P::SWORD] != q.troops[P::SWORD] || front.cost[P::CROSSBOW] != q.troops[P::CROSSBOW] ||
-				!marshal(n-1)) return BD_NO;
+				!marshal(d.single_officer_templates ? n-4 : n-1)) return BD_NO;
 		w.combat.rain_misfire = read(1);
 		d.dressing_period = count(10000,1);
 		d.veteran.sappers = count(8);
 		d.veteran.traps_per_sapper = count(100,1);
 		for (int64_t i=0;i<d.wave_count;++i) d.veteran.flank_seed[size_t(i)] = count(4294967295LL);
+		if (d.single_officer_templates && !import_single_officer(story_officer,n-3)) return BD_NO;
+		if (d.ordered_faction_ruses) {
+			d.veteran.reserve_percent = q.reserve_percent;
+			d.veteran.reserve_delay = q.reserve_ticks;
+			if (q.reserve_ticks >= q.interval*100/q.speed) return BD_NO;
+		}
 		morale.barons = true;
 	} else if (d.evacuation.enabled) {
 		if (!war || n < P::ARCHER+5 || d.troops[size_t(n-1)].type < 0) return BD_NO;
@@ -1032,6 +1049,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 	}
 	if (!ok || at != p.size()) return BD_NO;
+	if (d.ordered_faction_ruses && !P::ordered_ruses_supported(d)) return BD_NO;
 	// Match the installed campaign incident before planning the first wave.
 	// A previously demolished gate is already passable and has no latches to move.
 	if (incident.broken && w.sections[size_t(gate)].hp > 0) {
@@ -1050,7 +1068,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	// Ordinary defenses must not advertise an active owner if the first
 	// real wave is outside the supported doctrine. Legacy inspectors differ.
 	if (!d.wave.make(d,w,map)) {
-		if (!d.town || d.hard_story) return inspect;
+		if (!d.town || d.hard_story || d.ordered_faction_ruses) return inspect;
 		d.wave = {};
 		d.wave.plain = true;
 		if (!d.wave.make(d,w,map)) return inspect;
@@ -1129,14 +1147,20 @@ bool NativeSiegeSession::Core::release_reserve() {
 		return kind == d.wight ? d.wight_cost : d.rules.troops[size_t(kind)];
 	};
 	std::vector<P::Entry> groups;
+	// Legacy plans keep their three-slot reserve. Typed faction plans carry
+	// the complete original ordered mix, prices and repetitions.
+	const auto count = d.ordered_faction_ruses ? plan.reserve_mix.size() : size_t(3);
+	if (!count) return BD_NO;
 	for (int i=0; i<12; ++i) {
-		int64_t pick = -1;
-		for (int j=0; j<3; ++j) {
-			const auto kind = kinds[(i+j)%3];
-			if (d.spent+price(kind) <= limit) { pick = kind; break; }
+		int64_t pick = -1, charge = 0;
+		for (size_t j=0; j<count; ++j) {
+			const auto slot = (size_t(i)+j)%count;
+			const auto kind = d.ordered_faction_ruses ? plan.reserve_mix[slot].first : kinds[slot];
+			const auto cost = d.ordered_faction_ruses ? plan.reserve_mix[slot].second : price(kind);
+			if (d.spent+cost <= limit) { pick = kind; charge = cost; break; }
 		}
 		if (pick < 0) break;
-		d.spent += price(pick);
+		d.spent += charge;
 		const auto point = vec(map.x+map.half+300.0+80.0*(i/3),y+110.0*(i%3-1))
 				.clamp(map.bounds.position,map.bounds.get_end());
 		const auto entry = vec(std::min(edge,point.x+shift),point.y);

@@ -2,8 +2,8 @@ extends SceneTree
 ## Which campaign defenses the C++ owner admits on their first day, before any tick
 ## (docs/ACT1_CPP.md, "Что меняется в приёмке", item 3: admission by supported mechanics,
 ## not by scene name). For every defense scene of the story, built after a route of won
-## scenes as tools/act1_play.gd does, prints whether the owner's core takes the day
-## (SiegeSessionDay.begin) and whether the game's runner admits it (SimRunner.begin_defense,
+## scenes as tools/act1_play.gd does, prints whether the game's runner admits it
+## (SimRunner.begin_defense,
 ## which also proves the owner's t0 snapshot equals the world's). Two columns: the authored
 ## morning, and the scripted garrison's morning (StoryBot.prepare). A refused day names its
 ## first refusal (tools/defense_refusal.gd); the closing table counts days per reason.
@@ -11,7 +11,6 @@ extends SceneTree
 ##   [--challenge=-1|0|1] [--scenes=a,b] [--terms]  (list every refusing term)
 
 const Play = preload("res://tools/act1_play.gd")
-const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Refusal = preload("res://tools/defense_refusal.gd")
 const GENERATION: int = 47000
 
@@ -21,22 +20,21 @@ func _initialize() -> void:
 	if not db.is_valid():
 		quit(1)
 		return
-	var act := 0
-	var challenge := 0
-	var only := PackedStringArray()
-	var listed := "--terms" in OS.get_cmdline_user_args()
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--act="):
-			act = arg.trim_prefix("--act=").to_int()
-		elif arg.begins_with("--challenge="):
-			var requested := arg.trim_prefix("--challenge=")
-			if requested not in ["-1", "0", "1"]:
-				push_error("challenge must be -1, 0 or 1")
-				quit(2)
-				return
-			challenge = requested.to_int()
-		elif arg.begins_with("--scenes="):
-			only = arg.trim_prefix("--scenes=").split(",", false)
+	var options := parse_options(OS.get_cmdline_user_args())
+	if options.has("error"):
+		printerr(options["error"])
+		quit(2)
+		return
+	var act: int = options["act"]
+	var challenge: int = options["challenge"]
+	var only: PackedStringArray = options["scenes"]
+	var listed: bool = options["terms"]
+	var selected := select_scenes(db, act, only)
+	if selected.has("error"):
+		printerr(selected["error"])
+		quit(2)
+		return
+	var ids: PackedStringArray = selected["ids"]
 	var player := Play.new(db)
 	print("Story challenge: %d (-1 easy, 0 medium, 1 hard)" % challenge)
 	print("| Scene | Act | Authored morning | Bot's morning |")
@@ -44,14 +42,9 @@ func _initialize() -> void:
 	var admitted := [0, 0]
 	var reasons: Array[Dictionary] = [{}, {}]
 	var every := {}
-	var total := 0
-	for id: String in db.story.order:
+	var total := ids.size()
+	for id: String in ids:
 		var scene_act := DataConvert.to_int(db.story.nodes[id].get("act", 1))
-		if db.story.is_assault(id) or (act and scene_act != act):
-			continue
-		if not only.is_empty() and id not in only:
-			continue
-		total += 1
 		var row := PackedStringArray()
 		for prep: int in 2:
 			var verdict := _verdict(db, player, id, prep == 1, challenge)
@@ -78,6 +71,62 @@ func _initialize() -> void:
 		_tally("First refusal, " + ("bot's morning" if prep else "authored morning"), reasons[prep])
 	_tally("Every refusing term on the refused days, bot's morning", every)
 	quit()
+
+
+## CLI typos must never look like a successful empty sweep.
+static func parse_options(args: PackedStringArray) -> Dictionary:
+	var options := {"act": 0, "challenge": 0, "scenes": PackedStringArray(), "terms": false}
+	var seen := {}
+	for arg: String in args:
+		var flag := arg.get_slice("=", 0)
+		if seen.has(flag):
+			return {"error": "duplicate option: " + flag}
+		seen[flag] = true
+		if arg == "--terms":
+			options["terms"] = true
+		elif arg.begins_with("--act="):
+			var value := arg.trim_prefix("--act=")
+			if not value.is_valid_int() or value.to_int() < 0:
+				return {"error": "--act must be 0 (all acts) or a positive integer"}
+			options["act"] = value.to_int()
+		elif arg.begins_with("--challenge="):
+			var value := arg.trim_prefix("--challenge=")
+			if value not in ["-1", "0", "1"]:
+				return {"error": "--challenge must be -1, 0 or 1"}
+			options["challenge"] = value.to_int()
+		elif arg.begins_with("--scenes="):
+			var scenes := PackedStringArray()
+			for item: String in arg.trim_prefix("--scenes=").split(","):
+				var id := item.strip_edges()
+				if id.is_empty():
+					return {"error": "--scenes needs a comma-separated list of scene IDs"}
+				if id in scenes:
+					return {"error": "duplicate scene: " + id}
+				scenes.append(id)
+			options["scenes"] = scenes
+		else:
+			return {"error": "unknown option: " + arg}
+	return options
+
+
+## Validate every explicit scene before beginning the first one, in campaign order.
+static func select_scenes(db: GameDB, act: int, only: PackedStringArray) -> Dictionary:
+	var ids := PackedStringArray()
+	for id: String in db.story.order:
+		var scene_act := DataConvert.to_int(db.story.nodes[id].get("act", 1))
+		if not db.story.is_assault(id) and (act == 0 or scene_act == act):
+			if only.is_empty() or id in only:
+				ids.append(id)
+	for id: String in only:
+		if not db.story.nodes.has(id):
+			return {"error": "unknown campaign scene: " + id}
+		if db.story.is_assault(id):
+			return {"error": "not a defense scene: " + id}
+		if id not in ids:
+			return {"error": "defense scene %s is outside the selected act" % id}
+	if ids.is_empty():
+		return {"error": "no defense scenes match the selected act"}
+	return {"ids": ids}
 
 
 func _tally(title: String, tally: Dictionary) -> void:
@@ -116,12 +165,20 @@ func _verdict(db: GameDB, player: Play, id: String, prep: bool, challenge: int) 
 		StoryBot.prepare(db, state)
 	if not CampaignBattle.begin(state, false):
 		return "no battle"
-	var core := Day.new().begin(state, db, GENERATION)
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	if w == null:
+		return "no siege world"
 	var runner := SimRunner.new(w, false)
-	if runner.begin_defense(state, GENERATION + 1):
+	SiegeRefusal.clear()
+	if runner.begin_defense(state, GENERATION):
 		return "admitted"
-	if core:
-		return "runner: t0 snapshot or seed"
-	var reason := Refusal.first(state, db, GENERATION + 2)
-	return reason if not reason.is_empty() else "core: refused, the walk found no reason"
+	# Report this actual runner's refusal before probing another copy. A generic
+	# final note was emitted on every older Day.begin failure; it carries no stage.
+	var notes := SiegeRefusal.text().split(" < ")
+	if notes[-1].begins_with("the owner did not start:"):
+		notes.remove_at(notes.size() - 1)
+	var recorded := " < ".join(notes)
+	if not recorded.is_empty() and recorded != "no reason noted":
+		return recorded
+	var reason := Refusal.first(state, db, GENERATION + 1)
+	return reason if not reason.is_empty() else "runner refused at t0; no stage recorded"

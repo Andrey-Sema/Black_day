@@ -19,6 +19,23 @@ enum Plan {
 	BREAKOUT
 }
 const COUNT := 14
+## Named plans are stable story data. The last three plans respond to a previous day's camp
+## and remain the director's decision, not an opening option.
+const AUTHORED_KEY := "expedition_defense"
+const GARRISON_KEY := "expedition_garrison"
+const OPENING_PLANS: Dictionary[String, int] = {
+	"line": Plan.LINE,
+	"north": Plan.NORTH,
+	"south": Plan.SOUTH,
+	"crossfire": Plan.CROSSFIRE,
+	"battery": Plan.BATTERY,
+	"snipers": Plan.SNIPERS,
+	"marsh": Plan.MARSH,
+	"redoubt": Plan.REDOUBT,
+	"pikes": Plan.PIKES,
+	"fire": Plan.FIRE,
+	"reserve": Plan.RESERVE,
+}
 ## Faction slots: line, brace, screen, special and flanker. Strings repeat to the cap.
 const ROLES := {"L": "line", "B": "brace", "S": "screen", "R": "special", "F": "flank"}
 const DRAFT: Array[String] = [
@@ -84,18 +101,53 @@ func _init(plan: int, gold: int) -> void:
 	purse = gold
 
 
-static func select(state: CampaignState, db: GameDB) -> int:
-	# Deal each doctrine twice across the 28 authored lower routes. A seeded
-	# sandbox may vary its opening without affecting the regular campaign.
+static func authored_plan(value: Variant) -> int:
+	if not value is String:
+		return -1
+	return DataConvert.to_int(OPENING_PLANS.get(str(value), -1))
+
+
+## A draft names existing faction slots. It can repeat up to the normal garrison cap.
+## The purse still buys each squad, inherited survivors survive, and patrol policy wins.
+static func garrison_valid(value: Variant, db: GameDB, row: Dictionary) -> bool:
+	if not value is Array or db.factions == null:
+		return false
+	var act := DataConvert.to_int(row.get("act"), 0)
+	var caps := db.rules.director.story_garrison_squads
+	if act < 1 or act > caps.size():
+		return false
+	var roles := value as Array
+	if roles.is_empty() or roles.size() > caps[act - 1]:
+		return false
+	var faction: Dictionary = db.factions.factions.get(
+		str(row.get("faction")), db.factions.factions["barons"]
+	)
+	for role: Variant in roles:
+		if not role is String or role not in ROLES.values():
+			return false
+		if not db.has_unit(StringName(str(faction.get(role, "")))):
+			return false
+	return true
+
+
+static func _opening_plan(state: CampaignState, db: GameDB) -> int:
+	var node := db.story.nodes[state.story_id]
+	if node.has(AUTHORED_KEY):
+		return authored_plan(node[AUTHORED_KEY])
+	# The old seeded deal is unchanged for scenes that don't name their plan.
 	var ordinal := 0
 	for id in db.story.order:
 		if id == state.story_id:
 			break
 		ordinal += int(db.story.is_assault(id))
-	var seed_offset := state.seed_value - DataConvert.to_int(db.story.nodes[state.story_id]["seed"])
-	var opening := posmod(ordinal * 5 + seed_offset, COUNT)
+	var seed_offset := state.seed_value - DataConvert.to_int(node["seed"])
+	return posmod(ordinal * 5 + seed_offset, COUNT)
+
+
+static func select(state: CampaignState, db: GameDB) -> int:
+	var opening := _opening_plan(state, db)
 	var front := state.expedition_front
-	if front.is_empty():
+	if opening < 0 or front.is_empty():
 		return opening
 	var previous := DataConvert.to_int(front["policy"])
 	if (
@@ -142,7 +194,8 @@ func install(world: SimWorld, row: Dictionary, configuration: Dictionary) -> voi
 		_repair(world)
 	_grow_keep(world)
 	_build(world)
-	_muster(world, row, front)
+	var authored: Array = configuration.get(GARRISON_KEY, [])
+	_muster(world, row, front, authored)
 
 
 func _pay(category: String, price: int) -> bool:
@@ -219,7 +272,7 @@ func _build(world: SimWorld) -> void:
 					_pay("traps", price)
 
 
-func _muster(world: SimWorld, row: Dictionary, front: Dictionary) -> void:
+func _muster(world: SimWorld, row: Dictionary, front: Dictionary, authored: Array) -> void:
 	var faction: Dictionary = world.db.factions.factions.get(
 		str(row.get("faction")), world.db.factions.factions["barons"]
 	)
@@ -235,10 +288,14 @@ func _muster(world: SimWorld, row: Dictionary, front: Dictionary) -> void:
 			kind = StringName(str(guard["kind"]))
 			fit = DataConvert.to_int(guard["fit"])
 		else:
-			var key := draft[i % draft.length()]
+			var role := (
+				str(authored[i % authored.size()])
+				if not authored.is_empty()
+				else str(ROLES[draft[i % draft.length()]])
+			)
 			if i < rules.expedition_sortie[policy]:
-				key = "F" if policy != Plan.BREAKOUT or i % 2 == 0 else "L"
-			kind = StringName(str(faction[ROLES[key]]))
+				role = "flank" if policy != Plan.BREAKOUT or i % 2 == 0 else "line"
+			kind = StringName(str(faction[role]))
 			if not _pay("army", world.db.get_unit(kind).cost_gold):
 				continue
 		if fit < 0 and world.opening != null and world.opening.defer_garrison(i, cap, kind):

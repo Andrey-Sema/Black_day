@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 // A battle the campaign's author has written out (docs/tasks/PROLOGUE.md): columns that take the
 // field at a given second from a given side, and an order to leave the castle for a place in the
@@ -40,7 +41,7 @@ bool NativeSiegeSession::battle_script(int64_t generation, const F &definitions,
 //  holds] and the rows [tick, side, kind, squads] in the order of their ticks. A kind is an index
 //  of the director's troops, or -1 a ram, -2 a ladder, -3 a catapult, -4 the general.
 bool NativeSiegeSession::Core::configure_script(const F &defs, const F &data) {
-	auto &q = script;
+	Script q;
 	auto &d = defense;
 	if (data.size() < SCRIPT_HEAD + 8) return BD_NO;
 	for (int64_t j = 0; j < data.size(); ++j) if (!std::isfinite(data[j])) return BD_NO;
@@ -59,27 +60,22 @@ bool NativeSiegeSession::Core::configure_script(const F &defs, const F &data) {
 	if (!map.bounds.has_point(q.exit) || !map.bounds.has_point(q.muster) || !map.bounds.encloses(q.court) ||
 			h[16] < 0 || h[17] < 0) return BD_NO;
 	const auto first = roster.size();
-	q.importing = true;
-	const bool read = definitions(defs);
-	q.importing = false;
-	if (!read || roster.size() != first + 2 || roster[first].team != 0 || roster[first+1].team != 1 ||
-			roster[first+1].size != 1) return BD_NO;
-	w.definitions[first].tags |= BattleEvents::CIVILIAN;
-	w.definitions[first+1].tags |= BattleEvents::LEADER;
-	if (talk.active()) {
+	std::array<NativeTalk::Speaker,2> voices{};
+	const bool with_talk = talk.active();
+	if (with_talk) {
 		if (talk.archetypes.size() != first) return BD_NO;
 		for (int k = 0; k < 2; ++k) {
 			const double *v = h + SCRIPT_HEAD + k * 4;
 			if (!whole(v[0],0,double(talk.profiles.size()) - 1) || !whole(v[1],0,10) || !whole(v[2],0,1) ||
 					!whole(v[3],0,1)) return BD_NO;
-			auto &voice = talk.archetypes.emplace_back();
+			auto &voice = voices[size_t(k)];
 			voice.profile = voice.voice = int64_t(v[0]);
 			voice.rank = int64_t(v[1]);
 			voice.dread = v[2] != 0;
 			voice.holds = v[3] != 0;
 		}
 	}
-	q.marches.clear();
+	q.marches.reserve(size_t(rows));
 	int64_t last = 0;
 	bool sides = h[0] > 0;
 	for (int64_t j = 0; j < rows; ++j) {
@@ -93,6 +89,22 @@ bool NativeSiegeSession::Core::configure_script(const F &defs, const F &data) {
 		sides |= curtain::across(curtain::Run(m.side));
 		q.marches.push_back(m);
 	}
+	// The geometry, voices and every march are valid. Import only the two new
+	// definitions now. The importer appends as it reads, so a bad second row
+	// must undo both append-only vectors before a corrected script can be tried.
+	const auto first_def = w.definitions.size();
+	script.importing = true;
+	const bool read = definitions(defs);
+	script.importing = false;
+	if (!read || roster.size() != first + 2 || roster[first].team != 0 || roster[first+1].team != 1 ||
+			roster[first+1].size != 1) {
+		roster.resize(first);
+		w.definitions.resize(first_def);
+		return BD_NO;
+	}
+	w.definitions[first].tags |= BattleEvents::CIVILIAN;
+	w.definitions[first+1].tags |= BattleEvents::LEADER;
+	if (with_talk) talk.archetypes.insert(talk.archetypes.end(),voices.begin(),voices.end());
 	NativeDefense::Template general;
 	general.type = int64_t(first) + 1;
 	general.morale = int64_t(h[19]);
@@ -109,6 +121,7 @@ bool NativeSiegeSession::Core::configure_script(const F &defs, const F &data) {
 	q.goal = Script::Goal(int(h[21]));
 	q.patience = int64_t(h[22]);
 	q.enabled = true;
+	script = std::move(q);
 	if (sides) map.sides = true;
 	return true;
 }
@@ -129,15 +142,21 @@ bool NativeSiegeSession::Core::script_pending() const {
 // coming as fast as it dies.
 bool NativeSiegeSession::Core::script_marches() {
 	auto &q = script;
-	if (!q.enabled || !defense.waves || w.tick % 5) return true;
-	int64_t alive = 0;
-	for (const auto &a : w.actors) alive += a.alive && a.team == 1;
+	if (!q.enabled || !defense.waves || w.tick % 5 || q.marches.empty() ||
+			q.marches.front().tick > w.tick) return true;
+	int64_t alive = -1;
 	std::array<bool,4> blocked{};
 	for (auto &m : q.marches) {
 		if (m.tick > w.tick) break;
 		if (m.squads <= 0 || blocked[size_t(m.side)]) continue;
 		blocked[size_t(m.side)] = true;
 		if (q.ready[size_t(m.side)] > w.tick) continue;
+		// Nobody can change the roster until a detachment is ready. Count once,
+		// before even an engine lands: it contributes to this tick's crowd cap.
+		if (alive < 0) {
+			alive = 0;
+			for (const auto &a : w.actors) alive += a.alive && a.team == 1;
+		}
 		const auto kind = m.kind == -4 ? q.general_kind : m.kind;
 		const auto size = kind < 0 ? 1 : roster[size_t(defense.troops[size_t(kind)].type)].size;
 		auto count = std::min(m.squads,DETACHMENT);

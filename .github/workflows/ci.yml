@@ -48,6 +48,9 @@ jobs:
       - name: F9 comparison tests
         run: python -m unittest discover -s tests/tools -p 'test_f9_compare.py'
 
+      - name: Test shard diagnostics
+        run: python -m unittest discover -s tests/tools -p 'test_run_tests_shards.py'
+
       - name: Report relay tests
         run: node --test tools/report_relay/*.test.js
 
@@ -100,6 +103,9 @@ jobs:
 
       - name: Check glibc imports of committed Linux libraries
         run: tools/check_native_glibc.sh
+
+      - name: Legacy defense profile equivalence
+        run: tools/check_defense_profiles.sh
 
       - name: Install SCons and Godot
         run: |

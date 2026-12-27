@@ -17,16 +17,37 @@ var _generation := 0
 var _committed := false
 
 
-func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld = null) -> bool:
+func _input_refusal(state: CampaignState, db: GameDB, generation: int) -> String:
+	if session != null:
+		return "admission: this transaction already owns a battle"
+	if db == null or state == null:
+		return "admission: campaign or database missing"
+	if generation <= 0:
+		return "admission: invalid generation %d" % generation
 	if (
-		session != null
-		or db == null
-		or state == null
-		or generation <= 0
-		or state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+		state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
 		or (state.story_assault and state.phase == CampaignState.Phase.RAID)
 	):
-		return false
+		return "admission: the campaign is in another phase"
+	return ""
+
+
+## A provided world must be the fresh proposal for this exact campaign battle.
+static func _source_refusal(source: SimWorld, state: CampaignState, db: GameDB) -> String:
+	if source.db != db:
+		return "admission: the world uses another database"
+	if source.tick != 0:
+		return "admission: the world is already at tick %d" % source.tick
+	if source.rng_seed != CampaignBattle.scenario(state, db).rng_seed:
+		return "admission: the world belongs to another battle"
+	return ""
+
+
+func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld = null) -> bool:
+	SiegeRefusal.clear()
+	var invalid := _input_refusal(state, db, generation)
+	if not invalid.is_empty():
+		return SiegeRefusal.no(invalid)
 	# Never infer the ordinary pilot from coincident seeds or a foreign t0
 	# world. Only the actual mission rebuilt here can enter that path.
 	var rebuilt := source == null
@@ -35,12 +56,10 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 	var pilot := rebuilt
 	if source == null:
 		source = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	elif (
-		source.db != db
-		or source.tick != 0
-		or source.rng_seed != CampaignBattle.scenario(state, db).rng_seed
-	):
-		return false
+	else:
+		var mismatch := _source_refusal(source, state, db)
+		if not mismatch.is_empty():
+			return SiegeRefusal.no(mismatch)
 	if (
 		not state.story_assault
 		and source != null
@@ -56,7 +75,11 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		else SiegeSession._begin_defense(source, generation, pilot)
 	)
 	if session == null:
-		return SiegeRefusal.no("the owner did not start: %s" % SiegeRefusal.native())
+		# The raw native trail is process-wide. A GDScript guard may have rejected
+		# this launch before the owner ran, so report only this attempt's notes.
+		return (
+			false if SiegeRefusal.noted() else SiegeRefusal.no("admission: the owner did not start")
+		)
 	_db = db
 	_identity = state.get_instance_id()
 	_original = CampaignCodec.encode(state)
@@ -281,43 +304,26 @@ static func _raid(world: SimWorld, kind: StringName, count: int) -> bool:
 
 static func _fort(world: SimWorld, r: Dictionary) -> bool:
 	var siege := world.siege
-	var keep_hp: Variant = r.get("keep_hp")
-	var keep_max_hp: Variant = r.get("keep_max_hp")
-	if (
-		not keep_hp is int
-		or not keep_max_hp is int
-		or keep_max_hp != siege.keep.max_hp
-		or keep_hp < 0
-		or keep_hp > keep_max_hp
-	):
+	if not _fort_header(siege, r):
 		return false
 	var wall := siege.fortress
-	var walls: PackedInt64Array = r.walls
-	if walls.size() != wall.segments.size() + wall.ring.pieces.size():
+	var walls: PackedInt64Array = r["walls"]
+	var towers: PackedInt64Array = r["towers"]
+	var traps: PackedInt64Array = r["traps"]
+	if (
+		not _walls_fit(wall, walls)
+		or not _towers_fit(siege, towers)
+		or not _traps_fit(siege, traps)
+		or not SiegeSession.Field.settle(siege.works, r)
+	):
 		return false
+	# All row identities and health values now fit. Never apply part of a rejected
+	# receipt (Field.settle itself validates all its rows before changing any wall).
 	for i in walls.size():
-		var part := wall.segment(i)
-		if walls[i] < 0 or walls[i] > part.max_hp:
-			return false
-		part.hp = walls[i]
-	if not SiegeSession.Field.settle(siege.works, r):
-		return false
-	var towers: PackedInt64Array = r.towers
-	var fixed := siege.ring_turrets
-	var count := fixed.towers.size() if fixed != null else 0
-	if towers.size() != 3 * (count + siege.towers.size() + siege.works.towers.size()):
-		return false
+		wall.segment(i).hp = walls[i]
 	var footprint_changed := false
 	for i in range(0, towers.size(), 3):
-		var site := towers[i]
-		var t := SiegeSession.Towers.tower_of(siege, site)
-		if (
-			t == null
-			or t.site != site
-			or towers[i + 1] < 0
-			or towers[i + 1] > t.max_hp(siege.catalog)
-		):
-			return false
+		var t := SiegeSession.Towers.tower_of(siege, towers[i])
 		var hp := towers[i + 1]
 		if t.on_field() and not t.ring_turret and (t.hp == 0) != (hp == 0):
 			footprint_changed = true
@@ -325,16 +331,76 @@ static func _fort(world: SimWorld, r: Dictionary) -> bool:
 		t.aim = towers[i + 2]
 	if footprint_changed:
 		siege.works.revision += 1
-	var traps: PackedInt64Array = r.traps
-	if traps.size() != 2 * (siege.traps.size() + siege.works.traps.size()):
-		return false
 	for i in range(0, traps.size(), 2):
 		var trap := SiegeSession.Towers.trap_of(siege, traps[i])
-		if trap == null or traps[i + 1] < 0 or traps[i + 1] > trap.profile.hp:
-			return false
 		trap.hp = traps[i + 1]
 		trap.spent = trap.hp == 0
-	siege.keep.hp = keep_hp as int
-	siege.keep.destroyed = keep_hp == 0
-	siege.powder_hp = r.warehouse
+	siege.keep.hp = r["keep_hp"] as int
+	siege.keep.destroyed = siege.keep.hp == 0
+	siege.powder_hp = r["warehouse"] as int
+	return true
+
+
+static func _fort_header(siege: SiegeBattle, r: Dictionary) -> bool:
+	var keep_hp: Variant = r.get("keep_hp")
+	var keep_max_hp: Variant = r.get("keep_max_hp")
+	var warehouse: Variant = r.get("warehouse")
+	return (
+		keep_hp is int
+		and keep_max_hp is int
+		and keep_max_hp == siege.keep.max_hp
+		and keep_hp >= 0
+		and keep_hp <= keep_max_hp
+		and warehouse is int
+		and warehouse >= 0
+		and warehouse <= roundi(siege.catalog.number("powder_hp"))
+		and r.get("walls") is PackedInt64Array
+		and r.get("towers") is PackedInt64Array
+		and r.get("traps") is PackedInt64Array
+	)
+
+
+static func _walls_fit(wall: SiegeFortress, walls: PackedInt64Array) -> bool:
+	if wall.ring == null or walls.size() != wall.segments.size() + wall.ring.pieces.size():
+		return false
+	for i in walls.size():
+		var part := wall.segment(i)
+		if part == null or walls[i] < 0 or walls[i] > part.max_hp:
+			return false
+	return true
+
+
+static func _towers_fit(siege: SiegeBattle, towers: PackedInt64Array) -> bool:
+	var fixed := siege.ring_turrets
+	var count := fixed.towers.size() if fixed != null else 0
+	if towers.size() != 3 * (count + siege.towers.size() + siege.works.towers.size()):
+		return false
+	var seen: Dictionary[int, bool] = {}
+	for i in range(0, towers.size(), 3):
+		var site := towers[i]
+		var tower := SiegeSession.Towers.tower_of(siege, site)
+		if (
+			tower == null
+			or tower.site != site
+			or seen.has(site)
+			or towers[i + 1] < 0
+			or towers[i + 1] > tower.max_hp(siege.catalog)
+			or towers[i + 2] < -180
+			or towers[i + 2] > 180
+		):
+			return false
+		seen[site] = true
+	return true
+
+
+static func _traps_fit(siege: SiegeBattle, traps: PackedInt64Array) -> bool:
+	if traps.size() != 2 * (siege.traps.size() + siege.works.traps.size()):
+		return false
+	var seen: Dictionary[int, bool] = {}
+	for i in range(0, traps.size(), 2):
+		var id := traps[i]
+		var trap := SiegeSession.Towers.trap_of(siege, id)
+		if trap == null or seen.has(id) or traps[i + 1] < 0 or traps[i + 1] > trap.profile.hp:
+			return false
+		seen[id] = true
 	return true

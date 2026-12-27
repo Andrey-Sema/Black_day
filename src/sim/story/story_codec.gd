@@ -80,7 +80,10 @@ static func decode(text: String, db: GameDB) -> StoryProfile:
 		return null  # more upgrades than the won scenes paid for
 	var saved := str(data.get("battle", ""))
 	if not saved.is_empty():
-		profile.battle = CampaignCodec.decode(saved, db, false, true)
+		var evacuated := ""
+		if profile.prologue_end == "evacuated" and not profile.prologue_done.is_empty():
+			evacuated = profile.prologue_done[-1]
+		profile.battle = CampaignCodec.decode(saved, db, false, true, evacuated)
 		if not _valid_battle(profile, db.story):
 			return null
 	return profile

@@ -160,6 +160,7 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 		return list
 	if Baron.leader(world.front):
 		list.append_array(Baron.KINDS)
+		list.append_array(OFFICER_KINDS)
 		return list
 	if world.front != null and world.front.faction_id in ["barons", "beasts"]:
 		list.append_array(SiegeSession.Defense.Quay.evacuation_kinds(world.front))
@@ -343,7 +344,10 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		if (
 			kind not in SiegeSession.ADMITTED
 			and not _tent_kind(kind, world.db)
-			and not ((typed_barn_officer(world) or Hard.fits(world)) and kind in OFFICER_KINDS)
+			and not (
+				(typed_barn_officer(world) or Hard.fits(world) or Baron.leader(world.front))
+				and kind in OFFICER_KINDS
+			)
 			and not (
 				inc.barn_gold
 				and not _veteran(world)
@@ -771,6 +775,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			return out
 		if Baron.leader(world.front):
 			Baron.append(world, troops, out)
+			if not append_single_officer(world, troops, indexes, out):
+				return PackedFloat64Array()
 			return out
 		if world.front.faction_id == "barons" and world.front.objective == "evacuate":
 			SiegeSession.Defense.append_evacuation(world, troops, out)

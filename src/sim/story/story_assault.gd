@@ -104,6 +104,20 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 	if test_gold >= 0 and not state.verified:
 		configuration[CampaignLedger.TEST_DAILY_REASON] = test_gold
 	configuration["fortress_director_v1"] = ExpeditionDirector.select(state, db)
+	var row := db.story.nodes[state.story_id]
+	if StoryCatalog.authored_expedition(row):
+		configuration[StoryCatalog.EXPEDITION_CONTRACT] = true
+	var geometry := StoryCatalog.WorldGeometry.KEY
+	if row.has(geometry):
+		configuration[geometry] = row.duplicate(true)[geometry]
+		if StoryCatalog.WorldGeometry.valid(configuration[geometry], db.siege, true):
+			configuration[geometry] = {
+				"field": StoryCatalog.WorldGeometry.ASSAULT_FIELD, "shape": 0
+			}
+	var garrison_key := ExpeditionDirector.GARRISON_KEY
+	if row.has(garrison_key):
+		var draft: Variant = row[garrison_key]
+		configuration[garrison_key] = (draft as Array).duplicate() if draft is Array else draft
 	if not state.expedition_front.is_empty():
 		configuration["expedition_front"] = state.expedition_front.duplicate(true)
 	var quotes: Dictionary = {}
@@ -137,6 +151,39 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		world.report("invalid story assault mission")
 		return world
 	var row := db.story.nodes[mission]
+	var contract := StoryCatalog.EXPEDITION_CONTRACT
+	if (
+		configuration.has(contract)
+		and (
+			not configuration[contract] is bool
+			or not DataConvert.to_bool(configuration[contract])
+			or not StoryCatalog.expedition_geometry_supported(row)
+			# The replay's castle field is the player's home building count, not its enemy shape.
+			or not StoryCatalog.expedition_front_supported(configuration)
+		)
+	):
+		world.report("unsupported authored expedition geometry")
+		return world
+	var geometry := StoryCatalog.WorldGeometry.KEY
+	if (
+		configuration.has(geometry)
+		and (
+			not DataConvert.to_bool(configuration.get(contract))
+			or not StoryCatalog.WorldGeometry.valid(configuration[geometry], db.siege, true)
+		)
+	):
+		world.report("unsupported expedition map descriptor")
+		return world
+	var garrison_key := ExpeditionDirector.GARRISON_KEY
+	if (
+		configuration.has(garrison_key)
+		and (
+			not configuration.has("fortress_director_v1")
+			or not ExpeditionDirector.garrison_valid(configuration[garrison_key], db, row)
+		)
+	):
+		world.report("invalid expedition garrison")
+		return world
 	var assault := StoryAssault.new()
 	world.assault_player = assault
 	assault.prioritize_keep = DataConvert.to_bool(replay.setup.get(KEEP_ORDERS_V1))
@@ -204,6 +251,13 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		RingTurrets.install(siege, act)
 		if siege.ring_turrets != null:
 			siege.ring_turrets.arm(world)
+	if (
+		configuration.has(geometry)
+		and not StoryCatalog.WorldGeometry.matches(siege.fortress, db.siege, 0, true)
+	):
+		world.siege = null
+		world.report("expedition map topology does not match its descriptor")
+		return world
 	siege.assault_end = (
 		maxi(
 			rules.story_assault_min_seconds,

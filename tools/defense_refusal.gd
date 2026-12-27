@@ -235,6 +235,7 @@ static func _hard_trial(w: SimWorld) -> bool:
 	return (
 		Town.Hard.fits(w)
 		or Defense._veteran(w)
+		or Town.Hard.night(w)
 		or (w.front != null and (Orchard.fits(w) or Quay.fits(w)))
 	)
 
@@ -302,6 +303,7 @@ static func day_camp(w: SimWorld) -> String:
 						(
 							d.difficulty != 0
 							and (d.difficulty != AssaultDirector.Difficulty.VETERAN or d.hard)
+							and not Town.Hard.fits(w)
 						)
 					],
 					["c.day", c.day != d.camp_day - 1],
@@ -329,12 +331,18 @@ static func night(w: SimWorld) -> String:
 			["d.wave_count != 1", d.wave_count != 1],
 			["d.raid_smoke_squad", d.raid_smoke_squad != -1],
 			["d.vigor_level >= 0", d.vigor_level >= 0],
-			["oaths other than night raids", (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) != 0],
+			[
+				"oaths other than night raids",
+				not Town.Hard.night(w) and (d.oaths & ~AssaultDirector.Oath.NIGHT_RAIDS) != 0
+			],
 			[
 				"d.difficulty",
-				d.difficulty != 0 and (d.hard or d.difficulty != AssaultDirector.Difficulty.VETERAN)
+				(
+					not Town.Hard.night(w)
+					and d.difficulty != 0
+					and (d.hard or d.difficulty != AssaultDirector.Difficulty.VETERAN)
+				)
 			],
-			["s.works.towers", not w.siege.works.towers.is_empty()],
 			[
 				"machines != tents + camp buildings",
 				w.siege.machines.size() != camp.tents.size() + camp.buildings.size()

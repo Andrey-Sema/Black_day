@@ -24,6 +24,27 @@ int64_t bits(double value) {
 	return result;
 }
 
+int64_t admission_trace_begin() {
+	auto &capture = RefusalTrail::capture;
+	if (capture.ticket) return 0;
+	capture = {};
+	capture.ticket = RefusalTrail::capture_ticket.fetch_add(1, std::memory_order_relaxed) + 1;
+	return capture.ticket;
+}
+
+String admission_trace_end(int64_t ticket) {
+	auto &capture = RefusalTrail::capture;
+	if (!ticket || capture.ticket != ticket) return {};
+	capture.ticket = 0;
+	String out;
+	const auto end = capture.count;
+	for (uint32_t i = end - std::min(end, RefusalTrail::CAPTURE_SIZE); i < end; ++i) {
+		if (!out.is_empty()) out += " < ";
+		out += String(capture.places[i % RefusalTrail::CAPTURE_SIZE]).get_file();
+	}
+	return out;
+}
+
 enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, PIERCE,
 	MULT, SPREAD, SPEED, REACH, TAGS, PROJECTILE_GUARD, GUARD, VS_ARMOR, VS_POLEARM, WALK, PACE, SPACING, RANKS, COUNT, VS_FLYER, VS_HORSE, VS_FOOT, VS_RANGED, CHARGE_BONUS, BOUNTY, CRYSTALS, ROW };
 } // namespace
@@ -31,6 +52,8 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
 	ClassDB::bind_static_method("NativeSiegeSession", D_METHOD("last_refusal"), &NativeSiegeSession::last_refusal);
+	ClassDB::bind_static_method("NativeSiegeSession", D_METHOD("admission_trace_begin"), &admission_trace_begin);
+	ClassDB::bind_static_method("NativeSiegeSession", D_METHOD("admission_trace_end", "ticket"), &admission_trace_end);
 	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
 	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
 	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
@@ -429,7 +452,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		const auto wave = [&](const siege_shadow::Map &ground) {
 			if (plan.make(d,w,ground)) return true;
 			// Never replace Hard Story tactics with the legacy plain plan.
-			if (d.hard_story) return false;
+			if (d.hard_story || d.ordered_faction_ruses) return false;
 			plan = {};
 			plan.plain = true;
 			return plan.make(d,w,ground);
@@ -651,7 +674,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 				put({alive ? officer.captain : -1,alive ? officer.escort : -1,alive ? officer.cry_ready : 0});
 			}
 		}
-		if (c.defense.hard_story) {
+		if (c.defense.hard_story || c.defense.single_officer_templates) {
 			const auto &d = c.defense;
 			const auto &officer = d.drill;
 			const bool alive = officer.captain > 0 && !w.squads[size_t(officer.captain-1)].members.empty();
@@ -679,7 +702,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 				put({w.tick ? c.defense.wave.reserve_gold : 0, c.defense.veteran.last_release_at});
 			// A cold typed roster has not published its roll. Reserve the same zero
 			// slot for every role until its officer actually enters the field.
-			if (c.defense.typed_barn_officer() || drill.cry_ticks || c.defense.evacuation.enabled)
+			if (c.defense.typed_barn_officer() || drill.cry_ticks || c.defense.evacuation.enabled || c.defense.single_officer_templates)
 				put({alive ? drill.cry_ready : 0});
 			if (c.defense.oaths == 1) {
 				const auto &d = c.defense;

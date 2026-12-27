@@ -288,9 +288,12 @@ struct NativeDefense {
 		return !raid && !veteran.enabled && !faction_wave() && difficulty == 0 && (oaths == 1 || oaths == 3);
 	}
 	bool hard_story = false;
+	// A complete typed officer roster is independent of veteran tactics.
+	bool single_officer_templates = false;
+	bool ordered_faction_ruses = false;
 	bool oathbound() const { return veteran.enabled && !hard_story && difficulty == 2 && oaths == 5; }
 	bool dread_line() const { return oathbound() || (hard_story && (oaths & 4)); }
-	bool ordered_ruses() const { return oathbound() || hard_story || company.enabled || (sortie.enabled && !sortie.winter); }
+	bool ordered_ruses() const { return oathbound() || hard_story || company.enabled || ordered_faction_ruses || (sortie.enabled && !sortie.winter); }
 	const Drill &officer(int index) const { return (oathbound() && (index == 0) == war_first) ? war : drill; }
 	struct Barn {
 		godot::Vector2 point;

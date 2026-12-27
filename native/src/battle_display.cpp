@@ -296,7 +296,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) {
 			out["war_escort"] = d.war.escort;
 			out["war_cry_ready"] = d.war.cry_ready;
 		}
-		if (d.typed_barn_officer() || d.hard_story) out["single_captain_kind"] = d.single_officer_kind();
+		if (d.typed_barn_officer() || d.hard_story || d.single_officer_templates) out["single_captain_kind"] = d.single_officer_kind();
 		if (!d.barn.armed || d.drill.cry_ticks || d.ordered_ruses()) {
 			if (d.drill.cry_ticks) out["war_cry_ready"] = d.drill.cry_ready;
 			out["drill_planned"] = d.drill.kind >= 0 && !d.drill.bulwark_rallies && !d.drill.cry_ticks;
@@ -321,7 +321,18 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) {
 		out["camp_ids"] = camp_ids;
 	}
 	Rows actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path,intents,stances,postures,pending,frontages,wall_walks;
-	actors.values.reserve(w.actors.size() * 24);
+	// These row counts are bounded by the already-admitted world. Use the
+	// existing schema widths to avoid repeated reallocations on every poll.
+	actors.values.reserve(w.actors.size() * ACTOR);
+	squads.values.reserve(w.squads.size() * SQUAD);
+	roster.values.reserve(w.squads.size() * 4);
+	sections.values.reserve(w.sections.size() * 5);
+	machines.values.reserve(w.machines.size() * 17);
+	towers.values.reserve(w.towers.size() * 10);
+	traps.values.reserve(w.traps.size() * 4);
+	shots.values.reserve(w.projectiles.size() * 14);
+	salvos.values.reserve(w.salvos.size() * 22);
+	corpses.values.reserve(w.corpses.size() * 5);
 	for (size_t i=0;i<w.actors.size();++i) {
 		const auto &a = w.actors[i];
 		if (i==0 || w.actors[i-1].squad_id != a.squad_id) {
@@ -398,6 +409,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) {
 	out["sections"] = sections.packed();
 	if (!c.ramparts.walls.empty()) {
 		Rows field;
+		field.values.reserve(c.ramparts.walls.size() * 2);
 		for (const auto &wall : c.ramparts.walls) row(field,wall.id,w.sections[wall.section].hp);
 		out["field_walls"] = field.packed();
 	}
@@ -411,9 +423,12 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) {
 	out["serial"] = ++shown_serial_;
 	actor_changes(out,shown_actors_,actors.values);
 	out["squad_changes"] = squad_changes(shown_squads_,squads.values);
-	std::vector<std::vector<double>> orders{std::move(postures.values),std::move(pending.values),
-			std::move(intents.values),std::move(stances.values),std::move(frontages.values),
-			std::move(modules.values),std::move(path.values),std::move(wall_walks.values)};
+	// An initializer_list has const elements: std::move in the list still
+	// copies each row buffer when the outer vector is constructed.
+	std::vector<std::vector<double>> orders;
+	orders.reserve(8);
+	for (auto *part : {&postures,&pending,&intents,&stances,&frontages,&modules,&path,&wall_walks})
+		orders.push_back(std::move(part->values));
 	out["orders_same"] = orders == shown_orders_;
 	shown_orders_ = std::move(orders);
 	shown_actors_ = std::move(actors.values);

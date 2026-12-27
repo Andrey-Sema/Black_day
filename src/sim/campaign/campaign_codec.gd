@@ -94,7 +94,11 @@ static func _unread(why: String) -> CampaignState:
 
 ## A checkpoint holds preparations or victory; [param in_battle] also allows active battles.
 static func decode(
-	content: String, db: GameDB, in_battle: bool = false, story_checkpoint: bool = false
+	content: String,
+	db: GameDB,
+	in_battle: bool = false,
+	story_checkpoint: bool = false,
+	evacuated_mission: String = ""
 ) -> CampaignState:
 	trouble = ""
 	var parsed: Variant = DataConvert.parse_json(content)
@@ -108,7 +112,7 @@ static func decode(
 	var data: Dictionary = raw
 	if not Seal.verify(JSON.stringify(data), root.get("signature")):
 		return _unread("the signature does not match")
-	var state := _decode_state(data, db, in_battle, story_checkpoint)
+	var state := _decode_state(data, db, in_battle, story_checkpoint, evacuated_mission)
 	if state == null or not state.ledger.read(data.get("ledger")):
 		return _unread("the ledger or a part of the state")
 	if not state.audit().is_empty():
@@ -118,7 +122,7 @@ static func decode(
 
 
 static func _decode_state(
-	data: Dictionary, db: GameDB, in_battle: bool, story_checkpoint: bool
+	data: Dictionary, db: GameDB, in_battle: bool, story_checkpoint: bool, evacuated_mission: String
 ) -> CampaignState:
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
@@ -231,9 +235,23 @@ static func _decode_state(
 	if not state.captains.restore_optional(data, db, state):
 		return _unread("the captains")
 	var fort: Variant = data.get("fort")
+	# A completed, explicitly evacuated prologue can have lost its castle.
+	# The signed story outcome (not a free-standing or playable battle save)
+	# identifies precisely which mission is allowed to retain a destroyed keep.
+	var lost_keep := (
+		story_checkpoint
+		and not state.story_assault
+		and state.phase == CampaignState.Phase.VICTORY
+		and state.day == state.duration
+		and not evacuated_mission.is_empty()
+		and db.story != null
+		and state.story_id == evacuated_mission
+		and state.story_id in db.story.prologue
+		and DataConvert.to_int(SceneCalendar.terms(state, state.day).get("exit_at")) > 0
+	)
 	if (
 		not fort is Dictionary
-		or not _valid_fort(fort as Dictionary, db, state.buildings.has("warehouse"))
+		or not _valid_fort(fort as Dictionary, db, state.buildings.has("warehouse"), lost_keep)
 	):
 		return _unread("the fort")
 	state.fort = fort
@@ -393,7 +411,7 @@ static func _valid_squad(row: Dictionary, def: UnitDef, day: int) -> bool:
 	return CampaignCasualties.valid_general_health(row, def, fit)
 
 
-static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
+static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool, lost_keep := false) -> bool:
 	if not CampaignFort.valid_field_flags(data):
 		return false
 	var walls: Variant = data.get("walls")
@@ -453,7 +471,7 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 			+ db.siege.number("keep_hp_rank_1")
 			+ db.siege.number("keep_hp_rank_2")
 		)
-		if _read_range(data, "keep_hp", 1, roundi(full)) < 0:
+		if _read_range(data, "keep_hp", 0 if lost_keep else 1, roundi(full)) < 0:
 			return false
 	siege.works.buildings.clear()
 	if not CampaignFort.restore_works(siege, data.get("works")):
