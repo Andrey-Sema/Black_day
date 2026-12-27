@@ -2,6 +2,7 @@
 extends TestCase
 ## Exercise paid armor through the live owner, and malformed packets directly
 ## so a host-side refusal cannot conceal a permissive native decoder.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Verify = preload("res://tools/act1_defense_replay.gd")
 const Checked = preload("res://src/core/siege_checked_state.gd")
 const Director = preload("res://src/sim/siege/siege_session_director.gd")
@@ -60,7 +61,7 @@ func _open(db: GameDB, path: String, gear: int) -> CampaignState:
 func _play(path: String, seed_value: int) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var losses: Array[Dictionary] = []
 	for gear: int in [HeroProgress.Gear.NONE, HeroProgress.Gear.VEST]:
 		var state := _open(db, path, gear)
@@ -185,7 +186,7 @@ func _finish(runner: SimRunner, replay: Replay, state: CampaignState) -> void:
 func test_vest_cold_packet_preserves_v5_and_rejects_malformed_or_foreign_rows() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var plain := _wire(db, HeroProgress.Gear.NONE)
 	var vested := _wire(db, HeroProgress.Gear.VEST)
 	if plain.is_empty() or vested.is_empty():
@@ -251,7 +252,7 @@ func test_vest_cold_packet_preserves_v5_and_rejects_malformed_or_foreign_rows() 
 func test_vest_authoring_requires_the_town_campaign_hero() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := _open(db, RAVEN, HeroProgress.Gear.VEST)
 	if state == null:
 		return
