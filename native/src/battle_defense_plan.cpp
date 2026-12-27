@@ -861,7 +861,12 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (!plain && d.evacuation.beasts && !d.company.enabled && (threat || (!answer_shape && shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return BD_NO;
 	if (!plain && d.bank && (threat || (!answer_shape && shape != 1 && shape != 2 && shape != 4 &&
 			!(opening && (shape == 8 || shape == 11))))) return BD_NO;
-	const bool orchard_shape = d.baron_boss && (shape==10 || (opening && (shape==2 || shape==11)));
+	// The typed Baron uses the same ranged-faction variants in any wave. Wedges
+	// also rotate into the drill on an intact lane, and echelon is a standard
+	// ranged variant. All these offsets already exist in faction(). Keep the
+	// old narrow decoder and every unimplemented formation fail-closed.
+	const bool orchard_shape = d.baron_boss && (shape==10 || (opening && (shape==2 || shape==11)) ||
+			(d.ordered_faction_ruses && (shape==2 || shape==3 || shape==11)));
 	if (!plain && d.barons() && (threat || (!answer_shape && shape!=1 && shape!=8 && shape!=9 && !orchard_shape))) return BD_NO;
 	if (!plain && d.marshal.enabled && !d.baron_boss && !d.company.enabled && (threat || (!answer_shape && shape != 1 && shape != 3 && shape != 11))) return BD_NO;
 	if (!plain && d.sortie.enabled && !d.company.enabled && (threat || (!answer_shape && shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return BD_NO;

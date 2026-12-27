@@ -10,7 +10,7 @@ const DRAFT := "res://tools/qa/native_campaign/fixtures/story-native-draft.json"
 const GEN := 82660
 
 
-func _morning(db: GameDB, seed_override := 0) -> CampaignState:
+func _morning(db: GameDB, seed_override := 0, prepared := true) -> CampaignState:
 	var raw: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(DRAFT))
 	# The draft is rejected by the current one-act catalog, and may not become canon.
 	assert_false(StoryCatalog.parse(JSON.stringify(raw), db).errors.is_empty())
@@ -27,7 +27,8 @@ func _morning(db: GameDB, seed_override := 0) -> CampaignState:
 		db, "orchard_challenge"
 	)
 	assert_eq(state.days_before, 5)
-	StoryBot.prepare(db, state)
+	if prepared:
+		StoryBot.prepare(db, state)
 	assert_empty(state.audit())
 	assert_true(state.verified)
 	var restored := CampaignCodec.decode(CampaignCodec.encode(state), db, false, true)
@@ -360,3 +361,67 @@ func test_later_unsupported_wheel_is_refused_before_owner_starts() -> void:
 	assert_eq(world.tick, 0)
 	assert_eq(world.cpp_ticks, 0)
 	assert_eq(world.commander.spent, 0)
+
+
+func test_mode40_ranged_formation_drills_survive_closed_lane_waves() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	# These are alternate signed seeds of the same non-canonical projection.
+	# Three formerly refused at a later paid wave, two before tick zero.
+	const CASES := [
+		[1752026406, [3285, 6605, 9975], [0, 0, 0]],
+		[1752026410, [3525, 7100, 10690], [0, 0, 0]],
+		[1752026414, [3285, 6605, 9990], [2, 0, 0]],
+		[1752026422, [3535, 7110, 10700], [0, 2, 2]],
+		[1752026436, [3285, 6605, 9975], [0, 0, 0]],
+	]
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for i in CASES.size():
+		# Build a fresh catalog for each replay, not the previous projection.
+		db = GameDB.load_default(SimWorld.TICK_RATE)
+		var state := _morning(db, DataConvert.to_int(CASES[i][0]), false)
+		assert_true(state != null and state.verified)
+		assert_true(CampaignBattle.begin(state, false))
+		var replay := CampaignBattle.scenario(state, db)
+		var w := BattleSetup.from_replay(db, replay)
+		assert_true(Baron.fits(w))
+		assert_eq(Baron.unsupported_ruse_wave(w), 0)
+		var reference := BattleSetup.from_replay(db, replay)
+		reference.step()
+		var runner := SimRunner.new(w, false)
+		if not runner.begin_defense(state, GEN + 10 + i * 2):
+			fail("legal drill refused at tick zero: " + SiegeRefusal.text())
+			continue
+		var paid := []
+		var rolls := []
+		var wave_ticks := []
+		while w.get_winner() == SimWorld.NO_WINNER and w.tick < w.siege.assault_end + 2400:
+			var old_wave := w.commander.waves
+			var batch := 100
+			if old_wave < w.commander.wave_count:
+				batch = mini(batch, maxi(1, w.commander.next_wave - w.tick))
+			runner.start(batch)
+			runner.collect()
+			if w.cpp_failed or runner.last_tick_count == 0:
+				break
+			if w.commander.waves > old_wave:
+				paid.append(w.commander.spent)
+				rolls.append(int(w.commander.ruses.kind))
+				wave_ticks.append(w.tick)
+				if old_wave == 0:
+					assert_eq(_enemy_roster(w), _enemy_roster(reference))
+					assert_eq(w.commander.spent, reference.commander.spent)
+					assert_eq(w.commander.west_spent, reference.commander.west_spent)
+					assert_eq(w.commander.ruses.kind, reference.commander.ruses.kind)
+		assert_eq(paid, CASES[i][1])
+		assert_eq(rolls, CASES[i][2])
+		assert_eq(wave_ticks, [1, 686, 1371])
+		assert_false(w.cpp_failed)
+		assert_true(runner.live.stopped.is_empty(), runner.live.stopped)
+		assert_eq(w.cpp_ticks, w.tick)
+		assert_true(w.get_winner() in [0, 1])
+		assert_empty(w.validate())
+		assert_eq(Verify.verify(state, replay, w, GEN + 11 + i * 2), "")
+		assert_true(runner.live.settle(state, w))
+		assert_true(state.verified)
+		assert_empty(state.audit())
