@@ -129,15 +129,21 @@ bool NativeSiegeSession::Core::script_pending() const {
 // coming as fast as it dies.
 bool NativeSiegeSession::Core::script_marches() {
 	auto &q = script;
-	if (!q.enabled || !defense.waves || w.tick % 5) return true;
-	int64_t alive = 0;
-	for (const auto &a : w.actors) alive += a.alive && a.team == 1;
+	if (!q.enabled || !defense.waves || w.tick % 5 || q.marches.empty() ||
+			q.marches.front().tick > w.tick) return true;
+	int64_t alive = -1;
 	std::array<bool,4> blocked{};
 	for (auto &m : q.marches) {
 		if (m.tick > w.tick) break;
 		if (m.squads <= 0 || blocked[size_t(m.side)]) continue;
 		blocked[size_t(m.side)] = true;
 		if (q.ready[size_t(m.side)] > w.tick) continue;
+		// Nobody can change the roster until a detachment is ready. Count once,
+		// before even an engine lands: it contributes to this tick's crowd cap.
+		if (alive < 0) {
+			alive = 0;
+			for (const auto &a : w.actors) alive += a.alive && a.team == 1;
+		}
 		const auto kind = m.kind == -4 ? q.general_kind : m.kind;
 		const auto size = kind < 0 ? 1 : roster[size_t(defense.troops[size_t(kind)].type)].size;
 		auto count = std::min(m.squads,DETACHMENT);

@@ -1,10 +1,15 @@
 class_name StoryOpening
 extends RefCounted
-## A versioned replay payload for the first campaign fork. Old replays have no operation.
+## A versioned replay payload for campaign openings. Old replays can omit the operation.
 
 const RAVEN := "raven_keep"
 const SALT := "salt_road"
 const RIDGE := "ridge_pass"
+# Mission IDs are needed only for the existing defaults and story rewards.
+const LEGACY_KIND: Dictionary[String, String] = {RAVEN: "reserve", SALT: "escort", RIDGE: "relief"}
+const OPENING_WHEN: Dictionary[String, String] = {
+	"reserve": "before_final", "escort": "final", "relief": "first"
+}
 const SUPPLY := 1
 const PASS := 2
 const ALL := SUPPLY | PASS
@@ -30,33 +35,66 @@ var _near: Array[SimUnit] = []
 var _relief: Dictionary[int, StringName] = {}
 
 
+## Existing data and replays omit "when". New entries declare one of the supported pairs:
+## reserve/before_final, escort/final, relief/first. Opening-specific story rewards are not
+## part of a reusable operation. They stay with the three authored missions.
 static func entry_valid(id: String, value: Variant) -> bool:
 	if not value is Dictionary:
 		return false
 	var row := value as Dictionary
-	match id:
-		RAVEN:
+	var operation := str(row.get("kind", ""))
+	if not OPENING_WHEN.has(operation) or (LEGACY_KIND.has(id) and LEGACY_KIND[id] != operation):
+		return false
+	var legacy := LEGACY_KIND.has(id)
+	var explicit := row.has("when")
+	if explicit:
+		if not row["when"] is String or str(row["when"]) != OPENING_WHEN[operation]:
+			return false
+	elif not legacy:
+		return false
+	match operation:
+		"reserve":
 			return (
-				str(row.get("kind")) == "reserve"
-				and _number(row, "radius", 64, 160)
-				and _number(row, "seconds", 2, 20)
-				and _number(row, "reward", 0, 80)
+				_number(row, "radius", 64, 160)
+				and _number(row, "seconds", 2, 20, explicit)
+				and (not legacy or _number(row, "reward", 0, 80))
+				and (not explicit or _only_fields(row, ["radius", "seconds"], legacy))
 			)
-		SALT:
+		"escort":
 			return (
-				str(row.get("kind")) == "escort"
-				and _number(row, "radius", 96, 192)
+				_number(row, "radius", 96, 192)
 				and _number(row, "speed", 25, 140)
-				and _number(row, "reward", 0, 180)
+				and (not legacy or _number(row, "reward", 0, 180))
+				and (not explicit or _only_fields(row, ["radius", "speed"], legacy))
 			)
-		RIDGE:
+		"relief":
 			return (
-				str(row.get("kind")) == "relief"
-				and _number(row, "seconds", 20, 90)
-				and _number(row, "squads", 1, 3)
-				and _number(row, "reward", 0, 25)
+				_number(row, "seconds", 20, 90, explicit)
+				and _number(row, "squads", 1, 3, explicit)
+				and (not legacy or _number(row, "reward", 0, 25))
+				and (not explicit or _only_fields(row, ["seconds", "squads"], legacy))
 			)
 	return false
+
+
+static func _only_fields(row: Dictionary, fields: Array[String], legacy: bool) -> bool:
+	for key: Variant in row:
+		if key not in fields and key not in ["kind", "when"] and (not legacy or key != "reward"):
+			return false
+	return true
+
+
+## Only relief belongs to an assault. A reserve wraps before the final day, so a new
+## one-day scene cannot author one. The catalog rejects unsupported declarations up front.
+static func scene_valid(id: String, value: Variant, assault: bool, days: int) -> bool:
+	if not entry_valid(id, value):
+		return false
+	var row := value as Dictionary
+	var operation := str(row["kind"])
+	return (
+		not row.has("when")
+		or ((operation == "relief") == assault and (operation != "reserve" or days > 1))
+	)
 
 
 ## A convoy the whole battle is about (data/prologue.json "convoy").
@@ -72,10 +110,15 @@ static func convoy_valid(value: Variant) -> bool:
 	)
 
 
-static func _number(row: Dictionary, key: String, low: int, high: int) -> bool:
+static func _number(row: Dictionary, key: String, low: int, high: int, whole: bool = false) -> bool:
 	var value: Variant = row.get(key)
 	var number := DataConvert.to_float(value, -1.0)
-	return (value is int or value is float) and number >= low and number <= high
+	return (
+		(value is int or value is float)
+		and number >= low
+		and number <= high
+		and (not whole or number == floorf(number))
+	)
 
 
 static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
@@ -87,28 +130,32 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 		own["opening_v1"] = (today["convoy"] as Dictionary).duplicate()
 		return
 	var mission := db.story.nodes[state.story_id]
-	if not mission.has("opening"):
+	var value: Variant = mission.get("opening")
+	if not scene_valid(state.story_id, value, state.story_assault, state.duration):
 		return
-	match state.story_id:
-		RAVEN:
+	var row := value as Dictionary
+	match str(row.get("when", OPENING_WHEN[str(row["kind"])])):
+		"before_final":
 			if state.day >= state.duration:
 				return  # replenish powder for the next day of the same defense
-		SALT:
+		"final":
 			if state.day != state.duration:
 				return
-		RIDGE:
+		"first":
 			if state.day != 1:
 				return
 	var setup: Dictionary = replay.setup["campaign"]
-	setup["opening_v1"] = (mission["opening"] as Dictionary).duplicate()
+	setup["opening_v1"] = row.duplicate()
 
 
 static func install(world: SimWorld, settings: Dictionary) -> void:
 	var mission := str(settings.get("mission", ""))
 	var payload: Variant = settings.get("opening_v1")
-	if not entry_valid(mission, payload) and not convoy_valid(payload):
+	if not payload is Dictionary:
 		return
 	var row := payload as Dictionary
+	if not entry_valid(mission, row) and (row.has("when") or not convoy_valid(row)):
+		return
 	var task := StoryOpening.new()
 	task.kind = str(row["kind"])
 	if (task.kind == "relief") != (world.assault_player != null):

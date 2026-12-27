@@ -17,16 +17,37 @@ var _generation := 0
 var _committed := false
 
 
-func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld = null) -> bool:
+func _input_refusal(state: CampaignState, db: GameDB, generation: int) -> String:
+	if session != null:
+		return "admission: this transaction already owns a battle"
+	if db == null or state == null:
+		return "admission: campaign or database missing"
+	if generation <= 0:
+		return "admission: invalid generation %d" % generation
 	if (
-		session != null
-		or db == null
-		or state == null
-		or generation <= 0
-		or state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+		state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
 		or (state.story_assault and state.phase == CampaignState.Phase.RAID)
 	):
-		return false
+		return "admission: the campaign is in another phase"
+	return ""
+
+
+## A provided world must be the fresh proposal for this exact campaign battle.
+static func _source_refusal(source: SimWorld, state: CampaignState, db: GameDB) -> String:
+	if source.db != db:
+		return "admission: the world uses another database"
+	if source.tick != 0:
+		return "admission: the world is already at tick %d" % source.tick
+	if source.rng_seed != CampaignBattle.scenario(state, db).rng_seed:
+		return "admission: the world belongs to another battle"
+	return ""
+
+
+func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld = null) -> bool:
+	SiegeRefusal.clear()
+	var invalid := _input_refusal(state, db, generation)
+	if not invalid.is_empty():
+		return SiegeRefusal.no(invalid)
 	# Never infer the ordinary pilot from coincident seeds or a foreign t0
 	# world. Only the actual mission rebuilt here can enter that path.
 	var rebuilt := source == null
@@ -35,12 +56,10 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 	var pilot := rebuilt
 	if source == null:
 		source = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	elif (
-		source.db != db
-		or source.tick != 0
-		or source.rng_seed != CampaignBattle.scenario(state, db).rng_seed
-	):
-		return false
+	else:
+		var mismatch := _source_refusal(source, state, db)
+		if not mismatch.is_empty():
+			return SiegeRefusal.no(mismatch)
 	if (
 		not state.story_assault
 		and source != null
@@ -56,7 +75,11 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		else SiegeSession._begin_defense(source, generation, pilot)
 	)
 	if session == null:
-		return SiegeRefusal.no("the owner did not start: %s" % SiegeRefusal.native())
+		# The raw native trail is process-wide. A GDScript guard may have rejected
+		# this launch before the owner ran, so report only this attempt's notes.
+		return (
+			false if SiegeRefusal.noted() else SiegeRefusal.no("admission: the owner did not start")
+		)
 	_db = db
 	_identity = state.get_instance_id()
 	_original = CampaignCodec.encode(state)

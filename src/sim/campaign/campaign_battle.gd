@@ -121,7 +121,12 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 			for key: String in ["boss_id", "layout"]:
 				if mission.has(key):
 					settings[key] = mission[key]
-		StoryOpening.configure(state, db, replay)
+		# An invalid calendar row leaves an explicit empty script, never an ordinary siege.
+		if (
+			not settings.has(ScriptedBattle.KEY)
+			or not (settings[ScriptedBattle.KEY] as Dictionary).is_empty()
+		):
+			StoryOpening.configure(state, db, replay)
 	if db != null and state.story_assault:
 		StoryAssault.configure(state, db, replay)
 	elif state.building_count("castle") >= 2:
@@ -332,11 +337,12 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			world.commander.wave_gap_ticks = (
 				StoryCatalog.term(configuration, "wave_gap") * SimWorld.TICK_RATE
 			)
-		world.siege.scripted = ScriptedBattle.read(configuration.get(ScriptedBattle.KEY), world)
 		world.commander.purse_hidden = (
 			DataConvert.to_bool(configuration.get("hidden_purse"))
 			and Doctrine.amount(doctrine, "enemy_purse") == 0
 		)
+	if not _install_script(world, configuration):
+		return
 	if DataConvert.to_bool(configuration.get("hard")):
 		world.commander.hard = true
 		world.commander.oaths |= AssaultDirector.HARD_OATHS
@@ -347,6 +353,28 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			world.commander.extra_squads, world.db.rules.director.opening_extra_squads
 		)
 	DoctrineDrill.deceive(world)
+
+
+## No key means an ordinary siege. A malformed written battle is not an ordinary siege.
+static func _install_script(world: SimWorld, configuration: Dictionary) -> bool:
+	if not configuration.has(ScriptedBattle.KEY):
+		return true
+	var raw: Variant = configuration[ScriptedBattle.KEY]
+	var script := ScriptedBattle.read(raw, world)
+	if script != null and not world.commander.raid:
+		world.siege.scripted = script
+		return true
+	var problem := ScriptedBattle.setting_problem(raw, world.db)
+	if problem.is_empty():
+		problem = (
+			"the script cannot run during a raid"
+			if world.commander.raid
+			else "the goal or exit does not fit this field"
+		)
+	world.report("the scripted battle was not set up: %s" % problem)
+	world.set_meta(ScriptedBattle.INVALID, problem)
+	world.siege.phase = SiegeBattle.Phase.FINISHED
+	return false
 
 
 static func _legacy_enemy_budget(world: SimWorld, configuration: Dictionary, day: int) -> void:
@@ -487,6 +515,8 @@ static func _enlist_raid_hires(state: CampaignState, world: SimWorld) -> void:
 static func settle(state: CampaignState, world: SimWorld, owner_receipt := false) -> bool:
 	if state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]:
 		return false
+	if world.has_meta(ScriptedBattle.INVALID):
+		return false  # bad mission data is not a campaign result
 	if (
 		world.get_winner() == SimWorld.NO_WINNER
 		or not PlayerCaptainDeployment.settle(state, world, owner_receipt)

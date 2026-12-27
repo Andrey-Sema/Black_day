@@ -9,6 +9,7 @@ enum NativeStopPause { NONE, PLAYER, FORCED }
 
 const DROPPED_NOTICE := "The last orders could not be carried out. Give them again."
 const RESERVE_NOTICE := "Reserve engine: the battle goes on, a little slower. A report was saved."
+const SCRIPT_LOAD_FAILED := "The written battle could not be loaded. No result was recorded."
 
 ## The application launch policy. The test runner owns its separate kernel gate.
 static var native_launch_default := launch_requires_native(
@@ -81,6 +82,9 @@ func _make_runner() -> SimRunner:
 		world.set_meta(&"native_requested", true)
 		return restored
 	var simulation := SimRunner.new(world)
+	if world.has_meta(ScriptedBattle.INVALID):
+		_set_native_error(SCRIPT_LOAD_FAILED, true)
+		return simulation  # no native owner, reserve engine or combat ticks
 	var defense := world.assault_player == null and world.commander != null
 	var required := scenario == 0 and _requires_native(_campaign.state)
 	world.set_meta(&"require_native_act1", required)
@@ -697,7 +701,7 @@ func _review_battle() -> void:
 
 ## Saves the battle in progress (pause menu, leaving for the menu, closing the window).
 func _save_battle() -> void:
-	if not _in_battle():
+	if not _in_battle() or world.has_meta(ScriptedBattle.INVALID):
 		return
 	# The title menu has left the test mode, but its battle still stands behind the menu.
 	if scenario == 0 and _campaign.state.ledger.is_trial() != _campaign.trial:
@@ -735,10 +739,17 @@ func _load_battle(path: String, story: bool) -> bool:
 	if save == null:
 		return false
 	var state := CampaignCodec.decode(save.campaign, db, true) if save.scenario == 0 else null
-	if not _valid_save(save, state, story):
-		CampaignTrace.unread(path)
-		return false
-	var restored := BattleSetup.from_replay(db, save.replay)
+	var restored := (
+		BattleSetup.from_replay(db, save.replay) if _valid_save(save, state, story) else null
+	)
+	if restored == null or restored.has_meta(ScriptedBattle.INVALID):
+		if restored == null:
+			CampaignTrace.unread(path)
+		else:
+			Log.warn(
+				"save", "invalid battle script: %s" % str(restored.get_meta(ScriptedBattle.INVALID))
+			)
+		return false  # do not adopt or consume a save of invalid mission data
 	var attacks := SoldierAttackArt.bind(restored, save.replay)
 	if state != null:
 		state.verified = state.verified and save.latest
