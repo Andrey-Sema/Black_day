@@ -26,12 +26,43 @@ func test_every_wall_label_on_the_battlefield_is_translated() -> void:
 	TranslationServer.set_locale("ru")
 	var code := FileAccess.get_file_as_string("res://src/view/siege_view.gd")
 	var labels := RegEx.create_from_string('_label\\(canvas, [^"\\n]*"([A-Za-z][A-Za-z ]+)"')
-	var found := 0
+	var found: Dictionary[String, bool] = {}
 	for match: RegExMatch in labels.search_all(code):
 		var text := match.get_string(1)
-		found += 1
+		found[text] = true
 		assert_true(UiText.t(text) != text, "%s is translated" % text)
-	assert_true(found >= 3, "the labels are still found in the view")
+	# The breach caption is now shared with hit testing, not a literal in the draw call.
+	# Read the actual label emitted by the battlefield rather than searching for its constant.
+	var gate := SiegeSegment.new(17, Vector2(10, 20), 260, true)
+	gate.hp = 0
+	var center := Vector2(111, 222)
+	var previous := SiegeView.hold_labels
+	var first := SiegeView.held_labels.size()
+	SiegeView.hold_labels = true
+	SiegeView._section_status(null, gate, center)
+	SiegeView.hold_labels = previous
+	assert_eq(SiegeView.held_labels.size(), first + 1, "the breach caption is actually drawn")
+	if SiegeView.held_labels.size() > first:
+		var marker: Array = SiegeView.held_labels[first]
+		var point: Vector2 = marker[0]
+		var text: String = marker[1]
+		var size: int = marker[3]
+		found[text] = true
+		assert_eq(text, SiegeView.BREACH_CAPTION)
+		assert_eq(size, SiegeView.BREACH_CAPTION_SIZE)
+		assert_eq(point, center + SiegeView.SECTION_MARKER_OFFSET)
+		assert_eq(UiText.t(text), "ПРОЛОМ")
+		var font := ThemeDB.fallback_font
+		var width := font.get_string_size(UiText.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var expected := Rect2(
+			point - Vector2(0, font.get_ascent(size)), Vector2(width, font.get_height(size))
+		)
+		assert_eq(
+			WallPopup._breach_caption_rect(center), expected, "hit box matches the Russian label"
+		)
+	SiegeView.held_labels.resize(first)
+	assert_true(found.has("OPEN") and found.has("Spent"), "the other field labels remain")
+	assert_true(found.size() >= 3, "the labels are still found in the view")
 	TranslationServer.set_locale(before)
 
 
