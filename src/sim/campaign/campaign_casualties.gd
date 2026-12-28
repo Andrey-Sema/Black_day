@@ -81,7 +81,7 @@ static func update_after_battle(state: CampaignState, world: SimWorld) -> int:
 					continue
 				if general:
 					surviving_hp = maxi(1, unit.hp)
-				if squad.routed or unit.hp * 100 < 55 * unit.max_hp:
+				if battle_unfit(squad.routed, unit.hp, unit.max_hp):
 					unfit += 1
 				else:
 					fit += 1
@@ -118,6 +118,11 @@ static func update_after_battle(state: CampaignState, world: SimWorld) -> int:
 	state.roster = state.roster.filter(_has_members)
 	state.captains.prune(state)
 	return recovered
+
+
+## Shared classification of an already surviving front-line actor.
+static func battle_unfit(routed: bool, hp: int, cap: int) -> bool:
+	return routed or hp * 100 < 55 * cap
 
 
 static func _has_members(entry: Dictionary) -> bool:

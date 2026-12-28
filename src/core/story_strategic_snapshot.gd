@@ -16,6 +16,7 @@ var active_tick: int
 var active_proof: String
 var active_origin_generation: String
 var active_origin_fingerprint: String
+var estate: StoryStrategicEstate
 
 
 static func capture(
@@ -101,6 +102,8 @@ func write() -> Dictionary:
 		"cancellation": cancellation.write() if cancellation != null else {},
 		"active": active,
 	}
+	if estate != null:
+		raw["estate"] = estate.write()
 	# A previously captured mutable object may no longer name a committed generation.
 	# Revalidate every write before the atomic map-file replacement.
 	return raw if read(turn.road_map(), raw) != null else {}
@@ -111,7 +114,7 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:
 		return null
 	var data: Dictionary = raw
 	if (
-		data.size() != 7
+		data.size() != (8 if data.has("estate") else 7)
 		or not data.get("run_id") is String
 		or not data.get("slot_id") is String
 		or not StoryCatalog.valid_id(str(data["run_id"]))
@@ -144,6 +147,10 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:
 	var active: Dictionary = data["active"]
 	if not snapshot._read_disposition(completed, cancelled) or not snapshot._read_active(active):
 		return null
+	if data.has("estate"):
+		snapshot.estate = StoryStrategicEstate.read(map, data["estate"])
+		if snapshot.estate == null or not snapshot.estate.valid_for(snapshot):
+			return null
 	return snapshot
 
 
