@@ -168,11 +168,17 @@ func start(ticks: int) -> void:
 		_run()
 
 
-## Waits for the running job (if any) and returns the events of every tick it ran.
-func collect() -> Array[SimEvent]:
+## Waits for the running job without consuming its events. A snapshot can safely read the
+## world while leaving those events for the next display frame.
+func join() -> void:
 	if _task_id != -1:
 		WorkerThreadPool.wait_for_task_completion(_task_id)
 		_task_id = -1
+
+
+## Waits for the running job (if any) and returns the events of every tick it ran.
+func collect() -> Array[SimEvent]:
+	join()
 	var events := _job_events
 	_job_events = []
 	return events

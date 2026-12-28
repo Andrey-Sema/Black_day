@@ -175,17 +175,23 @@ static func officer_model(kind: StringName, episcopal: bool) -> StringName:
 	return candidate if looks in OFFICER_KINDS and _officer_painted(candidate) else &"captain"
 
 
-static func officer_portrait(kind: StringName, episcopal: bool, wounded: bool) -> Texture2D:
+## A portrait cell, not a thumbnail. A caller retaining its own copied pixels can drop the
+## full source sheet instead of keeping it cached through this AtlasTexture.
+static func officer_portrait(
+	kind: StringName, episcopal: bool, wounded: bool, retain_source: bool = true
+) -> Texture2D:
 	var model_id := officer_model(kind, episcopal)
 	var key := "%s/%d" % [model_id, int(wounded)]
-	if not _portraits.has(key):
-		var portrait := AtlasTexture.new()
-		portrait.atlas = texture(model_id, false)
-		var injury := SliceRig.Pose.HIT if model_id == &"captain" else SliceRig.Pose.DEATH
-		var y := CELL.y * injury if wounded else 0.0
-		portrait.region = Rect2(Vector2(0.0, y), CELL)
+	if retain_source and _portraits.has(key):
+		return _portraits[key]
+	var portrait := AtlasTexture.new()
+	portrait.atlas = texture(model_id, false)
+	var injury := SliceRig.Pose.HIT if model_id == &"captain" else SliceRig.Pose.DEATH
+	var y := CELL.y * injury if wounded else 0.0
+	portrait.region = Rect2(Vector2(0.0, y), CELL)
+	if retain_source:
 		_portraits[key] = portrait
-	return _portraits[key]
+	return portrait
 
 
 static func _officer_painted(kind: StringName) -> bool:

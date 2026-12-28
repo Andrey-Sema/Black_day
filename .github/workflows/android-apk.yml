@@ -10,6 +10,10 @@ on:
     paths:
       - .github/workflows/android-apk.yml
       - tools/release/**
+      - tools/check_android_apk.py
+      - tools/check_android_manifest.py
+      - tools/check_android_native.sh
+      - tests/tools/test_release_android_manifest.py
       - export_presets.cfg
 
 permissions:
@@ -25,6 +29,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+      - name: Test the Android manifest check
+        run: python3 -m unittest discover -s tests/tools -p 'test_release_android_*.py'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -86,12 +92,20 @@ jobs:
           tools/release/build.sh android-apk
           version="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)"
           echo "RELEASE_DIR=export/$version" >> "$GITHUB_ENV"
-      - name: Show the Android versions and permissions of the APK
+      - name: Verify APK manifest, signature and archive
         run: |
+          set -euo pipefail
           sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          aapt2="$(ls -d "$sdk"/build-tools/*/ | sort -V | tail -1)aapt2"
-          "$aapt2" dump badging "$RELEASE_DIR/BlackDay.apk" \
-            | grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|uses-permission|native-code)"
+          build_tools="$(ls -d "$sdk"/build-tools/*/ | sort -V | tail -1)"
+          apk="$RELEASE_DIR/BlackDay.apk"
+          "$build_tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/android-badging.txt"
+          grep -E "^(package|minSdkVersion|targetSdkVersion|uses-permission|native-code)" \
+            "$RUNNER_TEMP/android-badging.txt"
+          python3 tools/check_android_manifest.py < "$RUNNER_TEMP/android-badging.txt"
+          "$build_tools/apksigner" verify --verbose --print-certs "$apk"
+          "$build_tools/zipalign" -c -P 16 4 "$apk"
+          unzip -tq "$apk"
+          (cd "$RELEASE_DIR" && sha256sum -c BlackDay.apk.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: black-day-android-apk

@@ -144,19 +144,7 @@ func report(
 			"ground_detail": options.ground_detail(),
 		}
 	if OS.has_feature("android"):
-		var window := DisplayServer.window_get_current_screen()
-		var hz := DisplayServer.screen_get_refresh_rate(window)
-		performance["android"] = {
-			"device_model": OS.get_model_name(),
-			"system_version": OS.get_version(),
-			"renderer": RenderingServer.get_current_rendering_method(),
-			"gpu": RenderingServer.get_video_adapter_name(),
-			"display_hz": hz if is_finite(hz) and hz > 0 else null,
-			"frame_ceiling": Engine.max_fps,
-			"ground_detail": options.ground_detail(),
-			"debug_build": OS.is_debug_build(),
-			"native_separation": world.native != null,
-		}
+		performance["android"] = android_performance(options, world.native != null)
 	if frame_history != null:
 		var route := frame_history.route.report()
 		if not route.is_empty():
@@ -177,6 +165,35 @@ func report(
 		if not Reports.is_configured() and not BugReport.share_copy(saved).is_empty():
 			notice = "Report saved in Downloads/Black Day"
 	return saved
+
+
+## Capture once, with the report, not in the frame loop. The engine FPS ceiling and
+## reported display refresh rate do not measure frames actually presented by Android.
+static func android_performance(options: GameOptions, native_separation: bool) -> Dictionary:
+	var display := DisplayServer.get_name()
+	var drawn := display != "headless"
+	var hz := (
+		DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen())
+		if drawn
+		else -1.0
+	)
+	return {
+		"device_model": OS.get_model_name(),
+		"system_version": OS.get_version(),
+		"engine_version": str(Engine.get_version_info().get("string", "")),
+		"display_server": display,
+		"renderer": RenderingServer.get_current_rendering_method(),
+		"rendering_driver": RenderingServer.get_current_rendering_driver_name() if drawn else "",
+		"gpu": RenderingServer.get_video_adapter_name() if drawn else "",
+		"gpu_vendor": RenderingServer.get_video_adapter_vendor() if drawn else "",
+		"gpu_api": RenderingServer.get_video_adapter_api_version() if drawn else "",
+		"display_hz": hz if is_finite(hz) and hz > 0 else null,
+		"frame_ceiling": Engine.max_fps,
+		"configured_frame_ceiling": GameOptions.ANDROID_FRAME_LIMITS[options.android_frame_limit],
+		"ground_detail": options.ground_detail_for(true),
+		"debug_build": OS.is_debug_build(),
+		"native_separation": native_separation,
+	}
 
 
 ## Simulation, hand-over to Godot and frame kept apart: a faster tick is not more FPS.

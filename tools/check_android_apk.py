@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the actual preview APK, not just the input GDExtension."""
+"""Verify the exported Android APK, not just the input GDExtension."""
 import argparse
 import hashlib
 from pathlib import Path, PurePosixPath
@@ -12,10 +12,26 @@ import zipfile
 PAGE = 16 * 1024
 ANDROID_ENGINE = "libgodot_android.so"
 
+# Godot 4.7.2 stores sparse PCK payload paths under the APK's assets/ directory.
+EDITOR_ONLY_PREFIXES = (
+    "assets/docs/",
+    "assets/assets/art/units/painted/",
+    "assets/tests/",
+    "assets/tools/",
+    "assets/scenes/dev/",
+)
+
+
+def verify_payload(archive: zipfile.ZipFile) -> None:
+    for item in archive.infolist():
+        if not item.is_dir() and item.filename.startswith(EDITOR_ONLY_PREFIXES):
+            raise ValueError(f"editor-only payload shipped in APK: {item.filename}")
+
 
 def apk_libraries(apk: Path, expected: Path, temp: Path) -> list[Path]:
     libraries: list[Path] = []
     with zipfile.ZipFile(apk) as archive, apk.open("rb") as stream:
+        verify_payload(archive)
         for item in archive.infolist():
             parts = PurePosixPath(item.filename).parts
             if not parts or parts[0] != "lib" or not item.filename.endswith(".so"):
@@ -63,6 +79,7 @@ def main() -> None:
             for library in apk_libraries(args.apk, args.expected_extension, Path(work)):
                 verify_elf(library)
                 print(f"{library.name}: Android ARM64 and 16 KiB ELF/ZIP checks passed")
+            print(f"{args.apk.name}: {args.apk.stat().st_size:,} bytes; no editor-only payload paths")
     except (ValueError, OSError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"APK validation failed: {exc}\n")
 

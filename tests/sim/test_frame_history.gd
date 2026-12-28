@@ -133,6 +133,13 @@ func test_battle_report_includes_memory_even_without_frame_history() -> void:
 		var perf: Dictionary = data["performance"]
 		var memory: Dictionary = perf["memory"]
 		assert_false(perf.has("samples"))
+		if OS.has_feature("android"):
+			var android: Dictionary = perf["android"]
+			assert_eq(DataConvert.to_int(android.get("configured_frame_ceiling"), -1), 0)
+			assert_eq(android.get("ground_detail"), 0.75)
+			assert_eq(android.get("display_server"), DisplayServer.get_name())
+		else:
+			assert_false(perf.has("android"), "Desktop report format is unchanged")
 		assert_eq(memory.get("renderer_vram_bytes"), null)
 		if OS.get_name() == "Linux":
 			assert_true(DataConvert.to_int(memory.get("process_ram_bytes")) > 0)
@@ -150,6 +157,29 @@ func test_battle_report_includes_memory_even_without_frame_history() -> void:
 				assert_eq(memory.get("process_ram_bytes"), null)
 		assert_eq(BugReport.load_replay(file).rng_seed, 405)
 	assert_true(found)
+
+
+func test_android_f9_keeps_configured_ceiling_separate_from_engine_and_hardware() -> void:
+	var options := GameOptions.new()
+	options.apply({"android_frame_limit": 1, "android_ground_detail": 2, "frame_limit": 4})
+	var capture := BattleReview.android_performance(options, true)
+	assert_eq(capture.get("configured_frame_ceiling"), 30)
+	assert_eq(capture.get("frame_ceiling"), Engine.max_fps)
+	assert_eq(capture.get("ground_detail"), 0.5)
+	assert_eq(capture.get("native_separation"), true)
+	assert_eq(capture.get("debug_build"), OS.is_debug_build())
+	assert_eq(capture.get("display_server"), DisplayServer.get_name())
+	assert_eq(capture.get("engine_version"), str(Engine.get_version_info().get("string", "")))
+	if DisplayServer.get_name() == "headless":
+		assert_eq(capture.get("display_hz"), null, "A headless report cannot measure refresh")
+		for key: String in ["gpu", "gpu_vendor", "gpu_api", "rendering_driver"]:
+			assert_eq(capture.get(key), "", "No active graphics hardware in a headless report")
+	else:
+		assert_eq(
+			capture.get("rendering_driver"), RenderingServer.get_current_rendering_driver_name()
+		)
+		assert_eq(capture.get("gpu_vendor"), RenderingServer.get_video_adapter_vendor())
+		assert_eq(capture.get("gpu_api"), RenderingServer.get_video_adapter_api_version())
 
 
 func test_hitch_before_f9_and_frame_percentiles() -> void:

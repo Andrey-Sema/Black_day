@@ -65,6 +65,20 @@ func test_fast_swipe_with_no_intermediate_drag_still_pans() -> void:
 	assert_false(gesture.active())
 
 
+func test_gui_first_contact_suppresses_tap_until_field_finger_lifts() -> void:
+	var gesture := TouchGesture.new()
+	var overlay := Vector2(200, 20)
+	var field := Vector2(100, 200)
+	gesture.feed(contact(0, overlay, true), true, false)
+	assert_false(gesture.active(), "GUI contacts alone are not field gestures")
+	gesture.feed(contact(1, field, true), true)
+	assert_false(gesture.single_contact(), "no single-finger field preview")
+	gesture.feed(contact(0, overlay, false), true, false)
+	assert_eq(gesture.feed(contact(1, field, false), true), TouchGesture.Kind.NONE)
+	gesture.feed(contact(1, field, true), true)
+	assert_eq(gesture.feed(contact(1, field, false), true), TouchGesture.Kind.TAP)
+
+
 static func contact(index: int, at: Vector2, pressed: bool) -> InputEventScreenTouch:
 	var event := InputEventScreenTouch.new()
 	event.index = index

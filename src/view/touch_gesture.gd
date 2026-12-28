@@ -12,6 +12,7 @@ var selection_start := Vector2.ZERO
 var end := Vector2.ZERO
 var pan := Vector2.ZERO
 var zoom: float = 1.0
+var _gui_contacts: Dictionary[int, bool] = {}
 var _multi: bool = false
 var _panning: bool = false
 var _exceeded_slop: bool = false
@@ -33,14 +34,26 @@ func last_point() -> Vector2:
 
 func reset() -> void:
 	points.clear()
+	_gui_contacts.clear()
 	_multi = false
 	_panning = false
 	_exceeded_slop = false
 
 
-func feed(event: InputEvent, pan_single: bool = false) -> Kind:
-	if event is InputEventScreenTouch:
-		return _touch(event as InputEventScreenTouch, pan_single)
+func feed(event: InputEvent, pan_single: bool = false, field_contact: bool = true) -> Kind:
+	var touch := event as InputEventScreenTouch
+	if touch != null:
+		if not touch.pressed:
+			_gui_contacts.erase(touch.index)
+		if field_contact:
+			return _touch(touch, pan_single)
+		if touch.pressed:
+			_gui_contacts[touch.index] = true
+			_multi = _multi or not points.is_empty()
+		else:
+			# A world gesture released over a Control ends without an order.
+			points.erase(touch.index)
+		return Kind.NONE
 	if event is InputEventScreenDrag:
 		return _drag(event as InputEventScreenDrag, pan_single)
 	return Kind.NONE
@@ -52,7 +65,7 @@ func _touch(event: InputEventScreenTouch, pan_single: bool) -> Kind:
 			_panning = false
 			_exceeded_slop = false
 			start = event.position
-			_multi = false
+			_multi = not _gui_contacts.is_empty()
 		points[event.index] = event.position
 		_multi = _multi or points.size() > 1
 		return Kind.NONE

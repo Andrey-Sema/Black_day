@@ -7,6 +7,9 @@ signal group_selected(slot: int)
 signal grouping_changed(from_id: int, onto_id: int, slot: int)
 signal preset_chosen(index: int)
 signal footprint_changed
+## These contacts stop before the battlefield's _input; it still needs to suppress an order
+## if a second finger lands on a card while a finger is already down on the field.
+signal touch_captured(event: InputEventScreenTouch)
 
 const DROP_OTHER_CARD: int = -1
 const UNGROUPED: int = 0
@@ -50,6 +53,7 @@ var _emulated_until: int = 0
 var _overlay: Control
 var _bar: CommandBar
 var _touch: TouchBar
+var _mobile_right: float = 12.0
 
 
 func _init() -> void:
@@ -125,8 +129,14 @@ func sync(
 		_stage_ready = staging
 		_make_presets()
 	refresh(world, selection, 1 if world.attacker_controlled else 0)
-	offset_right = -12.0 if mobile or _overlay.size.x < 760.0 else -300.0
+	offset_right = -_mobile_right if mobile else (-12.0 if _overlay.size.x < 760.0 else -300.0)
 	_dock()
+
+
+func layout_mobile_safe(left: float, right: float) -> void:
+	offset_left = maxf(12.0, left + 8.0)
+	_mobile_right = maxf(12.0, right + 8.0)
+	offset_right = -_mobile_right
 
 
 func _dock() -> void:
@@ -495,6 +505,8 @@ func _input(event: InputEvent) -> void:
 			and mouse.button_index == MOUSE_BUTTON_LEFT
 		)
 	):
+		if touch != null:
+			touch_captured.emit(touch)
 		_finish_pointer(_event_position(event), touch != null and touch.canceled)
 	else:
 		return
@@ -509,6 +521,7 @@ func _start_touch(touch: InputEventScreenTouch) -> void:
 			_pointer_id = touch.index
 			_emulated_until = Time.get_ticks_msec() + 250
 			_begin_pointer(id, touch.position)
+			touch_captured.emit(touch)
 			get_viewport().set_input_as_handled()
 			return
 

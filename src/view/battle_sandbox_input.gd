@@ -22,7 +22,7 @@ var _gesture := OrderGesture.new()
 var _touch_preview := OrderGesture.new()
 var _pending_input: Array[BattleInput] = []
 var _double_click: bool = false
-var _watched_releases: Dictionary[int, BattleInput] = {}
+var _watched_contacts: Dictionary[int, BattleInput] = {}
 var _touch_mode: TouchBar.Mode = TouchBar.Mode.CAMERA
 var _confirmed_at := Vector2.ZERO
 var _confirmed_until: int = 0
@@ -38,6 +38,7 @@ class BattleInput:
 	var assign_group: bool
 	var received_at: int
 	var touch_mode: TouchBar.Mode = TouchBar.Mode.CAMERA
+	var field_contact: bool = true
 
 	func _init(p_event: InputEvent) -> void:
 		event = p_event
@@ -66,7 +67,7 @@ func cancel_mobile_contacts() -> void:
 		var event := _pending_input[i].event
 		if event is InputEventScreenTouch or event is InputEventScreenDrag:
 			_pending_input.remove_at(i)
-	_watched_releases.clear()
+	_watched_contacts.clear()
 	_orders.armed_action = &""
 	_battle._hud.touch.reset_mode()
 
@@ -122,14 +123,15 @@ func draw_preview() -> void:
 		)
 
 
-## A finger can start in the field and end over a Control. Insert a canceled release in
-## event order; if GUI propagation reaches receive(), it upgrades this to a field release.
-func watch_touch_release(event: InputEventScreenTouch) -> void:
-	var canceled := InputEventScreenTouch.new()
-	canceled.index = event.index
-	canceled.canceled = true
-	var entry := BattleInput.new(canceled)
-	_watched_releases[event.index] = entry
+## Watch raw press and release before GUI dispatch. A Control may eat either contact, and
+## a GUI finger must not turn a two-finger gesture into a battlefield tap. receive() marks
+## contacts that make it through the GUI as field contacts without altering event order.
+func watch_touch(event: InputEventScreenTouch) -> void:
+	if not _battle._hud.mobile_controls:
+		return
+	var entry := BattleInput.new(event)
+	entry.field_contact = false
+	_watched_contacts[event.index] = entry
 	_pending_input.append(entry)
 
 
@@ -167,12 +169,13 @@ func receive(event: InputEvent) -> void:
 
 func _queue_contact(event: InputEvent, hud: BattleHud) -> void:
 	var contact := event as InputEventScreenTouch
-	if hud.mobile_controls and contact != null and not contact.pressed:
-		var watched: BattleInput = _watched_releases.get(contact.index)
+	if hud.mobile_controls and contact != null:
+		var watched: BattleInput = _watched_contacts.get(contact.index)
 		if watched != null:
 			watched.event = event
+			watched.field_contact = true
 			watched.touch_mode = hud.touch.mode
-			_watched_releases.erase(contact.index)
+			_watched_contacts.erase(contact.index)
 			return
 	var entry := BattleInput.new(event)
 	entry.touch_mode = hud.touch.mode
@@ -329,7 +332,7 @@ func flush() -> void:
 	_flush_tray()
 	for input in _pending_input:
 		if input.event is InputEventScreenTouch or input.event is InputEventScreenDrag:
-			_handle_touch(input.event, input.touch_mode)
+			_handle_touch(input.event, input.touch_mode, input.field_contact)
 			continue
 		var action := _input_action(input.event)
 		var history := _battle._review.frame_history
@@ -352,22 +355,22 @@ func flush() -> void:
 		elif action != &"":
 			_handle_shortcut(action, input)
 	_pending_input.clear()
-	_watched_releases.clear()
+	_watched_contacts.clear()
 	_finish_lost_drag()
 
 
-func _handle_touch(event: InputEvent, mode_at_event: TouchBar.Mode) -> void:
+func _handle_touch(event: InputEvent, mode_at_event: TouchBar.Mode, field_contact: bool) -> void:
 	var hud := _battle._hud
 	if hud.mobile_controls and hud.touch_blocked():
 		_touch.reset()
 		return
 	var contact := event as InputEventScreenTouch
-	if contact != null and contact.pressed and not _touch.active():
+	if field_contact and contact != null and contact.pressed and not _touch.active():
 		_touch_mode = mode_at_event
 	var pan_single := (
 		hud.mobile_controls and _touch_mode in [TouchBar.Mode.CAMERA, TouchBar.Mode.ORDER]
 	)
-	var kind := _touch.feed(event, pan_single)
+	var kind := _touch.feed(event, pan_single, field_contact)
 	if kind == TouchGesture.Kind.CAMERA:
 		var camera := _battle._camera
 		if not is_equal_approx(_touch.zoom, 1.0):
