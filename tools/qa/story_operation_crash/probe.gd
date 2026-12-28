@@ -3,16 +3,20 @@ extends Node
 
 const Orders = preload("res://tools/qa/story_expansion/fixture_orders.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
+const AssaultFixture = preload("res://tools/qa/story_operation_assault/fixture.gd")
 const FIXTURE := "res://tools/qa/story_expansion/scenario.json"
 const RUN := "qa_immutable_recovery"
 const SLOT := "operation"
 const FIRST_TICK := 24
 const SECOND_TICK := 40
 const END_TICK := 60 * SimWorld.TICK_RATE
+const ORACLE := "user://qa-operation-assault-oracle.json"
 
 var db: GameDB
 var map: StrategicRoadMap
 var fixture: Dictionary
+var _assault := false
+var _oracle: Dictionary = {}
 var _uncommitted_battle: StoryOperationBattle
 var _uncommitted_map: StoryStrategicSnapshot
 
@@ -23,7 +27,10 @@ func _ready() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.is_empty() or not _start_inputs():
+	if "--assault" in args:
+		_assault = true
+		args.remove_at(args.find("--assault"))
+	if args.is_empty() or not _start_inputs(args[0]):
 		_done(false)
 		return
 	var mode := args[0]
@@ -59,12 +66,14 @@ func _dispatch(mode: String, args: PackedStringArray, snapshot: StoryStrategicSn
 			_done(false)
 
 
-func _start_inputs() -> bool:
+func _start_inputs(mode: String) -> bool:
 	var raw: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(FIXTURE))
 	if not raw is Dictionary:
 		return false
 	fixture = raw
 	map = StrategicRoadMap.read(fixture.get("road_map"))
+	if _assault:
+		return _assault_inputs(mode)
 	db = GameDB.load_default(SimWorld.TICK_RATE)
 	db.story = StoryCatalog.parse(
 		FileAccess.get_file_as_string(StoryCatalog.PATH),
@@ -72,6 +81,38 @@ func _start_inputs() -> bool:
 		JSON.stringify(fixture.get("operation_catalog"))
 	)
 	return map != null and db.story.errors.is_empty() and NativeBridge.available()
+
+
+func _assault_inputs(mode: String) -> bool:
+	if map == null or not NativeBridge.available():
+		return false
+	db = AssaultFixture.load_db()
+	if not db.story.errors.is_empty():
+		return false
+	for march: Dictionary in fixture["marches"]:
+		if march.has("mission") and not str(march["mission"]).is_empty():
+			march["mission"] = AssaultFixture.ID
+	if mode == "prepare":
+		_oracle = AssaultFixture.native_oracle(db, true)
+		if _oracle.is_empty() or _oracle.get("winner") != 1:
+			return false
+		return CampaignFile.write_checkpoint(JSON.stringify(_oracle), ORACLE) == OK
+	var raw: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(ORACLE))
+	_oracle = raw as Dictionary if raw is Dictionary else {}
+	return not _oracle.is_empty() and DataConvert.to_int(_oracle.get("winner", -1)) == 1
+
+
+func _terminal_tick() -> int:
+	return DataConvert.to_int(_oracle["ticks"]) if _assault else END_TICK
+
+
+func _journal() -> Array[SimCommand]:
+	var empty: Array[SimCommand] = []
+	return AssaultFixture.orders(_oracle) if _assault else empty
+
+
+func _advance_to(battle: StoryOperationBattle, tick: int) -> bool:
+	return AssaultFixture.play_until(battle, _journal(), tick)
 
 
 func _prepare() -> bool:
@@ -98,24 +139,27 @@ func _prepare() -> bool:
 
 func _launch(request: StoryOperationRequest) -> StoryOperationBattle:
 	var battle := StoryOperationBattle.new()
-	var state := StoryProfile.new().prepare(db, request.mission_id)
+	var state := (
+		AssaultFixture.prepare(db)
+		if _assault
+		else StoryProfile.new().prepare(db, request.mission_id)
+	)
 	if not battle.begin(request, state, db, 1, RUN, SLOT):
 		push_error(battle.problem)
 		return null
-	var world := battle.world()
-	var goal := world.siege.fortress.yard.get_center()
-	if not battle.queue(MoveCommand.create(1, PackedInt32Array([world.squads[0].id]), goal)):
-		return null
-	battle.step(FIRST_TICK)
-	return battle if world.cpp_ticks == FIRST_TICK else null
+	if not _assault:
+		var world := battle.world()
+		var goal := world.siege.fortress.yard.get_center()
+		if not battle.queue(MoveCommand.create(1, PackedInt32Array([world.squads[0].id]), goal)):
+			return null
+	return battle if _advance_to(battle, FIRST_TICK) else null
 
 
 func _before_interrupt(mode: String, snapshot: StoryStrategicSnapshot) -> bool:
 	var battle := _open(snapshot, FIRST_TICK)
 	if battle == null:
 		return false
-	battle.step(9)
-	if battle.world().cpp_ticks != FIRST_TICK + 9:
+	if not _advance_to(battle, FIRST_TICK + 9):
 		return false
 	if mode == "kill_after_resume":
 		_uncommitted_battle = battle
@@ -190,8 +234,7 @@ func _advance(snapshot: StoryStrategicSnapshot, abandoned: String) -> bool:
 	var battle := _open(snapshot, FIRST_TICK)
 	if battle == null:
 		return false
-	battle.step(SECOND_TICK - FIRST_TICK)
-	if battle.world().cpp_ticks != SECOND_TICK:
+	if not _advance_to(battle, SECOND_TICK):
 		return false
 	var pinned := battle.suspend()
 	var next := StoryStrategicSnapshot.capture(
@@ -213,9 +256,10 @@ func _settle(snapshot: StoryStrategicSnapshot, do_not_commit: bool) -> bool:
 	if (
 		result == null
 		or not result.matches(RUN, SLOT, snapshot.active_request)
-		or result.winner != 0
-		or result.ticks != END_TICK
-		or result.ending != "held"
+		or not result.succeeded()
+		or result.ticks != _terminal_tick()
+		or result.ending != ("won" if _assault else "held")
+		or (_assault and result.proof != _oracle["proof"])
 		or not snapshot.turn.resolve_operation(result, RUN, SLOT)
 		or snapshot.turn.resolve_operation(result, RUN, SLOT)
 		or not snapshot.story.set_fact("recovered_result", true)
@@ -241,13 +285,9 @@ func _settle(snapshot: StoryStrategicSnapshot, do_not_commit: bool) -> bool:
 	return _commit(continued)
 
 
-static func _play_out(battle: StoryOperationBattle) -> StoryOperationResult:
-	var world := battle.world()
-	while world.tick < END_TICK and world.get_winner() == SimWorld.NO_WINNER:
-		var before := world.cpp_ticks
-		battle.step(mini(END_TICK - world.tick, StoryOperationBattle.MAX_STEP))
-		if world.cpp_ticks <= before or world.cpp_failed or world.tick != world.cpp_ticks:
-			return null
+func _play_out(battle: StoryOperationBattle) -> StoryOperationResult:
+	if not _advance_to(battle, _terminal_tick()):
+		return null
 	return battle.take_result()
 
 

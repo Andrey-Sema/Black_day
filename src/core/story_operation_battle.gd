@@ -1,6 +1,6 @@
 class_name StoryOperationBattle
 extends RefCounted
-## Opt-in bridge for one authored defense day. It owns only the current tactical
+## Opt-in bridge for one authored tactical day. It owns only the current tactical
 ## run, not the strategic army, calendar, world save, or application of the result.
 
 enum Phase { EMPTY, ACTIVE, SUSPENDED, CANCELLED, COMPLETE }
@@ -51,8 +51,8 @@ func begin(
 	if Storage.has_generations(run_id, slot_id, binding):
 		return _no("operation: recover the committed strategic slot before launching")
 	var state := CampaignCodec.decode(CampaignCodec.encode(prepared), db)
-	if not _supported(state, binding) or not CampaignBattle.begin(state, false):
-		return _no("operation: needs one authored defense day")
+	if not _supported(state, binding, db) or not CampaignBattle.begin(state, false):
+		return _no("operation: needs one supported authored tactical day")
 	var replay := CampaignBattle.scenario(state, db)
 	replay.setup[Storage.REQUEST_KEY] = binding.write()
 	var runner := _open(state, replay, db, generation)
@@ -141,8 +141,8 @@ func resume(
 	if save == null:
 		return _no("operation: missing, stale or different checkpoint generation")
 	var state := CampaignCodec.decode(save.campaign, db, true)
-	if not _supported(state, binding) or state.phase != CampaignState.Phase.ASSAULT:
-		return _no("operation: checkpoint is not an active authored defense")
+	if not _supported(state, binding, db) or state.phase != CampaignState.Phase.ASSAULT:
+		return _no("operation: checkpoint is not an active authored operation")
 	var runner := _restore(state, save, db, generation)
 	if runner == null or Storage.restore_source(run_id, slot_id, binding, pinned) == null:
 		return _no("operation: exact C++ continuation failed")
@@ -191,16 +191,21 @@ func take_result() -> StoryOperationResult:
 	flow.state = _state
 	var ledger_before := _state.ledger.to_array()
 	var transaction := _runner.live.transaction
-	transaction.report_operation()
+	if not _state.story_assault:
+		transaction.report_operation()
 	if not flow.process(field, null, _runner.live):
 		_no("operation: the campaign did not accept the native receipt")
 		return null
-	var ending := _state.scene_end if winner == 0 else "lost"
-	var evidence := transaction.operation_evidence()
-	if evidence != null:
-		evidence = evidence.with_wallet(ledger_before, _state)
-	if evidence == null:
-		_no("operation: the receipt's stock and ledger summary could not be reconciled")
+	var ending := _ending(winner)
+	var evidence: StoryOperationEvidence
+	# Defense receipt observations count team 0 and its own stores. Assault uses
+	# team 1 and a different field-camp ledger; do not mislabel either.
+	if not _state.story_assault:
+		evidence = transaction.operation_evidence()
+		if evidence != null:
+			evidence = evidence.with_wallet(ledger_before, _state)
+		if evidence == null:
+			_no("operation: the receipt's stock and ledger summary could not be reconciled")
 	var result := StoryOperationResult._issue(
 		_run_id, _slot_id, _request, winner, ending, field.tick, proof, evidence, _origin
 	)
@@ -209,6 +214,16 @@ func take_result() -> StoryOperationResult:
 	if result == null:
 		_no("operation: invalid terminal disposition")
 	return result
+
+
+func _ending(winner: int) -> String:
+	if not _state.story_assault:
+		return _state.scene_end if winner == 0 else "lost"
+	if _state.phase == CampaignState.Phase.VICTORY and winner == 1:
+		return "won"
+	if _state.phase == CampaignState.Phase.DEFEAT and winner == 0:
+		return "lost"
+	return ""
 
 
 func _can_resume(binding: StoryOperationRequest, run_id: String, slot_id: String) -> bool:
@@ -270,24 +285,49 @@ func _no(message: String) -> bool:
 	return false
 
 
-static func _supported(state: CampaignState, binding: StoryOperationRequest) -> bool:
+static func _supported(state: CampaignState, binding: StoryOperationRequest, db: GameDB) -> bool:
+	if (
+		state == null
+		or state.story_id != binding.mission_id
+		or state.drill
+		or state.ledger.is_trial()
+		or state.duration != 1
+		or state.day != 1
+	):
+		return false
+	if not state.story_assault:
+		return not SceneCalendar.terms(state, 1).is_empty()
+	var row: Dictionary = db.story.nodes.get(state.story_id, {})
+	# Only the existing authored realized constructor. Legacy and future
+	# topologies, inherited fronts and multiday operations stay out of scope.
 	return (
-		state != null
-		and state.story_id == binding.mission_id
-		and not state.story_assault
-		and not state.drill
-		and not state.ledger.is_trial()
-		and state.duration == 1
-		and state.day == 1
-		and not SceneCalendar.terms(state, 1).is_empty()
+		row.get(StoryCatalog.BATTLE_ROLE) == "assault"
+		and row.has(StoryCatalog.WorldGeometry.KEY)
+		and StoryCatalog.WorldGeometry.authored(row, db.siege, true)
+		and row.has(ExpeditionDirector.AUTHORED_KEY)
+		and state.expedition_front.is_empty()
 	)
 
 
 static func _open(state: CampaignState, replay: Replay, db: GameDB, generation: int) -> SimRunner:
-	var field := BattleSetup.from_replay(db, replay)
-	if field.siege == null or field.siege.scripted == null:
+	# The enclosing signed artifact binds these two bridge keys. They are not
+	# mechanics, and must never be included in the realized proposal's digest.
+	# Don't recompute or weaken the existing author's identity.
+	var proposal := Replay.from_dict(replay.to_dict().duplicate(true), true)
+	if proposal == null:
+		return null
+	proposal.setup.erase(Storage.REQUEST_KEY)
+	proposal.setup.erase(Storage.SCOPE_KEY)
+	var field := BattleSetup.from_replay(db, proposal)
+	if field.siege == null:
 		return null
 	var runner := SimRunner.new(field, false)
+	if state.story_assault:
+		if field.assault_player == null or field.assault_player.director == null:
+			return null
+		return runner if runner.begin_assault(state, generation) else null
+	if field.siege.scripted == null:
+		return null
 	return runner if runner.begin_defense(state, generation) else null
 
 

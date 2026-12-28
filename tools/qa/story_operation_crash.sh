@@ -8,6 +8,15 @@ if [ "$(uname -s)" != Linux ]; then
 fi
 
 GODOT="${GODOT:-godot}"
+MODE=()
+END=1200
+if [ "${1:-}" = --assault ]; then
+	MODE=(--assault)
+	END=4220
+elif [ "$#" -ne 0 ]; then
+	echo "Usage: $0 [--assault]" >&2
+	exit 2
+fi
 WORK="$(mktemp -d)"
 CHILD=
 cleanup() {
@@ -22,7 +31,7 @@ export XDG_CONFIG_HOME="$WORK/config" XDG_CACHE_HOME="$WORK/cache" XDG_DATA_HOME
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME"
 
 engine() {
-	exec "$GODOT" --headless --path . res://tools/qa/story_operation_crash/probe.tscn -- "$@"
+	exec "$GODOT" --headless --path . res://tools/qa/story_operation_crash/probe.tscn -- "$@" "${MODE[@]}"
 }
 check_log() {
 	if grep -Eq 'SCRIPT ERROR|Parse Error|ERROR:|Assertion failed' "$1"; then
@@ -91,5 +100,5 @@ grep '^TERMINAL_RECEIPT ' "$WORK/kill_before_result_commit.log" >"$WORK/result-b
 grep '^TERMINAL_RECEIPT ' "$WORK/finish.log" >"$WORK/result-after"
 diff -u "$WORK/result-before" "$WORK/result-after"
 run audit audit
-grep '^AUDITED once_only minute=10080 terminal_tick=1200$' "$WORK/audit.log"
+grep "^AUDITED once_only minute=10080 terminal_tick=$END\$" "$WORK/audit.log"
 echo 'STORY_OPERATION_CRASH_RECOVERY: three process kills, committed map bytes unchanged, no double settlement'

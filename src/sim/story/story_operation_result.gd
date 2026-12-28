@@ -6,6 +6,7 @@ extends RefCounted
 
 const VERSION := 2
 const DOMAIN := "black-day.story-operation-result.v2:"
+const NativeProof = preload("res://src/core/siege_proof.gd")
 const ENDINGS: Array[String] = ["held", "evacuated", "won", "lost"]
 
 var run_id: String
@@ -48,6 +49,27 @@ func matches(run: String, slot: String, expected: StoryOperationRequest) -> bool
 		and request.same_as(expected)
 		and Seal.verify(_payload(), _signature)
 	)
+
+
+func player_team() -> int:
+	return _player_team(proof)
+
+
+func succeeded() -> bool:
+	return player_team() >= 0 and winner == player_team()
+
+
+static func _player_team(text: String) -> int:
+	if text.begins_with(NativeProof.DOMAIN):
+		return 1
+	return 0 if text.begins_with("defense-v") else -1
+
+
+static func _ending_valid(side: int, outcome: String, native_proof: String) -> bool:
+	var team := _player_team(native_proof)
+	if team < 0 or (side != team) != (outcome == "lost"):
+		return false
+	return team == 0 or outcome in ["won", "lost"]
 
 
 func write() -> Dictionary:
@@ -117,7 +139,8 @@ static func _create(
 		or p_request == null
 		or p_winner not in [0, 1]
 		or p_ending not in ENDINGS
-		or (p_winner == 1) != (p_ending == "lost")
+		or not _ending_valid(p_winner, p_ending, p_proof)
+		or (_player_team(p_proof) == 1 and p_evidence != null)
 		or p_ticks < 1
 		or p_ticks > 2147483647
 		or not valid_proof(p_proof)
@@ -170,6 +193,8 @@ func _row() -> Dictionary:
 ## and neither a syntactically valid digest nor an unsigned result is a receipt.
 static func valid_proof(text: String) -> bool:
 	var at := text.find(":")
+	if text.begins_with(NativeProof.DOMAIN):
+		return _lower_hex(text.substr(NativeProof.DOMAIN.length()), 64)
 	if not text.begins_with("defense-v") or at < 9 or at > 14 or text.length() != at + 65:
 		return false
 	var label := text.substr(9, at - 9)
