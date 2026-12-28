@@ -10598,7 +10598,13 @@ msgstr "Бруно"
 msgid "Bruno's exercise"
 msgstr "Учение Бруно"
 
+msgid "mission.bruno_drill"
+msgstr "Учение Бруно"
+
 msgid "The Union at the gates"
+msgstr "Уния у ворот"
+
+msgid "mission.union_siege"
 msgstr "Уния у ворот"
 
 msgid "The roads are restless, my lord. Before someone comes in earnest, let us rehearse: my own men will play the enemy, and you will hold the castle."
@@ -10700,7 +10706,13 @@ msgstr "запад"
 msgid "The gang at the ford"
 msgstr "Банда у брода"
 
+msgid "mission.gang_hunt"
+msgstr "Банда у брода"
+
 msgid "The caravan on the eastern road"
+msgstr "Обоз на восточной дороге"
+
+msgid "mission.caravan"
 msgstr "Обоз на восточной дороге"
 
 msgid "A gang has come out of the woods, my lord. They burn barns and are not afraid of us: they walk right up to the walls."

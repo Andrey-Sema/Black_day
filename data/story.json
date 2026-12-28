@@ -4,6 +4,7 @@
   "act_opponents": [
     "local_lord"
   ],
+  "route_pairs": [["salt_road", "ridge_pass"]],
   "entries": [
     {
       "id": "raven_keep",

@@ -115,7 +115,7 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 				)
 			)
 		)
-		or not transaction.begin(state, w.db, generation)
+		or not transaction.begin(state, w.db, generation, null, w)
 	):
 		return false
 	var info := transaction.session.frame()

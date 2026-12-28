@@ -120,3 +120,28 @@ func test_composed_hints_follow_the_language_and_do_not_grow_without_end() -> vo
 		UiHints.compose("hint %d" % i)
 	assert_true(UiHints._composed.size() <= UiHints.COMPOSED_LIMIT, "bounded")
 	TranslationServer.set_locale(before)
+
+
+func test_prologue_offer_localizes_the_title_before_formatting() -> void:
+	var before := TranslationServer.get_locale()
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var profile := StoryProfile.new()
+	var offer := PrologueOffer.new()
+	var titles: Dictionary[String, String] = {
+		"bruno_drill": "Учение Бруно",
+		"gang_hunt": "Банда у брода",
+		"caravan": "Обоз на восточной дороге",
+		"union_siege": "Уния у ворот",
+	}
+	for id: String in db.story.prologue:
+		TranslationServer.set_locale("ru")
+		offer.offer(db.story, profile, db.story.start, "")
+		assert_true(offer.back.visible, id)
+		assert_eq(offer.back.text, "До начала кампании: %s" % titles[id], id)
+		TranslationServer.set_locale("en")
+		offer.offer(db.story, profile, db.story.start, "")
+		assert_eq(offer.back.text, "Before the campaign: %s" % db.story.nodes[id]["name"], id)
+		if db.story.refusable(id):
+			assert_true(profile.decline(db.story, id), id)
+	offer.free()
+	TranslationServer.set_locale(before)

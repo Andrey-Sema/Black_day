@@ -17,6 +17,9 @@ func _story(db: GameDB, original: String, id: String, opener: Dictionary) -> Sto
 		var exits: Array = row["next"]
 		if original in exits:
 			exits[exits.find(original)] = id
+	for pair: Array in raw["route_pairs"]:
+		if original in pair:
+			pair[pair.find(original)] = id
 	return StoryCatalog.parse(JSON.stringify(raw), db)
 
 

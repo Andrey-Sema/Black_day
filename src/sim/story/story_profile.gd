@@ -49,8 +49,8 @@ func unlocked(catalog: StoryCatalog) -> PackedStringArray:
 		return catalog.next_after("")
 	var last := completed[-1]
 	var next := catalog.next_after(last)
-	if last in [StoryOpening.SALT, StoryOpening.RIDGE] and catalog.nodes.has(StoryOpening.RIDGE):
-		var sibling := StoryOpening.SALT if last == StoryOpening.RIDGE else StoryOpening.RIDGE
+	var sibling := catalog.paired_with(last)
+	if not sibling.is_empty():
 		if completed.has(sibling):
 			for exit_id in catalog.next_after(sibling):
 				if exit_id not in next:
@@ -84,11 +84,23 @@ func decline(catalog: StoryCatalog, id: String) -> bool:
 	return true
 
 
-func route_progress() -> int:
-	return (
-		completed.size()
-		- int(completed.has(StoryOpening.SALT) and completed.has(StoryOpening.RIDGE))
-	)
+## A paired fork awards its stage credit to the first completed sibling only.
+func _credited_routes(catalog: StoryCatalog) -> PackedStringArray:
+	var credited := PackedStringArray()
+	var counted: Dictionary[String, bool] = {}
+	for id: String in completed:
+		if counted.has(id):
+			continue
+		counted[id] = true
+		var sibling := catalog.paired_with(id)
+		if not sibling.is_empty():
+			counted[sibling] = true
+		credited.append(id)
+	return credited
+
+
+func route_progress(catalog: StoryCatalog) -> int:
+	return _credited_routes(catalog).size()
 
 
 func research_options(catalog: StoryCatalog) -> Array:
@@ -96,7 +108,7 @@ func research_options(catalog: StoryCatalog) -> Array:
 		return []
 	var pair: Array = catalog.research[choices.size()]
 	var first: Dictionary = pair[0]
-	return pair if route_progress() >= DataConvert.to_int(first["at"]) else []
+	return pair if route_progress(catalog) >= DataConvert.to_int(first["at"]) else []
 
 
 func research(catalog: StoryCatalog, id: String) -> bool:
@@ -108,7 +120,7 @@ func research(catalog: StoryCatalog, id: String) -> bool:
 
 
 func specialize(catalog: StoryCatalog, id: String) -> bool:
-	if not specialty.is_empty() or not catalog.specialties.has(id) or route_progress() < 4:
+	if not specialty.is_empty() or not catalog.specialties.has(id) or route_progress(catalog) < 4:
 		return false
 	specialty = id
 	return true
@@ -117,12 +129,7 @@ func specialize(catalog: StoryCatalog, id: String) -> bool:
 ## Renown from won scenes: one each, one more for a scene with a boss.
 func renown_earned(catalog: StoryCatalog) -> int:
 	var total := 0
-	var counted_opening := false
-	for id in completed:
-		if id in [StoryOpening.SALT, StoryOpening.RIDGE]:
-			if counted_opening:
-				continue
-			counted_opening = true
+	for id: String in _credited_routes(catalog):
 		total += 1
 		if catalog.nodes.has(id) and DataConvert.to_bool(catalog.nodes[id].get("boss")):
 			total += 1
@@ -186,7 +193,7 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 		for kind: String in node["party"]:
 			state.reinforce(db.get_unit(StringName(kind)))
 	state.duration = DataConvert.to_int(node["days"])
-	state.days_before = route_progress()  # one day a scene: the hard mode's reinforcements
+	state.days_before = route_progress(db.story)  # one day a scene: the hard mode's reinforcements
 	state.keep = keep.duplicate()
 	var act := DataConvert.to_int(node["act"], 1)
 	var grant := 0 if state.story_assault else db.rules.director.story_defense_grant[act - 1]
@@ -318,7 +325,7 @@ func record_victory(db: GameDB) -> bool:
 	elif battle.story_id == StoryOpening.RIDGE:
 		opening_pending |= StoryOpening.PASS
 	var scene := db.story.nodes[battle.story_id]
-	var relic := str(scene["relic"])
+	var relic := str(scene.get("relic", ""))
 	if not relic.is_empty() and not relics.has(relic):
 		relics.append(relic)
 	for entry in battle.roster:

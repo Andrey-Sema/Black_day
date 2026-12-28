@@ -17,6 +17,7 @@ var _identity := 0
 var _generation := 0
 var _committed := false
 var _frozen_proposal := ""
+var _written_proposal: Replay
 
 
 func _input_refusal(state: CampaignState, db: GameDB, generation: int) -> String:
@@ -45,7 +46,13 @@ static func _source_refusal(source: SimWorld, state: CampaignState, db: GameDB) 
 	return ""
 
 
-func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld = null) -> bool:
+func begin(
+	state: CampaignState,
+	db: GameDB,
+	generation: int,
+	source: SimWorld = null,
+	presentation: SimWorld = null
+) -> bool:
 	SiegeRefusal.clear()
 	var invalid := _input_refusal(state, db, generation)
 	if not invalid.is_empty():
@@ -74,14 +81,19 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		source = canonical
 		frozen = proposal.to_json()
 	if (
-		not state.story_assault
-		and source != null
-		and source.siege != null
-		and source.commander != null
-		and SiegeSession.Defense.Town.first(source)
-		and (not rebuilt or not SiegeSession.Defense.Town.campaign(state, source))
+		not _bind_written(state, db, source, proposal, presentation)
+		or (
+			not state.story_assault
+			and source.siege != null
+			and source.commander != null
+			and SiegeSession.Defense.Town.first(source)
+			and SiegeRefusal.hit(
+				not rebuilt or not SiegeSession.Defense.Town.campaign(state, source),
+				"the campaign's town"
+			)
+		)
 	):
-		return SiegeRefusal.no("the campaign's town")
+		return false
 	session = (
 		SiegeSession.start_expedition(source, generation)
 		if state.story_assault
@@ -99,6 +111,27 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 	_generation = generation
 	_frozen_proposal = frozen
 	return true
+
+
+func _bind_written(
+	state: CampaignState, db: GameDB, source: SimWorld, proposal: Replay, presentation: SimWorld
+) -> bool:
+	_written_proposal = null
+	if not Written.matches(source, presentation):
+		return SiegeRefusal.no("written battle: different clock, goal or columns")
+	var written := source.siege != null and source.siege.scripted != null
+	var authored := not state.story_assault and not SceneCalendar.terms(state, state.day).is_empty()
+	if not written and (proposal != null or not authored):
+		return true
+	if proposal == null:
+		proposal = CampaignBattle.scenario(state, db)
+		if not Written.matches(BattleSetup.from_replay(db, proposal), source):
+			return SiegeRefusal.no("written battle: different campaign proposal")
+	if not written:
+		return true
+	# Retain the validated input, not the mutable scene calendar or a live world.
+	_written_proposal = Replay.from_dict(proposal.to_dict().duplicate(true))
+	return _written_proposal != null
 
 
 ## Guard both the battle identity and the exact pre-day economy. An out-of-date
@@ -164,6 +197,9 @@ func settle(state: CampaignState, generation: int) -> bool:
 
 
 func _settlement_world(state: CampaignState) -> SimWorld:
+	if _written_proposal != null:
+		var written := BattleSetup.from_replay(_db, _written_proposal)
+		return written if written.siege != null and written.siege.scripted != null else null
 	if _frozen_proposal.is_empty():
 		return BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
 	var proposal := Replay.from_json(_frozen_proposal)

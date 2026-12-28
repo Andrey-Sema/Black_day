@@ -1,0 +1,161 @@
+{
+	"version": 1,
+	"actors": ["commander", "scout", "courier", "player", "guild"],
+	"relation_states": ["trusted", "pledged"],
+	"facts": ["road_blocked", "bridge_safe", "operation_finished", "ford_open", "crossed", "stayed"],
+	"events": [
+		{
+			"id": "hear_bridge_report",
+			"trigger": "dawn",
+			"actor": "commander",
+			"from_day": 2,
+			"through_day": 4,
+			"requires": [{"fact": "road_blocked", "is": false}],
+			"choices": [
+				{
+					"id": "read_report",
+					"effects": [
+						{
+							"kind": "observe",
+							"fact": "bridge_safe",
+							"actor": "commander",
+							"source": "scout_dispatch",
+							"grade": "confirmed",
+							"claim": true
+						}
+					]
+				},
+				{"id": "shelve_report", "effects": []}
+			]
+		},
+		{
+			"id": "choose_route",
+			"trigger": "operation_report",
+			"actor": "commander",
+			"requires": [{"fact": "operation_finished", "is": true}, {"knows": "bridge_safe"}],
+			"choices": [
+				{
+					"id": "cross",
+					"requires": [{"knows": "ford_open"}],
+					"effects": [
+						{"kind": "set_fact", "fact": "crossed", "value": true},
+						{
+							"kind": "set_relation",
+							"actor": "commander",
+							"target": "guild",
+							"value": "trusted"
+						},
+						{
+							"kind": "observe",
+							"fact": "crossed",
+							"actor": "courier",
+							"source": "march_record",
+							"grade": "confirmed",
+							"claim": true
+						}
+					]
+				},
+				{"id": "wait", "effects": [{"kind": "set_fact", "fact": "stayed", "value": true}]}
+			]
+		},
+		{
+			"id": "treat_with_guild",
+			"trigger": "council",
+			"actor": "commander",
+			"requires": [{"relation": "guild", "is": "trusted"}],
+			"choices": [
+				{
+					"id": "pledge",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "commander",
+							"target": "guild",
+							"value": "pledged"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "watch_report",
+			"trigger": "camp_review",
+			"actor": "commander",
+			"category": "dynamic",
+			"priority": 80,
+			"from_day": 3,
+			"through_day": 3,
+			"choices": [
+				{
+					"id": "read",
+					"effects": []
+				}
+			]
+		},
+		{
+			"id": "brief_roads",
+			"trigger": "camp_review",
+			"actor": "commander",
+			"category": "mandatory",
+			"priority": 80,
+			"from_day": 3,
+			"through_day": 3,
+			"choices": [
+				{
+					"id": "review",
+					"effects": []
+				}
+			]
+		},
+		{
+			"id": "water_stop",
+			"trigger": "camp_review",
+			"actor": "commander",
+			"category": "conditional",
+			"priority": 100,
+			"from_day": 3,
+			"through_day": 3,
+			"choices": [
+				{
+					"id": "pause",
+					"effects": []
+				}
+			]
+		},
+		{
+			"id": "campfire",
+			"trigger": "camp_review",
+			"actor": "commander",
+			"category": "atmospheric",
+			"priority": 10,
+			"from_day": 3,
+			"through_day": 3,
+			"choices": [
+				{
+					"id": "stay",
+					"effects": []
+				}
+			]
+		},
+		{
+			"id": "sealed_order",
+			"trigger": "camp_review",
+			"actor": "commander",
+			"category": "mandatory",
+			"priority": 100,
+			"from_day": 3,
+			"through_day": 3,
+			"choices": [
+				{
+					"id": "open",
+					"effects": [],
+					"requires": [
+						{
+							"knows": "bridge_safe"
+						}
+					]
+				}
+			]
+		}
+	]
+}
