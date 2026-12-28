@@ -1,7 +1,8 @@
 class_name StoryCampaignCheckpoint
 extends RefCounted
 ## Isolated strategic prototype slots, not legacy StoryFlow profiles or battle saves.
-## Version 3 narrative payloads and version 2 strategic payloads are explicit variants.
+## Version 3 narrative and version 2 strategic payloads remain unchanged.
+## Version 4 explicitly opts in to the combined strategic estate.
 ## Signed version 1 narrative-only slots remain readable and explicitly upgradable.
 ## Neither narrative nor strategic mode silently overwrites the other.
 
@@ -9,11 +10,15 @@ const DIRECTORY: String = "user://story-campaign"
 const LEGACY_VERSION: int = 1
 const STRATEGIC_VERSION: int = 2
 const VERSION: int = 3
+const ESTATE_VERSION: int = 4
 const LEGACY_MAX_BYTES: int = 1024 * 1024
 ## Bounded actor memories plus the four original narrative fields.
 const MAX_BYTES: int = 2 * 1024 * 1024
 ## Bounded integrated prototype snapshots; no copied tactical or renderer assets.
 const STRATEGIC_MAX_BYTES: int = 3 * 1024 * 1024
+## The 3 MiB base envelope plus <=384 KiB treasury, <=256 KiB rosters,
+## <=128 KiB holdings and <=96 KiB permits, with room for canonical headers.
+const ESTATE_MAX_BYTES: int = 4 * 1024 * 1024
 
 
 static func slot_path(profile_id: String, slot_id: String) -> String:
@@ -54,7 +59,7 @@ static func save_strategic_slot(
 		return ERR_INVALID_DATA
 	if not _allowed_transition(path, profile_id, slot_id, candidate):
 		return ERR_INVALID_DATA
-	var error := _write_slot(path, text, profile_id, slot_id, STRATEGIC_VERSION)
+	var error := _write_slot(path, text, profile_id, slot_id, _strategic_version(candidate))
 	# The map rename is the sole commit point. Cleanup does not revise the result of
 	# a successful write; if cleanup failed, a later explicit recovery may retry it.
 	if error == OK:
@@ -74,7 +79,7 @@ static func recover_strategic_slot(
 static func load_strategic_slot(
 	profile_id: String, slot_id: String, map: StrategicRoadMap
 ) -> StoryStrategicSnapshot:
-	var text := _read_slot(profile_id, slot_id, STRATEGIC_MAX_BYTES)
+	var text := _read_slot(profile_id, slot_id, ESTATE_MAX_BYTES)
 	return decode_strategic(text, profile_id, slot_id, map) if not text.is_empty() else null
 
 
@@ -105,14 +110,15 @@ static func encode_strategic(
 	var data := snapshot.write()
 	if data.is_empty():
 		return ""
+	var version := _strategic_version(snapshot)
 	return _sign(
 		{
-			"version": STRATEGIC_VERSION,
+			"version": version,
 			"profile": profile_id,
 			"slot": slot_id,
 			"strategic": data,
 		},
-		STRATEGIC_MAX_BYTES
+		ESTATE_MAX_BYTES if version == ESTATE_VERSION else STRATEGIC_MAX_BYTES
 	)
 
 
@@ -126,15 +132,29 @@ static func decode(text: String, profile_id: String, slot_id: String) -> StoryCa
 static func decode_strategic(
 	text: String, profile_id: String, slot_id: String, map: StrategicRoadMap
 ) -> StoryStrategicSnapshot:
-	var payload := _signed_payload(text, STRATEGIC_MAX_BYTES)
-	if not _matches(payload, profile_id, slot_id, STRATEGIC_VERSION):
+	var payload := _signed_payload(text, ESTATE_MAX_BYTES)
+	var version := SquadCommand.read_int(payload.get("version"))
+	if (
+		version not in [STRATEGIC_VERSION, ESTATE_VERSION]
+		or not _matches(payload, profile_id, slot_id, version)
+		or (version == STRATEGIC_VERSION and text.to_utf8_buffer().size() > STRATEGIC_MAX_BYTES)
+	):
 		return null
 	var restored := StoryStrategicSnapshot.read(map, payload.get("strategic"))
 	return (
 		restored
-		if restored != null and restored.run_id == profile_id and restored.slot_id == slot_id
+		if (
+			restored != null
+			and _strategic_version(restored) == version
+			and restored.run_id == profile_id
+			and restored.slot_id == slot_id
+		)
 		else null
 	)
+
+
+static func _strategic_version(snapshot: StoryStrategicSnapshot) -> int:
+	return ESTATE_VERSION if snapshot.estate != null else STRATEGIC_VERSION
 
 
 static func _allowed_transition(
@@ -142,9 +162,23 @@ static func _allowed_transition(
 ) -> bool:
 	if not FileAccess.file_exists(path):
 		# The map and pending token must be durable before any new tactical artifact/result.
-		return candidate.last_request() == null and candidate.active_request == null
+		return (
+			candidate.last_request() == null
+			and candidate.active_request == null
+			and (
+				candidate.estate == null
+				or (
+					candidate.pending_request() == null
+					and candidate.estate.treasury.active_count() == 0
+				)
+			)
+		)
 	var before := load_strategic_slot(profile_id, slot_id, candidate.turn.road_map())
-	return before != null and _continues(before, candidate)
+	return (
+		before != null
+		and _continues(before, candidate)
+		and StoryStrategicTransactions.continues(before, candidate)
+	)
 
 
 static func _continues(before: StoryStrategicSnapshot, after: StoryStrategicSnapshot) -> bool:
@@ -234,8 +268,8 @@ static func _write_slot(
 	if text.is_empty():
 		return ERR_INVALID_DATA
 	if FileAccess.file_exists(path):
-		var old := _read_slot(profile_id, slot_id, STRATEGIC_MAX_BYTES)
-		var existing := _signed_payload(old, STRATEGIC_MAX_BYTES)
+		var old := _read_slot(profile_id, slot_id, ESTATE_MAX_BYTES)
+		var existing := _signed_payload(old, ESTATE_MAX_BYTES)
 		# Header only: an old active battle reference can legitimately have been consumed
 		# already and must still be replaceable atomically by a new map checkpoint.
 		var compatible := (
@@ -302,7 +336,10 @@ static func _matches(
 		var state: Dictionary = payload["state"]
 		if state.size() != fields:
 			return false
-	if version == STRATEGIC_VERSION and not payload.get("strategic") is Dictionary:
+	if (
+		version in [STRATEGIC_VERSION, ESTATE_VERSION]
+		and not payload.get("strategic") is Dictionary
+	):
 		return false
 	return (
 		SquadCommand.read_int(payload.get("version")) == version

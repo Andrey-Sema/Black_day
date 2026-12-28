@@ -105,6 +105,9 @@ jobs:
           tools/qa/story_expansion_demo.sh
           tools/qa/story_operation_crash.sh
           tools/qa/story_operation_crash.sh --assault
+          tools/qa/strategic_campaign/run.sh
+          godot --headless --path . res://tools/qa/strategic_campaign/scale_probe.tscn
+          godot --headless --path . -s res://tools/qa/strategic_treasury_scale.gd
 
   # Native kernels (docs/CPP_MODULES.md): the library builds from native/ with the pinned
   # godot-cpp and the determinism flags, and computes exactly what the GDScript reference

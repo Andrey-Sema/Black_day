@@ -20,6 +20,8 @@ var _frozen_proposal := ""
 var _written_proposal: Replay
 var _report_operation := false
 var _operation_evidence: StoryOperationEvidence
+var _return_manifest: Dictionary = {}
+var _return_capture: StoryOperationReturnCapture
 
 
 func _input_refusal(state: CampaignState, db: GameDB, generation: int) -> String:
@@ -138,8 +140,15 @@ func _bind_written(
 
 ## The isolated story bridge opts into the extra terminal summary. The ordinary battle
 ## owner does not count receipt slots a second time.
-func report_operation() -> void:
+func report_operation(manifest: Dictionary = {}) -> void:
 	_report_operation = true
+	_return_manifest = manifest.duplicate(true)
+
+
+func operation_return(before: Array, state: CampaignState) -> StoryOperationReturn:
+	if not _committed or _return_capture == null:
+		return null
+	return _return_capture.finish(before, state)
 
 
 func operation_evidence() -> StoryOperationEvidence:
@@ -179,6 +188,7 @@ func settle(state: CampaignState, generation: int) -> bool:
 		or not _fort(result, r)
 		or not _castle(result, r)
 		or not _written(result, r)
+		or not _capture_return(state, result, r)
 	):
 		return false
 	var supplies := result.supplies
@@ -214,6 +224,17 @@ func settle(state: CampaignState, generation: int) -> bool:
 			r, result.db, session._types, powder_before, gold_before
 		)
 	return _committed
+
+
+func _capture_return(state: CampaignState, result: SimWorld, receipt: Dictionary) -> bool:
+	if _return_manifest.is_empty():
+		return true
+	_return_capture = StoryOperationReturnCapture.observe(
+		state, result, receipt, session._types, _return_manifest
+	)
+	if _return_capture == null:
+		return SiegeRefusal.no("operation return: roster or native stock did not reconcile")
+	return true
 
 
 func _settlement_world(state: CampaignState) -> SimWorld:

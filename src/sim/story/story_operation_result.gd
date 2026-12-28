@@ -19,6 +19,7 @@ var proof: String
 var origin_generation: String
 var origin_fingerprint: String
 var evidence: StoryOperationEvidence
+var strategic: StoryOperationReturn
 var _signature: String
 
 
@@ -49,6 +50,10 @@ func matches(run: String, slot: String, expected: StoryOperationRequest) -> bool
 		and request.same_as(expected)
 		and Seal.verify(_payload(), _signature)
 	)
+
+
+func funding_evidence() -> Dictionary:
+	return strategic.funding_evidence() if strategic != null else {}
 
 
 func player_team() -> int:
@@ -89,6 +94,11 @@ static func read(raw: Variant) -> StoryOperationResult:
 		stock = StoryOperationEvidence.read(row["evidence"])
 		if stock == null:
 			return null
+	var origin := {"generation": row["origin_generation"], "fingerprint": row["origin_fingerprint"]}
+	if row.has("strategic"):
+		origin["strategic"] = StoryOperationReturn.read(row["strategic"])
+		if origin["strategic"] == null:
+			return null
 	var result := _create(
 		str(row["run"]),
 		str(row["slot"]),
@@ -98,7 +108,7 @@ static func read(raw: Variant) -> StoryOperationResult:
 		_integer(row["ticks"]),
 		str(row["proof"]),
 		stock,
-		{"generation": row["origin_generation"], "fingerprint": row["origin_fingerprint"]}
+		origin
 	)
 	if result == null or not Seal.verify(result._payload(), row["signature"]):
 		return null
@@ -108,7 +118,7 @@ static func read(raw: Variant) -> StoryOperationResult:
 
 static func _valid_row(row: Dictionary) -> bool:
 	return (
-		row.size() == 11 + int(row.has("evidence"))
+		row.size() == 11 + int(row.has("evidence")) + int(row.has("strategic"))
 		and _integer(row.get("version")) == VERSION
 		and row.get("run") is String
 		and row.get("slot") is String
@@ -164,6 +174,13 @@ static func _create(
 		result.evidence = StoryOperationEvidence.read(p_evidence.write())
 		if result.evidence == null:
 			return null
+	if origin.has("strategic"):
+		if not origin["strategic"] is StoryOperationReturn:
+			return null
+		var facts: StoryOperationReturn = origin["strategic"]
+		result.strategic = StoryOperationReturn.read(facts.write())
+		if result.strategic == null:
+			return null
 	return result
 
 
@@ -186,6 +203,8 @@ func _row() -> Dictionary:
 	}
 	if evidence != null:
 		row["evidence"] = evidence.write()
+	if strategic != null:
+		row["strategic"] = strategic.write()
 	return row
 
 

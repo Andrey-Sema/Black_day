@@ -15,7 +15,7 @@ const MAX_ORDERS := 4096
 const MAX_WIRE_BYTES := (1 << 20) - (16 << 10)
 # All IDs are ASCII [a-z0-9_] of <=28 chars. 32 covers quoted ID + delimiter.
 # The row constants dominate field names, numeric values, braces and key IDs.
-const WIRE_FIXED := 4096  # clock, map digest, intent, pending and last disposition
+const WIRE_FIXED := 4096  # clock, map digest, operations and bounded authored window
 const WIRE_ARMY := 192
 const WIRE_ORDER := 256
 const WIRE_NODE := 32
@@ -31,6 +31,7 @@ var _last: Dictionary = {}
 var _last_disposition: String
 var _orders: Array[Dictionary] = []
 var _next_order: int
+var _window: StrategicOperationWindow
 
 
 static func start(map: StrategicRoadMap, army_starts: Dictionary) -> StrategicTurn:
@@ -85,6 +86,10 @@ func plan(army_id: String, route: PackedStringArray, mission_id: String = "") ->
 func _plan(army_id: String, route: PackedStringArray, mission_id: String) -> bool:
 	if not _armies.has(army_id):
 		return false
+	# A held army cannot march, and no second tactical request may interrupt
+	# an authored window. The ordinary queue still records the refused order.
+	if _window != null and (army_id == _pending["army_id"] or not mission_id.is_empty()):
+		return false
 	if (
 		not mission_id.is_empty()
 		and (not _intent.is_empty() or not StoryCatalog.valid_id(mission_id))
@@ -120,27 +125,27 @@ func schedule_order(
 	for row: Dictionary in _orders:
 		if row["id"] == order_id:
 			return false
-	var order := _read_order(
-		{
-			"id": order_id,
-			"minute": due_minute,
-			"army_id": army_id,
-			"route": Array(route),
-			"mission_id": mission_id,
-			"status": "pending",
-		}
+	var order := (
+		StrategicOrderCodec
+		. read(
+			{
+				"id": order_id,
+				"minute": due_minute,
+				"army_id": army_id,
+				"route": Array(route),
+				"mission_id": mission_id,
+				"status": "pending",
+			},
+			_map,
+			_armies,
+			MAX_MINUTE
+		)
 	)
 	if order.is_empty():
 		return false
 	_orders.append(order)
-	_orders.sort_custom(_order_before)
+	_orders.sort_custom(StrategicOrderCodec.before)
 	return true
-
-
-static func _order_before(a: Dictionary, b: Dictionary) -> bool:
-	var a_minute: int = a["minute"]
-	var b_minute: int = b["minute"]
-	return a_minute < b_minute if a_minute != b_minute else str(a["id"]) < str(b["id"])
 
 
 func order_receipts() -> Array[Dictionary]:
@@ -187,14 +192,44 @@ func continue_week() -> int:
 	return _walk(_week_target - _minute)
 
 
+## The caller explicitly chooses the strategic end, and may author subsequent phases.
+## Switching from an interrupted week skip never carries its old target into a siege.
+func begin_operation_window(end_minute: int, following: Array = []) -> bool:
+	if _pending.is_empty() or _window != null:
+		return false
+	var window := StrategicOperationWindow.start(
+		str(_pending["operation_id"]), _minute, end_minute, following
+	)
+	if window == null:
+		return false
+	_window = window
+	_week_target = 0
+	return true
+
+
+func operation_window() -> Dictionary:
+	return _window.write() if _window != null else {}
+
+
+func operation_ready() -> bool:
+	return not _pending.is_empty() and (_window == null or _minute == _window.end_minute)
+
+
+## This is world time, not native battle ticks. Only the engaged army stays parked.
+func advance_operation(minutes: int) -> int:
+	if minutes <= 0 or _window == null or operation_ready():
+		return 0
+	return _walk(mini(minutes, _window.end_minute - _minute), true)
+
+
 func _next_week() -> int:
 	return mini(MAX_MINUTE, week() * WEEK_MINUTES)
 
 
-func _walk(minutes: int) -> int:
+func _walk(minutes: int, during_operation: bool = false) -> int:
 	var before := _minute
 	var target := _minute + minutes
-	while _pending.is_empty():
+	while _pending.is_empty() or during_operation:
 		_dispatch_orders()
 		if _minute >= target:
 			break
@@ -247,11 +282,32 @@ func last_disposition() -> String:
 ## These are the only public release paths. The trusted coordinator supplies the current
 ## run/slot; the typed receipt must validate its signature, scope and exact pending request.
 ## The map consumes the lock only. Tactical settlement remains the adapter's responsibility.
-func resolve_operation(result: StoryOperationResult, run_id: String, slot_id: String) -> bool:
+## The funded campaign can stop a chain when no admitted successor army remains.
+func resolve_operation(
+	result: StoryOperationResult, run_id: String, slot_id: String, continue_chain: bool = true
+) -> bool:
 	var expected := _pending_request()
-	if result == null or expected == null or not result.matches(run_id, slot_id, expected):
+	if (
+		not operation_ready()
+		or result == null
+		or expected == null
+		or not result.matches(run_id, slot_id, expected)
+	):
 		return false
-	return _release_operation("result")
+	var next_window: StrategicOperationWindow
+	var mission := ""
+	if (
+		continue_chain
+		and _window != null
+		and result.succeeded()
+		and result.ending in ["held", "won"]
+	):
+		mission = _window.next_mission()
+		if not mission.is_empty():
+			next_window = _window.successor(_operation_id(_operation_seq + 1))
+			if next_window == null:
+				return false
+	return _release_operation("result", next_window, mission)
 
 
 ## A verified untouched t0 cancellation has no outcome, rewards, or tactical time.
@@ -276,10 +332,22 @@ func _pending_request() -> StoryOperationRequest:
 	return StoryOperationRequest.read(data)
 
 
-func _release_operation(disposition: String) -> bool:
+func _release_operation(
+	disposition: String, next_window: StrategicOperationWindow = null, mission: String = ""
+) -> bool:
 	_last = _pending
 	_last_disposition = disposition
 	_pending = {}
+	_window = next_window
+	if _window != null:
+		_operation_seq += 1
+		_pending = {
+			"operation_id": _window.operation_id,
+			"army_id": _last["army_id"],
+			"mission_id": mission,
+			"node_id": _last["node_id"],
+			"day": day(),
+		}
 	# An arrival takes precedence over an NPC order at precisely that instant.
 	# Complete the deferred same-minute dispatch without adding time.
 	_dispatch_orders()
@@ -313,7 +381,7 @@ func write() -> Dictionary:
 	var armies := {}
 	for id: String in _armies:
 		armies[id] = _armies[id].write()
-	return {
+	var data := {
 		"version": VERSION,
 		"map": _map.identity(),
 		"minute": _minute,
@@ -327,6 +395,10 @@ func write() -> Dictionary:
 		"orders": _orders.duplicate(true),
 		"next_order": _next_order,
 	}
+	# Unused prototype/legacy turns retain their exact version-1 wire form.
+	if _window != null:
+		data["operation_window"] = _window.write()
+	return data
 
 
 static func read(map: StrategicRoadMap, raw: Variant) -> StrategicTurn:
@@ -334,7 +406,7 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StrategicTurn:
 		return null
 	var data := raw as Dictionary
 	if (
-		data.size() != 12
+		data.size() != 12 + int(data.has("operation_window"))
 		or SquadCommand.read_int(data.get("version")) != VERSION
 		or not data.get("map") is String
 		or data["map"] != map.identity()
@@ -344,9 +416,30 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StrategicTurn:
 	turn._map = map
 	if not turn._read_clock(data) or not turn._read_armies(data.get("armies")):
 		return null
+	if data.has("operation_window") and not turn._read_window(data):
+		return null
 	if not turn._read_operations(data) or not turn._read_orders(data):
 		return null
 	return turn
+
+
+func _read_window(data: Dictionary) -> bool:
+	if _week_target != 0 or not data.get("pending") is Dictionary:
+		return false
+	var pending: Dictionary = data["pending"]
+	_window = StrategicOperationWindow.read(data["operation_window"])
+	return (
+		_window != null
+		and _operation_seq >= _window.phase
+		and _window.operation_id == pending.get("operation_id")
+		and _window.chain_id == _operation_id(_operation_seq - _window.phase + 1)
+		and _minute >= _window.start_minute
+		and _minute <= _window.end_minute
+	)
+
+
+func _at_arrival() -> bool:
+	return _window == null or (_window.phase == 1 and _minute == _window.start_minute)
 
 
 func _read_clock(data: Dictionary) -> bool:
@@ -416,7 +509,7 @@ func _read_operations(data: Dictionary) -> bool:
 	_pending = _canonical_order(pending)
 	_last = _canonical_order(last)
 	_last_disposition = str(data["last_disposition"])
-	return true
+	return _window == null or _window.follows(_last, _pending, _last_disposition)
 
 
 static func _disposition_valid(data: Dictionary, last: Dictionary) -> bool:
@@ -467,59 +560,12 @@ func _operation_valid(order: Dictionary, sequence: int) -> bool:
 
 func _pending_position_valid(order: Dictionary) -> bool:
 	var army := _armies[str(order["army_id"])]
+	var opened := day() if _window == null else _window.start_minute / DAY_MINUTES + 1
 	return (
 		not army.moving()
 		and army.position(_map).get("node") == order["node_id"]
-		and SquadCommand.read_int(order["day"]) == day()
+		and SquadCommand.read_int(order["day"]) == opened
 	)
-
-
-func _read_order(raw: Variant) -> Dictionary:
-	if not raw is Dictionary:
-		return {}
-	var row := raw as Dictionary
-	if (
-		row.size() != 6
-		or not _army_id_valid(row.get("id"))
-		or not _army_id_valid(row.get("army_id"))
-		or not row.get("route") is Array
-		or not row.get("mission_id") is String
-		or not row.get("status") is String
-	):
-		return {}
-	var due_minute := SquadCommand.read_int(row.get("minute"))
-	var army_id := str(row["army_id"])
-	var mission_id := str(row["mission_id"])
-	if (
-		due_minute <= 0
-		or due_minute > MAX_MINUTE
-		or not _armies.has(army_id)
-		or (not mission_id.is_empty() and not StoryCatalog.valid_id(mission_id))
-		or row["status"] not in ["accepted", "rejected", "pending"]
-	):
-		return {}
-	var path := _order_path(row["route"] as Array)
-	if path.is_empty():
-		return {}
-	return {
-		"id": row["id"],
-		"minute": due_minute,
-		"army_id": army_id,
-		"route": Array(path),
-		"mission_id": mission_id,
-		"status": row["status"],
-	}
-
-
-func _order_path(raw: Array) -> PackedStringArray:
-	if raw.size() < 2 or raw.size() > StrategicRoadMap.MAX_NODES:
-		return []
-	var path := PackedStringArray()
-	for node: Variant in raw:
-		if not node is String:
-			return []
-		path.append(str(node))
-	return path if StrategicMarch.at(path[0]).plan(_map, path) else PackedStringArray()
 
 
 func _read_orders(data: Dictionary) -> bool:
@@ -532,8 +578,12 @@ func _read_orders(data: Dictionary) -> bool:
 	var ids: Dictionary[String, bool] = {}
 	var bytes := _army_wire_bytes()
 	for index in rows.size():
-		var order := _read_order(rows[index])
-		if order.is_empty() or not _receipt_valid(order, index):
+		var order := StrategicOrderCodec.read(rows[index], _map, _armies, MAX_MINUTE)
+		var deferred := not _pending.is_empty() and _at_arrival()
+		if (
+			order.is_empty()
+			or not StrategicOrderCodec.receipt_valid(order, index < _next_order, _minute, deferred)
+		):
 			return false
 		bytes += _order_wire_bytes(
 			(order["route"] as Array).size(), str(order["status"]) == "pending"
@@ -541,18 +591,8 @@ func _read_orders(data: Dictionary) -> bool:
 		if bytes > MAX_WIRE_BYTES:
 			return false
 		var id := str(order["id"])
-		if ids.has(id) or (index > 0 and not _order_before(_orders[-1], order)):
+		if ids.has(id) or (index > 0 and not StrategicOrderCodec.before(_orders[-1], order)):
 			return false
 		ids[id] = true
 		_orders.append(order)
 	return true
-
-
-func _receipt_valid(order: Dictionary, index: int) -> bool:
-	var due_minute := SquadCommand.read_int(order["minute"])
-	if index < _next_order:
-		return due_minute <= _minute and order["status"] != "pending"
-	return (
-		order["status"] == "pending"
-		and (due_minute > _minute or (due_minute == _minute and not _pending.is_empty()))
-	)

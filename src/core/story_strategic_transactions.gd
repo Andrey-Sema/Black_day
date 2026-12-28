@@ -1,0 +1,338 @@
+class_name StoryStrategicTransactions
+extends RefCounted
+## Build detached candidates for the one authoritative map slot. Only an atomic checkpoint
+## replacement commits them. Saving also replays these exact transitions from the old slot.
+
+const Storage = preload("res://src/core/story_operation_checkpoint.gd")
+const MAX_ADVANCE := StoryStrategicEstate.MAX_DAYS_PER_COMMIT * StrategicTurn.DAY_MINUTES
+
+
+static func open(
+	source: StoryStrategicSnapshot, initial_estate: Dictionary
+) -> StoryStrategicSnapshot:
+	if source == null or source.estate != null:
+		return null
+	var next := _copy(source)
+	if next == null or next.pending_request() != null or next.last_request() != null:
+		return null
+	next.estate = StoryStrategicEstate.read(next.turn.road_map(), initial_estate)
+	return next if next.estate != null and next.estate.valid_for(next) else null
+
+
+static func commission(before: StoryStrategicSnapshot) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if next == null:
+		return null
+	var request := next.pending_request()
+	if request == null or next.active_request != null:
+		return null
+	if not next.estate.reserve(request, next.run_id, next.slot_id):
+		return null
+	if next.turn.operation_window().is_empty():
+		var permit := next.estate.permits.permit(request)
+		var end := next.turn.minute() + DataConvert.to_int(permit["minutes"])
+		if not next.turn.begin_operation_window(end, next.estate.permits.following(request, end)):
+			return null
+	return next if next.estate.valid_for(next) else null
+
+
+## Reserve in memory, prove the real funded native owner admits the exact roster
+## and purse, then stage its untouched tick-zero generation. The caller commits
+## escrow and the native pointer together against the already durable request.
+static func stage_launch(
+	before: StoryStrategicSnapshot, prepared: CampaignState, db: GameDB, generation: int = 1
+) -> StoryStrategicSnapshot:
+	var proposed := commission(before)
+	if proposed == null:
+		return null
+	var request := proposed.pending_request()
+	var battle := StoryOperationBattle.new()
+	if not battle.begin_funded(
+		request,
+		prepared,
+		db,
+		generation,
+		proposed.run_id,
+		proposed.slot_id,
+		proposed.estate.funded_input(request)
+	):
+		return null
+	return checkpoint(proposed, battle.suspend())
+
+
+static func advance(before: StoryStrategicSnapshot, minutes: int) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if next == null or minutes < 1 or minutes > MAX_ADVANCE:
+		return null
+	var old := next.turn.minute()
+	var request := next.pending_request()
+	var locked_army := ""
+	if request != null:
+		if next.active_request == null or next.estate.funded_input(request).is_empty():
+			return null
+		locked_army = request.army_id
+		next.turn.advance_operation(minutes)
+	else:
+		next.turn.advance(minutes)
+	if next.turn.minute() <= old or not next.estate.advance_calendar(next.turn.day(), locked_army):
+		return null
+	return next if next.estate.valid_for(next) else null
+
+
+static func plan(
+	before: StoryStrategicSnapshot, army: String, route: PackedStringArray, mission: String = ""
+) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if (
+		next == null
+		or not StoryStrategicOrders.allowed(next.estate, army, route, mission, next.turn.day())
+		or not next.turn.plan(army, route, mission)
+	):
+		return null
+	return next
+
+
+static func schedule(
+	before: StoryStrategicSnapshot,
+	id: String,
+	due: int,
+	army: String,
+	route: PackedStringArray,
+	mission: String = ""
+) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if (
+		next == null
+		or not StoryStrategicOrders.allowed(next.estate, army, route, mission, next.turn.day())
+		or not next.turn.schedule_order(id, due, army, route, mission)
+	):
+		return null
+	return next
+
+
+static func checkpoint(
+	before: StoryStrategicSnapshot, binding: Dictionary
+) -> StoryStrategicSnapshot:
+	if before == null or before.estate == null or binding.is_empty():
+		return null
+	var request := before.pending_request()
+	if request == null or before.estate.funded_input(request).is_empty():
+		return null
+	var raw := before.write()
+	if raw.is_empty():
+		return null
+	var row := binding.duplicate(true)
+	row["request"] = request.write()
+	raw["active"] = row
+	return StoryStrategicSnapshot.read(before.turn.road_map(), raw)
+
+
+static func apply_story(
+	before: StoryStrategicSnapshot, story: StoryCampaignState
+) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if (
+		next == null
+		or story == null
+		or next.pending_request() != null
+		or not story.preserves_history_of(before.story)
+	):
+		return null
+	next.story = StoryCampaignState.read(story.to_dict())
+	if (
+		next.story == null
+		or not next.estate.apply_choices(before.story, next.story, next.turn.day())
+	):
+		return null
+	return next if not next.write().is_empty() else null
+
+
+static func settle(
+	before: StoryStrategicSnapshot, result: StoryOperationResult
+) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if (
+		next == null
+		or result == null
+		or not result.matches(next.run_id, next.slot_id, next.pending_request())
+		or result.origin_generation != next.active_generation
+		or result.origin_fingerprint != next.active_digest
+		or result.ticks < next.active_tick
+		or not next.turn.operation_ready()
+	):
+		return null
+	if not next.estate.accept(result, next.turn.day()):
+		return null
+	var proceed := _chain_can_continue(next, result)
+	if not next.turn.resolve_operation(result, next.run_id, next.slot_id, proceed):
+		return null
+	_clear_active(next)
+	next.receipt = StoryOperationResult.read(result.write())
+	next.cancellation = null
+	return next if not next.write().is_empty() else null
+
+
+static func _chain_can_continue(
+	candidate: StoryStrategicSnapshot, result: StoryOperationResult
+) -> bool:
+	var remaining: Array = candidate.turn.operation_window().get("following", [])
+	if (
+		remaining.is_empty()
+		or not result.succeeded()
+		or result.ending not in ["held", "won"]
+		or candidate.estate.can_deploy(result.request.army_id, candidate.turn.day())
+	):
+		return true
+	var stopped: Dictionary = remaining[0]
+	candidate.estate.chain_stop = {
+		"reason": "army_exhausted",
+		"source": result.request.operation_id,
+		"mission": stopped["mission_id"],
+		"day": candidate.turn.day(),
+	}
+	return false
+
+
+static func cancel(
+	before: StoryStrategicSnapshot, cancelled: StoryOperationCancellation
+) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if (
+		next == null
+		or cancelled == null
+		or not cancelled.matches(next.run_id, next.slot_id, next.pending_request())
+		or cancelled.origin_generation != next.active_generation
+		or cancelled.origin_fingerprint != next.active_digest
+		or next.active_tick != 0
+	):
+		return null
+	if not next.estate.cancel(cancelled, next.turn.day()):
+		return null
+	if not next.turn.cancel_operation(cancelled, next.run_id, next.slot_id):
+		return null
+	_clear_active(next)
+	next.receipt = null
+	next.cancellation = StoryOperationCancellation.read(cancelled.write())
+	return next if not next.write().is_empty() else null
+
+
+## Existing checkpoint code separately checks monotone narrative, exact generation chains
+## and durable request/disposition identity. Here reconstruct every resource-affecting
+## transition from the old signed snapshot, never from the candidate's resource numbers.
+static func continues(before: StoryStrategicSnapshot, after: StoryStrategicSnapshot) -> bool:
+	if before.estate == null:
+		return after.estate == null and _bare_clock_continues(before, after)
+	if after.estate == null:
+		return false
+	var old := before.pending_request()
+	var new := after.pending_request()
+	var elapsed := after.turn.minute() - before.turn.minute()
+	if elapsed < 0 or elapsed > MAX_ADVANCE:
+		return false
+	if old != null and not old.same_as(new):
+		if elapsed != 0:
+			return false
+		var terminal: StoryStrategicSnapshot = (
+			settle(before, after.receipt)
+			if after.receipt != null
+			else cancel(before, after.cancellation)
+		)
+		return _same_resources_and_turn(terminal, after)
+	if elapsed > 0:
+		# Saving new map time and a new native generation together is unnecessary and
+		# complicates ownership: finish either transaction and recommit from its result.
+		if before.active_binding() != after.active_binding():
+			return false
+		return _same_resources_and_turn(advance(before, elapsed), after)
+	if old != null:
+		if before.estate.treasury.active_count() == 0 and after.estate.treasury.active_count() == 1:
+			return _opening_unplayed(after) and _same_resources_and_turn(commission(before), after)
+		return _same_resources_and_turn(before, after)
+	# Idle authoring can add one legal order at this instant, but cannot teleport
+	# an army, edit receipts, or skip the separate reservation/window transaction.
+	if new != null or not after.turn.operation_window().is_empty():
+		return false
+	var with_story := apply_story(before, after.story)
+	return (
+		with_story != null
+		and with_story.estate.write() == after.estate.write()
+		and StoryStrategicOrders.continues(before, after)
+	)
+
+
+static func _opening_unplayed(snapshot: StoryStrategicSnapshot) -> bool:
+	if snapshot.active_request == null or snapshot.active_tick != 0:
+		return false
+	var source := Storage.restore_source(
+		snapshot.run_id, snapshot.slot_id, snapshot.active_request, snapshot.active_binding()
+	)
+	return source != null and source.replay.commands.is_empty()
+
+
+static func _same_resources_and_turn(
+	expected: StoryStrategicSnapshot, after: StoryStrategicSnapshot
+) -> bool:
+	return (
+		expected != null
+		and expected.turn.write() == after.turn.write()
+		and expected.estate.write() == after.estate.write()
+		and expected.story.to_dict() == after.story.to_dict()
+	)
+
+
+## The opt-in calendar can also be used by the bare v2 developer map. A stale
+## equal-minute save may not erase/mutate its phase schedule. This check does
+## not change any no-window v2 transition.
+static func _bare_clock_continues(
+	before: StoryStrategicSnapshot, after: StoryStrategicSnapshot
+) -> bool:
+	var old := before.turn.operation_window()
+	var new := after.turn.operation_window()
+	if old.is_empty() and new.is_empty():
+		return true
+	var copy := StrategicTurn.read(before.turn.road_map(), before.turn.write())
+	if copy == null or before.pending_request() == null:
+		return false
+	var elapsed := after.turn.minute() - before.turn.minute()
+	var same := before.pending_request().same_as(after.pending_request())
+	if old.is_empty():
+		if elapsed != 0 or not same:
+			return false
+		var end := StoryStrategicFunding.integer(new.get("end_minute"))
+		var following: Array = new.get("following", [])
+		if not copy.begin_operation_window(end, following):
+			return false
+	elif same:
+		if elapsed > 0 and copy.advance_operation(elapsed) != elapsed:
+			return false
+	else:
+		if elapsed > 0 and copy.advance_operation(elapsed) != elapsed:
+			return false
+		var resolved := (
+			copy.resolve_operation(after.receipt, before.run_id, before.slot_id)
+			if after.receipt != null
+			else copy.cancel_operation(after.cancellation, before.run_id, before.slot_id)
+		)
+		if not resolved:
+			return false
+	return copy.write() == after.turn.write()
+
+
+static func _clear_active(snapshot: StoryStrategicSnapshot) -> void:
+	snapshot.active_request = null
+	snapshot.active_generation = ""
+	snapshot.active_digest = ""
+	snapshot.active_tick = 0
+	snapshot.active_proof = ""
+	snapshot.active_origin_generation = ""
+	snapshot.active_origin_fingerprint = ""
+
+
+static func _copy(source: StoryStrategicSnapshot) -> StoryStrategicSnapshot:
+	if source == null or source.turn == null:
+		return null
+	return StoryStrategicSnapshot.read(source.turn.road_map(), source.write())
+
+
+static func _funded_copy(source: StoryStrategicSnapshot) -> StoryStrategicSnapshot:
+	return _copy(source) if source != null and source.estate != null else null

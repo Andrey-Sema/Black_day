@@ -8,6 +8,8 @@ enum Phase { EMPTY, ACTIVE, SUSPENDED, CANCELLED, COMPLETE }
 const Storage = preload("res://src/core/story_operation_checkpoint.gd")
 const MAX_STEP := 100
 const Proof = preload("res://src/core/siege_proof.gd")
+const FUNDING_KEY := "story_operation_funding_v1"
+const Returns = preload("res://src/sim/story/story_operation_return_capture.gd")
 
 ## One in-process native owner per strategic slot. Multiple simultaneous writers
 ## to the same on-disk slot are not supported.
@@ -22,6 +24,8 @@ var _state: CampaignState
 var _runner: SimRunner
 var _replay: Replay
 var _origin: Dictionary = {}
+var _funding: Dictionary = {}
+var _funded_hire_room: int
 
 
 ## For presentation and diagnostics only. Orders still go through queue().
@@ -35,7 +39,8 @@ func begin(
 	db: GameDB,
 	generation: int,
 	run_id: String,
-	slot_id: String
+	slot_id: String,
+	funding: Dictionary = {}
 ) -> bool:
 	var binding := _copy(request)
 	var scope := Storage.slot_scope(run_id, slot_id)
@@ -51,10 +56,17 @@ func begin(
 	if Storage.has_generations(run_id, slot_id, binding):
 		return _no("operation: recover the committed strategic slot before launching")
 	var state := CampaignCodec.decode(CampaignCodec.encode(prepared), db)
-	if not _supported(state, binding, db) or not CampaignBattle.begin(state, false):
+	if not _supported(state, binding, db):
 		return _no("operation: needs one supported authored tactical day")
+	var manifest := {}
+	if not funding.is_empty():
+		manifest = _fund_preparations(state, binding, db, funding)
+	if (not funding.is_empty() and manifest.is_empty()) or not CampaignBattle.begin(state, false):
+		return _no("operation: invalid reserve, deployment or preparations")
 	var replay := CampaignBattle.scenario(state, db)
 	replay.setup[Storage.REQUEST_KEY] = binding.write()
+	if not manifest.is_empty():
+		replay.setup[FUNDING_KEY] = manifest
 	var runner := _open(state, replay, db, generation)
 	if runner == null:
 		return _no("operation: C++ did not admit the battle")
@@ -62,14 +74,44 @@ func begin(
 	return true
 
 
+## The map owns the reservation. Its private tactical projection is exact; legacy
+## per-scene openings and unknown local credits are never strategic income.
+func begin_funded(
+	request: StoryOperationRequest,
+	prepared: CampaignState,
+	db: GameDB,
+	generation: int,
+	run_id: String,
+	slot_id: String,
+	funding: Dictionary
+) -> bool:
+	return (
+		_no("operation: funded launch requires a reserve")
+		if funding.is_empty()
+		else begin(request, prepared, db, generation, run_id, slot_id, funding)
+	)
+
+
 func queue(order: SimCommand) -> bool:
 	if _phase != Phase.ACTIVE or order == null:
 		return false
 	var accepted := SimCommand.from_dict(order.to_dict())
+	var paid_hire := not _funding.is_empty() and _is_hire(accepted)
+	if paid_hire and _funded_hire_room <= 0:
+		return _no("operation: no space for another permanent squad")
 	if accepted == null or not _runner.queue_command(accepted):
 		return false
+	if paid_hire:
+		_funded_hire_room -= 1
 	_replay.record(accepted)
 	return true
+
+
+static func _is_hire(command: SimCommand) -> bool:
+	return (
+		command is AssaultPlayerCommand
+		and (command as AssaultPlayerCommand).action == AssaultPlayerCommand.Action.HIRE
+	)
 
 
 func step(ticks: int) -> Array[SimEvent]:
@@ -163,6 +205,16 @@ static func generation_binding(
 	return Storage.binding(run_id, slot_id, request, generation)
 
 
+## Exact escrow/army proof associated with an authenticated saved generation.
+## A normal one-day battle has no funded binding, even with the same request IDs.
+static func funding_binding(
+	run_id: String, slot_id: String, request: StoryOperationRequest, generation: String
+) -> Dictionary:
+	var pointer := Storage.binding(run_id, slot_id, request, generation)
+	var save := Storage.restore_source(run_id, slot_id, request, pointer)
+	return Returns.manifest(save.replay.setup.get(FUNDING_KEY)) if save != null else {}
+
+
 ## Strategic commit/recovery only. The caller must supply the real map pointer,
 ## or an empty generation when that map contains no active battle for this request.
 static func prune_generations(
@@ -191,10 +243,11 @@ func take_result() -> StoryOperationResult:
 	flow.state = _state
 	var ledger_before := _state.ledger.to_array()
 	var transaction := _runner.live.transaction
-	if not _state.story_assault:
-		transaction.report_operation()
+	if not _state.story_assault or not _funding.is_empty():
+		transaction.report_operation(_funding)
 	if not flow.process(field, null, _runner.live):
-		_no("operation: the campaign did not accept the native receipt")
+		var detail := SiegeRefusal.text()
+		_no("operation: the campaign did not accept the native receipt. " + detail)
 		return null
 	var ending := _ending(winner)
 	var evidence: StoryOperationEvidence
@@ -206,8 +259,17 @@ func take_result() -> StoryOperationResult:
 			evidence = evidence.with_wallet(ledger_before, _state)
 		if evidence == null:
 			_no("operation: the receipt's stock and ledger summary could not be reconciled")
+	var origin := _origin.duplicate()
+	if not _funding.is_empty():
+		var facts := transaction.operation_return(ledger_before, _state)
+		if facts == null:
+			_phase = Phase.COMPLETE
+			_release()
+			_no("operation: funded ledger could not reconcile; result withheld")
+			return null
+		origin["strategic"] = facts
 	var result := StoryOperationResult._issue(
-		_run_id, _slot_id, _request, winner, ending, field.tick, proof, evidence, _origin
+		_run_id, _slot_id, _request, winner, ending, field.tick, proof, evidence, origin
 	)
 	_phase = Phase.COMPLETE
 	_release()
@@ -264,6 +326,16 @@ func _adopt(
 	_slot_id = slot_id
 	_state = state
 	_replay = replay
+	_funding = Returns.manifest(replay.setup.get(FUNDING_KEY))
+	if not _funding.is_empty():
+		# Reserve IDs and permanent roster room before accepting a paid order;
+		# even a dead hire consumes an ID. Restore the same cap from the journal.
+		_funded_hire_room = mini(
+			StrategicArmyRoster.MAX_SQUADS - state.roster.size(),
+			StrategicArmyRoster.MAX_ID + 1 - state.next_id
+		)
+		for command: SimCommand in replay.commands:
+			_funded_hire_room -= int(_is_hire(command))
 	_runner = runner
 	_owners[Storage.slot_scope(run_id, slot_id)] = weakref(self)
 	_phase = Phase.ACTIVE
@@ -318,8 +390,14 @@ static func _open(state: CampaignState, replay: Replay, db: GameDB, generation: 
 		return null
 	proposal.setup.erase(Storage.REQUEST_KEY)
 	proposal.setup.erase(Storage.SCOPE_KEY)
+	var manifest := Returns.manifest(proposal.setup.get(FUNDING_KEY))
+	if proposal.setup.has(FUNDING_KEY) and manifest.is_empty():
+		return null
+	proposal.setup.erase(FUNDING_KEY)
 	var field := BattleSetup.from_replay(db, proposal)
 	if field.siege == null:
+		return null
+	if not manifest.is_empty() and not _funded_field(state, field, manifest):
 		return null
 	var runner := SimRunner.new(field, false)
 	if state.story_assault:
@@ -329,6 +407,59 @@ static func _open(state: CampaignState, replay: Replay, db: GameDB, generation: 
 	if field.siege.scripted == null:
 		return null
 	return runner if runner.begin_defense(state, generation) else null
+
+
+## Mutate only the cloned preparations. No replacement funding calls the existing
+## legacy expedition fund. Respect tactical admission/stock caps, never clamp silently.
+static func _fund_preparations(
+	state: CampaignState, request: StoryOperationRequest, db: GameDB, funding: Dictionary
+) -> Dictionary:
+	var roster: StrategicArmyRoster = funding.get("roster") as StrategicArmyRoster
+	if funding.size() != 3 or roster == null or roster.army_id() != request.army_id:
+		return {}
+	var binding := (
+		Returns
+		. manifest(
+			{
+				"gold": funding.get("gold"),
+				"powder": funding.get("powder"),
+				"roster_digest": roster.digest_at(request.day),
+			}
+		)
+	)
+	if binding.is_empty():
+		return {}
+	var gold: int = binding["gold"]
+	var powder: int = binding["powder"]
+	if (
+		gold > state.gold_limit()
+		or powder > state.powder_cap()
+		or (state.story_assault and powder != 0)
+		or not roster.project(state, db, request.day)
+	):
+		return {}
+	# Positive expedition allocations can exceed the defense limit. Zero is a
+	# legal carry opening but cannot be recorded as a legacy expedition grant.
+	state.open_balance("expedition" if state.story_assault and gold > 0 else "carry", gold)
+	state.powder = powder
+	return binding if state.audit().is_empty() else {}
+
+
+static func _funded_field(state: CampaignState, field: SimWorld, manifest: Dictionary) -> bool:
+	if (
+		state.gold != manifest["gold"]
+		or state.powder != manifest["powder"]
+		or field.supplies == null
+		or Returns.deployment(state, field, true).is_empty()
+	):
+		return false
+	if state.story_assault:
+		return (
+			state.powder == 0
+			and field.assault_player != null
+			and field.assault_player.starting_gold == state.gold
+		)
+	return field.supplies.starting_gold == state.gold and field.supplies.powder == state.powder
 
 
 static func _restore(
