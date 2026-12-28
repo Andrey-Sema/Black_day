@@ -52,6 +52,12 @@ var _port: SubViewport
 var _painter: GroundPainter
 ## Ground-local rect the off-screen image covers (the window), and its size in pixels.
 var _shown := Rect2()
+## No engine TIME or screen input in the ground shader: identical inputs make the same image.
+## Android can keep the reduced-resolution image while the battle clock and camera stand still.
+var _reuse_ground_pass: bool = OS.has_feature("android")
+var _ground_dirty: bool = true
+var _ground_seconds: float = -INF
+var _ground_frame: int = -1
 
 
 func measure_with(history: FrameHistory) -> void:
@@ -82,8 +88,11 @@ func _ready() -> void:
 ## [param scene_id] names the story battle whose countryside to lay out ("" for any other).
 func render_battle(camera: Rect2, world: SimWorld, alpha: float, scene_id: String = "") -> void:
 	var terrain := world.front.terrain if world.front != null else ""
-	_moat = FrontArt.moat_for(world)
-	_surface.set_shader_parameter("moat", _moat)
+	var moat := FrontArt.moat_for(world)
+	if not _reuse_ground_pass or moat != _moat:
+		_moat = moat
+		_surface.set_shader_parameter("moat", _moat)
+		_ground_dirty = true
 	_troops.clear()
 	for squad in world.squads:
 		if not squad.members.is_empty():
@@ -120,10 +129,13 @@ func render(
 ) -> void:
 	visible = siege != null
 	if _port != null:
-		_port.render_target_update_mode = (
-			SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
-		)
+		if not visible:
+			_port.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		elif not _reuse_ground_pass:
+			_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if not visible:
+		_ground_dirty = true
+		_ground_frame = -1
 		_siege = null
 		_country.clear()
 		return
@@ -131,6 +143,7 @@ func render(
 	var field: Rect2 = BattleSpace.PROJECTION * (bounds if bounds.has_area() else wall.bounds)
 	var rebuild := _siege != siege or _field != field
 	if rebuild:
+		_ground_dirty = true
 		_siege = siege
 		_field = field
 		# Keep the gate-centred painted valley at its authored scale. Only the outskirts
@@ -148,14 +161,19 @@ func render(
 		_dressed_for = scene_id
 		_layout = layout
 		_surface.set_shader_parameter("terrain_shape", layout)
+		_ground_dirty = true
 	var court := CitadelBuildings.court_point(siege)
 	if _country.set_scene(wall, terrain, scene_id, _moat, court, _village, field) or rebuild:
 		_scene = scene_id
 		_take_countryside(layout)
 		_dressing.keep_off(_country.plan)
+		_ground_dirty = true
 	_meet_town(siege, scene_id)
 	var seconds := time / SimWorld.TICK_RATE
-	_surface.set_shader_parameter("battle_seconds", seconds)
+	if not _reuse_ground_pass or seconds != _ground_seconds:
+		_ground_seconds = seconds
+		_surface.set_shader_parameter("battle_seconds", seconds)
+		_ground_dirty = true
 	_country.life.set_clock(seconds)
 	_country.field_life.watch(seconds, _troops, _night)
 	var cover := camera.grow(32.0)
@@ -212,6 +230,7 @@ func _meet_town(siege: SiegeBattle, scene_id: String) -> void:
 	_season = season
 	_towned = siege
 	_take_streets(siege)
+	_ground_dirty = true
 
 
 ## The streets out of the long walls' passages end at the village lane they come to: neither
@@ -362,6 +381,8 @@ func set_detail_scale(share: float) -> void:
 	if is_equal_approx(detail, _detail):
 		return
 	_detail = detail
+	_ground_dirty = true
+	_ground_frame = -1
 	if _detail >= 1.0:
 		if _port != null:
 			_port.queue_free()
@@ -373,7 +394,9 @@ func set_detail_scale(share: float) -> void:
 			_port = SubViewport.new()
 			_port.disable_3d = true
 			_port.transparent_bg = false
-			_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			_port.render_target_update_mode = (
+				SubViewport.UPDATE_DISABLED if _reuse_ground_pass else SubViewport.UPDATE_ALWAYS
+			)
 			_painter = GroundPainter.new()
 			_painter.material = _surface
 			_port.add_child(_painter)
@@ -382,13 +405,25 @@ func set_detail_scale(share: float) -> void:
 				RenderingServer.viewport_set_measure_render_time(_port.get_viewport_rid(), true)
 		material = null
 		_shown = Rect2()
-		if is_inside_tree():
+		if is_inside_tree() and (visible or not _reuse_ground_pass):
 			_follow_view()
 	queue_redraw()
 
 
 func measured_viewport() -> RID:
+	# FrameHistory observes the preceding render. A cached image has no fresh GPU timing.
+	if (
+		_reuse_ground_pass
+		and (_ground_frame < 0 or _ground_frame != Engine.get_process_frames() - 1)
+	):
+		return RID()
 	return _port.get_viewport_rid() if _port != null and visible else RID()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED:
+		_ground_dirty = true
+		_ground_frame = -1
 
 
 func detail_scale() -> float:
@@ -410,11 +445,23 @@ func _follow_view() -> void:
 	var size := Vector2i(ceili(window.x * _detail), ceili(window.y * _detail))
 	if _port.size != size:
 		_port.size = size
+		_ground_dirty = true
 	var shrink := Transform2D.IDENTITY.scaled(Vector2(size) / window)
 	# The painter stands where this node does, so the shader's field coordinates are the same.
-	_port.canvas_transform = shrink * view.get_final_transform() * get_canvas_transform()
-	_painter.transform = global_transform
-	_painter.area = _area
+	var canvas := shrink * view.get_final_transform() * get_canvas_transform()
+	if not _reuse_ground_pass or _port.canvas_transform != canvas:
+		_port.canvas_transform = canvas
+		_ground_dirty = true
+	if not _reuse_ground_pass or _painter.transform != global_transform:
+		_painter.transform = global_transform
+		_ground_dirty = true
+	if not _reuse_ground_pass or not _painter.area.is_equal_approx(_area):
+		_painter.area = _area
+		_ground_dirty = true
+	if _reuse_ground_pass and _ground_dirty:
+		_port.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_ground_dirty = false
+		_ground_frame = Engine.get_process_frames()
 	var to_window := view.get_final_transform() * get_global_transform_with_canvas()
 	var shown := to_window.affine_inverse() * Rect2(Vector2.ZERO, window)
 	if not shown.is_equal_approx(_shown):

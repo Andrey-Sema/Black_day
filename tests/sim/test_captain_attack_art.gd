@@ -97,6 +97,43 @@ func test_exact_attack_cycle_is_event_owned_and_fallback_remains_safe() -> void:
 	assert_eq(wounded.region.position.y, ArmySpriteCatalog.CELL.y * SliceRig.Pose.DEATH)
 
 
+func test_android_officer_icons_copy_both_cells_without_pinning_the_source_sheet() -> void:
+	var old_mode := UiIcons._copy_officer_pair
+	var old_icons := UiIcons._cache
+	var old_portraits := ArmySpriteCatalog._portraits
+	UiIcons._cache = {}
+	ArmySpriteCatalog._portraits = {}
+	UiIcons._copy_officer_pair = false
+	var originals: Array[Image] = []
+	# A full painted model, the bishop selected by role, and the non-painted fallback.
+	var actors: Array[StringName] = [&"garrison", &"bishop", &"unpainted"]
+	for actor in actors:
+		for wounded: bool in [false, true]:
+			originals.append(UiIcons.officer(actor, actor == &"bishop", wounded).get_image())
+	assert_eq(ArmySpriteCatalog._portraits.size(), 6, "the original path caches the sheets")
+	UiIcons._cache = {}
+	ArmySpriteCatalog._portraits = {}
+	UiIcons._copy_officer_pair = true
+	var at := 0
+	for actor in actors:
+		# Asking for the resting face first also prepares the standing face.
+		var resting := UiIcons.officer(actor, actor == &"bishop", true)
+		var standing := UiIcons.officer(actor, actor == &"bishop", false)
+		for icon: Texture2D in [standing, resting]:
+			assert_true(icon is ImageTexture, "keep the cropped pixels, not an atlas reference")
+			var image := icon.get_image()
+			assert_eq(image.get_size(), originals[at].get_size())
+			assert_eq(image.get_format(), originals[at].get_format())
+			assert_true(image.get_data() == originals[at].get_data(), "portrait pixels")
+			at += 1
+		assert_true(resting == UiIcons.officer(actor, actor == &"bishop", true))
+	assert_true(ArmySpriteCatalog._portraits.is_empty(), "retain no full portrait sheet")
+	assert_eq(UiIcons._cache.size(), originals.size(), "both thumbnails cached")
+	UiIcons._copy_officer_pair = old_mode
+	UiIcons._cache = old_icons
+	ArmySpriteCatalog._portraits = old_portraits
+
+
 func test_ground_pack_covers_68_models_but_does_not_override_gallop() -> void:
 	var expected := 0
 	for kind: StringName in ArmySpriteCatalog.KINDS.keys() + ArmySpriteCatalog.LOOKS.keys():

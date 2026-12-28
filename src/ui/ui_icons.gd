@@ -41,6 +41,7 @@ const BUILDING_ART: Dictionary[String, String] = {
 ## The intact wall and the gate with both barriers shut, from the battlefield atlases.
 const CLOSED_GATE_CELL: int = 3
 static var _cache: Dictionary[String, Texture2D] = {}
+static var _copy_officer_pair: bool = OS.has_feature("android")
 
 
 ## A standing soldier of [param def] (the first idle frame, cropped to the figure).
@@ -62,16 +63,39 @@ static func model(kind: StringName) -> Texture2D:
 
 ## An officer's portrait cropped to the figure ([param wounded]: lying).
 static func officer(kind: StringName, episcopal: bool, wounded: bool) -> Texture2D:
-	var key := "officer:%s/%s/%s" % [kind, episcopal, wounded]
+	var key := _officer_key(kind, episcopal, wounded)
 	if not _cache.has(key):
-		var portrait := ArmySpriteCatalog.officer_portrait(kind, episcopal, wounded) as AtlasTexture
-		_cache[key] = _unit_thumbnail(portrait.atlas, Vector2i(portrait.region.position))
+		if _copy_officer_pair:
+			_officer_pair(kind, episcopal)
+		else:
+			var portrait := (
+				ArmySpriteCatalog.officer_portrait(kind, episcopal, wounded) as AtlasTexture
+			)
+			_cache[key] = _unit_thumbnail(portrait.atlas, Vector2i(portrait.region.position))
 	return _cache[key]
 
 
-## Keep only the icon's pixels; never pin a full standalone battle atlas through the menu.
-static func _unit_thumbnail(sheet: Texture2D, at := Vector2i.ZERO) -> Texture2D:
+static func _officer_key(kind: StringName, episcopal: bool, wounded: bool) -> String:
+	return "officer:%s/%s/%s" % [kind, episcopal, wounded]
+
+
+## A standing and a resting officer are cut from the same sheet, then the sheet can be freed.
+## Read it once; opening the roster later with an injury does not reload a battle atlas.
+static func _officer_pair(kind: StringName, episcopal: bool) -> void:
+	var portrait := ArmySpriteCatalog.officer_portrait(kind, episcopal, true, false) as AtlasTexture
+	var sheet := portrait.atlas
 	var image := sheet.get_image() if sheet != null else null
+	_cache[_officer_key(kind, episcopal, false)] = _unit_thumbnail(sheet, Vector2i.ZERO, image)
+	_cache[_officer_key(kind, episcopal, true)] = _unit_thumbnail(
+		sheet, Vector2i(portrait.region.position), image
+	)
+
+
+## Keep only the icon's pixels; never pin a full standalone battle atlas through the menu.
+static func _unit_thumbnail(
+	sheet: Texture2D, at := Vector2i.ZERO, source: Image = null
+) -> Texture2D:
+	var image := source if source != null else (sheet.get_image() if sheet != null else null)
 	if image == null or image.is_empty():
 		return _crop(sheet, Rect2(Vector2(at), ArmySpriteCatalog.CELL))
 	if image.is_compressed() and image.decompress() != OK:

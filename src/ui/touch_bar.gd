@@ -133,13 +133,12 @@ func toggle_panel(page: StringName, bar: CommandBar) -> void:
 	bar.show()
 
 
-func layout(overlay: Control, bar: CommandBar, minimap: Minimap) -> void:
-	var safe := Rect2()
+static func mobile_safe_area(overlay: Control) -> Rect2:
 	if OS.has_feature("mobile"):
 		var area := DisplayServer.get_display_safe_area()
 		if area.has_area():
-			safe = overlay.get_screen_transform().affine_inverse() * Rect2(area)
-	layout_safe(overlay.size, bar, minimap, safe)
+			return overlay.get_screen_transform().affine_inverse() * Rect2(area)
+	return Rect2()
 
 
 func layout_safe(extent: Vector2, bar: CommandBar, minimap: Minimap, safe: Rect2) -> void:

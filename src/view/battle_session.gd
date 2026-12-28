@@ -10,6 +10,9 @@ enum NativeStopPause { NONE, PLAYER, FORCED }
 const DROPPED_NOTICE := "The last orders could not be carried out. Give them again."
 const RESERVE_NOTICE := "Reserve engine: the battle goes on, a little slower. A report was saved."
 const SCRIPT_LOAD_FAILED := "The written battle could not be loaded. No result was recorded."
+## Android may suspend again immediately. Do not wait indefinitely for a busy worker.
+const SUSPEND_JOIN_BUDGET_USEC: int = 10_000
+const SUSPEND_POLL_USEC: int = 250
 
 ## The application launch policy. The test runner owns its separate kernel gate.
 static var native_launch_default := launch_requires_native(
@@ -60,6 +63,11 @@ var _bench: BenchRun
 var _pending_orders := PendingOrders.new()
 ## The battle was paused for a hint at first sight (and resumes when it closes).
 var _hint_held: bool = false
+## Application suspension is independent of the player's tactical pause or battle errors.
+var _app_suspended: bool = false
+var _discard_resume_delta: bool = false
+var _suspend_save_path: String = ""
+var _suspend_save_hash: String = ""
 ## UI callbacks run while the sim may own the world. Queue ids/quotes, not world reads.
 var _pending_reinforcements: Array[Array] = []
 var _pending_engine_orders: Array[Vector2i] = []
@@ -699,27 +707,37 @@ func _review_battle() -> void:
 		_campaign.state.verified = false
 
 
-## Saves the battle in progress (pause menu, leaving for the menu, closing the window).
-func _save_battle() -> void:
-	if not _in_battle() or world.has_meta(ScriptedBattle.INVALID):
-		return
-	# The title menu has left the test mode, but its battle still stands behind the menu.
-	if scenario == 0 and _campaign.state.ledger.is_trial() != _campaign.trial:
-		return
-	runner.collect()
-	if runner.live != null and not runner.live.stopped.is_empty():
-		return
-	if world.get_winner() != SimWorld.NO_WINNER:
-		return
-	if runner.live == null and world.cpp_ticks > 0:
-		# Fought by two simulations: its orders alone do not lead back here.
-		_hud.menu.say("This battle cannot be saved: finish it or start the day again.")
+## Saves the battle in progress (pause menu, leaving, closing, or mobile suspension).
+func _save_battle(suspending: bool = false) -> void:
+	# The title menu can leave test mode with that battle still standing behind the menu.
+	if not _in_battle() or (scenario == 0 and _campaign.state.ledger.is_trial() != _campaign.trial):
 		return
 	var owner := _story.battle_owner(_campaign.state) if scenario == 0 else ""
 	if scenario == 0 and not _campaign.state.story_id.is_empty() and owner.is_empty():
 		return  # never place an ownerless story battle in the standalone slot
-	var state := CampaignCodec.encode(_campaign.state) if scenario == 0 else ""
 	var path := _story_battle_path(owner) if not owner.is_empty() else _standalone_battle_path()
+	# A background notification is not permission to replace a saved battle, even in the same slot.
+	if suspending and BattleSave.exists(path):
+		return
+	if suspending:
+		if not _ready_to_suspend():
+			Log.info("save", "suspension snapshot skipped: combat tick still in progress")
+			return
+		runner.join()
+	else:
+		runner.collect()
+	if (
+		world.has_meta(ScriptedBattle.INVALID)
+		or (runner.live != null and not runner.live.stopped.is_empty())
+		or world.get_winner() != SimWorld.NO_WINNER
+	):
+		return
+	if runner.live == null and world.cpp_ticks > 0:
+		# Fought by two simulations: its orders alone do not lead back here.
+		if not suspending:
+			_hud.menu.say("This battle cannot be saved: finish it or start the day again.")
+		return
+	var state := CampaignCodec.encode(_campaign.state) if scenario == 0 else ""
 	var error := BattleSave.write(
 		world,
 		replay,
@@ -730,7 +748,39 @@ func _save_battle() -> void:
 		owner,
 		selection.group_layout().to_dict()
 	)
-	_hud.menu.say("Battle saved." if error == OK else "Could not save the battle.")
+	if suspending:
+		if error == OK:
+			_suspend_save_path = path
+			_suspend_save_hash = FileAccess.get_sha256(path)
+		else:
+			Log.warn("save", "suspension snapshot failed: %s" % error_string(error))
+	else:
+		# If this slot was saved explicitly, it is no longer a provisional recovery save.
+		if error == OK and path == _suspend_save_path:
+			_suspend_save_path = ""
+			_suspend_save_hash = ""
+		_hud.menu.say("Battle saved." if error == OK else "Could not save the battle.")
+
+
+func _ready_to_suspend() -> bool:
+	var deadline := Time.get_ticks_usec() + SUSPEND_JOIN_BUDGET_USEC
+	while not runner.is_ready() and Time.get_ticks_usec() < deadline:
+		OS.delay_usec(SUSPEND_POLL_USEC)
+	return runner.is_ready()
+
+
+func _retire_suspension_save() -> void:
+	# Only this still-running session can retire its own file. Process death leaves it for
+	# normal Continue. A changed or explicitly saved file must not be removed.
+	if (
+		not _suspend_save_hash.is_empty()
+		and FileAccess.file_exists(_suspend_save_path)
+		and FileAccess.get_sha256(_suspend_save_path) == _suspend_save_hash
+		and DirAccess.remove_absolute(ProjectSettings.globalize_path(_suspend_save_path)) == OK
+	):
+		SaveJournal.forget(_suspend_save_path)
+	_suspend_save_path = ""
+	_suspend_save_hash = ""
 
 
 ## Verify routing and replay before changing the active world or consuming the file.
@@ -843,8 +893,24 @@ func _finish_gameplay_recording(reason: String) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and runner != null:
-		_save_battle()
+	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			if runner != null:
+				_save_battle()
+		NOTIFICATION_APPLICATION_PAUSED:
+			if _app_suspended:
+				return
+			_app_suspended = true
+			if runner != null:
+				runner.drop_backlog()
+				# The pause menu is a live session; the title, map and mornings are not.
+				var title := _hud.menu.visible and _hud.menu.mode == GameMenu.Mode.MAIN
+				if _native_error.is_empty() and not title:
+					_save_battle(true)
+		NOTIFICATION_APPLICATION_RESUMED:
+			if _app_suspended:
+				_app_suspended = false
+				_discard_resume_delta = true
 
 
 ## The ticks that came due this frame join the runner's backlog (dropped outside a battle).
@@ -933,7 +999,7 @@ func _close_battle_review() -> void:
 func _on_frame_pre_draw() -> void:
 	if _review.frame_history != null:
 		_review.frame_history.pre_draw()
-	if runner != null and _native_error.is_empty():
+	if runner != null and not _app_suspended and _native_error.is_empty():
 		runner.start_due(_bench.tick_dispatch_limit() if _bench != null else -1)
 	if _review.frame_history != null:
 		_review.frame_history.request_render_probe()

@@ -59,12 +59,83 @@ func test_swipe_pinch_and_ui_release_do_not_submit_orders() -> void:
 	var receiver: BattleSandboxInput = _battle.get("_battle_input")
 	_send(TOUCH_EVENTS.contact(0, center, true))
 	# Simulates GUI swallowing the release after the window's _input stage.
-	receiver.watch_touch_release(TOUCH_EVENTS.contact(0, center + Vector2(10, 0), false))
+	receiver.watch_touch(TOUCH_EVENTS.contact(0, center + Vector2(10, 0), false))
 	await _play(2)
 	assert_false(receiver._touch.active())
 	assert_eq(_battle.replay.commands.size(), count, "no world order leaked through the UI")
 	assert_eq(hud.touch.mode, TouchBar.Mode.ORDER, "the canceled touch leaves the order armed")
 	await _stop()
+
+
+func test_second_finger_on_minimap_does_not_confirm_an_order() -> void:
+	var original_size := tree.root.size
+	tree.root.size = Vector2i(1920, 1080)
+	await _start()
+	_army(1)
+	await _play(2)
+	var hud := _battle._hud
+	var at := tree.root.get_visible_rect().get_center()
+	var map := hud.minimap
+	var on_map := map.get_global_transform_with_canvas() * (map.size * 0.5)
+	var move: Button = hud.touch._move
+	var on_move := move.get_global_transform_with_canvas() * (move.size * 0.5)
+	_native_touch(TOUCH_EVENTS.contact(0, on_move, true))
+	_native_touch(TOUCH_EVENTS.contact(0, on_move, false))
+	await _play(2)
+	assert_eq(hud.touch.mode, TouchBar.Mode.ORDER, "the engine's touch emulation reaches GUI")
+	var before := _battle.replay.commands.size()
+	_native_touch(TOUCH_EVENTS.contact(0, at, true))
+	await _play(2)
+	assert_eq(_battle.replay.commands.size(), before)
+	_native_touch(TOUCH_EVENTS.contact(1, on_map, true))
+	await _play(2)
+	_native_touch(TOUCH_EVENTS.contact(0, at, false))
+	_native_touch(TOUCH_EVENTS.contact(1, on_map, false))
+	await _play(2)
+	assert_eq(_battle.replay.commands.size(), before, "mixed HUD/field touch is not an order")
+	assert_eq(hud.touch.mode, TouchBar.Mode.ORDER)
+	_native_touch(TOUCH_EVENTS.contact(0, at, true))
+	_native_touch(TOUCH_EVENTS.contact(0, at, false))
+	await _play(2)
+	assert_eq(_battle.replay.commands.size(), before + 1, "a fresh field tap still works")
+	assert_eq(hud.touch.mode, TouchBar.Mode.CAMERA)
+	await _stop()
+	tree.root.size = original_size
+
+
+func test_second_finger_on_roster_does_not_confirm_rally() -> void:
+	var original_size := tree.root.size
+	tree.root.size = Vector2i(1920, 1080)
+	await _start(0)
+	var hud := _battle._hud
+	var tray := hud.squad_tray
+	assert_true(tray.is_visible_in_tree() and not tray._by_id.is_empty())
+	if tray.is_visible_in_tree() and not tray._by_id.is_empty():
+		var card: Button = tray._by_id[tray._by_id.keys()[0]]
+		var on_card := card.get_global_transform_with_canvas() * (card.size * 0.5)
+		var orders: BattleOrders = _battle.get("_orders")
+		_battle.selection.clear()
+		orders.armed_action = &"set_rally_point"
+		hud.touch.arm_order()
+		await _play(2)
+		var original := orders.rally
+		var at := tree.root.get_visible_rect().get_center()
+		_native_touch(TOUCH_EVENTS.contact(0, at, true))
+		_native_touch(TOUCH_EVENTS.contact(1, on_card, true))
+		assert_true(tray._pointer_id == 1, "the second finger reached the real roster card")
+		await _play(2)
+		_native_touch(TOUCH_EVENTS.contact(0, at, false))
+		_native_touch(TOUCH_EVENTS.contact(1, on_card, false))
+		await _play(2)
+		assert_eq(orders.rally, original, "a roster finger suppresses a field tap")
+		assert_eq(hud.touch.mode, TouchBar.Mode.ORDER)
+	await _stop()
+	tree.root.size = original_size
+
+
+func _native_touch(event: InputEvent) -> void:
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func test_formation_and_collapsible_master_panel() -> void:
@@ -224,6 +295,41 @@ func test_landscape_cutout_offsets_main_panel_and_minimap() -> void:
 	assert_near(hud.minimap.offset_right, -72.0)
 	assert_near(hud.touch.offset_bottom, -50.0)
 	await _stop()
+
+
+func test_landscape_cutout_protects_top_controls() -> void:
+	var original_size := tree.root.size
+	tree.root.size = Vector2i(1280, 720)
+	await _start(0)
+	var hud := _battle._hud
+	hud.options.interface_scale = GameOptions.SCALES.size() - 1
+	hud.options_popup.changed.emit()
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(2400, 1080), Vector2i(2048, 1536)]:
+		tree.root.size = size
+		await _play(2)
+		var cutout := Rect2(Vector2(96, 40), hud._overlay.size - Vector2(192, 64))
+		hud._layout_mobile_safe(cutout)
+		await _play(2)
+		var safe := hud._overlay.get_global_transform_with_canvas() * cutout
+		var phase := str(size)
+		assert_true(safe.encloses(_rect(hud.status)), "status clears the left and top: " + phase)
+		assert_true(
+			safe.encloses(_rect(hud.campaign_panel)), "campaign controls clear notch: " + phase
+		)
+		for child in hud.actions.get_children():
+			var button := child as Button
+			if button != null and button.is_visible_in_tree():
+				assert_true(safe.encloses(_rect(button)), button.text + " clears notch: " + phase)
+		assert_true(safe.encloses(_rect(hud._right)), "siege controls clear notch: " + phase)
+		assert_true(safe.encloses(_rect(hud.minimap)), "minimap clears the right: " + phase)
+		assert_true(safe.encloses(_rect(hud.squad_tray)), "roster clears both sides: " + phase)
+		assert_true(safe.encloses(_rect(hud.touch._row)), "touch row clears notch: " + phase)
+	await _stop()
+	tree.root.size = original_size
+
+
+func _rect(control: Control) -> Rect2:
+	return control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)
 
 
 func _visible_build_site() -> Vector2:

@@ -86,6 +86,7 @@ func _ready() -> void:
 	_hud.squad_tray.group_selected.connect(_battle_input.select_tray_group)
 	_hud.squad_tray.grouping_changed.connect(_battle_input.group_tray_squad)
 	_hud.squad_tray.preset_chosen.connect(_battle_input.arm_tray_preset)
+	_hud.squad_tray.touch_captured.connect(_battle_input.watch_touch)
 	_hud.siege_panel.order_requested.connect(_request_siege)
 	_hud.siege_panel.place_requested.connect(_battle_input.arm_placement)
 	_hud.campaign_panel.requested.connect(_trace_campaign_request)
@@ -313,6 +314,12 @@ func _set_siege_rally(wall: SiegeFortress) -> void:
 
 
 func _process(delta: float) -> void:
+	if _app_suspended:
+		return
+	if _discard_resume_delta:
+		# The first rendered frame may include time elapsed while Android held the surface.
+		_discard_resume_delta = false
+		delta = 0.0
 	if _review.frame_history != null:
 		_review.frame_history.observe(
 			Time.get_ticks_usec(), get_viewport().get_viewport_rid(), _ground.measured_viewport()
@@ -324,6 +331,8 @@ func _process(delta: float) -> void:
 		_measure_frame(true)
 		return
 	var messages := _collect_battle_messages()
+	if not _suspend_save_path.is_empty():
+		_retire_suspension_save()
 	_finish_manual_report()
 	if _review.frame_history != null:
 		_review.frame_history.observe_runner(runner)
@@ -615,17 +624,20 @@ func _notification(what: int) -> void:
 					}
 				)
 			)
-	if what not in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_GO_BACK_REQUEST]:
-		return
 	if not is_instance_valid(_hud) or not _hud.mobile_controls or not _hud.touch.is_node_ready():
 		return
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_battle_input.cancel_mobile_contacts()
-	else:
-		_request_action(&"touch_back")
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+			_battle_input.cancel_mobile_contacts()
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			if not _app_suspended:
+				_request_action(&"touch_back")
 
 
 func _input(event: InputEvent) -> void:
+	if _app_suspended:
+		get_viewport().set_input_as_handled()
+		return
 	var history := _review.frame_history
 	if history != null and history.flight != null:
 		var mouse := event as InputEventMouseButton
@@ -662,8 +674,8 @@ func _input(event: InputEvent) -> void:
 					}
 				)
 			)
-	if _hud.mobile_controls and event is InputEventScreenTouch and not event.is_pressed():
-		_battle_input.watch_touch_release(event as InputEventScreenTouch)
+	if _hud.mobile_controls and event is InputEventScreenTouch:
+		_battle_input.watch_touch(event as InputEventScreenTouch)
 
 
 func _unhandled_input(event: InputEvent) -> void:

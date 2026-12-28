@@ -119,6 +119,84 @@ func test_reduced_detail_paints_the_same_view_off_screen() -> void:
 	await frames(2)
 
 
+func test_android_ground_reuses_an_unchanged_image_and_invalidates_its_inputs() -> void:
+	var external := RegEx.create_from_string("\\b(TIME|hint_screen_texture)\\b")
+	assert_true(
+		external.search(StonewatchGround.SURFACE.code) == null, "the shader has no live inputs"
+	)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(800, 450)
+	tree.root.add_child(viewport)
+	var ground := StonewatchGround.new()
+	ground._reuse_ground_pass = true
+	viewport.add_child(ground)
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := SimWorld.new(db, 13, db.siege.march_field())
+	var siege := SiegeBattle.new(db.siege, world.bounds)
+	world.siege = siege
+	world.front = Battlefront.new(
+		db, {"faction": "barons", "weather": "day", "terrain": "plain", "objective": "hold"}, false
+	)
+	var camera := Rect2(1000, 0, 800, 450)
+	ground.set_detail_scale(0.75)
+	var port := ground._port
+	assert_eq(port.render_target_update_mode, SubViewport.UPDATE_DISABLED, "open field")
+	ground.render_battle(camera, world, 0.0, "raven_keep")
+	assert_eq(port.render_target_update_mode, SubViewport.UPDATE_ONCE)
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "first terrain pass")
+	await frames(1)
+	assert_eq(ground.measured_viewport(), port.get_viewport_rid(), "previous render")
+	await frames(1)
+	ground.render_battle(camera, world, 0.0, "raven_keep")
+	assert_true(ground._ground_frame < Engine.get_process_frames(), "static frame: no new pass")
+	assert_false(ground.measured_viewport().is_valid(), "cached GPU timing is stale")
+	ground.render_battle(camera, world, 0.25, "raven_keep")
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "moving battle clock")
+	await frames(1)
+	viewport.canvas_transform = Transform2D.IDENTITY.translated(Vector2(20, 12))
+	ground._process(0)
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "held frame pans")
+	await frames(1)
+	viewport.canvas_transform = Transform2D.IDENTITY.scaled(Vector2(0.65, 0.65))
+	ground._process(0)
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "held frame zooms")
+	await frames(1)
+	viewport.size = Vector2i(900, 480)
+	ground._process(0)
+	assert_eq(port.size, Vector2i(675, 360), "new image size")
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "resize invalidates")
+	await frames(1)
+	ground.render_battle(camera, world, 0.25, "salt_road")
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "landscape changes")
+	await frames(1)
+	world.front.layout = "river"
+	ground.render_battle(camera, world, 0.25, "salt_road")
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "moat changes")
+	await frames(1)
+	siege.works.revision += 1
+	ground.render_battle(camera, world, 0.25, "salt_road")
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "court changes")
+	await frames(1)
+	ground.set_detail_scale(0.5)
+	assert_eq(port.size, Vector2i(450, 240))
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "profile changes")
+	await frames(1)
+	ground.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	ground._process(0)
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "resume refreshes the image")
+	await frames(1)
+	world.siege = null
+	ground.render_battle(camera, world, 0.25, "salt_road")
+	assert_eq(port.render_target_update_mode, SubViewport.UPDATE_DISABLED, "no siege pass")
+	world.siege = siege
+	ground.render_battle(camera, world, 0.25, "salt_road")
+	assert_eq(ground._ground_frame, Engine.get_process_frames(), "siege comes back")
+	ground.set_detail_scale(1.0)
+	assert_true(ground._port == null, "full detail draws straight into the parent")
+	viewport.queue_free()
+	await frames(2)
+
+
 func test_android_ground_detail_option() -> void:
 	var options := GameOptions.new()
 	assert_eq(GameOptions.GROUND_DETAILS, [1.0, 0.75, 0.5])

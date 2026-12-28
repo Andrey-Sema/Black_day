@@ -17,6 +17,11 @@ const TITLES: Array[String] = [
 ]
 
 const SIDEBAR_WIDTH: float = 458.0
+const STATUS_ORIGIN := Vector2(16, 12)
+const COMMANDER_ORIGIN := Vector2(16, 96)
+const CAMPAIGN_ORIGIN := Vector2(16, 136)
+const TOOLBAR_LEFT: float = -880.0
+const TOOLBAR_Y := Vector2(12, 46)
 
 var options := GameOptions.load_local()
 var options_popup := OptionsPopup.new()
@@ -75,6 +80,7 @@ var _compact_capable: bool = false
 var _combat_compact: bool = false
 var _last_combat_selection: bool = false
 var _folded_before_combat: bool = false
+var _mobile_top: float = 0.0
 
 
 func build(input_config: InputConfig) -> void:
@@ -89,13 +95,13 @@ func build(input_config: InputConfig) -> void:
 	add_child(refresh)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	status = Label.new()
-	status.position = Vector2(16, 12)
+	status.position = STATUS_ORIGIN
 	status.add_theme_font_size_override("font_size", 20)
 	overlay.add_child(status)
 	overlay.add_child(commander_menu)
-	commander_menu.position = Vector2(16, 96)
+	commander_menu.position = COMMANDER_ORIGIN
 	overlay.add_child(campaign_panel)
-	campaign_panel.position = Vector2(16, 136)
+	campaign_panel.position = CAMPAIGN_ORIGIN
 	overlay.add_child(tutorial)
 	tutorial.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	tutorial.offset_left = 12
@@ -168,10 +174,10 @@ func build(input_config: InputConfig) -> void:
 	_scale_overlay()
 	overlay.add_child(actions)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	actions.offset_left = -880.0
+	actions.offset_left = TOOLBAR_LEFT
 	actions.offset_right = -edge_inset
-	actions.offset_top = 12.0
-	actions.offset_bottom = 46.0
+	actions.offset_top = TOOLBAR_Y.x
+	actions.offset_bottom = TOOLBAR_Y.y
 	actions.setup(mobile_controls)
 	actions.requested.connect(_on_toolbar)
 	pause_button = actions.pause_button
@@ -211,10 +217,6 @@ func build(input_config: InputConfig) -> void:
 	touch.visible = mobile_controls
 	if mobile_controls:
 		bar.hide()
-		var layout := touch.layout.bind(overlay, bar, minimap)
-		get_viewport().size_changed.connect(layout)
-		options_popup.changed.connect(layout)
-		layout.call()
 	overlay.add_child(guide)
 	guide.done = options.tutorial_done
 	guide.visible = false
@@ -238,7 +240,8 @@ func build(input_config: InputConfig) -> void:
 	)
 	side_menu.action.connect(action_requested.emit)
 	side_menu.hero.connect(panel.hero_requested.emit)
-	side_menu.dock(overlay, right, edge_inset, SIDEBAR_WIDTH)
+	if not mobile_controls:
+		side_menu.dock(overlay, right, edge_inset, SIDEBAR_WIDTH)
 	overlay.add_child(first_sight)
 	first_sight.options = options
 	first_sight.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -265,6 +268,10 @@ func build(input_config: InputConfig) -> void:
 	menu.visible = false
 	menu.chosen.connect(_on_menu)
 	squad_tray.attach(overlay, bar, touch)
+	if mobile_controls:
+		get_viewport().size_changed.connect(_layout_mobile)
+		options_popup.changed.connect(_layout_mobile)
+		_layout_mobile()
 	add_child(sounds)
 	sounds.watch(self)
 
@@ -304,6 +311,32 @@ func update_touch(
 		touch.reset_mode()
 
 
+func _layout_mobile() -> void:
+	_layout_mobile_safe(TouchBar.mobile_safe_area(_overlay))
+
+
+## Insets only HUD controls; the field transform stays unchanged.
+func _layout_mobile_safe(safe: Rect2) -> void:
+	var extent := _overlay.size
+	var usable := safe.intersection(Rect2(Vector2.ZERO, extent))
+	var leading := usable.position if usable.has_area() else Vector2.ZERO
+	var trailing := maxf(0.0, extent.x - usable.end.x) if usable.has_area() else 0.0
+	_mobile_top = leading.y
+	touch.layout_safe(extent, bar, minimap, usable)
+	squad_tray.layout_mobile_safe(leading.x, trailing)
+	status.position = STATUS_ORIGIN + leading
+	commander_menu.position = COMMANDER_ORIGIN + leading
+	campaign_panel.position = CAMPAIGN_ORIGIN + leading
+	var edge := ceilf(BattleCamera.EDGE_ZONE / GameOptions.SCALES[0]) + trailing
+	actions.offset_left = TOOLBAR_LEFT - trailing
+	actions.offset_right = -edge
+	actions.offset_top = TOOLBAR_Y.x + _mobile_top
+	actions.offset_bottom = TOOLBAR_Y.y + _mobile_top
+	_right.offset_left = -edge - SIDEBAR_WIDTH
+	_right.offset_right = -edge
+	_right.offset_top = (96.0 if _combat_compact else 52.0) + _mobile_top
+
+
 ## Compact chrome does not change the simulation, input map, or touch command targets.
 func _update_combat_layout(compact: bool, has_selection: bool) -> void:
 	if _combat_compact != compact:
@@ -311,7 +344,7 @@ func _update_combat_layout(compact: bool, has_selection: bool) -> void:
 		actions.set_compact(compact)
 		stats_panel.set_expanded(not compact)
 		if mobile_controls:
-			_right.offset_top = 96.0 if compact else 52.0
+			_right.offset_top = (96.0 if compact else 52.0) + _mobile_top
 		else:
 			bar.set_compact(compact)
 			_place_battle_tabs()
@@ -474,7 +507,8 @@ func update_tabs(siege: bool, campaign: bool, attacking: bool = false) -> void:
 			_folded_before_expedition = side_menu.is_folded()
 		_expedition_tabs = attacking
 		side_menu.set_folded(attacking or _folded_before_expedition)
-		side_menu.reserve_gutter(attacking and not mobile_controls)
+		if not mobile_controls:
+			side_menu.reserve_gutter(attacking)
 
 
 ## Feeds the tutorial what the player has done and where its arrow should point.
