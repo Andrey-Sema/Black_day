@@ -50,6 +50,11 @@ jobs:
           python tools/qa/story_briefings.py check
           python -m unittest discover -s tests/tools -p 'test_story_briefings.py'
 
+      - name: Strict story input JSON checks
+        run: |
+          python3 -B tests/tools/test_story_event_json.py
+          python3 tools/qa/story_event_rules/check_json.py tests/fixtures/story_event_rules/*.json tools/qa/story_expansion/scenario.json
+
       - name: F9 comparison tests
         run: python -m unittest discover -s tests/tools -p 'test_f9_compare.py'
 
@@ -91,6 +96,14 @@ jobs:
 
       - name: Tests (part ${{ matrix.part }} of 3)
         run: tools/run_tests.sh --part=${{ matrix.part }}/3
+
+      # One Linux shard covers the cross-process prototype and real process-kill boundary.
+      # The current production campaign and Windows tests remain unchanged.
+      - name: Story expansion native checkpoint integration
+        if: matrix.part == 0
+        run: |
+          tools/qa/story_expansion_demo.sh
+          tools/qa/story_operation_crash.sh
 
   # Native kernels (docs/CPP_MODULES.md): the library builds from native/ with the pinned
   # godot-cpp and the determinism flags, and computes exactly what the GDScript reference

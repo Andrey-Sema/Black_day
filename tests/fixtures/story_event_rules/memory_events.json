@@ -1,0 +1,55 @@
+{
+	"version": 1,
+	"actors": ["hero", "player", "other"],
+	"facts": ["pledged", "second_written"],
+	"memories": [{"id": "promise_seen", "tag": "promise", "context": "draft_meeting"}],
+	"events": [
+		{
+			"id": "player_record",
+			"actor": "player",
+			"trigger": "observe",
+			"choices": [{
+				"id": "record",
+				"effects": [{"kind": "remember", "actor": "player", "memory": "promise_seen", "source": "player_view"}]
+			}]
+		},
+		{
+			"id": "pledge",
+			"actor": "hero",
+			"trigger": "sign",
+			"choices": [{
+				"id": "accept",
+				"effects": [
+					{"kind": "set_fact", "fact": "pledged", "value": true},
+					{"kind": "remember", "actor": "hero", "memory": "promise_seen", "source": "witness"}
+				]
+			}]
+		},
+		{
+			"id": "recall",
+			"actor": "hero",
+			"trigger": "reflection",
+			"requires": [{"remembers": "promise_seen"}],
+			"choices": [{"id": "acknowledge", "effects": []}]
+		},
+		{
+			"id": "other_recall",
+			"actor": "other",
+			"trigger": "reflection",
+			"requires": [{"remembers": "promise_seen"}],
+			"choices": [{"id": "acknowledge", "effects": []}]
+		},
+		{
+			"id": "second_pledge",
+			"actor": "hero",
+			"trigger": "replay",
+			"choices": [{
+				"id": "overwrite",
+				"effects": [
+					{"kind": "set_fact", "fact": "second_written", "value": true},
+					{"kind": "remember", "actor": "hero", "memory": "promise_seen", "source": "other_witness"}
+				]
+			}]
+		}
+	]
+}

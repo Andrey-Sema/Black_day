@@ -1,0 +1,48 @@
+{
+	"version": 1,
+	"actors": ["hero", "player", "other"],
+	"facts": ["sealed_report"],
+	"localization_keys": [
+		"story.sample.title", "story.sample.body", "story.common.listen",
+		"story.sample.private_option", "story.hidden.title", "story.hidden.body",
+		"story.other.title", "story.other.body"
+	],
+	"events": [
+		{
+			"id": "briefing",
+			"actor": "hero",
+			"trigger": "meeting",
+			"presentation": {"title_key": "story.sample.title", "body_key": "story.sample.body"},
+			"choices": [
+				{"id": "listen", "label_key": "story.common.listen", "effects": []},
+				{"id": "private", "label_key": "story.sample.private_option", "requires": [{"knows": "sealed_report"}], "effects": []}
+			]
+		},
+		{
+			"id": "hidden_briefing",
+			"actor": "hero",
+			"trigger": "meeting",
+			"requires": [{"knows": "sealed_report"}],
+			"presentation": {"title_key": "story.hidden.title", "body_key": "story.hidden.body"},
+			"choices": [
+				{"id": "listen", "label_key": "story.common.listen", "effects": []}
+			]
+		},
+		{
+			"id": "other_briefing",
+			"actor": "other",
+			"trigger": "meeting",
+			"presentation": {"title_key": "story.other.title", "body_key": "story.other.body"},
+			"choices": [
+				{"id": "listen", "label_key": "story.common.listen", "effects": []}
+			]
+		},
+		{
+			"id": "legacy",
+			"actor": "hero",
+			"trigger": "meeting",
+			"presentation": null,
+			"choices": [{"id": "done", "effects": []}]
+		}
+	]
+}

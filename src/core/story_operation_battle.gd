@@ -1,0 +1,307 @@
+class_name StoryOperationBattle
+extends RefCounted
+## Opt-in bridge for one authored defense day. It owns only the current tactical
+## run, not the strategic army, calendar, world save, or application of the result.
+
+enum Phase { EMPTY, ACTIVE, SUSPENDED, CANCELLED, COMPLETE }
+
+const Storage = preload("res://src/core/story_operation_checkpoint.gd")
+const MAX_STEP := 100
+const Proof = preload("res://src/core/siege_proof.gd")
+
+## One in-process native owner per strategic slot. Multiple simultaneous writers
+## to the same on-disk slot are not supported.
+static var _owners: Dictionary[String, WeakRef] = {}
+
+var problem: String = ""
+var _phase: Phase = Phase.EMPTY
+var _request: StoryOperationRequest
+var _run_id: String
+var _slot_id: String
+var _state: CampaignState
+var _runner: SimRunner
+var _replay: Replay
+var _origin: Dictionary = {}
+
+
+## For presentation and diagnostics only. Orders still go through queue().
+func world() -> SimWorld:
+	return _runner.world if _runner != null else null
+
+
+func begin(
+	request: StoryOperationRequest,
+	prepared: CampaignState,
+	db: GameDB,
+	generation: int,
+	run_id: String,
+	slot_id: String
+) -> bool:
+	var binding := _copy(request)
+	var scope := Storage.slot_scope(run_id, slot_id)
+	if (
+		_phase != Phase.EMPTY
+		or binding == null
+		or not _slot_available(scope)
+		or prepared == null
+		or db == null
+		or prepared.phase != CampaignState.Phase.MORNING
+	):
+		return _no("operation: not fresh preparations for a valid request")
+	if Storage.has_generations(run_id, slot_id, binding):
+		return _no("operation: recover the committed strategic slot before launching")
+	var state := CampaignCodec.decode(CampaignCodec.encode(prepared), db)
+	if not _supported(state, binding) or not CampaignBattle.begin(state, false):
+		return _no("operation: needs one authored defense day")
+	var replay := CampaignBattle.scenario(state, db)
+	replay.setup[Storage.REQUEST_KEY] = binding.write()
+	var runner := _open(state, replay, db, generation)
+	if runner == null:
+		return _no("operation: C++ did not admit the battle")
+	_adopt(binding, run_id, slot_id, state, replay, runner)
+	return true
+
+
+func queue(order: SimCommand) -> bool:
+	if _phase != Phase.ACTIVE or order == null:
+		return false
+	var accepted := SimCommand.from_dict(order.to_dict())
+	if accepted == null or not _runner.queue_command(accepted):
+		return false
+	_replay.record(accepted)
+	return true
+
+
+func step(ticks: int) -> Array[SimEvent]:
+	if _phase != Phase.ACTIVE or ticks <= 0:
+		return []
+	_runner.start(mini(ticks, MAX_STEP))
+	var events := _runner.collect()
+	if not _runner.live.stopped.is_empty():
+		problem = _runner.live.stopped
+	return events
+
+
+## Only a completely untouched tactical launch can be withdrawn without a result.
+func cancel() -> StoryOperationCancellation:
+	if (
+		_phase != Phase.ACTIVE
+		or world().tick != 0
+		or not _replay.commands.is_empty()
+		or not _runner.live.stopped.is_empty()
+		or _runner.live.winner != SimWorld.NO_WINNER
+	):
+		return null
+	var disposition := StoryOperationCancellation._issue(
+		_run_id, _slot_id, _request, Proof.claim(world()), _origin
+	)
+	if disposition != null:
+		_phase = Phase.CANCELLED
+		_release()
+	return disposition
+
+
+## Stage a new immutable artifact, leaving the previous committed one available.
+## The caller may then atomically commit this returned pointer with the strategic map.
+func suspend() -> Dictionary:
+	if (
+		_phase != Phase.ACTIVE
+		or _runner.live.winner != SimWorld.NO_WINNER
+		or not _runner.live.stopped.is_empty()
+	):
+		_no("operation: cannot checkpoint without a live unfinished owner")
+		return {}
+	var binding := Storage.stage(
+		_run_id, _slot_id, _request, world(), _replay, CampaignCodec.encode(_state), _origin
+	)
+	if binding.is_empty():
+		_no("operation: checkpoint could not be staged; recover committed slot before retrying")
+		return {}
+	_phase = Phase.SUSPENDED
+	_release()
+	problem = ""
+	return binding
+
+
+## Only the pointer from the authoritative strategic slot is passed here. A
+## successful reconstruction does not consume it; a process exit can still recover it.
+func resume(
+	request: StoryOperationRequest,
+	db: GameDB,
+	generation: int,
+	run_id: String,
+	slot_id: String,
+	pinned: Dictionary
+) -> bool:
+	var binding := _copy(request)
+	var scope := Storage.slot_scope(run_id, slot_id)
+	if not _can_resume(binding, run_id, slot_id) or not _slot_available(scope) or db == null:
+		return _no("operation: invalid request or strategic slot already has a live owner")
+	var save := Storage.restore_source(run_id, slot_id, binding, pinned)
+	if save == null:
+		return _no("operation: missing, stale or different checkpoint generation")
+	var state := CampaignCodec.decode(save.campaign, db, true)
+	if not _supported(state, binding) or state.phase != CampaignState.Phase.ASSAULT:
+		return _no("operation: checkpoint is not an active authored defense")
+	var runner := _restore(state, save, db, generation)
+	if runner == null or Storage.restore_source(run_id, slot_id, binding, pinned) == null:
+		return _no("operation: exact C++ continuation failed")
+	_adopt(binding, run_id, slot_id, state, save.replay, runner)
+	_origin = {"generation": pinned["generation"], "fingerprint": pinned["fingerprint"]}
+	return true
+
+
+static func generation_path(
+	run_id: String, slot_id: String, request: StoryOperationRequest, generation: String
+) -> String:
+	return Storage.path_of(run_id, slot_id, request, generation)
+
+
+static func generation_binding(
+	run_id: String, slot_id: String, request: StoryOperationRequest, generation: String
+) -> Dictionary:
+	return Storage.binding(run_id, slot_id, request, generation)
+
+
+## Strategic commit/recovery only. The caller must supply the real map pointer,
+## or an empty generation when that map contains no active battle for this request.
+static func prune_generations(
+	run_id: String, slot_id: String, request: StoryOperationRequest, keep_generation: String
+) -> Error:
+	if not _slot_available(Storage.slot_scope(run_id, slot_id)):
+		return ERR_BUSY
+	return Storage.prune(run_id, slot_id, request, keep_generation)
+
+
+## Once, after a genuine native verdict and the campaign's normal receipt application.
+## There is no copied casualty, gold or strategic-time calculation here.
+func take_result() -> StoryOperationResult:
+	if _phase != Phase.ACTIVE or not _runner.live.stopped.is_empty():
+		return null
+	var winner := _runner.live.winner
+	if winner not in [0, 1]:
+		return null
+	var field := world()
+	var proof := Proof.claim(field)
+	if field.tick < 1 or not StoryOperationResult.valid_proof(proof):
+		_no("operation: invalid native outcome")
+		return null
+	var flow := CampaignFlow.new()
+	flow.db = field.db
+	flow.state = _state
+	var ledger_before := _state.ledger.to_array()
+	var transaction := _runner.live.transaction
+	transaction.report_operation()
+	if not flow.process(field, null, _runner.live):
+		_no("operation: the campaign did not accept the native receipt")
+		return null
+	var ending := _state.scene_end if winner == 0 else "lost"
+	var evidence := transaction.operation_evidence()
+	if evidence != null:
+		evidence = evidence.with_wallet(ledger_before, _state)
+	if evidence == null:
+		_no("operation: the receipt's stock and ledger summary could not be reconciled")
+	var result := StoryOperationResult._issue(
+		_run_id, _slot_id, _request, winner, ending, field.tick, proof, evidence, _origin
+	)
+	_phase = Phase.COMPLETE
+	_release()
+	if result == null:
+		_no("operation: invalid terminal disposition")
+	return result
+
+
+func _can_resume(binding: StoryOperationRequest, run_id: String, slot_id: String) -> bool:
+	return (
+		binding != null
+		and (
+			_phase == Phase.EMPTY
+			or (
+				_phase == Phase.SUSPENDED
+				and _request.same_as(binding)
+				and run_id == _run_id
+				and slot_id == _slot_id
+			)
+		)
+	)
+
+
+static func _slot_available(scope: String) -> bool:
+	if scope.is_empty():
+		return false
+	var owner: WeakRef = _owners.get(scope)
+	if owner != null and owner.get_ref() != null:
+		return false
+	_owners.erase(scope)
+	return true
+
+
+func _adopt(
+	request: StoryOperationRequest,
+	run_id: String,
+	slot_id: String,
+	state: CampaignState,
+	replay: Replay,
+	runner: SimRunner
+) -> void:
+	_request = request
+	_run_id = run_id
+	_slot_id = slot_id
+	_state = state
+	_replay = replay
+	_runner = runner
+	_owners[Storage.slot_scope(run_id, slot_id)] = weakref(self)
+	_phase = Phase.ACTIVE
+	problem = ""
+
+
+func _release() -> void:
+	var scope := Storage.slot_scope(_run_id, _slot_id)
+	var owner: WeakRef = _owners.get(scope)
+	if owner != null and owner.get_ref() == self:
+		_owners.erase(scope)
+	_runner = null
+	_replay = null
+	_state = null
+
+
+func _no(message: String) -> bool:
+	problem = message
+	return false
+
+
+static func _supported(state: CampaignState, binding: StoryOperationRequest) -> bool:
+	return (
+		state != null
+		and state.story_id == binding.mission_id
+		and not state.story_assault
+		and not state.drill
+		and not state.ledger.is_trial()
+		and state.duration == 1
+		and state.day == 1
+		and not SceneCalendar.terms(state, 1).is_empty()
+	)
+
+
+static func _open(state: CampaignState, replay: Replay, db: GameDB, generation: int) -> SimRunner:
+	var field := BattleSetup.from_replay(db, replay)
+	if field.siege == null or field.siege.scripted == null:
+		return null
+	var runner := SimRunner.new(field, false)
+	return runner if runner.begin_defense(state, generation) else null
+
+
+static func _restore(
+	state: CampaignState, save: BattleSave, db: GameDB, generation: int
+) -> SimRunner:
+	var runner := _open(state, save.replay, db, generation)
+	if runner == null:
+		return null
+	var orders := BattleWitness.taken_orders(save.replay)
+	if not runner.live.restore(runner.world, save.tick, orders, save.checksum):
+		return null
+	return runner if runner.live.winner == SimWorld.NO_WINNER else null
+
+
+static func _copy(request: StoryOperationRequest) -> StoryOperationRequest:
+	return StoryOperationRequest.read(request.write()) if request != null else null
