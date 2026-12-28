@@ -104,6 +104,7 @@ jobs:
         run: |
           tools/qa/story_expansion_demo.sh
           tools/qa/story_operation_crash.sh
+          tools/qa/story_operation_crash.sh --assault
 
   # Native kernels (docs/CPP_MODULES.md): the library builds from native/ with the pinned
   # godot-cpp and the determinism flags, and computes exactly what the GDScript reference
