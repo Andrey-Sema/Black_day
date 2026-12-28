@@ -304,3 +304,92 @@ func test_invalid_event_priority_and_category_fail_closed() -> void:
 		assert_eq(Rules.available(draft, _state(), _dawn(2)), PackedStringArray())
 	var category := _broken_draft("category", "critical")
 	assert_true("\n".join(category.errors).contains("unknown event category critical"))
+
+
+static func _requirement_draft(event_terms: Array, choices: Array) -> StoryEventCatalog:
+	var draft: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(DRAFT))
+	var rows: Array = draft["events"]
+	var first: Dictionary = rows[0]
+	first["requires"] = event_terms
+	first["choices"] = choices
+	return StoryEventCatalog.parse(JSON.stringify(draft))
+
+
+func test_catalog_rejects_provably_conflicting_conjunctions_at_exact_path() -> void:
+	var cases: Array[Array] = [
+		[
+			{"fact": "road_blocked", "is": false},
+			{"fact": "road_blocked", "is": true},
+			"contradictory fact road_blocked",
+		],
+		[
+			{"relation": "guild", "is": "trusted"},
+			{"relation": "guild", "is": "pledged"},
+			"contradictory relation guild",
+		],
+	]
+	var prefix := "story_events.events[0]"
+	for terms in cases:
+		var path: String = terms[2]
+		var first: Dictionary = terms[0]
+		var second: Dictionary = terms[1]
+		var empty := {"id": "other", "effects": []}
+		var event_conflict := _requirement_draft([first, second], [empty])
+		var option_conflict := _requirement_draft(
+			[], [empty, {"id": "go", "requires": [first, second], "effects": []}]
+		)
+		var inherited := _requirement_draft(
+			[first], [empty, {"id": "go", "requires": [second], "effects": []}]
+		)
+		assert_true("\n".join(event_conflict.errors).contains(prefix + ".requires[1]: " + path))
+		assert_true(
+			"\n".join(option_conflict.errors).contains(prefix + ".choices[1].requires[1]: " + path)
+		)
+		assert_true(
+			"\n".join(inherited.errors).contains(prefix + ".choices[1].requires[0]: " + path)
+		)
+		for invalid: StoryEventCatalog in [event_conflict, option_conflict, inherited]:
+			assert_true(invalid.event("hear_bridge_report") == null)
+			assert_eq(Rules.available(invalid, _state(), _dawn(3)), PackedStringArray())
+
+
+func test_independent_requirements_and_mutually_exclusive_options_remain_valid() -> void:
+	var false_fact := {"fact": "road_blocked", "is": false}
+	var testimony := {"knows": "road_blocked"}
+	var trusted := {"relation": "guild", "is": "trusted"}
+	var pledged := {"relation": "guild", "is": "pledged"}
+	var catalog := _requirement_draft(
+		[false_fact, testimony, false_fact],
+		[
+			{"id": "go", "requires": [false_fact, trusted, trusted], "effects": []},
+			{"id": "stay", "requires": [pledged], "effects": []},
+		]
+	)
+	assert_eq(catalog.errors, PackedStringArray())
+	var prior := StoryCampaignState.new()
+	assert_true(prior.set_fact("road_blocked", false))
+	assert_true(prior.observe("commander", "road_blocked", "dispatch", "confirmed", 3, true))
+	assert_true(prior.set_relation("commander", "guild", "trusted"))
+	assert_eq(
+		Rules.choices(catalog, prior, _dawn(3), "hear_bridge_report"), PackedStringArray(["go"])
+	)
+	assert_true(prior.set_relation("commander", "guild", "pledged"))
+	assert_eq(
+		Rules.choices(catalog, prior, _dawn(3), "hear_bridge_report"), PackedStringArray(["stay"])
+	)
+	# Opposite facts in separate alternatives are valid, not a contradiction.
+	var branches := _requirement_draft(
+		[],
+		[
+			{"id": "go", "requires": [false_fact], "effects": []},
+			{"id": "stay", "requires": [{"fact": "road_blocked", "is": true}], "effects": []},
+		]
+	)
+	assert_eq(branches.errors, PackedStringArray())
+	assert_eq(
+		Rules.choices(branches, prior, _dawn(3), "hear_bridge_report"), PackedStringArray(["go"])
+	)
+	assert_true(prior.set_fact("road_blocked", true))
+	assert_eq(
+		Rules.choices(branches, prior, _dawn(3), "hear_bridge_report"), PackedStringArray(["stay"])
+	)

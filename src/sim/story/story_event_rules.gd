@@ -32,6 +32,9 @@ class Offer:
 	var category: StoryEventCatalog.Category
 	var priority: int
 	var choices: PackedStringArray
+	var title_key: String
+	var body_key: String
+	var choice_labels: Dictionary[String, String] = {}
 	## Presentation metadata only. Never resolves, forces, or consumes another event.
 	var requires_attention: bool
 
@@ -41,6 +44,11 @@ class Offer:
 		priority = entry.priority
 		choices = options
 		requires_attention = category == StoryEventCatalog.Category.MANDATORY
+		title_key = entry.title_key
+		body_key = entry.body_key
+		if not title_key.is_empty():
+			for option in options:
+				choice_labels[option] = entry.choices[option].label_key
 
 
 static func offers(
@@ -108,7 +116,7 @@ static func resolve(
 	if candidate == null:
 		return Resolution.new(Status.EFFECT_REJECTED)
 	for effect in choice.effects:
-		if not _apply(candidate, effect, context.day):
+		if not _apply(candidate, effect, context.day, entry.id):
 			return Resolution.new(Status.EFFECT_REJECTED)
 	if not candidate.record_choice(event_id, choice_id):
 		return Resolution.new(Status.EFFECT_REJECTED)
@@ -158,11 +166,14 @@ static func _matches(
 			StoryEventCatalog.Predicate.RELATION:
 				if state.relation(actor, term.target) != term.relation:
 					return false
+			StoryEventCatalog.Predicate.REMEMBERS:
+				if not state.remembers(actor, term.memory):
+					return false
 	return true
 
 
 static func _apply(
-	candidate: StoryCampaignState, effect: StoryEventCatalog.Effect, day: int
+	candidate: StoryCampaignState, effect: StoryEventCatalog.Effect, day: int, event_id: String
 ) -> bool:
 	match effect.kind:
 		StoryEventCatalog.Mutation.SET_FACT:
@@ -173,4 +184,14 @@ static func _apply(
 			)
 		StoryEventCatalog.Mutation.SET_RELATION:
 			return candidate.set_relation(effect.actor, effect.target, effect.relation)
+		StoryEventCatalog.Mutation.REMEMBER:
+			return candidate.remember(
+				effect.actor,
+				effect.memory,
+				event_id,
+				effect.source,
+				day,
+				effect.memory_tag,
+				effect.memory_context
+			)
 	return false

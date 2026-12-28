@@ -10,13 +10,18 @@ const MAX_CHOICES: int = 2048
 const MAX_RELATIONS: int = 1024
 const MAX_OBSERVATIONS: int = 4096
 const MAX_DAY: int = 1000000
+const MAX_MEMORIES: int = 1024
+const LEGACY_FIELDS: int = 4
+const CURRENT_FIELDS: int = 5
 
 var _facts: Dictionary[String, bool] = {}
 var _choices: Dictionary[String, String] = {}
 var _relations: Dictionary[String, Dictionary] = {}
 var _knowledge: Dictionary[String, Dictionary] = {}
+var _memories: Dictionary[String, Dictionary] = {}
 var _relation_count: int
 var _observation_count: int
+var _memory_count: int
 
 
 func has_fact(id: String) -> bool:
@@ -128,12 +133,105 @@ func knowledge_of(actor: String) -> PackedStringArray:
 	return out
 
 
+## Significant authored experiences are immutable once committed. No automatic memory is
+## created by a world flag, relation change or another character's choice/report.
+func remember(
+	actor: String,
+	memory_id: String,
+	event_id: String,
+	source: String,
+	day: int,
+	tag: String,
+	context_id: String
+) -> bool:
+	for id: String in [actor, memory_id, event_id, source, tag, context_id]:
+		if not StoryCatalog.valid_id(id):
+			return false
+	if day < 0 or day > MAX_DAY or _memory_count >= MAX_MEMORIES:
+		return false
+	var actor_memories: Dictionary = _memories.get(actor, {})
+	if actor_memories.has(memory_id):
+		return false
+	actor_memories[memory_id] = {
+		"event": event_id,
+		"source": source,
+		"day": day,
+		"tag": tag,
+		"context": context_id,
+	}
+	_memories[actor] = actor_memories
+	_memory_count += 1
+	return true
+
+
+func remembers(actor: String, memory_id: String) -> bool:
+	var actor_memories: Dictionary = _memories.get(actor, {})
+	return actor_memories.has(memory_id)
+
+
+func memory(actor: String, memory_id: String) -> Dictionary:
+	var actor_memories: Dictionary = _memories.get(actor, {})
+	var record: Dictionary = actor_memories.get(memory_id, {})
+	return record.duplicate()
+
+
+func memories_of(actor: String) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var actor_memories: Dictionary = _memories.get(actor, {})
+	for id: String in actor_memories:
+		var row := memory(actor, id)
+		row["id"] = id
+		rows.append(row)
+	rows.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool:
+			var a_day := DataConvert.to_int(a.get("day"))
+			var b_day := DataConvert.to_int(b.get("day"))
+			return a_day < b_day if a_day != b_day else str(a["id"]) < str(b["id"])
+	)
+	return rows
+
+
+func latest_memory_day() -> int:
+	var latest := 0
+	for actor_memories: Dictionary in _memories.values():
+		for record: Dictionary in actor_memories.values():
+			latest = maxi(latest, DataConvert.to_int(record.get("day")))
+	return latest
+
+
+## Latest observation timestamp across characters; validation only, not a UI projection.
+func latest_observation_day() -> int:
+	var latest := 0
+	for reports: Dictionary in _knowledge.values():
+		for report: Dictionary in reports.values():
+			latest = maxi(latest, DataConvert.to_int(report.get("day")))
+	return latest
+
+
+## Same-run slot progression cannot forget or revise committed immutable records.
+## Facts, current relations and latest reports are deliberately not compared here.
+func preserves_history_of(previous: StoryCampaignState) -> bool:
+	if previous == null:
+		return false
+	for id: String in previous._choices:
+		if _choices.get(id, "") != previous._choices[id]:
+			return false
+	for actor: String in previous._memories:
+		var old_records: Dictionary = previous._memories[actor]
+		var records: Dictionary = _memories.get(actor, {})
+		for id: String in old_records:
+			if not records.has(id) or records[id] != old_records[id]:
+				return false
+	return true
+
+
 func to_dict() -> Dictionary:
 	return {
 		"facts": facts(),
 		"choices": choices(),
 		"relations": _relations.duplicate(true),
 		"knowledge": _knowledge.duplicate(true),
+		"memories": _memories.duplicate(true),
 	}
 
 
@@ -142,12 +240,16 @@ static func read(raw: Variant) -> StoryCampaignState:
 		return null
 	var data: Dictionary = raw
 	if (
-		data.size() != 4
+		data.size() not in [LEGACY_FIELDS, CURRENT_FIELDS]
 		or not data.get("facts") is Dictionary
 		or not data.get("choices") is Dictionary
 		or not data.get("relations") is Dictionary
 		or not data.get("knowledge") is Dictionary
 	):
+		return null
+	if data.size() == CURRENT_FIELDS and not data.get("memories") is Dictionary:
+		return null
+	if data.size() == LEGACY_FIELDS and data.has("memories"):
 		return null
 	var state := StoryCampaignState.new()
 	var facts_data: Dictionary = data["facts"]
@@ -158,6 +260,10 @@ static func read(raw: Variant) -> StoryCampaignState:
 		return null
 	if not state._read_relations(relation_data) or not state._read_knowledge(knowledge_data):
 		return null
+	if data.has("memories"):
+		var memories_data: Dictionary = data["memories"]
+		if not state._read_memories(memories_data):
+			return null
 	return state
 
 
@@ -237,6 +343,41 @@ func _read_observation(actor: String, fact_id: String, raw: Variant) -> bool:
 		str(report["grade"]),
 		int(number),
 		DataConvert.to_bool(report["claim"])
+	)
+
+
+func _read_memories(data: Dictionary) -> bool:
+	for actor: Variant in data:
+		var raw: Variant = data[actor]
+		if not actor is String or not raw is Dictionary:
+			return false
+		var actor_memories: Dictionary = raw
+		if actor_memories.is_empty():
+			return false
+		for id: Variant in actor_memories:
+			if not id is String or not _read_memory(str(actor), str(id), actor_memories[id]):
+				return false
+	return true
+
+
+func _read_memory(actor: String, memory_id: String, raw: Variant) -> bool:
+	if not raw is Dictionary:
+		return false
+	var record: Dictionary = raw
+	if record.size() != 5:
+		return false
+	for field: String in ["event", "source", "tag", "context"]:
+		if not record.get(field) is String:
+			return false
+	var day := SquadCommand.read_int(record.get("day"))
+	return remember(
+		actor,
+		memory_id,
+		str(record["event"]),
+		str(record["source"]),
+		day,
+		str(record["tag"]),
+		str(record["context"])
 	)
 
 

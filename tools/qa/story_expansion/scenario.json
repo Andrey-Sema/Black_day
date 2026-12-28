@@ -1,0 +1,263 @@
+{
+	"_doc": "Synthetic integration fixture only: no canon, economy tuning, or campaign registration.",
+	"road_map": {
+		"nodes": [
+			"qa_camp",
+			"qa_ford",
+			"qa_hamlet",
+			"qa_refuge"
+		],
+		"roads": [
+			{
+				"a": "qa_camp",
+				"b": "qa_ford",
+				"minutes": 5040
+			},
+			{
+				"a": "qa_hamlet",
+				"b": "qa_refuge",
+				"minutes": 6000
+			},
+			{
+				"a": "qa_refuge",
+				"b": "qa_camp",
+				"minutes": 1200
+			}
+		]
+	},
+	"armies": {
+		"qa_guards": "qa_camp",
+		"qa_scouts": "qa_hamlet"
+	},
+	"event_catalog": {
+		"version": 1,
+		"actors": [
+			"dispatch_officer",
+			"other_officer"
+		],
+		"facts": [
+			"route_report",
+			"held_fixture",
+			"followup_open"
+		],
+		"events": [
+			{
+				"id": "read_route_report",
+				"trigger": "dawn",
+				"actor": "dispatch_officer",
+				"from_day": 4,
+				"through_day": 4,
+				"choices": [
+					{
+						"id": "accept_report",
+						"effects": [
+							{
+								"kind": "observe",
+								"fact": "route_report",
+								"actor": "dispatch_officer",
+								"source": "fixture_dispatch",
+								"grade": "confirmed",
+								"claim": true
+							},
+							{
+								"kind": "remember",
+								"actor": "dispatch_officer",
+								"memory": "dispatch_received",
+								"source": "fixture_dispatch"
+							}
+						],
+						"label_key": "story.qa.read_route_report.label"
+					}
+				],
+				"presentation": {
+					"title_key": "story.qa.read_route_report.title",
+					"body_key": "story.qa.read_route_report.body"
+				}
+			},
+			{
+				"id": "follow_up",
+				"trigger": "operation_report",
+				"actor": "dispatch_officer",
+				"requires": [
+					{
+						"knows": "route_report"
+					},
+					{
+						"fact": "held_fixture",
+						"is": true
+					},
+					{
+						"remembers": "dispatch_received"
+					}
+				],
+				"choices": [
+					{
+						"id": "open_followup",
+						"effects": [
+							{
+								"kind": "set_fact",
+								"fact": "followup_open",
+								"value": true
+							}
+						],
+						"label_key": "story.qa.follow_up.label"
+					}
+				],
+				"from_day": 4,
+				"through_day": 4,
+				"presentation": {
+					"title_key": "story.qa.follow_up.title",
+					"body_key": "story.qa.follow_up.body"
+				}
+			},
+			{
+				"id": "other_follow_up",
+				"trigger": "operation_report",
+				"actor": "other_officer",
+				"requires": [
+					{
+						"knows": "route_report"
+					},
+					{
+						"fact": "held_fixture",
+						"is": true
+					},
+					{
+						"remembers": "dispatch_received"
+					}
+				],
+				"choices": [
+					{
+						"id": "claim_report",
+						"effects": [],
+						"label_key": "story.qa.other_follow_up.label"
+					}
+				],
+				"from_day": 4,
+				"through_day": 4,
+				"presentation": {
+					"title_key": "story.qa.other_follow_up.title",
+					"body_key": "story.qa.other_follow_up.body"
+				}
+			}
+		],
+		"memories": [
+			{
+				"id": "dispatch_received",
+				"tag": "report",
+				"context": "qa_ford"
+			}
+		],
+		"localization_keys": [
+			"story.qa.read_route_report.title",
+			"story.qa.read_route_report.body",
+			"story.qa.read_route_report.label",
+			"story.qa.follow_up.title",
+			"story.qa.follow_up.body",
+			"story.qa.follow_up.label",
+			"story.qa.other_follow_up.title",
+			"story.qa.other_follow_up.body",
+			"story.qa.other_follow_up.label"
+		]
+	},
+	"operation_catalog": {
+		"entries": [
+			{
+				"id": "story_demo_hold",
+				"name": "QA only: hold the crossing",
+				"act": 1,
+				"castle": 6,
+				"at": [
+					0,
+					1
+				],
+				"next": [],
+				"party": [
+					"swordsman",
+					"archer"
+				],
+				"seed": 76191,
+				"difficulty": 0,
+				"oaths": 0,
+				"budget": 1000,
+				"seconds": 120,
+				"days": 1,
+				"palette": 1,
+				"reward": "powder",
+				"relic": "",
+				"scene": [
+					{
+						"speaker": "captain",
+						"line": "QA only, not for the campaign."
+					}
+				],
+				"calendar": [
+					{
+						"day": 1,
+						"clock": 60,
+						"vanguard": 0,
+						"crowd": 100,
+						"marches": [
+							{
+								"at": 55,
+								"from": "east",
+								"kind": "militia",
+								"men": 4
+							}
+						]
+					}
+				]
+			}
+		]
+	},
+	"marches": [
+		{
+			"army": "qa_guards",
+			"route": [
+				"qa_camp",
+				"qa_ford"
+			],
+			"mission": "story_demo_hold"
+		},
+		{
+			"army": "qa_scouts",
+			"route": [
+				"qa_hamlet",
+				"qa_refuge"
+			]
+		}
+	],
+	"npc_order": {
+		"id": "scouts_report",
+		"due_minute": 7000,
+		"army": "qa_scouts",
+		"route": [
+			"qa_refuge",
+			"qa_camp"
+		]
+	},
+	"presentation_copy": {
+		"en": {
+			"story.qa.read_route_report.title": "Route dispatch",
+			"story.qa.read_route_report.body": "A report for your eyes only.",
+			"story.qa.read_route_report.label": "Read the dispatch",
+			"story.qa.follow_up.title": "After the defense",
+			"story.qa.follow_up.body": "Your earlier dispatch opens a follow-up.",
+			"story.qa.follow_up.label": "Open the follow-up",
+			"story.qa.other_follow_up.title": "Private report",
+			"story.qa.other_follow_up.body": "Only an informed officer may use it.",
+			"story.qa.other_follow_up.label": "Claim the report"
+		},
+		"ru": {
+			"story.qa.read_route_report.title": "Маршрутное донесение",
+			"story.qa.read_route_report.body": "Это донесение для вас.",
+			"story.qa.read_route_report.label": "Прочитать донесение",
+			"story.qa.follow_up.title": "После обороны",
+			"story.qa.follow_up.body": "Прежнее донесение даёт возможность продолжить.",
+			"story.qa.follow_up.label": "Продолжить",
+			"story.qa.other_follow_up.title": "Закрытое донесение",
+			"story.qa.other_follow_up.body": "Им может воспользоваться только осведомлённый офицер.",
+			"story.qa.other_follow_up.label": "Воспользоваться донесением"
+		}
+	}
+}

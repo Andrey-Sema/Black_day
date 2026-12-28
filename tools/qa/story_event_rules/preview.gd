@@ -70,18 +70,20 @@ static func _show_metadata(
 	var offered: Array[Dictionary] = []
 	for item in Rules.offers(catalog, state, context):
 		var category := str(StoryEventCatalog.Category.keys()[item.category]).to_lower()
-		(
-			offered
-			. append(
-				{
-					"id": item.id,
-					"category": category,
-					"priority": item.priority,
-					"choices": item.choices,
-					"requires_attention": item.requires_attention,
-				}
-			)
-		)
+		var row := {
+			"id": item.id,
+			"category": category,
+			"priority": item.priority,
+			"choices": item.choices,
+			"requires_attention": item.requires_attention,
+		}
+		if not item.title_key.is_empty():
+			row["presentation"] = {
+				"title_key": item.title_key,
+				"body_key": item.body_key,
+				"choice_labels": item.choice_labels,
+			}
+		offered.append(row)
 	print(JSON.stringify(offered))
 	return 0
 

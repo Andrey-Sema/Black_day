@@ -1,0 +1,242 @@
+class_name StoryStrategicSnapshot
+extends RefCounted
+## One isolated strategic checkpoint, not another owner of a battle. An active pointer
+## names an immutable separately signed generation. Reading it never deletes that generation.
+
+var run_id: String
+var slot_id: String
+var story: StoryCampaignState
+var turn: StrategicTurn
+var receipt: StoryOperationResult
+var cancellation: StoryOperationCancellation
+var active_request: StoryOperationRequest
+var active_generation: String
+var active_digest: String
+var active_tick: int
+var active_proof: String
+var active_origin_generation: String
+var active_origin_fingerprint: String
+
+
+static func capture(
+	id: String,
+	state: StoryCampaignState,
+	cursor: StrategicTurn,
+	slot: String,
+	result: StoryOperationResult = null,
+	binding: Dictionary = {},
+	cancelled: StoryOperationCancellation = null
+) -> StoryStrategicSnapshot:
+	if (
+		not StoryCatalog.valid_id(id)
+		or not StoryCatalog.valid_id(slot)
+		or state == null
+		or cursor == null
+		or cursor.road_map() == null
+	):
+		return null
+	var saved := {}
+	if not binding.is_empty():
+		var request := _graph_request(cursor.pending_operation())
+		if request == null or not _binding_shape(binding):
+			return null
+		saved = _active_row(request, binding)
+	return read(
+		cursor.road_map(),
+		{
+			"run_id": id,
+			"slot_id": slot,
+			"story": state.to_dict(),
+			"turn": cursor.write(),
+			"receipt": result.write() if result != null else {},
+			"cancellation": cancelled.write() if cancelled != null else {},
+			"active": saved,
+		}
+	)
+
+
+func pending_request() -> StoryOperationRequest:
+	return _graph_request(turn.pending_operation()) if turn != null else null
+
+
+func last_request() -> StoryOperationRequest:
+	return _graph_request(turn.last_operation()) if turn != null else null
+
+
+func active_binding() -> Dictionary:
+	if active_request == null:
+		return {}
+	return {
+		"generation": active_generation,
+		"fingerprint": active_digest,
+		"tick": active_tick,
+		"proof": active_proof,
+		"origin_generation": active_origin_generation,
+		"origin_fingerprint": active_origin_fingerprint,
+	}
+
+
+func write() -> Dictionary:
+	if story == null or turn == null or turn.road_map() == null:
+		return {}
+	if (
+		active_request == null
+		and (
+			not active_generation.is_empty()
+			or not active_digest.is_empty()
+			or active_tick != 0
+			or not active_proof.is_empty()
+			or not active_origin_generation.is_empty()
+			or not active_origin_fingerprint.is_empty()
+		)
+	):
+		return {}
+	var active := _active_row(active_request, active_binding()) if active_request != null else {}
+	var raw := {
+		"run_id": run_id,
+		"slot_id": slot_id,
+		"story": story.to_dict(),
+		"turn": turn.write(),
+		"receipt": receipt.write() if receipt != null else {},
+		"cancellation": cancellation.write() if cancellation != null else {},
+		"active": active,
+	}
+	# A previously captured mutable object may no longer name a committed generation.
+	# Revalidate every write before the atomic map-file replacement.
+	return raw if read(turn.road_map(), raw) != null else {}
+
+
+static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:
+	if map == null or not raw is Dictionary:
+		return null
+	var data: Dictionary = raw
+	if (
+		data.size() != 7
+		or not data.get("run_id") is String
+		or not data.get("slot_id") is String
+		or not StoryCatalog.valid_id(str(data["run_id"]))
+		or not StoryCatalog.valid_id(str(data["slot_id"]))
+		or not data.get("receipt") is Dictionary
+		or not data.get("cancellation") is Dictionary
+		or not data.get("active") is Dictionary
+	):
+		return null
+	var snapshot := StoryStrategicSnapshot.new()
+	snapshot.run_id = str(data["run_id"])
+	snapshot.slot_id = str(data["slot_id"])
+	var story_raw: Variant = data.get("story")
+	if (
+		not story_raw is Dictionary
+		or (story_raw as Dictionary).size() != StoryCampaignState.CURRENT_FIELDS
+	):
+		return null
+	snapshot.story = StoryCampaignState.read(story_raw)
+	snapshot.turn = StrategicTurn.read(map, data.get("turn"))
+	if snapshot.story == null or snapshot.turn == null:
+		return null
+	if (
+		snapshot.story.latest_observation_day() > snapshot.turn.day()
+		or snapshot.story.latest_memory_day() > snapshot.turn.day()
+	):
+		return null
+	var completed: Dictionary = data["receipt"]
+	var cancelled: Dictionary = data["cancellation"]
+	var active: Dictionary = data["active"]
+	if not snapshot._read_disposition(completed, cancelled) or not snapshot._read_active(active):
+		return null
+	return snapshot
+
+
+func _read_disposition(result_row: Dictionary, cancelled_row: Dictionary) -> bool:
+	var last := last_request()
+	match turn.last_disposition():
+		"":
+			return (
+				turn.last_operation().is_empty()
+				and result_row.is_empty()
+				and cancelled_row.is_empty()
+			)
+		"result":
+			receipt = StoryOperationResult.read(result_row)
+			return (
+				last != null
+				and cancelled_row.is_empty()
+				and receipt != null
+				and receipt.matches(run_id, slot_id, last)
+			)
+		"cancelled":
+			cancellation = StoryOperationCancellation.read(cancelled_row)
+			return (
+				last != null
+				and result_row.is_empty()
+				and cancellation != null
+				and cancellation.matches(run_id, slot_id, last)
+			)
+	return false
+
+
+func _read_active(raw: Dictionary) -> bool:
+	# Unreferenced candidate generations are not authority. A crash before pointer commit
+	# preserves the previous prelaunch/suspended/result row; recovery may prune candidates.
+	if raw.is_empty():
+		return true
+	var expected := pending_request()
+	if expected == null or raw.size() != 7:
+		return false
+	var request := StoryOperationRequest.read(raw.get("request"))
+	if request == null or not expected.same_as(request):
+		return false
+	var binding := raw.duplicate()
+	binding.erase("request")
+	if not _binding_shape(binding):
+		return false
+	var current := StoryOperationBattle.generation_binding(
+		run_id, slot_id, expected, str(binding["generation"])
+	)
+	if not _binding_shape(current) or not _same_binding(binding, current):
+		return false
+	active_request = request
+	active_generation = str(binding["generation"])
+	active_digest = str(binding["fingerprint"])
+	active_tick = SquadCommand.read_int(binding["tick"])
+	active_proof = str(binding["proof"])
+	active_origin_generation = str(binding["origin_generation"])
+	active_origin_fingerprint = str(binding["origin_fingerprint"])
+	return true
+
+
+static func _graph_request(raw: Dictionary) -> StoryOperationRequest:
+	if raw.is_empty():
+		return null
+	var encoded := raw.duplicate()
+	encoded["version"] = StoryOperationRequest.VERSION
+	return StoryOperationRequest.read(encoded)
+
+
+static func _binding_shape(binding: Dictionary) -> bool:
+	return (
+		binding.size() == 6
+		and binding.get("generation") is String
+		and binding.get("fingerprint") is String
+		and binding.get("proof") is String
+		and binding.get("origin_generation") is String
+		and binding.get("origin_fingerprint") is String
+		and SquadCommand.read_int(binding.get("tick")) >= 0
+	)
+
+
+static func _same_binding(left: Dictionary, right: Dictionary) -> bool:
+	return (
+		str(left["generation"]) == str(right["generation"])
+		and str(left["fingerprint"]) == str(right["fingerprint"])
+		and str(left["proof"]) == str(right["proof"])
+		and str(left["origin_generation"]) == str(right["origin_generation"])
+		and str(left["origin_fingerprint"]) == str(right["origin_fingerprint"])
+		and SquadCommand.read_int(left["tick"]) == SquadCommand.read_int(right["tick"])
+	)
+
+
+static func _active_row(request: StoryOperationRequest, binding: Dictionary) -> Dictionary:
+	var row := binding.duplicate()
+	row["request"] = request.write()
+	return row

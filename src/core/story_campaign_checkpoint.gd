@@ -1,12 +1,19 @@
 class_name StoryCampaignCheckpoint
 extends RefCounted
 ## Isolated strategic prototype slots, not legacy StoryFlow profiles or battle saves.
-## Only the narrative state is stored until the world and operation contracts are agreed.
+## Version 3 narrative payloads and version 2 strategic payloads are explicit variants.
+## Signed version 1 narrative-only slots remain readable and explicitly upgradable.
+## Neither narrative nor strategic mode silently overwrites the other.
 
 const DIRECTORY: String = "user://story-campaign"
-const VERSION: int = 1
-## Includes all four maximally populated narrative fields without sharing the legacy cap.
-const MAX_BYTES: int = 1024 * 1024
+const LEGACY_VERSION: int = 1
+const STRATEGIC_VERSION: int = 2
+const VERSION: int = 3
+const LEGACY_MAX_BYTES: int = 1024 * 1024
+## Bounded actor memories plus the four original narrative fields.
+const MAX_BYTES: int = 2 * 1024 * 1024
+## Bounded integrated prototype snapshots; no copied tactical or renderer assets.
+const STRATEGIC_MAX_BYTES: int = 3 * 1024 * 1024
 
 
 static func slot_path(profile_id: String, slot_id: String) -> String:
@@ -19,74 +26,294 @@ static func save_slot(profile_id: String, slot_id: String, state: StoryCampaignS
 	var path := slot_path(profile_id, slot_id)
 	if path.is_empty() or state == null:
 		return ERR_INVALID_PARAMETER
-	var text := encode(profile_id, slot_id, state)
-	if text.is_empty():
-		return ERR_INVALID_DATA
-	var error := DirAccess.make_dir_recursive_absolute(
-		ProjectSettings.globalize_path(path.get_base_dir())
-	)
-	if error != OK:
-		return error
-	return CampaignFile.write_checkpoint(text, path)
+	return _write_slot(path, encode(profile_id, slot_id, state), profile_id, slot_id, VERSION)
 
 
 static func load_slot(profile_id: String, slot_id: String) -> StoryCampaignState:
+	var text := _read_slot(profile_id, slot_id, MAX_BYTES)
+	return decode(text, profile_id, slot_id) if not text.is_empty() else null
+
+
+static func save_strategic_slot(
+	profile_id: String, slot_id: String, snapshot: StoryStrategicSnapshot
+) -> Error:
 	var path := slot_path(profile_id, slot_id)
-	if path.is_empty():
-		return null
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() > MAX_BYTES:
-		return null
-	return decode(file.get_as_text(), profile_id, slot_id)
+	if (
+		path.is_empty()
+		or snapshot == null
+		or snapshot.run_id != profile_id
+		or snapshot.slot_id != slot_id
+	):
+		return ERR_INVALID_PARAMETER
+	if snapshot.turn == null:
+		return ERR_INVALID_DATA
+	var map := snapshot.turn.road_map()
+	var text := encode_strategic(profile_id, slot_id, snapshot)
+	var candidate := decode_strategic(text, profile_id, slot_id, map)
+	if candidate == null:
+		return ERR_INVALID_DATA
+	if not _allowed_transition(path, profile_id, slot_id, candidate):
+		return ERR_INVALID_DATA
+	var error := _write_slot(path, text, profile_id, slot_id, STRATEGIC_VERSION)
+	# The map rename is the sole commit point. Cleanup does not revise the result of
+	# a successful write; if cleanup failed, a later explicit recovery may retry it.
+	if error == OK:
+		recover_strategic_slot(profile_id, slot_id, map)
+	return error
+
+
+## Use on recovery (before opening a tactical owner) or after atomic map commit. Loading by
+## itself is read-only; uncommitted generations must not become implicit resume candidates.
+static func recover_strategic_slot(
+	profile_id: String, slot_id: String, map: StrategicRoadMap
+) -> Error:
+	var committed := load_strategic_slot(profile_id, slot_id, map)
+	return ERR_INVALID_DATA if committed == null else _prune_committed(committed)
+
+
+static func load_strategic_slot(
+	profile_id: String, slot_id: String, map: StrategicRoadMap
+) -> StoryStrategicSnapshot:
+	var text := _read_slot(profile_id, slot_id, STRATEGIC_MAX_BYTES)
+	return decode_strategic(text, profile_id, slot_id, map) if not text.is_empty() else null
 
 
 static func encode(profile_id: String, slot_id: String, state: StoryCampaignState) -> String:
 	if slot_path(profile_id, slot_id).is_empty() or state == null:
 		return ""
-	var payload := {
-		"version": VERSION,
-		"profile": profile_id,
-		"slot": slot_id,
-		"state": state.to_dict(),
-	}
-	# Sign the canonical representation read back by JSON (including real numbers).
-	var canonical: Variant = DataConvert.parse_json(JSON.stringify(payload))
-	var text := JSON.stringify(
-		{"payload": canonical, "signature": Seal.signature_of(JSON.stringify(canonical))}
+	return _sign(
+		{
+			"version": VERSION,
+			"profile": profile_id,
+			"slot": slot_id,
+			"state": state.to_dict(),
+		},
+		MAX_BYTES
 	)
-	return text if text.to_utf8_buffer().size() <= MAX_BYTES else ""
+
+
+static func encode_strategic(
+	profile_id: String, slot_id: String, snapshot: StoryStrategicSnapshot
+) -> String:
+	if (
+		slot_path(profile_id, slot_id).is_empty()
+		or snapshot == null
+		or snapshot.run_id != profile_id
+		or snapshot.slot_id != slot_id
+	):
+		return ""
+	var data := snapshot.write()
+	if data.is_empty():
+		return ""
+	return _sign(
+		{
+			"version": STRATEGIC_VERSION,
+			"profile": profile_id,
+			"slot": slot_id,
+			"strategic": data,
+		},
+		STRATEGIC_MAX_BYTES
+	)
 
 
 static func decode(text: String, profile_id: String, slot_id: String) -> StoryCampaignState:
-	if slot_path(profile_id, slot_id).is_empty() or text.to_utf8_buffer().size() > MAX_BYTES:
-		return null
-	var raw: Variant = DataConvert.parse_json(text)
-	if not raw is Dictionary:
-		return null
-	var root: Dictionary = raw
-	if root.size() != 2 or not root.get("payload") is Dictionary:
-		return null
-	var payload: Dictionary = root["payload"]
-	if not _matches(payload, profile_id, slot_id):
-		return null
-	if not Seal.verify(JSON.stringify(payload), root.get("signature")):
+	var payload := _signed_payload(text, MAX_BYTES)
+	if not _narrative_matches(payload, profile_id, slot_id, text.to_utf8_buffer().size()):
 		return null
 	return StoryCampaignState.read(payload.get("state"))
 
 
-static func _matches(payload: Dictionary, profile_id: String, slot_id: String) -> bool:
+static func decode_strategic(
+	text: String, profile_id: String, slot_id: String, map: StrategicRoadMap
+) -> StoryStrategicSnapshot:
+	var payload := _signed_payload(text, STRATEGIC_MAX_BYTES)
+	if not _matches(payload, profile_id, slot_id, STRATEGIC_VERSION):
+		return null
+	var restored := StoryStrategicSnapshot.read(map, payload.get("strategic"))
+	return (
+		restored
+		if restored != null and restored.run_id == profile_id and restored.slot_id == slot_id
+		else null
+	)
+
+
+static func _allowed_transition(
+	path: String, profile_id: String, slot_id: String, candidate: StoryStrategicSnapshot
+) -> bool:
+	if not FileAccess.file_exists(path):
+		# The map and pending token must be durable before any new tactical artifact/result.
+		return candidate.last_request() == null and candidate.active_request == null
+	var before := load_strategic_slot(profile_id, slot_id, candidate.turn.road_map())
+	return before != null and _continues(before, candidate)
+
+
+static func _continues(before: StoryStrategicSnapshot, after: StoryStrategicSnapshot) -> bool:
 	if (
-		payload.size() != 4
-		or not payload.get("profile") is String
-		or not payload.get("slot") is String
-		or not payload.get("state") is Dictionary
+		after.turn.minute() < before.turn.minute()
+		or not after.story.preserves_history_of(before.story)
 	):
 		return false
-	var version: Variant = payload.get("version")
-	if not (version is int or version is float):
+	var old_completed := _completed_count(before)
+	var new_completed := _completed_count(after)
+	if new_completed < old_completed or new_completed > old_completed + 1:
+		return false
+	if new_completed == old_completed and _disposition(before) != _disposition(after):
+		return false
+	var pending := before.pending_request()
+	if pending == null:
+		# Commit the next prelaunch token before accepting its candidate or disposition.
+		return new_completed == old_completed and after.active_request == null
+	if pending.same_as(after.pending_request()):
+		return new_completed == old_completed and _next_generation(before, after)
+	# A terminal commit must settle the exact previously durable request and source
+	# generation. One may continue travelling afterwards, but not skip a disposition.
+	return (
+		new_completed == old_completed + 1
+		and pending.same_as(after.last_request())
+		and after.active_request == null
+		and _terminal_origin(before, after)
+	)
+
+
+static func _completed_count(snapshot: StoryStrategicSnapshot) -> int:
+	var sequence := SquadCommand.read_int(snapshot.turn.write().get("operation_seq"))
+	return sequence - int(snapshot.pending_request() != null)
+
+
+static func _disposition(snapshot: StoryStrategicSnapshot) -> String:
+	if snapshot.receipt != null:
+		return JSON.stringify(snapshot.receipt.write())
+	return JSON.stringify(snapshot.cancellation.write()) if snapshot.cancellation != null else ""
+
+
+static func _next_generation(before: StoryStrategicSnapshot, after: StoryStrategicSnapshot) -> bool:
+	if after.active_request == null:
+		return before.active_request == null
+	if before.active_request != null and before.active_generation == after.active_generation:
+		return before.active_binding() == after.active_binding()
+	return (
+		after.active_tick >= before.active_tick
+		and after.active_origin_generation == before.active_generation
+		and after.active_origin_fingerprint == before.active_digest
+	)
+
+
+static func _terminal_origin(before: StoryStrategicSnapshot, after: StoryStrategicSnapshot) -> bool:
+	if after.receipt != null:
+		return (
+			after.receipt.origin_generation == before.active_generation
+			and after.receipt.origin_fingerprint == before.active_digest
+			and after.receipt.ticks >= before.active_tick
+		)
+	return (
+		after.cancellation != null
+		and before.active_tick == 0
+		and after.cancellation.origin_generation == before.active_generation
+		and after.cancellation.origin_fingerprint == before.active_digest
+	)
+
+
+static func _prune_committed(snapshot: StoryStrategicSnapshot) -> Error:
+	var last := snapshot.last_request()
+	var pending := snapshot.pending_request()
+	var error := OK
+	if last != null:
+		error = StoryOperationBattle.prune_generations(snapshot.run_id, snapshot.slot_id, last, "")
+	if pending != null:
+		var next := StoryOperationBattle.prune_generations(
+			snapshot.run_id, snapshot.slot_id, pending, snapshot.active_generation
+		)
+		if error == OK:
+			error = next
+	return error
+
+
+static func _write_slot(
+	path: String, text: String, profile_id: String, slot_id: String, expected: int
+) -> Error:
+	if text.is_empty():
+		return ERR_INVALID_DATA
+	if FileAccess.file_exists(path):
+		var old := _read_slot(profile_id, slot_id, STRATEGIC_MAX_BYTES)
+		var existing := _signed_payload(old, STRATEGIC_MAX_BYTES)
+		# Header only: an old active battle reference can legitimately have been consumed
+		# already and must still be replaceable atomically by a new map checkpoint.
+		var compatible := (
+			_narrative_matches(existing, profile_id, slot_id, old.to_utf8_buffer().size())
+			if expected == VERSION
+			else _matches(existing, profile_id, slot_id, expected)
+		)
+		if not compatible:
+			return ERR_INVALID_DATA
+	var error := DirAccess.make_dir_recursive_absolute(
+		ProjectSettings.globalize_path(path.get_base_dir())
+	)
+	return CampaignFile.write_checkpoint(text, path) if error == OK else error
+
+
+static func _read_slot(profile_id: String, slot_id: String, limit: int) -> String:
+	var path := slot_path(profile_id, slot_id)
+	if path.is_empty():
+		return ""
+	var file := FileAccess.open(path, FileAccess.READ)
+	return file.get_as_text() if file != null and file.get_length() <= limit else ""
+
+
+static func _sign(payload: Dictionary, limit: int) -> String:
+	# Sign what the reader will parse back, including real numbers.
+	var canonical: Variant = DataConvert.parse_json(JSON.stringify(payload))
+	var text := JSON.stringify(
+		{"payload": canonical, "signature": Seal.signature_of(JSON.stringify(canonical))}
+	)
+	return text if text.to_utf8_buffer().size() <= limit else ""
+
+
+static func _signed_payload(text: String, limit: int) -> Dictionary:
+	if text.is_empty() or text.to_utf8_buffer().size() > limit:
+		return {}
+	var raw: Variant = DataConvert.parse_json(text)
+	if not raw is Dictionary:
+		return {}
+	var root: Dictionary = raw
+	if root.size() != 2 or not root.get("payload") is Dictionary:
+		return {}
+	var payload: Dictionary = root["payload"]
+	return payload if Seal.verify(JSON.stringify(payload), root.get("signature")) else {}
+
+
+static func _matches(
+	payload: Dictionary, profile_id: String, slot_id: String, version: int
+) -> bool:
+	if (
+		slot_path(profile_id, slot_id).is_empty()
+		or payload.size() != 4
+		or not payload.get("profile") is String
+		or not payload.get("slot") is String
+	):
+		return false
+	if version in [VERSION, LEGACY_VERSION]:
+		if not payload.get("state") is Dictionary:
+			return false
+		var fields := (
+			StoryCampaignState.CURRENT_FIELDS
+			if version == VERSION
+			else StoryCampaignState.LEGACY_FIELDS
+		)
+		var state: Dictionary = payload["state"]
+		if state.size() != fields:
+			return false
+	if version == STRATEGIC_VERSION and not payload.get("strategic") is Dictionary:
 		return false
 	return (
-		version == VERSION
+		SquadCommand.read_int(payload.get("version")) == version
 		and str(payload["profile"]) == profile_id
 		and str(payload["slot"]) == slot_id
 	)
+
+
+static func _narrative_matches(
+	payload: Dictionary, profile_id: String, slot_id: String, bytes: int
+) -> bool:
+	if _matches(payload, profile_id, slot_id, VERSION):
+		return true
+	return bytes <= LEGACY_MAX_BYTES and _matches(payload, profile_id, slot_id, LEGACY_VERSION)

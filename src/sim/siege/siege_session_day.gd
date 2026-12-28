@@ -18,6 +18,8 @@ var _generation := 0
 var _committed := false
 var _frozen_proposal := ""
 var _written_proposal: Replay
+var _report_operation := false
+var _operation_evidence: StoryOperationEvidence
 
 
 func _input_refusal(state: CampaignState, db: GameDB, generation: int) -> String:
@@ -134,6 +136,18 @@ func _bind_written(
 	return _written_proposal != null
 
 
+## The isolated story bridge opts into the extra terminal summary. The ordinary battle
+## owner does not count receipt slots a second time.
+func report_operation() -> void:
+	_report_operation = true
+
+
+func operation_evidence() -> StoryOperationEvidence:
+	if _operation_evidence == null:
+		return null
+	return StoryOperationEvidence.read(_operation_evidence.write())
+
+
 ## Guard both the battle identity and the exact pre-day economy. An out-of-date
 ## delivery never consumes a result. All conversion below is on a private object.
 func settle(state: CampaignState, generation: int) -> bool:
@@ -168,6 +182,8 @@ func settle(state: CampaignState, generation: int) -> bool:
 	):
 		return false
 	var supplies := result.supplies
+	var powder_before := supplies.powder
+	var gold_before := state.gold
 	supplies.powder = r.powder
 	supplies.powder_spent = r.powder_spent
 	supplies.warehouse_lost = r.warehouse_lost
@@ -193,6 +209,10 @@ func settle(state: CampaignState, generation: int) -> bool:
 	# Single commit point. CampaignBattle handles the normal roster, casualty,
 	# XP, budget and victory rules, not a parallel implementation of them.
 	_committed = CampaignBattle.settle(state, result, true)
+	if _committed and _report_operation and result.siege.scripted != null:
+		_operation_evidence = StoryOperationEvidence.from_receipt(
+			r, result.db, session._types, powder_before, gold_before
+		)
 	return _committed
 
 
