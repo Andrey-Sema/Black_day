@@ -1,0 +1,13 @@
+{
+	"facts": {"road_blocked": false, "operation_finished": true},
+	"choices": {},
+	"relations": {},
+	"knowledge": {
+		"player": {
+			"bridge_safe": {"source": "scout_eye", "grade": "confirmed", "day": 1, "claim": true}
+		},
+		"commander": {
+			"ford_open": {"source": "scout_dispatch", "grade": "confirmed", "day": 2, "claim": true}
+		}
+	}
+}

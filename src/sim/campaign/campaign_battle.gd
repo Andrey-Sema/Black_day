@@ -559,12 +559,13 @@ static func settle(state: CampaignState, world: SimWorld, owner_receipt := false
 		else:
 			state.summary = "The keep fell. Load a checkpoint to retry."
 		return true
-	if SceneCalendar.errand(state):
+	var task := world.siege.scripted
+	if task != null and task.goal != ScriptedBattle.Goal.STAND:
 		SceneCalendar.settle_errand(state)
 		return true
 	state.phase = CampaignState.Phase.NIGHT
-	if world.siege.scripted != null:
-		state.scene_end = world.siege.scripted.ending()
+	if task != null:
+		state.scene_end = task.ending()
 	if not raid and state.day < state.duration:
 		state.assault_intel = AssaultIntel.observe(world, state.fort).write()
 	state.fort = CampaignFort.snapshot(world.siege)

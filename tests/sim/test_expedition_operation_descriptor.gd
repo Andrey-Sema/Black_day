@@ -17,6 +17,9 @@ func _catalog(db: GameDB, original: String, renamed: String, plan: Variant) -> S
 		var exits: Array = row["next"]
 		if original in exits:
 			exits[exits.find(original)] = renamed
+	for pair: Array in raw["route_pairs"]:
+		if original in pair:
+			pair[pair.find(original)] = renamed
 	return StoryCatalog.parse(JSON.stringify(raw), db)
 
 

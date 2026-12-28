@@ -4,6 +4,7 @@ extends RefCounted
 const PATH: String = "res://data/story.json"
 const PROLOGUE_PATH: String = "res://data/prologue.json"
 const BATTLE_ROLE := "battle_role"
+const ROUTE_PAIRS := "route_pairs"
 const WorldGeometry = preload("res://src/sim/story/story_world_geometry.gd")
 const EXPEDITION_CONTRACT := "expedition_contract_v1"
 const EXPEDITION_FRONT_FIELDS: Array[String] = [
@@ -57,6 +58,7 @@ var research: Array[Array] = []
 var relics: Dictionary[String, Dictionary] = {}
 var specialties: Dictionary[String, Dictionary] = {}
 var act_opponents: PackedStringArray = []
+var _route_pairs: Dictionary[String, String] = {}
 
 
 static func load_default(db: GameDB) -> StoryCatalog:
@@ -80,7 +82,8 @@ static func parse(text: String, db: GameDB, before: String = "") -> StoryCatalog
 	if not before.is_empty():
 		var opening := _object(DataConvert.parse_json(before))
 		result._entries(opening.get("entries"), db, result.prologue)
-	result._graph()
+	var predecessors := result._graph()
+	result._read_route_pairs(root.get(ROUTE_PAIRS, []), predecessors)
 	return result
 
 
@@ -337,18 +340,21 @@ func _valid_scene(row: Dictionary, db: GameDB, foe: String) -> bool:
 	return true
 
 
-func _graph() -> void:
-	if order.is_empty() or order.front() != start or not nodes.has(finale):
+func _graph() -> Dictionary[String, PackedStringArray]:
+	var predecessors: Dictionary[String, PackedStringArray] = {}
+	var indices: Dictionary[String, int] = {}
+	for index in order.size():
+		indices[order[index]] = index
+	if order.is_empty() or order.front() != start or not indices.has(finale):
 		errors.append("story: invalid start or finale")
-		return
+		return predecessors
 	if (
 		DataConvert.to_int(nodes[start].get("act")) != 1
 		or DataConvert.to_int(nodes[finale].get("act")) != ACT_COUNT
 	):
 		errors.append("story: campaign acts must be reachable")
 	stages = {start: 0}
-	for index in order.size():
-		var id := order[index]
+	for id: String in order:
 		var row := nodes[id]
 		var links: Variant = row.get("next")
 		if not links is Array or not stages.has(id):
@@ -362,15 +368,83 @@ func _graph() -> void:
 			or exits.size() > 2
 		):
 			errors.append("story: route dead end or too many exits at " + id)
-		for target: Variant in exits:
-			var next := str(target)
-			var from_act := DataConvert.to_int(row.get("act"))
-			if order.find(next) <= index:
-				errors.append("story: invalid forward route %s → %s" % [id, next])
-			elif DataConvert.to_int(nodes[next].get("act")) < from_act:
-				errors.append("story: route reverses an act at " + id)
-			else:
-				stages[next] = maxi(DataConvert.to_int(stages.get(next)), stages[id] + 1)
+		_read_exits(id, exits, indices, predecessors)
+	return predecessors
+
+
+func _read_exits(
+	id: String,
+	exits: Array,
+	indices: Dictionary[String, int],
+	predecessors: Dictionary[String, PackedStringArray]
+) -> void:
+	var from_act := DataConvert.to_int(nodes[id].get("act"))
+	for target: Variant in exits:
+		var next := str(target)
+		var index: int = indices.get(next, -1)
+		if not target is String or index <= indices[id]:
+			errors.append("story: invalid forward route %s → %s" % [id, next])
+		elif DataConvert.to_int(nodes[next].get("act")) < from_act:
+			errors.append("story: route reverses an act at " + id)
+		else:
+			var incoming: PackedStringArray = predecessors.get(next, PackedStringArray())
+			if id in incoming:
+				errors.append("story: duplicate route %s → %s" % [id, next])
+				continue
+			incoming.append(id)
+			predecessors[next] = incoming
+			stages[next] = maxi(DataConvert.to_int(stages.get(next)), stages[id] + 1)
+
+
+## Both missions are offered at the same fork. Visiting either sibling is optional, and
+## only while still at the fork. This is not a second edge in the forward mission graph.
+func _read_route_pairs(raw: Variant, predecessors: Dictionary[String, PackedStringArray]) -> void:
+	if not raw is Array or (raw as Array).size() * 2 > order.size():
+		errors.append("story: expected a list of paired routes")
+		return
+	var before := errors.size()
+	var paired: Dictionary[String, String] = {}
+	for value: Variant in raw:
+		if not value is Array or (value as Array).size() != 2:
+			errors.append("story: paired route must name two missions")
+			continue
+		var pair := value as Array
+		if not pair[0] is String or not pair[1] is String:
+			errors.append("story: paired route IDs must be strings")
+			continue
+		var first: String = pair[0]
+		var second: String = pair[1]
+		if paired.has(first) or paired.has(second) or not _same_fork(first, second, predecessors):
+			errors.append("story: invalid or repeated paired route %s / %s" % [first, second])
+			continue
+		paired[first] = second
+		paired[second] = first
+	if errors.size() == before:
+		_route_pairs = paired
+
+
+func _same_fork(
+	first: String, second: String, predecessors: Dictionary[String, PackedStringArray]
+) -> bool:
+	if first == second or not predecessors.has(first) or not predecessors.has(second):
+		return false
+	var a := nodes[first]
+	var b := nodes[second]
+	var a_exits: Variant = a.get("next")
+	var b_exits: Variant = b.get("next")
+	return (
+		stages[first] == stages[second]
+		and predecessors[first] == predecessors[second]
+		and DataConvert.to_int(a.get("act")) == DataConvert.to_int(b.get("act"))
+		and a_exits is Array
+		and not (a_exits as Array).is_empty()
+		and b_exits is Array
+		and not (b_exits as Array).is_empty()
+	)
+
+
+func paired_with(id: String) -> String:
+	return str(_route_pairs.get(id, ""))
 
 
 ## True once the profile won a scene that ends the campaign (no exits).

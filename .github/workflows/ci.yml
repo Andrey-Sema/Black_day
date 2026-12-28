@@ -45,6 +45,11 @@ jobs:
       - name: Release check tests
         run: python -m unittest discover -s tests/tools -p 'test_release*.py'
 
+      - name: Story briefing content checks
+        run: |
+          python tools/qa/story_briefings.py check
+          python -m unittest discover -s tests/tools -p 'test_story_briefings.py'
+
       - name: F9 comparison tests
         run: python -m unittest discover -s tests/tools -p 'test_f9_compare.py'
 

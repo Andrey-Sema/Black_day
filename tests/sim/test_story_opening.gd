@@ -112,7 +112,7 @@ func test_fork_is_optional_and_support_survives_a_signed_checkpoint() -> void:
 	ridge.day = ridge.duration
 	ridge.phase = CampaignState.Phase.VICTORY
 	assert_true(restored.record_victory(db))
-	assert_eq(restored.route_progress(), 2)
+	assert_eq(restored.route_progress(db.story), 2)
 	assert_true("iron_chapel" in restored.unlocked(db.story))
 	assert_true("white_mill" in restored.unlocked(db.story))
 	var next := restored.prepare(db, "white_mill")

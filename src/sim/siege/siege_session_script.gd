@@ -8,6 +8,60 @@ const Raid = preload("res://src/sim/siege/siege_session_raid_hire.gd")
 const Director = preload("res://src/sim/siege/siege_session_director.gd")
 
 
+## The first native snapshot checks actors and walls, not the written rules that will
+## run later. Equal seeds and initial pieces cannot prove an equal objective.
+static func matches(owner: SimWorld, presentation: SimWorld) -> bool:
+	if presentation == null:
+		return true
+	if owner.siege == null or presentation.siege == null:
+		return false
+	var left := owner.siege.scripted
+	var right := presentation.siege.scripted
+	if left == null or right == null:
+		return left == right
+	if owner.commander == null or presentation.commander == null:
+		return false
+	return (
+		_terms(owner) == _terms(presentation)
+		and _opening(owner.opening) == _opening(presentation.opening)
+	)
+
+
+static func _terms(world: SimWorld) -> Array:
+	var script := world.siege.scripted
+	return [
+		world.siege.assault_end,
+		world.commander.wave_gap_ticks,
+		world.commander.purse_hidden,
+		script.marches,
+		script.goal,
+		script.exit_tick,
+		script.exit_point,
+		script.exit_radius,
+		script.share,
+		script.grace_ticks,
+		script.crowd,
+		script.residents,
+		script.patience_ticks,
+	]
+
+
+static func _opening(opening: StoryOpening) -> Array:
+	if opening == null:
+		return []
+	return [
+		opening.kind,
+		opening.point,
+		opening.goal,
+		opening.radius,
+		opening.speed,
+		opening.distance,
+		opening.deadline,
+		opening.needed,
+		opening.reserve_count,
+	]
+
+
 static func configure(
 	session: SiegeSession, source: SimWorld, templates: SimWorld, tables: Array
 ) -> bool:
