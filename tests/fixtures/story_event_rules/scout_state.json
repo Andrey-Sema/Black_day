@@ -9,5 +9,6 @@
 		"commander": {
 			"ford_open": {"source": "scout_dispatch", "grade": "confirmed", "day": 2, "claim": true}
 		}
-	}
+	},
+	"memories": {}
 }
