@@ -1,0 +1,7 @@
+report,seed,generation,observed_tick,requested_tick,order,target,selected_ids,relative_us,diagnosis
+18-40-40,2096,245,361,362,ATTACK_ENGINE,2,"39;40;41;42;43",-62787646,group_bridge_unsupported
+18-40-40,2096,245,411,412,ATTACK_ENGINE,2,"37;39;40;41;42;43;49;51",-60305678,group_bridge_unsupported
+18-40-40,2096,245,1113,1114,MOVE,"2149.60913085938;1704.44116210938",12,-25204210,exact_reason_not_logged
+18-47-22,2096,245,3785,3787,ATTACK_ENGINE,15,21,-87117184,exact_reason_not_logged
+18-47-22,2096,245,3947,3948,ATTACK_ENGINE,15,21,-79065384,exact_reason_not_logged
+18-47-22,2096,245,4028,4030,ATTACK_ENGINE,15,23,-74972373,exact_reason_not_logged
