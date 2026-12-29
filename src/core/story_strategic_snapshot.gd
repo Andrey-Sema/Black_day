@@ -128,10 +128,7 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:
 	snapshot.run_id = str(data["run_id"])
 	snapshot.slot_id = str(data["slot_id"])
 	var story_raw: Variant = data.get("story")
-	if (
-		not story_raw is Dictionary
-		or (story_raw as Dictionary).size() != StoryCampaignState.CURRENT_FIELDS
-	):
+	if not story_raw is Dictionary or (story_raw as Dictionary).size() != StoryCampaignState.FIELDS:
 		return null
 	snapshot.story = StoryCampaignState.read(story_raw)
 	snapshot.turn = StrategicTurn.read(map, data.get("turn"))

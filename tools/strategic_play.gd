@@ -1,0 +1,94 @@
+extends Node
+## Plays the written strategic chapter (data/strategy.json) from its first place to its goal
+## without orders in battle: the army only stands where the morning put it. Prints one line a
+## battle and one a level. A smoke run and rough numbers, not a verdict on the balance.
+## godot --headless --path . res://tools/strategic_play.tscn
+
+const Store = preload("res://src/core/story_campaign_checkpoint.gd")
+const RUN := "tool_strategic_play"
+const MAX_STEPS := 40
+const MAX_BATTLE_STEPS := 300
+
+
+func _ready() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var chapter := StrategicChapter.load_default(db)
+	var ok := chapter.valid()
+	for error in chapter.errors:
+		print(error)
+	if ok:
+		for level: int in [-1, 0, 1]:
+			ok = _play(chapter, level) and ok
+	get_tree().quit(0 if ok else 1)
+
+
+func _play(chapter: StrategicChapter, level: int) -> bool:
+	var slot := "level_%d" % (level + 1)
+	var path := ProjectSettings.globalize_path(Store.slot_path(RUN, slot))
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	var campaign := StrategicCampaign.begin(chapter, RUN, slot)
+	if campaign == null:
+		print("STRATEGIC level=%d not opened" % level)
+		return false
+	campaign.challenge = level
+	for i in MAX_STEPS:
+		if campaign.at_goal():
+			break
+		if campaign.snapshot.pending_request() != null:
+			if not _battle(campaign, level):
+				return false
+		elif (
+			not campaign.snapshot.turn.position(chapter.army).has("node")
+			or campaign.march(chapter.goal)
+		):
+			campaign.advance(StrategicTurn.WEEK_MINUTES)
+		else:
+			print("STRATEGIC level=%d stopped: %s" % [level, campaign.problem])
+			return false
+	print(
+		(
+			"STRATEGIC level=%d goal=%s day=%d gold=%d men=%d"
+			% [
+				level,
+				campaign.at_goal(),
+				campaign.snapshot.turn.day(),
+				campaign.gold(),
+				_men(campaign)
+			]
+		)
+	)
+	return campaign.at_goal()
+
+
+func _battle(campaign: StrategicCampaign, level: int) -> bool:
+	var mission := campaign.snapshot.pending_request().mission_id
+	var before := _men(campaign)
+	if not campaign.fight(1):
+		print("STRATEGIC level=%d %s not admitted: %s" % [level, mission, campaign.problem])
+		return false
+	for i in MAX_BATTLE_STEPS:
+		if campaign.battle.world().get_winner() != SimWorld.NO_WINNER:
+			break
+		campaign.battle.step(StoryOperationBattle.MAX_STEP)
+	if not campaign.conclude():
+		print("STRATEGIC level=%d %s no verdict: %s" % [level, mission, campaign.problem])
+		return false
+	var last := campaign.snapshot.receipt
+	print(
+		(
+			"STRATEGIC level=%d %s=%s ticks=%d men=%d->%d"
+			% [level, mission, last.ending, last.ticks, before, _men(campaign)]
+		)
+	)
+	return true
+
+
+## Everyone of the army, fit and wounded.
+func _men(campaign: StrategicCampaign) -> int:
+	var roster: StrategicArmyRoster = campaign.snapshot.estate.rosters.get(campaign.chapter.army)
+	var count := 0
+	if roster != null:
+		for squad in roster.squads():
+			count += DataConvert.to_int(squad["fit"]) + (squad["wounded"] as Array).size()
+	return count

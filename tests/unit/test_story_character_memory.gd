@@ -102,40 +102,19 @@ func test_memory_capacity_is_bounded_without_replacing_existing_records() -> voi
 	assert_true(StoryCampaignState.read(state.to_dict()) != null)
 
 
-func test_signed_original_story_checkpoint_can_be_opened_and_explicitly_upgraded() -> void:
+func test_a_slot_of_an_older_version_does_not_open() -> void:
 	var state := StoryCampaignState.new()
 	assert_true(state.record_choice("old_event", "wait"))
+	var draft := {"version": 3, "profile": _profile, "slot": "manual", "state": state.to_dict()}
+	assert_true(StoryCampaignCheckpoint.decode(_signed(draft), _profile, "manual") != null)
+	draft["version"] = 1
+	assert_true(StoryCampaignCheckpoint.decode(_signed(draft), _profile, "manual") == null)
 	var old := state.to_dict()
 	old.erase("memories")
-	var draft := {"version": 1, "profile": _profile, "slot": "manual", "state": old}
-	var original := _signed(draft)
-	assert_true(StoryCampaignCheckpoint.decode(original, _profile, "manual") != null)
-	draft["version"] = 3
-	assert_true(StoryCampaignCheckpoint.decode(_signed(draft), _profile, "manual") == null)
-	draft["version"] = 1
-	draft["state"] = state.to_dict()
-	assert_true(StoryCampaignCheckpoint.decode(_signed(draft), _profile, "manual") == null)
-
-	var path := StoryCampaignCheckpoint.slot_path(_profile, "manual")
-	assert_eq(
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir())),
-		OK
-	)
-	assert_eq(CampaignFile.write_checkpoint(original, path), OK)
-	var opened := StoryCampaignCheckpoint.load_slot(_profile, "manual")
-	assert_true(opened != null)
-	if opened == null:
-		return
-	assert_eq(opened.choice_for("old_event"), "wait")
-	assert_true(opened.memories_of("actor").is_empty())
-	assert_true(opened.remember("actor", "remembered", "new_event", "direct", 1, "hurt", "ally"))
-	assert_eq(StoryCampaignCheckpoint.save_slot(_profile, "manual", opened), OK)
-	var encoded := FileAccess.get_file_as_string(path)
-	var saved: Dictionary = DataConvert.parse_json(encoded)
-	var payload: Dictionary = saved["payload"]
-	assert_eq(SquadCommand.read_int(payload["version"]), 3)
-	var reopened := StoryCampaignCheckpoint.load_slot(_profile, "manual")
-	assert_true(reopened != null and reopened.remembers("actor", "remembered"))
+	draft["state"] = old
+	for version: int in [1, 3]:
+		draft["version"] = version
+		assert_true(StoryCampaignCheckpoint.decode(_signed(draft), _profile, "manual") == null)
 
 
 func test_integrated_checkpoint_copies_memory_and_rejects_future_experiences() -> void:

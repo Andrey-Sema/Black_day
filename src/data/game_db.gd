@@ -98,6 +98,13 @@ func for_legacy_frost() -> GameDB:
 	return archive
 
 
+## The same data with other story scenes: a chapter of the strategic campaign has its own.
+func with_story(scenes: StoryCatalog) -> GameDB:
+	var copy := _archive()
+	copy.story = scenes
+	return copy
+
+
 func _archive() -> GameDB:
 	var archive := GameDB.new()
 	for property in get_property_list():

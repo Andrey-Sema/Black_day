@@ -11,8 +11,7 @@ const MAX_RELATIONS: int = 1024
 const MAX_OBSERVATIONS: int = 4096
 const MAX_DAY: int = 1000000
 const MAX_MEMORIES: int = 1024
-const LEGACY_FIELDS: int = 4
-const CURRENT_FIELDS: int = 5
+const FIELDS: int = 5
 
 var _facts: Dictionary[String, bool] = {}
 var _choices: Dictionary[String, String] = {}
@@ -240,16 +239,13 @@ static func read(raw: Variant) -> StoryCampaignState:
 		return null
 	var data: Dictionary = raw
 	if (
-		data.size() not in [LEGACY_FIELDS, CURRENT_FIELDS]
+		data.size() != FIELDS
 		or not data.get("facts") is Dictionary
 		or not data.get("choices") is Dictionary
 		or not data.get("relations") is Dictionary
 		or not data.get("knowledge") is Dictionary
+		or not data.get("memories") is Dictionary
 	):
-		return null
-	if data.size() == CURRENT_FIELDS and not data.get("memories") is Dictionary:
-		return null
-	if data.size() == LEGACY_FIELDS and data.has("memories"):
 		return null
 	var state := StoryCampaignState.new()
 	var facts_data: Dictionary = data["facts"]
@@ -260,11 +256,8 @@ static func read(raw: Variant) -> StoryCampaignState:
 		return null
 	if not state._read_relations(relation_data) or not state._read_knowledge(knowledge_data):
 		return null
-	if data.has("memories"):
-		var memories_data: Dictionary = data["memories"]
-		if not state._read_memories(memories_data):
-			return null
-	return state
+	var memories_data: Dictionary = data["memories"]
+	return state if state._read_memories(memories_data) else null
 
 
 func _read_decisions(flag_data: Dictionary, choice_data: Dictionary) -> bool:

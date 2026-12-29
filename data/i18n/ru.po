@@ -10915,3 +10915,45 @@ msgstr "Скорость конницы +%d%%"
 
 msgid "Cavalry health +%d%%"
 msgstr "Здоровье конницы +%d%%"
+
+msgid "The road west"
+msgstr "Дорога на запад"
+
+msgid "The fork"
+msgstr "Развилка"
+
+msgid "The ferry fort"
+msgstr "Паромная крепость"
+
+msgid "The burnt mill"
+msgstr "Сгоревшая мельница"
+
+msgid "The toll yard"
+msgstr "Мытный двор"
+
+msgid "The border stone"
+msgstr "Межевой камень"
+
+msgid "Ferdinand's column"
+msgstr "Колонна Фердинанда"
+
+msgid "Riders of the Union"
+msgstr "Разъезд Унии"
+
+msgid "The watch at the ferry"
+msgstr "Стража у парома"
+
+msgid "The stand at the toll yard"
+msgstr "Бой у мытного двора"
+
+msgid "The carts need a day to cross, my lord. The fort by the ferry is small, but its walls will do for a day."
+msgstr "Повозкам нужен день на переправу, милорд. Крепостца у парома мала, но на день её стен хватит."
+
+msgid "The Union's vanguard is close behind us. Hold until the last cart is over the water."
+msgstr "Авангард Унии идёт за нами по пятам. Держитесь, пока последняя повозка не окажется за рекой."
+
+msgid "They overtook us on the southern road and wait at the toll yard. There is no way around it."
+msgstr "Они обошли нас южной дорогой и ждут у мытного двора. Объезда нет."
+
+msgid "One more day, and beyond the border stone they will not dare to follow."
+msgstr "Ещё один день, а за межевой камень они сунуться не посмеют."

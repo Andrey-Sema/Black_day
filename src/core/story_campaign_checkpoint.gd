@@ -3,15 +3,13 @@ extends RefCounted
 ## Isolated strategic prototype slots, not legacy StoryFlow profiles or battle saves.
 ## Version 3 narrative and version 2 strategic payloads remain unchanged.
 ## Version 4 explicitly opts in to the combined strategic estate.
-## Signed version 1 narrative-only slots remain readable and explicitly upgradable.
+## Slots of older versions do not open.
 ## Neither narrative nor strategic mode silently overwrites the other.
 
 const DIRECTORY: String = "user://story-campaign"
-const LEGACY_VERSION: int = 1
 const STRATEGIC_VERSION: int = 2
 const VERSION: int = 3
 const ESTATE_VERSION: int = 4
-const LEGACY_MAX_BYTES: int = 1024 * 1024
 ## Bounded actor memories plus the four original narrative fields.
 const MAX_BYTES: int = 2 * 1024 * 1024
 ## Bounded integrated prototype snapshots; no copied tactical or renderer assets.
@@ -124,7 +122,7 @@ static func encode_strategic(
 
 static func decode(text: String, profile_id: String, slot_id: String) -> StoryCampaignState:
 	var payload := _signed_payload(text, MAX_BYTES)
-	if not _narrative_matches(payload, profile_id, slot_id, text.to_utf8_buffer().size()):
+	if not _matches(payload, profile_id, slot_id, VERSION):
 		return null
 	return StoryCampaignState.read(payload.get("state"))
 
@@ -272,12 +270,7 @@ static func _write_slot(
 		var existing := _signed_payload(old, ESTATE_MAX_BYTES)
 		# Header only: an old active battle reference can legitimately have been consumed
 		# already and must still be replaceable atomically by a new map checkpoint.
-		var compatible := (
-			_narrative_matches(existing, profile_id, slot_id, old.to_utf8_buffer().size())
-			if expected == VERSION
-			else _matches(existing, profile_id, slot_id, expected)
-		)
-		if not compatible:
+		if not _matches(existing, profile_id, slot_id, expected):
 			return ERR_INVALID_DATA
 	var error := DirAccess.make_dir_recursive_absolute(
 		ProjectSettings.globalize_path(path.get_base_dir())
@@ -325,17 +318,8 @@ static func _matches(
 		or not payload.get("slot") is String
 	):
 		return false
-	if version in [VERSION, LEGACY_VERSION]:
-		if not payload.get("state") is Dictionary:
-			return false
-		var fields := (
-			StoryCampaignState.CURRENT_FIELDS
-			if version == VERSION
-			else StoryCampaignState.LEGACY_FIELDS
-		)
-		var state: Dictionary = payload["state"]
-		if state.size() != fields:
-			return false
+	if version == VERSION and not payload.get("state") is Dictionary:
+		return false
 	if (
 		version in [STRATEGIC_VERSION, ESTATE_VERSION]
 		and not payload.get("strategic") is Dictionary
@@ -346,11 +330,3 @@ static func _matches(
 		and str(payload["profile"]) == profile_id
 		and str(payload["slot"]) == slot_id
 	)
-
-
-static func _narrative_matches(
-	payload: Dictionary, profile_id: String, slot_id: String, bytes: int
-) -> bool:
-	if _matches(payload, profile_id, slot_id, VERSION):
-		return true
-	return bytes <= LEGACY_MAX_BYTES and _matches(payload, profile_id, slot_id, LEGACY_VERSION)
