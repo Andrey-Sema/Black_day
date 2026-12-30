@@ -3,6 +3,7 @@ extends AcceptDialog
 ## Only the title menu opens this dialog. The helper prepares a checked package while the game
 ## is still open; the game closes only when the package is ready to replace its own binaries.
 
+const DIALOG_SIZE := Vector2i(460, 176)
 const HELPER: String = "BlackDayUpdater.exe"
 const WORK_ROOT: String = "user://windows-updates"
 const STATUS: Array[String] = ["installed", "failed", "latest", "ahead"]
@@ -30,6 +31,8 @@ static func offered() -> bool:
 func _ready() -> void:
 	unresizable = true
 	exclusive = true
+	dialog_autowrap = true
+	get_label().vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_timer.wait_time = 0.25
 	_timer.timeout.connect(_poll)
 	add_child(_timer)
@@ -57,15 +60,15 @@ func open() -> void:
 		_stage = ""
 		_show_message("Could not start the update. Your game was not changed.")
 		return
-	var version := str(ProjectSettings.get_setting("application/config/version", ""))
+	var version := _installed_version()
 	_pid = OS.create_process(worker, [exe, version, str(OS.get_process_id()), "windows-x64"], false)
 	if _pid <= 0:
 		_stage = ""
 		_show_message("Could not start the update. Your game was not changed.")
 		return
-	dialog_text = tr("Checking the Windows release channel…")
+	dialog_text = _caption("checking", "")
 	ok_button_text = tr("Cancel")
-	popup_centered_clamped(Vector2i(500, 185), 0.92)
+	popup_centered_clamped(DIALOG_SIZE, 0.92)
 	_timer.start()
 
 
@@ -110,21 +113,37 @@ func _check_exit() -> void:
 	_finish(_caption("failed", ""))
 
 
+static func _installed_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", ""))
+
+
 func _caption(state: String, version: String) -> String:
+	var installed := tr("Installed version: %s") % _installed_version()
+	var published := tr("Windows update channel: %s") % version
 	match state:
 		"latest":
-			return tr("You already have the latest version.")
+			return "%s\n\n%s\n%s" % [tr("No update needed."), installed, published]
 		"ahead":
-			return tr("This build is newer than the published Windows release.")
+			return (
+				"%s\n\n%s\n%s"
+				% [tr("Installed build is newer. No downgrade needed."), installed, published]
+			)
 		"downloading":
-			return tr("Downloading and checking version %s…") % version
-	return tr("Could not check or download the update. Your game was not changed.")
+			return (
+				"%s\n\n%s\n%s" % [tr("Downloading and verifying the update…"), installed, published]
+			)
+		"checking":
+			return "%s\n\n%s" % [tr("Checking the Windows release channel…"), installed]
+	return (
+		"%s\n\n%s"
+		% [tr("Could not check or download the update. Your game was not changed."), installed]
+	)
 
 
 func _show_message(key: String) -> void:
-	dialog_text = tr(key)
+	dialog_text = "%s\n\n%s" % [tr(key), tr("Installed version: %s") % _installed_version()]
 	ok_button_text = tr("OK")
-	popup_centered_clamped(Vector2i(500, 185), 0.92)
+	popup_centered_clamped(DIALOG_SIZE, 0.92)
 
 
 func _finish(message: String) -> void:
