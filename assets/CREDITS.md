@@ -1227,3 +1227,24 @@
 | `assets/art/fortress/keeps/6_wall_towers.webp` | Black Day, башни игрока в стене замка bridge, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
 | `assets/art/fortress/keeps/7_wall_towers.webp` | Black Day, башни игрока в стене замка bells, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
 | `assets/art/fortress/keeps/wall_tower_weapons.webp` | Black Day, пушка и баллиста на башнях в стене, выпечка Blender `tools/art/castles/wall_towers.py --weapons=1` | собственность проекта | 2026-12-24 |
+| `assets/art/fortress/keeps/6_even.webp` | Black Day, авторская правка боковых проломов поверх исходного запекания крепости, `tools/art/castles/bridge_bells/paint_damage.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/6_odd.webp` | Black Day, авторская правка боковых проломов поверх исходного запекания крепости, `tools/art/castles/bridge_bells/paint_damage.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/6_all.webp` | Black Day, авторская правка боковых проломов поверх исходного запекания крепости, `tools/art/castles/bridge_bells/paint_damage.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/7_even.webp` | Black Day, авторская правка боковых проломов поверх исходного запекания крепости, `tools/art/castles/bridge_bells/paint_damage.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/7_odd.webp` | Black Day, авторская правка боковых проломов поверх исходного запекания крепости, `tools/art/castles/bridge_bells/paint_damage.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/7_all.webp` | Black Day, авторская правка боковых проломов поверх исходного запекания крепости, `tools/art/castles/bridge_bells/paint_damage.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/1_even.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/crown_star_breach/` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/1_odd.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/crown_star_breach/` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/1_all.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/crown_star_breach/` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/2_even.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/crown_star_breach/` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/2_odd.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/crown_star_breach/` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/2_all.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/crown_star_breach/` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/3_even.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/repair_outer_345.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/3_odd.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/repair_outer_345.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/3_all.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/repair_outer_345.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/4_even.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/repair_outer_345.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/4_odd.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/repair_outer_345.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/4_all.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/repair_outer_345.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/5_even.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/repair_outer_345.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/5_odd.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/repair_outer_345.py` | собственность проекта | 2026-12-30 |
+| `assets/art/fortress/keeps/5_all.webp` | Black Day, авторская правка проломов из собственных исходных атласов Blender, `tools/art/castles/repair_outer_345.py` | собственность проекта | 2026-12-30 |

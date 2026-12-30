@@ -6,6 +6,7 @@ extends RefCounted
 ## of the screen and takes it from the picture of its state (standing, in ruins beside a
 ## standing neighbour, in ruins among ruins). Five sheets of one castle, one draw call a module.
 
+const Breach = preload("res://src/view/art/castle_breach_art.gd")
 const CornerDamage = preload("res://src/view/art/castle_corner_damage_art.gd")
 const INDEX_PATH: String = "res://assets/art/fortress/keeps/keeps.json"
 const ROOFS_PATH: String = "res://assets/art/fortress/keeps/roofs.json"
@@ -16,16 +17,14 @@ const ODD := 2
 const ALL := 3
 const FALLEN := 4
 const FRONT := -1
-## Screen px from the middle of a side wall's passage down to the foot of its arch, and the
-## size of the opening.
+## Side door opening and foot offset in screen px.
 const DOOR_FOOT: float = 28.0
 const DOOR := Vector2(17.0, 38.0)
 ## Screen px from a module's ground line up to its walk (BattleSpace.HEIGHT of its height).
 const WALK_LIFT: float = 60.0
 ## The runs along the screen meet the front and the rear this far inside them (field px).
 const CORNER: float = 32.0
-## Where the side walls' part of the picture ends in the court (tools/art/castles/pack.py):
-## screen px below its north edge and above its south one.
+## The side walls' north/south screen boundaries (tools/art/castles/pack.py).
 const INNER_NORTH: float = 72.0
 const INNER_SOUTH: float = 232.0
 ## How far the works of the front and the rear reach into the court beyond their faces.
@@ -146,8 +145,9 @@ func module(canvas: Node2D, siege: SiegeBattle, block: SiegeSegment, light: Colo
 		sheet = picture
 	var owned := areas(wall, block)
 	var patches := _module_tower_patches(siege, block, owned)
-	for area in owned:
-		_draw_partition(canvas, sheet, start, area, tint, patches)
+	var paint := func(area: Rect2, trailing: bool) -> void:
+		_draw_partition(canvas, _sheets[ALL] if trailing else sheet, start, area, tint, patches)
+	Breach.paint(wall, block, owned, WALK_LIFT, paint)
 	if (
 		_clip.is_empty()
 		and picture == null
