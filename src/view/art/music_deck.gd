@@ -5,7 +5,11 @@ extends Node
 ## Seconds one piece takes to give way to another.
 const FADE: float = 1.6
 ## Pieces mastered quieter or louder than the rest get so many dB (integrated loudness).
-const TRIM_DB: Dictionary[String, float] = {"music_woyens.ogg": 13.0, "music_undead.ogg": 8.0}
+const TRIM_DB: Dictionary[String, float] = {
+	"music_woyens.ogg": 13.0,
+	"music_siege.ogg": 13.0,
+	"music_undead.ogg": 8.0,
+}
 const SILENCE_DB: float = -80.0
 
 var current: AudioStream

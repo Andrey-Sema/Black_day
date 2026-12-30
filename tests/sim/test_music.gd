@@ -15,7 +15,13 @@ func test_music_follows_the_battle() -> void:
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.QUIET, "before the battle")
 	world.step()
-	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.COMBAT, "the fight")
+	assert_eq(
+		BattleFeedback.pick_music(world), BattleFeedback.SIEGE, "siege starts on the first tick"
+	)
+	assert_true(BattleFeedback.SIEGE.loop)
+	assert_eq(BattleFeedback.SIEGE.loop_offset, 0.0)
+	assert_near(BattleFeedback.SIEGE.get_length(), 160.0 + 155.0, 0.05)
+	assert_eq(Deck.trim(BattleFeedback.SIEGE), Deck.trim(BattleFeedback.TITLE))
 	var wall := world.siege.fortress
 	var gate := wall.segments[wall.gate_index]
 	gate.hp = gate.max_hp / 4
@@ -26,7 +32,7 @@ func test_music_follows_the_battle() -> void:
 	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.DEFEAT)
 
 
-func test_battles_without_a_faction_keep_the_old_loop() -> void:
+func test_field_battles_without_a_faction_keep_the_old_loop() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var world := BattleSetup.from_replay(db, BattleSetup.sandbox_replay(3, false))
 	world.step()

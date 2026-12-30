@@ -8,7 +8,8 @@ const MusicDeck := preload("res://src/view/art/music_deck.gd")
 const TITLE := preload("res://assets/audio/music_woyens.ogg")
 const QUIET := preload("res://assets/audio/music_quiet.ogg")
 const COMBAT := preload("res://assets/audio/music_combat.ogg")
-## Battle music for each enemy faction; other battles use COMBAT.
+## One continuous siege loop: Under the Vaults (160 s), then Stone Streets (155 s).
+const SIEGE := preload("res://assets/audio/music_siege.ogg")
 const THEMES: Dictionary[String, AudioStream] = {
 	"barons": preload("res://assets/audio/music_barons.ogg"),
 	"empire": preload("res://assets/audio/music_empire.ogg"),
@@ -394,8 +395,7 @@ func soundtrack(world: SimWorld) -> AudioStream:
 	return TITLE if title else pick_music(world)
 
 
-## The music for the moment: quiet before the battle, the enemy faction's theme while it
-## lasts, a tense loop while the gate is about to break, then a fanfare or a lament.
+## The gate warning overrides the siege score. Results take priority over both.
 static func pick_music(world: SimWorld) -> AudioStream:
 	var winner := world.get_winner()
 	if winner != SimWorld.NO_WINNER:
@@ -404,8 +404,8 @@ static func pick_music(world: SimWorld) -> AudioStream:
 		return VICTORY if winner == (1 if world.attacker_controlled else 0) else DEFEAT
 	if world.tick == 0:
 		return QUIET
-	if world.siege != null and gate_in_danger(world.siege):
-		return TENSION
+	if world.siege != null:
+		return TENSION if gate_in_danger(world.siege) else SIEGE
 	if world.front != null:
 		return THEMES.get(world.front.faction_id, COMBAT)
 	return COMBAT
