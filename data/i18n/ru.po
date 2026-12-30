@@ -9088,14 +9088,20 @@ msgstr "Проверяем, вышло ли обновление…"
 msgid "Update verified. Restarting Black Day…"
 msgstr "Обновление проверено. Перезапускаем Black Day…"
 
-msgid "You already have the latest version."
-msgstr "У тебя уже последняя версия."
+msgid "Installed version: %s"
+msgstr "Установленная версия: %s"
 
-msgid "This build is newer than the published Windows release."
-msgstr "У тебя более новая сборка, чем опубликована для Windows."
+msgid "Windows update channel: %s"
+msgstr "Версия в канале обновлений: %s"
 
-msgid "Downloading and checking version %s…"
-msgstr "Скачиваем и проверяем версию %s…"
+msgid "No update needed."
+msgstr "Обновление не требуется."
+
+msgid "Installed build is newer. No downgrade needed."
+msgstr "Установленная сборка новее. Обновление не требуется."
+
+msgid "Downloading and verifying the update…"
+msgstr "Скачиваем и проверяем обновление…"
 
 msgid "Could not check or download the update. Your game was not changed."
 msgstr "Не удалось проверить или скачать обновление. Игра не изменена."
