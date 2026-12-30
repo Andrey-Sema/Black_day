@@ -8,6 +8,7 @@ const Lean = preload("res://tests/sim/lean_enemy.gd")
 
 func _assault(id: String) -> void:
 	var db := GameDB.load_default(20)
+	db.rules.director.siege_seconds = 0  # 900 seconds take it on the first day
 	if id == "oak_barrier":
 		# 0.41.0 takes it on the first day; the numbers of 0.40.0 need the later one under test.
 		Lean.old_numbers(db)

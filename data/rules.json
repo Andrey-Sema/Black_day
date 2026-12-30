@@ -601,6 +601,8 @@
     "story_last_day_gold": [17000, 25500, 26860, 28220, 29580, 30940, 32300],
     "_raid_percent": "raid_percent: a campaign night raid brings this share of raid_budget + enemy_bonus_gold (after the daily growth), per difficulty: raids come every even night since 0.19.0.",
     "raid_percent": [50, 70, 90],
+    "_siege_seconds": "siege_seconds: the longest a siege lasts, march included, the same on every level: the campaign's defenses, the commander's battle, the expeditions' assaults and the attack practice. A scene's own clock comes first; night raids and endless sieges keep theirs. 0: the older terms (challenge_deadline_percent of the scene's seconds, story_assault_*), which replays recorded without a clock still use.",
+    "siege_seconds": 900,
     "challenge_deadline_percent": [220, 308, 420],
     "challenge_waves": [3, 3, 3],
     "max_pressure": 11000,

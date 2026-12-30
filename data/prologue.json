@@ -27,7 +27,7 @@
 			"calendar": [
 				{
 					"day": 1,
-					"clock": 360,
+					"clock": 900,
 					"vanguard": 800,
 					"crowd": 300,
 					"marches": [
@@ -144,7 +144,7 @@
 			"calendar": [
 				{
 					"day": 1,
-					"clock": 360,
+					"clock": 900,
 					"hidden_purse": true,
 					"vanguard": 600,
 					"crowd": 700,
@@ -167,7 +167,7 @@
 				},
 				{
 					"day": 8,
-					"clock": 720,
+					"clock": 900,
 					"hidden_purse": true,
 					"vanguard": 2000,
 					"crowd": 1500,

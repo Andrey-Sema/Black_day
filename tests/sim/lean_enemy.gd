@@ -28,6 +28,7 @@ static func old_levels(db: GameDB) -> GameDB:
 static func old_numbers(db: GameDB) -> GameDB:
 	db.siege.courtyard_layout_version = SiegeCatalog.LEGACY_COURT_LAYOUT
 	db.ranged_balance_version = GameDB.LEGACY_RANGED_BALANCE
+	db.rules.director.siege_seconds = 0  # the days recorded in these tests end by the older term
 	var saved: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(OLD_NUMBERS))
 	var units: Dictionary = saved["units"]
 	for id: String in units:
@@ -53,6 +54,7 @@ static func old_numbers(db: GameDB) -> GameDB:
 static func release_0417(db: GameDB) -> GameDB:
 	db.siege.courtyard_layout_version = SiegeCatalog.LEGACY_COURT_LAYOUT
 	db.ranged_balance_version = GameDB.LEGACY_RANGED_BALANCE
+	db.rules.director.siege_seconds = 0  # the days recorded in these tests end by the older term
 	for row: Array in [
 		[&"archer", 18, 28],
 		[&"crossbowman", 48, 64],

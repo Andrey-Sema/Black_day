@@ -1,29 +1,23 @@
 class_name OrderVoice
 extends Node2D
-## Squads answer an order: a short horn or drum call and a spoken line in a bubble over the
-## squad ("For the keep!"). The call is synthesized (tools/audio/build_sfx.py); the shout
-## under the line is a recorded soldier's yell (tools/audio/fetch_sounds.py).
+## Squads answer an order with a line in a bubble over the squad ("For the keep!") and the
+## quiet sound of men doing it: steps, a drawn sword, shields set down. Nobody shouts
+## (recordings: tools/audio/record_sfx.py).
 
 enum Kind { MOVE, ATTACK, HOLD, WALL, RETREAT, FORM }
 
-const MOVE_CALL := preload("res://assets/audio/ack_move.wav")
-const ATTACK_CALL := preload("res://assets/audio/ack_attack.wav")
-const HOLD_CALL := preload("res://assets/audio/ack_hold.wav")
-const CALLS: Dictionary[int, AudioStreamWAV] = {
-	Kind.MOVE: MOVE_CALL,
-	Kind.ATTACK: ATTACK_CALL,
-	Kind.HOLD: HOLD_CALL,
-	Kind.WALL: MOVE_CALL,
-	Kind.RETREAT: HOLD_CALL,
-	Kind.FORM: MOVE_CALL,
-}
-const SHOUTS: Array[AudioStream] = [
-	preload("res://assets/audio/shout_1.ogg"),
-	preload("res://assets/audio/shout_2.ogg"),
-	preload("res://assets/audio/shout_3.ogg"),
-	preload("res://assets/audio/shout_4.ogg"),
-	preload("res://assets/audio/shout_5.ogg"),
-	preload("res://assets/audio/shout_6.ogg"),
+const STEPS: Array[AudioStream] = [
+	preload("res://assets/audio/ack_move_1.ogg"),
+	preload("res://assets/audio/ack_move_2.ogg"),
+	preload("res://assets/audio/ack_move_3.ogg"),
+]
+const BLADES: Array[AudioStream] = [
+	preload("res://assets/audio/ack_attack_1.ogg"),
+	preload("res://assets/audio/ack_attack_2.ogg"),
+]
+const SHIELDS: Array[AudioStream] = [
+	preload("res://assets/audio/ack_hold_1.ogg"),
+	preload("res://assets/audio/ack_hold_2.ogg"),
 ]
 const LINES: Dictionary[int, Array] = {
 	Kind.MOVE: ["Moving!", "On our way!", "At once!"],
@@ -51,7 +45,6 @@ var bubbles: Array[Bubble] = []
 ## How many times the bubbles were drawn (for tests and profiling).
 var redraws: int = 0
 var _call := AudioStreamPlayer.new()
-var _shout := AudioStreamPlayer.new()
 var _time: float = 0.0
 var _quiet_until: float = 0.0
 var _turn: int = 0
@@ -74,24 +67,19 @@ class Bubble:
 func _ready() -> void:
 	z_index = 6
 	audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
-	_call.volume_db = -13.0
-	_shout.volume_db = -8.0
+	_call.volume_db = -9.0
 	_call.bus = GameOptions.VOICE_BUS
-	_shout.bus = GameOptions.VOICE_BUS
 	add_child(_call)
-	add_child(_shout)
 
 
 func _exit_tree() -> void:
-	for player: AudioStreamPlayer in [_call, _shout]:
-		player.stop()
-		player.stream = null
+	_call.stop()
+	_call.stream = null
 
 
 func reset() -> void:
-	for player: AudioStreamPlayer in [_call, _shout]:
-		player.stop()
-		player.stream = null
+	_call.stop()
+	_call.stream = null
 	_quiet_until = _time
 	bubbles.clear()
 	queue_redraw()
@@ -122,6 +110,16 @@ static func kind_of(command: SimCommand) -> int:
 	return -1
 
 
+## What is heard when a squad carries out an order of [param kind].
+static func sounds_of(kind: int) -> Array[AudioStream]:
+	match kind:
+		Kind.ATTACK:
+			return BLADES
+		Kind.HOLD:
+			return SHIELDS
+	return STEPS
+
+
 static func squads_of(command: SimCommand) -> PackedInt32Array:
 	if command is SquadCommand:
 		return (command as SquadCommand).squad_ids
@@ -148,11 +146,10 @@ func acknowledge(command: SimCommand) -> void:
 			break
 	bubbles.append(Bubble.new(squads[0], line, _time + BUBBLE_SECONDS))
 	if audible:
-		_call.stream = CALLS[kind]
+		var takes := sounds_of(kind)
+		_call.stream = takes[_turn % takes.size()]
+		_call.pitch_scale = 0.96 + 0.03 * float(_turn % 4)
 		_call.play()
-		_shout.stream = SHOUTS[_turn % SHOUTS.size()]
-		_shout.pitch_scale = 0.94 + 0.04 * float(_turn % 4)
-		_shout.play()
 
 
 func update(delta: float) -> void:

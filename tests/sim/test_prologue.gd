@@ -66,7 +66,7 @@ func test_the_second_siege_costs_the_enemy_a_hundred_and_eighty_thousand() -> vo
 	var gold := world.siege.scripted.gold + world.commander.budget + world.commander.west_budget
 	assert_near(gold, 180000.0, 3000.0, "medium")
 	assert_true(world.commander.purse_hidden)
-	assert_eq(world.siege.assault_end, 720 * SimWorld.TICK_RATE)
+	assert_eq(world.siege.assault_end, 900 * SimWorld.TICK_RATE)
 
 
 func test_a_profile_remembers_the_prologue() -> void:

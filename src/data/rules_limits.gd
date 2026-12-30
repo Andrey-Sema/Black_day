@@ -375,6 +375,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.story_first_day_gold": Vector2(100, 140000),
 	"director.story_last_day_gold": Vector2(100, 140000),
 	"director.raid_percent": Vector2(10, 300),
+	"director.siege_seconds": Vector2(0, 1200),
 	"director.challenge_deadline_percent": Vector2(50, RulesCatalog.MAX_DEADLINE_PERCENT),
 	"director.challenge_waves": Vector2(1, 6),
 	"director.extra_squads": Vector2(0, 40),

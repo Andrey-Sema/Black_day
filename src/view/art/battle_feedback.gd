@@ -3,23 +3,6 @@ extends Node2D
 
 ## The wind over the field, under the music while a battle lasts.
 const WIND := preload("res://assets/audio/ambience_wind.ogg")
-const MusicDeck := preload("res://src/view/art/music_deck.gd")
-## The title menu, its settings and the world map: "While the City Wakes", the project's own.
-const TITLE := preload("res://assets/audio/music_woyens.ogg")
-const QUIET := preload("res://assets/audio/music_quiet.ogg")
-const COMBAT := preload("res://assets/audio/music_combat.ogg")
-## One continuous siege loop: Under the Vaults (160 s), then Stone Streets (155 s).
-const SIEGE := preload("res://assets/audio/music_siege.ogg")
-const THEMES: Dictionary[String, AudioStream] = {
-	"barons": preload("res://assets/audio/music_barons.ogg"),
-	"empire": preload("res://assets/audio/music_empire.ogg"),
-	"horde": preload("res://assets/audio/music_horde.ogg"),
-	"undead": preload("res://assets/audio/music_undead.ogg"),
-	"beasts": preload("res://assets/audio/music_beasts.ogg"),
-}
-const TENSION := preload("res://assets/audio/music_tension.ogg")
-const VICTORY := preload("res://assets/audio/music_victory.ogg")
-const DEFEAT := preload("res://assets/audio/music_defeat.ogg")
 const BREATH_FLAMES: int = 9
 ## Music loudness (dB), and how far it steps back while a mumbled line is heard (Babble).
 const MUSIC_DB: float = -21.0
@@ -35,6 +18,8 @@ const EVERYWHERE := Rect2(-1e9, -1e9, 2e9, 2e9)
 
 var soldiers: SoldierArt
 var talk := TalkView.new()
+## The music of the menus and the battle; the music window plays and rearranges it.
+var jukebox := Jukebox.new()
 var subtitle: String = ""
 ## A covering title/menu owns audio immediately, including frames held by the worker.
 var title: bool = false:
@@ -45,12 +30,11 @@ var title: bool = false:
 		if title:
 			_stop_battle_audio()
 			if _audible:
-				_music.turn_to(TITLE)
+				jukebox.follow(&"menu")
 var _subtitle_until: float = 0.0
 var _audible: bool = true
 
 var _voices: Array[AudioStreamPlayer2D] = []
-var _music := MusicDeck.new()
 var _wind := AudioStreamPlayer.new()
 var _din := AudioStreamPlayer.new()
 ## How fierce the fighting is (0..1): each blow or death adds, it fades in seconds.
@@ -130,14 +114,13 @@ func _ready() -> void:
 	add_child(_expedition_signs)
 	talk.z_as_relative = false
 	add_child(talk)
-	add_child(_music)
+	add_child(jukebox)
 	add_child(_wind)
 	add_child(_din)
 	# The dummy driver never mixes, so stopped playbacks are never released: stay silent.
 	_audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
 	if not _audible:
 		return
-	_music.once = [VICTORY, DEFEAT]
 	_wind.stream = WIND
 	_wind.volume_db = -12.0
 	_wind.bus = GameOptions.EFFECTS_BUS
@@ -157,7 +140,7 @@ func _ready() -> void:
 ## Players still holding a stream at shutdown keep their playback alive and the engine
 ## reports leaked AudioStream instances, so every voice is stopped and released here.
 func _exit_tree() -> void:
-	_music.silence()
+	jukebox.silence()
 	if _wind.finished.is_connected(_restart_wind):
 		_wind.finished.disconnect(_restart_wind)
 	_stop_battle_audio()
@@ -328,7 +311,7 @@ func update(
 		_snapshot.capture(world, cull, _index_marks)
 		_captured = world
 	if _audible:
-		_music.turn_to(soundtrack(world))
+		jukebox.follow(soundtrack(world))
 	if title:
 		_launch_tick = world.tick  # don't replay launches from the covered battle on return
 	else:
@@ -383,32 +366,31 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 		_din.volume_db = BattleSounds.din_volume(_heat, _zoom)
 	_duck = move_toward(_duck, talk.babble.heard_share(), delta * 4.0)
 	if _audible:
-		_music.step(delta, music_volume(_duck))
+		jukebox.step(delta, music_volume(_duck))
 	_air.queue_redraw()
 	_moving.queue_redraw()
 	_tower_casters.refresh(_snapshot, _alpha, _shown)
 	_damage_debris.advance(elapsed, ticker.paused, _shown)
 
 
-## Music follows the covering menu, independently of the current world.
-func soundtrack(world: SimWorld) -> AudioStream:
-	return TITLE if title else pick_music(world)
+## The scene the music plays for (MusicLibrary.SCENES): the covering menu, independently of
+## the current world, or the battle under it.
+func soundtrack(world: SimWorld) -> StringName:
+	return &"menu" if title else scene_of(world)
 
 
-## The gate warning overrides the siege score. Results take priority over both.
-static func pick_music(world: SimWorld) -> AudioStream:
+## The gate warning goes over the siege's score, the battle's result over both.
+static func scene_of(world: SimWorld) -> StringName:
 	var winner := world.get_winner()
 	if winner != SimWorld.NO_WINNER:
 		if winner == SimWorld.DRAW:
-			return QUIET
-		return VICTORY if winner == (1 if world.attacker_controlled else 0) else DEFEAT
+			return &"calm"
+		return &"victory" if winner == (1 if world.attacker_controlled else 0) else &"defeat"
 	if world.tick == 0:
-		return QUIET
-	if world.siege != null:
-		return TENSION if gate_in_danger(world.siege) else SIEGE
-	if world.front != null:
-		return THEMES.get(world.front.faction_id, COMBAT)
-	return COMBAT
+		return &"calm"
+	if world.siege != null and gate_in_danger(world.siege):
+		return &"alarm"
+	return &"siege"
 
 
 ## A ram is battering the gate, or the gate has a third of its strength left.

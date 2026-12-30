@@ -501,6 +501,8 @@ func _mobile_back() -> void:
 	var hud := _battle._hud
 	if hud.options_popup.visible:
 		hud.options_popup.close_requested.emit()
+	elif hud.music.visible:
+		hud.music.close()
 	elif hud.bindings.visible:
 		hud.bindings.hide()
 	elif hud.field_guide.visible:

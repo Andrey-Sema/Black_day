@@ -77,6 +77,8 @@ var battle_hints: bool = true
 ## Refused battles stay on GDScript; an explicit off setting is preserved.
 var native_battles: bool = true
 var seen_hints: PackedStringArray = []
+## The music player: the game's score or the player's own lists.
+var music := MusicChoice.new()
 var _path: String = PATH
 
 
@@ -136,6 +138,7 @@ func apply(data: Dictionary) -> void:
 		for i in mini(list.size(), volumes.size()):
 			volumes[i] = clampi(DataConvert.to_int(list[i], volumes[i]), 0, 100)
 	battle_hints = DataConvert.to_bool(data.get("battle_hints"), true)
+	music.apply(data.get("music"))
 	native_battles = DataConvert.to_bool(data.get("native_battles"), true)
 	seen_hints.clear()
 	var seen: Variant = data.get("seen_hints")
@@ -182,6 +185,7 @@ func snapshot() -> Dictionary:
 		"battle_hints": battle_hints,
 		"native_battles": native_battles,
 		"seen_hints": Array(seen_hints),
+		"music": music.snapshot(),
 	}
 
 

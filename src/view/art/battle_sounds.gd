@@ -1,24 +1,29 @@
 class_name BattleSounds
 extends RefCounted
-## What the battle sounds like (view only): the banks of recorded takes, how loud each one
+## What the battle sounds like (view only): the banks of takes, how loud each one
 ## is, who hears what, and how spatial players are prepared. Single soldiers are heard only
 ## where the camera is zoomed in; from
 ## afar the fighting is a distant din. BattleFeedback plays them.
 
-## Battle sounds (tools/audio/fetch_sounds.py, sources in assets/CREDITS.md). A bank holds
+## Battle sounds: real recordings cut by tools/audio/record_sfx.py. A bank holds
 ## takes of one sound: the voices take them in turn, so a volley does not repeat one take.
 const MUSKET: Array[AudioStream] = [
 	preload("res://assets/audio/musket_1.ogg"),
 	preload("res://assets/audio/musket_2.ogg"),
 	preload("res://assets/audio/musket_3.ogg"),
+	preload("res://assets/audio/musket_4.ogg"),
 ]
 const BOW: Array[AudioStream] = [
 	preload("res://assets/audio/bow_1.ogg"),
 	preload("res://assets/audio/bow_2.ogg"),
+	preload("res://assets/audio/bow_3.ogg"),
+	preload("res://assets/audio/bow_4.ogg"),
 ]
 const ARROW_HIT: Array[AudioStream] = [
 	preload("res://assets/audio/arrow_hit_1.ogg"),
 	preload("res://assets/audio/arrow_hit_2.ogg"),
+	preload("res://assets/audio/arrow_hit_3.ogg"),
+	preload("res://assets/audio/arrow_hit_4.ogg"),
 ]
 const CLASH: Array[AudioStream] = [
 	preload("res://assets/audio/clash_1.ogg"),
@@ -27,15 +32,25 @@ const CLASH: Array[AudioStream] = [
 	preload("res://assets/audio/clash_4.ogg"),
 	preload("res://assets/audio/clash_5.ogg"),
 	preload("res://assets/audio/clash_6.ogg"),
+	preload("res://assets/audio/clash_7.ogg"),
+	preload("res://assets/audio/clash_8.ogg"),
+	preload("res://assets/audio/clash_9.ogg"),
+	preload("res://assets/audio/clash_10.ogg"),
+	preload("res://assets/audio/clash_11.ogg"),
+	preload("res://assets/audio/clash_12.ogg"),
 ]
 const HEAVY_HIT: Array[AudioStream] = [
 	preload("res://assets/audio/heavy_hit_1.ogg"),
 	preload("res://assets/audio/heavy_hit_2.ogg"),
 	preload("res://assets/audio/heavy_hit_3.ogg"),
+	preload("res://assets/audio/heavy_hit_4.ogg"),
+	preload("res://assets/audio/heavy_hit_5.ogg"),
 ]
 const SPLINTER: Array[AudioStream] = [
 	preload("res://assets/audio/splinter_1.ogg"),
 	preload("res://assets/audio/splinter_2.ogg"),
+	preload("res://assets/audio/splinter_3.ogg"),
+	preload("res://assets/audio/splinter_4.ogg"),
 ]
 const DEATH: Array[AudioStream] = [
 	preload("res://assets/audio/death_1.ogg"),
@@ -44,22 +59,30 @@ const DEATH: Array[AudioStream] = [
 	preload("res://assets/audio/death_4.ogg"),
 	preload("res://assets/audio/death_5.ogg"),
 	preload("res://assets/audio/death_6.ogg"),
+	preload("res://assets/audio/death_7.ogg"),
+	preload("res://assets/audio/death_8.ogg"),
 ]
 const CANNON: Array[AudioStream] = [
 	preload("res://assets/audio/cannon_1.ogg"),
 	preload("res://assets/audio/cannon_2.ogg"),
+	preload("res://assets/audio/cannon_3.ogg"),
 ]
 const CATAPULT: Array[AudioStream] = [
 	preload("res://assets/audio/catapult_1.ogg"),
 	preload("res://assets/audio/catapult_2.ogg"),
+	preload("res://assets/audio/catapult_3.ogg"),
 ]
 const IMPACT: Array[AudioStream] = [
 	preload("res://assets/audio/impact_1.ogg"),
 	preload("res://assets/audio/impact_2.ogg"),
 	preload("res://assets/audio/impact_3.ogg"),
+	preload("res://assets/audio/impact_4.ogg"),
 ]
-const DRAGON_FIRE: Array[AudioStream] = [preload("res://assets/audio/dragon_fire.ogg")]
-const ALARM: Array[AudioStream] = [preload("res://assets/audio/war_horn.ogg")]
+const DRAGON_FIRE: Array[AudioStream] = [
+	preload("res://assets/audio/dragon_fire_1.ogg"),
+	preload("res://assets/audio/dragon_fire_2.ogg"),
+]
+const ALARM: Array[AudioStream] = [preload("res://assets/audio/alarm.ogg")]
 ## Loudness of each bank (dB), set against the others by ear.
 const LOUDNESS: Dictionary[String, float] = {
 	"musket": -4.0,
@@ -84,7 +107,7 @@ const LOCAL_SOUNDS: Array[String] = [
 ## Zoom where single soldiers start to be heard, and where they are heard in full.
 const NEAR_FROM: float = 1.15
 const NEAR_FULL: float = 1.9
-## Loud sounds (engines, blasts, the horn) at the widest zoom: this share of their loudness.
+## Loud sounds (engines, blasts, the alarm) at the widest zoom: this share of their loudness.
 const FAR_SHARE: float = 0.35
 ## The fighting heard from afar: rises with blows and deaths, fades as the camera zooms in.
 const DIN := preload("res://assets/audio/battle_din.ogg")
@@ -176,7 +199,7 @@ static func caption(sound: String) -> String:
 		"musket":
 			return "Gunfire"
 		"death":
-			return "A soldier cries out"
+			return "A soldier falls"
 		"dragon_fire":
 			return "Dragon fire"
 	return ""

@@ -4,36 +4,6 @@
 			"title": "Music",
 			"entries": [
 				{
-					"work": "Band of Thieves",
-					"author": "DJ K-ManZ",
-					"source": "https://opengameart.org/content/band-of-thieves",
-					"license": "CC BY 3.0",
-					"license_url": "https://creativecommons.org/licenses/by/3.0/",
-					"files": [
-						"music_combat.ogg"
-					]
-				},
-				{
-					"work": "Dragon Tail Tavern",
-					"author": "jan125",
-					"source": "https://opengameart.org/content/dragon-tail-tavern",
-					"license": "CC BY 4.0",
-					"license_url": "https://creativecommons.org/licenses/by/4.0/",
-					"files": [
-						"music_barons.ogg"
-					]
-				},
-				{
-					"work": "Quirky Goblins",
-					"author": "Eric Matyas, www.soundimage.org",
-					"source": "https://opengameart.org/content/quirky-goblins-looping",
-					"license": "CC BY 3.0",
-					"license_url": "https://creativecommons.org/licenses/by/3.0/",
-					"files": [
-						"music_undead.ogg"
-					]
-				},
-				{
 					"work": "Medieval: The Old Tower Inn",
 					"author": "RandomMind",
 					"source": "https://opengameart.org/content/medieval-the-old-tower-inn",
@@ -41,36 +11,6 @@
 					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
 					"files": [
 						"music_quiet.ogg"
-					]
-				},
-				{
-					"work": "Medieval: King's Feast",
-					"author": "RandomMind",
-					"source": "https://opengameart.org/content/medieval-kings-feast",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"music_empire.ogg"
-					]
-				},
-				{
-					"work": "Orcs Victorious",
-					"author": "bobjt",
-					"source": "https://opengameart.org/content/orcs-victorious",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"music_horde.ogg"
-					]
-				},
-				{
-					"work": "Bagpipes With Drums",
-					"author": "tozan",
-					"source": "https://opengameart.org/content/bagpipes-with-drums",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"music_beasts.ogg"
 					]
 				},
 				{
@@ -109,154 +49,32 @@
 			"title": "Sound effects",
 			"entries": [
 				{
-					"work": "Fantasy SFX Pack Vol 1",
-					"author": "JC Sounds",
-					"source": "https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1",
-					"license": "CC BY 4.0",
-					"license_url": "https://creativecommons.org/licenses/by/4.0/",
+					"work": "Crossbow Firing and Hitting Target",
+					"author": "Ali_6868",
+					"source": "https://freesound.org/s/384919/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"arrow_hit_3.ogg",
+						"bow_4.ogg"
+					]
+				},
+				{
+					"work": "Razorback Archery",
+					"author": "arcandio",
+					"source": "https://freesound.org/s/347884/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
 					"files": [
 						"bow_1.ogg",
 						"bow_2.ogg",
-						"arrow_hit_1.ogg",
-						"arrow_hit_2.ogg",
-						"clash_1.ogg",
-						"clash_2.ogg",
-						"clash_3.ogg",
-						"heavy_hit_1.ogg",
-						"heavy_hit_2.ogg",
-						"heavy_hit_3.ogg",
-						"dragon_fire.ogg"
+						"bow_3.ogg"
 					]
 				},
 				{
-					"work": "25 CC0 bang / firework SFX",
-					"author": "rubberduck",
-					"source": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"musket_1.ogg",
-						"musket_2.ogg",
-						"musket_3.ogg",
-						"cannon_2.ogg",
-						"impact_2.ogg"
-					]
-				},
-				{
-					"work": "100 CC0 metal and wood SFX",
-					"author": "rubberduck",
-					"source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"splinter_1.ogg",
-						"splinter_2.ogg",
-						"catapult_1.ogg",
-						"catapult_2.ogg",
-						"ui_build.ogg"
-					]
-				},
-				{
-					"work": "80 CC0 creature SFX",
-					"author": "rubberduck",
-					"source": "https://opengameart.org/content/80-cc0-creature-sfx",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"dragon_fire.ogg"
-					]
-				},
-				{
-					"work": "20 Sword Sound Effects (Attacks and Clashes)",
-					"author": "StarNinjas",
-					"source": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"clash_4.ogg",
-						"clash_5.ogg",
-						"clash_6.ogg"
-					]
-				},
-				{
-					"work": "Crowd Shouting/Speaking Ambience",
-					"author": "StarNinjas",
-					"source": "https://opengameart.org/content/crowd-shoutingspeaking-ambience",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"battle_din.ogg"
-					]
-				},
-				{
-					"work": "Death sounds",
-					"author": "exewin",
-					"source": "https://opengameart.org/content/death-sounds-0",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"death_1.ogg",
-						"death_2.ogg",
-						"death_3.ogg",
-						"death_4.ogg",
-						"death_5.ogg",
-						"death_6.ogg"
-					]
-				},
-				{
-					"work": "Cannon fire",
-					"author": "thimras",
-					"source": "https://opengameart.org/content/cannon-fire",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"cannon_1.ogg"
-					]
-				},
-				{
-					"work": "Battle at sea",
-					"author": "thimras",
-					"source": "https://opengameart.org/content/battle-at-sea",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"impact_1.ogg"
-					]
-				},
-				{
-					"work": "Muffled Distant Explosion",
-					"author": "Nenad Simic",
-					"source": "https://opengameart.org/content/muffled-distant-explosion",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"impact_3.ogg"
-					]
-				},
-				{
-					"work": "Their Coming (generic horn sound)",
-					"author": "StumpyStrust",
-					"source": "https://opengameart.org/content/their-coming-generic-horn-sound",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"war_horn.ogg"
-					]
-				},
-				{
-					"work": "Mild Wind Background Noise",
-					"author": "bashar3a",
-					"source": "https://opengameart.org/content/mild-wind-background-noise",
-					"license": "CC0 1.0",
-					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-					"files": [
-						"ambience_wind.ogg"
-					]
-				},
-				{
-					"work": "UI Sound Effects",
-					"author": "Robin Lamb",
-					"source": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications",
+					"work": "Wooden Click",
+					"author": "BenjaminNelan",
+					"source": "https://freesound.org/s/321083/",
 					"license": "CC0 1.0",
 					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
 					"files": [
@@ -264,18 +82,397 @@
 					]
 				},
 				{
-					"work": "Male Grunt/Yelling sounds",
-					"author": "haeldb",
-					"source": "https://opengameart.org/content/male-gruntyelling-sounds",
+					"work": "old musket bang",
+					"author": "bruno.auzet",
+					"source": "https://freesound.org/s/538795/",
 					"license": "CC0 1.0",
 					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
 					"files": [
-						"shout_1.ogg",
-						"shout_2.ogg",
-						"shout_3.ogg",
-						"shout_4.ogg",
-						"shout_5.ogg",
-						"shout_6.ogg"
+						"musket_1.ogg",
+						"musket_4.ogg"
+					]
+				},
+				{
+					"work": "R01-04-Catapult Launch",
+					"author": "craigsmith",
+					"source": "https://freesound.org/s/479922/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"catapult_1.ogg",
+						"catapult_2.ogg",
+						"catapult_3.ogg"
+					]
+				},
+				{
+					"work": "Natural Native Flute with Lush Reverb",
+					"author": "CVLTIV8R",
+					"source": "https://freesound.org/s/816095/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"alarm.ogg"
+					]
+				},
+				{
+					"work": "Vikings in battle",
+					"author": "DeadVDI",
+					"source": "https://freesound.org/s/376646/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"battle_din.ogg"
+					]
+				},
+				{
+					"work": "Body fall_02",
+					"author": "deleted_user_2104797",
+					"source": "https://freesound.org/s/346694/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"death_3.ogg",
+						"death_7.ogg",
+						"heavy_hit_4.ogg"
+					]
+				},
+				{
+					"work": "Stone crash",
+					"author": "discofield",
+					"source": "https://freesound.org/s/711657/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"impact_1.ogg",
+						"impact_4.ogg"
+					]
+				},
+				{
+					"work": "Body fall",
+					"author": "DylanTheFish",
+					"source": "https://freesound.org/s/417994/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"death_1.ogg",
+						"death_6.ogg",
+						"heavy_hit_2.ogg"
+					]
+				},
+				{
+					"work": "Leather Movement",
+					"author": "EminYILDIRIM",
+					"source": "https://freesound.org/s/536087/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"ack_hold_2.ogg",
+						"death_6.ogg",
+						"death_7.ogg",
+						"death_8.ogg"
+					]
+				},
+				{
+					"work": "musket",
+					"author": "fennelliott",
+					"source": "https://freesound.org/s/347647/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"musket_1.ogg",
+						"musket_2.ogg"
+					]
+				},
+				{
+					"work": "sword against sword",
+					"author": "Fenodyrie",
+					"source": "https://freesound.org/s/568790/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"clash_1.ogg",
+						"clash_10.ogg",
+						"clash_12.ogg",
+						"clash_3.ogg",
+						"clash_5.ogg",
+						"clash_8.ogg"
+					]
+				},
+				{
+					"work": "summer meadow with wind",
+					"author": "Garuda1982",
+					"source": "https://freesound.org/s/639459/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"ambience_wind.ogg"
+					]
+				},
+				{
+					"work": "fire-whoosh",
+					"author": "hnhnh",
+					"source": "https://freesound.org/s/244926/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"dragon_fire_2.ogg"
+					]
+				},
+				{
+					"work": "Body falling to floor",
+					"author": "jmdh",
+					"source": "https://freesound.org/s/181177/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"death_4.ogg",
+						"death_5.ogg",
+						"heavy_hit_1.ogg",
+						"heavy_hit_3.ogg",
+						"heavy_hit_5.ogg"
+					]
+				},
+				{
+					"work": "ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01",
+					"author": "JoeDinesSound",
+					"source": "https://freesound.org/s/534956/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"arrow_hit_4.ogg"
+					]
+				},
+				{
+					"work": "Bag of chainmail chunks",
+					"author": "kermite607",
+					"source": "https://freesound.org/s/361798/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"ack_attack_2.ogg",
+						"death_1.ogg",
+						"death_2.ogg",
+						"death_3.ogg",
+						"death_4.ogg",
+						"death_5.ogg"
+					]
+				},
+				{
+					"work": "cannon",
+					"author": "Kneeling",
+					"source": "https://freesound.org/s/448002/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"cannon_2.ogg"
+					]
+				},
+				{
+					"work": "BODY FALL - V HVY - DIRT",
+					"author": "leonelmail",
+					"source": "https://freesound.org/s/504626/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"death_2.ogg",
+						"death_8.ogg"
+					]
+				},
+				{
+					"work": "Basic Fire Whoosh 2",
+					"author": "LookIMadeAThing",
+					"source": "https://freesound.org/s/260555/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"dragon_fire_1.ogg"
+					]
+				},
+				{
+					"work": "Sword Hits",
+					"author": "lucabia",
+					"source": "https://freesound.org/s/276874/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"clash_11.ogg",
+						"clash_2.ogg",
+						"clash_4.ogg",
+						"clash_6.ogg",
+						"clash_9.ogg"
+					]
+				},
+				{
+					"work": "Hammering on Wood",
+					"author": "lucaslara",
+					"source": "https://freesound.org/s/154465/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"ui_build.ogg"
+					]
+				},
+				{
+					"work": "Concrete SMASH 2",
+					"author": "magnuswaker",
+					"source": "https://freesound.org/s/522099/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"impact_2.ogg",
+						"impact_3.ogg"
+					]
+				},
+				{
+					"work": "squad march",
+					"author": "martian",
+					"source": "https://freesound.org/s/333907/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"ack_move_1.ogg",
+						"ack_move_2.ogg",
+						"ack_move_3.ogg"
+					]
+				},
+				{
+					"work": "Arrow_Hit_1",
+					"author": "Mythmazter",
+					"source": "https://freesound.org/s/708223/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"arrow_hit_2.ogg"
+					]
+				},
+				{
+					"work": "shield guard",
+					"author": "nekoninja",
+					"source": "https://freesound.org/s/370203/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"ack_hold_1.ogg",
+						"ack_hold_2.ogg"
+					]
+				},
+				{
+					"work": "Stone dropping to ground",
+					"author": "northern87",
+					"source": "https://freesound.org/s/369981/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"impact_2.ogg",
+						"impact_4.ogg"
+					]
+				},
+				{
+					"work": "Shield / sword hits",
+					"author": "PixelsphereStudios",
+					"source": "https://freesound.org/s/182112/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"heavy_hit_1.ogg",
+						"heavy_hit_2.ogg",
+						"heavy_hit_3.ogg",
+						"heavy_hit_4.ogg",
+						"heavy_hit_5.ogg"
+					]
+				},
+				{
+					"work": "Cannon Shot",
+					"author": "qubodup",
+					"source": "https://freesound.org/s/187767/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"cannon_1.ogg"
+					]
+				},
+				{
+					"work": "Distant Gunshot",
+					"author": "Resaural",
+					"source": "https://freesound.org/s/541164/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"musket_3.ogg",
+						"musket_4.ogg"
+					]
+				},
+				{
+					"work": "Drawing Sword Sound 03",
+					"author": "Robhog",
+					"source": "https://freesound.org/s/684749/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"ack_attack_1.ogg",
+						"ack_attack_2.ogg"
+					]
+				},
+				{
+					"work": "Cannon explosion sound 4",
+					"author": "SamsterBirdies",
+					"source": "https://freesound.org/s/621003/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"cannon_3.ogg"
+					]
+				},
+				{
+					"work": "Foley Elements Wood Breaking",
+					"author": "Sonicquinn",
+					"source": "https://freesound.org/s/518791/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"splinter_2.ogg",
+						"splinter_3.ogg",
+						"splinter_4.ogg"
+					]
+				},
+				{
+					"work": "wood breaking",
+					"author": "SoundCollectah",
+					"source": "https://freesound.org/s/109359/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"splinter_1.ogg"
+					]
+				},
+				{
+					"work": "Sword clash 1",
+					"author": "spycrah",
+					"source": "https://freesound.org/s/471095/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"clash_7.ogg"
+					]
+				},
+				{
+					"work": "Arrow Impact",
+					"author": "Twisted_Euphoria",
+					"source": "https://freesound.org/s/205938/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"arrow_hit_1.ogg"
+					]
+				},
+				{
+					"work": "cello-D2",
+					"author": "xserra",
+					"source": "https://freesound.org/s/257996/",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"alarm.ogg"
 					]
 				}
 			]

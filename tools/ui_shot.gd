@@ -3,7 +3,7 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/ui_shot.gd -- \
 ##       --out=/tmp/ui --locale=ru --tab=army --class=ranged
 ## Writes <out>_<tab>.png for the chosen tab (army, keep, towers, walls).
-## --window=options|doctrines|bindings|credits|commanders|market|forge opens that window over
+## --window=options|doctrines|bindings|credits|music|commanders|market|forge opens that window over
 ## the bar and writes
 ## <out>_<window>.png instead; --subtab=N picks the options page, --branch=N the doctrine.
 
@@ -115,6 +115,20 @@ func _open_window(campaign: Node) -> void:
 			var popup := _hud.get("options_popup") as Node
 			popup.call("open")
 			(popup.get("_tabs") as TabContainer).current_tab = _subtab
+		"music":
+			var music := _hud.get("music") as MusicWindow
+			var options := GameOptions.new()
+			options._path = "user://ui-shot-options.json"
+			options.music.add_playlist(tr("Playlist %d") % 1)
+			options.music.set_tracks("list:0", ["walls", "woyens", "vaults", "tension"])
+			var player := Jukebox.new()
+			player.deck.audible = false
+			_hud.add_child(player)
+			music.bind(player, options)
+			player.step(0.1, 0.0)
+			music.open()
+			var sources: Array[String] = ["score", "all", "battle", "list:0"]
+			music.show_source(sources[_subtab])
 		"doctrines":
 			var doctrines := campaign.get("doctrines") as Node
 			doctrines.call("listen", "doctrines", "")

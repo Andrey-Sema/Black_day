@@ -10,6 +10,7 @@ func before_each() -> void:
 	# These levers are the scene's climax: no build-up over the days (test_long_scenes).
 	db.rules.director.scene_first_day_percent = 100
 	db.rules.director.scene_last_day_percent = 100
+	db.rules.director.siege_seconds = 0  # the levels' own terms (test_siege_clock has the common one)
 
 
 func test_challenges_grow_harder_in_order() -> void:

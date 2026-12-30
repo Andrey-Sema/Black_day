@@ -1,7 +1,6 @@
 extends TestCase
-## The battle music follows the battle: quiet before it, the combat loop (Act 1 has no enemy
-## factions), a tense loop while the gate is about to fall, then a fanfare or a lament.
-const Deck := preload("res://src/view/art/music_deck.gd")
+## What the battle sounds like: the scene the music follows, the banks of real recordings and
+## who hears them. The player and its lists are tested in test_jukebox.gd.
 
 
 func test_music_follows_the_battle() -> void:
@@ -13,30 +12,17 @@ func test_music_follows_the_battle() -> void:
 	state.challenge = 1
 	assert_true(CampaignBattle.begin(state, false))
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.QUIET, "before the battle")
+	assert_eq(BattleFeedback.scene_of(world), &"calm", "before the battle")
 	world.step()
-	assert_eq(
-		BattleFeedback.pick_music(world), BattleFeedback.SIEGE, "siege starts on the first tick"
-	)
-	assert_true(BattleFeedback.SIEGE.loop)
-	assert_eq(BattleFeedback.SIEGE.loop_offset, 0.0)
-	assert_near(BattleFeedback.SIEGE.get_length(), 160.0 + 155.0, 0.05)
-	assert_eq(Deck.trim(BattleFeedback.SIEGE), Deck.trim(BattleFeedback.TITLE))
+	assert_eq(BattleFeedback.scene_of(world), &"siege", "siege starts on the first tick")
 	var wall := world.siege.fortress
 	var gate := wall.segments[wall.gate_index]
 	gate.hp = gate.max_hp / 4
-	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.TENSION, "the gate is about to fall")
+	assert_eq(BattleFeedback.scene_of(world), &"alarm", "the gate is about to fall")
 	world.siege.winner = 0
-	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.VICTORY)
+	assert_eq(BattleFeedback.scene_of(world), &"victory")
 	world.siege.winner = 1
-	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.DEFEAT)
-
-
-func test_field_battles_without_a_faction_keep_the_old_loop() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	var world := BattleSetup.from_replay(db, BattleSetup.sandbox_replay(3, false))
-	world.step()
-	assert_eq(BattleFeedback.pick_music(world), BattleFeedback.COMBAT)
+	assert_eq(BattleFeedback.scene_of(world), &"defeat")
 
 
 func test_every_blow_and_launch_has_a_sound_bank() -> void:
@@ -61,6 +47,22 @@ func test_every_blow_and_launch_has_a_sound_bank() -> void:
 		assert_true(sound == "alarm" or takes != BattleSounds.ALARM, "%s has its own bank" % sound)
 		for take in takes:
 			assert_true(take != null and take.get_length() > 0.05, "%s: a real take" % sound)
+
+
+## A sword that rings the same every time was the players' complaint: takes of a bank differ.
+func test_a_bank_does_not_repeat_one_take() -> void:
+	assert_true(BattleSounds.CLASH.size() >= 12, "enough swords for a melee")
+	for sound: String in BattleSounds.LOUDNESS:
+		var takes := BattleSounds.bank(sound)
+		assert_true(sound == "alarm" or takes.size() > 1, "%s has variations" % sound)
+		for i in takes.size():
+			assert_eq(takes.find(takes[i]), i, "%s: take %d is its own" % [sound, i])
+
+
+func test_an_order_is_answered_by_its_own_sound() -> void:
+	assert_eq(OrderVoice.sounds_of(OrderVoice.Kind.MOVE), OrderVoice.STEPS)
+	assert_eq(OrderVoice.sounds_of(OrderVoice.Kind.ATTACK), OrderVoice.BLADES)
+	assert_eq(OrderVoice.sounds_of(OrderVoice.Kind.HOLD), OrderVoice.SHIELDS)
 
 
 func test_every_sound_file_names_its_source_and_license() -> void:
@@ -97,30 +99,6 @@ func test_the_title_menu_and_the_map_play_the_theme() -> void:
 	assert_true(BattleHud.title_covers(true, false, GameMenu.Mode.PAUSE), "the world map")
 	assert_false(BattleHud.title_covers(false, true, GameMenu.Mode.PAUSE), "a paused battle")
 	assert_false(BattleHud.title_covers(false, false, GameMenu.Mode.MAIN), "the battle itself")
-
-
-func test_one_piece_gives_way_to_the_next() -> void:
-	var deck := Deck.new()
-	deck.current = BattleFeedback.QUIET
-	deck._players[0].stream = BattleFeedback.QUIET
-	deck._front = 0
-	deck.turn_to(BattleFeedback.TITLE)
-	assert_eq(deck.share, 0.0)
-	deck.step(Deck.FADE * 0.5, -21.0)
-	assert_near(deck._players[0].volume_db, -24.0, 0.1)
-	assert_near(deck._players[1].volume_db, -24.0 + Deck.trim(BattleFeedback.TITLE), 0.1)
-	deck.step(Deck.FADE, -21.0)
-	assert_true(deck._players[0].stream == null, "the old piece is let go")
-	assert_eq(deck._players[1].stream, BattleFeedback.TITLE)
-	deck.silence()
-	deck.free()
-
-
-## The theme was mastered far quieter than the battle music.
-func test_the_theme_is_as_loud_as_the_quiet_music() -> void:
-	assert_true((BattleFeedback.TITLE as AudioStreamOggVorbis).loop)
-	assert_true(Deck.trim(BattleFeedback.TITLE) > 6.0)
-	assert_eq(Deck.trim(BattleFeedback.COMBAT), 0.0)
 
 
 ## Headless: seed every player with a stream without starting the dummy audio driver. Covering
@@ -180,13 +158,13 @@ func test_late_events_are_not_played_under_the_map_or_after_resume() -> void:
 	assert_eq(feedback._launch_tick, world.tick, "skip already visible launches")
 	feedback.hold(1.0, ticker, camera, 0.016)
 	assert_true(feedback._wind.stream == null and feedback._din.stream == null)
-	assert_eq(feedback.soundtrack(world), BattleFeedback.TITLE)
+	assert_eq(feedback.soundtrack(world), &"menu")
 	feedback.title = false
 	feedback.events(messages, camera)
 	assert_eq(feedback._talk_queue.size(), 1, "fresh battle events are accepted again")
 	world.step()
 	feedback.update(world, selection, ticker, camera, 0.016)
-	assert_eq(feedback.soundtrack(world), BattleFeedback.COMBAT)
+	assert_eq(feedback.soundtrack(world), &"siege")
 	assert_true(feedback._talk_queue.is_empty())
 	feedback.queue_free()
 	camera.queue_free()
@@ -200,10 +178,9 @@ func test_covering_silences_an_order_and_does_not_replay_it() -> void:
 	var move := MoveCommand.create(1, PackedInt32Array([1]), Vector2(10, 20))
 	voice.acknowledge(move)
 	assert_eq(voice.bubbles.size(), 1)
-	voice._call.stream = OrderVoice.MOVE_CALL
-	voice._shout.stream = OrderVoice.SHOUTS[0]
+	voice._call.stream = OrderVoice.STEPS[0]
 	voice.covered = true
-	assert_true(voice._call.stream == null and voice._shout.stream == null)
+	assert_true(voice._call.stream == null)
 	assert_true(voice.bubbles.is_empty())
 	voice.acknowledge(move)
 	assert_true(voice.bubbles.is_empty(), "late acknowledgements behind the map are suppressed")

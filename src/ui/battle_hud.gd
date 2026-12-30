@@ -40,6 +40,7 @@ var commander_menu := CommanderMenu.new()
 var bindings: InputBindingsWindow
 ## Authors and licenses of the music and sounds (the title menu's "Credits").
 var credits := CreditsWindow.new()
+var music := MusicWindow.new()
 var touch := TouchBar.new()
 var mobile_controls: bool = false
 var result := BattleResult.new()
@@ -164,6 +165,7 @@ func build(input_config: InputConfig) -> void:
 	bindings.visibility_changed.connect(panel.refresh_shortcuts)
 	add_child(bindings)
 	add_child(credits)
+	add_child(music)
 	add_child(trial)
 	add_child(options_popup)
 	add_child(report_dialog)
@@ -290,6 +292,7 @@ func touch_blocked() -> bool:
 		or menu.visible
 		or bindings.visible
 		or options_popup.visible
+		or music.visible
 		or report_dialog.visible
 		or field_guide.visible
 		or result.visible
@@ -437,6 +440,8 @@ func _on_menu(action: StringName) -> void:
 			bindings.open()
 		&"credits":
 			credits.open()
+		&"music":
+			music.open()
 		&"story":
 			story.requested.emit("open", "")
 		&"endless":
@@ -566,7 +571,6 @@ func sync_tutorial() -> void:
 		guide.finish()
 
 
-## Actual viewport rectangles, including the player's chosen HUD scale.
 func chatter_obstacles() -> Array[Rect2]:
 	var areas: Array[Rect2] = []
 	for widget in _overlay.get_children():
@@ -582,11 +586,7 @@ func chatter_obstacles() -> Array[Rect2]:
 
 
 static func _add_chatter_area(areas: Array[Rect2], control: Control) -> void:
-	if (
-		control == null
-		or not control.is_visible_in_tree()
-		or not Rect2(Vector2.ZERO, control.size).has_area()
-	):
+	if control == null or not control.is_visible_in_tree() or not control.get_rect().has_area():
 		return
 	if control is Label and (control as Label).text.is_empty():
 		return
