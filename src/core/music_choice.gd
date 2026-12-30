@@ -59,7 +59,10 @@ func rename(index: int, name: String) -> void:
 
 
 ## Removes a playlist; one that was playing gives way to the game's score.
+## An index that names none (list_index of another source) removes nothing.
 func remove_playlist(index: int) -> void:
+	if index < 0 or index >= playlists.size():
+		return
 	var playing := list_index(source)
 	playlists.remove_at(index)
 	if playing == index:

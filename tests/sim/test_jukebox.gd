@@ -193,6 +193,16 @@ func test_one_piece_gives_way_to_the_next() -> void:
 	deck.free()
 
 
+func test_deleting_what_is_no_playlist_changes_nothing() -> void:
+	var choice := MusicChoice.new()
+	choice.add_playlist("Kept")
+	choice.source = MusicChoice.ALL
+	for index: int in [choice.list_index(MusicChoice.SCORE), 1]:
+		choice.remove_playlist(index)
+	assert_eq(choice.playlists.size(), 1)
+	assert_eq(choice.source, MusicChoice.ALL, "the music that plays goes on")
+
+
 func test_there_are_at_most_five_playlists() -> void:
 	var choice := MusicChoice.new()
 	for i in MusicChoice.MAX_PLAYLISTS:
