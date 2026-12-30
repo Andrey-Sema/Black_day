@@ -116,7 +116,9 @@ static func fit_plots(
 		)
 		plot.width = plot_width(building.kind)
 		plot.pivot = 0.5
-		if plot.texture == MARKET_UPGRADED:
+		if building.kind == CourtResidences.KIND:
+			_residence_picture(plot, CourtResidences.look(siege, building.point))
+		elif plot.texture == MARKET_UPGRADED:
 			plot.width = 148.0
 			plot.pivot = 0.36
 		elif plot.texture == HOUSE_EXTENDED:
@@ -128,6 +130,24 @@ static func fit_plots(
 			plot.width = upgraded_width(building.kind)
 		plots.append(plot)
 	return plots
+
+
+## Existing homes retain their authored variant, not the rank of purchased housing.
+static func _residence_picture(plot: Plot, look: int) -> void:
+	match look:
+		1:
+			plot.texture = HOUSE_EXTENDED
+			plot.width = 108.0
+			plot.pivot = 0.43
+		2:
+			plot.texture = HOUSE_TALL
+			plot.width = 80.0
+		3:
+			plot.texture = TENEMENTS[1]
+			plot.width = 96.0
+		_:
+			plot.texture = HOMES[0]
+			plot.width = 76.0
 
 
 ## People and picking do not use ruins as active buildings or as the old standing cover.
@@ -201,6 +221,15 @@ static func building_at(canvas: Node2D, plot: Plot, tick: int, light: Color) -> 
 	paint(canvas, painted, foot, plot.width, Color(light, 1.0), plot.pivot)
 	if damage == StructureDamageArt.Stage.HEAVY or damage == StructureDamageArt.Stage.RUIN:
 		SmokeArt.smoulder(canvas, plot.body(), tick, building.hp <= 0)
+	if (
+		building.hp > 0
+		and building.kind == CourtResidences.KIND
+		and absi(roundi(building.point.x)) % 20 < 10
+	):
+		var body := plot.body()
+		CitadelCourt.paint_chimney_smoke(
+			canvas, body.position + body.size * Vector2(0.17, 0.02), tick
+		)
 	if building.hp > 0 and building.kind == "smithy":
 		var hearth := foot + Vector2(19, -27)
 		if plot.texture == UPGRADED["smithy"]:
@@ -223,6 +252,8 @@ static func damage_picture(pristine: Texture2D, damage: StructureDamageArt.Stage
 ## its kind (in drawing order) wears the next of their pictures, so a street of them varies.
 static func plot_texture(key: String, rank: int, nth: int = 0) -> Texture2D:
 	match key:
+		CourtResidences.KIND:
+			return HOMES[0]
 		"tenement":
 			return TENEMENTS[nth % TENEMENTS.size()]
 		"market":

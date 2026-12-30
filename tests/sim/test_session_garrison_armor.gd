@@ -2,6 +2,7 @@ extends TestCase
 ## Garrison ranks are paid in renown through the real story profile. No runtime
 ## armor is granted by the test; the campaign's own contracts construct it.
 const Play = preload("res://tools/act1_play.gd")
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const Town = preload("res://src/sim/siege/siege_session_town.gd")
 const Verify = preload("res://tools/act1_defense_replay.gd")
 const Checked = preload("res://src/core/siege_checked_state.gd")
@@ -102,7 +103,7 @@ func test_paid_garrison_armor_survives_a_forge_loss_and_paid_rebuild() -> void:
 func test_paid_garrison_armor_replays_and_survives_real_dawn() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.release_0417(GameDB.load_default(SimWorld.TICK_RATE))
 	var state := _start(db, 3)
 	StoryBot.prepare(db, state)
 	state = _signed(db, state)

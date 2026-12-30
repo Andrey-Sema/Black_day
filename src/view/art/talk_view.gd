@@ -103,6 +103,7 @@ func reset() -> void:
 		_pool.append(bubble)
 	bubbles.clear()
 	babble.reset()
+	_paused_for = 0.0
 	_voiced.clear()
 	queue_redraw()
 

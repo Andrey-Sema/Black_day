@@ -141,8 +141,9 @@ func _read_places(siege: SiegeBattle, plots: Array[CitadelBuildings.Plot]) -> vo
 		if building.kind in ["house", "tenement"]:
 			_homes.append(door)
 	var town := CourtTown.of(siege, CourtTown.laid_for(), not _hostile)
-	for home in town.homes:
-		_cover(home.body(), home.foot.y)
+	if not siege.residences_initialized:
+		for home in town.homes:
+			_cover(home.body(), home.foot.y)
 	_doors["keep"] = _court + CitadelBuildings.KEEP_FOOT + Vector2(14.0, 8.0)
 	_doors["well"] = _court + CitadelCourt.WELL_FOOT + Vector2(-26.0, 6.0)
 	_doors["bakehouse"] = _court + CitadelCourt.BAKEHOUSE_FOOT + Vector2(-30.0, 6.0)

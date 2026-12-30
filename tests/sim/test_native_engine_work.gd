@@ -3,6 +3,7 @@ extends TestCase
 ## the wall walk pushes a landed ladder off, and a squad in reach sets a wooden engine alight.
 ## The owner takes both through DEFENDER_ENGINE modes; a refused order would leave the
 ## player's click without effect.
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const GEN := 62611
 const A = SiegeCommand.Action
 
@@ -23,7 +24,7 @@ func _parents(db: GameDB, id: String) -> PackedStringArray:
 
 
 func _raven(id: String = "raven_keep") -> SimRunner:
-	var db := GameDB.load_default(20)
+	var db := Lean.release_0417(GameDB.load_default(SimWorld.TICK_RATE))
 	var story := StoryProfile.new()
 	story.completed = _parents(db, id)
 	var state := story.prepare(db, id)

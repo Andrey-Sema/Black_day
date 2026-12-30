@@ -11,6 +11,7 @@ const ROW_GAP: float = 30.0
 const RAID_SECONDS: int = 84
 const PATRIARCH_BALANCE: String = "patriarch_balance_v1"
 const FROST_RETIRED: String = "frost_retirement_v1"
+const RANGED_BALANCE: String = "ranged_balance_v2"
 const CASTLE_BALANCE: String = "castle_balance_v1"
 ## The author's test mode: TestCommand is accepted (SimWorld.trial).
 const TRIAL: String = "trial_mode"
@@ -47,6 +48,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		CASTLE_BALANCE: true,
 		PATRIARCH_BALANCE: true,
 		FROST_RETIRED: true,
+		RANGED_BALANCE: true,
 	}
 	return replay
 
@@ -122,6 +124,8 @@ static func _from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		db = db.for_legacy_patriarch()
 	if not DataConvert.to_bool(replay.setup.get(FROST_RETIRED)):
 		db = db.for_legacy_frost()
+	if not DataConvert.to_bool(replay.setup.get(RANGED_BALANCE)):
+		db = db.for_legacy_ranged()
 	if DataConvert.to_bool(replay.setup.get("story_assault")) and db.siege != null:
 		var expedition := StoryAssault.from_replay(db, replay)
 		expedition.allied_walkaround = DataConvert.to_bool(replay.setup.get("allied_walkaround_v1"))

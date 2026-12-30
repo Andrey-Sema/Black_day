@@ -1,7 +1,8 @@
 class_name BattleSounds
 extends RefCounted
 ## What the battle sounds like (view only): the banks of recorded takes, how loud each one
-## is, and who hears what. Single soldiers are heard only where the camera is zoomed in; from
+## is, who hears what, and how spatial players are prepared. Single soldiers are heard only
+## where the camera is zoomed in; from
 ## afar the fighting is a distant din. BattleFeedback plays them.
 
 ## Battle sounds (tools/audio/fetch_sounds.py, sources in assets/CREDITS.md). A bank holds
@@ -163,3 +164,48 @@ static func sound_of_launch(shot: SiegeShot) -> String:
 static func din_volume(heat: float, zoom: float) -> float:
 	var share := heat * (1.0 - 0.8 * nearness(zoom))
 	return DIN_DB + linear_to_db(maxf(share, 0.0001))
+
+
+## The caption for a sound heard by the player (empty for an unremarkable blow).
+static func caption(sound: String) -> String:
+	match sound:
+		"alarm":
+			return "Alarm: ram at the gate"
+		"impact":
+			return "Artillery impact"
+		"musket":
+			return "Gunfire"
+		"death":
+			return "A soldier cries out"
+		"dragon_fire":
+			return "Dragon fire"
+	return ""
+
+
+## Prepare and play the next take in a spatial bank. The caller owns the voices and decides
+## whether the battle is exposed; this method does not change the music or global audio buses.
+static func play_take(
+	voice: AudioStreamPlayer2D, sound: String, point: Vector2, accent: bool, zoom: float, turn: int
+) -> void:
+	var takes := bank(sound)
+	voice.stop()
+	voice.stream = takes[turn % takes.size()]
+	voice.position = point
+	voice.pitch_scale = 0.92 + float(turn % 5) * 0.044
+	voice.volume_db = LOUDNESS[sound] + linear_to_db(level(sound, zoom))
+	# Fades towards the screen's edge: half its width is about the distance heard.
+	voice.max_distance = maxf(400.0, 900.0 / maxf(zoom, 0.1))
+	if sound == "alarm":  # a warning: heard wherever the camera is
+		voice.max_distance = 100000.0
+	if accent:
+		voice.pitch_scale *= 1.15
+		voice.volume_db += 3.0
+	voice.play()
+
+
+## Restore a released loop the first frame on which the battle owns the soundscape again.
+static func keep_loop(player: AudioStreamPlayer, stream: AudioStream) -> void:
+	if player.stream == null:
+		player.stream = stream
+	if not player.playing:
+		player.play()

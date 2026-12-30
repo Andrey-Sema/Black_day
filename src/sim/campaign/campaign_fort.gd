@@ -107,6 +107,8 @@ static func snapshot(siege: SiegeBattle, keep_ruins: bool = true) -> Dictionary:
 		"warehouse": siege.powder_hp,
 		"works": works_of(siege.works, keep_ruins),
 	}
+	if siege.residences_initialized:
+		data[CourtResidences.SAVED] = true
 	if siege.fortress.west_field:
 		data["west_field"] = true
 	if siege.fortress.west_march:
@@ -264,6 +266,7 @@ static func restore(siege: SiegeBattle, data: Dictionary, ring_turrets: bool = t
 	siege.works.unified_walls = unified
 	restore_works(siege, data.get("works"))
 	CampaignBuildings.restore(siege, data)
+	siege.residences_initialized = DataConvert.to_bool(data.get(CourtResidences.SAVED))
 	siege.powder_hp = DataConvert.to_int(data["warehouse"])
 	var towers: Dictionary = data["towers"]
 	var traps: Dictionary = data["traps"]

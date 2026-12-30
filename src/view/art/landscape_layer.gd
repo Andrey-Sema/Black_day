@@ -157,7 +157,10 @@ func render(
 	var folk := campaign.reserve if campaign != null else 0
 	var crew := campaign.quarry_crew if campaign != null else 0
 	if campaign != null and world.siege != null and not world.attacker_controlled:
-		if not CourtTown.of(world.siege, season).homes.is_empty():
+		if (
+			not world.siege.residences_initialized
+			and not CourtTown.of(world.siege, season).homes.is_empty()
+		):
 			folk += CourtTown.RESIDENTS
 	var moved := world.siege == null and camera != _camera
 	var weather := world.front.weather if world.front != null else ""

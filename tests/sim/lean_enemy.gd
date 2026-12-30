@@ -26,6 +26,8 @@ static func old_levels(db: GameDB) -> GameDB:
 
 ## Every number of balance_0_40.json put back into [param db].
 static func old_numbers(db: GameDB) -> GameDB:
+	db.siege.courtyard_layout_version = SiegeCatalog.LEGACY_COURT_LAYOUT
+	db.ranged_balance_version = GameDB.LEGACY_RANGED_BALANCE
 	var saved: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(OLD_NUMBERS))
 	var units: Dictionary = saved["units"]
 	for id: String in units:
@@ -43,6 +45,24 @@ static func old_numbers(db: GameDB) -> GameDB:
 		_restore(
 			db.siege.machines[StringName(id)], (siege["machines"] as Dictionary)[id] as Dictionary
 		)
+	return db
+
+
+## Exact authored 0.41.7 values for mechanics recorded immediately before 0.41.8.
+## Unlike thin(), this preserves the release economy, HP, and march speeds.
+static func release_0417(db: GameDB) -> GameDB:
+	db.siege.courtyard_layout_version = SiegeCatalog.LEGACY_COURT_LAYOUT
+	db.ranged_balance_version = GameDB.LEGACY_RANGED_BALANCE
+	for row: Array in [
+		[&"archer", 18, 28],
+		[&"crossbowman", 48, 64],
+		[&"longbowman", 21, 28],
+		[&"arbalester", 55, 64],
+		[&"badh_rodakh", 67, 64],
+	]:
+		var def := db.get_unit(StringName(str(row[0])))
+		def.damage = DataConvert.to_int(row[1])
+		def.attack_interval_ticks = DataConvert.to_int(row[2])
 	return db
 
 

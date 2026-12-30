@@ -29,6 +29,10 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		state.oaths | (AssaultDirector.HARD_OATHS if hard else 0),
 		raid
 	)
+	# Rebuilding an archived campaign proposal must not add a current balance marker;
+	# the canonical authored operation identity includes the whole original setup.
+	if db != null and db.ranged_balance_version == GameDB.LEGACY_RANGED_BALANCE:
+		replay.setup.erase(BattleSetup.RANGED_BALANCE)
 	replay.setup["left"] = {}
 	replay.setup[CampaignDeployment.SHARED_RANGED_SLOTS] = not state.story_assault
 	replay.setup["campaign"] = {

@@ -2,8 +2,8 @@ class_name CourtTown
 extends RefCounted
 ## The living town inside the player's castle (0.41.0): ten homes of the residents along the
 ## lanes under the north and the south walls, avenue trees, gardens and the things people leave
-## by their doors. Pure decoration: nothing here is in the simulation, so whatever the player
-## builds, or a tower he raises, takes the place and the piece that stood there is gone. The
+## by their doors. Homes in initialized courts are simulation buildings; only trees and
+## props are decorative. Older replay packets keep their original presentation. The
 ## ground shader cobbles the court and leaves the turf of [member Town.greens]; the pieces are
 ## drawn in one depth order with the buildings (FieldWorksArt).
 
@@ -15,16 +15,8 @@ const MOST_GREENS: int = 40
 ## Where the homes stand along the lanes (field px from the middle of the court) and how far
 ## their doors keep from the lane. The south ones stand past their own height, so that no roof
 ## covers the lane.
-const NORTH_ROW: Array[float] = [-470.0, -310.0, -150.0, 150.0, 310.0, 470.0]
-const SOUTH_ROW: Array[float] = [-460.0, -300.0, 300.0, 460.0]
-const NORTH_DOOR: float = -34.0
-const SOUTH_DOOR: float = 222.0
 ## Ground a home needs between its foot and the wall (the south wall hides its own foot).
-const NORTH_ROOM: float = 215.0
-const SOUTH_ROOM: float = 120.0
 ## Pictures in turn: texture, drawn width, pivot, chimney (shares of the picture).
-const NORTH_LOOKS: Array[int] = [1, 2, 0, 3, 0, 1]
-const SOUTH_LOOKS: Array[int] = [2, 3, 1, 0]
 ## The alleys along the east and the west lane, and the trees round the keep and the homes.
 const ALLEY_X: float = 588.0
 const ALLEY_NORTH: Array[float] = [-590.0, -480.0, -370.0, -290.0]
@@ -71,7 +63,10 @@ class Town:
 
 ## The town of [param siege]'s castle; empty in an open fort and in an enemy's castle.
 static func of(siege: SiegeBattle, season: String = "summer", friendly: bool = true) -> Town:
-	var key := hash([siege.works.revision, siege.works.buildings.size(), season, friendly])
+	var alive := 0
+	for building in siege.works.buildings:
+		alive += int(building.kind == CourtResidences.KIND and building.hp > 0)
+	var key := hash([siege.works.revision, siege.works.buildings.size(), alive, season, friendly])
 	if _town != null and _of == siege.get_instance_id() and _key == key:
 		return _town
 	_of = siege.get_instance_id()
@@ -95,20 +90,19 @@ static func _lay(siege: SiegeBattle, season: String, friendly: bool) -> Town:
 	var north := ring.courtyard.position.y + CastleWays.VERGE - court.y
 	var south := ring.courtyard.end.y - CastleWays.SOUTH_VERGE - court.y
 	var taken := _taken(siege)
-	for i in NORTH_ROW.size():
-		var at := Vector2(NORTH_ROW[i], north + NORTH_DOOR)
-		var wall := ring.wall_line(ring.side_section_at(court.x + at.x, true)) - court.y
-		if at.y - wall >= NORTH_ROOM:
-			_home(town, court + at, NORTH_LOOKS[i], taken)
-	for i in SOUTH_ROW.size():
-		var at := Vector2(SOUTH_ROW[i], south + SOUTH_DOOR)
-		var wall := ring.wall_line(ring.side_section_at(court.x + at.x, false)) - court.y
-		if wall - at.y >= SOUTH_ROOM:
-			_home(town, court + at, SOUTH_LOOKS[i], taken)
+	if siege.residences_initialized:
+		for building in siege.works.buildings:
+			if building.kind == CourtResidences.KIND and building.hp > 0:
+				_home(town, building.point, CourtResidences.look(siege, building.point), [])
+	else:
+		var sites := CourtResidences.sites(siege, false)
+		for at: Vector2 in sites:
+			_home(town, at, sites[at], taken)
 	for home in town.homes:
 		taken.append(home.body().grow_individual(6.0, -30.0, 6.0, 8.0))
 	_plant(town, siege, season, taken, north, south)
-	town.pieces.append_array(town.homes)
+	if not siege.residences_initialized:
+		town.pieces.append_array(town.homes)
 	town.pieces.sort_custom(func(a: Piece, b: Piece) -> bool: return a.point.y < b.point.y)
 	town.greens.resize(mini(town.greens.size(), MOST_GREENS))
 	return town
