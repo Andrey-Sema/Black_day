@@ -563,7 +563,7 @@
     "smoke_radius": 105.0,
     "day_budget_growth": 7,
     "_story_gold": "Standard assault gold at each stage of the route, day one and last day. Parallel branches share a stage. Challenge scales both endpoints. The daily cap includes the next night raid and enemy camp spending.",
-    "challenge_budget_percent": [80, 96, 125],
+    "challenge_budget_percent": [75, 90, 117],
     "story_assault_bonus": [15],
     "story_defense_grant": [0],
     "story_garrison_percent": 56,
