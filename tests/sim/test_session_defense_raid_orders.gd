@@ -211,6 +211,7 @@ func test_raid_orders_on_cpp_and_continue() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := Lean.old_levels(GameDB.load_default(20))
+	db.rules.director.siege_seconds = 0  # timed by the older term (test_siege_clock has the new one)
 	var state := _raid_state(db)
 	var runner := _raid(db, state, GEN) if state != null else null
 	if runner == null or not _step(runner, 120):
@@ -226,6 +227,7 @@ func test_raid_hire_on_cpp_joins_the_army() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := Lean.old_levels(GameDB.load_default(20))
+	db.rules.director.siege_seconds = 0  # timed by the older term (test_siege_clock has the new one)
 	var state := _raid_state(db)
 	var runner := _raid(db, state, GEN) if state != null else null
 	if runner == null or not _step(runner, 60):
@@ -329,6 +331,7 @@ func test_raid_owner_refuses_incomplete_matchups_before_first_tick() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := Lean.old_levels(GameDB.load_default(SimWorld.TICK_RATE))
+	db.rules.director.siege_seconds = 0  # timed by the older term (test_siege_clock has the new one)
 	var state := _raid_state(db)
 	if state == null or not CampaignBattle.begin(state, true):
 		fail("the first Raven Keep raid must be available")

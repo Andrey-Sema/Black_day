@@ -10,6 +10,7 @@ var db: GameDB
 
 func before_each() -> void:
 	db = GameDB.load_default(SimWorld.TICK_RATE)
+	db.rules.director.siege_seconds = 0  # timed by the older term (test_siege_clock has the new one)
 
 
 func after_each() -> void:

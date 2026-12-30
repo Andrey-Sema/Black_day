@@ -56,6 +56,7 @@ func _same(w: SimWorld, owner: SiegeSession, rec: RefCounted) -> bool:
 
 func _compare(seed_value: int, ticks: int, assault: bool) -> void:
 	var db := GameDB.load_default(20)
+	db.rules.director.siege_seconds = 0  # timed by the older term (test_siege_clock has the new one)
 	var source := _ridge(db, seed_value, assault)
 	assert_eq(source.squads.size(), 29)
 	assert_eq(source.units.size(), 192 if seed_value == 71 else 190)
@@ -113,6 +114,7 @@ func test_real_ridge_assault_seed_1785() -> void:
 
 func test_refuse_live_dialogue_running_world_or_invalid_order_bundle() -> void:
 	var db := GameDB.load_default(20)
+	db.rules.director.siege_seconds = 0  # timed by the older term (test_siege_clock has the new one)
 	var spoken := _ridge(db, 71, true)
 	assert_true(spoken.talk != null)
 	spoken.talk.spoken = 1
@@ -138,6 +140,7 @@ func test_refuse_live_dialogue_running_world_or_invalid_order_bundle() -> void:
 
 func test_unknown_or_already_consumed_relief_fails_before_simulation() -> void:
 	var db := GameDB.load_default(20)
+	db.rules.director.siege_seconds = 0  # timed by the older term (test_siege_clock has the new one)
 	var w := _ridge(db, 71, true)
 	w.opening.complete = true
 	assert_true(SiegeSession.start_expedition(w, GEN) == null)
