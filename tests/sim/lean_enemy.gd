@@ -10,6 +10,8 @@ const SCALE: float = 1.7
 ## The paces, health and blows of 0.40.0: 0.41.0 slowed every march by 40 % and hardened every
 ## soldier, and the days and orders recorded in these tests are timed by the old ones.
 const OLD_NUMBERS: String = "res://tests/sim/fixtures/balance_0_40.json"
+## The enemy's purse by level before the longer sieges of 0.42.0.
+const OLD_PURSE: Array[int] = [80, 96, 125]
 
 
 static func load_db() -> GameDB:
@@ -29,6 +31,7 @@ static func old_numbers(db: GameDB) -> GameDB:
 	db.siege.courtyard_layout_version = SiegeCatalog.LEGACY_COURT_LAYOUT
 	db.ranged_balance_version = GameDB.LEGACY_RANGED_BALANCE
 	db.rules.director.siege_seconds = 0  # the days recorded in these tests end by the older term
+	db.rules.director.challenge_budget_percent = OLD_PURSE.duplicate()
 	var saved: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(OLD_NUMBERS))
 	var units: Dictionary = saved["units"]
 	for id: String in units:
@@ -55,6 +58,7 @@ static func release_0417(db: GameDB) -> GameDB:
 	db.siege.courtyard_layout_version = SiegeCatalog.LEGACY_COURT_LAYOUT
 	db.ranged_balance_version = GameDB.LEGACY_RANGED_BALANCE
 	db.rules.director.siege_seconds = 0  # the days recorded in these tests end by the older term
+	db.rules.director.challenge_budget_percent = OLD_PURSE.duplicate()
 	for row: Array in [
 		[&"archer", 18, 28],
 		[&"crossbowman", 48, 64],
