@@ -35,7 +35,11 @@ func _town(id: int) -> void:
 		var plots := CampaignBuildings.plots(kind)
 		for index in plots.size():
 			var site := CampaignBuildings.default_site(_siege, kind, index)
-			assert_eq(site, _siege.court + plots[index], "castle %d: %s %d" % [id, kind, index])
+			assert_eq(
+				CampaignBuildings.blocker(_siege, site, kind),
+				"",
+				"castle %d: %s %d" % [id, kind, index]
+			)
 			_build(kind, site)
 	for extra in SPARE:
 		var site := CampaignBuildings.clear_site(_siege, _siege.court + Vector2(290.0, 810.0))

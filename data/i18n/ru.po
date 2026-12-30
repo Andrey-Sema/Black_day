@@ -10915,3 +10915,9 @@ msgstr "Скорость конницы +%d%%"
 
 msgid "Cavalry health +%d%%"
 msgstr "Здоровье конницы +%d%%"
+
+msgid "Level 1 · Townsfolk: %d"
+msgstr "Уровень 1 · Жители: %d"
+
+msgid "Existing residence. Cannot be upgraded."
+msgstr "Жилой дом. Улучшение недоступно."

@@ -53,8 +53,9 @@ var _painter: GroundPainter
 ## Ground-local rect the off-screen image covers (the window), and its size in pixels.
 var _shown := Rect2()
 ## No engine TIME or screen input in the ground shader: identical inputs make the same image.
-## Android can keep the reduced-resolution image while the battle clock and camera stand still.
-var _reuse_ground_pass: bool = OS.has_feature("android")
+## Keep the reduced-resolution image while the battle clock and camera stand still, on
+## desktop and Android. Full detail still paints directly; the switch is for the A/B tool.
+var _reuse_ground_pass: bool = true
 var _ground_dirty: bool = true
 var _ground_seconds: float = -INF
 var _ground_frame: int = -1

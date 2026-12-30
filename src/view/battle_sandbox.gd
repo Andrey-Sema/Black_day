@@ -316,6 +316,7 @@ func _set_siege_rally(wall: SiegeFortress) -> void:
 func _process(delta: float) -> void:
 	if _app_suspended:
 		return
+	_sync_title_presentation()
 	if _discard_resume_delta:
 		# The first rendered frame may include time elapsed while Android held the surface.
 		_discard_resume_delta = false
@@ -380,6 +381,7 @@ func _process(delta: float) -> void:
 				_rebuild(FrameHistory.Event.CAMPAIGN)
 	_hud.journal.visible = not _story.open and not _hud.menu.visible
 	_hud.story.visible = _story.open
+	_sync_title_presentation()
 	if _story.open:
 		_hud.story.show_return(scenario != 0)
 	if _story.open and _story.dirty:
@@ -483,7 +485,6 @@ func _process(delta: float) -> void:
 	_mark_stage(FrameHistory.Stage.TERRAIN)
 	_soldiers.render(world, ticker.drawn_alpha, view, delta)
 	_mark_stage(FrameHistory.Stage.SPRITES)
-	_feedback.title = _hud.at_title()
 	_feedback.update(world, selection, ticker, _camera, delta, _landscape.camp_kit)
 	_voice.update(delta)
 	var free_view := not (over_interface or _battle_input.is_dragging() or _story.open)
@@ -498,6 +499,15 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	_hud.maybe_screenshot(_screenshot_path, world.tick)
 	_measure_frame(false)
+
+
+## Title and map own the soundscape and hide the nonblocking battle notice. Run before the
+## readiness check (no world access), and again when the safe frame changes the map.
+func _sync_title_presentation() -> void:
+	var covered := _hud.at_title()
+	_feedback.title = covered
+	_voice.covered = covered
+	_sync_native_notice(covered)
 
 
 ## The keep's village outside the walls (CountrysideVillage): as big as the keep's houses, its

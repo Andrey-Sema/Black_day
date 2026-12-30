@@ -119,7 +119,7 @@ func test_reduced_detail_paints_the_same_view_off_screen() -> void:
 	await frames(2)
 
 
-func test_android_ground_reuses_an_unchanged_image_and_invalidates_its_inputs() -> void:
+func test_reduced_ground_reuses_an_unchanged_image_and_invalidates_its_inputs() -> void:
 	var external := RegEx.create_from_string("\\b(TIME|hint_screen_texture)\\b")
 	assert_true(
 		external.search(StonewatchGround.SURFACE.code) == null, "the shader has no live inputs"
@@ -128,8 +128,10 @@ func test_android_ground_reuses_an_unchanged_image_and_invalidates_its_inputs() 
 	viewport.size = Vector2i(800, 450)
 	tree.root.add_child(viewport)
 	var ground := StonewatchGround.new()
-	ground._reuse_ground_pass = true
 	viewport.add_child(ground)
+	assert_true(ground._reuse_ground_pass, "reduced detail caches on desktop too")
+	assert_eq(ground.detail_scale(), 1.0)
+	assert_true(ground._port == null, "default full detail is still direct")
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var world := SimWorld.new(db, 13, db.siege.march_field())
 	var siege := SiegeBattle.new(db.siege, world.bounds)
@@ -150,6 +152,21 @@ func test_android_ground_reuses_an_unchanged_image_and_invalidates_its_inputs() 
 	ground.render_battle(camera, world, 0.0, "raven_keep")
 	assert_true(ground._ground_frame < Engine.get_process_frames(), "static frame: no new pass")
 	assert_false(ground.measured_viewport().is_valid(), "cached GPU timing is stale")
+	var last_pass := ground._ground_frame
+	for _frame in 4:
+		await frames(1)
+		ground.render_battle(camera, world, 0.0, "raven_keep")
+		assert_eq(ground._ground_frame, last_pass, "static frames never send the ground pass")
+	# Weather grades the composed world above the ground; a rain-only change is not a
+	# terrain input. The atmosphere must still redraw with its current mood.
+	var atmosphere := BattleAtmosphere.new()
+	viewport.add_child(atmosphere)
+	world.front.weather = "rain"
+	atmosphere.render(camera, world, 0.0)
+	assert_true(atmosphere.visible)
+	assert_eq(atmosphere._surface.get_shader_parameter("mood"), int(BattleAtmosphere.Mood.RAIN))
+	ground.render_battle(camera, world, 0.0, "raven_keep")
+	assert_eq(ground._ground_frame, last_pass, "rain is an independent compositing layer")
 	ground.render_battle(camera, world, 0.25, "raven_keep")
 	assert_eq(ground._ground_frame, Engine.get_process_frames(), "moving battle clock")
 	await frames(1)
@@ -167,6 +184,7 @@ func test_android_ground_reuses_an_unchanged_image_and_invalidates_its_inputs() 
 	assert_eq(ground._ground_frame, Engine.get_process_frames(), "resize invalidates")
 	await frames(1)
 	ground.render_battle(camera, world, 0.25, "salt_road")
+	assert_eq(ground._season, "autumn", "scene season changes ground textures")
 	assert_eq(ground._ground_frame, Engine.get_process_frames(), "landscape changes")
 	await frames(1)
 	world.front.layout = "river"
@@ -193,6 +211,7 @@ func test_android_ground_reuses_an_unchanged_image_and_invalidates_its_inputs() 
 	assert_eq(ground._ground_frame, Engine.get_process_frames(), "siege comes back")
 	ground.set_detail_scale(1.0)
 	assert_true(ground._port == null, "full detail draws straight into the parent")
+	assert_eq(ground.material, ground._surface, "the original shader paints full detail")
 	viewport.queue_free()
 	await frames(2)
 

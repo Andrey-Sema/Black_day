@@ -39,6 +39,14 @@ const COOLDOWN: float = 0.35
 
 ## Off in tests and headless runs (no audio mixing).
 var audible: bool = true
+## A title or map can cover the battle while the last worker job is still completing.
+var covered: bool = false:
+	set(value):
+		if covered == value:
+			return
+		covered = value
+		if covered:
+			reset()
 var bubbles: Array[Bubble] = []
 ## How many times the bubbles were drawn (for tests and profiling).
 var redraws: int = 0
@@ -81,6 +89,10 @@ func _exit_tree() -> void:
 
 
 func reset() -> void:
+	for player: AudioStreamPlayer in [_call, _shout]:
+		player.stop()
+		player.stream = null
+	_quiet_until = _time
 	bubbles.clear()
 	queue_redraw()
 
@@ -120,6 +132,8 @@ static func squads_of(command: SimCommand) -> PackedInt32Array:
 
 ## The first squad of [param command] answers it.
 func acknowledge(command: SimCommand) -> void:
+	if covered:
+		return
 	var kind := kind_of(command)
 	var squads := squads_of(command)
 	if kind < 0 or squads.is_empty() or _time < _quiet_until:

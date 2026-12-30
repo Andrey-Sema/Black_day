@@ -35,6 +35,7 @@ var _native_error: String = ""
 var _dropped_seen: int = 0  ## SiegeLive.dropped the player was told about
 var _native_error_id: int = 0
 var _native_error_label: Label
+var _native_notice_active: bool = false
 ## A battle went over to the script simulation: save the report at the next safe frame.
 var _reserve_report: bool = false
 var _native_stop_pause: NativeStopPause = NativeStopPause.NONE
@@ -185,6 +186,7 @@ func _requires_native(state: CampaignState) -> bool:
 
 func _clear_native_error() -> void:
 	_native_error = ""
+	_native_notice_active = false
 	if _native_error_label != null:
 		_native_error_label.hide()
 	if _native_stop_pause == NativeStopPause.FORCED:
@@ -210,7 +212,17 @@ func _mark_native(message: String, colour: Color) -> void:
 		_hud.add_child(_native_error_label)
 	_native_error_label.add_theme_color_override("font_color", colour)
 	_native_error_label.text = UiText.t(message)
-	_native_error_label.show()
+	_native_notice_active = true
+	_sync_native_notice(_hud.at_title())
+
+
+## The fallback notice belongs to the current battle. A blocking error still needs to be
+## visible on the map, because it may be the reason a requested battle could not open.
+func _sync_native_notice(covered: bool) -> void:
+	if _native_error_label != null:
+		_native_error_label.visible = (
+			_native_notice_active and (not covered or not _native_error.is_empty())
+		)
 
 
 func _log_native_error(message: String) -> void:
@@ -287,6 +299,7 @@ func _rebuild(reason: FrameHistory.Event) -> void:
 func _bind_campaign() -> void:
 	var history := _review.frame_history
 	var start := Time.get_ticks_usec() if history != null else 0
+	CourtResidences.initialize(_campaign.state, db)
 	replay = CampaignBattle.scenario(_campaign.state, db)
 	if history != null:
 		history.event(FrameHistory.Event.SCENARIO, start)

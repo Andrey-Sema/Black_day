@@ -35,6 +35,8 @@ func test_a_click_on_each_building_opens_its_popup() -> void:
 	assert_eq(_state.build(_db, "cathedral"), "")
 	_world = BattleSetup.from_replay(_db, CampaignBattle.scenario(_state, _db))
 	for kind: String in BuildingPopup.KINDS:
+		if kind == CourtResidences.KIND:  # not a purchased building; tested in its own court below
+			continue
 		var building := _building(kind)
 		assert_true(building != null, "%s stands in the keep" % kind)
 		if building == null:
@@ -45,6 +47,27 @@ func test_a_click_on_each_building_opens_its_popup() -> void:
 		assert_eq(_popup.kind, kind)
 	var far := BattleSpace.PROJECTION * Vector2(_world.bounds.end.x - 40.0, 300.0)
 	assert_true(BuildingPopup.building_at(_world, far) == null, "the open field is no building")
+	_popup.free()
+
+
+func test_existing_house_selects_its_own_popup_without_an_upgrade() -> void:
+	var profile := StoryProfile.new()
+	var state := profile.prepare(_db, _db.story.start)
+	var world := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	var found := false
+	for building in world.siege.works.buildings:
+		if building.kind != CourtResidences.KIND:
+			continue
+		var canvas := BattleSpace.PROJECTION * building.point
+		assert_eq(BuildingPopup.building_at(world, canvas), building)
+		assert_true(_popup.try_open(world, canvas, Vector2(400, 300), Vector2(1600, 900)))
+		_popup.refresh(state, world)
+		assert_eq(_popup.kind, CourtResidences.KIND)
+		assert_false(_popup._buttons["house_up"].visible)
+		assert_true(_popup._state.text.contains("%d/%d" % [building.hp, building.max_hp]))
+		found = true
+		break
+	assert_true(found, "a real residence exists")
 	_popup.free()
 
 

@@ -29,7 +29,7 @@ static func house_level(state: CampaignState) -> int:
 ## Townsfolk the houses hold (settlement.house_caps by house level; the quarry's crew counts).
 static func reserve_cap(state: CampaignState) -> int:
 	var rules := rules_of(state)
-	var level := house_level(state)
+	var level := maxi(house_level(state), int(CourtResidences.count(state) > 0))
 	if rules == null or level == 0 or rules.house_caps.is_empty():
 		return 0
 	return housing_capacity(rules, level)
@@ -81,7 +81,7 @@ static func on_built(state: CampaignState, kind: String) -> void:
 static func dawn(state: CampaignState) -> int:
 	var rules := rules_of(state)
 	state.town_change = 0
-	if rules == null or house_level(state) == 0:
+	if rules == null or reserve_cap(state) == 0:
 		return 0
 	var earned := 0
 	var tax := TownLife.tax(state)
@@ -105,11 +105,9 @@ static func refill(state: CampaignState, db: GameDB, id: int) -> String:
 		if DataConvert.to_int(row["id"]) != id:
 			continue
 		var def := db.get_unit(StringName(str(row["kind"])))
-		if def.tier > refill_tier(house_level(state)):
-			return (
-				"Houses of level %d refill squads up to tier %d."
-				% [house_level(state), refill_tier(house_level(state))]
-			)
+		var level := maxi(house_level(state), int(CourtResidences.count(state) > 0))
+		if def.tier > refill_tier(level):
+			return "Houses of level %d refill squads up to tier %d." % [level, refill_tier(level)]
 		if def.has_tag(&"hero"):
 			return "Heroes cannot be replaced by reservists."
 		var wounded: Array = row["wounded"]

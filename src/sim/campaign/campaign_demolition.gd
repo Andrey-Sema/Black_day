@@ -7,7 +7,9 @@ extends RefCounted
 ## market's levels, the armory) stay: tearing them down and raising them again would pay twice.
 
 ## Courtyard buildings that cannot be demolished.
-const KEPT: Array[String] = ["castle", "warehouse", "house", "market", "armory"]
+const KEPT: Array[String] = [
+	"castle", "warehouse", "house", CourtResidences.KIND, "market", "armory"
+]
 
 
 ## Share (%) of the price a work at [param hp] of [param max_hp] gives back.

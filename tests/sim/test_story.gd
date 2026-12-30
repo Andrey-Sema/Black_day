@@ -185,7 +185,8 @@ func test_next_mission_has_its_own_keep_and_preserves_the_veteran_roster() -> vo
 	assert_true(profile.record_victory(db))
 	var next := profile.prepare(db, profile.unlocked(db.story)[0])
 	assert_eq(next.buildings, {"warehouse": true}, "only the fresh scenario buildings")
-	assert_true((next.fort.get("buildings", []) as Array).is_empty(), "no old physical works")
+	for row: Dictionary in next.fort.get("buildings", []) as Array:
+		assert_eq(row["kind"], CourtResidences.KIND, "only the new castle’s existing homes")
 	assert_eq(next.roster.size(), previous.roster.size(), "no veteran squads are discarded")
 	assert_eq(next.roster[0]["name"], "Ada")
 	assert_eq(next.roster[0]["xp"], 36)
@@ -193,7 +194,12 @@ func test_next_mission_has_its_own_keep_and_preserves_the_veteran_roster() -> vo
 	assert_false(next.roster[1].has(CampaignDeployment.SPOT), "field posts are site-local")
 	assert_eq(next.books, previous.books)
 	assert_true(next.vouchers.is_empty())
-	assert_eq(next.quarry_crew + next.reserve + next.kits, 0, "local stock is not portable")
+	assert_eq(next.quarry_crew + next.kits, 0, "local stock is not portable")
+	assert_eq(
+		next.reserve,
+		next.settlement_rules.house_first_reserve if CourtResidences.count(next) > 0 else 0,
+		"only local residents"
+	)
 	assert_true(next.roster.size() > next.squad_cap(), "over-cap veterans do not create barracks")
 	assert_false(next.hire(db, &"archer").is_empty())
 	assert_eq(next.mana, previous.mana, "the former guild cannot pay from a different fortress")

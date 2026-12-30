@@ -23,6 +23,8 @@ const POWDER_SIDE: float = 170.0
 const WEST_SUPPORT_V2: String = "west_support_v2"
 const AUTO_GUNS: String = "tower_auto_guns_v1"
 
+## A court has been populated once; surviving homes live in works.buildings.
+var residences_initialized: bool = false
 var full_ground: Dictionary[String, int] = {}  ## DefenderGround: how far the court is full
 var catalog: SiegeCatalog
 var fortress: SiegeFortress

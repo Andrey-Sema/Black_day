@@ -35,8 +35,16 @@ const EVERYWHERE := Rect2(-1e9, -1e9, 2e9, 2e9)
 var soldiers: SoldierArt
 var talk := TalkView.new()
 var subtitle: String = ""
-## The title menu or the world map covers the battle: their theme plays instead of its music.
-var title: bool = false
+## A covering title/menu owns audio immediately, including frames held by the worker.
+var title: bool = false:
+	set(value):
+		if title == value:
+			return
+		title = value
+		if title:
+			_stop_battle_audio()
+			if _audible:
+				_music.turn_to(TITLE)
 var _subtitle_until: float = 0.0
 var _audible: bool = true
 
@@ -132,7 +140,7 @@ func _ready() -> void:
 	_wind.stream = WIND
 	_wind.volume_db = -12.0
 	_wind.bus = GameOptions.EFFECTS_BUS
-	_wind.finished.connect(_wind.play)
+	_wind.finished.connect(_restart_wind)
 	_din.stream = BattleSounds.DIN
 	_din.volume_db = -80.0
 	_din.bus = GameOptions.EFFECTS_BUS
@@ -149,8 +157,14 @@ func _ready() -> void:
 ## reports leaked AudioStream instances, so every voice is stopped and released here.
 func _exit_tree() -> void:
 	_music.silence()
-	if _wind.finished.is_connected(_wind.play):
-		_wind.finished.disconnect(_wind.play)
+	if _wind.finished.is_connected(_restart_wind):
+		_wind.finished.disconnect(_restart_wind)
+	_stop_battle_audio()
+
+
+## Clear all battle-only playback and pending chatter, not the music deck or the UI buses.
+## Stopped loops must never restart from a delayed finished signal on the title or map.
+func _stop_battle_audio() -> void:
 	_wind.stop()
 	_wind.stream = null
 	_din.stop()
@@ -158,6 +172,17 @@ func _exit_tree() -> void:
 	for voice in _voices:
 		voice.stop()
 		voice.stream = null
+	_talk_queue.clear()
+	talk.reset()
+	subtitle = ""
+	_subtitle_until = 0.0
+	_heat = 0.0
+	_duck = 0.0
+
+
+func _restart_wind() -> void:
+	if _audible and not title and _wind.stream != null:
+		_wind.play()
 
 
 ## The music (dB) while lines are heard [param duck] (0..1): a voice is not drowned by it.
@@ -171,13 +196,10 @@ func set_structure_debris_level(value: int) -> void:
 
 func reset() -> void:
 	_effects.clear()
-	_duck = 0.0
+	_stop_battle_audio()
 	_alarm_machine = -1
 	_launch_tick = -1
-	_heat = 0.0
 	_shake = 0.0
-	_talk_queue.clear()
-	talk.reset()
 	_expedition_signs.collect(null)
 	_damage_debris.reset()
 	_snapshot.reset()
@@ -185,6 +207,8 @@ func reset() -> void:
 
 
 func events(messages: Array[SimEvent], camera: BattleCamera) -> void:
+	if title:
+		return
 	_talk_queue.append_array(messages)
 	var camera_position := camera.position
 	_zoom = camera.zoom.x
@@ -302,19 +326,21 @@ func update(
 	if world != _captured or _snapshot.stale(world.tick, cull):
 		_snapshot.capture(world, cull, _index_marks)
 		_captured = world
-	talk.events(_talk_queue, world, _shown)
-	_talk_queue.clear()
-	var drawn: Dictionary[int, Vector2] = soldiers.drawn if soldiers != null else {}
-	talk.update(delta, world, drawn, camera, ticker.paused)
 	if _audible:
-		_music.turn_to(TITLE if title else pick_music(world))
-	if _audible and not _wind.playing:
-		_wind.play()
-	_launches(world, camera)
-	if _audible and not _din.playing:
-		_din.play()
-	if world.siege != null:
-		_warn(world.siege)
+		_music.turn_to(soundtrack(world))
+	if title:
+		_launch_tick = world.tick  # don't replay launches from the covered battle on return
+	else:
+		talk.events(_talk_queue, world, _shown)
+		_talk_queue.clear()
+		var drawn: Dictionary[int, Vector2] = soldiers.drawn if soldiers != null else {}
+		talk.update(delta, world, drawn, camera, ticker.paused)
+		if _audible:
+			BattleSounds.keep_loop(_wind, WIND)
+			BattleSounds.keep_loop(_din, BattleSounds.DIN)
+		_launches(world, camera)
+		if world.siege != null:
+			_warn(world.siege)
 	_animate(ticker, camera, delta)
 	_atmosphere.render(camera.visible_area(), world, world.tick + _alpha)
 	_tower_weapons.visible = world.siege != null
@@ -352,7 +378,7 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 	if _time > _subtitle_until:
 		subtitle = ""
 	_zoom = camera.zoom.x
-	if _audible:
+	if _audible and not title:
 		_din.volume_db = BattleSounds.din_volume(_heat, _zoom)
 	_duck = move_toward(_duck, talk.babble.heard_share(), delta * 4.0)
 	if _audible:
@@ -361,6 +387,11 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 	_moving.queue_redraw()
 	_tower_casters.refresh(_snapshot, _alpha, _shown)
 	_damage_debris.advance(elapsed, ticker.paused, _shown)
+
+
+## Music follows the covering menu, independently of the current world.
+func soundtrack(world: SimWorld) -> AudioStream:
+	return TITLE if title else pick_music(world)
 
 
 ## The music for the moment: quiet before the battle, the enemy faction's theme while it
@@ -415,18 +446,9 @@ func _warn(siege: SiegeBattle) -> void:
 
 
 func _caption(sound: String) -> void:
-	var text := ""
-	match sound:
-		"alarm":
-			text = "Alarm: ram at the gate"
-		"impact":
-			text = "Artillery impact"
-		"musket":
-			text = "Gunfire"
-		"death":
-			text = "A soldier cries out"
-		"dragon_fire":
-			text = "Dragon fire"
+	if title:
+		return
+	var text := BattleSounds.caption(sound)
 	if text != "":
 		subtitle = text
 		_subtitle_until = _time + 2.5
@@ -434,23 +456,9 @@ func _caption(sound: String) -> void:
 
 ## [param accent]: a critical hit rings higher and louder than an ordinary blow.
 func _play(sound: String, point: Vector2, accent: bool = false) -> void:
-	if not _audible:
+	if not _audible or title:
 		return
-	var takes := BattleSounds.bank(sound)
-	var voice := _voices[_voice % VOICES]
-	voice.stop()
-	voice.stream = takes[_voice % takes.size()]
-	voice.position = point
-	voice.pitch_scale = 0.92 + float(_voice % 5) * 0.044
-	voice.volume_db = BattleSounds.LOUDNESS[sound] + linear_to_db(BattleSounds.level(sound, _zoom))
-	# Fades towards the screen's edge: half its width is about the distance heard.
-	voice.max_distance = maxf(400.0, 900.0 / maxf(_zoom, 0.1))
-	if sound == "alarm":  # a warning: heard wherever the camera is
-		voice.max_distance = 100000.0
-	if accent:
-		voice.pitch_scale *= 1.15
-		voice.volume_db += 3.0
-	voice.play()
+	BattleSounds.play_take(_voices[_voice % VOICES], sound, point, accent, _zoom, _voice)
 	_voice = (_voice + 1) % 60
 
 
