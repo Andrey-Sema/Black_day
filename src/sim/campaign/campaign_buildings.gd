@@ -138,7 +138,11 @@ static func blocker(siege: SiegeBattle, at: Vector2, kind: String = "") -> Strin
 		return "Too close to another work."
 	if siege.powder_hp > 0 and area.intersects(SiegeBuilding.footprint(siege.powder_position)):
 		return "Too close to another work."
-	if not kind.is_empty() and CourtyardBuildingSpace.obstructs(siege, kind, at):
+	if (
+		siege.catalog.courtyard_layout_version != SiegeCatalog.LEGACY_COURT_LAYOUT
+		and not kind.is_empty()
+		and CourtyardBuildingSpace.obstructs(siege, kind, at)
+	):
 		return "Too close to another work."
 	return ""
 

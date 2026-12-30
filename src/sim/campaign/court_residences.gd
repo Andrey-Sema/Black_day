@@ -54,7 +54,12 @@ static func look(siege: SiegeBattle, point: Vector2) -> int:
 ## The marker survives destruction of the last home and prevents a free rebuild.
 ## Old recorded battles are not modified; call only between battles.
 static func initialize(state: CampaignState, db: GameDB) -> void:
-	if state.story_assault or not state.can_manage() or DataConvert.to_bool(state.fort.get(SAVED)):
+	if (
+		db.siege.courtyard_layout_version == SiegeCatalog.LEGACY_COURT_LAYOUT
+		or state.story_assault
+		or not state.can_manage()
+		or DataConvert.to_bool(state.fort.get(SAVED))
+	):
 		return
 	var fort := CampaignBuildings.ready_fort(state, db)
 	var siege := CampaignFort.saved_battle(db, fort)

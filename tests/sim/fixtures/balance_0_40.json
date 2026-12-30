@@ -1,5 +1,5 @@
 {
- "_": "Numbers of 0.40.0 that 0.41.0 changed (tests/sim/lean_enemy.gd). The General's health allows for SideStats.GENERAL_HEALTH (45 -> 59).",
+ "_": "Numbers of 0.40.0 that 0.41.0 and 0.41.8 changed (tests/sim/lean_enemy.gd). The General's health allows for SideStats.GENERAL_HEALTH (45 -> 59).",
  "rules": {
   "act1_bot": {
    "hero_sortie_window_ticks": 360
@@ -127,6 +127,7 @@
  },
  "units": {
   "arbalester": {
+   "attack_interval_ticks": 64,
    "armor": 3,
    "damage": 39,
    "march_speed": 23.5,
@@ -134,6 +135,7 @@
    "melee_damage": 7
   },
   "archer": {
+   "attack_interval_ticks": 28,
    "damage": 13,
    "march_speed": 25.5,
    "max_hp": 79,
@@ -146,6 +148,7 @@
    "melee_damage": 7
   },
   "badh_rodakh": {
+   "attack_interval_ticks": 64,
    "armor": 4,
    "damage": 48,
    "march_speed": 23.5,
@@ -177,6 +180,7 @@
    "max_hp": 697
   },
   "crossbowman": {
+   "attack_interval_ticks": 64,
    "armor": 3,
    "damage": 34,
    "march_speed": 23.5,
@@ -342,6 +346,7 @@
    "max_hp": 128
   },
   "longbowman": {
+   "attack_interval_ticks": 28,
    "damage": 15,
    "march_speed": 25.5,
    "max_hp": 90,

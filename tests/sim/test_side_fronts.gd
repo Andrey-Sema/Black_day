@@ -56,7 +56,7 @@ func _second_day(
 	var mornings := Mornings.new()
 	var story: StoryProfile = mornings._second_morning(Lean.load_db(), scene)
 	assert_true(story != null)
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var db := Lean.release_0417(GameDB.load_default(SimWorld.TICK_RATE))
 	if change.is_valid():
 		change.call(db)
 	StoryBot.prepare(db, story.battle)
