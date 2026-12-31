@@ -1,0 +1,243 @@
+class_name StrategicBattleOutcome
+extends PanelContainer
+## Presents a committed result or a durable pending-defeat quote. It cannot settle anything.
+signal chosen(action: StringName, token: String)
+
+var _title := Label.new()
+var _detail := RichTextLabel.new()
+var _confirm := Button.new()
+var _retry := Button.new()
+var _retreat := Button.new()
+var _recover := Button.new()
+var _token: String
+
+
+func _init() -> void:
+	hide()
+	add_theme_stylebox_override("panel", UiTheme.panel_style(22.0, 0.98, true, 2))
+	custom_minimum_size = Vector2(500, 310)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 14)
+	add_child(body)
+	_title.add_theme_font_size_override("font_size", 34)
+	_title.add_theme_color_override("font_color", Color("e9c47c"))
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(_title)
+	_detail.fit_content = false
+	_detail.custom_minimum_size.y = 185
+	_detail.size_flags_vertical = SIZE_EXPAND_FILL
+	_detail.scroll_active = true
+	body.add_child(_detail)
+	var row := HFlowContainer.new()
+	body.add_child(row)
+	_button(row, _confirm, "Return to strategic map", &"return")
+	_button(row, _retry, "Retry strategic battle", &"retry")
+	_button(row, _retreat, "Confirm retreat", &"retreat")
+	_button(row, _recover, "Restore last verified checkpoint", &"recover")
+
+
+func _button(row: Container, button: Button, caption: String, action: StringName) -> void:
+	button.text = caption
+	button.custom_minimum_size.y = 50
+	button.pressed.connect(func() -> void: chosen.emit(action, _token))
+	row.add_child(button)
+
+
+func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) -> void:
+	var receipt := campaign.snapshot.receipt
+	_title.text = tr("Retreat completed") if not retreat_quote.is_empty() else tr("Victory")
+	var lines := PackedStringArray()
+	if receipt != null and receipt.strategic != null:
+		var finance := (
+			retreat_quote if not retreat_quote.is_empty() else receipt.strategic.funding_evidence()
+		)
+		lines.append(
+			(
+				tr("Gold returned: %d · powder returned: %d")
+				% [finance.get("gold_return", 0), finance.get("powder_return", 0)]
+			)
+		)
+		if not retreat_quote.is_empty():
+			lines.append(
+				(
+					tr("Extra retreat losses: %d people, %d gold, %d powder")
+					% [
+						retreat_quote["people_extra_lost"],
+						retreat_quote["gold_extra_lost"],
+						retreat_quote["powder_extra_lost"]
+					]
+				)
+			)
+		var originals := receipt.strategic.originals()
+		var ids := originals.keys()
+		ids.sort()
+		for id: Variant in ids:
+			var fact: Array = originals[id]
+			lines.append(
+				(
+					tr("%s #%d: %d fit, %d wounded, %d escaped, %d lost")
+					% [
+						UiText.unit(StringName(str(fact[1]))),
+						id,
+						fact[3],
+						fact[4],
+						fact[5],
+						fact[6]
+					]
+				)
+			)
+		var estate := campaign.snapshot.estate
+		var site := estate.holdings.site_at(receipt.request.node_id)
+		var actor := estate.holdings.controller_of(site)
+		if not site.is_empty():
+			var controller := (
+				tr("Our holdings") if actor == campaign.chapter.player else tr("Union")
+			)
+			lines.append(
+				(
+					tr("Control of %s: %s")
+					% [tr(campaign.chapter.place(receipt.request.node_id)), controller]
+				)
+			)
+		var roster: StrategicArmyRoster = estate.rosters.get(receipt.request.army_id)
+		if roster != null:
+			for row: Dictionary in roster.squads():
+				var wounds: Array = row["wounded"]
+				if not wounds.is_empty():
+					var dates := PackedStringArray()
+					for day: Variant in wounds:
+						dates.append(str(DataConvert.to_int(day)))
+					lines.append(
+						(
+							tr("%s #%d · recovery days: %s")
+							% [
+								UiText.unit(StringName(str(row["kind"]))),
+								row["id"],
+								", ".join(dates)
+							]
+						)
+					)
+		lines.append(
+			tr("Battle earnings remain in the battle; they are not paid into the treasury.")
+		)
+	_detail.text = "\n".join(lines)
+	_token = ""
+	_confirm.text = "Return to strategic map"
+	_confirm.show()
+	_retry.hide()
+	_retreat.hide()
+	_recover.hide()
+	show()
+
+
+func show_defeat(quote: Dictionary) -> void:
+	_title.text = tr("Defeat: choose your next step")
+	_token = str(quote.get("token", ""))
+	var lines := PackedStringArray(
+		[tr("Retry from the same committed preparations, or retreat with the shown losses.")]
+	)
+	if quote.has("gold_lost") and quote.has("powder_lost") and quote.has("people_lost"):
+		lines.append(
+			tr("Retry starts day %d again; earlier days are not repeated.") % quote["local_day"]
+		)
+		lines.append(
+			(
+				tr(
+					(
+						"Gold spent or lost: %d · extra retreat loss: %d. "
+						+ "Powder spent or lost: %d · extra retreat loss: %d."
+					)
+				)
+				% [
+					quote["gold_native_lost"],
+					quote["gold_extra_lost"],
+					quote["powder_native_lost"],
+					quote["powder_extra_lost"]
+				]
+			)
+		)
+		lines.append(tr("People returning: %d") % quote["people_return"])
+		lines.append(
+			(
+				tr("Retreat losses: %d gold, %d powder, %d people")
+				% [quote["gold_lost"], quote["powder_lost"], quote["people_lost"]]
+			)
+		)
+		lines.append(
+			(
+				tr("Battle deaths: %d · wounded: %d · escaped: %d · extra retreat losses: %d")
+				% [
+					quote["people_native_lost"],
+					quote["people_native_wounded"],
+					quote["people_native_escaped"],
+					quote["people_extra_lost"]
+				]
+			)
+		)
+		lines.append(
+			(
+				tr("Gold returned: %d · powder returned: %d")
+				% [quote["gold_return"], quote["powder_return"]]
+			)
+		)
+		for row: Dictionary in quote.get("squads", []) as Array:
+			lines.append(
+				(
+					tr("%s #%d · extra retreat loss %d · fit return %d · wounded return %d")
+					% [
+						UiText.unit(StringName(str(row["kind"]))),
+						row["id"],
+						(
+							DataConvert.to_int(row["extra_fit"])
+							+ DataConvert.to_int(row["extra_wounded"])
+							+ DataConvert.to_int(row["extra_escaped"])
+						),
+						row["fit_return"],
+						row["wounded_return"]
+					]
+				)
+			)
+	else:
+		_token = ""
+		lines.append(tr("The exact retreat quote is not available. No losses were applied."))
+	_detail.text = "\n".join(lines)
+	_confirm.hide()
+	_retry.show()
+	_retreat.show()
+	_retreat.disabled = _token.is_empty()
+	_recover.hide()
+	show()
+
+
+func secret_ending() -> void:
+	_title.text = tr("Secret ending")
+	_detail.text = tr(
+		"You held the castle against the entire army. The author's ending text is pending."
+	)
+	_token = ""
+	_confirm.text = "Back to main menu"
+	_confirm.show()
+	_retry.hide()
+	_retreat.hide()
+	_recover.hide()
+	show()
+
+
+func show_refusal() -> void:
+	_title.text = tr("Native battle stopped")
+	_detail.text = tr(
+		(
+			"The battle cannot produce a verified strategic result. "
+			+ "Your last checkpoint and reserve are kept."
+		)
+	)
+	_token = ""
+	_confirm.hide()
+	_retry.hide()
+	_retreat.hide()
+	_recover.show()
+	show()
+
+
+func say_problem(text_value: String) -> void:
+	_detail.text += "\n" + tr(text_value)

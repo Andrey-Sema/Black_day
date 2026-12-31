@@ -81,3 +81,28 @@ const PAUSE_PAGES: Dictionary[StringName, Array] = {
 		[&"back", "Back", "Return to the first page of the menu (Esc).", ""],
 	],
 }
+
+## What the chronicle's scribes say when the title is clicked again and again (the fifth
+## click on): the game's own two scribes, with a nod to the assistants that helped write it.
+const SCRIBES: Array[String] = [
+	(
+		"This chronicle was kept by two scribes: Brother Claude, who weighs every word, and"
+		+ " Brother Gepetto, who never runs short of them."
+	),
+	"Brother Claude asks your pardon: his limits were reset just in time for the siege.",
+	"Brother Gepetto insists the keep had nine towers. Brother Claude counted four.",
+	"Brother Claude would like to add that you are absolutely right.",
+]
+
+## Actions that leave the menu for a battle or the map.
+const CLOSING: Array[StringName] = [
+	&"resume",
+	&"continue",
+	&"continue_standalone",
+	&"restart",
+	&"commander",
+	&"endless",
+	&"assault",
+	&"story",
+	&"trial",
+]

@@ -298,6 +298,10 @@ func _request_battle() -> void:
 		battle_requested.emit(campaign)
 
 
+func say_problem(message: String) -> void:
+	_notice.text = tr(message)
+
+
 func say_battle_unavailable() -> void:
 	_notice.text = tr("The battle scene is not connected in this build.")
 
