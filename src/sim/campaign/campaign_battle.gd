@@ -127,6 +127,10 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 				if mission.has(key):
 					settings[key] = mission[key]
 			SceneCalendar.configure(state, db, settings)
+			if not state.evacuation_cargo.is_empty() and settings.has(ScriptedBattle.KEY):
+				settings[ScriptedBattle.KEY][StoryOperationCargo.KEY] = StoryOperationCargo.load_of(
+					state.evacuation_cargo
+				)
 		if mission.has("faction"):
 			for key: String in ["faction", "weather", "terrain", "objective", "boss"]:
 				settings[key] = mission.get(key, false)
@@ -375,7 +379,11 @@ static func _install_script(world: SimWorld, configuration: Dictionary) -> bool:
 		return true
 	var raw: Variant = configuration[ScriptedBattle.KEY]
 	var script := ScriptedBattle.read(raw, world)
-	if script != null and not world.commander.raid:
+	if (
+		script != null
+		and not world.commander.raid
+		and (script.cargo.is_empty() or configuration.get("mission") == StoryOperationCargo.MISSION)
+	):
 		world.siege.scripted = script
 		return true
 	var problem := ScriptedBattle.setting_problem(raw, world.db)
@@ -435,6 +443,13 @@ static func _legacy_wall_posts(world: SimWorld, roster: Array) -> Dictionary[int
 
 
 static func begin(state: CampaignState, enemy_raid: bool) -> bool:
+	if (
+		state.strategic_prologue
+		and state.story_id == StoryOperationCargo.MISSION
+		and state.day == state.duration
+		and state.evacuation_cargo.is_empty()
+	):
+		return false  # final morning needs an explicit load (zero is a valid choice)
 	if enemy_raid:
 		if state.story_assault or state.phase != CampaignState.Phase.NIGHT or state.raided:
 			return false
