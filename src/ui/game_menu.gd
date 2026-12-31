@@ -11,6 +11,7 @@ signal chosen(action: StringName)
 ## P2 receives the same campaign instance; the title remains open until the battle is admitted.
 signal strategic_battle_requested(campaign: StrategicCampaign)
 signal strategic_opened(screen: StrategicMapScreen)
+signal strategic_entry_requested
 
 enum Mode { MAIN, PAUSE }
 
@@ -22,29 +23,8 @@ const MAIN_PAGES: Dictionary[StringName, Array] = Pages.MAIN_PAGES
 const PAUSE_PAGES: Dictionary[StringName, Array] = Pages.PAUSE_PAGES
 ## Titles over the pages past the first.
 const PAGE_TITLES: Dictionary[StringName, String] = {&"settings": "Settings"}
-## Actions that leave the menu for a battle or the map.
-const CLOSING: Array[StringName] = [
-	&"resume",
-	&"continue",
-	&"continue_standalone",
-	&"restart",
-	&"commander",
-	&"endless",
-	&"assault",
-	&"story",
-	&"trial",
-]
-## What the chronicle's scribes say when the title is clicked again and again (the fifth
-## click on): the game's own two scribes, with a nod to the assistants that helped write it.
-const SCRIBES: Array[String] = [
-	(
-		"This chronicle was kept by two scribes: Brother Claude, who weighs every word, and"
-		+ " Brother Gepetto, who never runs short of them."
-	),
-	"Brother Claude asks your pardon: his limits were reset just in time for the siege.",
-	"Brother Gepetto insists the keep had nine towers. Brother Claude counted four.",
-	"Brother Claude would like to add that you are absolutely right.",
-]
+const CLOSING: Array[StringName] = Pages.CLOSING
+const SCRIBES: Array[String] = Pages.SCRIBES
 ## Clicks on the title before the scribes speak.
 const SCRIBE_CLICKS: int = 5
 const GOLD := Color("f2c94c")
@@ -61,6 +41,8 @@ var page: StringName = FIRST_PAGE
 var standalone_available: Callable
 var campaign_available: Callable
 var strategic_screen: StrategicMapScreen
+var road_pause: bool = false
+var can_withdraw_road: Callable
 var _backdrop := TitleBackdrop.new()
 var _column := VBoxContainer.new()
 var _side := MarginContainer.new()
@@ -207,7 +189,6 @@ func back() -> void:
 		choose(&"resume")
 
 
-## Opens [param name], a page of the current menu (the first when there is no such page).
 func show_page(name: StringName) -> void:
 	if page == FIRST_PAGE and name == &"settings":
 		_return_focus = &"first:settings"
@@ -216,14 +197,20 @@ func show_page(name: StringName) -> void:
 
 
 func choose(action: StringName) -> void:
-	if demo and _demo_hidden(action):
+	if (
+		(demo and _demo_hidden(action))
+		or (road_pause and mode == Mode.PAUSE and not _offered(action))
+	):
 		return
 	if _pages().has(action) and action != FIRST_PAGE:
 		show_page(action)
 		return
 	if action == &"strategic":
 		if mode == Mode.MAIN:
-			show_strategic()
+			if strategic_entry_requested.get_connections().is_empty():
+				show_strategic()  # standalone map QA, never the game scene
+			else:
+				strategic_entry_requested.emit()
 		return
 	if action == &"back":
 		back()
@@ -235,7 +222,7 @@ func choose(action: StringName) -> void:
 		return
 	if action == &"quit" and not allow_quit:
 		return
-	if action in CLOSING:
+	if action in CLOSING and not (road_pause and mode == Mode.PAUSE and action == &"story"):
 		visible = false
 	chosen.emit(action)
 
@@ -274,7 +261,6 @@ func _strategic_closed() -> void:
 	_show_items()
 
 
-## A short report under the title ("Battle saved.").
 func say(text: String) -> void:
 	_report = text
 	_subtitle.text = tr(text)
@@ -372,6 +358,15 @@ func _make_button(item: Array, action: StringName) -> Button:
 	var button := Button.new()
 	button.text = tr(str(item[1]))
 	button.tooltip_text = tr(str(item[2]))
+	if road_pause and mode == Mode.PAUSE and target in [&"save", &"story"]:
+		button.text = tr(
+			(
+				"Save and return to strategic map"
+				if target == &"save"
+				else "Withdraw before the first tick"
+			)
+		)
+		button.tooltip_text = button.text
 	if target == &"back":
 		button.text = "‹  " + button.text
 	if target == &"continue":
@@ -409,12 +404,10 @@ func _button_parent(action: StringName, name: StringName) -> Container:
 	return _front.settings if name == &"settings" else _front.utilities
 
 
-## The action a button does: page buttons are keyed "page:action" ("first:settings").
 static func _target(action: StringName) -> StringName:
 	return StringName(String(action).get_slice(":", 1)) if ":" in action else action
 
 
-## True for a button that opens another page rather than doing something.
 static func _opens_page(action: StringName) -> bool:
 	return ":" in action and _target(action) != &"back"
 
@@ -456,7 +449,7 @@ func _focus_lead() -> void:
 
 ## Whether the menu offers [param action] at all (Continue needs a battle to return to).
 func _offered(action: StringName) -> bool:
-	if demo and _demo_hidden(action):
+	if (demo and _demo_hidden(action)) or _road_hidden(action):
 		return false
 	if action == &"update_windows":
 		return mode == Mode.MAIN and WindowsUpdateWindow.offered()
@@ -467,6 +460,23 @@ func _offered(action: StringName) -> bool:
 	if action == &"quit":
 		return not OS.has_feature("web")
 	return true
+
+
+func _road_hidden(action: StringName) -> bool:
+	return (
+		road_pause
+		and mode == Mode.PAUSE
+		and (
+			action in [&"restart", &"main", &"quit"]
+			or (
+				action == &"story"
+				and (
+					not can_withdraw_road.is_valid()
+					or not DataConvert.to_bool(can_withdraw_road.call())
+				)
+			)
+		)
+	)
 
 
 static func _demo_hidden(action: StringName) -> bool:
@@ -544,7 +554,6 @@ func _build_card() -> void:
 	_card_note.add_theme_color_override("font_color", Color("c8a45a"))
 
 
-## A gold lead action and a shared focus, hover and pressed treatment.
 func _style(button: Button, lead: bool) -> void:
 	if not TitleMenuArt.buttons(button, lead):
 		_plain_buttons(button, lead)

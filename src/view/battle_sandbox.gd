@@ -80,6 +80,7 @@ func _ready() -> void:
 	_hud.map_centered.connect(_center_map)
 	_hud.menu_requested.connect(_menu_action)
 	_hud.build(input_config)
+	_install_strategic_ui()
 	_sides.attach(_hud.minimap.get_parent() as Control, _hud.minimap, _hud.mobile_controls)
 	_sides.action.connect(_request_action)
 	_hud.squad_tray.squad_selected.connect(_battle_input.select_tray_squad)
@@ -182,26 +183,32 @@ func _open_scenario() -> void:
 	menu.night.visible = scenario == 1
 	menu.challenges.visible = scenario == 0
 	_hud.campaign_panel.visible = scenario == 0
-	match scenario:
-		0:
-			_bind_campaign()
-		1:
-			replay = BattleSetup.commander_replay(
-				battle_seed, menu.difficulty, menu.oaths, menu.raid
-			)
-		5:
-			replay = AssaultPractice.replay(battle_seed)
-		4:
-			replay = BattleSetup.endless_replay(
-				battle_seed, menu.difficulty, menu.oaths | _hud.options.oaths
-			)
-		_:
-			replay = BattleSetup.sandbox_replay(battle_seed, scenario == 2)
-	if _resume != null:
-		replay = _resume.replay
-	elif not _hud.options.awareness:
-		replay.setup["awareness"] = false  # a rule of the battle: its replay keeps it
-	world = _restored_world if _resume != null else BattleSetup.from_replay(db, replay)
+	if _road_view:
+		replay = _strategic.road.battle.presentation_replay()
+		world = _strategic.road.battle.world()
+		_hud.campaign_panel.bind(db, _campaign.state)
+		_hud.refresh.forget(&"campaign")
+	else:
+		match scenario:
+			0:
+				_bind_campaign()
+			1:
+				replay = BattleSetup.commander_replay(
+					battle_seed, menu.difficulty, menu.oaths, menu.raid
+				)
+			5:
+				replay = AssaultPractice.replay(battle_seed)
+			4:
+				replay = BattleSetup.endless_replay(
+					battle_seed, menu.difficulty, menu.oaths | _hud.options.oaths
+				)
+			_:
+				replay = BattleSetup.sandbox_replay(battle_seed, scenario == 2)
+		if _resume != null:
+			replay = _resume.replay
+		elif not _hud.options.awareness:
+			replay.setup["awareness"] = false  # a rule of the battle: its replay keeps it
+		world = _restored_world if _resume != null else BattleSetup.from_replay(db, replay)
 	var saved_groups: SquadGroupLayout = _resume.group_layout if _resume != null else null
 	_resume = null
 	_restored_world = null
@@ -209,12 +216,12 @@ func _open_scenario() -> void:
 	selection = Selection.new(1 if world.attacker_controlled else PLAYER_TEAM)
 	if saved_groups != null:
 		selection.restore_groups(saved_groups)
-	elif scenario == 0 and world.supplies != null:
+	elif not _road_view and scenario == 0 and world.supplies != null:
 		var saved := _story.groups_for(_campaign.state)
 		if saved != null:
 			selection.restore_groups(saved.translated(world.supplies.deployment))
 	_seen_group_revision = selection.group_layout().revision
-	if scenario == 0:
+	if scenario == 0 and not _road_view:
 		selection.select_ids(_campaign.take_focus(world))
 	_hud.siege_panel.bind_scenario(null if world.attacker_controlled else world.siege)
 	var defending := world.siege != null and not world.attacker_controlled
@@ -344,7 +351,7 @@ func _process(delta: float) -> void:
 	_hud.stats_panel.stats.feed(world, messages, 1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.stats_panel.refresh()
 	var recording := _campaign.gameplay_recording
-	if recording != null and scenario == 0 and not _story.open:
+	if recording != null and scenario == 0 and not _story.open and not _road_view:
 		if not _hud.menu.visible and recording.arm(_campaign.state):
 			_review.notice = "Recording this campaign day locally"
 		if _in_battle() and world.get_winner() != SimWorld.NO_WINNER:
@@ -352,11 +359,15 @@ func _process(delta: float) -> void:
 		elif _in_battle() and world.cpp_failed:
 			_finish_gameplay_recording("native_stopped")
 	_review_battle()
+	if _process_strategic_request() or _finish_road_day():
+		_battle_input.clear_pending()
+		return
 	_mark_stage(FrameHistory.Stage.COLLECT_REVIEW)
 	_hud.siege_panel.endless_record = _records.endless_waves
 	if _hud.refresh.due(&"prune", [world, world.tick]):
 		selection.prune(world)
-	_battle_input.flush()
+	if not _strategic_modal_open():
+		_battle_input.flush()
 	_store_group_changes()
 	_flush_support_orders()
 	if _pending_endless:
@@ -365,7 +376,7 @@ func _process(delta: float) -> void:
 		scenario = 4
 		_new_battle()
 	_process_siege_requests()
-	if _story.process(_campaign):
+	if not _road_view and _story.process(_campaign):
 		scenario = 0
 		_rebuild(FrameHistory.Event.STORY)
 	if _story.assault_requested:
@@ -373,19 +384,22 @@ func _process(delta: float) -> void:
 		_story.open = false
 		scenario = 5
 		_new_battle()
-	if scenario == 0 and not _story.open:
+	if scenario == 0 and not _story.open and not _road_view:
 		var changed := _campaign.process(world, _hud.commander_menu, runner.live)
 		if changed:
 			_story.sync(_campaign.state, changed)
 			if _campaign.needs_scenario(_story.open):
 				_keep_view = true
 				_rebuild(FrameHistory.Event.CAMPAIGN)
+	if _maybe_strategic_ending():
+		return
 	_hud.journal.visible = not _story.open and not _hud.menu.visible
-	_hud.story.visible = _story.open
+	var road_map := _hud.menu.strategic_screen != null and _hud.menu.strategic_screen.visible
+	_hud.story.visible = _story.open and not road_map
 	_sync_title_presentation()
 	if _story.open:
 		_hud.story.show_return(scenario != 0)
-	if _story.open and _story.dirty:
+	if _story.open and _story.dirty and not road_map:
 		_hud.story.bind(db.story, _story.profile, _story.notice)
 		_story.dirty = false
 	var over_interface := get_viewport().gui_get_hovered_control() != null
@@ -685,11 +699,16 @@ func _input(event: InputEvent) -> void:
 					}
 				)
 			)
-	if _hud.mobile_controls and event is InputEventScreenTouch:
+	if _hud.mobile_controls and event is InputEventScreenTouch and not _strategic_modal_open():
 		_battle_input.watch_touch(event as InputEventScreenTouch)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _strategic_modal_open():
+		if _cargo_panel.visible and event.is_action_pressed(&"ui_cancel"):
+			_cargo_panel.hide()
+		get_viewport().set_input_as_handled()
+		return
 	_battle_input.receive(event)
 
 
@@ -713,7 +732,7 @@ func _request_siege(
 
 
 func _process_siege_requests() -> void:
-	if _siege_requests.flush(world, _campaign, scenario == 0, _submit):
+	if _siege_requests.flush(world, _campaign, scenario == 0 and not _road_view, _submit):
 		_story.sync(_campaign.state, true)
 		_keep_view = true
 		_rebuild(FrameHistory.Event.FORTIFY)
@@ -725,7 +744,7 @@ func _submit(command: SimCommand) -> void:
 	var active := _battle_active()
 	var accepted := active and _submit_order(command)
 	var recording := _campaign.gameplay_recording
-	if recording != null and scenario == 0:
+	if recording != null and scenario == 0 and not _road_view:
 		var status := "queued" if accepted else ("rejected" if active else "not_in_battle")
 		recording.order(_campaign.state, command, status, runner.refusal if active else "")
 	var history := _review.frame_history
@@ -746,7 +765,8 @@ func _submit(command: SimCommand) -> void:
 			)
 		)
 	if accepted:
-		replay.record(command)
+		if not _road_view:
+			replay.record(command)
 		_pending_orders.add(command)
 		_voice.acknowledge(command)
 		_orders_given += 1
@@ -757,6 +777,11 @@ func _submit(command: SimCommand) -> void:
 
 
 func _trace_campaign_request(action: String, argument: String) -> void:
+	if _road_view:
+		return  # only replayable tactical orders, never the ordinary campaign economy
+	if _story.strategic_prologue and action == "advance":
+		_strategic.request(&"prologue_advance")
+		return
 	var history := _review.frame_history
 	if history != null:
 		# Campaign UI emits internal action names, not editable text.
@@ -773,6 +798,8 @@ func _center_map(point: Vector2) -> void:
 
 
 func _store_group_changes() -> void:
+	if _road_view:
+		return
 	var layout := selection.group_layout()
 	if layout.revision == _seen_group_revision:
 		return
@@ -813,7 +840,16 @@ func _update_hud() -> void:
 	var won := scenario == 0 and _campaign.state.phase == CampaignState.Phase.VICTORY
 	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
 	var hidden := _story.open or _hud.menu.visible
-	_hud.show_outcome(world, scenario == 0, defeat, hidden, can_retry, won)
+	if _road_view:
+		_hud.result.hide()
+	else:
+		_hud.show_outcome(world, scenario == 0, defeat, hidden, can_retry, won)
+		_hud.result._map.visible = not (
+			_story.strategic_prologue
+			and defeat
+			and _campaign.state.story_id == StoryOperationCargo.MISSION
+			and _campaign.state.day == _campaign.state.duration
+		)
 	_hud.update_touch(
 		not selection.is_empty(),
 		scenario == 0,
