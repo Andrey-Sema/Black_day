@@ -56,6 +56,11 @@ func test_story_choice_survives_real_route_defeat_ownership_and_reload() -> void
 			break
 		campaign.battle.step(100)
 	assert_true(campaign.conclude(), campaign.problem)
+	assert_true(campaign.has_pending_defeat())
+	assert_false(campaign.snapshot.story.has_fact("river_watch_lost"))
+	var quote := campaign.defeat_quote()
+	assert_false(quote.is_empty())
+	assert_true(campaign.retreat(str(quote.get("token", ""))), campaign.problem)
 	assert_true(campaign.snapshot.story.fact("river_watch_lost"))
 	assert_eq(campaign.snapshot.estate.holdings.controller_of("river_site"), "union")
 	assert_eq(campaign.story_offers()[0].id, "river_lost")

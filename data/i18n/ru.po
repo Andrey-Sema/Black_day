@@ -11446,3 +11446,147 @@ msgstr "День кампании %d"
 
 msgid "the evacuation could not be opened"
 msgstr "Не удалось открыть сохранение эвакуации."
+
+msgid "Save and return to strategic map"
+msgstr "Сохранить и вернуться на стратегическую карту"
+
+msgid "Withdraw before the first tick"
+msgstr "Отозвать войска до начала боя"
+
+msgid "The experimental prologue could not be opened."
+msgstr "Не удалось открыть экспериментальный пролог."
+
+msgid "The evacuation has no verified result."
+msgstr "Результат эвакуации не подтверждён."
+
+msgid "The strategic save does not belong to this evacuation."
+msgstr "Стратегическое сохранение не относится к этой эвакуации."
+
+msgid "The evacuation could not be saved."
+msgstr "Не удалось сохранить результат эвакуации."
+
+msgid "No strategic battle is waiting."
+msgstr "Нет ожидающего стратегического боя."
+
+msgid "The native battle could not open. The map save was kept."
+msgstr "Не удалось запустить бой на ядре C++. Сохранение карты осталось целым."
+
+msgid "The native battle display could not open."
+msgstr "Не удалось открыть экран боя на ядре C++."
+
+msgid "Could not save the strategic battle. The last checkpoint was kept."
+msgstr "Не удалось сохранить стратегический бой. Последняя контрольная точка сохранена."
+
+msgid "This battle has already begun. Save it instead."
+msgstr "Бой уже начался. Вместо отзыва сохрани его."
+
+msgid "The strategic result could not be saved. The last checkpoint was kept."
+msgstr "Не удалось сохранить итог боя. Последняя контрольная точка сохранена."
+
+msgid "The next native day could not open. The last checkpoint was kept."
+msgstr "Не удалось начать следующий день боя на ядре C++. Последняя контрольная точка сохранена."
+
+msgid "The retry could not open. Your strategic reserve was kept."
+msgstr "Не удалось переиграть бой. Твои стратегические резервы сохранены."
+
+msgid "The retreat could not be saved. Your choice was not applied."
+msgstr "Не удалось сохранить отступление. Твой выбор не применён."
+
+msgid "The last native checkpoint could not be reopened."
+msgstr "Не удалось восстановить последнюю контрольную точку ядра C++."
+
+msgid "Prepare the evacuation convoy"
+msgstr "Подготовить эвакуационный обоз"
+
+msgid "Gold and powder are loaded into two separate resident companies. They must reach the western exit alive. Cargo left behind is lost."
+msgstr "Золото и порох загружаются в два отдельных отряда жителей. Они должны живыми выйти через западный выход. Оставленный груз пропадёт."
+
+msgid "Gold to carry"
+msgstr "Взять золота"
+
+msgid "Powder to carry"
+msgstr "Взять пороха"
+
+msgid "Load cargo"
+msgstr "Загрузить обоз"
+
+msgid "Back to preparations"
+msgstr "Назад к подготовке"
+
+msgid "Available: %d gold / %d powder. Zero is allowed."
+msgstr "Доступно: %d золота / %d пороха. Можно взять 0."
+
+msgid "Return to strategic map"
+msgstr "Вернуться на стратегическую карту"
+
+msgid "Retry strategic battle"
+msgstr "Переиграть стратегический бой"
+
+msgid "Confirm retreat"
+msgstr "Подтвердить отступление"
+
+msgid "Restore last verified checkpoint"
+msgstr "Восстановить последнюю проверенную контрольную точку"
+
+msgid "Battle outcome"
+msgstr "Итог боя"
+
+msgid "Gold returned: %d · powder returned: %d"
+msgstr "Возвращено золота: %d · пороха: %d"
+
+msgid "Extra retreat losses: %d people, %d gold, %d powder"
+msgstr "Дополнительные потери при отступлении: %d человек, %d золота, %d пороха"
+
+msgid "%s #%d: %d fit, %d wounded, %d escaped, %d lost"
+msgstr "%s №%d: %d боеспособных, %d раненых, %d вышедших, %d погибших"
+
+msgid "Control of %s: %s"
+msgstr "Владение «%s»: %s"
+
+msgid "%s #%d · recovery days: %s"
+msgstr "%s №%d · дни выздоровления: %s"
+
+msgid "Battle earnings remain in the battle; they are not paid into the treasury."
+msgstr "Доходы, полученные в бою, остаются в бою и не поступают в казну."
+
+msgid "Defeat: choose your next step"
+msgstr "Поражение: что дальше?"
+
+msgid "Retry from the same committed preparations, or retreat with the shown losses."
+msgstr "Переиграй бой с той же утверждённой подготовкой или отступи с указанными потерями."
+
+msgid "Retreat losses: %d gold, %d powder, %d people"
+msgstr "Потери при отступлении: %d золота, %d пороха, %d человек"
+
+msgid "Battle deaths: %d · wounded: %d · escaped: %d · extra retreat losses: %d"
+msgstr "Погибло в бою: %d · ранено: %d · вышло: %d · дополнительные потери при отступлении: %d"
+
+msgid "%s #%d · extra retreat loss %d · fit return %d · wounded return %d"
+msgstr "%s №%d · дополнительно потеряно: %d · вернётся боеспособных: %d · раненых: %d"
+
+msgid "The exact retreat quote is not available. No losses were applied."
+msgstr "Точный расчёт потерь недоступен. Потери не применены."
+
+msgid "Secret ending"
+msgstr "Секретная концовка"
+
+msgid "You held the castle against the entire army. The author's ending text is pending."
+msgstr "Ты удержал замок против всей армии. Текст концовки ещё готовит автор."
+
+msgid "Native battle stopped"
+msgstr "Бой на ядре C++ остановлен"
+
+msgid "The battle cannot produce a verified strategic result. Your last checkpoint and reserve are kept."
+msgstr "Не удалось получить подтверждённый стратегический итог боя. Твои последние контрольная точка и резерв сохранены."
+
+msgid "Retreat completed"
+msgstr "Отступление завершено"
+
+msgid "Retry starts day %d again; earlier days are not repeated."
+msgstr "Переигрывается день %d. Предыдущие дни не повторяются."
+
+msgid "Gold spent or lost: %d · extra retreat loss: %d. Powder spent or lost: %d · extra retreat loss: %d."
+msgstr "Золото потрачено или потеряно: %d · дополнительно при отступлении: %d. Порох потрачен или потерян: %d · дополнительно при отступлении: %d."
+
+msgid "People returning: %d"
+msgstr "Возвращаются: %d человек"

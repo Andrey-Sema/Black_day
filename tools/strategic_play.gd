@@ -74,6 +74,11 @@ func _battle(campaign: StrategicCampaign, level: int) -> bool:
 	if not campaign.conclude():
 		print("STRATEGIC level=%d %s no verdict: %s" % [level, mission, campaign.problem])
 		return false
+	if campaign.has_pending_defeat():
+		var quote := campaign.defeat_quote()
+		if quote.is_empty() or not campaign.retreat(str(quote.get("token", ""))):
+			print("STRATEGIC level=%d %s retreat refused: %s" % [level, mission, campaign.problem])
+			return false
 	var last := campaign.snapshot.receipt
 	print(
 		(
