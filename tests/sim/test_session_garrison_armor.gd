@@ -269,6 +269,7 @@ func test_native_incoming_damage_uses_the_extra_armor_with_or_without_forge() ->
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	db.rules.director.challenge_budget_percent = Lean.OLD_PURSE.duplicate()
 	for staffed: bool in [false, true]:
 		var control := _start(db, 2)
 		var paid := _start(db, 3)

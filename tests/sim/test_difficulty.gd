@@ -10,6 +10,7 @@ func before_each() -> void:
 	# These levers are the scene's climax: no build-up over the days (test_long_scenes).
 	db.rules.director.scene_first_day_percent = 100
 	db.rules.director.scene_last_day_percent = 100
+	db.rules.director.siege_seconds = 0  # the levels' own terms (test_siege_clock has the common one)
 
 
 func test_challenges_grow_harder_in_order() -> void:
@@ -118,7 +119,7 @@ func test_opening_is_harder_but_still_easier_than_the_second_scene() -> void:
 		assert_true(world.commander.budget < next.commander.budget)
 		assert_true(world.commander.extra_squads <= director.opening_extra_squads)
 		if challenge == 0:
-			assert_eq(world.commander.budget, 9350 * 96 / 100)
+			assert_eq(world.commander.budget, 9350 * 90 / 100)
 
 
 func _mission(id: String, challenge: int) -> CampaignState:

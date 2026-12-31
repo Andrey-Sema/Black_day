@@ -12,6 +12,7 @@ func test_paid_story_raven_admits_and_replays_after_first_wave() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	db.rules.director.siege_seconds = 0  # timed by the older term (test_siege_clock has the new one)
 	var plain := StoryProfile.new().prepare(db, db.story.start)
 	var story := StoryProfile.new().prepare(db, db.story.start)
 	story.challenge = -1

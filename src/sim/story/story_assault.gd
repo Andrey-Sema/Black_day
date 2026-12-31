@@ -257,6 +257,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	term = clampi(term, CampaignBattle.MIN_DEADLINE, CampaignBattle.MAX_DEADLINE)
 	term = maxi(rules.story_assault_min_seconds, term) * SimWorld.TICK_RATE
 	siege.assault_end = term * rules.story_assault_time_percent / 100
+	var clock := StoryCatalog.term(configuration, "clock")
+	if clock > 0:
+		siege.assault_end = clock * SimWorld.TICK_RATE
 	StoryOpening.install(world, configuration)
 	if assault.director != null:
 		assault.director.install(world, row, configuration)

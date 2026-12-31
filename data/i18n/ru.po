@@ -45,9 +45,6 @@ msgstr "Узкие ворота сведут на нет численный пе
 msgid "A signal fire burns on the ridge. The wardens will share their lore if we hold it until dusk."
 msgstr "На гребне горит сигнальный костёр. Хранители поделятся знаниями, если мы продержимся до сумерек."
 
-msgid "A soldier cries out"
-msgstr "Крик бойца"
-
 msgid "A tower as tall as the bellhouse is crossing the ice. Save the powder for its wheels."
 msgstr "По льду движется башня высотой со звонницу. Поберегите порох для её колёс."
 
@@ -10969,3 +10966,144 @@ msgstr "Уровень 1 · Жители: %d"
 
 msgid "Existing residence. Cannot be upgraded."
 msgstr "Жилой дом. Улучшение недоступно."
+
+msgid "Under the Vaults"
+msgstr "Под сводами"
+
+msgid "Stone Streets"
+msgstr "Каменные улицы"
+
+msgid "On the Walls"
+msgstr "На стенах"
+
+msgid "While the City Wakes"
+msgstr "Пока город просыпается"
+
+msgid "The Old Tower Inn"
+msgstr "Трактир у старой башни"
+
+msgid "Raiders March"
+msgstr "Марш налётчиков"
+
+msgid "Rejoicing"
+msgstr "Ликование"
+
+msgid "Defeat Theme"
+msgstr "Тема поражения"
+
+msgid "Add a piece"
+msgstr "Добавить мелодию"
+
+msgid "Add to..."
+msgstr "Добавить в..."
+
+msgid "Alarm and the end of a battle over my music"
+msgstr "Тревога и конец боя прерывают мою музыку"
+
+msgid "Before the battle"
+msgstr "Перед боем"
+
+msgid "By the course of the game"
+msgstr "По ходу игры"
+
+msgid "Danger at the gate"
+msgstr "Угроза воротам"
+
+msgid "Delete playlist"
+msgstr "Удалить плейлист"
+
+msgid "Drag to another place in the piece"
+msgstr "Перетащите к другому месту мелодии"
+
+msgid "Earlier"
+msgstr "Раньше"
+
+msgid "Later"
+msgstr "Позже"
+
+msgid "Every piece of music in the game."
+msgstr "Вся музыка игры."
+
+msgid "In a random order: every piece once, never the same one twice running."
+msgstr "В случайном порядке: каждая мелодия по разу, одна и та же не звучит дважды подряд."
+
+msgid "In order"
+msgstr "По порядку"
+
+msgid "Listen"
+msgstr "Слушать"
+
+msgid "Menu and world map"
+msgstr "Меню и карта мира"
+
+msgid "My playlists"
+msgstr "Мои плейлисты"
+
+msgid "Next piece"
+msgstr "Следующая мелодия"
+
+msgid "One piece after another, then from the start again."
+msgstr "Одна мелодия за другой, затем сначала."
+
+msgid "Pause or go on"
+msgstr "Пауза или продолжить"
+
+msgid "Play this piece"
+msgstr "Включить эту мелодию"
+
+msgid "Playing now"
+msgstr "Сейчас играет"
+
+msgid "Previous piece"
+msgstr "Предыдущая мелодия"
+
+msgid "Remove from the list"
+msgstr "Убрать из списка"
+
+msgid "Repeat one"
+msgstr "Повтор одной"
+
+msgid "Shuffle"
+msgstr "Вперемешку"
+
+msgid "Music for the moment: the menu, the preparations, the siege, danger, the end."
+msgstr "Игра сама выбирает музыку: своя для меню, подготовки, осады, угрозы воротам и конца боя."
+
+msgid "The game's own order"
+msgstr "Порядок игры"
+
+msgid "The gate in danger, a victory or a defeat still have their own music."
+msgstr "Угроза воротам, победа и поражение звучат своей музыкой."
+
+msgid "The playlist's name"
+msgstr "Название плейлиста"
+
+msgid "The same piece again and again."
+msgstr "Одна и та же мелодия снова и снова."
+
+msgid "What is heard during a siege, from its first minute. Put the pieces in the order you like."
+msgstr "Что звучит во время осады с первой минуты. Расставьте мелодии в нужном порядке."
+
+msgid "All music"
+msgstr "Вся музыка"
+
+msgid "Siege music"
+msgstr "Музыка осады"
+
+msgid "Empty so far. Add the pieces you like: any music of the game will do."
+msgstr "Пока пусто. Добавьте любые мелодии: подойдёт вся музыка игры."
+
+msgid "New playlist (%d of %d)"
+msgstr "Новый плейлист (%d из %d)"
+
+msgid "Playlist %d"
+msgstr "Плейлист %d"
+
+msgid "Shuffle, the siege's music and your own playlists."
+msgstr "Вперемешку, музыка осады и ваши плейлисты."
+
+msgid "A soldier falls"
+msgstr "Солдат упал"
+
+msgid "The siege"
+msgstr "Осада"

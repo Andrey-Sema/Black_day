@@ -96,6 +96,7 @@ func _ready() -> void:
 	_hud.story.requested.connect(_request_story)
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
 	_hud.options_popup.changed.connect(_apply_options)
+	_hud.music.bind(_feedback.jukebox, _hud.options)
 	_story.options = _hud.options
 	_hud.story.keep_rules = db.rules.keep
 	_hud.panel.hero_requested.connect(func() -> void: _pending_hero = true)

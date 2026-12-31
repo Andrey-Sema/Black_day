@@ -250,6 +250,8 @@ class Director:
 	## A campaign night raid's gold, percent per difficulty (recruit, veteran, oathbound): raids
 	## come every even night since 0.19.0, so they are lighter than the oath's used to be.
 	var raid_percent: Array[int] = []
+	## The longest a siege lasts (seconds, march included; 0: the older terms).
+	var siege_seconds: int
 	var challenge_deadline_percent: Array[int] = []
 	var challenge_waves: Array[int] = []
 	## Ceiling of a story mission's enemy gold after the challenge share is applied.
