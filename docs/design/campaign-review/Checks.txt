@@ -1,0 +1,242 @@
+Black Day | 25.12.2026 | main @ d934ac221316fe7f84d671bcfae097cb43be1135
+Linux x86_64 • редактор Godot 4.7.2 • debug • изолированная копия без .git (в журнале commit=dev).
+SHA-256 bin/libblackday.linux.template_debug.x86_64.so
+313773cfb868e7bac7dc4c0867093db4b1ad6fde40e0d28d979f3198765b2c47
+Убран путь к пользовательскому журналу. Для импорта приведены только диагностические сообщения. Последняя проверка ELF проведена на файлах проектного дерева.
+
+────────────────────────────────────────────────────────────
+godot --headless --path . --import
+
+ERROR: Condition "_sock == -1" is true. Returning: FAILED
+   at: _inet_open (drivers/unix/net_socket_unix.cpp:288)
+ERROR: Condition "err != OK" is true. Returning: ERR_CANT_CREATE
+   at: listen (core/io/tcp_server.cpp:56)
+Unicode parsing error, some characters were replaced with � (U+FFFD): Unexpected NUL character
+ERROR: Condition "_sock == -1" is true. Returning: FAILED
+   at: _inet_open (drivers/unix/net_socket_unix.cpp:288)
+ERROR: Condition "err != OK" is true. Returning: ERR_CANT_CREATE
+   at: listen (core/io/tcp_server.cpp:56)
+
+────────────────────────────────────────────────────────────
+godot --headless --path . -s res://tools/act1_cpp.gd -- --jobs=4
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+| Scene | Kind | Days | Battles on C++ | Result | Next |
+|---|---|---:|---:|---|---|
+| raven_keep | defense | 3 | 5 | C++ | salt_road C++, ridge_pass C++ |
+| salt_road | defense | 5 | 7 | C++ | reinforced d3; white_mill C++ |
+| ridge_pass | assault | 5 | 2 | C++ | iron_chapel C++ |
+| white_mill | defense | 5 | 7 | C++ | reinforced d4; linden_gate C++, watch_ford C++ |
+| iron_chapel | assault | 5 | 3 | C++ | watch_ford C++, linden_gate C++ |
+| linden_gate | defense | 5 | 7 | C++ | reinforced d2; cinder_yard C++ |
+| watch_ford | assault | 5 | 3 | C++ | reed_tower C++ |
+| cinder_yard | defense | 5 | 7 | C++ | reinforced d3; pale_bridge C++ |
+| reed_tower | assault | 5 | 3 | C++ | pale_bridge C++ |
+| pale_bridge | defense | 5 | 7 | C++ | reinforced d2; bellfoundry C++, oak_barrier C++ |
+| bellfoundry | defense | 10 | 14 | C++ | reinforced d1 |
+| oak_barrier | assault | 5 | 2 | C++ |  |
+Act 1 on C++: 12/12 scenes
+[INFO] [app] Black Day 0.37.11 | Godot 4.7.2-stable (official) | Linux | debug=true | commit=dev
+[INFO] [app] device: GenericDevice | Linux 13 | 3 cores | screen 0x0 | locale C
+
+────────────────────────────────────────────────────────────
+godot --headless --path . -s res://tools/act1_cpp.gd -- --jobs=1 --test-daily-gold --tactical-assist
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Mode: funded test (+5000 per eligible dawn; treasury cap applies)
+Mode: tactical assist
+| Scene | Kind | Days | Battles on C++ | Result | Next |
+|---|---|---:|---:|---|---|
+Test dawn gold raven_keep d1: +5000/5000 (unverified)
+Test dawn gold raven_keep d2: +5000/5000 (unverified)
+Test dawn gold raven_keep d3: +5000/5000 (unverified)
+Test dawn gold salt_road d1: +5000/5000 (unverified)
+Test dawn gold ridge_pass d1: +5000/5000 (unverified)
+| raven_keep | defense | 3 | 5 | C++ | reinforced d3; salt_road C++, ridge_pass C++ |
+Test dawn gold salt_road d1: +5000/5000 (unverified)
+Test dawn gold salt_road d2: +5000/5000 (unverified)
+Test dawn gold salt_road d3: +5000/5000 (unverified)
+Test dawn gold salt_road d4: +5000/5000 (unverified)
+Test dawn gold salt_road d5: +5000/5000 (unverified)
+Test dawn gold white_mill d1: +5000/5000 (unverified)
+| salt_road | defense | 5 | 7 | C++ | white_mill C++ |
+Test dawn gold ridge_pass d1: +5000/5000 (unverified)
+Test dawn gold ridge_pass d2: +5000/5000 (unverified)
+Test dawn gold iron_chapel d1: +5000/5000 (unverified)
+| ridge_pass | assault | 5 | 2 | C++ | iron_chapel C++ |
+Test dawn gold white_mill d1: +5000/5000 (unverified)
+Test dawn gold white_mill d2: +5000/5000 (unverified)
+Test dawn gold white_mill d3: +5000/5000 (unverified)
+Test dawn gold white_mill d4: +5000/5000 (unverified)
+Test dawn gold white_mill d5: +5000/5000 (unverified)
+Test dawn gold linden_gate d1: +5000/5000 (unverified)
+Test dawn gold watch_ford d1: +5000/5000 (unverified)
+| white_mill | defense | 5 | 7 | C++ | linden_gate C++, watch_ford C++ |
+Test dawn gold iron_chapel d1: +5000/5000 (unverified)
+Test dawn gold iron_chapel d2: +5000/5000 (unverified)
+Test dawn gold iron_chapel d3: +5000/5000 (unverified)
+Test dawn gold watch_ford d1: +5000/5000 (unverified)
+Test dawn gold linden_gate d1: +5000/5000 (unverified)
+| iron_chapel | assault | 5 | 3 | C++ | watch_ford C++, linden_gate C++ |
+Test dawn gold linden_gate d1: +5000/5000 (unverified)
+Test dawn gold linden_gate d2: +5000/5000 (unverified)
+Test dawn gold linden_gate d3: +5000/5000 (unverified)
+Test dawn gold linden_gate d4: +5000/5000 (unverified)
+Test dawn gold linden_gate d5: +5000/5000 (unverified)
+Test dawn gold cinder_yard d1: +5000/5000 (unverified)
+| linden_gate | defense | 5 | 7 | C++ | cinder_yard C++ |
+Test dawn gold watch_ford d1: +5000/5000 (unverified)
+Test dawn gold watch_ford d2: +5000/5000 (unverified)
+Test dawn gold watch_ford d3: +5000/5000 (unverified)
+Test dawn gold reed_tower d1: +5000/5000 (unverified)
+| watch_ford | assault | 5 | 3 | C++ | reed_tower C++ |
+Test dawn gold cinder_yard d1: +5000/5000 (unverified)
+Test dawn gold cinder_yard d2: +5000/5000 (unverified)
+Test dawn gold cinder_yard d3: +5000/5000 (unverified)
+Test dawn gold cinder_yard d4: +5000/5000 (unverified)
+Test dawn gold cinder_yard d5: +5000/5000 (unverified)
+Test dawn gold pale_bridge d1: +5000/5000 (unverified)
+| cinder_yard | defense | 5 | 7 | C++ | pale_bridge C++ |
+Test dawn gold reed_tower d1: +5000/5000 (unverified)
+Test dawn gold reed_tower d2: +5000/5000 (unverified)
+Test dawn gold reed_tower d3: +5000/5000 (unverified)
+Test dawn gold pale_bridge d1: +5000/5000 (unverified)
+| reed_tower | assault | 5 | 3 | C++ | pale_bridge C++ |
+Test dawn gold pale_bridge d1: +5000/5000 (unverified)
+Test dawn gold pale_bridge d2: +5000/5000 (unverified)
+Test dawn gold pale_bridge d3: +5000/5000 (unverified)
+Test dawn gold pale_bridge d4: +5000/5000 (unverified)
+Test dawn gold pale_bridge d5: +5000/5000 (unverified)
+Test dawn gold bellfoundry d1: +5000/5000 (unverified)
+Test dawn gold oak_barrier d1: +5000/5000 (unverified)
+| pale_bridge | defense | 5 | 7 | C++ | reinforced d2; bellfoundry C++, oak_barrier C++ |
+Test dawn gold bellfoundry d1: +5000/5000 (unverified)
+Test dawn gold bellfoundry d2: +5000/5000 (unverified)
+Test dawn gold bellfoundry d3: +5000/5000 (unverified)
+Test dawn gold bellfoundry d4: +5000/5000 (unverified)
+Test dawn gold bellfoundry d5: +5000/5000 (unverified)
+Test dawn gold bellfoundry d6: +5000/5000 (unverified)
+Test dawn gold bellfoundry d7: +5000/5000 (unverified)
+Test dawn gold bellfoundry d8: +5000/5000 (unverified)
+Test dawn gold bellfoundry d9: +5000/5000 (unverified)
+Test dawn gold bellfoundry d10: +5000/5000 (unverified)
+| bellfoundry | defense | 10 | 14 | C++ |  |
+Test dawn gold oak_barrier d1: +5000/5000 (unverified)
+Test dawn gold oak_barrier d2: +5000/5000 (unverified)
+| oak_barrier | assault | 5 | 2 | C++ |  |
+Act 1 on C++: 12/12 scenes
+[INFO] [app] Black Day 0.37.11 | Godot 4.7.2-stable (official) | Linux | debug=true | commit=dev
+[INFO] [app] device: GenericDevice | Linux 13 | 3 cores | screen 0x0 | locale C
+
+────────────────────────────────────────────────────────────
+godot --headless --path . -s res://tests/run_tests.gd -- --require-native --filter=sim/test_battle_save.gd
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[INFO] [app] Black Day 0.37.11 | Godot 4.7.2-stable (official) | Linux | debug=true | commit=dev
+[INFO] [app] device: GenericDevice | Linux 13 | 3 cores | screen 0x0 | locale C
+ok    test_battle_save.gd :: test_a_saved_battle_loads_to_the_same_world  [3.4s]
+ok    test_battle_save.gd :: test_an_edited_save_does_not_load  [1.7s]
+[INFO] [battle] new battle seed 3
+[INFO] [sim] tick 1: Commander: The enemy camp: 4 tents, 2 buildings
+[INFO] [sim] tick 1: Commander: Enemy engines take aim at your towers (1)
+[INFO] [sim] tick 1: Commander: Enemy sappers come for your traps (1)
+[INFO] [sim] tick 1: Commander: An enemy shield captain takes the field
+[INFO] [sim] tick 1: Commander: ruse split
+[INFO] [sim] tick 1: Commander: Wave 1: east wall, north part, pavises against ranged defenders; 1870/5840 gold
+[INFO] [sim] tick 1: Commander: The enemy attacks in shield screen formation
+[INFO] [battle] new battle seed 3
+[INFO] [sim] tick 1: Commander: The enemy camp: 4 tents, 2 buildings
+[INFO] [sim] tick 1: Commander: Enemy engines take aim at your towers (1)
+[INFO] [sim] tick 1: Commander: Enemy sappers come for your traps (1)
+[INFO] [sim] tick 1: Commander: An enemy shield captain takes the field
+[INFO] [sim] tick 1: Commander: ruse split
+[INFO] [sim] tick 1: Commander: Wave 1: east wall, north part, pavises against ranged defenders; 1870/5840 gold
+[INFO] [sim] tick 1: Commander: The enemy attacks in shield screen formation
+ok    test_battle_save.gd :: test_pause_save_then_continue_from_the_title_menu  [8.8s]
+[INFO] [campaign] raven_keep day 1 MORNING hire archer: ok, Right-click where the new squad should stand., gold 7110 (-180)
+[INFO] [campaign] raven_keep day 1 ASSAULT advance : ok
+[INFO] [campaign] raven_keep day 1 ASSAULT battle, seed 1026: 80 men in 13 squads against 0, 0 buildings, 3 wall towers, 0 field towers, 0 field traps; C++ took it in 53 ms
+[INFO] [battle] new battle seed 1026
+[INFO] [battle] new battle seed 1026
+[INFO] [battle] new battle seed 813
+ok    test_battle_save.gd :: test_a_story_campaign_battle_saves_and_continues_after_restarting  [8.1s]
+[INFO] [campaign] raven_keep day 1 ASSAULT advance : ok
+[INFO] [campaign] raven_keep day 1 ASSAULT battle, seed 1026: 72 men in 12 squads against 0, 0 buildings, 3 wall towers, 0 field towers, 0 field traps; C++ took it in 68 ms
+[INFO] [battle] new battle seed 1026
+WARNING: [WARN] [save] user://battle-save-story-map_save_check.json did not open: wrong routing
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] _write (res://src/core/log.gd:144)
+         [1] warn (res://src/core/log.gd:128)
+         [2] unread (res://src/core/campaign_trace.gd:85)
+         [3] _load_battle (res://src/view/battle_session.gd:732)
+         [4] _continue_story (res://src/view/battle_session.gd:589)
+         [5] _request_story (res://src/view/battle_session.gd:577)
+         [6] test_map_resume_ignores_a_foreign_profile_and_a_divergent_replay (res://tests/sim/test_battle_save.gd:219)
+         [7] play (res://tests/sim/test_battle_save.gd:98)
+ok    test_battle_save.gd :: test_map_resume_ignores_a_foreign_profile_and_a_divergent_replay  [11.4s]
+
+5 passed, 0 failed in 33.42s
+
+────────────────────────────────────────────────────────────
+godot --headless --path . -s res://tests/run_tests.gd -- --require-native --filter=sim/test_native_clinic_recovery_receipt.gd
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[INFO] [app] Black Day 0.37.11 | Godot 4.7.2-stable (official) | Linux | debug=true | commit=dev
+[INFO] [app] device: GenericDevice | Linux 13 | 3 cores | screen 0x0 | locale C
+ok    test_native_clinic_recovery_receipt.gd :: test_two_wounded_rosters_return_after_native_terminal_receipt  [19.9s]
+
+1 passed, 0 failed in 19.89s
+
+────────────────────────────────────────────────────────────
+godot --headless --path . -s res://tests/run_tests.gd -- --require-native --filter=sim/test_session_defense_resume_days.gd
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[INFO] [app] Black Day 0.37.11 | Godot 4.7.2-stable (official) | Linux | debug=true | commit=dev
+[INFO] [app] device: GenericDevice | Linux 13 | 3 cores | screen 0x0 | locale C
+ok    test_session_defense_resume_days.gd :: test_continue_raven_night_raid_on_cpp  [1.6s]
+ok    test_session_defense_resume_days.gd :: test_continue_raven_second_morning_on_cpp  [2.3s]
+
+2 passed, 0 failed in 3.95s
+
+────────────────────────────────────────────────────────────
+godot --headless --path . -s res://tests/run_tests.gd -- --require-native --filter=sim/test_story_enemy_budget.gd
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[INFO] [app] Black Day 0.37.11 | Godot 4.7.2-stable (official) | Linux | debug=true | commit=dev
+[INFO] [app] device: GenericDevice | Linux 13 | 3 cores | screen 0x0 | locale C
+ok    test_story_enemy_budget.gd :: test_parallel_routes_share_a_non_decreasing_budget_curve
+ok    test_story_enemy_budget.gd :: test_raid_and_market_cannot_break_the_shared_daily_cap
+ok    test_story_enemy_budget.gd :: test_story_loot_uses_its_own_caps_and_does_not_change_other_modes
+ok    test_story_enemy_budget.gd :: test_no_raid_means_no_reserved_gold_even_with_the_night_raid_oath
+ok    test_story_enemy_budget.gd :: test_loot_caps_follow_the_act_on_every_campaign_branch
+
+5 passed, 0 failed in 1.00s
+
+────────────────────────────────────────────────────────────
+godot --headless --path . -s res://tests/run_tests.gd -- --require-native --filter=sim/test_story_opening.gd
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[INFO] [app] Black Day 0.37.11 | Godot 4.7.2-stable (official) | Linux | debug=true | commit=dev
+[INFO] [app] device: GenericDevice | Linux 13 | 3 cores | screen 0x0 | locale C
+ok    test_story_opening.gd :: test_raven_reserve_must_be_held_by_a_live_squad
+ok    test_story_opening.gd :: test_convoy_waits_for_escort_and_gate_and_records_only_success
+ok    test_story_opening.gd :: test_fork_is_optional_and_support_survives_a_signed_checkpoint
+ok    test_story_opening.gd :: test_ridge_relief_is_deferred_not_extra_and_old_replays_stay_compatible
+
+4 passed, 0 failed in 0.58s
+
+────────────────────────────────────────────────────────────
+bash tools/check_android_native.sh
+
+662: 0000000000144edc    96 FUNC    GLOBAL DEFAULT   13 black_day_library_init
+bin/libblackday.android.template_debug.arm64.so: AArch64, entry point and 16 KiB ELF segments verified
+   662: 000000000014ca04    96 FUNC    GLOBAL DEFAULT   13 black_day_library_init
+bin/libblackday.android.template_release.arm64.so: AArch64, entry point and 16 KiB ELF segments verified
