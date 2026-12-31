@@ -12,13 +12,17 @@ var _gold_spent: int
 var _powder_spent: int
 var _powder_lost: int
 var _powder_return: int
+var _xp_open: Dictionary[int, int] = {}
 
 
 static func manifest(raw: Variant) -> Dictionary:
 	if not raw is Dictionary:
 		return {}
 	var values: Dictionary = raw
-	if values.size() != 3 or not StoryOperationReturn.valid_digest(values.get("roster_digest")):
+	if (
+		values.size() != 3 + int(values.has("plan_digest"))
+		or not StoryOperationReturn.valid_digest(values.get("roster_digest"))
+	):
 		return {}
 	var gold_raw: Variant = values.get("gold")
 	var powder_raw: Variant = values.get("powder")
@@ -28,7 +32,12 @@ static func manifest(raw: Variant) -> Dictionary:
 	var powder := SquadCommand.read_int(powder_raw)
 	if gold < 0 or powder < 0:
 		return {}
-	return {"gold": gold, "powder": powder, "roster_digest": values["roster_digest"]}
+	var result := {"gold": gold, "powder": powder, "roster_digest": values["roster_digest"]}
+	if values.has("plan_digest"):
+		if not StoryOperationReturn.valid_digest(values["plan_digest"]):
+			return {}
+		result["plan_digest"] = values["plan_digest"]
+	return result
 
 
 ## Before native admission or before converting the exact result, require a bijection
@@ -74,6 +83,9 @@ static func observe(
 		return null
 	var value := StoryOperationReturnCapture.new()
 	value._manifest = binding
+	if binding.has("plan_digest"):
+		for row: Dictionary in state.roster:
+			value._xp_open[DataConvert.to_int(row["id"])] = DataConvert.to_int(row["xp"])
 	if not value._roster(state, world, raw, kinds, mapping) or not value._stocks(state, raw):
 		return null
 	return value
@@ -185,28 +197,31 @@ func finish(before: Array, state: CampaignState) -> StoryOperationReturn:
 		credited += maxi(0, amount)
 	if spent != _gold_spent or spent > gold or gold + credited - spent != state.gold:
 		return null
-	return (
-		StoryOperationReturn
-		. read(
-			{
-				"v": StoryOperationReturn.VERSION,
-				"roster": _manifest["roster_digest"],
-				"finance":
-				{
-					"gold_open": gold,
-					"gold_spent": spent,
-					"gold_local_credits": credited,
-					"gold_return": gold - spent,
-					"powder_open": _manifest["powder"],
-					"powder_spent": _powder_spent,
-					"powder_lost": _powder_lost,
-					"powder_return": _powder_return,
-					"gold_rows": entries,
-				},
-				"squads": _rows,
-			}
-		)
-	)
+	var out := {
+		"v": StoryOperationReturn.VERSION,
+		"roster": _manifest["roster_digest"],
+		"finance":
+		{
+			"gold_open": gold,
+			"gold_spent": spent,
+			"gold_local_credits": credited,
+			"gold_return": gold - spent,
+			"powder_open": _manifest["powder"],
+			"powder_spent": _powder_spent,
+			"powder_lost": _powder_lost,
+			"powder_return": _powder_return,
+			"gold_rows": entries,
+		},
+		"squads": _rows,
+	}
+	if _manifest.has("plan_digest"):
+		var xp: Variant = _settled_experience(state)
+		if xp == null:
+			return null
+		out["v"] = StoryOperationReturn.RETINUE_VERSION
+		out["plan"] = _manifest["plan_digest"]
+		out["experience"] = xp
+	return StoryOperationReturn.read(out)
 
 
 ## One genuine local day of a longer funded defence. Unlike finish(), this
@@ -233,10 +248,47 @@ func daily(before: Array, state: CampaignState) -> Dictionary:
 		earned += maxi(0, amount)
 	if spent != _gold_spent or balance + earned - spent != state.gold:
 		return {}
-	return {
+	var out := {
 		"squads": _rows.duplicate(true),
 		"powder_before": _manifest["powder"],
 		"powder_spent": _powder_spent,
 		"powder_lost": _powder_lost,
 		"powder_return": _powder_return
 	}
+
+	if _manifest.has("plan_digest"):
+		var xp: Variant = _settled_experience(state)
+		if xp == null:
+			return {}
+		out["experience"] = xp
+	return out
+
+
+func _settled_experience(state: CampaignState) -> Variant:
+	var by_id := {}
+	for row: Dictionary in state.roster:
+		by_id[DataConvert.to_int(row["id"])] = DataConvert.to_int(row["xp"])
+	var observations: Array[Array] = []
+	for fact: Array in _rows:
+		var id := DataConvert.to_int(fact[0])
+		if (
+			id <= 0
+			or (
+				(
+					DataConvert.to_int(fact[3])
+					+ DataConvert.to_int(fact[4])
+					+ DataConvert.to_int(fact[5])
+				)
+				== 0
+			)
+		):
+			continue
+		if (
+			not by_id.has(id)
+			or not _xp_open.has(id)
+			or DataConvert.to_int(by_id[id]) < _xp_open[id]
+		):
+			return null
+		observations.append([id, by_id[id]])
+	observations.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	return observations

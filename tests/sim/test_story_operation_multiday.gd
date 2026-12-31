@@ -18,6 +18,7 @@ func _chapter(doomed := false, late := false) -> StrategicChapter:
 	var data: Dictionary = DataConvert.parse_json(
 		FileAccess.get_file_as_string(StrategicChapter.PATH)
 	)
+	data.erase("retinue")  # P3b/P2 fixture; P8 has its own selected day-chain test.
 	data["stocks"]["player_gold"]["gold"] = 1000
 	data["permits"]["river_watch"]["amounts"] = {"gold": 100, "powder": 10}
 	data["permits"]["river_watch"]["minutes"] = 4320

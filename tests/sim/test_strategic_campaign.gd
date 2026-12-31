@@ -20,7 +20,11 @@ func after_each() -> void:
 
 
 func _source() -> Dictionary:
-	return DataConvert.parse_json(FileAccess.get_file_as_string(StrategicChapter.PATH))
+	var data: Dictionary = DataConvert.parse_json(
+		FileAccess.get_file_as_string(StrategicChapter.PATH)
+	)
+	data.erase("retinue")  # This fixture exercises the prior explicit P2 path.
+	return data
 
 
 ## The written chapter with fixed purses and one-minute battles that [param men] attack.

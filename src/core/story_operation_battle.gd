@@ -465,18 +465,20 @@ static func _fund_preparations(
 	state: CampaignState, request: StoryOperationRequest, db: GameDB, funding: Dictionary
 ) -> Dictionary:
 	var roster: StrategicArmyRoster = funding.get("roster") as StrategicArmyRoster
-	if funding.size() != 3 or roster == null or roster.army_id() != request.army_id:
+	if (
+		funding.size() != 3 + int(funding.has("plan_digest"))
+		or roster == null
+		or roster.army_id() != request.army_id
+	):
 		return {}
-	var binding := (
-		Returns
-		. manifest(
-			{
-				"gold": funding.get("gold"),
-				"powder": funding.get("powder"),
-				"roster_digest": roster.digest_at(request.day),
-			}
-		)
-	)
+	var raw := {
+		"gold": funding.get("gold"),
+		"powder": funding.get("powder"),
+		"roster_digest": roster.digest_at(request.day)
+	}
+	if funding.has("plan_digest"):
+		raw["plan_digest"] = funding["plan_digest"]
+	var binding := Returns.manifest(raw)
 	if binding.is_empty():
 		return {}
 	var gold: int = binding["gold"]
@@ -601,8 +603,10 @@ func advance_day(generation: int) -> bool:
 	if facts.is_empty() or _state.phase != CampaignState.Phase.NIGHT or _state.scene_end != "held":
 		return _day_failed("operation: intermediate day receipt refused")
 	if (
-		not _chain.project_fit(_state, facts["squads"] as Array)
-		or not _dawn(flow, facts["squads"] as Array)
+		not _chain.project_fit(
+			_state, facts["squads"] as Array, facts.get("experience", []) as Array
+		)
+		or not _dawn(flow, facts["squads"] as Array, facts.get("experience", []) as Array)
 	):
 		return _day_failed("operation: cannot prepare next expedition day")
 	var chain := _chain.completed_day(text, tick, proof, facts, _state)
@@ -631,10 +635,10 @@ func advance_day(generation: int) -> bool:
 	return true
 
 
-func _dawn(flow: CampaignFlow, today: Array) -> bool:
+func _dawn(flow: CampaignFlow, today: Array, xp: Array = []) -> bool:
 	if not flow._advance(null) or _state.phase != CampaignState.Phase.MORNING:
 		return false
-	if not _chain.project_fit(_state, today):
+	if not _chain.project_fit(_state, today, xp):
 		return false
 	return SceneCalendar.quiet(_state) or CampaignBattle.begin(_state, false)
 

@@ -5,6 +5,8 @@ extends RefCounted
 
 const VERSION := 1
 const MULTIDAY_VERSION := 2
+const RETINUE_VERSION := 3
+const RETINUE_MULTIDAY_VERSION := 4
 const MAX_GOLD_ROWS := 128
 const MAX_SQUADS := 192
 const MAX_WIRE_BYTES := 16 * 1024
@@ -23,6 +25,8 @@ var roster_digest: String
 var _finance: Dictionary
 var _squads: Array[Array] = []
 var _calendar: Dictionary = {}
+var _plan_digest: String = ""
+var _experience: Array[Array] = []
 
 
 func funding_evidence() -> Dictionary:
@@ -77,15 +81,32 @@ func final_proof() -> String:
 	return str(rows[-1][2]) if not rows.is_empty() else ""
 
 
+func plan_digest() -> String:
+	return _plan_digest
+
+
+func experience() -> Dictionary:
+	var result := {}
+	for row: Array in _experience:
+		result[row[0]] = row[1]
+	return result
+
+
 func write() -> Dictionary:
+	var version := MULTIDAY_VERSION if multiday() else VERSION
+	if not _plan_digest.is_empty():
+		version = RETINUE_MULTIDAY_VERSION if multiday() else RETINUE_VERSION
 	var data := {
-		"v": MULTIDAY_VERSION if multiday() else VERSION,
+		"v": version,
 		"roster": roster_digest,
 		"finance": funding_evidence(),
 		"squads": _squads.duplicate(true),
 	}
 	if multiday():
 		data["calendar"] = _calendar.duplicate(true)
+	if not _plan_digest.is_empty():
+		data["plan"] = _plan_digest
+		data["experience"] = _experience.duplicate(true)
 	return data
 
 
@@ -94,10 +115,11 @@ static func read(raw: Variant) -> StoryOperationReturn:
 		return null
 	var row: Dictionary = raw
 	var version := _amount(row.get("v"))
-	var many := version == MULTIDAY_VERSION
+	var many := version in [MULTIDAY_VERSION, RETINUE_MULTIDAY_VERSION]
+	var retinue := version in [RETINUE_VERSION, RETINUE_MULTIDAY_VERSION]
 	if (
-		row.size() != 4 + int(many)
-		or version not in [VERSION, MULTIDAY_VERSION]
+		row.size() != 4 + int(many) + 2 * int(retinue)
+		or version not in [VERSION, MULTIDAY_VERSION, RETINUE_VERSION, RETINUE_MULTIDAY_VERSION]
 		or not valid_digest(row.get("roster"))
 		or not row.get("squads") is Array
 	):
@@ -131,6 +153,14 @@ static func read(raw: Variant) -> StoryOperationReturn:
 		or (not many and not _paid_rows_match(finance["gold_rows"] as Array, hires))
 	):
 		return null
+	if retinue:
+		if not valid_digest(row.get("plan")):
+			return null
+		result._plan_digest = row["plan"]
+		var xp: Variant = experience_rows(row.get("experience"), result.originals())
+		if xp == null:
+			return null
+		result._experience.assign(xp as Array)
 	return (
 		result if JSON.stringify(result.write()).to_utf8_buffer().size() <= MAX_WIRE_BYTES else null
 	)
@@ -307,3 +337,31 @@ static func valid_digest(value: Variant) -> bool:
 
 static func _amount(value: Variant) -> int:
 	return SquadCommand.read_int(value) if value is int or value is float else -1
+
+
+## Exact observations for every original who returned alive; no paid/ally XP.
+static func experience_rows(raw: Variant, original_facts: Dictionary) -> Variant:
+	if not raw is Array or (raw as Array).size() > MAX_SQUADS:
+		return null
+	var required := {}
+	for id: int in original_facts:
+		var fact: Array = original_facts[id]
+		if (
+			DataConvert.to_int(fact[3]) + DataConvert.to_int(fact[4]) + DataConvert.to_int(fact[5])
+			> 0
+		):
+			required[id] = true
+	var out: Array[Array] = []
+	var last := 0
+	for value: Variant in raw as Array:
+		if not value is Array or (value as Array).size() != 2:
+			return null
+		var row: Array = value
+		var id := _amount(row[0])
+		var xp := _amount(row[1])
+		if id <= last or not required.has(id) or xp < 0 or xp > HeroProgress.MAX_XP:
+			return null
+		last = id
+		required.erase(id)
+		out.append([id, xp])
+	return out if required.is_empty() else null

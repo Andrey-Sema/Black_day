@@ -275,7 +275,27 @@ static func continues(before: StoryStrategicSnapshot, after: StoryStrategicSnaps
 		if before.active_binding() != after.active_binding():
 			return false
 		return _same_resources_and_turn(advance(before, elapsed), after)
+	if (
+		before.estate.retinue_enabled()
+		and after.estate.retinue_enabled()
+		and before.estate.base_state.write() != after.estate.base_state.write()
+	):
+		return _same_resources_and_turn(_replay_base(before, after.estate.base_state), after)
+	if before.estate.retinue_enabled() and after.estate.retinue_enabled():
+		var army := str(before.estate.retinue_rules["army"])
+		if not after.estate.rosters.has(army):
+			return false
+		if before.estate.rosters[army].write() != after.estate.rosters[army].write():
+			return _same_resources_and_turn(_replay_rename(before, after), after)
 	if old != null:
+		if (
+			before.estate.retinue_plan != after.estate.retinue_plan
+			and before.active_request == null
+			and after.active_request == null
+		):
+			return _same_resources_and_turn(
+				configure_retinue(before, after.estate.retinue_plan), after
+			)
 		if before.estate.treasury.active_count() == 0 and after.estate.treasury.active_count() == 1:
 			return _opening_unplayed(after) and _same_resources_and_turn(commission(before), after)
 		return _same_resources_and_turn(before, after)
@@ -458,3 +478,89 @@ static func finish_success(
 		if next == null:
 			return null
 	return settle(next, result)
+
+
+static func configure_retinue(
+	before: StoryStrategicSnapshot, selected_plan: Dictionary
+) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if next == null or next.active_request != null or next.pending_defeat != null:
+		return null
+	return (
+		next
+		if (
+			next.estate.configure_plan(next.pending_request(), selected_plan)
+			and not next.write().is_empty()
+		)
+		else null
+	)
+
+
+static func base_action(
+	before: StoryStrategicSnapshot, squad_id: int, recruit: bool
+) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if (
+		next == null
+		or next.pending_defeat != null
+		or not next.estate.base_action(next, squad_id, recruit)
+	):
+		return null
+	return next if not next.write().is_empty() else null
+
+
+static func _replay_base(
+	before: StoryStrategicSnapshot, after: StrategicBaseState
+) -> StoryStrategicSnapshot:
+	if after.serial() != before.estate.base_state.serial() + 1:
+		return null
+	var row := after.active()
+	if not row.is_empty():
+		return base_action(before, DataConvert.to_int(row["squad"]), false)
+	var history := after.history()
+	if history.is_empty() or history[-1]["action"] != "recruit":
+		return null
+	return base_action(before, 0, true)
+
+
+static func rename_retinue(
+	before: StoryStrategicSnapshot, squad_id: int, name_text: String
+) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if (
+		next == null
+		or not next.estate.retinue_enabled()
+		or next.active_request != null
+		or next.pending_defeat != null
+		or next.estate.training_active()
+	):
+		return null
+	var army := str(next.estate.retinue_rules["army"])
+	var renamed := next.estate.rosters[army].named_squad(squad_id, name_text)
+	if renamed == null:
+		return null
+	next.estate.rosters[army] = renamed
+	next.estate.retinue_plan = {}
+	return next if not next.write().is_empty() else null
+
+
+static func _replay_rename(
+	before: StoryStrategicSnapshot, after: StoryStrategicSnapshot
+) -> StoryStrategicSnapshot:
+	var army := str(before.estate.retinue_rules["army"])
+	if not after.estate.rosters.has(army):
+		return null
+	var old := before.estate.rosters[army].squads()
+	var next := after.estate.rosters[army].squads()
+	if old.size() != next.size():
+		return null
+	var changed := -1
+	for i: int in old.size():
+		if old[i] != next[i]:
+			if changed != -1 or old[i]["id"] != next[i]["id"]:
+				return null
+			changed = i
+	if changed < 0:
+		return null
+	var label := str((next[changed]["options"] as Dictionary).get("name", ""))
+	return rename_retinue(before, DataConvert.to_int(next[changed]["id"]), label)
