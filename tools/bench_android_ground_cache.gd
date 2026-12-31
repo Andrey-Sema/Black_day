@@ -1,6 +1,6 @@
 extends SceneTree
-## Compatibility-renderer A/B of the same StonewatchGround. Linux is not an Android device:
-## this switches only the Android reuse path on, not the display/driver or any other settings.
+## Compatibility-renderer A/B of the same StonewatchGround on reduced ground detail.
+## Switches only ground reuse, not the display/driver or any other settings; not a phone test.
 ## run: godot --rendering-method gl_compatibility --audio-driver Dummy --path . \
 ##   -s res://tools/bench_android_ground_cache.gd -- --frames=80
 ## Compare rendered terrain on the first frame after each input changes, then time static and

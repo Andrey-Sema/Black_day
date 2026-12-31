@@ -9088,14 +9088,20 @@ msgstr "Проверяем, вышло ли обновление…"
 msgid "Update verified. Restarting Black Day…"
 msgstr "Обновление проверено. Перезапускаем Black Day…"
 
-msgid "You already have the latest version."
-msgstr "У тебя уже последняя версия."
+msgid "Installed version: %s"
+msgstr "Установленная версия: %s"
 
-msgid "This build is newer than the published Windows release."
-msgstr "У тебя более новая сборка, чем опубликована для Windows."
+msgid "Windows update channel: %s"
+msgstr "Версия в канале обновлений: %s"
 
-msgid "Downloading and checking version %s…"
-msgstr "Скачиваем и проверяем версию %s…"
+msgid "No update needed."
+msgstr "Обновление не требуется."
+
+msgid "Installed build is newer. No downgrade needed."
+msgstr "Установленная сборка новее. Обновление не требуется."
+
+msgid "Downloading and verifying the update…"
+msgstr "Скачиваем и проверяем обновление…"
 
 msgid "Could not check or download the update. Your game was not changed."
 msgstr "Не удалось проверить или скачать обновление. Игра не изменена."
@@ -10916,23 +10922,23 @@ msgstr "Скорость конницы +%d%%"
 msgid "Cavalry health +%d%%"
 msgstr "Здоровье конницы +%d%%"
 
-msgid "The road west"
-msgstr "Дорога на запад"
+msgid "The road to Reinhard"
+msgstr "Дорога к Рейнхарду"
 
-msgid "The fork"
-msgstr "Развилка"
+msgid "The fork west of Voyens"
+msgstr "Развилка к западу от Войенса"
 
-msgid "The ferry fort"
-msgstr "Паромная крепость"
+msgid "The river post"
+msgstr "Речная застава"
 
-msgid "The burnt mill"
-msgstr "Сгоревшая мельница"
+msgid "The river mills"
+msgstr "Речные мельницы"
 
-msgid "The toll yard"
-msgstr "Мытный двор"
+msgid "The quarry post"
+msgstr "Застава у каменоломен"
 
-msgid "The border stone"
-msgstr "Межевой камень"
+msgid "The lands of Reinhard"
+msgstr "Владения Рейнхарда"
 
 msgid "Ferdinand's column"
 msgstr "Колонна Фердинанда"
@@ -10940,20 +10946,26 @@ msgstr "Колонна Фердинанда"
 msgid "Riders of the Union"
 msgstr "Разъезд Унии"
 
-msgid "The watch at the ferry"
-msgstr "Стража у парома"
+msgid "The watch at the river"
+msgstr "Стража у реки"
 
-msgid "The stand at the toll yard"
-msgstr "Бой у мытного двора"
+msgid "The stand at the quarries"
+msgstr "Бой у каменоломен"
 
-msgid "The carts need a day to cross, my lord. The fort by the ferry is small, but its walls will do for a day."
-msgstr "Повозкам нужен день на переправу, милорд. Крепостца у парома мала, но на день её стен хватит."
+msgid "The carts need a day to cross the river, my lord. The post is small, but its walls will do for a day."
+msgstr "Повозкам нужен день, чтобы перейти реку, милорд. Застава мала, но на день её стен хватит."
 
 msgid "The Union's vanguard is close behind us. Hold until the last cart is over the water."
 msgstr "Авангард Унии идёт за нами по пятам. Держитесь, пока последняя повозка не окажется за рекой."
 
-msgid "They overtook us on the southern road and wait at the toll yard. There is no way around it."
-msgstr "Они обошли нас южной дорогой и ждут у мытного двора. Объезда нет."
+msgid "They overtook us by the road past the mills and wait at the quarries. There is no way around them."
+msgstr "Они обошли нас дорогой мимо мельниц и ждут у каменоломен. Объезда нет."
 
-msgid "One more day, and beyond the border stone they will not dare to follow."
-msgstr "Ещё один день, а за межевой камень они сунуться не посмеют."
+msgid "One more day, my lord, and the lands of Reinhard begin."
+msgstr "Ещё один день, милорд, и начнутся владения Рейнхарда."
+
+msgid "Level 1 · Townsfolk: %d"
+msgstr "Уровень 1 · Жители: %d"
+
+msgid "Existing residence. Cannot be upgraded."
+msgstr "Жилой дом. Улучшение недоступно."

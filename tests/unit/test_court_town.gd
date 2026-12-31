@@ -1,6 +1,6 @@
 extends TestCase
-## The town inside the castle (CourtTown, 0.41.0): ten homes, trees and gardens that give way
-## to whatever the player builds and are never part of the battle.
+## The legacy unmarked replay keeps its original decoration. Fresh campaigns materialize
+## the same homes as simulation buildings (test_court_residences).
 
 
 func test_a_story_castle_has_ten_homes_clear_of_the_town_and_the_streets() -> void:
@@ -22,14 +22,14 @@ func test_a_story_castle_has_ten_homes_clear_of_the_town_and_the_streets() -> vo
 				assert_false(strip.intersects(step), "%s keeps its plot" % kind)
 
 
-func test_a_building_takes_the_place_of_a_home_and_the_battle_is_untouched() -> void:
+func test_legacy_unmarked_replay_retains_its_original_presentation() -> void:
 	var siege := _castle()
 	var before := CourtTown.of(siege).homes.size()
 	var spot := CourtTown.of(siege).homes[0].point
 	siege.works.buildings.append(SiegeBuilding.new("house", spot, 100))
 	siege.works.revision += 1
 	assert_eq(CourtTown.of(siege).homes.size(), before - 1)
-	assert_eq(siege.works.buildings.size(), 1, "homes are not buildings")
+	assert_eq(siege.works.buildings.size(), 1, "legacy packet has only the purchased building")
 
 
 func test_an_enemy_castle_shows_no_homes_of_ours() -> void:

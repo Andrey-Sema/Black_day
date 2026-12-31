@@ -19,6 +19,7 @@ const KINDS: Array[String] = [
 	"market",
 	"barracks",
 	"house",
+	CourtResidences.KIND,
 	"tenement",
 	"tiltyard",
 	"school",
@@ -39,6 +40,7 @@ const TITLES: Dictionary[String, String] = {
 	"market": "Market",
 	"barracks": "Barracks",
 	"house": "House",
+	CourtResidences.KIND: "House",
 	"tenement": "Tenement",
 	"tiltyard": "Tiltyard",
 	"school": "School of bow and powder",
@@ -57,6 +59,7 @@ const RESERVATION_NAMES: Dictionary[String, String] = {
 }
 
 var kind: String = ""
+var _residence_point := Vector2.INF
 var _title := Label.new()
 var _state := Label.new()
 var _note := Label.new()
@@ -240,6 +243,7 @@ func try_open(
 	if building == null:
 		return false
 	open(building.kind, at, viewport_size)
+	_residence_point = building.point if building.kind == CourtResidences.KIND else Vector2.INF
 	return true
 
 
@@ -313,6 +317,8 @@ func refresh(state: CampaignState, world: SimWorld = null) -> void:
 			_barracks(state, managing)
 		"house":
 			_house(state, managing)
+		CourtResidences.KIND:
+			_residence(state, world)
 		"smithy":
 			_smithy(state, managing)
 		"tenement":
@@ -365,7 +371,7 @@ func _quarry(state: CampaignState, world: SimWorld, managing: bool) -> void:
 	)
 	if world != null and world.siege != null and not managing:
 		_note.text += "\n" + tr("At work now: %d") % world.siege.quarry_workers
-	if Settlement.house_level(state) == 0:
+	if Settlement.reserve_cap(state) == 0:
 		_note.text += "\n" + tr("Build a house: townsfolk come from the houses.")
 	var less := _buttons["crew_less"]
 	var more := _buttons["crew_more"]
@@ -624,6 +630,16 @@ func _barracks(state: CampaignState, managing: bool) -> void:
 	upgrade.visible = BarracksUpgrade.can_raise(state)
 	upgrade.text = tr("Raise a barracks · %d g") % BarracksUpgrade.price(state)
 	upgrade.disabled = not managing or state.gold < BarracksUpgrade.price(state)
+
+
+func _residence(state: CampaignState, world: SimWorld) -> void:
+	_state.text = tr("Level 1 · Townsfolk: %d") % TownLife.population(state)
+	_note.text = tr("Existing residence. Cannot be upgraded.")
+	if world != null and world.siege != null:
+		for building in world.siege.works.buildings:
+			if building.kind == CourtResidences.KIND and building.point == _residence_point:
+				_state.text += " · %d/%d HP" % [building.hp, building.max_hp]
+				break
 
 
 func _house(state: CampaignState, managing: bool) -> void:

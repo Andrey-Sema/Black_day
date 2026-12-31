@@ -178,8 +178,12 @@ const REQUIRED: Dictionary[String, Array] = {
 }
 
 const RETIRED_FROST_TOWER := &"frost"
+## Authored courtyard layouts: legacy foundations, or registered physical homes and facades.
+const LEGACY_COURT_LAYOUT := 1
+const REGISTERED_COURT_LAYOUT := 2
 
 var legacy_frost: bool = false
+var courtyard_layout_version: int = REGISTERED_COURT_LAYOUT
 var machines: Dictionary[StringName, SiegeProfile] = {}
 var towers: Dictionary[StringName, SiegeProfile] = {}
 var traps: Dictionary[StringName, SiegeProfile] = {}
@@ -217,8 +221,23 @@ func can_build_tower(kind: StringName) -> bool:
 
 
 func for_legacy_frost() -> SiegeCatalog:
-	var archive := SiegeCatalog.new()
+	var archive := _archive()
 	archive.legacy_frost = true
+	return archive
+
+
+func for_legacy_court() -> SiegeCatalog:
+	if courtyard_layout_version == LEGACY_COURT_LAYOUT:
+		return self
+	var archive := _archive()
+	archive.courtyard_layout_version = LEGACY_COURT_LAYOUT
+	return archive
+
+
+func _archive() -> SiegeCatalog:
+	var archive := SiegeCatalog.new()
+	archive.legacy_frost = legacy_frost
+	archive.courtyard_layout_version = courtyard_layout_version
 	archive.machines = machines
 	archive.towers = towers
 	archive.traps = traps

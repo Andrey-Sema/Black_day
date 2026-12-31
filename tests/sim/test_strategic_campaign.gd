@@ -65,19 +65,19 @@ func test_the_written_chapter_is_valid_and_its_words_are_translated() -> void:
 			words.append(str(line["line"]))
 	for word in words:
 		assert_true(russian.contains('msgid "%s"\n' % word), "no Russian for: " + word)
-	assert_false(_db.story.nodes.has("ferry_watch"), "the ordinary campaign has no new scenes")
+	assert_false(_db.story.nodes.has("river_watch"), "the ordinary campaign has no new scenes")
 
 
 func test_mistakes_of_the_author_open_no_campaign() -> void:
 	# The path to a value of the chapter and the mistake put there (null takes the key out).
 	var mistakes: Array[Array] = [
-		[["permits", "ferry_watch"], null],
+		[["permits", "river_watch"], null],
 		[["goal"], "nowhere"],
 		[["entries", 0, "days"], 2],
 		[["armies", 0, "party"], ["dragon_rider"]],
-		[["orders", 0, "route"], ["burnt_mill", "border_stone"]],
-		[["stocks", "ferry_stock"], null],
-		[["permits", "toll_stand", "node"], "ferry_fort"],
+		[["orders", 0, "route"], ["river_mill", "reinhard_lands"]],
+		[["stocks", "river_stock"], null],
+		[["permits", "quarry_stand", "node"], "river_post"],
 		[["typo"], 1],
 	]
 	for mistake in mistakes:
@@ -107,9 +107,9 @@ func test_map_battle_map_with_a_save_in_the_middle() -> void:
 		return
 	assert_true(StrategicCampaign.begin(chapter, RUN, "loop") == null, "a taken slot stays")
 	assert_false(campaign.fight(1), "no battle on the road")
-	# The quickest way to the goal goes over the ferry, and the battle there cannot be passed.
-	assert_eq(campaign.preview("border_stone")["minutes"], 600 + 720 + 960)
-	assert_true(campaign.march("border_stone"), campaign.problem)
+	# The quickest way to the goal goes over the river, and the battle there cannot be passed.
+	assert_eq(campaign.preview("reinhard_lands")["minutes"], 600 + 720 + 960)
+	assert_true(campaign.march("reinhard_lands"), campaign.problem)
 	assert_false(campaign.march("west_fork"), "one march at a time")
 	assert_eq(campaign.advance(5000), 600)
 	assert_true(campaign.fight(11), campaign.problem)
@@ -131,15 +131,15 @@ func test_map_battle_map_with_a_save_in_the_middle() -> void:
 	assert_eq(campaign.snapshot.turn.minute(), 600 + 1440, "the battle took its day")
 	# What was not spent came back, and the toll of the one dawn with it: 60 and 80.
 	assert_eq(campaign.gold(), 1000 + 140)
-	assert_true(campaign.snapshot.story.fact("ferry_watch_held"))
-	assert_eq(campaign.mission_at("ferry_fort"), "")
+	assert_true(campaign.snapshot.story.fact("river_watch_held"))
+	assert_eq(campaign.mission_at("river_post"), "")
 
 	var saved := campaign.snapshot.write()
 	campaign = StrategicCampaign.load_slot(chapter, RUN, "loop")
 	assert_true(campaign != null and campaign.snapshot.write() == saved)
-	assert_true(campaign.march("border_stone"), campaign.problem)
+	assert_true(campaign.march("reinhard_lands"), campaign.problem)
 	campaign.advance(5000)
-	assert_eq(campaign.snapshot.pending_request().mission_id, "toll_stand")
+	assert_eq(campaign.snapshot.pending_request().mission_id, "quarry_stand")
 
 
 func test_an_untouched_battle_is_called_off_and_waits_again() -> void:
@@ -147,12 +147,12 @@ func test_an_untouched_battle_is_called_off_and_waits_again() -> void:
 	assert_true(campaign != null)
 	if campaign == null:
 		return
-	assert_true(campaign.march("ferry_fort"))
+	assert_true(campaign.march("river_post"))
 	campaign.advance(600)
 	assert_true(campaign.fight(21), campaign.problem)
 	assert_true(campaign.withdraw(), campaign.problem)
 	assert_eq(campaign.gold(), 1000)
-	assert_eq(campaign.mission_at("ferry_fort"), "ferry_watch")
+	assert_eq(campaign.mission_at("river_post"), "river_watch")
 
 
 func test_a_lost_battle_takes_the_place_and_the_story_goes_on() -> void:
@@ -169,7 +169,7 @@ func test_a_lost_battle_takes_the_place_and_the_story_goes_on() -> void:
 	assert_true(campaign != null)
 	if campaign == null:
 		return
-	assert_true(campaign.march("ferry_fort"))
+	assert_true(campaign.march("river_post"))
 	campaign.advance(600)
 	assert_true(campaign.fight(31), campaign.problem)
 	for i in 130:
@@ -177,8 +177,8 @@ func test_a_lost_battle_takes_the_place_and_the_story_goes_on() -> void:
 			break
 		campaign.battle.step(100)
 	assert_true(campaign.conclude(), campaign.problem)
-	assert_true(campaign.snapshot.story.fact("ferry_watch_lost"))
-	assert_eq(campaign.snapshot.estate.holdings.controller_of("ferry_site"), "union")
+	assert_true(campaign.snapshot.story.fact("river_watch_lost"))
+	assert_eq(campaign.snapshot.estate.holdings.controller_of("river_site"), "union")
 
 
 ## Every sort of gold a battle can earn must be known to the treasury: one unknown entry
@@ -194,7 +194,7 @@ func test_a_battle_that_pays_ransom_is_settled() -> void:
 	assert_true(campaign != null)
 	if campaign == null:
 		return
-	assert_true(campaign.march("ferry_fort"))
+	assert_true(campaign.march("river_post"))
 	campaign.advance(600)
 	assert_true(campaign.fight(41), campaign.problem)
 	_fight_out(campaign)
@@ -209,7 +209,7 @@ func test_a_battle_that_pays_ransom_is_settled() -> void:
 
 func test_the_people_led_out_of_the_castle_are_the_army_of_the_road() -> void:
 	var chapter := _chapter(4)
-	var survivors := chapter.prepare("ferry_watch")
+	var survivors := chapter.prepare("river_watch")
 	survivors.roster.clear()
 	survivors.reinforce(_db.get_unit(&"pikeman"))
 	survivors.roster[0]["fit"] = 3

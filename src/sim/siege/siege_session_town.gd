@@ -9,6 +9,7 @@ const SITES := [
 	"smithy",
 	"infirmary",
 	"house",
+	CourtResidences.KIND,
 	"barracks",
 	"war_school",
 	"cathedral",
@@ -145,8 +146,10 @@ static func campaign(state: CampaignState, w: SimWorld) -> bool:
 					% [expected_sites(state, kind), kind, placed.get(kind)]
 				)
 			)
+	if CourtResidences.count(state) != DataConvert.to_int(placed.get(CourtResidences.KIND, 0)):
+		return SiegeRefusal.no("town: resident homes do not match the saved court")
 	for kind: String in placed.keys():
-		if not state.buildings.has(kind):
+		if kind != CourtResidences.KIND and not state.buildings.has(kind):
 			return SiegeRefusal.no("town: %s stands but was not bought" % kind)
 	return true
 

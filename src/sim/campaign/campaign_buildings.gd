@@ -92,21 +92,21 @@ static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector
 	var laid := plots(kind)
 	var offset := laid[mini(index, laid.size() - 1)]
 	var bounds := siege.fortress.work_bounds().grow(-52.0)
-	return clear_site(siege, (siege.court + offset).clamp(bounds.position, bounds.end))
+	return clear_site(siege, (siege.court + offset).clamp(bounds.position, bounds.end), kind)
 
 
 ## The nearest spot to [param site] in the courtyard where a building may stand: in a small
 ## courtyard the clamp folds two rows onto one line, and a house must not be drawn over its
 ## neighbour. Rings of 16 spots, 16 field px apart; [param site] itself when none is free.
-static func clear_site(siege: SiegeBattle, site: Vector2) -> Vector2:
-	if blocker(siege, site).is_empty():
+static func clear_site(siege: SiegeBattle, site: Vector2, kind: String = "") -> Vector2:
+	if blocker(siege, site, kind).is_empty():
 		return site
 	for ring in range(1, 41):
 		for k in 16:
 			var turn := TAU * k / 16.0
 			var spot := site + Vector2(cos(turn), sin(turn)) * 16.0 * ring
 			var inside := siege.fortress.holds(SiegeBuilding.footprint(spot))
-			if inside and blocker(siege, spot).is_empty():
+			if inside and blocker(siege, spot, kind).is_empty():
 				return spot
 	return site
 
@@ -121,7 +121,7 @@ static func clear_store(siege: SiegeBattle) -> void:
 	siege.powder_hp = stock
 
 
-static func blocker(siege: SiegeBattle, at: Vector2) -> String:
+static func blocker(siege: SiegeBattle, at: Vector2, kind: String = "") -> String:
 	var works := siege.works
 	var reason := works.blocker(FieldWorks.BUILDING, at)
 	if not reason.is_empty():
@@ -137,6 +137,12 @@ static func blocker(siege: SiegeBattle, at: Vector2) -> String:
 	if area.intersects(SiegeBuilding.footprint(siege.keep.point).grow(26.0)):
 		return "Too close to another work."
 	if siege.powder_hp > 0 and area.intersects(SiegeBuilding.footprint(siege.powder_position)):
+		return "Too close to another work."
+	if (
+		siege.catalog.courtyard_layout_version != SiegeCatalog.LEGACY_COURT_LAYOUT
+		and not kind.is_empty()
+		and CourtyardBuildingSpace.obstructs(siege, kind, at)
+	):
 		return "Too close to another work."
 	return ""
 
@@ -171,7 +177,7 @@ static func place(
 	if kind == "warehouse":
 		siege.powder_hp = 0
 	var point := at if at.is_finite() else default_site(siege, kind, state.building_count(kind))
-	var reason := blocker(siege, point)
+	var reason := blocker(siege, point, kind)
 	if not reason.is_empty():
 		return reason
 	if kind == "warehouse":
@@ -187,7 +193,7 @@ static func place(
 
 static func carry_damage(state: CampaignState, siege: SiegeBattle) -> void:
 	for building in siege.works.buildings:
-		if building.hp > 0:
+		if building.hp > 0 or building.kind == CourtResidences.KIND:
 			continue
 		var remaining := state.building_count(building.kind) - 1
 		if building.kind in CampaignState.LEVELED:
@@ -204,6 +210,13 @@ static func carry_damage(state: CampaignState, siege: SiegeBattle) -> void:
 
 static func restore(siege: SiegeBattle, data: Dictionary) -> bool:
 	siege.works.buildings.clear()
+	var marker: Variant = data.get(CourtResidences.SAVED, false)
+	if not marker is bool:
+		return false
+	var residential_sites: Dictionary[Vector2, int] = {}
+	if DataConvert.to_bool(marker):
+		residential_sites = CourtResidences.sites(siege)
+	var resident_points: Dictionary[Vector2, bool] = {}
 	var rows: Variant = data.get("buildings", [])
 	if not rows is Array or (rows as Array).size() > MAX_SITES:
 		return false
@@ -214,9 +227,13 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> bool:
 		var kind := str(row.get("kind"))
 		var point := point_of(row)
 		var maximum := capacity(siege.catalog, kind)
+		if kind == CourtResidences.KIND:
+			if not residential_sites.has(point) or resident_points.has(point):
+				return false
+			resident_points[point] = true
 		var hp := DataConvert.to_float(row.get("hp"), -1)
 		if (
-			not DEFAULT_PLOTS.has(kind)
+			(not DEFAULT_PLOTS.has(kind) and kind != CourtResidences.KIND)
 			or not valid_site(siege, point)
 			or not is_finite(hp)
 			or hp != floorf(hp)

@@ -221,6 +221,7 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 			state.powder = mini(
 				state.powder_cap(), state.powder + StoryOpening.reward(db, StoryOpening.SALT)
 			)
+	CourtResidences.initialize(state, db)
 	state.verified = verified
 	battle = state
 	return state

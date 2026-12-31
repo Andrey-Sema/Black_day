@@ -357,3 +357,30 @@ func test_authored_expedition_wins_after_verified_multiday_settlement() -> void:
 
 func after_each() -> void:
 	BattleSave.remove(SAVE)
+
+
+func test_legacy_ranged_proposal_retains_its_signed_identity() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	db.story = _catalog(db)
+	var old := db.for_legacy_ranged()
+	var state := _prepare(old)
+	if state == null or not CampaignBattle.begin(state, false):
+		fail("legacy authored campaign must begin")
+		return
+	var recording := CampaignBattle.scenario(state, old)
+	assert_false(recording.setup.has(BattleSetup.RANGED_BALANCE))
+	var world := BattleSetup.from_replay(db, Replay.from_json(recording.to_json()))
+	assert_true(world.siege != null)
+	if world.siege == null:
+		return
+	# Restore uses the archived catalogue and must reconstruct the same proposal identity.
+	var proposal := CampaignBattle.scenario(state, world.db)
+	assert_eq(proposal.setup, recording.setup)
+	assert_true(Spec.same_source(world, BattleSetup.from_replay(world.db, proposal)))
+	if NativeBridge.available() and NativeBridge.enabled:
+		var runner := SimRunner.new(world, false)
+		assert_true(runner.begin_assault(state, GEN + 19), SiegeRefusal.text())
+		if runner.live != null:
+			runner.start(20)
+			runner.collect()
+			assert_eq(world.cpp_ticks, 20)

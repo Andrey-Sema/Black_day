@@ -1,6 +1,7 @@
 extends TestCase
 
 const Progress = preload("res://src/core/platform_progress.gd")
+const Lean = preload("res://tests/sim/lean_enemy.gd")
 const ACHIEVEMENTS: String = "user://test-stage12-achievements.json"
 
 
@@ -24,7 +25,8 @@ func test_touch_distinguishes_tap_formation_drag_and_camera() -> void:
 
 
 func test_reverse_siege_can_be_won_with_attacker_orders() -> void:
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	# This exact seed is a mechanics witness, not a live balance target.
+	var db := Lean.release_0417(GameDB.load_default(SimWorld.TICK_RATE))
 	var replay := AssaultPractice.replay(1201)
 	var world := BattleSetup.from_replay(db, replay)
 	assert_true(world.attacker_controlled)

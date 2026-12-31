@@ -120,7 +120,7 @@ func draw(canvas: Node2D, world: SimWorld, canvas_point: Vector2) -> void:
 		kind = FieldWorks.BUILDING
 	var area := works.footprint(kind, at, across)
 	var blocker := (
-		CampaignBuildings.blocker(world.siege, at)
+		CampaignBuildings.blocker(world.siege, at, String(profile))
 		if kind == FieldWorks.BUILDING
 		else works.blocker(kind, at, across)
 	)

@@ -7,6 +7,9 @@ extends RefCounted
 const UNITS_PATH: String = "res://data/units.csv"
 const FORMATIONS_PATH: String = "res://data/formations.csv"
 const RETIRED_FROST_MAGE := &"frost_mage"
+## The pre-0.41.8 shooter data survives in old signed battle recordings.
+const LEGACY_RANGED_BALANCE := 1
+const CURRENT_RANGED_BALANCE := 2
 
 var units: Dictionary[StringName, UnitDef] = {}
 var formations: Dictionary[int, FormationDef] = {}
@@ -22,6 +25,7 @@ var player_captains: PlayerCaptainCatalog
 var load_errors: PackedStringArray = []
 var legacy_patriarch: bool = false
 var legacy_frost: bool = false
+var ranged_balance_version: int = CURRENT_RANGED_BALANCE
 
 
 static func load_default(tick_rate: int) -> GameDB:
@@ -103,6 +107,31 @@ func with_story(scenes: StoryCatalog) -> GameDB:
 	var copy := _archive()
 	copy.story = scenes
 	return copy
+
+
+## Restore the previous archer/crossbow balance, including units hired during replay.
+## Never rewrite the live catalogue; archived fixtures can supply their own pinned definitions.
+func for_legacy_ranged() -> GameDB:
+	if ranged_balance_version == LEGACY_RANGED_BALANCE:
+		return self
+	var archive := _archive()
+	archive.ranged_balance_version = LEGACY_RANGED_BALANCE
+	archive.siege = siege.for_legacy_court() if siege != null else null
+	for row: Array in [
+		[&"archer", 18, 28],
+		[&"crossbowman", 48, 64],
+		[&"longbowman", 21, 28],
+		[&"arbalester", 55, 64],
+		[&"badh_rodakh", 67, 64],
+	]:
+		var id := StringName(str(row[0]))
+		if not has_unit(id):
+			continue
+		var old := get_unit(id).scaled(100, 100, 100, 100)
+		old.damage = DataConvert.to_int(row[1])
+		old.attack_interval_ticks = DataConvert.to_int(row[2])
+		archive.units[id] = old
+	return archive
 
 
 func _archive() -> GameDB:

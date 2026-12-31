@@ -1,86 +1,85 @@
 {
-	"_doc": "DRAFT chapter for the strategic mode (docs/tasks/STRATEGIC_CHAPTER.md; StrategicChapter). Working names and numbers, not canon and not balance. nodes: places of the map, at is a point of the 1045x550 board. roads: minutes of march. holdings: StrategicHoldingCatalog (title is the lawful owner, controller holds the place, yields come at dawn). stocks: opening balances by account. armies: who stands where; party is the permanent roster when no survivors are brought from the prologue. orders: marches of the others by the calendar. permits: StoryStrategicFunding, one for each mission: which army, where, who pays, how long the battle takes on the calendar. entries: the battles, written as in data/prologue.json, one day each.",
+	"_doc": "DRAFT chapter for the strategic mode (docs/tasks/STRATEGIC_CHAPTER.md; StrategicChapter). Numbers are drafts, not balance. Places are only those the narrative bible allows (BD-C485, C486, C584): the river, the mills, the quarries, the lands of Reinhard; the author has not named the river or the villages yet, so none is made up here. nodes: places of the map, at is a point of the 1045x550 board. roads: minutes of march. holdings: StrategicHoldingCatalog (title is the lawful owner, controller holds the place, yields come at dawn). stocks: opening balances by account. armies: who stands where; party is the permanent roster when no survivors are brought from the prologue. orders: marches of the others by the calendar. permits: StoryStrategicFunding, one for each mission: which army, where, who pays, how long the battle takes on the calendar. entries: the battles, written as in data/prologue.json, one day each.",
 	"version": 1,
-	"id": "road_west",
-	"name": "The road west",
+	"id": "road_to_reinhard",
+	"name": "The road to Reinhard",
 	"player": "player",
 	"army": "column",
-	"goal": "border_stone",
+	"goal": "reinhard_lands",
 	"recovery_days": 3,
 	"nodes": [
-		{"id": "west_fork", "name": "The fork", "at": [930, 275]},
-		{"id": "ferry_fort", "name": "The ferry fort", "at": [700, 180]},
-		{"id": "burnt_mill", "name": "The burnt mill", "at": [690, 410]},
-		{"id": "toll_yard", "name": "The toll yard", "at": [420, 300]},
-		{"id": "border_stone", "name": "The border stone", "at": [140, 260]}
+		{"id": "west_fork", "name": "The fork west of Voyens", "at": [930, 275]},
+		{"id": "river_post", "name": "The river post", "at": [700, 180]},
+		{"id": "river_mill", "name": "The river mills", "at": [690, 410]},
+		{"id": "quarry_post", "name": "The quarry post", "at": [420, 300]},
+		{"id": "reinhard_lands", "name": "The lands of Reinhard", "at": [140, 260]}
 	],
 	"roads": [
-		{"a": "west_fork", "b": "ferry_fort", "minutes": 600},
-		{"a": "west_fork", "b": "burnt_mill", "minutes": 900},
-		{"a": "ferry_fort", "b": "toll_yard", "minutes": 720},
-		{"a": "burnt_mill", "b": "toll_yard", "minutes": 840},
-		{"a": "toll_yard", "b": "border_stone", "minutes": 960}
+		{"a": "west_fork", "b": "river_post", "minutes": 600},
+		{"a": "west_fork", "b": "river_mill", "minutes": 900},
+		{"a": "river_post", "b": "quarry_post", "minutes": 720},
+		{"a": "river_mill", "b": "quarry_post", "minutes": 840},
+		{"a": "quarry_post", "b": "reinhard_lands", "minutes": 960}
 	],
 	"holdings": {
 		"version": 1,
-		"actors": {"player": "player_gold", "union": "union_gold", "locals": "locals_gold"},
+		"actors": {"player": "player_gold", "union": "union_gold"},
 		"sites": [
 			{
-				"id": "ferry_site", "node": "ferry_fort", "title": "locals", "controller": "player", "stock": "ferry_stock",
-				"yields": [{"source": "ferry_toll", "beneficiary": "controller", "access": "controlled", "amounts": {"gold": 60}}]
+				"id": "river_site", "node": "river_post", "title": "player", "controller": "player", "stock": "river_stock",
+				"yields": [{"source": "river_toll", "beneficiary": "controller", "access": "controlled", "amounts": {"gold": 60}}]
 			},
 			{
-				"id": "toll_site", "node": "toll_yard", "title": "locals", "controller": "player", "stock": "toll_stock",
+				"id": "quarry_site", "node": "quarry_post", "title": "player", "controller": "player", "stock": "quarry_stock",
 				"yields": [{"source": "road_toll", "beneficiary": "controller", "access": "controlled", "amounts": {"gold": 80}}]
 			}
 		],
 		"policies": [
 			{
-				"id": "ferry_is_lost", "site": "ferry_site",
-				"from_title": "locals", "from_controller": "player", "to_title": "locals", "to_controller": "union",
-				"trigger": {"mission": "ferry_watch", "mode": "defense", "ending": "lost"}
+				"id": "river_is_lost", "site": "river_site",
+				"from_title": "player", "from_controller": "player", "to_title": "player", "to_controller": "union",
+				"trigger": {"mission": "river_watch", "mode": "defense", "ending": "lost"}
 			},
 			{
-				"id": "toll_is_lost", "site": "toll_site",
-				"from_title": "locals", "from_controller": "player", "to_title": "locals", "to_controller": "union",
-				"trigger": {"mission": "toll_stand", "mode": "defense", "ending": "lost"}
+				"id": "quarry_is_lost", "site": "quarry_site",
+				"from_title": "player", "from_controller": "player", "to_title": "player", "to_controller": "union",
+				"trigger": {"mission": "quarry_stand", "mode": "defense", "ending": "lost"}
 			}
 		]
 	},
 	"stocks": {
 		"player_gold": {"gold": 6000},
 		"union_gold": {"gold": 0},
-		"locals_gold": {"gold": 0},
-		"ferry_stock": {"powder": 60},
-		"toll_stock": {"powder": 60}
+		"river_stock": {"powder": 60},
+		"quarry_stock": {"powder": 60}
 	},
 	"armies": [
 		{
 			"id": "column", "name": "Ferdinand's column", "actor": "player", "node": "west_fork",
 			"party": ["swordsman", "swordsman", "spearman", "spearman", "archer", "archer", "archer", "arquebusier"]
 		},
-		{"id": "union_riders", "name": "Riders of the Union", "actor": "union", "node": "burnt_mill", "party": []}
+		{"id": "union_riders", "name": "Riders of the Union", "actor": "union", "node": "river_mill", "party": []}
 	],
 	"orders": [
-		{"id": "riders_follow", "minute": 1200, "army": "union_riders", "route": ["burnt_mill", "toll_yard"]}
+		{"id": "riders_follow", "minute": 1200, "army": "union_riders", "route": ["river_mill", "quarry_post"]}
 	],
 	"permits": {
-		"ferry_watch": {
-			"army": "column", "node": "ferry_fort", "site": "ferry_site", "funder": "player",
-			"amounts": {"gold": 2000, "powder": 40}, "minutes": 1440, "control": {"lost": "ferry_is_lost"}, "following": []
+		"river_watch": {
+			"army": "column", "node": "river_post", "site": "river_site", "funder": "player",
+			"amounts": {"gold": 2000, "powder": 40}, "minutes": 1440, "control": {"lost": "river_is_lost"}, "following": []
 		},
-		"toll_stand": {
-			"army": "column", "node": "toll_yard", "site": "toll_site", "funder": "player",
-			"amounts": {"gold": 2500, "powder": 40}, "minutes": 1440, "control": {"lost": "toll_is_lost"}, "following": []
+		"quarry_stand": {
+			"army": "column", "node": "quarry_post", "site": "quarry_site", "funder": "player",
+			"amounts": {"gold": 2500, "powder": 40}, "minutes": 1440, "control": {"lost": "quarry_is_lost"}, "following": []
 		}
 	},
 	"entries": [
 		{
-			"id": "ferry_watch", "name": "The watch at the ferry", "act": 1, "castle": 6, "at": [0, 1], "next": [],
+			"id": "river_watch", "name": "The watch at the river", "act": 1, "castle": 6, "at": [0, 1], "next": [],
 			"party": ["swordsman"], "seed": 5201, "difficulty": 0, "oaths": 0, "budget": 1000, "seconds": 120,
 			"days": 1, "palette": 1, "reward": "powder", "relic": "",
 			"scene": [
-				{"speaker": "bruno", "line": "The carts need a day to cross, my lord. The fort by the ferry is small, but its walls will do for a day."},
+				{"speaker": "bruno", "line": "The carts need a day to cross the river, my lord. The post is small, but its walls will do for a day."},
 				{"speaker": "bruno", "line": "The Union's vanguard is close behind us. Hold until the last cart is over the water."}
 			],
 			"calendar": [
@@ -96,12 +95,12 @@
 			]
 		},
 		{
-			"id": "toll_stand", "name": "The stand at the toll yard", "act": 1, "castle": 6, "at": [0, 1], "next": [],
+			"id": "quarry_stand", "name": "The stand at the quarries", "act": 1, "castle": 6, "at": [0, 1], "next": [],
 			"party": ["swordsman"], "seed": 5202, "difficulty": 0, "oaths": 0, "budget": 1000, "seconds": 120,
 			"days": 1, "palette": 1, "reward": "powder", "relic": "",
 			"scene": [
-				{"speaker": "bruno", "line": "They overtook us on the southern road and wait at the toll yard. There is no way around it."},
-				{"speaker": "bruno", "line": "One more day, and beyond the border stone they will not dare to follow."}
+				{"speaker": "bruno", "line": "They overtook us by the road past the mills and wait at the quarries. There is no way around them."},
+				{"speaker": "bruno", "line": "One more day, my lord, and the lands of Reinhard begin."}
 			],
 			"calendar": [
 				{

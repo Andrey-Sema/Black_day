@@ -130,7 +130,7 @@ static func most_tax(rules: TownRules) -> int:
 static func settle_houses(state: CampaignState) -> int:
 	var rules := rules_of(state)
 	var houses := state.settlement_rules
-	if rules == null or houses == null or Settlement.house_level(state) == 0:
+	if rules == null or houses == null or Settlement.reserve_cap(state) == 0:
 		return 0
 	var before := population(state)
 	var market := state.working("market")
