@@ -8,13 +8,13 @@ const Store = preload("res://src/core/story_campaign_checkpoint.gd")
 
 
 func after_each() -> void:
-	for slot: String in [SLOT, "doomed"]:
+	for slot: String in [SLOT, "doomed", "late_doomed"]:
 		var path := ProjectSettings.globalize_path(Store.slot_path(RUN, slot))
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
 
 
-func _chapter(doomed := false) -> StrategicChapter:
+func _chapter(doomed := false, late := false) -> StrategicChapter:
 	var data: Dictionary = DataConvert.parse_json(
 		FileAccess.get_file_as_string(StrategicChapter.PATH)
 	)
@@ -40,11 +40,20 @@ func _chapter(doomed := false) -> StrategicChapter:
 		}
 	]
 	if doomed:
-		data["armies"][0]["party"] = ["archer"]
-		(entry["calendar"][0] as Dictionary)["clock"] = 600
-		(entry["calendar"][0] as Dictionary)["marches"] = [
-			{"at": 5, "from": "east", "kind": "halberdier", "men": 200}
+		data["permits"]["quarry_stand"]["amounts"] = {"gold": 10, "powder": 4}
+		(data["entries"][1] as Dictionary)["calendar"] = [
+			{
+				"day": 1,
+				"clock": 60,
+				"vanguard": 0,
+				"crowd": 100,
+				"marches": [{"at": 55, "from": "east", "kind": "militia", "men": 4}]
+			}
 		]
+		data["armies"][0]["party"] = ["archer"]
+		var hard_day: Dictionary = entry["calendar"][1 if late else 0]
+		hard_day["clock"] = 600
+		hard_day["marches"] = [{"at": 5, "from": "east", "kind": "halberdier", "men": 200}]
 	return StrategicChapter.parse(JSON.stringify(data), GameDB.load_default(SimWorld.TICK_RATE))
 
 
@@ -108,11 +117,11 @@ func test_two_native_days_one_quiet_day_single_escrow() -> void:
 	assert_eq(campaign.battle.local_day(), 3)
 	_reject_divergent_checkpoint(campaign)
 	assert_eq(
-		campaign.snapshot.turn.minute(), 600, "crash recovery sees previous clock and next day pin"
+		campaign.snapshot.turn.minute(),
+		3480,
+		"clock catches up to the admitted day without re-paying"
 	)
-	assert_eq(
-		campaign.advance(2880), 2880, "clock catches up to the admitted day without re-paying"
-	)
+	assert_eq(campaign.advance(2880), 0, "map cannot advance beyond admitted day")
 	assert_false(campaign.battle.opening_preparations().is_empty())
 	assert_false(campaign.withdraw(), "not an untouched operation even at local tick zero")
 	campaign.battle.step(100)
@@ -152,12 +161,11 @@ func test_two_native_days_one_quiet_day_single_escrow() -> void:
 			divergent
 		)
 	)
-	assert_eq(campaign.advance(1440), 1440)
-	var next := Tx.settle(campaign.snapshot, result)
+	var next := Tx.finish_success(campaign.snapshot, result)
 	assert_true(next != null)
 	if next == null:
 		return
-	var bad := Tx.settle(campaign.snapshot, divergent)
+	var bad := Tx.finish_success(campaign.snapshot, divergent)
 	assert_true(bad != null, "fixture is shape-valid but does not preserve the pin")
 	if bad != null:
 		assert_true(Store.save_strategic_slot(RUN, SLOT, bad) != OK)
@@ -226,6 +234,29 @@ func test_early_native_defeat_never_turns_into_three_day_result() -> void:
 	var battle := campaign.battle
 	if battle == null:
 		return
+	var world := battle.world()
+	var squad := world.squads[0]
+	var target := world.siege.fortress.yard.get_center()
+	assert_true(campaign.queue_order(MoveCommand.create(1, PackedInt32Array([squad.id]), target)))
+	battle.step(100)
+	assert_true(campaign.suspend(), campaign.problem)
+	campaign = StrategicCampaign.load_slot(chapter, RUN, "doomed")
+	assert_true(
+		campaign != null and campaign.fight(22), campaign.problem if campaign != null else ""
+	)
+	if campaign == null or campaign.battle == null:
+		return
+	battle = campaign.battle
+	assert_eq(battle.world().tick, 100)
+	assert_eq(battle.presentation_replay().commands.size(), 1)
+	var opening := battle.opening_preparations()
+	battle.step(50)
+	assert_true(campaign.recover_failed_battle(22), campaign.problem)
+	if campaign.battle == null:
+		return
+	battle = campaign.battle
+	assert_eq(battle.world().tick, 100, "recover only committed progress")
+	assert_eq(battle.opening_preparations(), opening)
 	for i: int in 140:
 		if battle.world().get_winner() != SimWorld.NO_WINNER:
 			break
@@ -236,11 +267,128 @@ func test_early_native_defeat_never_turns_into_three_day_result() -> void:
 	assert_true(battle.take_result() == null)
 	assert_eq(campaign.snapshot.turn.minute(), 600)
 	assert_eq(campaign.gold(), 900)
-	assert_true(battle.abandon_to_committed())
-	campaign.battle = null
-	assert_true(campaign.fight(23), campaign.problem)
+	assert_true(campaign.finish_battle(), campaign.problem)
+	assert_true(campaign.has_pending_defeat())
+	assert_true(campaign.battle == null)
+	if not campaign.has_pending_defeat():
+		return
+	var quote := campaign.defeat_quote()
+	assert_eq(quote["local_day"], 1)
+	assert_eq(quote["gold_lost"], 50)
+	assert_eq(quote["powder_lost"], maxi(5, DataConvert.to_int(quote["powder_native_lost"])))
+	assert_eq(campaign.advance(5000), 0)
+	var pending_bytes := FileAccess.get_file_as_string(Store.slot_path(RUN, "doomed"))
+	assert_false(campaign.retreat("bad_token"))
+	assert_eq(FileAccess.get_file_as_string(Store.slot_path(RUN, "doomed")), pending_bytes)
+	var original_result := campaign.snapshot.pending_defeat.write()
+	assert_true(Tx.settle(campaign.snapshot, campaign.snapshot.pending_defeat) == null)
+	var direct := Tx.record_defeat(campaign.snapshot, campaign.snapshot.pending_defeat)
+	assert_true(direct == null, "pending receipt cannot be recorded twice")
+	campaign = StrategicCampaign.load_slot(chapter, RUN, "doomed")
+	assert_true(campaign != null)
+	if campaign == null:
+		return
+	assert_eq(campaign.defeat_quote(), quote)
+	assert_eq(campaign.snapshot.pending_defeat.write(), original_result)
+	assert_true(campaign.retry_battle(23), campaign.problem)
+	if campaign.battle == null:
+		return
 	assert_eq(campaign.battle.local_day(), 1)
 	assert_eq(campaign.battle.world().tick, 0)
-	assert_true(campaign.battle.abandon_to_committed())
-	campaign.battle = null
-	assert_eq(OperationStore.prune(RUN, "doomed", campaign.snapshot.active_request, ""), OK)
+	assert_eq(campaign.battle.opening_preparations(), opening)
+	assert_true(campaign.battle.presentation_replay().commands.is_empty())
+	assert_eq(campaign.gold(), 900)
+	assert_false(campaign.can_withdraw())
+	assert_false(campaign.withdraw(), "retry may not evade the signed retreat penalty")
+	for i: int in 140:
+		if campaign.battle.world().get_winner() != SimWorld.NO_WINNER:
+			break
+		campaign.battle.step(100)
+	assert_true(campaign.finish_battle(), campaign.problem)
+	assert_true(campaign.has_pending_defeat())
+	var next_quote := campaign.defeat_quote()
+	assert_eq(next_quote["people_open"], 8)
+	assert_eq(next_quote["people_extra_lost"], 4)
+	assert_eq(next_quote["people_return"], 4)
+	assert_eq(next_quote["gold_lost"], 50)
+	assert_eq(next_quote["powder_lost"], 10)
+	assert_false(campaign.retreat(str(quote["token"])), "old attempt token is invalid")
+	assert_true(campaign.retreat(str(next_quote["token"])), campaign.problem)
+	assert_eq(campaign.snapshot.turn.minute(), 2040, "only the fought day elapsed")
+	assert_false(campaign.has_pending_defeat())
+	assert_true(campaign.snapshot.story.fact("river_watch_lost"))
+	assert_false(campaign.retreat(str(next_quote["token"])))
+	assert_eq(campaign.snapshot.estate.treasury.active_count(), 0)
+	assert_eq(campaign.gold(), 1090, "only one dawn and one half reserve return")
+	assert_eq(campaign.snapshot.estate.rosters["column"].squads()[0]["fit"], 4)
+	campaign = StrategicCampaign.load_slot(chapter, RUN, "doomed")
+	assert_true(campaign != null)
+	if campaign == null:
+		return
+	assert_eq(campaign.snapshot.retreat_token, next_quote["token"])
+	assert_true(campaign.march("quarry_post"), campaign.problem)
+	assert_eq(campaign.advance(720), 720)
+	assert_eq(campaign.snapshot.turn.minute(), 2760)
+	assert_true(campaign.fight(25), campaign.problem)
+	if campaign.battle == null:
+		return
+	assert_eq(campaign.gold(), 1080, "next operation reserves only its own contribution")
+	_finish_day(campaign.battle)
+	assert_true(campaign.finish_battle(), campaign.problem)
+	assert_false(campaign.has_pending_defeat())
+	assert_eq(campaign.snapshot.turn.minute(), 4200)
+	assert_eq(campaign.snapshot.estate.treasury.active_count(), 0)
+	assert_true(campaign.snapshot.story.fact("quarry_stand_held"))
+
+
+func test_final_day_retry_keeps_completed_native_day_and_quiet_day() -> void:
+	var chapter := _chapter(true, true)
+	assert_empty(chapter.errors)
+	var campaign := StrategicCampaign.begin(chapter, RUN, "late_doomed")
+	assert_true(campaign != null)
+	if campaign == null:
+		return
+	assert_true(campaign.march("river_post"))
+	assert_eq(campaign.advance(600), 600)
+	assert_true(campaign.fight(31), campaign.problem)
+	if campaign.battle == null:
+		return
+	_finish_day(campaign.battle)
+	assert_true(campaign.battle.has_next_day())
+	var first_ticks := campaign.battle.world().tick
+	assert_true(campaign.advance_battle_day(32), campaign.problem)
+	if campaign.battle == null:
+		return
+	assert_eq(campaign.battle.local_day(), 3)
+	assert_eq(campaign.snapshot.turn.minute(), 3480)
+	assert_eq(campaign.snapshot.active_tick, first_ticks)
+	var morning := campaign.battle.opening_preparations()
+	for i: int in 140:
+		if campaign.battle.world().get_winner() != SimWorld.NO_WINNER:
+			break
+		campaign.battle.step(100)
+	assert_true(campaign.finish_battle(), campaign.problem)
+	assert_true(campaign.has_pending_defeat())
+	if not campaign.has_pending_defeat():
+		return
+	var first := campaign.snapshot.pending_defeat.strategic.write()
+	assert_true(campaign.retry_battle(33), campaign.problem)
+	if campaign.battle == null:
+		return
+	assert_eq(campaign.battle.local_day(), 3)
+	assert_eq(campaign.battle.world().tick, 0)
+	assert_eq(campaign.snapshot.active_tick, first_ticks)
+	assert_eq(campaign.battle.opening_preparations(), morning)
+	assert_false(campaign.can_withdraw())
+	for i: int in 140:
+		if campaign.battle.world().get_winner() != SimWorld.NO_WINNER:
+			break
+		campaign.battle.step(100)
+	assert_true(campaign.finish_battle(), campaign.problem)
+	assert_true(campaign.has_pending_defeat())
+	if not campaign.has_pending_defeat():
+		return
+	assert_eq(campaign.snapshot.pending_defeat.strategic.write(), first)
+	assert_true(campaign.retreat(str(campaign.defeat_quote()["token"])), campaign.problem)
+	assert_eq(campaign.snapshot.turn.minute(), 4920)
+	assert_eq(campaign.snapshot.estate.treasury.active_count(), 0)

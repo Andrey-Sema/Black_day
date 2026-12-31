@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name StrategicTreasury
 extends RefCounted
 ## One strategic authority for all balances, including materials stored in separate
@@ -186,7 +187,7 @@ func cancel(receipt: StoryOperationCancellation) -> bool:
 	return _apply(["c", operation_id, receipt.proof, str(receipt.write()["signature"])])
 
 
-func settle(result: StoryOperationResult) -> bool:
+func settle(result: StoryOperationResult, retreat := false) -> bool:
 	if result == null or result.request == null:
 		return false
 	var operation_id := result.request.operation_id
@@ -205,7 +206,17 @@ func settle(result: StoryOperationResult) -> bool:
 	if checked == null or not checked.has_method("funding_evidence"):
 		return false
 	var evidence: Variant = checked.call("funding_evidence")
-	return _apply(["s", operation_id, result.proof, str(result.write()["signature"]), evidence])
+	if retreat and StoryOperationRetreat.quote(checked).is_empty():
+		return false
+	return _apply(
+		[
+			"x" if retreat else "s",
+			operation_id,
+			result.proof,
+			str(result.write()["signature"]),
+			evidence
+		]
+	)
 
 
 ## Scope history is strictly additive within a slot; no re-opening balances.
@@ -298,7 +309,7 @@ func _apply(row: Array) -> bool:
 			return _transfer(row)
 		"r":
 			return _reserve(row)
-		"c", "s":
+		"c", "s", "x":
 			return _terminal(row)
 	return false
 
@@ -500,7 +511,8 @@ func _army_reserved(army_id: String) -> bool:
 
 
 func _terminal(row: Array) -> bool:
-	var settled: bool = row[0] == "s"
+	var retreated: bool = row[0] == "x"
+	var settled: bool = row[0] == "s" or retreated
 	if (
 		row.size() != 4 + int(settled)
 		or not Wire.id(row[1])
@@ -514,7 +526,7 @@ func _terminal(row: Array) -> bool:
 	var binding: Dictionary = _active[id]
 	var original: Dictionary = binding["amounts"]
 	var returned: Dictionary = original
-	var normalized := ["s" if settled else "c", id, row[2], row[3]]
+	var normalized := [row[0], id, row[2], row[3]]
 	if settled:
 		var evidence: Variant = _settlement_evidence(row[4], original)
 		if evidence == null:
@@ -522,6 +534,16 @@ func _terminal(row: Array) -> bool:
 		returned = Wire.amounts(
 			{"gold": evidence["gold_return"], "powder": evidence["powder_return"]}, true
 		)
+		if retreated:
+			var gold := mini(
+				DataConvert.to_int(evidence["gold_return"]),
+				DataConvert.to_int(evidence["gold_open"]) >> 1
+			)
+			var powder := mini(
+				DataConvert.to_int(evidence["powder_return"]),
+				DataConvert.to_int(evidence["powder_open"]) >> 1
+			)
+			returned = Wire.amounts({"gold": gold, "powder": powder}, true)
 		normalized.append(evidence)
 	var changed: Variant = _funding_changes(binding["accounts"] as Dictionary, returned, 1, id)
 	if changed == null:
@@ -533,7 +555,7 @@ func _terminal(row: Array) -> bool:
 		return false
 	_commit(changed as Dictionary)
 	_active.erase(id)
-	_status[id] = "settled" if settled else "cancelled"
+	_status[id] = "retreated" if retreated else ("settled" if settled else "cancelled")
 	return true
 
 

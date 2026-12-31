@@ -356,7 +356,7 @@ func digest() -> String:
 
 
 func receipt_prefix(result: StoryOperationReturn, local_tick: int) -> bool:
-	if result == null or not result.multiday() or local_day() != duration:
+	if result == null or not result.multiday() or result.completed_days() != local_day():
 		return false
 	var record: Dictionary = result.write()["calendar"]
 	if record["duration"] != duration or record["prefix"] != digest():
@@ -372,8 +372,12 @@ func receipt_prefix(result: StoryOperationReturn, local_tick: int) -> bool:
 	)
 
 
-func finish() -> StoryOperationReturn:
-	if days.size() != duration or GoldWire.number(days[-1]["ticks"]) <= 0:
+func finish(allow_early := false) -> StoryOperationReturn:
+	if (
+		days.is_empty()
+		or (not allow_early and days.size() != duration)
+		or GoldWire.number(days[-1]["ticks"]) <= 0
+	):
 		return null
 	var squad_facts: Array[Array] = []
 	for id: int in _facts:

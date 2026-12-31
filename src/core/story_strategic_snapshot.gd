@@ -19,6 +19,8 @@ var active_origin_fingerprint: String
 var estate: StoryStrategicEstate
 ## Historical source receipt only; never a second spendable roster or treasury.
 var evacuation: StoryOperationEvacuated
+var pending_defeat: StoryOperationResult
+var retreat_token: String = ""
 
 
 static func capture(
@@ -111,7 +113,9 @@ func write() -> Dictionary:
 	if estate != null:
 		raw["estate"] = estate.write()
 		raw["evacuation"] = evacuation_record()
-	elif evacuation != null:
+		raw["pending_defeat"] = pending_defeat.write() if pending_defeat != null else {}
+		raw["retreat_token"] = retreat_token
+	elif evacuation != null or pending_defeat != null or not retreat_token.is_empty():
 		return {}
 	# A previously captured mutable object may no longer name a committed generation.
 	# Revalidate every write before the atomic map-file replacement.
@@ -123,7 +127,7 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:
 		return null
 	var data: Dictionary = raw
 	if (
-		data.size() != (9 if data.has("estate") else 7)
+		data.size() != (11 if data.has("estate") else 7)
 		or (data.has("estate") != data.has("evacuation"))
 		or (data.has("evacuation") and not data["evacuation"] is Dictionary)
 		or not data.get("run_id") is String
@@ -156,6 +160,8 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:
 	if not snapshot._read_disposition(completed, cancelled) or not snapshot._read_active(active):
 		return null
 	if data.has("estate"):
+		if not snapshot._read_defeat(data.get("pending_defeat"), data.get("retreat_token")):
+			return null
 		snapshot.estate = StoryStrategicEstate.read(map, data["estate"])
 		if snapshot.estate == null or not snapshot.estate.valid_for(snapshot):
 			return null
@@ -260,3 +266,32 @@ static func _active_row(request: StoryOperationRequest, binding: Dictionary) -> 
 	var row := binding.duplicate()
 	row["request"] = request.write()
 	return row
+
+
+func _read_defeat(raw: Variant, retreat: Variant) -> bool:
+	if not raw is Dictionary or not retreat is String:
+		return false
+	retreat_token = str(retreat)
+	if not retreat_token.is_empty():
+		if (
+			receipt == null
+			or StoryOperationRetreat.quote(receipt).is_empty()
+			or StoryOperationRetreat.token(receipt) != retreat_token
+		):
+			return false
+	var body: Dictionary = raw
+	if body.is_empty():
+		return true
+	pending_defeat = StoryOperationResult.read(body)
+	return (
+		pending_defeat != null
+		and active_request != null
+		and pending_defeat.matches(run_id, slot_id, active_request)
+		and pending_defeat.origin_generation == active_generation
+		and pending_defeat.origin_fingerprint == active_digest
+		and pending_defeat.ticks >= active_tick
+		and not StoryOperationRetreat.quote(pending_defeat).is_empty()
+		and StoryOperationCheckpoint.terminal_continues(
+			run_id, slot_id, active_request, active_binding(), pending_defeat
+		)
+	)

@@ -6,6 +6,7 @@ extends RefCounted
 const DIRECTORY := "user://story-operations"
 const REQUEST_KEY := "story_operation_v1"
 const SCOPE_KEY := "story_operation_checkpoint"
+const RETRY_KEY := "story_operation_retry_v1"
 const VERSION := 1
 const SCENARIO := 0  # existing written defense type, separate storage namespace
 const MAX_GENERATIONS := 2
@@ -199,6 +200,9 @@ static func _bound_save(
 		or not _matches_scope(actual as Dictionary, run_id, slot_id, generation)
 	):
 		return null
+	var attempts := SquadCommand.read_int(save.replay.setup.get(RETRY_KEY, 0))
+	if attempts < 0 or (save.replay.setup.has(RETRY_KEY) and attempts == 0):
+		return null
 	var bound := StoryOperationRequest.read(save.replay.setup.get(REQUEST_KEY))
 	if not request.same_as(bound):
 		return null
@@ -337,6 +341,11 @@ static func continues(
 	var following := restore_source(run_id, slot_id, request, after)
 	if previous == null or following == null:
 		return false
+	if (
+		SquadCommand.read_int(previous.replay.setup.get(RETRY_KEY, 0))
+		!= SquadCommand.read_int(following.replay.setup.get(RETRY_KEY, 0))
+	):
+		return false
 	var old := _chain(previous)
 	var next := _chain(following)
 	if old == null and next == null:
@@ -362,3 +371,48 @@ static func terminal_continues(
 	if chain == null:
 		return result.strategic == null or not result.strategic.multiday()
 	return chain.receipt_prefix(result.strategic, previous.tick)
+
+
+static func retry_continues(
+	run_id: String,
+	slot_id: String,
+	request: StoryOperationRequest,
+	before: Dictionary,
+	after: Dictionary
+) -> bool:
+	var previous := restore_source(run_id, slot_id, request, before)
+	var following := restore_source(run_id, slot_id, request, after)
+	if (
+		previous == null
+		or following == null
+		or following.tick != 0
+		or not following.replay.commands.is_empty()
+	):
+		return false
+	if (
+		after.get("origin_generation") != before.get("generation")
+		or after.get("origin_fingerprint") != before.get("fingerprint")
+	):
+		return false
+	if following.campaign != previous.campaign:
+		return false
+	var old := previous.replay.to_dict()
+	var fresh := following.replay.to_dict()
+	old["commands"] = []
+	var old_setup: Dictionary = old["setup"]
+	var fresh_setup: Dictionary = fresh["setup"]
+	old_setup.erase(SCOPE_KEY)
+	fresh_setup.erase(SCOPE_KEY)
+	var attempts := SquadCommand.read_int(old_setup.get(RETRY_KEY, 0))
+	if SquadCommand.read_int(fresh_setup.get(RETRY_KEY, 0)) != attempts + 1:
+		return false
+	old_setup.erase(RETRY_KEY)
+	fresh_setup.erase(RETRY_KEY)
+	return old == fresh
+
+
+static func can_cancel(
+	run_id: String, slot_id: String, request: StoryOperationRequest, pin: Dictionary
+) -> bool:
+	var save := restore_source(run_id, slot_id, request, pin)
+	return save != null and not save.replay.setup.has(RETRY_KEY)

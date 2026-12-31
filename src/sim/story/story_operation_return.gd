@@ -64,6 +64,14 @@ func elapsed_ticks() -> int:
 	return elapsed
 
 
+func completed_days() -> int:
+	return (_calendar.get("proofs", []) as Array).size() if multiday() else 1
+
+
+func authored_days() -> int:
+	return DataConvert.to_int(_calendar.get("duration", 1))
+
+
 func final_proof() -> String:
 	var rows: Array = _calendar.get("proofs", [])
 	return str(rows[-1][2]) if not rows.is_empty() else ""
@@ -143,7 +151,7 @@ static func _read_calendar(raw: Variant) -> Dictionary:
 	):
 		return {}
 	var proofs: Array = body["proofs"]
-	if proofs.size() != duration:
+	if proofs.is_empty() or proofs.size() > duration:
 		return {}
 	var result: Array[Array] = []
 	for i in proofs.size():
@@ -155,7 +163,7 @@ static func _read_calendar(raw: Variant) -> Dictionary:
 		if _amount(row[0]) != i + 1 or tick < 0 or not row[2] is String:
 			return {}
 		if tick == 0:
-			if row[2] != "" or i == 0 or i == duration - 1:
+			if row[2] != "" or i == 0 or i == proofs.size() - 1:
 				return {}
 		elif (
 			not StoryOperationResult.valid_proof(str(row[2]))

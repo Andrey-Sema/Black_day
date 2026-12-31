@@ -287,9 +287,20 @@ func _resolve_next() -> bool:
 		"second distinct funded operation is a real defeat: " + battle.problem
 	):
 		return false
-	var next := Tx.settle(dawn, result)
+	return _retreat_followup(dawn, result)
+
+
+func _retreat_followup(dawn: StoryStrategicSnapshot, result: StoryOperationResult) -> bool:
+	var pending := Tx.record_defeat(dawn, result)
+	if not (
+		_check(Tx.settle(dawn, result) == null, "defeat must wait for player choice")
+		and _commit(pending)
+	):
+		return false
+	var quote := StoryOperationRetreat.quote(result)
+	var next := Tx.retreat(pending, str(quote.get("token", "")))
 	return (
-		_check(next != null and _finance_matches(dawn, next, result), "defeat conserves stores")
+		_check(next != null and _finance_matches(dawn, next, result), "retreat conserves stores")
 		and _commit(next)
 		and _reject_duplicate(next, result)
 		and _visible("STRATEGIC_CAMPAIGN_LAST", next)
@@ -357,10 +368,11 @@ func _finance_matches(
 		if _assault
 		else DataConvert.to_int(evidence["powder_spent"]) > 0
 	)
+	var expected := evidence if result.succeeded() else StoryOperationRetreat.quote(result)
 	return (
 		policy_verified
-		and gold_delta == DataConvert.to_int(evidence["gold_return"])
-		and powder_delta == DataConvert.to_int(evidence["powder_return"])
+		and gold_delta == DataConvert.to_int(expected["gold_return"])
+		and powder_delta == DataConvert.to_int(expected["powder_return"])
 	)
 
 
