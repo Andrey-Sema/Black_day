@@ -1,4 +1,4 @@
-# gdlint: disable=max-file-lines
+# gdlint: disable=max-file-lines,max-returns
 class_name StrategicTreasury
 extends RefCounted
 ## One strategic authority for all balances, including materials stored in separate
@@ -30,6 +30,7 @@ var _bytes: int
 var _active: Dictionary = {}
 var _status: Dictionary = {}
 var _transferred: Dictionary = {}
+var _base_spent: Dictionary = {}
 var _transfer_patterns: Array[Array] = []
 var _known_transfers: Dictionary[String, int] = {}
 
@@ -309,6 +310,8 @@ func _apply(row: Array) -> bool:
 			return _transfer(row)
 		"r":
 			return _reserve(row)
+		"b":
+			return _base_spend(row)
 		"c", "s", "x":
 			return _terminal(row)
 	return false
@@ -615,3 +618,56 @@ func _balance_copy(account: String) -> Dictionary:
 func _commit(changed: Dictionary) -> void:
 	for account: String in changed:
 		_balances[account] = changed[account]
+
+
+## Explicit strategic base payment. No tactical receipt or transfer sink is
+## fabricated. The coordinator replays the immutable base quote and location.
+func spend_base(id: String, accounts: Dictionary, amounts: Dictionary) -> bool:
+	return _apply(["b", id, accounts, amounts])
+
+
+func base_spends() -> Dictionary:
+	return _base_spent.duplicate(true)
+
+
+func _base_spend(row: Array) -> bool:
+	if (
+		row.size() != 4
+		or not Wire.id(row[1])
+		or _base_spent.has(row[1])
+		or not row[2] is Dictionary
+		or not row[3] is Dictionary
+	):
+		return false
+	var supplied: Dictionary = row[3]
+	var amounts: Variant = Wire.amounts(supplied)
+	var accounts: Variant = _base_backing(row[2] as Dictionary, supplied)
+	if amounts == null or accounts == null or (amounts as Dictionary).is_empty():
+		return false
+	var changed: Variant = _funding_changes(accounts as Dictionary, amounts as Dictionary, -1)
+	var normalized := ["b", row[1], accounts, amounts]
+	if changed == null or not _append(normalized, active_count()):
+		return false
+	_commit(changed as Dictionary)
+	_base_spent[row[1]] = {"accounts": accounts, "amounts": amounts}
+	return true
+
+
+func _base_backing(raw: Dictionary, supplied: Dictionary) -> Variant:
+	if (
+		raw.size() != supplied.size()
+		or raw.size() > 2
+		or not supplied.has("gold")
+		or supplied.has("powder")
+	):
+		return null
+	var accounts := {}
+	for resource: Variant in supplied:
+		if (
+			not Wire.id(resource)
+			or not Wire.id(raw.get(resource))
+			or not _balances.has(raw[resource])
+		):
+			return null
+		accounts[resource] = raw[resource]
+	return accounts

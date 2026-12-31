@@ -367,6 +367,15 @@ static func terminal_continues(
 	var previous := restore_source(run_id, slot_id, request, pin)
 	if previous == null or result == null:
 		return false
+	var manifest := StoryOperationReturnCapture.manifest(
+		previous.replay.setup.get("story_operation_funding_v1")
+	)
+	var plan := str(manifest.get("plan_digest", ""))
+	if result.strategic == null:
+		if not plan.is_empty():
+			return false
+	elif result.strategic.plan_digest() != plan:
+		return false
 	var chain := _chain(previous)
 	if chain == null:
 		return result.strategic == null or not result.strategic.multiday()

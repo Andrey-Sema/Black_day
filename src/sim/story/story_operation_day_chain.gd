@@ -20,6 +20,7 @@ var roster: StrategicArmyRoster
 var opening_digest: String
 var days: Array[Dictionary] = []
 var _facts: Dictionary[int, Array] = {}
+var _xp: Dictionary[int, int] = {}
 var _book: Array[Array] = []
 var _gold: int
 var _powder: int
@@ -93,6 +94,7 @@ static func read(raw: Variant) -> StoryOperationDayChain:
 		if fit > 0:
 			var id: int = squad["id"]
 			chain._facts[id] = [id, squad["kind"], fit, fit, 0, 0, 0, id, 0]
+			chain._xp[id] = DataConvert.to_int(squad["xp"])
 	if chain._facts.is_empty():
 		return null
 	for value: Variant in rows:
@@ -144,7 +146,12 @@ func authored_matches(state: CampaignState) -> bool:
 ## The per-day native transaction sees the actual local purse/stock. The initial
 ## manifest remains the only strategic reservation identity.
 func day_manifest(state: CampaignState) -> Dictionary:
-	return {"gold": state.gold, "powder": state.powder, "roster_digest": opening["roster_digest"]}
+	var manifest := {
+		"gold": state.gold, "powder": state.powder, "roster_digest": opening["roster_digest"]
+	}
+	if opening.has("plan_digest"):
+		manifest["plan_digest"] = opening["plan_digest"]
+	return manifest
 
 
 func _book_matches(book: Array) -> bool:
@@ -156,7 +163,7 @@ func _book_matches(book: Array) -> bool:
 ## Before another morning, only the actual surviving fit slots continue. A
 ## fresh local gift, clinic resurrection or routine recovery does not turn an
 ## already withdrawn expedition fighter into a second native deployment.
-func project_fit(state: CampaignState, today: Array = []) -> bool:
+func project_fit(state: CampaignState, today: Array = [], today_xp: Array = []) -> bool:
 	var fit_by_id := {}
 	for id: int in _facts:
 		fit_by_id[id] = _facts[id][3]
@@ -166,6 +173,9 @@ func project_fit(state: CampaignState, today: Array = []) -> bool:
 				if not fit_by_id.has(fact[0]) or fit_by_id[fact[0]] != fact[2]:
 					return false
 				fit_by_id[fact[0]] = fact[3]
+	var xp := _xp.duplicate()
+	for observation: Array in today_xp:
+		xp[observation[0]] = observation[1]
 	var rows: Array[Dictionary] = []
 	for original: Dictionary in roster.squads():
 		var fit: int = fit_by_id.get(original["id"], 0)
@@ -176,7 +186,7 @@ func project_fit(state: CampaignState, today: Array = []) -> bool:
 			"kind": original["kind"],
 			"fit": fit,
 			"wounded": [] as Array[int],
-			"xp": original["xp"],
+			"xp": xp.get(original["id"], original["xp"]),
 			"gear": original["gear"]
 		}
 		row.merge(original["options"] as Dictionary)
@@ -212,6 +222,8 @@ func completed_day(
 		"powder_next": next.powder,
 		"squads": facts.get("squads", [])
 	}
+	if opening.has("plan_digest"):
+		row["experience"] = facts.get("experience", [])
 	var raw := write()
 	var entries: Array = raw["days"]
 	entries.append(row)
@@ -231,7 +243,13 @@ func continues(previous: StoryOperationDayChain) -> bool:
 
 
 func _apply(row: Dictionary) -> bool:
-	if not _day_head(row) or not _apply_facts(row) or not _wallet(row) or not _stocks(row):
+	if (
+		not _day_head(row)
+		or not _apply_facts(row)
+		or not _apply_experience(row)
+		or not _wallet(row)
+		or not _stocks(row)
+	):
 		return false
 	_ticks += GoldWire.number(row["ticks"])
 	var normalized := row.duplicate(true)
@@ -251,7 +269,7 @@ func _apply(row: Dictionary) -> bool:
 
 func _day_head(row: Dictionary) -> bool:
 	if (
-		row.size() != 12
+		row.size() != 12 + int(opening.has("plan_digest"))
 		or GoldWire.number(row.get("day")) != local_day()
 		or row.get("start") != active_digest()
 		or not StoryOperationReturn.valid_digest(row.get("next"))
@@ -294,6 +312,25 @@ func _apply_facts(row: Dictionary) -> bool:
 	for id: int in _facts:
 		if not taken.has(id) and _facts[id][3] > 0:
 			return false
+	return true
+
+
+func _apply_experience(row: Dictionary) -> bool:
+	if not opening.has("plan_digest"):
+		return true
+	var originals := {}
+	for fact: Array in row["squads"] as Array:
+		if fact[0] > 0:
+			originals[DataConvert.to_int(fact[0])] = fact
+	var observed: Variant = StoryOperationReturn.experience_rows(row.get("experience"), originals)
+	if observed == null:
+		return false
+	for entry: Array in observed as Array:
+		var id: int = entry[0]
+		var value: int = entry[1]
+		if not _xp.has(id) or value < _xp[id]:
+			return false
+		_xp[id] = value
 	return true
 
 
@@ -395,30 +432,45 @@ func finish(allow_early := false) -> StoryOperationReturn:
 	var summary: Array[Array] = []
 	for row: Dictionary in days:
 		summary.append([row["day"], row["ticks"], row["proof"]])
-	return StoryOperationReturn.read(
+	var raw := {
+		"v": StoryOperationReturn.MULTIDAY_VERSION,
+		"roster": opening["roster_digest"],
+		"calendar":
 		{
-			"v": StoryOperationReturn.MULTIDAY_VERSION,
-			"roster": opening["roster_digest"],
-			"calendar":
-			{
-				"duration": duration,
-				"proofs": summary,
-				"digest": digest(),
-				"prefix": JSON.stringify(prefix).sha256_text()
-			},
-			"finance":
-			{
-				"gold_open": gold,
-				"gold_spent": reserved_spent,
-				"gold_local_spent": spent - reserved_spent,
-				"gold_local_credits": credits,
-				"gold_return": gold - reserved_spent,
-				"gold_rows": _book,
-				"powder_open": opening["powder"],
-				"powder_spent": _spent_powder,
-				"powder_lost": _lost_powder,
-				"powder_return": _reserve_powder
-			},
-			"squads": squad_facts
-		}
-	)
+			"duration": duration,
+			"proofs": summary,
+			"digest": digest(),
+			"prefix": JSON.stringify(prefix).sha256_text()
+		},
+		"finance":
+		{
+			"gold_open": gold,
+			"gold_spent": reserved_spent,
+			"gold_local_spent": spent - reserved_spent,
+			"gold_local_credits": credits,
+			"gold_return": gold - reserved_spent,
+			"gold_rows": _book,
+			"powder_open": opening["powder"],
+			"powder_spent": _spent_powder,
+			"powder_lost": _lost_powder,
+			"powder_return": _reserve_powder
+		},
+		"squads": squad_facts
+	}
+	if opening.has("plan_digest"):
+		var observations: Array[Array] = []
+		for fact: Array in squad_facts:
+			if (
+				(
+					DataConvert.to_int(fact[3])
+					+ DataConvert.to_int(fact[4])
+					+ DataConvert.to_int(fact[5])
+				)
+				> 0
+			):
+				observations.append([fact[0], _xp[fact[0]]])
+		observations.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		raw["v"] = StoryOperationReturn.RETINUE_MULTIDAY_VERSION
+		raw["plan"] = opening["plan_digest"]
+		raw["experience"] = observations
+	return StoryOperationReturn.read(raw)

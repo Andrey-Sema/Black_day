@@ -7,12 +7,15 @@ extends RefCounted
 static func allowed(
 	estate: StoryStrategicEstate, army: String, path: PackedStringArray, mission: String, day: int
 ) -> bool:
-	if path.size() < 2:
+	if path.size() < 2 or (estate.training_active() and army == estate.retinue_rules["army"]):
 		return false
 	if mission.is_empty():
 		return true
 	var sample := StoryOperationRequest.make("route_preview", army, mission, path[-1], day)
-	return estate.can_deploy(army, day) and not estate.permits.permit(sample).is_empty()
+	return (
+		(estate.can_deploy(army, day) or estate.can_replenish_at(army, path[-1], day))
+		and not estate.permits.permit(sample).is_empty()
+	)
 
 
 static func continues(before: StoryStrategicSnapshot, after: StoryStrategicSnapshot) -> bool:

@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 class_name StrategicCampaign
 extends RefCounted
 ## The one door to a strategic campaign for the map screen, the battle scene and the tools.
@@ -50,6 +51,13 @@ static func load_slot(source: StrategicChapter, run: String, slot: String) -> St
 	campaign.chapter = source
 	campaign.snapshot = Store.load_strategic_slot(run, slot, source.roads)
 	if campaign.snapshot == null or campaign.snapshot.estate == null:
+		return null
+	if campaign.snapshot.estate.retinue_rules != source.retinue_rules:
+		return null
+	if (
+		campaign.snapshot.estate.retinue_enabled()
+		and campaign.snapshot.estate.base_rules.write() != source.base_rules.write()
+	):
 		return null
 	Store.recover_strategic_slot(run, slot, source.roads)
 	campaign._record_outcome()  # the game may have closed between the verdict and its record
@@ -139,6 +147,8 @@ func fight(generation: int) -> bool:
 	if request == null or battle != null or has_pending_defeat() or _uncommitted_result != null:
 		return _no("no battle is waiting")
 	if snapshot.active_request == null:
+		if snapshot.estate.retinue_enabled() and snapshot.estate.retinue_plan.is_empty():
+			return _no("choose the retinue before launching")
 		var ready := chapter.prepare(request.mission_id, challenge)
 		if not _commit(
 			Tx.stage_launch(snapshot, ready, chapter.db, generation), "the battle was not admitted"
@@ -405,3 +415,184 @@ func _commit(next: StoryStrategicSnapshot, why: String) -> bool:
 func _no(why: String) -> bool:
 	problem = why
 	return false
+
+
+func retinue_offer() -> Dictionary:
+	if snapshot == null or not snapshot.estate.retinue_enabled():
+		return {"enabled": false}
+	var estate := snapshot.estate
+	var request := snapshot.pending_request()
+	var roster: StrategicArmyRoster = estate.rosters.get(chapter.army)
+	var rows: Array[Dictionary] = []
+	if roster != null:
+		for row: Dictionary in roster.squads():
+			row["name"] = str((row["options"] as Dictionary).get("name", ""))
+			var unit := chapter.db.get_unit(StringName(str(row["kind"])))
+			row["tier"] = unit.tier if unit != null else 0
+			row["training_locked"] = estate.base_rules.training_locked(
+				estate.base_state, chapter.army, DataConvert.to_int(row["id"])
+			)
+			rows.append(row)
+	var caps := {"gold": 0, "powder": 0}
+	var stock := 0
+	if request != null:
+		var permit := estate.permits.permit(request)
+		if not permit.is_empty():
+			caps = (permit["amounts"] as Dictionary).duplicate(true)
+			if chapter.db.story.is_assault(request.mission_id):
+				caps["powder"] = 0
+			var account := estate.holdings.stock_account(str(permit["site"]), str(permit["funder"]))
+			if (
+				not account.is_empty()
+				and estate.holdings.site_at(request.node_id) == permit["site"]
+			):
+				stock = estate.treasury.balance(account, "powder")
+	var chosen: Array[int] = []
+	var reserves: Array[int] = []
+	var deploy_limit := DataConvert.to_int(estate.retinue_rules["deployed"])
+	var reserve_limit := DataConvert.to_int(estate.retinue_rules["reserve"])
+	for row: Dictionary in rows:
+		if DataConvert.to_int(row["fit"]) > 0 and chosen.size() < deploy_limit:
+			chosen.append(DataConvert.to_int(row["id"]))
+		elif reserves.size() < reserve_limit:
+			reserves.append(DataConvert.to_int(row["id"]))
+	var available := carried_powder()
+	var source := "site" if stock >= available else "carried"
+	return {
+		"enabled": true,
+		"roster": rows,
+		"deploy_limit": deploy_limit,
+		"reserve_limit": reserve_limit,
+		"gold_cap": caps["gold"],
+		"powder_cap": caps["powder"],
+		"gold_available": gold(),
+		"powder_carried": available,
+		"powder_site": stock,
+		"pending_plan": StrategicRetinuePlan.view(estate.retinue_plan),
+		"defaults":
+		{
+			"deployed": chosen,
+			"reserve": reserves,
+			"gold": mini(gold(), DataConvert.to_int(caps["gold"])),
+			"powder": mini(maxi(stock, available), DataConvert.to_int(caps["powder"])),
+			"source": source
+		},
+		"can_prepare":
+		(
+			request != null
+			and snapshot.active_request == null
+			and not has_pending_defeat()
+			and not chosen.is_empty()
+		)
+	}
+
+
+func configure_retinue(
+	deployed: PackedInt32Array,
+	reserve: PackedInt32Array,
+	gold_amount: int,
+	powder_amount: int,
+	source: String
+) -> bool:
+	if snapshot == null or not snapshot.estate.retinue_enabled() or snapshot.active_request != null:
+		return _no("the retinue cannot be changed")
+	var request := snapshot.pending_request()
+	if request == null:
+		return _no("no battle is waiting")
+	var roster: StrategicArmyRoster = snapshot.estate.rosters.get(request.army_id)
+	var plan := StrategicRetinuePlan.create(
+		request,
+		roster,
+		deployed,
+		reserve,
+		gold_amount,
+		powder_amount,
+		source,
+		snapshot.estate.retinue_rules
+	)
+	return _commit(
+		Tx.configure_retinue(snapshot, plan), "the retinue contribution was not accepted"
+	)
+
+
+func base_offer() -> Dictionary:
+	if snapshot == null or not snapshot.estate.retinue_enabled():
+		return {"enabled": false}
+	var estate := snapshot.estate
+	var rules := estate.base_rules
+	var node := str(snapshot.turn.position(chapter.army).get("node", ""))
+	var active := estate.base_state.active()
+	var training_available := node == rules.node
+	var recruit_available := estate.can_replenish_at(chapter.army, node, snapshot.turn.day(), false)
+	var roster: Array = retinue_offer().get("roster", [])
+	var quotes: Array[Dictionary] = []
+	var benefit := false
+	for grant: Dictionary in estate.holdings.dawn_grants():
+		if (
+			grant["account"] == estate.base_account()
+			and DataConvert.to_int((grant["amounts"] as Dictionary).get("gold")) > 0
+		):
+			benefit = true
+	for row: Dictionary in roster:
+		if not (row["wounded"] as Array).is_empty():
+			benefit = true
+		quotes.append(training_quote(DataConvert.to_int(row["id"])))
+	return {
+		"enabled": true,
+		"node": node,
+		"base_node": rules.node,
+		"building": rules.building,
+		"available": training_available or recruit_available,
+		"training_available": training_available,
+		"can_wait":
+		(
+			not active.is_empty()
+			or (training_available and snapshot.pending_request() == null and benefit)
+		),
+		"training": active,
+		"active": active,
+		"history": estate.base_state.history(),
+		"gold": gold(),
+		"gold_available": gold(),
+		"equipment": estate.treasury.balance(estate.equipment_account(), rules.equipment_resource),
+		"equipment_available":
+		estate.treasury.balance(estate.equipment_account(), rules.equipment_resource),
+		"equipment_resource": rules.equipment_resource,
+		"training_gold": rules.training_gold,
+		"training_days": rules.training_days,
+		"min_xp": rules.min_xp,
+		"from_kind": rules.from_kind,
+		"to_kind": rules.to_kind,
+		"from": rules.from_kind,
+		"to": rules.to_kind,
+		"recruit_gold": rules.recruit_gold,
+		"recruit_kind": rules.recruit_kind,
+		"recruit_available": recruit_available,
+		"roster": roster,
+		"training_quotes": quotes,
+		"recruit_quote": recruit_quote()
+	}
+
+
+func training_quote(squad_id: int) -> Dictionary:
+	return snapshot.estate.base_quote(snapshot, squad_id, false) if snapshot != null else {}
+
+
+func recruit_quote() -> Dictionary:
+	return snapshot.estate.base_quote(snapshot, 0, true) if snapshot != null else {}
+
+
+func start_training(squad_id: int) -> bool:
+	return _commit(Tx.base_action(snapshot, squad_id, false), "the training was not accepted")
+
+
+func recruit() -> bool:
+	return _commit(Tx.base_action(snapshot, 0, true), "the replenishment was not accepted")
+
+
+func recruit_retinue() -> bool:
+	return recruit()
+
+
+func rename_retinue(squad_id: int, name_text: String) -> bool:
+	return _commit(Tx.rename_retinue(snapshot, squad_id, name_text), "the name was not accepted")

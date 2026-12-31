@@ -25,6 +25,7 @@ const FIELDS: Array[String] = [
 	"orders",
 	"permits",
 	"entries",
+	"retinue",
 ]
 ## Everything one battle can earn. That gold is spent and kept inside the battle, and the
 ## treasury must know each sort by name: one it does not know refuses the whole verdict.
@@ -56,6 +57,8 @@ var goal: String
 ## The game's data with this chapter's battles as its only opening scenes.
 var db: GameDB
 var roads: StrategicRoadMap
+var retinue_rules: Dictionary = {}
+var base_rules: StrategicBaseRules
 var _names: Dictionary[String, String] = {}
 var _points: Dictionary[String, Vector2] = {}
 var _links: Array = []
@@ -90,9 +93,35 @@ static func parse(text: String, source: GameDB) -> StrategicChapter:
 	chapter.army = chapter._id(data.get("army"), "army")
 	chapter.goal = chapter._id(data.get("goal"), "goal")
 	chapter._recovery_days = StoryStrategicFunding.integer(data.get("recovery_days"))
+	if data.has("retinue"):
+		chapter.retinue_rules = StrategicRetinuePlan.limits(data["retinue"])
+		if chapter.retinue_rules.is_empty():
+			chapter.errors.append("strategy: invalid retinue limits")
+		else:
+			var authored: Dictionary = data["retinue"]
+			chapter.retinue_rules["army"] = chapter.army
+			chapter.retinue_rules["actor"] = chapter.player
+			if not authored.get("equipment_account", "") is String:
+				chapter.errors.append("strategy: invalid retinue equipment account")
+			chapter.retinue_rules["equipment_account"] = str(authored.get("equipment_account", ""))
+			for key: Variant in authored:
+				if key not in ["deployed", "reserve", "equipment_account", "base"]:
+					chapter.errors.append("strategy: unknown retinue field %s" % key)
+			chapter.base_rules = (
+				StrategicBaseRules.parse(authored["base"], source)
+				if authored.has("base")
+				else StrategicBaseRules.load_default(source)
+			)
+			chapter.errors.append_array(chapter.base_rules.errors)
 	chapter._read_map(data)
 	if chapter.roads != null:
 		chapter._read_holdings(data)
+		if chapter.base_rules != null and chapter.base_rules.errors.is_empty():
+			if not chapter.roads.has_node(chapter.base_rules.node):
+				chapter.errors.append("strategy: no experimental base node")
+			for node: String in chapter.base_rules.recruit_nodes:
+				if not chapter.roads.has_node(node):
+					chapter.errors.append("strategy: unknown replenishment node")
 		chapter._read_armies(data, source)
 		chapter._read_battles(data, source)
 	if chapter.errors.is_empty():
@@ -184,7 +213,7 @@ func open(
 		)
 		if squads == null:
 			return null
-		if not squads.squads().is_empty():
+		if not squads.squads().is_empty() or (army_id == army and not retinue_rules.is_empty()):
 			rosters[army_id] = squads.write()
 	var turn := StrategicTurn.start(roads, starts)
 	if turn == null:
@@ -211,22 +240,23 @@ func open(
 	var bare := StoryStrategicSnapshot.capture(run, StoryCampaignState.new(), turn, slot)
 	if lands == null or treasury == null or bare == null:
 		return null
-	var result := (
-		StoryStrategicTransactions
-		. open(
-			bare,
-			{
-				"version": StoryStrategicEstate.VERSION,
-				"catalog": _holdings.write(),
-				"holdings": lands.write(),
-				"treasury": treasury.write(),
-				"rosters": rosters,
-				"permits": _permits.write(),
-				"recovery_days": _recovery_days,
-				"chain_stop": {},
-			}
-		)
-	)
+	var estate := {
+		"version": StoryStrategicEstate.VERSION,
+		"catalog": _holdings.write(),
+		"holdings": lands.write(),
+		"treasury": treasury.write(),
+		"rosters": rosters,
+		"permits": _permits.write(),
+		"recovery_days": _recovery_days,
+		"chain_stop": {},
+	}
+	if not retinue_rules.is_empty():
+		estate["version"] = StoryStrategicEstate.RETINUE_VERSION
+		estate["retinue_rules"] = retinue_rules.duplicate(true)
+		estate["retinue_plan"] = {}
+		estate["base_rules"] = base_rules.write()
+		estate["base_state"] = StrategicBaseState.start().write()
+	var result := StoryStrategicTransactions.open(bare, estate)
 	if result != null:
 		result.evacuation = evacuation
 	return result
@@ -313,6 +343,8 @@ func _read_armies(data: Dictionary, source: GameDB) -> void:
 		_army_rows[army_id] = row
 	if not _army_rows.has(army):
 		errors.append("strategy: the player's army is not listed")
+	elif not retinue_rules.is_empty() and _army_rows[army].get("actor") != player:
+		errors.append("strategy: retinue army is not the player's army")
 	for row in _rows(data, "orders"):
 		if not _army_rows.has(str(row.get("army", ""))) or not row.get("route") is Array:
 			errors.append("strategy: invalid order %s" % row.get("id"))

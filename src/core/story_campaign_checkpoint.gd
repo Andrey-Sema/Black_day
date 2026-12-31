@@ -10,6 +10,7 @@ const DIRECTORY: String = "user://story-campaign"
 const STRATEGIC_VERSION: int = 2
 const VERSION: int = 3
 const ESTATE_VERSION: int = 6
+const RETINUE_VERSION: int = 7
 ## Bounded actor memories plus the four original narrative fields.
 const MAX_BYTES: int = 2 * 1024 * 1024
 ## Bounded integrated prototype snapshots; no copied tactical or renderer assets.
@@ -116,7 +117,7 @@ static func encode_strategic(
 			"slot": slot_id,
 			"strategic": data,
 		},
-		ESTATE_MAX_BYTES if version == ESTATE_VERSION else STRATEGIC_MAX_BYTES
+		ESTATE_MAX_BYTES if version in [ESTATE_VERSION, RETINUE_VERSION] else STRATEGIC_MAX_BYTES
 	)
 
 
@@ -133,7 +134,7 @@ static func decode_strategic(
 	var payload := _signed_payload(text, ESTATE_MAX_BYTES)
 	var version := SquadCommand.read_int(payload.get("version"))
 	if (
-		version not in [STRATEGIC_VERSION, ESTATE_VERSION]
+		version not in [STRATEGIC_VERSION, ESTATE_VERSION, RETINUE_VERSION]
 		or not _matches(payload, profile_id, slot_id, version)
 		or (version == STRATEGIC_VERSION and text.to_utf8_buffer().size() > STRATEGIC_MAX_BYTES)
 	):
@@ -152,7 +153,9 @@ static func decode_strategic(
 
 
 static func _strategic_version(snapshot: StoryStrategicSnapshot) -> int:
-	return ESTATE_VERSION if snapshot.estate != null else STRATEGIC_VERSION
+	if snapshot.estate == null:
+		return STRATEGIC_VERSION
+	return RETINUE_VERSION if snapshot.estate.retinue_enabled() else ESTATE_VERSION
 
 
 static func _allowed_transition(
@@ -368,7 +371,7 @@ static func _matches(
 	if version == VERSION and not payload.get("state") is Dictionary:
 		return false
 	if (
-		version in [STRATEGIC_VERSION, ESTATE_VERSION]
+		version in [STRATEGIC_VERSION, ESTATE_VERSION, RETINUE_VERSION]
 		and not payload.get("strategic") is Dictionary
 	):
 		return false
