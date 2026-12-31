@@ -162,14 +162,26 @@ func prepare(mission: String, challenge: int = 0) -> CampaignState:
 
 ## The first snapshot of a new campaign. [param survivors] is the state the prologue ended
 ## with: its people march on. Without it the army is the chapter's own party.
-func open(run: String, slot: String, survivors: CampaignState = null) -> StoryStrategicSnapshot:
-	if not valid():
+func open(
+	run: String,
+	slot: String,
+	survivors: CampaignState = null,
+	evacuation: StoryOperationEvacuated = null
+) -> StoryStrategicSnapshot:
+	var verified := StoryOperationEvacuated.read(evacuation.write()) if evacuation != null else null
+	if not valid() or (evacuation != null and (survivors != null or verified == null)):
 		return null
+	# Re-read the authenticated value rather than accepting mutable public fields.
+	evacuation = verified
 	var starts := {}
 	var rosters := {}
 	for army_id: String in _army_rows:
 		starts[army_id] = _army_rows[army_id]["node"]
-		var squads := _squads(army_id, survivors if army_id == army else null)
+		var squads := (
+			evacuation.roster_for(army_id)
+			if evacuation != null and army_id == army
+			else _squads(army_id, survivors if army_id == army else null)
+		)
 		if squads == null:
 			return null
 		if not squads.squads().is_empty():
@@ -186,13 +198,20 @@ func open(run: String, slot: String, survivors: CampaignState = null) -> StorySt
 		):
 			return null
 	var lands := StrategicHoldings.start(_holdings)
+	var opening := _stocks.duplicate(true)
+	if evacuation != null:
+		# The treasury starts with the exported purse, not the prototype's party
+		# grant. River and quarry stocks have independent geographic provenance.
+		opening[_holdings.account_for(player)] = {
+			"gold": evacuation.gold, "powder": evacuation.powder
+		}
 	var treasury := StrategicTreasury.start(
-		_stocks, _holdings.income_rules(), turn.day(), BATTLE_CREDITS
+		opening, _holdings.income_rules(), turn.day(), BATTLE_CREDITS
 	)
 	var bare := StoryStrategicSnapshot.capture(run, StoryCampaignState.new(), turn, slot)
 	if lands == null or treasury == null or bare == null:
 		return null
-	return (
+	var result := (
 		StoryStrategicTransactions
 		. open(
 			bare,
@@ -208,6 +227,9 @@ func open(run: String, slot: String, survivors: CampaignState = null) -> StorySt
 			}
 		)
 	)
+	if result != null:
+		result.evacuation = evacuation
+	return result
 
 
 func _squads(army_id: String, survivors: CampaignState) -> StrategicArmyRoster:

@@ -11107,3 +11107,342 @@ msgstr "Солдат упал"
 
 msgid "The siege"
 msgstr "Осада"
+
+msgid "road.fork_council.title"
+msgstr "На развилке"
+
+msgid "road.fork_council.body"
+msgstr "Войенс остался позади. Бруно советовал вывести людей из замка. Теперь, вдали от его стен, Фердинанд решает, что для него значат слова наставника."
+
+msgid "road.fork_council.listen"
+msgstr "Ценить мнение Бруно — отношение Фердинанда: доверие"
+
+msgid "road.fork_council.independent"
+msgstr "Полагаться на собственное суждение — отношение Фердинанда: самостоятельность"
+
+msgid "road.fork_inventory.title"
+msgstr "Колонна"
+
+msgid "road.fork_inventory.body"
+msgstr "Эту дорогу не укрывают каменные стены. На карте видно, кто готов сражаться, а кому ещё нужна помощь. Следующий бой потребует осадного резерва; военная награда останется внутри боя."
+
+msgid "road.fork_inventory.continue"
+msgstr "Продолжить"
+
+msgid "road.mill_road.title"
+msgstr "Мельницы у реки"
+
+msgid "road.mill_road.body"
+msgstr "Мельницы у реки принадлежат краю, жившему торговлей. Фердинанд вспоминает, чем были дороги для Войенса: путями сообщения, пошлинами и источником заработка."
+
+msgid "road.mill_road.people"
+msgstr "Помнить людей, что жили за счёт торговли — отношение к жителям: забота"
+
+msgid "road.mill_road.passage"
+msgstr "Думать прежде всего о проходе — отношение к жителям: долг"
+
+msgid "road.road_dawn.title"
+msgstr "Новый рассвет"
+
+msgid "road.road_dawn.body"
+msgstr "В общем календаре прошёл ещё один день. Раненым необходимо время, а не обещания. Фердинанд обдумывает, как попросить Рейнхарда о помощи, если состоится встреча."
+
+msgid "road.road_dawn.hope"
+msgstr "Надеяться на союзника, не на кредитора — отношение к Рейнхарду: надежда"
+
+msgid "road.road_dawn.caution"
+msgstr "Рассчитывать на договор, не на подарок — отношение к Рейнхарду: осторожность"
+
+msgid "road.river_held.title"
+msgstr "Речная застава удержана"
+
+msgid "road.river_held.body"
+msgstr "Застава устояла. Тактическая победа не говорит, чего она стоила: итог боя и список дружины покажут потери. Фердинанд вспоминает совет Бруно спасать людей, а не держаться за стены."
+
+msgid "road.river_held.credit"
+msgstr "Помнить этот урок — отношение к Бруно: благодарность"
+
+msgid "road.river_held.question"
+msgstr "Спросить себя, стоила ли оборона своей цены — отношение к Бруно: сомнение"
+
+msgid "road.river_lost.title"
+msgstr "Речная застава потеряна"
+
+msgid "road.river_lost.body"
+msgstr "Бой проигран. Дорога не равна замку: после отхода колонна ещё может идти дальше. Погибших речью не вернуть. Фердинанд взвешивает совет Бруно не держаться за потерянную позицию."
+
+msgid "road.river_lost.credit"
+msgstr "Принять горький совет — отношение к Бруно: благодарность"
+
+msgid "road.river_lost.question"
+msgstr "Усомниться в совете — отношение к Бруно: сомнение"
+
+msgid "road.river_occupation.title"
+msgstr "Чей теперь проход?"
+
+msgid "road.river_occupation.body"
+msgstr "Речная застава под контролем Унии. Право владения и действительная власть — не одно и то же. Пошлины теперь получает контролирующая сторона, и припасы заставы недоступны колонне Фердинанда."
+
+msgid "road.river_occupation.continue"
+msgstr "Продолжить"
+
+msgid "road.quarry_held.title"
+msgstr "Каменоломни удержаны"
+
+msgid "road.quarry_held.body"
+msgstr "Позиция удержана, и дорога остаётся открытой. Вернувшиеся из боя люди несут на себе его цену. Фердинанду предстоит решить, как говорить об их службе."
+
+msgid "road.quarry_held.honor"
+msgstr "Считать их службу долгом чести — отношение к дружине: уважение"
+
+msgid "road.quarry_held.duty"
+msgstr "Считать их службу обязанностью — отношение к дружине: требовательность"
+
+msgid "road.quarry_lost.title"
+msgstr "Каменоломни потеряны"
+
+msgid "road.quarry_lost.body"
+msgstr "Позиция пала. При отступлении сохраняется лишь то, что действительно уцелело; потери видны в итоге боя. Поражение не повод лишать оставшихся в живых чести."
+
+msgid "road.quarry_lost.honor"
+msgstr "Уважать тех, кто вернулся — отношение к дружине: уважение"
+
+msgid "road.quarry_lost.duty"
+msgstr "Требовать дисциплины после поражения — отношение к дружине: требовательность"
+
+msgid "road.quarry_occupation.title"
+msgstr "Изменившаяся граница"
+
+msgid "road.quarry_occupation.body"
+msgstr "Каменоломни теперь контролирует Уния. Их доходы и местные припасы нельзя считать ресурсами Фердинанда. На карте указан контролирующий, а казна учтёт перемену на следующем рассвете."
+
+msgid "road.quarry_occupation.continue"
+msgstr "Продолжить"
+
+msgid "road.road_letter.title"
+msgstr "Что сказать"
+
+msgid "road.road_letter.body"
+msgstr "Ещё один рассвет. Путь приближается к концу, и Фердинанд обдумывает, что сказать Рейнхарду: не только о знамёнах, но и о людях и ресурсах, которые остались в колонне."
+
+msgid "road.road_letter.continue"
+msgstr "Помнить заслуги дружины"
+
+msgid "road.reinhard_council.title"
+msgstr "Владения Рейнхарда"
+
+msgid "road.reinhard_council.body"
+msgstr "Фердинанд достиг владений Рейнхарда. Он не вернул Войенс и не получил нового титула. Ему предстоит выбрать, каким тоном вести разговор, на который он надеется."
+
+msgid "road.reinhard_council.open"
+msgstr "Открыто говорить о потерях — отношение к Рейнхарду: открытость"
+
+msgid "road.reinhard_council.reserved"
+msgstr "Говорить сдержанно, оставить место для переговоров — отношение к Рейнхарду: сдержанность"
+
+msgid "road.reinhard_open.title"
+msgstr "Честный рассказ"
+
+msgid "road.reinhard_open.body"
+msgstr "Фердинанд выбрал открытость. Когда состоится разговор, он намерен назвать и победы, и их цену. Это его намерение, а не обещанный ответ Рейнхарда."
+
+msgid "road.reinhard_open.continue"
+msgstr "Продолжить"
+
+msgid "road.reinhard_reserved.title"
+msgstr "Сдержанный рассказ"
+
+msgid "road.reinhard_reserved.body"
+msgstr "Фердинанд выбрал сдержанность. Он намерен начать с того, что удалось сохранить, оставив условия помощи предметом переговоров. Ответ Рейнхарда за него ещё не решён."
+
+msgid "road.reinhard_reserved.continue"
+msgstr "Продолжить"
+
+msgid "road.ui.refused"
+msgstr "Выбор не записан. Попробуйте ещё раз."
+
+msgid "road.ui.recorded"
+msgstr "Решение записано"
+
+msgid "road.ui.continue"
+msgstr "Продолжить"
+
+msgid "road.river_held.revise"
+msgstr "Пересмотреть свою самостоятельную позицию — отношение к Бруно: благодарность"
+
+msgid "road.river_held.persist"
+msgstr "Остаться при прежнем мнении — отношение к Бруно: сомнение"
+
+msgid "road.river_lost.revise"
+msgstr "Пересмотреть свою самостоятельную позицию — отношение к Бруно: благодарность"
+
+msgid "road.river_lost.persist"
+msgstr "Остаться при прежнем мнении — отношение к Бруно: сомнение"
+
+msgid "road.road_letter.discipline"
+msgstr "Помнить о необходимости дисциплины"
+
+msgid "road.reinhard_council.trust_after_caution"
+msgstr "Несмотря на прежнюю осторожность, говорить открыто — отношение к Рейнхарду: открытость"
+
+msgid "road.reinhard_council.keep_caution"
+msgstr "Сохранить прежнюю осторожность — отношение к Рейнхарду: сдержанность"
+
+msgid "%d h %02d m"
+msgstr "%d ч %02d мин"
+
+msgid "%s · %d fit / %d wounded"
+msgstr "%s · %d годных / %d раненых"
+
+msgid "Army roster"
+msgstr "Состав дружины"
+
+msgid "Battle ahead"
+msgstr "Предстоит бой"
+
+msgid "Battle waiting: %s"
+msgstr "Предстоит бой: %s"
+
+msgid "Chapter destination reached."
+msgstr "Цель главы достигнута."
+
+msgid "Choose a place on the map to plan a march."
+msgstr "Выберите место на карте, чтобы проложить путь."
+
+msgid "Confirm march"
+msgstr "Подтвердить поход"
+
+msgid "Continue battle"
+msgstr "Продолжить бой"
+
+msgid "End week"
+msgstr "До конца недели"
+
+msgid "Enter battle"
+msgstr "Вступить в бой"
+
+msgid "Experimental mode"
+msgstr "Экспериментальный режим"
+
+msgid "Green: our column / holdings"
+msgstr "Зелёный: наша колонна / владения"
+
+msgid "Lead the column on the road to Reinhard. Separate experimental save."
+msgstr "Проведите колонну по дороге к Рейнхарду. Отдельное экспериментальное сохранение."
+
+msgid "Legal owner: %s"
+msgstr "Законный владелец: %s"
+
+msgid "March ordered. The calendar is running."
+msgstr "Поход назначен. Календарь запущен."
+
+msgid "March plan"
+msgstr "План похода"
+
+msgid "March: %d d %02d h %02d m · arrival day %d"
+msgstr "Путь: %d д %02d ч %02d мин · прибытие в день %d"
+
+msgid "No recorded owner"
+msgstr "Владелец не записан"
+
+msgid "No soldiers in the column."
+msgstr "В колонне нет бойцов."
+
+msgid "Our holdings"
+msgstr "Наши владения"
+
+msgid "Pause calendar"
+msgstr "Пауза календаря"
+
+msgid "Recovery days: %s"
+msgstr "Дни выздоровления: %s"
+
+msgid "Red: Union army / occupation"
+msgstr "Красный: армия Унии / оккупация"
+
+msgid "Run calendar"
+msgstr "Пустить время"
+
+msgid "Stops for battle: %s"
+msgstr "Остановка для боя: %s"
+
+msgid "Strategic chapter (experimental)"
+msgstr "Стратегическая глава (эксперимент)"
+
+msgid "The action was refused. Your strategic save was not changed."
+msgstr "Действие отклонено. Стратегическое сохранение не изменилось."
+
+msgid "The battle scene is not connected in this build."
+msgstr "В этой сборке сцена боя ещё не подключена."
+
+msgid "The column cannot march there now."
+msgstr "Сейчас колонна не может идти туда."
+
+msgid "The column has reached the lands of Reinhard."
+msgstr "Колонна достигла владений Рейнхарда."
+
+msgid "The column is on the road. Let the calendar run."
+msgstr "Колонна в пути. Дайте календарю идти."
+
+msgid "The strategic chapter data could not be opened."
+msgstr "Не удалось открыть данные стратегической главы."
+
+msgid "The strategic save could not be opened. It was not replaced."
+msgstr "Не удалось открыть стратегическое сохранение. Оно не заменено."
+
+msgid "Treasury: %d gold · next dawn +%d"
+msgstr "Казна: %d золота · на рассвете +%d"
+
+msgid "Union"
+msgstr "Уния"
+
+msgid "Week %d · Day %d · %02d:%02d"
+msgstr "Неделя %d · День %d · %02d:%02d"
+
+msgid "no battle is waiting"
+msgstr "Нет ожидающего боя."
+
+msgid "no way there"
+msgstr "Туда нет пути."
+
+msgid "the army cannot march now"
+msgstr "Армия сейчас не может выступить."
+
+msgid "the battle was not admitted"
+msgstr "Не удалось начать бой."
+
+msgid "the calendar stands still"
+msgstr "Календарь не может идти дальше."
+
+msgid "Gold convoy: %d"
+msgstr "Золотой обоз: %d"
+
+msgid "Powder convoy: %d"
+msgstr "Пороховой обоз: %d"
+
+msgid "The evacuation cargo cannot be loaded."
+msgstr "Не удалось загрузить эвакуационный обоз."
+
+msgid "Evacuation cargo loaded."
+msgstr "Обоз загружен."
+
+msgid "The strategic prologue needs a verified native result. Retry the battle."
+msgstr "Для сюжетного пролога нужен подтверждённый результат ядра. Начните бой заново."
+
+msgid "Secret ending (author's text pending)."
+msgstr "Секретная концовка (текст автора готовится)."
+
+msgid "The strategic prologue has its own route."
+msgstr "У стратегического пролога свой маршрут."
+
+msgid "The strategic prologue checkpoint is invalid."
+msgstr "Сохранение стратегического пролога недействительно."
+
+msgid "Carried powder: %d"
+msgstr "Порох в обозе: %d"
+
+msgid "Campaign day %d"
+msgstr "День кампании %d"
+
+msgid "the evacuation could not be opened"
+msgstr "Не удалось открыть сохранение эвакуации."

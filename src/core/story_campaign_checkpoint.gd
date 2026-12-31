@@ -2,14 +2,14 @@ class_name StoryCampaignCheckpoint
 extends RefCounted
 ## Isolated strategic prototype slots, not legacy StoryFlow profiles or battle saves.
 ## Version 3 narrative and version 2 strategic payloads remain unchanged.
-## Version 4 explicitly opts in to the combined strategic estate.
+## Version 5: combined estate with an immutable evacuation-origin receipt.
 ## Slots of older versions do not open.
 ## Neither narrative nor strategic mode silently overwrites the other.
 
 const DIRECTORY: String = "user://story-campaign"
 const STRATEGIC_VERSION: int = 2
 const VERSION: int = 3
-const ESTATE_VERSION: int = 4
+const ESTATE_VERSION: int = 5
 ## Bounded actor memories plus the four original narrative fields.
 const MAX_BYTES: int = 2 * 1024 * 1024
 ## Bounded integrated prototype snapshots; no copied tactical or renderer assets.
@@ -183,6 +183,7 @@ static func _continues(before: StoryStrategicSnapshot, after: StoryStrategicSnap
 	if (
 		after.turn.minute() < before.turn.minute()
 		or not after.story.preserves_history_of(before.story)
+		or before.evacuation_record() != after.evacuation_record()
 	):
 		return false
 	var old_completed := _completed_count(before)

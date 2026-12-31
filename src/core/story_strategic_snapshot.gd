@@ -17,6 +17,8 @@ var active_proof: String
 var active_origin_generation: String
 var active_origin_fingerprint: String
 var estate: StoryStrategicEstate
+## Historical source receipt only; never a second spendable roster or treasury.
+var evacuation: StoryOperationEvacuated
 
 
 static func capture(
@@ -77,6 +79,10 @@ func active_binding() -> Dictionary:
 	}
 
 
+func evacuation_record() -> Dictionary:
+	return evacuation.write() if evacuation != null else {}
+
+
 func write() -> Dictionary:
 	if story == null or turn == null or turn.road_map() == null:
 		return {}
@@ -104,6 +110,9 @@ func write() -> Dictionary:
 	}
 	if estate != null:
 		raw["estate"] = estate.write()
+		raw["evacuation"] = evacuation_record()
+	elif evacuation != null:
+		return {}
 	# A previously captured mutable object may no longer name a committed generation.
 	# Revalidate every write before the atomic map-file replacement.
 	return raw if read(turn.road_map(), raw) != null else {}
@@ -114,7 +123,9 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:
 		return null
 	var data: Dictionary = raw
 	if (
-		data.size() != (8 if data.has("estate") else 7)
+		data.size() != (9 if data.has("estate") else 7)
+		or (data.has("estate") != data.has("evacuation"))
+		or (data.has("evacuation") and not data["evacuation"] is Dictionary)
 		or not data.get("run_id") is String
 		or not data.get("slot_id") is String
 		or not StoryCatalog.valid_id(str(data["run_id"]))
@@ -148,6 +159,11 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:
 		snapshot.estate = StoryStrategicEstate.read(map, data["estate"])
 		if snapshot.estate == null or not snapshot.estate.valid_for(snapshot):
 			return null
+		var origin: Dictionary = data["evacuation"]
+		if not origin.is_empty():
+			snapshot.evacuation = StoryOperationEvacuated.read(origin)
+			if snapshot.evacuation == null:
+				return null
 	return snapshot
 
 

@@ -73,6 +73,10 @@ var calendar: Array = []
 var drill: bool = false
 ## How the scene's last battle ended: "held", "evacuated"... The profile remembers it.
 var scene_end: String = ""
+## The optional sealed cargo assigned once at the experimental second siege.
+var evacuation_cargo: Dictionary = {}
+## Explicit opt-in experimental route; normal prologue battles do not use cargo.
+var strategic_prologue := false
 var expedition_front: Dictionary = {}  ## Enemy fort and survivors, not the home castle.
 ## Paid camp sites for this expedition day only; combat hires/works remain in the replay.
 var expedition_works: Dictionary[StringName, Vector2] = {}
@@ -228,7 +232,10 @@ func open_balance(reason: String, amount: int) -> void:
 
 ## Economy problems; empty when every gold change is one the rules allow.
 func audit() -> PackedStringArray:
-	return ledger.audit(economy, gold, day, progress_rules, expedition_limit)
+	var problems := ledger.audit(economy, gold, day, progress_rules, expedition_limit)
+	if not StoryOperationCargo.valid_for(self):
+		problems.append("evacuation cargo does not reconcile with its committed debit")
+	return problems
 
 
 func gold_limit() -> int:

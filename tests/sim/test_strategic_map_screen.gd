@@ -1,0 +1,215 @@
+extends TestCase
+## Map interaction, durable clock cadence and independent layout. No mock simulation,
+## no ordinary campaign slot, no current balance assumptions in a mechanic assertion.
+
+var _menu: GameMenu
+var _screen: StrategicMapScreen
+var _campaign: StrategicCampaign
+
+
+func after_each() -> void:
+	if is_instance_valid(_menu):
+		_menu.queue_free()
+	if is_instance_valid(_screen):
+		_screen.queue_free()
+	await frames(2)
+	_menu = null
+	_screen = null
+
+
+func _start(slot: String) -> void:
+	var chapter := StrategicChapter.load_default(GameDB.load_default(SimWorld.TICK_RATE))
+	assert_empty(chapter.errors)
+	_campaign = StrategicCampaign.begin(chapter, "p1_ui_tests", slot)
+	assert_true(_campaign != null)
+	_screen = StrategicMapScreen.new()
+	tree.root.add_child(_screen)
+	_screen.size = Vector2(1280, 720)
+	_screen.set_process(false)
+	_screen.open(_campaign)
+	await frames(4)
+
+
+func test_experimental_menu_opens_separate_slot_and_resumes_from_disk() -> void:
+	_menu = GameMenu.new()
+	tree.root.add_child(_menu)
+	_menu.open(GameMenu.Mode.MAIN, false)
+	await frames(3)
+	var buttons: Dictionary = _menu.get("_buttons")
+	var entry := buttons[&"strategic"] as Button
+	assert_true(entry.visible)
+	assert_eq(entry.text, str(TranslationServer.translate("Strategic chapter (experimental)")))
+	entry.grab_focus()
+	await frames(3)
+	_key_accept()
+	await frames(3)
+	assert_true(_menu.visible and _menu.strategic_screen.visible)
+	assert_false((_menu.get("_front") as Control).visible)
+	var screen := _menu.strategic_screen
+	var campaign := screen.campaign
+	assert_true(campaign != null)
+	assert_eq(campaign.snapshot.run_id, StrategicMapScreen.RUN)
+	assert_eq(campaign.snapshot.slot_id, StrategicMapScreen.SLOT)
+	screen.set_process(false)
+	var talk := screen.dialogue_host().get_node("StrategicTalk") as StrategicTalk
+	assert_true(talk.visible and DataConvert.to_bool(screen.get("_dialogue_blocked")))
+	var options := talk.get("_options") as VBoxContainer
+	var choice := options.get_child(0) as Button
+	var unchanged := campaign.snapshot.turn.minute()
+	# A pending story choice prevents navigation; select a genuine button and continue.
+	screen.select_place("river_post")
+	screen.confirm_march()
+	assert_eq(campaign.snapshot.turn.minute(), unchanged)
+	assert_false(StrategicMapPreview.moving(campaign))
+	_click(choice)
+	await frames(2)
+	assert_eq(campaign.snapshot.story.relation("ferdinand", "bruno"), "trust")
+	_click(options.get_child(0) as Button)
+	await frames(2)
+	assert_true(talk.visible)
+	_click(options.get_child(0) as Button)
+	await frames(2)
+	_click(options.get_child(0) as Button)
+	await frames(2)
+	assert_false(talk.visible or DataConvert.to_bool(screen.get("_dialogue_blocked")))
+	# Skip week halts at the first authored dawn, rather than skipping the mandatory scene.
+	screen.end_week()
+	await frames(2)
+	assert_eq(campaign.snapshot.turn.minute(), StrategicTurn.DAY_MINUTES)
+	assert_true(talk.visible)
+	assert_eq(campaign.story_offers()[0].id, "road_dawn")
+	_click(options.get_child(0) as Button)
+	await frames(2)
+	_click(options.get_child(0) as Button)
+	await frames(2)
+	assert_false(talk.visible)
+	assert_eq(campaign.snapshot.story.relation("ferdinand", "reinhard"), "hope")
+	screen.select_place("river_post")
+	screen.confirm_march()
+	screen._process(4.0)
+	var minute := campaign.snapshot.turn.minute()
+	assert_true(minute > 0)
+	_menu.back()
+	minute = campaign.snapshot.turn.minute()
+	assert_false(screen.visible)
+	assert_true(_menu.visible)
+	await frames(2)
+	_menu.choose(&"strategic")
+	assert_eq(screen.campaign.snapshot.turn.minute(), minute)
+	_menu.back()
+	assert_true(_menu.visible)
+	_menu.open(GameMenu.Mode.PAUSE)
+	assert_false(_menu.has_item(&"strategic"))
+
+
+func test_pointer_route_confirmation_time_and_first_battle_stop() -> void:
+	await _start("route")
+	var destination := _campaign.chapter.goal
+	var pin := _screen.board.place_button(destination)
+	_click(pin)
+	await frames(3)
+	assert_false((_screen.get("_confirm") as Button).disabled)
+	var expected := StrategicMapPreview.route(_campaign, destination)
+	assert_eq(str(expected["stop"]), "river_post")
+	assert_true(not str(expected["mission"]).is_empty())
+	var before := _campaign.snapshot.turn.minute()
+	var at := _screen.board.marker(_campaign.chapter.army)
+	var save_path := StoryCampaignCheckpoint.slot_path(
+		_campaign.snapshot.run_id, _campaign.snapshot.slot_id
+	)
+	_click(_screen.get("_confirm") as Button)
+	var saved := FileAccess.get_file_as_bytes(save_path)
+	assert_eq(_campaign.snapshot.turn.minute(), before)
+	for i in 60:
+		_screen._process(0.01)
+	assert_eq(_screen.clock_commits, 0, "60 redraw frames did not write the save")
+	assert_eq(FileAccess.get_file_as_bytes(save_path), saved)
+	assert_true(_screen.board.marker(_campaign.chapter.army).distance_to(at) > 0.0)
+	_screen._process(3.0)
+	assert_eq(_screen.clock_commits, 1, "one coarse clock commit")
+	assert_eq(_campaign.snapshot.turn.minute(), before + StrategicMapScreen.COMMIT_MINUTES)
+	assert_true(FileAccess.get_file_as_bytes(save_path) != saved)
+	# Week skip stops at the first pending battle rather than jumping to the selected goal.
+	_screen.end_week()
+	assert_eq(_campaign.snapshot.turn.minute(), before + DataConvert.to_int(expected["minutes"]))
+	assert_eq(_campaign.snapshot.pending_request().mission_id, str(expected["mission"]))
+	assert_false(_campaign.at_goal())
+	assert_true((_screen.get("_week") as Button).disabled)
+	await frames(3)
+	var commits := _screen.clock_commits
+	for i in 120:
+		_screen._process(0.5)
+	assert_eq(_screen.clock_commits, commits, "pending battle freezes map time")
+	var requests: Array[StrategicCampaign] = []
+	_screen.battle_requested.connect(func(value: StrategicCampaign) -> void: requests.append(value))
+	_click(_screen.get("_fight") as Button)
+	assert_eq(requests.size(), 1)
+	assert_eq(requests[0], _campaign)
+	var reopened := StrategicCampaign.load_slot(
+		_campaign.chapter, _campaign.snapshot.run_id, _campaign.snapshot.slot_id
+	)
+	assert_eq(reopened.snapshot.turn.minute(), _campaign.snapshot.turn.minute())
+	assert_eq(reopened.snapshot.pending_request().mission_id, str(expected["mission"]))
+
+
+func test_touch_and_safe_layout_at_desktop_and_phone_sizes() -> void:
+	await _start("touch")
+	for extent: Vector2 in [Vector2(1920, 1080), Vector2(1280, 720), Vector2(740, 380)]:
+		_screen.size = extent
+		await frames(5)
+		_screen.layout_safe(Rect2(Vector2(24, 20), extent - Vector2(48, 36)))
+		await frames(3)
+		var safe := Rect2(Vector2(24, 20), extent - Vector2(48, 36))
+		var back := _screen.get("_back") as Button
+		assert_true(safe.encloses(back.get_global_rect()), "Back clears simulated notch")
+		var pins: Array[Rect2] = []
+		for node: String in _campaign.chapter.places():
+			var pin := _screen.board.place_button(node)
+			var area := Rect2(pin.position, pin.size)
+			assert_true(Rect2(Vector2.ZERO, _screen.board.size).encloses(area))
+			for other: Rect2 in pins:
+				assert_false(area.intersects(other), "Place buttons do not overlap")
+			pins.append(area)
+	# Scroll the touch target into view on a narrow layout, then exercise Godot's
+	# native touch-to-mouse path, not a direct call into the route planner.
+	var river := _screen.board.place_button("river_post")
+	river.grab_focus()
+	await frames(4)
+	_touch(river)
+	await frames(2)
+	assert_false((_screen.get("_confirm") as Button).disabled, "touch selected a route")
+	assert_eq(_screen.get("_destination"), "river_post")
+	var mill := _screen.board.place_button("river_mill")
+	mill.grab_focus()
+	await frames(4)
+	_key_accept()
+	assert_eq(_screen.get("_destination"), "river_mill", "keyboard selects a different node")
+
+
+func _click(target: Control) -> void:
+	var center := target.get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = center
+		event.pressed = pressed
+		tree.root.push_input(event, true)
+
+
+func _touch(target: Control) -> void:
+	var center := tree.root.get_final_transform() * target.get_global_rect().get_center()
+	assert_true(Input.emulate_mouse_from_touch, "native touch emulation is enabled")
+	for pressed: bool in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = center
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+
+
+func _key_accept() -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = &"ui_accept"
+		event.pressed = pressed
+		tree.root.push_input(event)

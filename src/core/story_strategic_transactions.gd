@@ -220,6 +220,8 @@ static func cancel(
 ## and durable request/disposition identity. Here reconstruct every resource-affecting
 ## transition from the old signed snapshot, never from the candidate's resource numbers.
 static func continues(before: StoryStrategicSnapshot, after: StoryStrategicSnapshot) -> bool:
+	if before.evacuation_record() != after.evacuation_record():
+		return false
 	if before.estate == null:
 		return after.estate == null and _bare_clock_continues(before, after)
 	if after.estate == null:

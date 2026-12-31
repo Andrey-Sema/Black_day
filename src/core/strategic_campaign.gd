@@ -14,6 +14,7 @@ var snapshot: StoryStrategicSnapshot
 var battle: StoryOperationBattle
 var challenge: int
 var problem: String = ""
+var _road_events: StoryEventChapter
 
 
 ## A new campaign in an empty slot. [param survivors]: see StrategicChapter.open().
@@ -26,6 +27,19 @@ static func begin(
 	campaign.chapter = source
 	var opening := source.open(run, slot, survivors)
 	return campaign if campaign._commit(opening, "the campaign cannot be opened") else null
+
+
+## A new road slot seeded only from the checked prologue evacuation. A repeated
+## handoff never overwrites or recredits an existing slot.
+static func begin_evacuated(
+	source: StrategicChapter, run: String, slot: String, exported: StoryOperationEvacuated
+) -> StrategicCampaign:
+	if source == null or exported == null or FileAccess.file_exists(Store.slot_path(run, slot)):
+		return null
+	var campaign := StrategicCampaign.new()
+	campaign.chapter = source
+	var opening := source.open(run, slot, null, exported)
+	return campaign if campaign._commit(opening, "the evacuation could not be opened") else null
 
 
 static func load_slot(source: StrategicChapter, run: String, slot: String) -> StrategicCampaign:
@@ -44,6 +58,11 @@ static func load_slot(source: StrategicChapter, run: String, slot: String) -> St
 func gold() -> int:
 	var estate := snapshot.estate
 	return estate.treasury.balance(estate.catalog.account_for(chapter.player))
+
+
+func carried_powder() -> int:
+	var estate := snapshot.estate
+	return estate.treasury.balance(estate.catalog.account_for(chapter.player), "powder")
 
 
 func at_goal() -> bool:
@@ -168,6 +187,67 @@ func conclude() -> bool:
 	return (
 		_commit(Tx.settle(snapshot, result), "the verdict was not accepted") and _record_outcome()
 	)
+
+
+## The only presentation and decision entry point for the authored road events.
+## Offers are recomputed from the current signed snapshot, never a UI-supplied trigger.
+func story_offers() -> Array[StoryEventRules.Offer]:
+	if not _story_available():
+		return []
+	return _road_events.offers(
+		snapshot.story,
+		snapshot.turn.day(),
+		_story_node(),
+		_site_lost("river_post"),
+		_site_lost("quarry_post")
+	)
+
+
+func story_words() -> Dictionary[String, String]:
+	return _road_events.english.duplicate() if _load_road_events() else {}
+
+
+func choose_story(event_id: String, choice_id: String) -> bool:
+	if not _story_available():
+		return _no("no story choice is available")
+	var candidate := _road_events.resolve(
+		snapshot.story,
+		snapshot.turn.day(),
+		_story_node(),
+		_site_lost("river_post"),
+		_site_lost("quarry_post"),
+		event_id,
+		choice_id
+	)
+	return _commit(Tx.apply_story(snapshot, candidate), "the story choice was not accepted")
+
+
+func _story_available() -> bool:
+	return (
+		snapshot != null
+		and snapshot.estate != null
+		and snapshot.pending_request() == null
+		and battle == null
+		and _load_road_events()
+	)
+
+
+func _load_road_events() -> bool:
+	if chapter == null or chapter.id != "road_to_reinhard":
+		return false
+	if _road_events == null:
+		_road_events = StoryEventChapter.load_default()
+	return _road_events.errors.is_empty()
+
+
+func _story_node() -> String:
+	return str(snapshot.turn.position(chapter.army).get("node", ""))
+
+
+func _site_lost(node: String) -> bool:
+	var holds := snapshot.estate.holdings
+	var site := holds.site_at(node)
+	return not site.is_empty() and holds.controller_of(site) != chapter.player
 
 
 func _record_outcome() -> bool:
