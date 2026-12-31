@@ -251,7 +251,7 @@ static func _written(w: SimWorld, kind: int, value: int) -> void:
 	elif kind == SiegeDisplayEvent.SQUAD_AWAY:
 		w.siege.message("A squad got away safely")
 	elif kind == SiegeDisplayEvent.GENERAL_ARRIVES:
-		w.siege.message("The Union's general has arrived with his army")
+		w.siege.message("General Dobrogost Velsky of the Union has arrived with his army")
 	elif kind == SiegeDisplayEvent.KEEP_LOST:
 		w.siege.message("The keep has fallen! Whoever is on the road has %d seconds", [value])
 

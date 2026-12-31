@@ -46,6 +46,18 @@ func gold() -> int:
 	return estate.treasury.balance(estate.catalog.account_for(chapter.player))
 
 
+## The gold of the last battle: {earned, kept}, what it brought and what of that has gone to the
+## treasury. {} before the first verdict and after a battle that was called off.
+func last_reward() -> Dictionary:
+	if snapshot.receipt == null:
+		return {}
+	var evidence := snapshot.receipt.strategic.funding_evidence()
+	return {
+		"earned": evidence["gold_local_credits"],
+		"kept": snapshot.estate.treasury.reward_of(evidence),
+	}
+
+
 func at_goal() -> bool:
 	return str(snapshot.turn.position(chapter.army).get("node", "")) == chapter.goal
 

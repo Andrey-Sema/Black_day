@@ -4,7 +4,7 @@ extends RefCounted
 ## holdings. A battle's budget is taken out of these balances before launch.
 ## This is an isolated map-time layer, never called by the native battle tick.
 
-const VERSION := 1
+const VERSION := 2
 const SEGMENT_ROWS := 64
 const MAX_ROWS := 16384
 const MAX_BYTES := 384 * 1024
@@ -17,6 +17,8 @@ var _opening: Dictionary = {}
 var _balances: Dictionary = {}
 var _rules: Dictionary = {}
 var _local_only: Array[String] = []
+## Percent of a sort of battle income that the funder keeps; the rest stays in the battle.
+var _shares: Dictionary = {}
 var _sources: Array[String] = []
 var _accounts: Array[String] = []
 var _dawn_patterns: Array[String] = []
@@ -34,7 +36,11 @@ var _known_transfers: Dictionary[String, int] = {}
 
 
 static func start(
-	opening: Dictionary, rules: Dictionary = {}, start_day: int = 1, local_only: Array = []
+	opening: Dictionary,
+	rules: Dictionary = {},
+	start_day: int = 1,
+	local_only: Array = [],
+	shares: Dictionary = {}
 ) -> StrategicTreasury:
 	var checked_opening: Variant = Wire.catalog(opening, true)
 	var checked_rules: Variant = Wire.catalog(rules, false)
@@ -55,6 +61,10 @@ static func start(
 			return null
 		ledger._local_only.append(reason)
 	ledger._local_only.sort()
+	var checked_shares: Variant = Wire.shares(shares, ledger._local_only)
+	if checked_shares == null:
+		return null
+	ledger._shares = checked_shares
 	ledger._accounts.assign(ledger._opening.keys())
 	ledger._accounts.sort()
 	ledger._sources.assign(ledger._rules.keys())
@@ -79,6 +89,11 @@ func income_rules() -> Dictionary:
 
 func local_only_credit_reasons() -> Array[String]:
 	return _local_only.duplicate()
+
+
+## The funder's part of what a battle with [param evidence] has earned.
+func reward_of(evidence: Dictionary) -> int:
+	return Wire.shared(evidence, _shares)
 
 
 func balance(account: String, resource: String = "gold") -> int:
@@ -202,9 +217,9 @@ func settle(result: StoryOperationResult) -> bool:
 		return false
 	# Reopen the typed receipt rather than trusting separately supplied evidence.
 	var checked := StoryOperationResult.read(result.write())
-	if checked == null or not checked.has_method("funding_evidence"):
+	if checked == null:
 		return false
-	var evidence: Variant = checked.call("funding_evidence")
+	var evidence := checked.funding_evidence()
 	return _apply(["s", operation_id, result.proof, str(result.write()["signature"]), evidence])
 
 
@@ -215,6 +230,7 @@ func continues_from(previous: StrategicTreasury) -> bool:
 		or _opening != previous._opening
 		or _rules != previous._rules
 		or _local_only != previous._local_only
+		or _shares != previous._shares
 		or _start_day != previous._start_day
 		or _rows < previous._rows
 	):
@@ -236,6 +252,7 @@ func _envelope() -> Dictionary:
 		"seed_balances": _opening,
 		"income_rules": _rules,
 		"local_only_credits": _local_only,
+		"reward_shares": _shares,
 		"start_day": _start_day,
 		"segments": _segments,
 	}
@@ -246,11 +263,12 @@ static func read(raw: Variant) -> StrategicTreasury:
 		return null
 	var data: Dictionary = raw
 	if (
-		data.size() != 6
+		data.size() != 7
 		or Wire.number(data.get("version")) != VERSION
 		or not data.get("seed_balances") is Dictionary
 		or not data.get("income_rules") is Dictionary
 		or not data.get("local_only_credits") is Array
+		or not data.get("reward_shares") is Dictionary
 		or not data.get("segments") is Array
 		or (data["segments"] as Array).size() > MAX_ROWS / SEGMENT_ROWS
 	):
@@ -262,6 +280,7 @@ static func read(raw: Variant) -> StrategicTreasury:
 		data["income_rules"] as Dictionary,
 		Wire.number(data.get("start_day")),
 		data["local_only_credits"] as Array,
+		data["reward_shares"] as Dictionary,
 	)
 	if ledger == null:
 		return null
@@ -516,12 +535,12 @@ func _terminal(row: Array) -> bool:
 	var returned: Dictionary = original
 	var normalized := ["s" if settled else "c", id, row[2], row[3]]
 	if settled:
-		var evidence: Variant = _settlement_evidence(row[4], original)
+		var evidence: Variant = Wire.settlement(row[4], original, _local_only)
 		if evidence == null:
 			return false
-		returned = Wire.amounts(
-			{"gold": evidence["gold_return"], "powder": evidence["powder_return"]}, true
-		)
+		var reward := reward_of(evidence as Dictionary) if original.has("gold") else 0
+		var gold: int = evidence["gold_return"] + reward
+		returned = Wire.amounts({"gold": gold, "powder": evidence["powder_return"]}, true)
 		normalized.append(evidence)
 	var changed: Variant = _funding_changes(binding["accounts"] as Dictionary, returned, 1, id)
 	if changed == null:
@@ -535,20 +554,6 @@ func _terminal(row: Array) -> bool:
 	_active.erase(id)
 	_status[id] = "settled" if settled else "cancelled"
 	return true
-
-
-func _settlement_evidence(raw: Variant, original: Dictionary) -> Variant:
-	var evidence: Variant = Wire.finance(raw)
-	if (
-		evidence == null
-		or evidence["gold_open"] != original.get("gold", 0)
-		or evidence["powder_open"] != original.get("powder", 0)
-	):
-		return null
-	for entry: Array in evidence["gold_rows"]:
-		if entry[2] > 0 and entry[1] not in _local_only:
-			return null
-	return evidence
 
 
 func _append(row: Array, active_after: int) -> bool:

@@ -1,5 +1,5 @@
 {
-	"_doc": "DRAFT chapter for the strategic mode (docs/tasks/STRATEGIC_CHAPTER.md; StrategicChapter). Numbers are drafts, not balance. Places are only those the narrative bible allows (BD-C485, C486, C584): the river, the mills, the quarries, the lands of Reinhard; the author has not named the river or the villages yet, so none is made up here. nodes: places of the map, at is a point of the 1045x550 board. roads: minutes of march. holdings: StrategicHoldingCatalog (title is the lawful owner, controller holds the place, yields come at dawn). stocks: opening balances by account. armies: who stands where; party is the permanent roster when no survivors are brought from the prologue. orders: marches of the others by the calendar. permits: StoryStrategicFunding, one for each mission: which army, where, who pays, how long the battle takes on the calendar. entries: the battles, written as in data/prologue.json, one day each.",
+	"_doc": "DRAFT chapter for the strategic mode (docs/tasks/STRATEGIC_CHAPTER.md; StrategicChapter). Numbers are drafts, not balance. Places and names are those of the narrative bible (BD-C485, C584, C589-C592). reward_percent: the share of the rewards of a battle (assault, raid, ransom, spoils) that goes to the treasury of whoever paid for it (BD-C593). nodes: places of the map, at is a point of the 1045x550 board. roads: minutes of march. holdings: StrategicHoldingCatalog (title is the lawful owner, controller holds the place, yields come at dawn). stocks: opening balances by account. armies: who stands where; party is the permanent roster when no survivors are brought from the prologue. orders: marches of the others by the calendar. permits: StoryStrategicFunding, one for each mission: which army, where, who pays, how long the battle takes on the calendar. entries: the battles, written as in data/prologue.json, one day each.",
 	"version": 1,
 	"id": "road_to_reinhard",
 	"name": "The road to Reinhard",
@@ -7,11 +7,12 @@
 	"army": "column",
 	"goal": "reinhard_lands",
 	"recovery_days": 3,
+	"reward_percent": 50,
 	"nodes": [
 		{"id": "west_fork", "name": "The fork west of Voyens", "at": [930, 275]},
-		{"id": "river_post", "name": "The river post", "at": [700, 180]},
-		{"id": "river_mill", "name": "The river mills", "at": [690, 410]},
-		{"id": "quarry_post", "name": "The quarry post", "at": [420, 300]},
+		{"id": "river_post", "name": "Weyrfurt", "at": [700, 180]},
+		{"id": "river_mill", "name": "Mühlen", "at": [690, 410]},
+		{"id": "quarry_post", "name": "Kalkstein", "at": [420, 300]},
 		{"id": "reinhard_lands", "name": "The lands of Reinhard", "at": [140, 260]}
 	],
 	"roads": [
@@ -75,12 +76,12 @@
 	},
 	"entries": [
 		{
-			"id": "river_watch", "name": "The watch at the river", "act": 1, "castle": 6, "at": [0, 1], "next": [],
+			"id": "river_watch", "name": "The watch at Weyrfurt", "act": 1, "castle": 6, "at": [0, 1], "next": [],
 			"party": ["swordsman"], "seed": 5201, "difficulty": 0, "oaths": 0, "budget": 1000, "seconds": 120,
 			"days": 1, "palette": 1, "reward": "powder", "relic": "",
 			"scene": [
-				{"speaker": "bruno", "line": "The carts need a day to cross the river, my lord. The post is small, but its walls will do for a day."},
-				{"speaker": "bruno", "line": "The Union's vanguard is close behind us. Hold until the last cart is over the water."}
+				{"speaker": "bruno", "line": "The carts need a day to cross the Weyra, my lord. Weyrfurt is a small post, but its walls will do for a day."},
+				{"speaker": "bruno", "line": "Dobrogost's vanguard is close behind us. Hold until the last cart is over the water."}
 			],
 			"calendar": [
 				{
@@ -95,11 +96,11 @@
 			]
 		},
 		{
-			"id": "quarry_stand", "name": "The stand at the quarries", "act": 1, "castle": 6, "at": [0, 1], "next": [],
+			"id": "quarry_stand", "name": "The stand at Kalkstein", "act": 1, "castle": 6, "at": [0, 1], "next": [],
 			"party": ["swordsman"], "seed": 5202, "difficulty": 0, "oaths": 0, "budget": 1000, "seconds": 120,
 			"days": 1, "palette": 1, "reward": "powder", "relic": "",
 			"scene": [
-				{"speaker": "bruno", "line": "They overtook us by the road past the mills and wait at the quarries. There is no way around them."},
+				{"speaker": "bruno", "line": "They overtook us by the road through Mühlen and wait at Kalkstein. There is no way around them."},
 				{"speaker": "bruno", "line": "One more day, my lord, and the lands of Reinhard begin."}
 			],
 			"calendar": [

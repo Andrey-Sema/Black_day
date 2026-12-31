@@ -344,3 +344,17 @@ func test_two_daily_payments_for_eight_years_survive_row_quota() -> void:
 	assert_eq(restored.balance(FORT), 2922)
 	assert_eq(restored.balance("qa_wages"), 2922)
 	assert_false(restored.transfer("t%027d" % 4, PLAYER, FORT, {"gold": 1}))
+
+
+func test_only_listed_rewards_are_shared_and_never_more_than_earned() -> void:
+	var evidence := {"gold_rows": [[1, "assault", 101], [1, "income", 900], [1, "hire", -300]]}
+	var known: Array = ["assault", "income"]
+	var ledger := StrategicTreasury.start({PLAYER: {"gold": 10}}, {}, 1, known, {"assault": 50})
+	assert_true(ledger != null)
+	assert_eq(ledger.reward_of(evidence), 50)
+	var plain := StrategicTreasury.start({PLAYER: {"gold": 10}}, {}, 1, known)
+	assert_eq(plain.reward_of(evidence), 0)
+	assert_false(plain.continues_from(ledger), "the share cannot change inside a slot")
+	assert_eq(StrategicTreasury.read(ledger.write()).reward_of(evidence), 50)
+	for wrong: Dictionary in [{"ransom": 50}, {"assault": 0}, {"assault": 101}, {"assault": "50"}]:
+		assert_true(StrategicTreasury.start({PLAYER: {}}, {}, 1, known, wrong) == null)

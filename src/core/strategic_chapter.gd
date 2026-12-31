@@ -17,6 +17,7 @@ const FIELDS: Array[String] = [
 	"army",
 	"goal",
 	"recovery_days",
+	"reward_percent",
 	"nodes",
 	"roads",
 	"holdings",
@@ -47,6 +48,12 @@ const BATTLE_CREDITS: Array[String] = [
 	"relic",
 ]
 
+## What of it is a reward for the battle itself: the funder keeps "reward_percent" of these.
+## The rest is the daily life of a castle, or a refund of money already spent.
+const REWARDS: Array[String] = [
+	"assault", "raid", "school_assault", "school_raid", "ransom", "spoils"
+]
+
 var errors: PackedStringArray = []
 var id: String
 var title: String
@@ -66,6 +73,7 @@ var _permits: StoryStrategicFunding
 var _holdings: StrategicHoldingCatalog
 var _stocks: Dictionary = {}
 var _recovery_days: int
+var _reward_percent: int
 
 
 static func load_default(source: GameDB) -> StrategicChapter:
@@ -90,6 +98,9 @@ static func parse(text: String, source: GameDB) -> StrategicChapter:
 	chapter.army = chapter._id(data.get("army"), "army")
 	chapter.goal = chapter._id(data.get("goal"), "goal")
 	chapter._recovery_days = StoryStrategicFunding.integer(data.get("recovery_days"))
+	chapter._reward_percent = StoryStrategicFunding.integer(data.get("reward_percent"))
+	if chapter._reward_percent < 0 or chapter._reward_percent > 100:
+		chapter.errors.append("strategy: reward_percent must be from 0 to 100")
 	chapter._read_map(data)
 	if chapter.roads != null:
 		chapter._read_holdings(data)
@@ -186,8 +197,12 @@ func open(run: String, slot: String, survivors: CampaignState = null) -> StorySt
 		):
 			return null
 	var lands := StrategicHoldings.start(_holdings)
+	var shares := {}
+	if _reward_percent > 0:
+		for reason in REWARDS:
+			shares[reason] = _reward_percent
 	var treasury := StrategicTreasury.start(
-		_stocks, _holdings.income_rules(), turn.day(), BATTLE_CREDITS
+		_stocks, _holdings.income_rules(), turn.day(), BATTLE_CREDITS, shares
 	)
 	var bare := StoryStrategicSnapshot.capture(run, StoryCampaignState.new(), turn, slot)
 	if lands == null or treasury == null or bare == null:
@@ -322,6 +337,8 @@ func _read_battles(data: Dictionary, source: GameDB) -> void:
 		var node := str((permits[mission] as Dictionary)["node"])
 		if mission not in story.prologue:
 			errors.append("strategy: a permit for an unwritten battle " + mission)
+		elif _reward_percent > 0 and permits[mission]["amounts"]["gold"] < 1:
+			errors.append("strategy: nobody can keep the reward of %s: no gold is set" % mission)
 		elif _missions.has(node):
 			errors.append("strategy: two battles at " + node)
 		else:

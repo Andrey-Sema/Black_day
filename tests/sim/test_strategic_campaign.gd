@@ -27,6 +27,7 @@ func _source() -> Dictionary:
 func _chapter(men: int) -> StrategicChapter:
 	var data := _source()
 	data["stocks"]["player_gold"]["gold"] = 1000
+	data["reward_percent"] = 0
 	for mission: String in data["permits"]:
 		data["permits"][mission]["amounts"] = {"gold": 100, "powder": 10}
 	for row: Dictionary in data["entries"]:
@@ -79,6 +80,8 @@ func test_mistakes_of_the_author_open_no_campaign() -> void:
 		[["stocks", "river_stock"], null],
 		[["permits", "quarry_stand", "node"], "river_post"],
 		[["typo"], 1],
+		[["reward_percent"], 101],
+		[["permits", "river_watch", "amounts", "gold"], 0],
 	]
 	for mistake in mistakes:
 		var data := _source()
@@ -183,8 +186,9 @@ func test_a_lost_battle_takes_the_place_and_the_story_goes_on() -> void:
 
 ## Every sort of gold a battle can earn must be known to the treasury: one unknown entry
 ## refuses the whole verdict, and a fought battle can no longer be called off.
-func test_a_battle_that_pays_ransom_is_settled() -> void:
+func test_a_battle_that_pays_ransom_is_settled_and_half_of_the_reward_is_kept() -> void:
 	var data := _source()
+	data["reward_percent"] = 50
 	for row: Dictionary in data["entries"]:
 		row["calendar"][0]["clock"] = 120
 		row["calendar"][0]["marches"] = [{"at": 5, "from": "east", "kind": "militia", "men": 60}]
@@ -197,6 +201,8 @@ func test_a_battle_that_pays_ransom_is_settled() -> void:
 	assert_true(campaign.march("river_post"))
 	campaign.advance(600)
 	assert_true(campaign.fight(41), campaign.problem)
+	var before := campaign.gold()
+	var dawn := 60 + 80  # the toll of the two posts
 	_fight_out(campaign)
 	assert_true(campaign.conclude(), campaign.problem)
 	if campaign.snapshot.receipt == null:
@@ -205,6 +211,17 @@ func test_a_battle_that_pays_ransom_is_settled() -> void:
 	for entry: Array in campaign.snapshot.receipt.strategic.funding_evidence()["gold_rows"]:
 		reasons.append(str(entry[1]))
 	assert_true("ransom" in reasons, "the battle took no prisoners: %s" % [reasons])
+	var reward := campaign.last_reward()
+	var evidence := campaign.snapshot.receipt.strategic.funding_evidence()
+	var half := 0
+	for entry: Array in evidence["gold_rows"]:
+		if entry[1] in ["assault", "ransom"]:
+			half += entry[2] / 2
+	assert_true(half > 0)
+	assert_eq(reward, {"earned": evidence["gold_local_credits"], "kept": half})
+	assert_eq(campaign.gold(), before + evidence["gold_return"] + half + dawn)
+	var loaded := StrategicCampaign.load_slot(chapter, RUN, "rich")
+	assert_true(loaded != null and loaded.gold() == campaign.gold())
 
 
 func test_the_people_led_out_of_the_castle_are_the_army_of_the_road() -> void:

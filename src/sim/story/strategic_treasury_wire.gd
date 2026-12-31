@@ -136,6 +136,43 @@ static func finance(raw: Variant) -> Variant:
 	return value
 
 
+## What a finished battle did with its reserve, or null. Income of a sort the treasury has not
+## been told about refuses the whole verdict.
+static func settlement(raw: Variant, reserve: Dictionary, known: Array[String]) -> Variant:
+	var evidence: Variant = finance(raw)
+	if (
+		evidence == null
+		or evidence["gold_open"] != reserve.get("gold", 0)
+		or evidence["powder_open"] != reserve.get("powder", 0)
+	):
+		return null
+	for entry: Array in evidence["gold_rows"]:
+		if entry[2] > 0 and entry[1] not in known:
+			return null
+	return evidence
+
+
+## Percents of [param known] sorts of battle income, 1 to 100.
+static func shares(raw: Dictionary, known: Array[String]) -> Variant:
+	var checked := {}
+	for reason: Variant in raw:
+		var percent := number(raw[reason])
+		if not reason is String or reason not in known or percent < 1 or percent > 100:
+			return null
+		checked[reason] = percent
+	return checked
+
+
+## Each entry is rounded down, so a battle never pays out more than it earned.
+static func shared(evidence: Dictionary, percents: Dictionary) -> int:
+	var sum := 0
+	for entry: Array in evidence["gold_rows"]:
+		var earned: int = maxi(0, number(entry[2]))
+		var percent: int = percents.get(entry[1], 0)
+		sum += earned * percent / 100
+	return sum
+
+
 static func _signed_amount(raw: Variant, checked: int) -> bool:
 	return (raw is int or raw is float) and raw == checked
 

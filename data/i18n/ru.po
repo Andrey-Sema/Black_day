@@ -10631,8 +10631,8 @@ msgstr "Бруно: замок не удержать. Уводите всех к
 msgid "A squad got away safely"
 msgstr "Отряд благополучно ушёл"
 
-msgid "The Union's general has arrived with his army"
-msgstr "Прибыл генерал Унии со своей армией"
+msgid "General Dobrogost Velsky of the Union has arrived with his army"
+msgstr "Генерал Унии Доброгост Вельский привёл свою армию"
 
 msgid "The keep has fallen! Whoever is on the road has %d seconds"
 msgstr "Донжон пал! У тех, кто в пути, осталось %d с"
@@ -10925,14 +10925,14 @@ msgstr "Дорога к Рейнхарду"
 msgid "The fork west of Voyens"
 msgstr "Развилка к западу от Войенса"
 
-msgid "The river post"
-msgstr "Речная застава"
+msgid "Weyrfurt"
+msgstr "Вейрфурт"
 
-msgid "The river mills"
-msgstr "Речные мельницы"
+msgid "Mühlen"
+msgstr "Мюлен"
 
-msgid "The quarry post"
-msgstr "Застава у каменоломен"
+msgid "Kalkstein"
+msgstr "Калькштайн"
 
 msgid "The lands of Reinhard"
 msgstr "Владения Рейнхарда"
@@ -10943,20 +10943,20 @@ msgstr "Колонна Фердинанда"
 msgid "Riders of the Union"
 msgstr "Разъезд Унии"
 
-msgid "The watch at the river"
-msgstr "Стража у реки"
+msgid "The watch at Weyrfurt"
+msgstr "Стража у Вейрфурта"
 
-msgid "The stand at the quarries"
-msgstr "Бой у каменоломен"
+msgid "The stand at Kalkstein"
+msgstr "Бой у Калькштайна"
 
-msgid "The carts need a day to cross the river, my lord. The post is small, but its walls will do for a day."
-msgstr "Повозкам нужен день, чтобы перейти реку, милорд. Застава мала, но на день её стен хватит."
+msgid "The carts need a day to cross the Weyra, my lord. Weyrfurt is a small post, but its walls will do for a day."
+msgstr "Повозкам нужен день, чтобы перейти Вейру, милорд. Вейрфурт — застава малая, но на день её стен хватит."
 
-msgid "The Union's vanguard is close behind us. Hold until the last cart is over the water."
-msgstr "Авангард Унии идёт за нами по пятам. Держитесь, пока последняя повозка не окажется за рекой."
+msgid "Dobrogost's vanguard is close behind us. Hold until the last cart is over the water."
+msgstr "Авангард Доброгоста идёт за нами по пятам. Держитесь, пока последняя повозка не окажется за рекой."
 
-msgid "They overtook us by the road past the mills and wait at the quarries. There is no way around them."
-msgstr "Они обошли нас дорогой мимо мельниц и ждут у каменоломен. Объезда нет."
+msgid "They overtook us by the road through Mühlen and wait at Kalkstein. There is no way around them."
+msgstr "Они обошли нас дорогой через Мюлен и ждут у Калькштайна. Объезда нет."
 
 msgid "One more day, my lord, and the lands of Reinhard begin."
 msgstr "Ещё один день, милорд, и начнутся владения Рейнхарда."
