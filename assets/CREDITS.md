@@ -8,6 +8,7 @@
 | Файл | Источник | Лицензия | Дата |
 |---|---|---|---|
 | `assets/audio/music_vaults.ogg` | Black Day, «Под сводами» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-30 |
+| `docs/music/the_wall_has_fallen.ogg`, `docs/music/the_wall_has_fallen.mp3` | Black Day, «Стена пала» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-31 |
 | `assets/audio/music_streets.ogg` | Black Day, «Каменные улицы» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-30 |
 | `assets/audio/music_walls.ogg` | Black Day, «На стенах» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-30 |
 | `docs/music/under_the_vaults.mp3`, `docs/music/stone_streets.mp3` | Black Day, «Под сводами», «Каменные улицы» (OpenAI Sound, монтаж) | оригинальная музыка проекта | 2026-12-30 |
