@@ -132,15 +132,21 @@ func step(ticks: int) -> Array[SimEvent]:
 
 
 ## Only a completely untouched tactical launch can be withdrawn without a result.
+func can_withdraw() -> bool:
+	return (
+		_phase == Phase.ACTIVE
+		and not _runner.is_running()
+		and (_chain == null or _chain.ticks() == 0)
+		and not _replay.setup.has(Storage.RETRY_KEY)
+		and world().tick == 0
+		and _replay.commands.is_empty()
+		and _runner.live.stopped.is_empty()
+		and _runner.live.winner == SimWorld.NO_WINNER
+	)
+
+
 func cancel() -> StoryOperationCancellation:
-	if (
-		_phase != Phase.ACTIVE
-		or (_chain != null and _chain.ticks() > 0)
-		or world().tick != 0
-		or not _replay.commands.is_empty()
-		or not _runner.live.stopped.is_empty()
-		or _runner.live.winner != SimWorld.NO_WINNER
-	):
+	if not can_withdraw():
 		return null
 	var disposition := StoryOperationCancellation._issue(
 		_run_id, _slot_id, _request, Proof.claim(world()), _origin
@@ -156,6 +162,7 @@ func cancel() -> StoryOperationCancellation:
 func suspend() -> Dictionary:
 	if (
 		_phase != Phase.ACTIVE
+		or _runner.is_running()
 		or _runner.live.winner != SimWorld.NO_WINNER
 		or not _runner.live.stopped.is_empty()
 	):
@@ -239,7 +246,7 @@ static func prune_generations(
 ## Once, after a genuine native verdict and the campaign's normal receipt application.
 ## There is no copied casualty, gold or strategic-time calculation here.
 func take_result() -> StoryOperationResult:
-	if _phase != Phase.ACTIVE or not _runner.live.stopped.is_empty():
+	if _phase != Phase.ACTIVE or _runner.is_running() or not _runner.live.stopped.is_empty():
 		return null
 	if _chain != null:
 		return _take_multiday_result()
@@ -419,6 +426,7 @@ static func _open(state: CampaignState, replay: Replay, db: GameDB, generation: 
 		return null
 	proposal.setup.erase(Storage.REQUEST_KEY)
 	proposal.setup.erase(Storage.SCOPE_KEY)
+	proposal.setup.erase(Storage.RETRY_KEY)
 	var manifest := Returns.manifest(proposal.setup.get(FUNDING_KEY))
 	if proposal.setup.has(FUNDING_KEY) and manifest.is_empty():
 		return null
@@ -614,6 +622,8 @@ func advance_day(generation: int) -> bool:
 	replay.setup[Storage.REQUEST_KEY] = _request.write()
 	replay.setup[FUNDING_KEY] = _funding
 	replay.setup[StoryOperationDayChain.KEY] = _chain.write()
+	if _replay.setup.has(Storage.RETRY_KEY):
+		replay.setup[Storage.RETRY_KEY] = _replay.setup[Storage.RETRY_KEY]
 	var runner := _open(_state, replay, db, generation)
 	if runner == null:
 		return _day_failed("operation: next day's exact native admission refused")
@@ -644,9 +654,21 @@ func _day_failed(message: String) -> bool:
 	return _no(message)
 
 
-func _take_multiday_result() -> StoryOperationResult:
+func take_defeat() -> StoryOperationResult:
+	if _phase != Phase.ACTIVE or _runner.is_running() or not _runner.live.stopped.is_empty():
+		return null
+	var player: int = 1 if _state.story_assault else 0
+	if _runner.live.winner != 1 - player:
+		return null
+	return _take_multiday_result(true) if _chain != null else take_result()
+
+
+func _take_multiday_result(allow_early := false) -> StoryOperationResult:
 	var winner := _runner.live.winner
-	if winner not in [0, 1] or _state.day != _state.duration:
+	if (
+		winner not in [0, 1]
+		or (_state.day != _state.duration and not (allow_early and winner == 1))
+	):
 		return null
 	var text := CampaignCodec.encode(_state)
 	var field := world()
@@ -663,7 +685,7 @@ func _take_multiday_result() -> StoryOperationResult:
 	if chain == null:
 		_day_failed("operation: final day journal refused")
 		return null
-	var result_facts := chain.finish()
+	var result_facts := chain.finish(allow_early)
 	var origin := _origin.duplicate()
 	origin["strategic"] = result_facts
 	var result: StoryOperationResult
@@ -674,3 +696,40 @@ func _take_multiday_result() -> StoryOperationResult:
 	_phase = Phase.COMPLETE
 	_release()
 	return result
+
+
+## Exact same admitted local opening, not chapter defaults. Only a validated
+## pending defeat can authorize the pointer rollback at the map commit boundary.
+static func stage_retry(
+	run_id: String,
+	slot_id: String,
+	request: StoryOperationRequest,
+	pinned: Dictionary,
+	db: GameDB,
+	generation: int
+) -> Dictionary:
+	if not _slot_available(Storage.slot_scope(run_id, slot_id)):
+		return {}
+	var save := Storage.restore_source(run_id, slot_id, request, pinned)
+	if save == null:
+		return {}
+	var state := CampaignCodec.decode(save.campaign, db, true)
+	var raw := save.replay.to_dict()
+	raw["commands"] = []
+	var setup: Dictionary = raw["setup"]
+	setup[Storage.RETRY_KEY] = SquadCommand.read_int(setup.get(Storage.RETRY_KEY, 0)) + 1
+	var replay := Replay.from_dict(raw, true)
+	if state == null or replay == null:
+		return {}
+	var runner := _open(state, replay, db, generation)
+	if runner == null:
+		return {}
+	return Storage.stage(
+		run_id,
+		slot_id,
+		request,
+		runner.world,
+		replay,
+		save.campaign,
+		{"generation": pinned["generation"], "fingerprint": pinned["fingerprint"]}
+	)

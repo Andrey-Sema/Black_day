@@ -126,7 +126,7 @@ func project(state: CampaignState, db: GameDB, when: int) -> bool:
 ## a known verdict and every paid recruit has a distinct native slot. Other on-field
 ## allies are observations, never enlisted. No survivors implies no resurrected squad.
 func after_operation(
-	result: StoryOperationResult, settled_day: int, recovery_days: int = 2
+	result: StoryOperationResult, settled_day: int, recovery_days: int = 2, retreat := false
 ) -> StrategicArmyRoster:
 	if (
 		result == null
@@ -145,7 +145,12 @@ func after_operation(
 	if ready == null:
 		return null
 	var recovery := settled_day + recovery_days
-	var originals := ready._original_rows(result.strategic.originals(), recovery)
+	var facts := (
+		StoryOperationRetreat.adjusted_originals(result)
+		if retreat
+		else result.strategic.originals()
+	)
+	var originals := ready._original_rows(facts, recovery)
 	if originals.is_empty():
 		return null
 	var rows: Array[Dictionary] = originals["rows"]
@@ -197,6 +202,7 @@ static func _apply_fact(row: Dictionary, fact: Array, recovery: int) -> void:
 	var dates: Array = row["wounded"]
 	for i in DataConvert.to_int(fact[4]) + DataConvert.to_int(fact[5]):
 		dates.append(recovery)
+	dates.sort()
 
 
 static func _envelope(id: String, on_day: int, next_id: int, rows: Array[Dictionary]) -> Dictionary:
