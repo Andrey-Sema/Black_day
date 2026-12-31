@@ -54,6 +54,13 @@ var _manual_report: Dictionary = {}
 var _manual_report_worker: Thread
 var _records := RecordBook.load_local()
 var _story := StoryFlow.new()
+var _strategic := StrategicBattleFlow.new()
+## True while this view borrows a road owner's runner, including the frozen result screen.
+var _road_view: bool = false
+var _strategic_modal: ColorRect
+var _cargo_panel: StrategicCargoPanel
+var _strategic_outcome: StrategicBattleOutcome
+var _secret_ending: bool = false
 var _resume: BattleSave
 var _restored_world: SimWorld
 var _restored_owner: SimRunner
@@ -83,6 +90,12 @@ func _make_runner() -> SimRunner:
 	_clear_native_error()
 	if _review.frame_history != null:
 		_review.frame_history.reset_render_probe()
+	if _road_view:
+		var borrowed := _strategic.road.battle.presentation_runner()
+		assert(borrowed != null and borrowed.world == world and borrowed.live != null)
+		world.set_meta(&"require_native_act1", true)
+		world.set_meta(&"native_requested", true)
+		return borrowed
 	if _restored_owner != null:
 		var restored := _restored_owner
 		_restored_owner = null
@@ -178,6 +191,12 @@ func _requires_native(state: CampaignState) -> bool:
 		return false
 	if state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]:
 		return false
+	if (
+		state.strategic_prologue
+		and state.story_id == StoryOperationCargo.MISSION
+		and state.day == state.duration
+	):
+		return true  # an authenticated evacuation cannot be produced by a reserve-engine verdict
 	if not require_native:
 		return false
 	var node: Dictionary = db.story.nodes.get(state.story_id, {})
@@ -238,7 +257,8 @@ func _collect_battle_messages() -> Array[SimEvent]:
 
 
 func _submit_order(command: SimCommand) -> bool:
-	if runner.queue_command(command):
+	var queued := _strategic.queue_order(command) if _road_view else runner.queue_command(command)
+	if queued:
 		return true
 	if runner.live != null:
 		var reason := OrderReasons.of(world, command)
@@ -502,6 +522,14 @@ func _on_endless_request(operation: EndlessCommand.Action, kind: StringName) -> 
 
 ## A title or pause menu choice (the HUD handles the rest itself).
 func _menu_action(action: StringName) -> void:
+	if _road_view and action in [&"save", &"strategic_withdraw"]:
+		_strategic.request(&"withdraw" if action == &"strategic_withdraw" else &"save")
+		return
+	if _story.strategic_prologue and action == &"main":
+		_save_battle()
+		_story.disable_strategic_prologue()
+		_new_battle()
+		return
 	match action:
 		&"continue":
 			if not _story.unfinished().is_empty():
@@ -529,7 +557,7 @@ func _menu_action(action: StringName) -> void:
 
 
 func _battle_active() -> bool:
-	return not _hud.menu.visible and _in_battle()
+	return not _hud.menu.visible and not _strategic_modal_open() and _in_battle()
 
 
 ## Where the tutorial stands: a battle, the first campaign mornings (preparations, before
@@ -571,6 +599,8 @@ func _standalone_battle_path() -> String:
 
 
 func _story_battle_path(profile: String) -> String:
+	if _story.strategic_prologue:
+		return StoryFlow.strategic_battle_path(profile)
 	if _campaign.trial:
 		return "user://trial-battle-story-%s.json" % profile
 	if _campaign.test_daily_gold:
@@ -598,6 +628,13 @@ func _continue_standalone() -> void:
 
 ## The map and title both resume the active story. Starting a fresh mission remains a deploy.
 func _request_story(action: String, value: String) -> void:
+	if _road_view:
+		if action == "open":
+			_strategic.request(&"save")
+		return
+	if _story.strategic_prologue and action == "menu":
+		_story.disable_strategic_prologue()
+		_new_battle()
 	if action == "menu":
 		set_trial(false)
 		_hud.menu.open(GameMenu.Mode.MAIN, _can_continue())
@@ -618,7 +655,7 @@ func _continue_story() -> void:
 		return
 	# Older builds wrote story and standalone battles to the same slot. Inspect it without
 	# consuming it unless it is demonstrably the active story's valid save.
-	if not BattleSave.exists(path):
+	if not _story.strategic_prologue and not BattleSave.exists(path):
 		if _load_battle(_standalone_battle_path(), true) or _native_error_id != prior_error:
 			return
 	if BattleSave.exists(path):
@@ -689,6 +726,9 @@ func _finish_manual_report(early: bool = false) -> void:
 
 ## Checks battle integrity and records completed battles.
 func _review_battle() -> void:
+	if _road_view:
+		_review_road()
+		return
 	if runner.live != null and not runner.live.stopped.is_empty():
 		world.set_meta(&"native_refusal", runner.live.stopped)
 		var strict := DataConvert.to_bool(world.get_meta(&"require_native_act1", false))
@@ -722,6 +762,13 @@ func _review_battle() -> void:
 
 ## Saves the battle in progress (pause menu, leaving, closing, or mobile suspension).
 func _save_battle(suspending: bool = false) -> void:
+	if _road_view:
+		_save_road_lifecycle(suspending)
+	else:
+		_save_ordinary_battle(suspending)
+
+
+func _save_ordinary_battle(suspending: bool) -> void:
 	# The title menu can leave test mode with that battle still standing behind the menu.
 	if not _in_battle() or (scenario == 0 and _campaign.state.ledger.is_trial() != _campaign.trial):
 		return
@@ -892,6 +939,8 @@ func _failed_save() -> void:
 
 
 func _finish_gameplay_recording(reason: String) -> void:
+	if _road_view:
+		return
 	var recording := _campaign.gameplay_recording
 	if recording == null or not recording.tracks(_campaign.state):
 		return
@@ -1067,3 +1116,299 @@ static func _configure_native_experiments() -> void:
 				TargetMirror.simd = true
 			"--native-workers=auto":
 				NativeBridge.separation_execution = 2
+
+
+## Mount the strategic controls over, not alongside, the ordinary HUD. They never read a
+## worker-owned world; request callbacks only set intent until BattleSandbox's ready frame.
+func _install_strategic_ui() -> void:
+	_strategic.base_db = db
+	_strategic_modal = ColorRect.new()
+	_cargo_panel = StrategicCargoPanel.new()
+	_strategic_outcome = StrategicBattleOutcome.new()
+	_strategic_modal.color = Color(0.03, 0.025, 0.02, 0.78)
+	_strategic_modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	(_hud.menu.get_parent() as Control).add_child(_strategic_modal)
+	_strategic_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for panel: PanelContainer in [_cargo_panel, _strategic_outcome]:
+		_strategic_modal.add_child(panel)
+		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+		panel.visibility_changed.connect(_sync_strategic_modal)
+	_strategic_modal.hide()
+	_hud.menu.strategic_entry_requested.connect(_strategic.request.bind(&"entry"))
+	_hud.menu.strategic_battle_requested.connect(_strategic.request_battle)
+	_hud.menu.can_withdraw_road = _strategic.can_withdraw
+	_cargo_panel.requested.connect(_queue_cargo)
+	_strategic_outcome.chosen.connect(_strategic.request)
+
+
+func _strategic_modal_open() -> bool:
+	return _strategic_modal != null and _strategic_modal.visible
+
+
+func _sync_strategic_modal() -> void:
+	_strategic_modal.visible = _cargo_panel.visible or _strategic_outcome.visible
+
+
+func _queue_cargo(gold: int, powder: int) -> void:
+	_strategic.cargo_gold = gold
+	_strategic.cargo_powder = powder
+	_strategic.cargo_pending = true
+
+
+func _cargo_required() -> bool:
+	var state := _campaign.state
+	return (
+		_story.strategic_prologue
+		and state != null
+		and state.story_id == StoryOperationCargo.MISSION
+		and state.day == state.duration
+		and state.phase == CampaignState.Phase.MORNING
+		and state.evacuation_cargo.is_empty()
+	)
+
+
+## At the start of a safe frame; true if the displayed scene was changed, so the
+## caller must not proceed with the previous world's render data.
+func _process_strategic_request() -> bool:
+	if _strategic.cargo_pending:
+		_strategic.cargo_pending = false
+		if _story.load_evacuation_cargo(_campaign, _strategic.cargo_gold, _strategic.cargo_powder):
+			_cargo_panel.hide()
+			_rebuild(FrameHistory.Event.CAMPAIGN)
+			return true
+		_cargo_panel.refused()
+	var action := _strategic.pending
+	var token := _strategic.token
+	_strategic.pending = &""
+	var changed := false
+	match action:
+		&"entry":
+			_open_strategic_entry()
+			changed = true
+		&"prologue_advance":
+			if _cargo_required():
+				_cargo_panel.offer(_campaign.state)
+			else:
+				_campaign.receive("advance", "")
+		&"enter":
+			var value := _strategic.pending_road
+			_strategic.pending_road = null
+			_generation += 1
+			if _strategic.enter(value, _generation):
+				_attach_road_view()
+				changed = true
+			elif _strategic.has_defeat():
+				_strategic_outcome.show_defeat(_strategic.quote())
+			else:
+				_say_road_problem()
+		&"save", &"withdraw":
+			if _road_view:
+				var accepted := _strategic.suspend() if action == &"save" else _strategic.withdraw()
+				if accepted:
+					_show_road_map()
+					changed = true
+				elif _strategic.road.battle == null:
+					_show_road_map()
+					_say_road_problem()
+					changed = true
+				else:
+					_hud.menu.say(_strategic.problem)
+		&"retry", &"recover":
+			_generation += 1
+			_drop_road_view()
+			var accepted := (
+				_strategic.retry(_generation)
+				if action == &"retry"
+				else _strategic.recover(_generation)
+			)
+			if accepted:
+				_attach_road_view()
+			else:
+				_show_road_map()
+				_say_road_problem()
+			changed = true
+		&"retreat":
+			var quote := _strategic.quote()
+			if _strategic.retreat(token):
+				_show_road_map()
+				_strategic_outcome.show_result(_strategic.road, quote)
+				changed = true
+			else:
+				_strategic_outcome.say_problem(_strategic.problem)
+		&"return":
+			_strategic_outcome.hide()
+			if _secret_ending:
+				_secret_ending = false
+				_story.disable_strategic_prologue()
+				_new_battle()
+				_hud.menu.open(GameMenu.Mode.MAIN, _can_continue())
+			elif _road_view:
+				_show_road_map()
+				changed = true
+		&"return_saved":
+			_show_road_map()
+			if not _strategic.problem.is_empty():
+				_say_road_problem()
+			changed = true
+	return changed
+
+
+func _open_strategic_entry() -> void:
+	if _strategic.existing_road():
+		if _strategic.load_road():
+			_show_road_map()
+		else:
+			_hud.menu.say(_strategic.problem)
+		return
+	if not _story.enable_strategic_prologue(StrategicBattleFlow.RUN):
+		_hud.menu.say("The experimental prologue could not be opened.")
+		return
+	if _maybe_strategic_ending():
+		return
+	_hud.menu.hide()
+	_story.open = true
+	_story.dirty = true
+
+
+## No ordinary Act I map becomes the next step after the verified final disposition.
+func _maybe_strategic_ending() -> bool:
+	if not _story.strategic_prologue or _secret_ending:
+		return false
+	match _story.strategic_ending():
+		"evacuated":
+			if _strategic.evacuate(_story.strategic_evacuation()):
+				_show_road_map()
+			else:
+				_story.disable_strategic_prologue()
+				_new_battle()
+				_hud.menu.open(GameMenu.Mode.MAIN, _can_continue())
+				_hud.menu.say(_strategic.problem)
+			return true
+		"held":
+			_secret_ending = true
+			_hud.menu.hide()
+			_strategic_outcome.secret_ending()
+			return true
+	return false
+
+
+## Common renderer/HUD, exact battle context. _open_scenario reads these three
+## borrowed references instead of running BattleSetup or beginning another owner.
+func _attach_road_view() -> void:
+	_road_view = true
+	db = _strategic.road.chapter.db
+	scenario = 0
+	_campaign.db = db
+	_campaign.state = _strategic.road.battle.presentation_state()
+	_campaign.requests.clear()
+	_campaign.retry = ""
+	_campaign.notice = ""
+	_campaign.trial = false
+	_story.open = false
+	_hud.story.hide()
+	_hud.menu.hide()
+	_hud.menu.road_pause = true
+	_strategic_outcome.hide()
+	ticker.paused = false
+	_rebuild(FrameHistory.Event.STORY)
+	_generation = maxi(_generation, world.cpp_generation)
+
+
+## After a bridge release the ordinary scene must not keep an old owner alive.
+## A parked title gets an ordinary morning world, not a second strategic owner.
+func _drop_road_view() -> void:
+	if not _road_view:
+		return
+	if runner != null:
+		runner.collect()
+		runner.drop_backlog()
+		runner.after_job = Callable()
+	runner = null
+	world = null
+	replay = null
+	_campaign.state = null
+	_road_view = false
+
+
+func _show_road_map() -> void:
+	_drop_road_view()
+	_story.disable_strategic_prologue()
+	db = _strategic.base_db
+	scenario = 0
+	_story.open = true
+	_hud.menu.road_pause = false
+	_new_battle()
+	_hud.story.hide()
+	_hud.menu.show_strategic(_strategic.road)
+	_strategic_outcome.hide()
+	if _strategic.has_defeat():
+		_strategic_outcome.show_defeat(_strategic.quote())
+
+
+func _say_road_problem() -> void:
+	if _strategic_outcome.visible:
+		_strategic_outcome.say_problem(_strategic.problem)
+	elif _hud.menu.strategic_screen != null:
+		_hud.menu.strategic_screen.say_problem(_strategic.problem)
+	else:
+		_hud.menu.say(_strategic.problem)
+
+
+func _review_road() -> void:
+	if runner.live != null and not runner.live.stopped.is_empty():
+		if _native_error.is_empty():
+			_set_native_error(runner.live.stopped, true)
+			_review.report(
+				world, replay, _hud.options, PackedStringArray(["strategic_native_refusal"])
+			)
+			_strategic_outcome.show_refusal()
+		ticker.paused = true
+		runner.drop_backlog()
+		return
+	# The strategic receipt, not the ordinary achievements path, certifies this result.
+	_review.update(runner, replay, _hud.options, false, false)
+	if runner.live != null and runner.live.dropped > _dropped_seen:
+		_dropped_seen = runner.live.dropped
+		_campaign.notice = DROPPED_NOTICE
+
+
+func _finish_road_day() -> bool:
+	if (
+		not _road_view
+		or not _strategic.presenting
+		or _strategic_modal_open()
+		or world.get_winner() == SimWorld.NO_WINNER
+	):
+		return false
+	if runner.live == null or not runner.live.stopped.is_empty():
+		return false
+	ticker.paused = true
+	if _strategic.road.battle.has_next_day():
+		_generation += 1
+		if _strategic.next_day(_generation):
+			_attach_road_view()
+			return true
+		_strategic_outcome.show_refusal()
+	elif _strategic.finish():
+		if _strategic.has_defeat():
+			_strategic_outcome.show_defeat(_strategic.quote())
+		else:
+			_strategic_outcome.show_result(_strategic.road)
+	else:
+		_strategic_outcome.show_refusal()
+	return false
+
+
+func _save_road_lifecycle(suspending: bool) -> void:
+	if not _strategic.presenting or runner == null:
+		return
+	if suspending and not _ready_to_suspend():
+		return
+	runner.join()
+	if world.get_winner() != SimWorld.NO_WINNER:
+		return  # the prior committed point remains valid if the terminal proof was not staged
+	var saved := _strategic.suspend()
+	if suspending and (saved or _strategic.road.battle == null):
+		_strategic.request(&"return_saved")

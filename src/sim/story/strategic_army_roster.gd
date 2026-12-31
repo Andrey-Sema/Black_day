@@ -126,7 +126,7 @@ func project(state: CampaignState, db: GameDB, when: int) -> bool:
 ## a known verdict and every paid recruit has a distinct native slot. Other on-field
 ## allies are observations, never enlisted. No survivors implies no resurrected squad.
 func after_operation(
-	result: StoryOperationResult, settled_day: int, recovery_days: int = 2
+	result: StoryOperationResult, settled_day: int, recovery_days: int = 2, retreat := false
 ) -> StrategicArmyRoster:
 	if (
 		result == null
@@ -145,7 +145,12 @@ func after_operation(
 	if ready == null:
 		return null
 	var recovery := settled_day + recovery_days
-	var originals := ready._original_rows(result.strategic.originals(), recovery)
+	var facts := (
+		StoryOperationRetreat.adjusted_originals(result)
+		if retreat
+		else result.strategic.originals()
+	)
+	var originals := ready._original_rows(facts, recovery)
 	if originals.is_empty():
 		return null
 	var rows: Array[Dictionary] = originals["rows"]
@@ -197,6 +202,7 @@ static func _apply_fact(row: Dictionary, fact: Array, recovery: int) -> void:
 	var dates: Array = row["wounded"]
 	for i in DataConvert.to_int(fact[4]) + DataConvert.to_int(fact[5]):
 		dates.append(recovery)
+	dates.sort()
 
 
 static func _envelope(id: String, on_day: int, next_id: int, rows: Array[Dictionary]) -> Dictionary:
@@ -310,3 +316,79 @@ static func _valid_options(values: Dictionary) -> bool:
 
 static func _integer(value: Variant) -> int:
 	return SquadCommand.read_int(value) if value is int or value is float else -1
+
+
+## A selected roster retains the original ID allocator. Nothing outside this
+## projection enters the native battle or its risk calculation.
+func subset(ids: Array, when: int) -> StrategicArmyRoster:
+	var ready := advance_to(when)
+	if ready == null:
+		return null
+	var rows: Array[Dictionary] = []
+	for row: Dictionary in ready._rows:
+		if row["id"] in ids:
+			rows.append(row)
+	return (
+		read(_envelope(_army_id, when, ready._next_id, rows)) if rows.size() == ids.size() else null
+	)
+
+
+## Replace only the chosen originals. Local hires are reported and paid in the
+## native receipt, but leave at the end of this experimental chapter operation.
+func after_retinue(
+	result: StoryOperationResult,
+	plan: Dictionary,
+	settled_day: int,
+	recovery_days: int,
+	retreat: bool
+) -> StrategicArmyRoster:
+	if (
+		plan.is_empty()
+		or result == null
+		or result.strategic == null
+		or result.strategic.plan_digest() != StrategicRetinuePlan.digest(plan)
+	):
+		return null
+	var ready := advance_to(result.request.day)
+	var selected := subset(plan["deployed"] as Array, result.request.day)
+	if (
+		ready == null
+		or selected == null
+		or result.strategic.roster_digest != selected.digest_at(result.request.day)
+	):
+		return null
+	var facts := (
+		StoryOperationRetreat.adjusted_originals(result)
+		if retreat
+		else result.strategic.originals()
+	)
+	var originals := selected._original_rows(facts, settled_day + recovery_days)
+	if originals.is_empty():
+		return null
+	var rows: Array[Dictionary] = originals["rows"]
+	var experience := result.strategic.experience()
+	for row: Dictionary in rows:
+		var id: int = row["id"]
+		if experience.has(id):
+			var xp := DataConvert.to_int(experience[id])
+			if xp < DataConvert.to_int(row["xp"]):
+				return null
+			row["xp"] = xp
+	for row: Dictionary in ready._rows:
+		if row["id"] not in (plan["deployed"] as Array):
+			rows.append(row)
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["id"] < b["id"])
+	var carried := read(_envelope(_army_id, result.request.day, ready._next_id, rows))
+	return carried.advance_to(settled_day) if carried != null else null
+
+
+func named_squad(id: int, name_text: String) -> StrategicArmyRoster:
+	var label := name_text.strip_edges()
+	if label.is_empty() or label.length() > 100 or label.contains("\n") or label.contains("\r"):
+		return null
+	var rows := squads()
+	for row: Dictionary in rows:
+		if row["id"] == id:
+			(row["options"] as Dictionary)["name"] = label
+			return read(_envelope(_army_id, _day, _next_id, rows))
+	return null

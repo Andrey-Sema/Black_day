@@ -61,11 +61,8 @@ var menu := GameMenu.new()
 var field_guide := FieldGuide.new()
 var first_sight := FirstSight.new()
 var side_menu := SideMenu.new()
-## Which panels refreshed on every frame have something new to show (refresh_campaign).
 var refresh := HudRefresh.new()
-## Hires asked for on the army page (the tutorial's first step).
 var hires: int = 0
-## Formation orders the player gave (buttons or keys), for the tutorial.
 var formations: int = 0
 ## Battle speed buttons ×1 and ×2 (the keys still offer ×3).
 var speed_buttons: Array[Button] = []
@@ -443,7 +440,10 @@ func _on_menu(action: StringName) -> void:
 		&"music":
 			music.open()
 		&"story":
-			story.requested.emit("open", "")
+			if menu.road_pause:
+				menu_requested.emit(&"strategic_withdraw")
+			else:
+				story.requested.emit("open", "")
 		&"endless":
 			story.endless_requested.emit()
 		&"assault":

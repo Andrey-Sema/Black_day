@@ -181,6 +181,19 @@ static func _create(
 		result.strategic = StoryOperationReturn.read(facts.write())
 		if result.strategic == null:
 			return null
+		if (
+			result.strategic.multiday()
+			and (
+				result.strategic.elapsed_ticks() != p_ticks
+				or result.strategic.final_proof() != p_proof
+				or _player_team(p_proof) != 0
+				or (
+					p_ending != "lost"
+					and result.strategic.completed_days() != result.strategic.authored_days()
+				)
+			)
+		):
+			return null
 	return result
 
 

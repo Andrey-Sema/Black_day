@@ -20,7 +20,11 @@ func after_each() -> void:
 
 
 func _source() -> Dictionary:
-	return DataConvert.parse_json(FileAccess.get_file_as_string(StrategicChapter.PATH))
+	var data: Dictionary = DataConvert.parse_json(
+		FileAccess.get_file_as_string(StrategicChapter.PATH)
+	)
+	data.erase("retinue")  # This fixture exercises the prior explicit P2 path.
+	return data
 
 
 ## The written chapter with fixed purses and one-minute battles that [param men] attack.
@@ -177,6 +181,24 @@ func test_a_lost_battle_takes_the_place_and_the_story_goes_on() -> void:
 			break
 		campaign.battle.step(100)
 	assert_true(campaign.conclude(), campaign.problem)
+	assert_true(campaign.has_pending_defeat())
+	var first := campaign.defeat_quote()
+	var balance := campaign.gold()
+	var initial_minute := campaign.snapshot.turn.minute()
+	assert_true(campaign.retry_battle(32), campaign.problem)
+	if campaign.battle == null:
+		return
+	assert_eq(campaign.battle.world().tick, 0)
+	assert_eq(campaign.gold(), balance)
+	assert_eq(campaign.snapshot.turn.minute(), initial_minute)
+	assert_false(campaign.withdraw())
+	for i in 130:
+		if campaign.battle.world().get_winner() != SimWorld.NO_WINNER:
+			break
+		campaign.battle.step(100)
+	assert_true(campaign.finish_battle(), campaign.problem)
+	assert_false(campaign.retreat(str(first.get("token", ""))))
+	assert_true(campaign.retreat(str(campaign.defeat_quote().get("token", ""))), campaign.problem)
 	assert_true(campaign.snapshot.story.fact("river_watch_lost"))
 	assert_eq(campaign.snapshot.estate.holdings.controller_of("river_site"), "union")
 

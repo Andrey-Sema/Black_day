@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines,max-returns
 class_name StoryOperationBattle
 extends RefCounted
 ## Opt-in bridge for one authored tactical day. It owns only the current tactical
@@ -26,6 +27,7 @@ var _replay: Replay
 var _origin: Dictionary = {}
 var _funding: Dictionary = {}
 var _funded_hire_room: int
+var _chain: StoryOperationDayChain
 
 
 ## For presentation and diagnostics only. Orders still go through queue().
@@ -56,7 +58,7 @@ func begin(
 	if Storage.has_generations(run_id, slot_id, binding):
 		return _no("operation: recover the committed strategic slot before launching")
 	var state := CampaignCodec.decode(CampaignCodec.encode(prepared), db)
-	if not _supported(state, binding, db):
+	if not _supported(state, binding, db, not funding.is_empty()) or state.day != 1:
 		return _no("operation: needs one supported authored tactical day")
 	var manifest := {}
 	if not funding.is_empty():
@@ -67,6 +69,11 @@ func begin(
 	replay.setup[Storage.REQUEST_KEY] = binding.write()
 	if not manifest.is_empty():
 		replay.setup[FUNDING_KEY] = manifest
+	if state.duration > 1:
+		var chain := StoryOperationDayChain.start(state, manifest)
+		if chain == null:
+			return _no("operation: invalid multiday opening")
+		replay.setup[StoryOperationDayChain.KEY] = chain.write()
 	var runner := _open(state, replay, db, generation)
 	if runner == null:
 		return _no("operation: C++ did not admit the battle")
@@ -125,14 +132,21 @@ func step(ticks: int) -> Array[SimEvent]:
 
 
 ## Only a completely untouched tactical launch can be withdrawn without a result.
+func can_withdraw() -> bool:
+	return (
+		_phase == Phase.ACTIVE
+		and not _runner.is_running()
+		and (_chain == null or _chain.ticks() == 0)
+		and not _replay.setup.has(Storage.RETRY_KEY)
+		and world().tick == 0
+		and _replay.commands.is_empty()
+		and _runner.live.stopped.is_empty()
+		and _runner.live.winner == SimWorld.NO_WINNER
+	)
+
+
 func cancel() -> StoryOperationCancellation:
-	if (
-		_phase != Phase.ACTIVE
-		or world().tick != 0
-		or not _replay.commands.is_empty()
-		or not _runner.live.stopped.is_empty()
-		or _runner.live.winner != SimWorld.NO_WINNER
-	):
+	if not can_withdraw():
 		return null
 	var disposition := StoryOperationCancellation._issue(
 		_run_id, _slot_id, _request, Proof.claim(world()), _origin
@@ -148,6 +162,7 @@ func cancel() -> StoryOperationCancellation:
 func suspend() -> Dictionary:
 	if (
 		_phase != Phase.ACTIVE
+		or _runner.is_running()
 		or _runner.live.winner != SimWorld.NO_WINNER
 		or not _runner.live.stopped.is_empty()
 	):
@@ -183,7 +198,10 @@ func resume(
 	if save == null:
 		return _no("operation: missing, stale or different checkpoint generation")
 	var state := CampaignCodec.decode(save.campaign, db, true)
-	if not _supported(state, binding, db) or state.phase != CampaignState.Phase.ASSAULT:
+	if (
+		not _supported(state, binding, db, save.replay.setup.has(FUNDING_KEY))
+		or state.phase != CampaignState.Phase.ASSAULT
+	):
 		return _no("operation: checkpoint is not an active authored operation")
 	var runner := _restore(state, save, db, generation)
 	if runner == null or Storage.restore_source(run_id, slot_id, binding, pinned) == null:
@@ -228,8 +246,10 @@ static func prune_generations(
 ## Once, after a genuine native verdict and the campaign's normal receipt application.
 ## There is no copied casualty, gold or strategic-time calculation here.
 func take_result() -> StoryOperationResult:
-	if _phase != Phase.ACTIVE or not _runner.live.stopped.is_empty():
+	if _phase != Phase.ACTIVE or _runner.is_running() or not _runner.live.stopped.is_empty():
 		return null
+	if _chain != null:
+		return _take_multiday_result()
 	var winner := _runner.live.winner
 	if winner not in [0, 1]:
 		return null
@@ -327,6 +347,7 @@ func _adopt(
 	_state = state
 	_replay = replay
 	_funding = Returns.manifest(replay.setup.get(FUNDING_KEY))
+	_chain = StoryOperationDayChain.read(replay.setup.get(StoryOperationDayChain.KEY))
 	if not _funding.is_empty():
 		# Reserve IDs and permanent roster room before accepting a paid order;
 		# even a dead hire consumes an ID. Restore the same cap from the journal.
@@ -357,18 +378,33 @@ func _no(message: String) -> bool:
 	return false
 
 
-static func _supported(state: CampaignState, binding: StoryOperationRequest, db: GameDB) -> bool:
+static func _supported(
+	state: CampaignState, binding: StoryOperationRequest, db: GameDB, funded := false
+) -> bool:
 	if (
 		state == null
 		or state.story_id != binding.mission_id
 		or state.drill
 		or state.ledger.is_trial()
-		or state.duration != 1
-		or state.day != 1
+		or state.day < 1
+		or state.day > state.duration
 	):
 		return false
 	if not state.story_assault:
-		return not SceneCalendar.terms(state, 1).is_empty()
+		if state.duration > 1:
+			if (
+				not funded
+				or SceneCalendar.terms(state, 1).is_empty()
+				or SceneCalendar.terms(state, state.duration).is_empty()
+			):
+				return false
+			for day: int in range(1, state.duration):
+				var terms := SceneCalendar.terms(state, day)
+				if not terms.is_empty() and terms.get("goal", "stand") != "stand":
+					return false
+		return not SceneCalendar.terms(state, state.day).is_empty()
+	if state.duration != 1:
+		return false
 	var row: Dictionary = db.story.nodes.get(state.story_id, {})
 	# Only the existing authored realized constructor. Legacy and future
 	# topologies, inherited fronts and multiday operations stay out of scope.
@@ -390,10 +426,24 @@ static func _open(state: CampaignState, replay: Replay, db: GameDB, generation: 
 		return null
 	proposal.setup.erase(Storage.REQUEST_KEY)
 	proposal.setup.erase(Storage.SCOPE_KEY)
+	proposal.setup.erase(Storage.RETRY_KEY)
 	var manifest := Returns.manifest(proposal.setup.get(FUNDING_KEY))
 	if proposal.setup.has(FUNDING_KEY) and manifest.is_empty():
 		return null
 	proposal.setup.erase(FUNDING_KEY)
+	if state.duration > 1:
+		var chain := StoryOperationDayChain.read(proposal.setup.get(StoryOperationDayChain.KEY))
+		if (
+			chain == null
+			or chain.opening != manifest
+			or not chain.active_matches(state)
+			or not chain.authored_matches(state)
+		):
+			return null
+		manifest = chain.day_manifest(state)
+	elif proposal.setup.has(StoryOperationDayChain.KEY):
+		return null
+	proposal.setup.erase(StoryOperationDayChain.KEY)
 	var field := BattleSetup.from_replay(db, proposal)
 	if field.siege == null:
 		return null
@@ -415,18 +465,20 @@ static func _fund_preparations(
 	state: CampaignState, request: StoryOperationRequest, db: GameDB, funding: Dictionary
 ) -> Dictionary:
 	var roster: StrategicArmyRoster = funding.get("roster") as StrategicArmyRoster
-	if funding.size() != 3 or roster == null or roster.army_id() != request.army_id:
+	if (
+		funding.size() != 3 + int(funding.has("plan_digest"))
+		or roster == null
+		or roster.army_id() != request.army_id
+	):
 		return {}
-	var binding := (
-		Returns
-		. manifest(
-			{
-				"gold": funding.get("gold"),
-				"powder": funding.get("powder"),
-				"roster_digest": roster.digest_at(request.day),
-			}
-		)
-	)
+	var raw := {
+		"gold": funding.get("gold"),
+		"powder": funding.get("powder"),
+		"roster_digest": roster.digest_at(request.day)
+	}
+	if funding.has("plan_digest"):
+		raw["plan_digest"] = funding["plan_digest"]
+	var binding := Returns.manifest(raw)
 	if binding.is_empty():
 		return {}
 	var gold: int = binding["gold"]
@@ -476,3 +528,212 @@ static func _restore(
 
 static func _copy(request: StoryOperationRequest) -> StoryOperationRequest:
 	return StoryOperationRequest.read(request.write()) if request != null else null
+
+
+## Borrow the actual admitted owner; the scene must not create another simulation.
+func presentation_runner() -> SimRunner:
+	return _runner
+
+
+func presentation_state() -> CampaignState:
+	return _state
+
+
+func presentation_replay() -> Replay:
+	return _replay
+
+
+func enable_presentation() -> bool:
+	if _phase != Phase.ACTIVE or _runner.is_running():
+		return false
+	_runner._threaded = true
+	return _runner.live.display != null or _runner.live.enable_display(world())
+
+
+func abandon_to_committed() -> bool:
+	if _phase != Phase.ACTIVE or _origin.is_empty() or _runner.is_running():
+		return false
+	_phase = Phase.SUSPENDED
+	_release()
+	return true
+
+
+func opening_preparations() -> String:
+	if _phase != Phase.ACTIVE or _runner.is_running():
+		return ""
+	var text := CampaignCodec.encode(_state)
+	var clone := CampaignCodec.decode(text, world().db, true)
+	if clone == null:
+		return ""
+	clone.phase = CampaignState.Phase.MORNING
+	var morning := CampaignCodec.encode(clone)
+	if not CampaignBattle.begin(clone, false) or CampaignCodec.encode(clone) != text:
+		return ""
+	return morning
+
+
+func local_day() -> int:
+	return _state.day if _state != null else 0
+
+
+func has_next_day() -> bool:
+	return (
+		_phase == Phase.ACTIVE
+		and _chain != null
+		and _state.day < _state.duration
+		and not _runner.is_running()
+		and _runner.live.stopped.is_empty()
+		and _runner.live.winner == 0
+	)
+
+
+## The previous generation stays committed until the outer map commits the
+## next active native checkpoint. A failed transition can only recover that pin.
+func advance_day(generation: int) -> bool:
+	if not has_next_day():
+		return false
+	var db := world().db
+	var text := CampaignCodec.encode(_state)
+	var tick := world().tick
+	var proof := Proof.claim(world())
+	var flow := CampaignFlow.new()
+	flow.db = db
+	flow.state = _state
+	var facts := _receive_day(flow)
+	if facts.is_empty() or _state.phase != CampaignState.Phase.NIGHT or _state.scene_end != "held":
+		return _day_failed("operation: intermediate day receipt refused")
+	if (
+		not _chain.project_fit(
+			_state, facts["squads"] as Array, facts.get("experience", []) as Array
+		)
+		or not _dawn(flow, facts["squads"] as Array, facts.get("experience", []) as Array)
+	):
+		return _day_failed("operation: cannot prepare next expedition day")
+	var chain := _chain.completed_day(text, tick, proof, facts, _state)
+	if chain == null:
+		return _day_failed("operation: intermediate day journal refused")
+	_chain = chain
+	while SceneCalendar.quiet(_state):
+		text = CampaignCodec.encode(_state)
+		SceneCalendar.rest(_state)
+		if not _dawn(flow, []):
+			return _day_failed("operation: quiet dawn refused")
+		chain = _chain.completed_day(text, 0, "", {}, _state)
+		if chain == null:
+			return _day_failed("operation: quiet day journal refused")
+		_chain = chain
+	var replay := CampaignBattle.scenario(_state, db)
+	replay.setup[Storage.REQUEST_KEY] = _request.write()
+	replay.setup[FUNDING_KEY] = _funding
+	replay.setup[StoryOperationDayChain.KEY] = _chain.write()
+	if _replay.setup.has(Storage.RETRY_KEY):
+		replay.setup[Storage.RETRY_KEY] = _replay.setup[Storage.RETRY_KEY]
+	var runner := _open(_state, replay, db, generation)
+	if runner == null:
+		return _day_failed("operation: next day's exact native admission refused")
+	_adopt(_request, _run_id, _slot_id, _state, replay, runner)
+	return true
+
+
+func _dawn(flow: CampaignFlow, today: Array, xp: Array = []) -> bool:
+	if not flow._advance(null) or _state.phase != CampaignState.Phase.MORNING:
+		return false
+	if not _chain.project_fit(_state, today, xp):
+		return false
+	return SceneCalendar.quiet(_state) or CampaignBattle.begin(_state, false)
+
+
+func _receive_day(flow: CampaignFlow) -> Dictionary:
+	var before := _state.ledger.to_array()
+	var transaction := _runner.live.transaction
+	transaction.report_operation(_chain.day_manifest(_state))
+	if not flow.process(world(), null, _runner.live):
+		return {}
+	return transaction.operation_day_return(before, _state)
+
+
+func _day_failed(message: String) -> bool:
+	_phase = Phase.SUSPENDED
+	_release()
+	return _no(message)
+
+
+func take_defeat() -> StoryOperationResult:
+	if _phase != Phase.ACTIVE or _runner.is_running() or not _runner.live.stopped.is_empty():
+		return null
+	var player: int = 1 if _state.story_assault else 0
+	if _runner.live.winner != 1 - player:
+		return null
+	return _take_multiday_result(true) if _chain != null else take_result()
+
+
+func _take_multiday_result(allow_early := false) -> StoryOperationResult:
+	var winner := _runner.live.winner
+	if (
+		winner not in [0, 1]
+		or (_state.day != _state.duration and not (allow_early and winner == 1))
+	):
+		return null
+	var text := CampaignCodec.encode(_state)
+	var field := world()
+	var proof := Proof.claim(field)
+	var flow := CampaignFlow.new()
+	flow.db = field.db
+	flow.state = _state
+	var facts := _receive_day(flow)
+	var chain := (
+		_chain.completed_day(text, field.tick, proof, facts, _state)
+		if not facts.is_empty()
+		else null
+	)
+	if chain == null:
+		_day_failed("operation: final day journal refused")
+		return null
+	var result_facts := chain.finish(allow_early)
+	var origin := _origin.duplicate()
+	origin["strategic"] = result_facts
+	var result: StoryOperationResult
+	if result_facts != null:
+		result = StoryOperationResult._issue(
+			_run_id, _slot_id, _request, winner, _ending(winner), chain.ticks(), proof, null, origin
+		)
+	_phase = Phase.COMPLETE
+	_release()
+	return result
+
+
+## Exact same admitted local opening, not chapter defaults. Only a validated
+## pending defeat can authorize the pointer rollback at the map commit boundary.
+static func stage_retry(
+	run_id: String,
+	slot_id: String,
+	request: StoryOperationRequest,
+	pinned: Dictionary,
+	db: GameDB,
+	generation: int
+) -> Dictionary:
+	if not _slot_available(Storage.slot_scope(run_id, slot_id)):
+		return {}
+	var save := Storage.restore_source(run_id, slot_id, request, pinned)
+	if save == null:
+		return {}
+	var state := CampaignCodec.decode(save.campaign, db, true)
+	var raw := save.replay.to_dict()
+	raw["commands"] = []
+	var setup: Dictionary = raw["setup"]
+	setup[Storage.RETRY_KEY] = SquadCommand.read_int(setup.get(Storage.RETRY_KEY, 0)) + 1
+	var replay := Replay.from_dict(raw, true)
+	if state == null or replay == null:
+		return {}
+	var runner := _open(state, replay, db, generation)
+	if runner == null:
+		return {}
+	return Storage.stage(
+		run_id,
+		slot_id,
+		request,
+		runner.world,
+		replay,
+		save.campaign,
+		{"generation": pinned["generation"], "fingerprint": pinned["fingerprint"]}
+	)

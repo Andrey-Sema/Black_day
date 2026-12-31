@@ -1,0 +1,165 @@
+class_name StrategicBattleFlow
+extends RefCounted
+## Presentation coordinator only. The campaign/bridge are the sole tactical owner and the
+## sole durable transaction boundary. Requests wait for the ordinary scene's ready frame.
+
+# Production run is deliberately different from StrategicMapScreen.RUN (QA map opening).
+const RUN := "strategic_route"
+const SLOT := "manual"
+
+var base_db: GameDB
+var road: StrategicCampaign
+var presenting: bool = false
+var problem: String = ""
+var pending: StringName
+var token: String
+var pending_road: StrategicCampaign
+var cargo_pending: bool
+var cargo_gold: int
+var cargo_powder: int
+
+
+func request(action: StringName, choice: String = "") -> void:
+	if pending == &"":
+		pending = action
+		token = choice
+
+
+func request_battle(value: StrategicCampaign) -> void:
+	if pending == &"" and value != null:
+		pending_road = value
+		request(&"enter")
+
+
+func chapter() -> StrategicChapter:
+	return StrategicChapter.load_default(base_db)
+
+
+func existing_road() -> bool:
+	return FileAccess.file_exists(StoryCampaignCheckpoint.slot_path(RUN, SLOT))
+
+
+func load_road() -> bool:
+	road = StrategicCampaign.load_slot(chapter(), RUN, SLOT)
+	if road == null or road.snapshot.evacuation_record().is_empty():
+		road = null
+		return _no("The strategic save could not be opened. It was not replaced.")
+	return true
+
+
+func evacuate(exported: StoryOperationEvacuated) -> bool:
+	if exported == null:
+		return _no("The evacuation has no verified result.")
+	if existing_road():
+		if not load_road() or road.snapshot.evacuation_record() != exported.write():
+			return _no("The strategic save does not belong to this evacuation.")
+	else:
+		road = StrategicCampaign.begin_evacuated(chapter(), RUN, SLOT, exported)
+		if road == null:
+			return _no("The evacuation could not be saved.")
+	return true
+
+
+func enter(value: StrategicCampaign, generation: int) -> bool:
+	if value == null or value.snapshot.pending_request() == null or value.battle != null:
+		return _no("No strategic battle is waiting.")
+	road = value
+	if not road.fight(generation):
+		return _no("The native battle could not open. The map save was kept.")
+	return attach()
+
+
+## Do not hide the map until the exact existing bridge is admitted for rendering.
+func attach() -> bool:
+	var battle := road.battle if road != null else null
+	if battle == null or not battle.enable_presentation():
+		return _display_refused()
+	var borrowed := battle.presentation_runner()
+	if borrowed == null or borrowed.world != battle.world() or borrowed.live == null:
+		return _display_refused()
+	presenting = true
+	problem = ""
+	return true
+
+
+func _display_refused() -> bool:
+	if road != null and road.battle != null:
+		road.return_to_committed()
+	presenting = false
+	return _no("The native battle display could not open.")
+
+
+func queue_order(order: SimCommand) -> bool:
+	if not presenting or road == null or road.battle == null:
+		return false
+	return road.queue_order(order)
+
+
+func can_withdraw() -> bool:
+	return presenting and road != null and road.can_withdraw()
+
+
+func suspend() -> bool:
+	if road == null or road.battle == null or not road.suspend():
+		return _no("Could not save the strategic battle. The last checkpoint was kept.")
+	presenting = false
+	problem = ""
+	return true
+
+
+func withdraw() -> bool:
+	if not can_withdraw() or not road.withdraw():
+		return _no("This battle has already begun. Save it instead.")
+	presenting = false
+	problem = ""
+	return true
+
+
+func has_defeat() -> bool:
+	return road != null and road.has_pending_defeat()
+
+
+func quote() -> Dictionary:
+	return road.defeat_quote() if road != null else {}
+
+
+func finish() -> bool:
+	if road == null or not road.finish_battle():
+		return _no("The strategic result could not be saved. The last checkpoint was kept.")
+	presenting = false
+	problem = ""
+	return true
+
+
+func next_day(generation: int) -> bool:
+	if road == null or not road.advance_battle_day(generation):
+		return _no("The next native day could not open. The last checkpoint was kept.")
+	return attach()
+
+
+func retry(generation: int) -> bool:
+	if road == null or not road.retry_battle(generation):
+		return _no("The retry could not open. Your strategic reserve was kept.")
+	return attach()
+
+
+func retreat(choice: String) -> bool:
+	if road == null or choice.is_empty() or not road.retreat(choice):
+		return _no("The retreat could not be saved. Your choice was not applied.")
+	presenting = false
+	problem = ""
+	return true
+
+
+func recover(generation: int) -> bool:
+	if road == null or not road.recover_failed_battle(generation):
+		return _no("The last native checkpoint could not be reopened.")
+	return attach()
+
+
+func _no(message: String) -> bool:
+	problem = message
+	presenting = false if road == null or road.battle == null else presenting
+	if road != null and not road.problem.is_empty():
+		Log.warn("strategic", road.problem)
+	return false

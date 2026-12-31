@@ -1,3 +1,4 @@
+# gdlint: disable=max-file-lines
 class_name StrategicTurn
 extends RefCounted
 ## Isolated strategic travel/turn cursor. The caller supplies explicit player/NPC routes;
@@ -596,3 +597,24 @@ func _read_orders(data: Dictionary) -> bool:
 		ids[id] = true
 		_orders.append(order)
 	return true
+
+
+## A genuine loss can end the authored operation after the day actually fought.
+## It cannot advance unplayed phases or commission the following battle.
+func retreat_operation(result: StoryOperationResult, run_id: String, slot_id: String) -> bool:
+	var expected := _pending_request()
+	if (
+		_window == null
+		or expected == null
+		or result == null
+		or result.succeeded()
+		or result.strategic == null
+		or not result.matches(run_id, slot_id, expected)
+	):
+		return false
+	var played_end := mini(
+		_window.end_minute, _window.start_minute + result.strategic.completed_days() * DAY_MINUTES
+	)
+	if _minute != played_end:
+		return false
+	return _release_operation("result")

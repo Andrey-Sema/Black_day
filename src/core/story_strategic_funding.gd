@@ -5,7 +5,7 @@ extends RefCounted
 
 const MAX_POLICIES := 128
 const MAX_FOLLOW := 3
-const MAX_MINUTES := 7 * StrategicTurn.DAY_MINUTES
+const MAX_MINUTES := StoryCatalog.MAX_DAYS * StrategicTurn.DAY_MINUTES
 const MAX_AMOUNT := 100000000
 const MAX_WIRE_BYTES := 96 * 1024
 

@@ -25,6 +25,7 @@ const FIELDS: Array[String] = [
 	"orders",
 	"permits",
 	"entries",
+	"retinue",
 ]
 ## Everything one battle can earn. That gold is spent and kept inside the battle, and the
 ## treasury must know each sort by name: one it does not know refuses the whole verdict.
@@ -56,6 +57,8 @@ var goal: String
 ## The game's data with this chapter's battles as its only opening scenes.
 var db: GameDB
 var roads: StrategicRoadMap
+var retinue_rules: Dictionary = {}
+var base_rules: StrategicBaseRules
 var _names: Dictionary[String, String] = {}
 var _points: Dictionary[String, Vector2] = {}
 var _links: Array = []
@@ -90,9 +93,35 @@ static func parse(text: String, source: GameDB) -> StrategicChapter:
 	chapter.army = chapter._id(data.get("army"), "army")
 	chapter.goal = chapter._id(data.get("goal"), "goal")
 	chapter._recovery_days = StoryStrategicFunding.integer(data.get("recovery_days"))
+	if data.has("retinue"):
+		chapter.retinue_rules = StrategicRetinuePlan.limits(data["retinue"])
+		if chapter.retinue_rules.is_empty():
+			chapter.errors.append("strategy: invalid retinue limits")
+		else:
+			var authored: Dictionary = data["retinue"]
+			chapter.retinue_rules["army"] = chapter.army
+			chapter.retinue_rules["actor"] = chapter.player
+			if not authored.get("equipment_account", "") is String:
+				chapter.errors.append("strategy: invalid retinue equipment account")
+			chapter.retinue_rules["equipment_account"] = str(authored.get("equipment_account", ""))
+			for key: Variant in authored:
+				if key not in ["deployed", "reserve", "equipment_account", "base"]:
+					chapter.errors.append("strategy: unknown retinue field %s" % key)
+			chapter.base_rules = (
+				StrategicBaseRules.parse(authored["base"], source)
+				if authored.has("base")
+				else StrategicBaseRules.load_default(source)
+			)
+			chapter.errors.append_array(chapter.base_rules.errors)
 	chapter._read_map(data)
 	if chapter.roads != null:
 		chapter._read_holdings(data)
+		if chapter.base_rules != null and chapter.base_rules.errors.is_empty():
+			if not chapter.roads.has_node(chapter.base_rules.node):
+				chapter.errors.append("strategy: no experimental base node")
+			for node: String in chapter.base_rules.recruit_nodes:
+				if not chapter.roads.has_node(node):
+					chapter.errors.append("strategy: unknown replenishment node")
 		chapter._read_armies(data, source)
 		chapter._read_battles(data, source)
 	if chapter.errors.is_empty():
@@ -162,17 +191,29 @@ func prepare(mission: String, challenge: int = 0) -> CampaignState:
 
 ## The first snapshot of a new campaign. [param survivors] is the state the prologue ended
 ## with: its people march on. Without it the army is the chapter's own party.
-func open(run: String, slot: String, survivors: CampaignState = null) -> StoryStrategicSnapshot:
-	if not valid():
+func open(
+	run: String,
+	slot: String,
+	survivors: CampaignState = null,
+	evacuation: StoryOperationEvacuated = null
+) -> StoryStrategicSnapshot:
+	var verified := StoryOperationEvacuated.read(evacuation.write()) if evacuation != null else null
+	if not valid() or (evacuation != null and (survivors != null or verified == null)):
 		return null
+	# Re-read the authenticated value rather than accepting mutable public fields.
+	evacuation = verified
 	var starts := {}
 	var rosters := {}
 	for army_id: String in _army_rows:
 		starts[army_id] = _army_rows[army_id]["node"]
-		var squads := _squads(army_id, survivors if army_id == army else null)
+		var squads := (
+			evacuation.roster_for(army_id)
+			if evacuation != null and army_id == army
+			else _squads(army_id, survivors if army_id == army else null)
+		)
 		if squads == null:
 			return null
-		if not squads.squads().is_empty():
+		if not squads.squads().is_empty() or (army_id == army and not retinue_rules.is_empty()):
 			rosters[army_id] = squads.write()
 	var turn := StrategicTurn.start(roads, starts)
 	if turn == null:
@@ -186,28 +227,39 @@ func open(run: String, slot: String, survivors: CampaignState = null) -> StorySt
 		):
 			return null
 	var lands := StrategicHoldings.start(_holdings)
+	var opening := _stocks.duplicate(true)
+	if evacuation != null:
+		# The treasury starts with the exported purse, not the prototype's party
+		# grant. River and quarry stocks have independent geographic provenance.
+		opening[_holdings.account_for(player)] = {
+			"gold": evacuation.gold, "powder": evacuation.powder
+		}
 	var treasury := StrategicTreasury.start(
-		_stocks, _holdings.income_rules(), turn.day(), BATTLE_CREDITS
+		opening, _holdings.income_rules(), turn.day(), BATTLE_CREDITS
 	)
 	var bare := StoryStrategicSnapshot.capture(run, StoryCampaignState.new(), turn, slot)
 	if lands == null or treasury == null or bare == null:
 		return null
-	return (
-		StoryStrategicTransactions
-		. open(
-			bare,
-			{
-				"version": StoryStrategicEstate.VERSION,
-				"catalog": _holdings.write(),
-				"holdings": lands.write(),
-				"treasury": treasury.write(),
-				"rosters": rosters,
-				"permits": _permits.write(),
-				"recovery_days": _recovery_days,
-				"chain_stop": {},
-			}
-		)
-	)
+	var estate := {
+		"version": StoryStrategicEstate.VERSION,
+		"catalog": _holdings.write(),
+		"holdings": lands.write(),
+		"treasury": treasury.write(),
+		"rosters": rosters,
+		"permits": _permits.write(),
+		"recovery_days": _recovery_days,
+		"chain_stop": {},
+	}
+	if not retinue_rules.is_empty():
+		estate["version"] = StoryStrategicEstate.RETINUE_VERSION
+		estate["retinue_rules"] = retinue_rules.duplicate(true)
+		estate["retinue_plan"] = {}
+		estate["base_rules"] = base_rules.write()
+		estate["base_state"] = StrategicBaseState.start().write()
+	var result := StoryStrategicTransactions.open(bare, estate)
+	if result != null:
+		result.evacuation = evacuation
+	return result
 
 
 func _squads(army_id: String, survivors: CampaignState) -> StrategicArmyRoster:
@@ -291,6 +343,8 @@ func _read_armies(data: Dictionary, source: GameDB) -> void:
 		_army_rows[army_id] = row
 	if not _army_rows.has(army):
 		errors.append("strategy: the player's army is not listed")
+	elif not retinue_rules.is_empty() and _army_rows[army].get("actor") != player:
+		errors.append("strategy: retinue army is not the player's army")
 	for row in _rows(data, "orders"):
 		if not _army_rows.has(str(row.get("army", ""))) or not row.get("route") is Array:
 			errors.append("strategy: invalid order %s" % row.get("id"))
@@ -312,8 +366,31 @@ func _read_battles(data: Dictionary, source: GameDB) -> void:
 	for mission: String in story.prologue:
 		if not permits.has(mission):
 			errors.append("strategy: nobody pays for the battle " + mission)
-		if DataConvert.to_int(story.nodes[mission].get("days")) != 1:
-			errors.append("strategy: the battle %s must last one day" % mission)
+		var entry: Dictionary = story.nodes[mission]
+		var duration := DataConvert.to_int(entry.get("days"))
+		if duration > 1:
+			var calendar: Array = entry.get("calendar", [])
+			var permit: Dictionary = permits.get(mission, {})
+			var calendar_ok := not story.is_assault(mission) and not calendar.is_empty()
+			calendar_ok = (
+				calendar_ok
+				and (
+					DataConvert.to_int(permit.get("minutes"))
+					== duration * StrategicTurn.DAY_MINUTES
+				)
+			)
+			if calendar_ok:
+				calendar_ok = DataConvert.to_int((calendar[0] as Dictionary).get("day")) == 1
+				for terms: Dictionary in calendar:
+					if (
+						DataConvert.to_int(terms.get("day")) < duration
+						and terms.get("goal", "stand") != "stand"
+					):
+						calendar_ok = false
+			if not calendar_ok:
+				errors.append(
+					"strategy: battle %s needs a funded authored defence calendar" % mission
+				)
 		for ending in StoryOperationResult.ENDINGS:
 			if outcome_fact(mission, ending).length() > MAX_ID:
 				errors.append("strategy: the name of the battle %s is too long" % mission)

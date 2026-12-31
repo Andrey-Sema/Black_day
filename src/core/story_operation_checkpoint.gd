@@ -6,6 +6,7 @@ extends RefCounted
 const DIRECTORY := "user://story-operations"
 const REQUEST_KEY := "story_operation_v1"
 const SCOPE_KEY := "story_operation_checkpoint"
+const RETRY_KEY := "story_operation_retry_v1"
 const VERSION := 1
 const SCENARIO := 0  # existing written defense type, separate storage namespace
 const MAX_GENERATIONS := 2
@@ -199,8 +200,28 @@ static func _bound_save(
 		or not _matches_scope(actual as Dictionary, run_id, slot_id, generation)
 	):
 		return null
+	var attempts := SquadCommand.read_int(save.replay.setup.get(RETRY_KEY, 0))
+	if attempts < 0 or (save.replay.setup.has(RETRY_KEY) and attempts == 0):
+		return null
 	var bound := StoryOperationRequest.read(save.replay.setup.get(REQUEST_KEY))
-	return save if request.same_as(bound) else null
+	if not request.same_as(bound):
+		return null
+	if save.replay.setup.has(StoryOperationDayChain.KEY):
+		var chain := _chain(save)
+		if (
+			chain == null
+			or chain.local_day() > chain.duration
+			or chain.active_digest() != save.campaign.sha256_text()
+		):
+			return null
+		if (
+			chain.opening
+			!= StoryOperationReturnCapture.manifest(
+				save.replay.setup.get("story_operation_funding_v1")
+			)
+		):
+			return null
+	return save
 
 
 static func _scope_row(
@@ -257,7 +278,7 @@ static func _matches(
 		and pin["generation"] == generation
 		and pin["fingerprint"] == fingerprint
 		and pin["proof"] == save.checksum
-		and SquadCommand.read_int(pin["tick"]) == save.tick
+		and SquadCommand.read_int(pin["tick"]) == _elapsed(save)
 		and pin["origin_generation"] == scope["origin_generation"]
 		and pin["origin_fingerprint"] == scope["origin_fingerprint"]
 	)
@@ -268,7 +289,7 @@ static func _describe(generation: String, fingerprint: String, save: BattleSave)
 	return {
 		"generation": generation,
 		"fingerprint": fingerprint,
-		"tick": save.tick,
+		"tick": _elapsed(save),
 		"proof": save.checksum,
 		"origin_generation": scope["origin_generation"],
 		"origin_fingerprint": scope["origin_fingerprint"],
@@ -288,3 +309,119 @@ static func _fingerprint(path: String) -> String:
 	):
 		return ""
 	return sha.finish().hex_encode()
+
+
+static func _chain(save: BattleSave) -> StoryOperationDayChain:
+	return StoryOperationDayChain.read(save.replay.setup.get(StoryOperationDayChain.KEY))
+
+
+static func _elapsed(save: BattleSave) -> int:
+	var chain := _chain(save)
+	return save.tick + (chain.ticks() if chain != null else 0)
+
+
+static func binding_day(
+	run_id: String, slot_id: String, request: StoryOperationRequest, pin: Dictionary
+) -> int:
+	var save := restore_source(run_id, slot_id, request, pin)
+	if save == null:
+		return 0
+	var chain := _chain(save)
+	return chain.local_day() if chain != null else 1
+
+
+static func continues(
+	run_id: String,
+	slot_id: String,
+	request: StoryOperationRequest,
+	before: Dictionary,
+	after: Dictionary
+) -> bool:
+	var previous := restore_source(run_id, slot_id, request, before)
+	var following := restore_source(run_id, slot_id, request, after)
+	if previous == null or following == null:
+		return false
+	if (
+		SquadCommand.read_int(previous.replay.setup.get(RETRY_KEY, 0))
+		!= SquadCommand.read_int(following.replay.setup.get(RETRY_KEY, 0))
+	):
+		return false
+	var old := _chain(previous)
+	var next := _chain(following)
+	if old == null and next == null:
+		return following.tick >= previous.tick
+	if next == null or not next.continues(old):
+		return false
+	if next.local_day() == old.local_day():
+		return following.tick >= previous.tick
+	return next.days[old.days.size()]["ticks"] >= previous.tick
+
+
+static func terminal_continues(
+	run_id: String,
+	slot_id: String,
+	request: StoryOperationRequest,
+	pin: Dictionary,
+	result: StoryOperationResult
+) -> bool:
+	var previous := restore_source(run_id, slot_id, request, pin)
+	if previous == null or result == null:
+		return false
+	var manifest := StoryOperationReturnCapture.manifest(
+		previous.replay.setup.get("story_operation_funding_v1")
+	)
+	var plan := str(manifest.get("plan_digest", ""))
+	if result.strategic == null:
+		if not plan.is_empty():
+			return false
+	elif result.strategic.plan_digest() != plan:
+		return false
+	var chain := _chain(previous)
+	if chain == null:
+		return result.strategic == null or not result.strategic.multiday()
+	return chain.receipt_prefix(result.strategic, previous.tick)
+
+
+static func retry_continues(
+	run_id: String,
+	slot_id: String,
+	request: StoryOperationRequest,
+	before: Dictionary,
+	after: Dictionary
+) -> bool:
+	var previous := restore_source(run_id, slot_id, request, before)
+	var following := restore_source(run_id, slot_id, request, after)
+	if (
+		previous == null
+		or following == null
+		or following.tick != 0
+		or not following.replay.commands.is_empty()
+	):
+		return false
+	if (
+		after.get("origin_generation") != before.get("generation")
+		or after.get("origin_fingerprint") != before.get("fingerprint")
+	):
+		return false
+	if following.campaign != previous.campaign:
+		return false
+	var old := previous.replay.to_dict()
+	var fresh := following.replay.to_dict()
+	old["commands"] = []
+	var old_setup: Dictionary = old["setup"]
+	var fresh_setup: Dictionary = fresh["setup"]
+	old_setup.erase(SCOPE_KEY)
+	fresh_setup.erase(SCOPE_KEY)
+	var attempts := SquadCommand.read_int(old_setup.get(RETRY_KEY, 0))
+	if SquadCommand.read_int(fresh_setup.get(RETRY_KEY, 0)) != attempts + 1:
+		return false
+	old_setup.erase(RETRY_KEY)
+	fresh_setup.erase(RETRY_KEY)
+	return old == fresh
+
+
+static func can_cancel(
+	run_id: String, slot_id: String, request: StoryOperationRequest, pin: Dictionary
+) -> bool:
+	var save := restore_source(run_id, slot_id, request, pin)
+	return save != null and not save.replay.setup.has(RETRY_KEY)

@@ -23,6 +23,10 @@ static func encode(profile: StoryProfile) -> String:
 		"battle": CampaignCodec.encode(profile.battle) if profile.battle != null else "",
 		"verified": profile.verified,
 	}
+	if profile.strategic_prologue:
+		data["strategic_prologue"] = true
+	if not profile.strategic_receipt.is_empty():
+		data["strategic_receipt"] = profile.strategic_receipt
 	# Godot reads JSON numbers as floats: sign what decode() will see (keep ranks are numbers).
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
 	return JSON.stringify(
@@ -50,6 +54,14 @@ static func decode(text: String, db: GameDB) -> StoryProfile:
 	elif str(root.get("checksum", "")) != _hash(data):
 		return null
 	var profile := StoryProfile.new()
+	if data.has("strategic_prologue"):
+		if (
+			version != VERSION
+			or not data["strategic_prologue"] is bool
+			or not data["strategic_prologue"]
+		):
+			return null
+		profile.strategic_prologue = true
 	profile.verified = version >= FIRST_SIGNED and DataConvert.to_bool(data.get("verified"))
 	profile.name = str(data.get("name", ""))
 	if not StoryCatalog.valid_id(profile.name):
@@ -84,7 +96,33 @@ static func decode(text: String, db: GameDB) -> StoryProfile:
 		if profile.prologue_end == "evacuated" and not profile.prologue_done.is_empty():
 			evacuated = profile.prologue_done[-1]
 		profile.battle = CampaignCodec.decode(saved, db, false, true, evacuated)
-		if not _valid_battle(profile, db.story):
+		if (
+			not _valid_battle(profile, db.story)
+			or profile.strategic_prologue != profile.battle.strategic_prologue
+			or (not profile.strategic_prologue and not profile.battle.evacuation_cargo.is_empty())
+		):
+			return null
+	if profile.strategic_prologue and not profile.completed.is_empty():
+		return null
+	if data.has("strategic_receipt"):
+		if not profile.strategic_prologue:
+			return null
+		if (
+			profile.battle == null
+			or profile.battle.story_id != StoryOperationPrologue.MISSION
+			or profile.battle.phase != CampaignState.Phase.VICTORY
+			or profile.battle.evacuation_cargo.is_empty()
+		):
+			return null
+		profile.strategic_receipt = StoryOperationPrologue.read(
+			data["strategic_receipt"], profile.battle.day
+		)
+		if (
+			profile.strategic_receipt.is_empty()
+			or profile.strategic_receipt["ending"] != profile.prologue_end
+			or not StoryOperationPrologue.matches_load(profile.battle, profile.strategic_receipt)
+			or not profile.completed.is_empty()
+		):
 			return null
 	return profile
 
