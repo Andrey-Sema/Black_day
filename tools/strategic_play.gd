@@ -64,6 +64,35 @@ func _play(chapter: StrategicChapter, level: int) -> bool:
 func _battle(campaign: StrategicCampaign, level: int) -> bool:
 	var mission := campaign.snapshot.pending_request().mission_id
 	var before := _men(campaign)
+	var offer := campaign.retinue_offer()
+	if DataConvert.to_bool(offer.get("enabled")):
+		if not DataConvert.to_bool(offer.get("can_prepare")):
+			# Recover only through the same actually funded field-replenishment action.
+			if not campaign.recruit():
+				print(
+					(
+						"STRATEGIC level=%d %s no deployable retinue: %s"
+						% [level, mission, campaign.problem]
+					)
+				)
+				return false
+			offer = campaign.retinue_offer()
+		var contribution: Dictionary = offer.get("defaults", {})
+		if not campaign.configure_retinue(
+			PackedInt32Array(contribution.get("deployed", []) as Array),
+			PackedInt32Array(contribution.get("reserve", []) as Array),
+			DataConvert.to_int(contribution.get("gold")),
+			DataConvert.to_int(contribution.get("powder")),
+			str(contribution.get("source", ""))
+		):
+			print("STRATEGIC level=%d %s retinue refused: %s" % [level, mission, campaign.problem])
+			return false
+		print(
+			(
+				"STRATEGIC contribution level=%d mission=%s %s"
+				% [level, mission, JSON.stringify(contribution)]
+			)
+		)
 	if not campaign.fight(1):
 		print("STRATEGIC level=%d %s not admitted: %s" % [level, mission, campaign.problem])
 		return false

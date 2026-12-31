@@ -11590,3 +11590,144 @@ msgstr "Золото потрачено или потеряно: %d · допо�
 
 msgid "People returning: %d"
 msgstr "Возвращаются: %d человек"
+
+msgid "Rename squad"
+msgstr "Переименовать отряд"
+
+msgid "Squad name"
+msgstr "Название отряда"
+
+msgid "Save squad name"
+msgstr "Сохранить название отряда"
+
+msgid "%s #%d · tier %d · XP %d"
+msgstr "%s №%d · ступень %d · опыт %d"
+
+msgid "%d fit / %d wounded"
+msgstr "%d боеспособных / %d раненых"
+
+msgid "Unavailable during training"
+msgstr "Недоступен во время обучения"
+
+msgid "Retinue base"
+msgstr "База дружины"
+
+msgid "Retinue reinforcements"
+msgstr "Пополнение дружины"
+
+msgid "Prepare the retinue"
+msgstr "Подготовить дружину"
+
+msgid "Only deployed fit soldiers are at risk. Reserve and unassigned squads remain with the column."
+msgstr "Рискуют только боеспособные бойцы выбранных отрядов. Запас и остальные отряды остаются в колонне."
+
+msgid "Siege gold"
+msgstr "Осадное золото"
+
+msgid "Powder source"
+msgstr "Источник пороха"
+
+msgid "Carried powder"
+msgstr "Порох в обозе"
+
+msgid "Local stock"
+msgstr "Местный склад"
+
+msgid "Powder for battle"
+msgstr "Порох на бой"
+
+msgid "Choose squads"
+msgstr "Выбрать отряды"
+
+msgid "Confirm plan and enter battle"
+msgstr "Подтвердить план и начать бой"
+
+msgid "Back to strategic map"
+msgstr "Назад на стратегическую карту"
+
+msgid "No legal deployment is available. Return to the map to replenish the retinue."
+msgstr "Нет допустимой дружины для боя. Вернись на карту, чтобы пополнить дружину."
+
+msgid "Remain with column"
+msgstr "Остаться в колонне"
+
+msgid "Carried: %d · local: %d · limit: %d"
+msgstr "В обозе: %d · на складе: %d · потолок: %d"
+
+msgid "Deployed: %d / %d · reserve: %d / %d · remaining squads: %d"
+msgstr "В бою: %d / %d · в запасе: %d / %d · остальных отрядов: %d"
+
+msgid "At risk: %d fit people, %d gold, %d powder. Siege gold limit: %d; treasury: %d."
+msgstr "Под риском: %d боеспособных, %d золота, %d пороха. Потолок осадного золота: %d; в казне: %d."
+
+msgid "The retinue plan was refused. Your strategic save was not changed."
+msgstr "План дружины отклонён. Стратегическое сохранение не изменилось."
+
+msgid "Squad name saved. Confirm the deployment when ready."
+msgstr "Название отряда сохранено. Подтверди расстановку, когда будешь готов."
+
+msgid "The squad name was refused."
+msgstr "Название отряда отклонено."
+
+msgid "Treasury: %d gold"
+msgstr "Казна: %d золота"
+
+msgid "Experimental one-building training branch; prices and location are provisional."
+msgstr "Экспериментальная ветка обучения в одном здании. Цены и расположение временные."
+
+msgid "Treasury: %d gold · available equipment: %d"
+msgstr "Казна: %d золота · доступно комплектов снаряжения: %d"
+
+msgid "Training: %d days · minimum XP: %d"
+msgstr "Обучение: %d дней · минимум опыта: %d"
+
+msgid "Squad #%d is training until day %d: %s → %s"
+msgstr "Отряд №%d обучается до дня %d: %s → %s"
+
+msgid "Advance the calendar on the strategic map to complete training."
+msgstr "Продвинь календарь на стратегической карте, чтобы закончить обучение."
+
+msgid "Start training: %d gold + %d equipment"
+msgstr "Начать обучение: %d золота + %d комплектов снаряжения"
+
+msgid "Recruit %s · %d people · %d gold"
+msgstr "Нанять %s · %d бойцов · %d золота"
+
+msgid "The training building is not available at this location."
+msgstr "Здесь нет здания для обучения."
+
+msgid "The training building is already occupied."
+msgstr "Обучение в здании уже идёт."
+
+msgid "This squad does not match the training branch."
+msgstr "Этот отряд не подходит для повышения."
+
+msgid "No fit soldiers in this squad."
+msgstr "В этом отряде нет боеспособных бойцов."
+
+msgid "This squad needs more experience."
+msgstr "Недостаточно боевого опыта."
+
+msgid "Not enough treasury gold."
+msgstr "Недостаточно золота в казне."
+
+msgid "No equipment kit is available in this base's stock."
+msgstr "На складе базы нет комплекта снаряжения."
+
+msgid "No vacant retinue slot."
+msgstr "Все места дружины заняты."
+
+msgid "The base action was refused. Your strategic save has not changed."
+msgstr "Действие на базе отклонено. Стратегическое сохранение не изменилось."
+
+msgid "Local squads hired: %d. They do not join the permanent retinue."
+msgstr "Нанято местных отрядов: %d. В постоянную дружину они не входят."
+
+msgid "Permanent retinue after the operation:"
+msgstr "Постоянная дружина после боя:"
+
+msgid "No squad matches this training branch yet."
+msgstr "Пока нет подходящего отряда для этой ветки обучения."
+
+msgid "No fit squads. Wait for recovery or treasury income, then replenish at a friendly site."
+msgstr "Нет боеспособных отрядов. Дождись выздоровления или дохода казны и пополни дружину в дружественном пункте."

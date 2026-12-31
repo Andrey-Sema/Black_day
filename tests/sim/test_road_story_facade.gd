@@ -50,6 +50,19 @@ func test_story_choice_survives_real_route_defeat_ownership_and_reload() -> void
 	assert_eq(campaign.snapshot.pending_request().mission_id, "river_watch")
 	assert_eq(campaign.story_offers().size(), 0, "no story mutation while battle is pending")
 	assert_false(campaign.choose_story("river_lost", "revise"))
+	var offer := campaign.retinue_offer()
+	if DataConvert.to_bool(offer.get("enabled")):
+		var contribution: Dictionary = offer.get("defaults", {})
+		assert_true(
+			campaign.configure_retinue(
+				PackedInt32Array(contribution.get("deployed", []) as Array),
+				PackedInt32Array(contribution.get("reserve", []) as Array),
+				DataConvert.to_int(contribution.get("gold")),
+				DataConvert.to_int(contribution.get("powder")),
+				str(contribution.get("source", ""))
+			),
+			campaign.problem
+		)
 	assert_true(campaign.fight(31), campaign.problem)
 	for i in 130:
 		if campaign.battle.world().get_winner() != SimWorld.NO_WINNER:
