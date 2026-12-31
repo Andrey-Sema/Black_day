@@ -137,6 +137,7 @@ func valid_for(snapshot: StoryStrategicSnapshot) -> bool:
 		or holdings.latest_change_day() > snapshot.turn.day()
 		or not holdings.choices_match(snapshot.story)
 		or not _chain_stop_matches(snapshot)
+		or not _retreat_matches(snapshot)
 	):
 		return false
 	var request := snapshot.pending_request()
@@ -308,15 +309,15 @@ func _title_matches(policy: Dictionary, site: String) -> bool:
 	)
 
 
-func accept(result: StoryOperationResult, day: int) -> bool:
-	if result == null or not rosters.has(result.request.army_id):
+func accept(result: StoryOperationResult, day: int, retreat := false) -> bool:
+	if result == null or result.succeeded() == retreat or not rosters.has(result.request.army_id):
 		return false
 	var permit := permits.permit(result.request)
 	if permit.is_empty():
 		return false
 	var id := result.request.army_id
-	var returning := rosters[id].after_operation(result, day, recovery_days)
-	if returning == null or not treasury.settle(result):
+	var returning := rosters[id].after_operation(result, day, recovery_days, retreat)
+	if returning == null or not treasury.settle(result, retreat):
 		return false
 	var policy: Dictionary = permit["control"]
 	var change := str(policy.get(result.ending, ""))
@@ -342,3 +343,15 @@ func cancel(receipt: StoryOperationCancellation, day: int) -> bool:
 	rosters[id] = roster
 	chain_stop = {}
 	return true
+
+
+func _retreat_matches(snapshot: StoryStrategicSnapshot) -> bool:
+	var last := snapshot.last_request()
+	return (
+		snapshot.retreat_token.is_empty()
+		if last == null
+		else (
+			(treasury.operation_status(last.operation_id) == "retreated")
+			== (not snapshot.retreat_token.is_empty())
+		)
+	)

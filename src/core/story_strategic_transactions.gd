@@ -62,7 +62,7 @@ static func stage_launch(
 
 static func advance(before: StoryStrategicSnapshot, minutes: int) -> StoryStrategicSnapshot:
 	var next := _funded_copy(before)
-	if next == null or minutes < 1 or minutes > MAX_ADVANCE:
+	if next == null or next.pending_defeat != null or minutes < 1 or minutes > MAX_ADVANCE:
 		return null
 	var old := next.turn.minute()
 	var request := next.pending_request()
@@ -113,7 +113,12 @@ static func schedule(
 static func checkpoint(
 	before: StoryStrategicSnapshot, binding: Dictionary
 ) -> StoryStrategicSnapshot:
-	if before == null or before.estate == null or binding.is_empty():
+	if (
+		before == null
+		or before.estate == null
+		or before.pending_defeat != null
+		or binding.is_empty()
+	):
 		return null
 	var request := before.pending_request()
 	if request == null or before.estate.funded_input(request).is_empty():
@@ -154,6 +159,8 @@ static func settle(
 	if (
 		next == null
 		or result == null
+		or not result.succeeded()
+		or next.pending_defeat != null
 		or not result.matches(next.run_id, next.slot_id, next.pending_request())
 		or result.origin_generation != next.active_generation
 		or result.origin_fingerprint != next.active_digest
@@ -169,6 +176,7 @@ static func settle(
 	_clear_active(next)
 	next.receipt = StoryOperationResult.read(result.write())
 	next.cancellation = null
+	next.retreat_token = ""
 	return next if not next.write().is_empty() else null
 
 
@@ -200,10 +208,14 @@ static func cancel(
 	if (
 		next == null
 		or cancelled == null
+		or next.pending_defeat != null
 		or not cancelled.matches(next.run_id, next.slot_id, next.pending_request())
 		or cancelled.origin_generation != next.active_generation
 		or cancelled.origin_fingerprint != next.active_digest
 		or next.active_tick != 0
+		or not Storage.can_cancel(
+			next.run_id, next.slot_id, next.active_request, next.active_binding()
+		)
 	):
 		return null
 	if not next.estate.cancel(cancelled, next.turn.day()):
@@ -212,6 +224,7 @@ static func cancel(
 		return null
 	_clear_active(next)
 	next.receipt = null
+	next.retreat_token = ""
 	next.cancellation = StoryOperationCancellation.read(cancelled.write())
 	return next if not next.write().is_empty() else null
 
@@ -220,6 +233,8 @@ static func cancel(
 ## and durable request/disposition identity. Here reconstruct every resource-affecting
 ## transition from the old signed snapshot, never from the candidate's resource numbers.
 static func continues(before: StoryStrategicSnapshot, after: StoryStrategicSnapshot) -> bool:
+	if before.evacuation_record() != after.evacuation_record():
+		return false
 	if before.estate == null:
 		return after.estate == null and _bare_clock_continues(before, after)
 	if after.estate == null:
@@ -230,14 +245,30 @@ static func continues(before: StoryStrategicSnapshot, after: StoryStrategicSnaps
 	if elapsed < 0 or elapsed > MAX_ADVANCE:
 		return false
 	if old != null and not old.same_as(new):
+		if not after.retreat_token.is_empty():
+			return _same_resources_and_turn(retreat(before, after.retreat_token), after)
 		if elapsed != 0:
-			return false
+			return _same_resources_and_turn(finish_success(before, after.receipt), after)
 		var terminal: StoryStrategicSnapshot = (
 			settle(before, after.receipt)
 			if after.receipt != null
 			else cancel(before, after.cancellation)
 		)
 		return _same_resources_and_turn(terminal, after)
+	if before.pending_defeat != null:
+		if after.pending_defeat == null:
+			return _same_resources_and_turn(retry(before, after.active_binding()), after)
+		return (
+			elapsed == 0
+			and before.active_binding() == after.active_binding()
+			and _same_resources_and_turn(before, after)
+		)
+	if after.pending_defeat != null:
+		return (
+			elapsed == 0
+			and before.active_binding() == after.active_binding()
+			and _same_resources_and_turn(record_defeat(before, after.pending_defeat), after)
+		)
 	if elapsed > 0:
 		# Saving new map time and a new native generation together is unnecessary and
 		# complicates ownership: finish either transaction and recommit from its result.
@@ -277,6 +308,8 @@ static func _same_resources_and_turn(
 		and expected.turn.write() == after.turn.write()
 		and expected.estate.write() == after.estate.write()
 		and expected.story.to_dict() == after.story.to_dict()
+		and expected.retreat_token == after.retreat_token
+		and _defeat_row(expected.pending_defeat) == _defeat_row(after.pending_defeat)
 	)
 
 
@@ -319,6 +352,7 @@ static func _bare_clock_continues(
 
 
 static func _clear_active(snapshot: StoryStrategicSnapshot) -> void:
+	snapshot.pending_defeat = null
 	snapshot.active_request = null
 	snapshot.active_generation = ""
 	snapshot.active_digest = ""
@@ -336,3 +370,91 @@ static func _copy(source: StoryStrategicSnapshot) -> StoryStrategicSnapshot:
 
 static func _funded_copy(source: StoryStrategicSnapshot) -> StoryStrategicSnapshot:
 	return _copy(source) if source != null and source.estate != null else null
+
+
+## True native defeat is durable before a player can choose. No reserve is
+## settled, and an untouched retry remains distinct from ordinary cancellation.
+static func record_defeat(
+	before: StoryStrategicSnapshot, result: StoryOperationResult
+) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if next == null or next.pending_defeat != null or result == null:
+		return null
+	next.pending_defeat = StoryOperationResult.read(result.write())
+	return next if not next.write().is_empty() else null
+
+
+static func retry(before: StoryStrategicSnapshot, binding: Dictionary) -> StoryStrategicSnapshot:
+	if (
+		before == null
+		or before.pending_defeat == null
+		or not Storage.retry_continues(
+			before.run_id, before.slot_id, before.active_request, before.active_binding(), binding
+		)
+	):
+		return null
+	var raw := before.write()
+	if raw.is_empty():
+		return null
+	var active := binding.duplicate(true)
+	active["request"] = before.active_request.write()
+	raw["active"] = active
+	raw["pending_defeat"] = {}
+	return StoryStrategicSnapshot.read(before.turn.road_map(), raw)
+
+
+static func retreat(before: StoryStrategicSnapshot, token: String) -> StoryStrategicSnapshot:
+	var next := _funded_copy(before)
+	if next == null or next.pending_defeat == null:
+		return null
+	var result := next.pending_defeat
+	var quote := StoryOperationRetreat.quote(result)
+	if quote.is_empty() or quote["token"] != token:
+		return null
+	var window := next.turn.operation_window()
+	var end := mini(
+		DataConvert.to_int(window.get("end_minute")),
+		(
+			DataConvert.to_int(window.get("start_minute"))
+			+ result.strategic.completed_days() * StrategicTurn.DAY_MINUTES
+		)
+	)
+	var elapsed := end - next.turn.minute()
+	if elapsed < 0 or elapsed > MAX_ADVANCE:
+		return null
+	if elapsed > 0:
+		if (
+			next.turn.advance_operation(elapsed) != elapsed
+			or not next.estate.advance_calendar(next.turn.day(), result.request.army_id)
+		):
+			return null
+	if (
+		not next.estate.accept(result, next.turn.day(), true)
+		or not next.turn.retreat_operation(result, next.run_id, next.slot_id)
+	):
+		return null
+	_clear_active(next)
+	next.receipt = StoryOperationResult.read(result.write())
+	next.cancellation = null
+	next.retreat_token = token
+	return next if not next.write().is_empty() else null
+
+
+static func _defeat_row(result: StoryOperationResult) -> Dictionary:
+	return result.write() if result != null else {}
+
+
+## Success and its last authorized day are committed as one map generation;
+## a crash cannot leave a full clock pointing at an earlier partial native tick.
+static func finish_success(
+	before: StoryStrategicSnapshot, result: StoryOperationResult
+) -> StoryStrategicSnapshot:
+	if before == null or result == null or not result.succeeded() or before.pending_defeat != null:
+		return null
+	var next := before
+	while not next.turn.operation_ready():
+		var until := DataConvert.to_int(next.turn.operation_window().get("end_minute"))
+		next = advance(next, mini(MAX_ADVANCE, until - next.turn.minute()))
+		if next == null:
+			return null
+	return settle(next, result)

@@ -18,7 +18,6 @@ const PORTRAITS: Dictionary[String, Texture2D] = {
 	"black_shafrano": preload("res://assets/art/portraits/black_shafrano.png"),
 }
 
-## Keep upgrade rules (renown costs and effects), set by the HUD.
 var keep_rules: KeepRules
 var demo: bool = OS.has_feature("demo")
 var _catalog: StoryCatalog
@@ -374,7 +373,11 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 		tr("Campaign profile: %s")
 		% (tr("Default profile") if profile.name == "default" else profile.name)
 	)
+	_profile_button.visible = not profile.strategic_prologue
+	_map_frame.visible = not profile.strategic_prologue
 	var progress := Vector2i(profile.completed.size(), catalog.order.size())
+	if profile.strategic_prologue:
+		progress = Vector2i(profile.prologue_done.size(), catalog.prologue.size())
 	if demo:
 		progress = Demo.progress(catalog, profile)
 	_progress.text = tr("Campaign stages completed: %d / %d") % [progress.x, progress.y]
@@ -386,9 +389,9 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 	_notice.visible = not _profile_edit.visible and not _notice.text.is_empty()
 	var finished := Demo.completed(catalog, profile)
 	_demo_end.visible = finished
-	_act_nav.visible = not finished
+	_act_nav.visible = not finished and not profile.strategic_prologue
 	_columns.visible = not finished
-	_upgrades.visible = not finished
+	_upgrades.visible = not finished and not profile.strategic_prologue
 	if finished:
 		_return_to_battle.hide()
 		_deploy.disabled = true
@@ -425,7 +428,10 @@ func _board() -> void:
 func _select(id: String) -> void:
 	if _catalog == null or not _catalog.nodes.has(id):
 		return
-	if demo and not Demo.includes(_catalog, id):
+	if (
+		(_profile.strategic_prologue and id not in _catalog.prologue)
+		or (demo and not Demo.includes(_catalog, id))
+	):
 		return
 	_selected = id
 	_last_choice[_act] = id
@@ -463,7 +469,6 @@ func _active() -> String:
 	return "" if demo and not Demo.includes(_catalog, id) else id
 
 
-## The selected scene before the campaign is behind: the next one is to be shown.
 func _prologue_over(catalog: StoryCatalog, profile: StoryProfile) -> bool:
 	return _selected in catalog.prologue and _selected in profile.prologue_done
 
@@ -535,7 +540,7 @@ static func _speaker_title(speaker: String) -> String:
 func _options() -> void:
 	for child in _upgrades.get_children():
 		child.free()
-	if not _active().is_empty():
+	if _profile.strategic_prologue or not _active().is_empty():
 		return
 	var options := _profile.research_options(_catalog)
 	for item: Dictionary in options:

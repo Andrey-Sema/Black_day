@@ -1,0 +1,799 @@
+{
+	"_doc": "P4 draft scenes, based on BD-C485–C493, C536–C538, C579–C588. The river, bridge, posts and Union general stay unnamed. No promises of reward, additional forces, garrison rights or new legal title; no secret ending text. Bruno is remembered, not claimed to have evacuated (native roster has no identified Bruno). Relationships are explicitly Ferdinand's attitudes, not private NPC knowledge or promises of aid. Authored dialogue draft for review, not a change to the Bible.",
+	"version": 1,
+	"actors": [
+		"ferdinand",
+		"bruno",
+		"reinhard",
+		"inhabitants",
+		"company"
+	],
+	"facts": [
+		"river_watch_held",
+		"river_watch_lost",
+		"quarry_stand_held",
+		"quarry_stand_lost",
+		"quarry_assessed"
+	],
+	"relation_states": [
+		"trust",
+		"independence",
+		"care",
+		"duty",
+		"hope",
+		"caution",
+		"gratitude",
+		"doubt",
+		"respect",
+		"discipline",
+		"openness",
+		"reserve"
+	],
+	"localization_keys": [
+		"road.fork_council.title",
+		"road.fork_council.body",
+		"road.fork_council.listen",
+		"road.fork_council.independent",
+		"road.fork_inventory.title",
+		"road.fork_inventory.body",
+		"road.fork_inventory.continue",
+		"road.mill_road.title",
+		"road.mill_road.body",
+		"road.mill_road.people",
+		"road.mill_road.passage",
+		"road.road_dawn.title",
+		"road.road_dawn.body",
+		"road.road_dawn.hope",
+		"road.road_dawn.caution",
+		"road.river_held.title",
+		"road.river_held.body",
+		"road.river_held.credit",
+		"road.river_held.question",
+		"road.river_lost.title",
+		"road.river_lost.body",
+		"road.river_lost.credit",
+		"road.river_lost.question",
+		"road.river_occupation.title",
+		"road.river_occupation.body",
+		"road.river_occupation.continue",
+		"road.quarry_held.title",
+		"road.quarry_held.body",
+		"road.quarry_held.honor",
+		"road.quarry_held.duty",
+		"road.quarry_lost.title",
+		"road.quarry_lost.body",
+		"road.quarry_lost.honor",
+		"road.quarry_lost.duty",
+		"road.quarry_occupation.title",
+		"road.quarry_occupation.body",
+		"road.quarry_occupation.continue",
+		"road.road_letter.title",
+		"road.road_letter.body",
+		"road.road_letter.continue",
+		"road.reinhard_council.title",
+		"road.reinhard_council.body",
+		"road.reinhard_council.open",
+		"road.reinhard_council.reserved",
+		"road.reinhard_open.title",
+		"road.reinhard_open.body",
+		"road.reinhard_open.continue",
+		"road.reinhard_reserved.title",
+		"road.reinhard_reserved.body",
+		"road.reinhard_reserved.continue",
+		"road.ui.refused",
+		"road.ui.recorded",
+		"road.ui.continue",
+		"road.river_held.revise",
+		"road.river_held.persist",
+		"road.river_lost.revise",
+		"road.river_lost.persist",
+		"road.road_letter.discipline",
+		"road.reinhard_council.trust_after_caution",
+		"road.reinhard_council.keep_caution"
+	],
+	"events": [
+		{
+			"id": "fork_council",
+			"trigger": "arrival_west_fork",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 100,
+			"presentation": {
+				"title_key": "road.fork_council.title",
+				"body_key": "road.fork_council.body"
+			},
+			"choices": [
+				{
+					"id": "listen",
+					"label_key": "road.fork_council.listen",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "bruno",
+							"value": "trust"
+						}
+					]
+				},
+				{
+					"id": "independent",
+					"label_key": "road.fork_council.independent",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "bruno",
+							"value": "independence"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "fork_inventory",
+			"trigger": "arrival_west_fork",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 99,
+			"presentation": {
+				"title_key": "road.fork_inventory.title",
+				"body_key": "road.fork_inventory.body"
+			},
+			"choices": [
+				{
+					"id": "continue",
+					"label_key": "road.fork_inventory.continue",
+					"effects": []
+				}
+			]
+		},
+		{
+			"id": "mill_road",
+			"trigger": "arrival_river_mill",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 65,
+			"presentation": {
+				"title_key": "road.mill_road.title",
+				"body_key": "road.mill_road.body"
+			},
+			"choices": [
+				{
+					"id": "people",
+					"label_key": "road.mill_road.people",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "inhabitants",
+							"value": "care"
+						}
+					]
+				},
+				{
+					"id": "passage",
+					"label_key": "road.mill_road.passage",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "inhabitants",
+							"value": "duty"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "road_dawn",
+			"trigger": "dawn",
+			"actor": "ferdinand",
+			"from_day": 2,
+			"category": "mandatory",
+			"priority": 62,
+			"presentation": {
+				"title_key": "road.road_dawn.title",
+				"body_key": "road.road_dawn.body"
+			},
+			"choices": [
+				{
+					"id": "hope",
+					"label_key": "road.road_dawn.hope",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "reinhard",
+							"value": "hope"
+						}
+					]
+				},
+				{
+					"id": "caution",
+					"label_key": "road.road_dawn.caution",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "reinhard",
+							"value": "caution"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "river_held",
+			"trigger": "outcome",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 90,
+			"presentation": {
+				"title_key": "road.river_held.title",
+				"body_key": "road.river_held.body"
+			},
+			"choices": [
+				{
+					"id": "credit",
+					"label_key": "road.river_held.credit",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "bruno",
+							"value": "gratitude"
+						}
+					],
+					"requires": [
+						{
+							"relation": "bruno",
+							"is": "trust"
+						}
+					]
+				},
+				{
+					"id": "question",
+					"label_key": "road.river_held.question",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "bruno",
+							"value": "doubt"
+						}
+					],
+					"requires": [
+						{
+							"relation": "bruno",
+							"is": "trust"
+						}
+					]
+				},
+				{
+					"id": "revise",
+					"label_key": "road.river_held.revise",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "bruno",
+							"value": "gratitude"
+						}
+					],
+					"requires": [
+						{
+							"relation": "bruno",
+							"is": "independence"
+						}
+					]
+				},
+				{
+					"id": "persist",
+					"label_key": "road.river_held.persist",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "bruno",
+							"value": "doubt"
+						}
+					],
+					"requires": [
+						{
+							"relation": "bruno",
+							"is": "independence"
+						}
+					]
+				}
+			],
+			"requires": [
+				{
+					"fact": "river_watch_held",
+					"is": true
+				}
+			]
+		},
+		{
+			"id": "river_lost",
+			"trigger": "outcome",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 90,
+			"presentation": {
+				"title_key": "road.river_lost.title",
+				"body_key": "road.river_lost.body"
+			},
+			"choices": [
+				{
+					"id": "credit",
+					"label_key": "road.river_lost.credit",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "bruno",
+							"value": "gratitude"
+						}
+					],
+					"requires": [
+						{
+							"relation": "bruno",
+							"is": "trust"
+						}
+					]
+				},
+				{
+					"id": "question",
+					"label_key": "road.river_lost.question",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "bruno",
+							"value": "doubt"
+						}
+					],
+					"requires": [
+						{
+							"relation": "bruno",
+							"is": "trust"
+						}
+					]
+				},
+				{
+					"id": "revise",
+					"label_key": "road.river_lost.revise",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "bruno",
+							"value": "gratitude"
+						}
+					],
+					"requires": [
+						{
+							"relation": "bruno",
+							"is": "independence"
+						}
+					]
+				},
+				{
+					"id": "persist",
+					"label_key": "road.river_lost.persist",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "bruno",
+							"value": "doubt"
+						}
+					],
+					"requires": [
+						{
+							"relation": "bruno",
+							"is": "independence"
+						}
+					]
+				}
+			],
+			"requires": [
+				{
+					"fact": "river_watch_lost",
+					"is": true
+				}
+			]
+		},
+		{
+			"id": "river_occupation",
+			"trigger": "control_river_lost",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 89,
+			"presentation": {
+				"title_key": "road.river_occupation.title",
+				"body_key": "road.river_occupation.body"
+			},
+			"choices": [
+				{
+					"id": "continue",
+					"label_key": "road.river_occupation.continue",
+					"effects": []
+				}
+			]
+		},
+		{
+			"id": "quarry_held",
+			"trigger": "outcome",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 88,
+			"presentation": {
+				"title_key": "road.quarry_held.title",
+				"body_key": "road.quarry_held.body"
+			},
+			"choices": [
+				{
+					"id": "honor",
+					"label_key": "road.quarry_held.honor",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "company",
+							"value": "respect"
+						},
+						{
+							"kind": "set_fact",
+							"fact": "quarry_assessed",
+							"value": true
+						}
+					]
+				},
+				{
+					"id": "duty",
+					"label_key": "road.quarry_held.duty",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "company",
+							"value": "discipline"
+						},
+						{
+							"kind": "set_fact",
+							"fact": "quarry_assessed",
+							"value": true
+						}
+					]
+				}
+			],
+			"requires": [
+				{
+					"fact": "quarry_stand_held",
+					"is": true
+				}
+			]
+		},
+		{
+			"id": "quarry_lost",
+			"trigger": "outcome",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 88,
+			"presentation": {
+				"title_key": "road.quarry_lost.title",
+				"body_key": "road.quarry_lost.body"
+			},
+			"choices": [
+				{
+					"id": "honor",
+					"label_key": "road.quarry_lost.honor",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "company",
+							"value": "respect"
+						},
+						{
+							"kind": "set_fact",
+							"fact": "quarry_assessed",
+							"value": true
+						}
+					]
+				},
+				{
+					"id": "duty",
+					"label_key": "road.quarry_lost.duty",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "company",
+							"value": "discipline"
+						},
+						{
+							"kind": "set_fact",
+							"fact": "quarry_assessed",
+							"value": true
+						}
+					]
+				}
+			],
+			"requires": [
+				{
+					"fact": "quarry_stand_lost",
+					"is": true
+				}
+			]
+		},
+		{
+			"id": "quarry_occupation",
+			"trigger": "control_quarry_lost",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 87,
+			"presentation": {
+				"title_key": "road.quarry_occupation.title",
+				"body_key": "road.quarry_occupation.body"
+			},
+			"choices": [
+				{
+					"id": "continue",
+					"label_key": "road.quarry_occupation.continue",
+					"effects": []
+				}
+			]
+		},
+		{
+			"id": "road_letter",
+			"trigger": "dawn",
+			"actor": "ferdinand",
+			"from_day": 3,
+			"category": "mandatory",
+			"priority": 61,
+			"presentation": {
+				"title_key": "road.road_letter.title",
+				"body_key": "road.road_letter.body"
+			},
+			"choices": [
+				{
+					"id": "continue",
+					"label_key": "road.road_letter.continue",
+					"effects": [],
+					"requires": [
+						{
+							"relation": "company",
+							"is": "respect"
+						}
+					]
+				},
+				{
+					"id": "discipline",
+					"label_key": "road.road_letter.discipline",
+					"effects": [],
+					"requires": [
+						{
+							"relation": "company",
+							"is": "discipline"
+						}
+					]
+				}
+			],
+			"requires": [
+				{
+					"fact": "quarry_assessed",
+					"is": true
+				}
+			]
+		},
+		{
+			"id": "reinhard_council",
+			"trigger": "arrival_reinhard_lands",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 50,
+			"presentation": {
+				"title_key": "road.reinhard_council.title",
+				"body_key": "road.reinhard_council.body"
+			},
+			"choices": [
+				{
+					"id": "open",
+					"label_key": "road.reinhard_council.open",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "reinhard",
+							"value": "openness"
+						}
+					],
+					"requires": [
+						{
+							"relation": "reinhard",
+							"is": "hope"
+						}
+					]
+				},
+				{
+					"id": "reserved",
+					"label_key": "road.reinhard_council.reserved",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "reinhard",
+							"value": "reserve"
+						}
+					],
+					"requires": [
+						{
+							"relation": "reinhard",
+							"is": "hope"
+						}
+					]
+				},
+				{
+					"id": "trust_after_caution",
+					"label_key": "road.reinhard_council.trust_after_caution",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "reinhard",
+							"value": "openness"
+						}
+					],
+					"requires": [
+						{
+							"relation": "reinhard",
+							"is": "caution"
+						}
+					]
+				},
+				{
+					"id": "keep_caution",
+					"label_key": "road.reinhard_council.keep_caution",
+					"effects": [
+						{
+							"kind": "set_relation",
+							"actor": "ferdinand",
+							"target": "reinhard",
+							"value": "reserve"
+						}
+					],
+					"requires": [
+						{
+							"relation": "reinhard",
+							"is": "caution"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "reinhard_open",
+			"trigger": "arrival_reinhard_lands",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 49,
+			"presentation": {
+				"title_key": "road.reinhard_open.title",
+				"body_key": "road.reinhard_open.body"
+			},
+			"choices": [
+				{
+					"id": "continue",
+					"label_key": "road.reinhard_open.continue",
+					"effects": []
+				}
+			],
+			"requires": [
+				{
+					"relation": "reinhard",
+					"is": "openness"
+				}
+			]
+		},
+		{
+			"id": "reinhard_reserved",
+			"trigger": "arrival_reinhard_lands",
+			"actor": "ferdinand",
+			"from_day": 1,
+			"category": "mandatory",
+			"priority": 49,
+			"presentation": {
+				"title_key": "road.reinhard_reserved.title",
+				"body_key": "road.reinhard_reserved.body"
+			},
+			"choices": [
+				{
+					"id": "continue",
+					"label_key": "road.reinhard_reserved.continue",
+					"effects": []
+				}
+			],
+			"requires": [
+				{
+					"relation": "reinhard",
+					"is": "reserve"
+				}
+			]
+		}
+	],
+	"english": {
+		"road.fork_council.title": "At the fork",
+		"road.fork_council.body": "Voyens is behind Ferdinand. Bruno had urged him to lead the people out of the castle. Now, away from the walls, Ferdinand must decide what that advice means to him.",
+		"road.fork_council.listen": "Value Bruno's judgement — Ferdinand's attitude: trust",
+		"road.fork_council.independent": "Rely on my own judgement — Ferdinand's attitude: independence",
+		"road.fork_inventory.title": "The column",
+		"road.fork_inventory.body": "No stone walls shelter this road. The roster on the map shows who can fight and who still needs care. The next battle will take from the siege reserve, not replenish it with an imagined victory reward.",
+		"road.fork_inventory.continue": "Continue",
+		"road.mill_road.title": "The river mills",
+		"road.mill_road.body": "The river mills belong to a land shaped by trade. Ferdinand remembers what the roads meant to Voyens: passage, tolls, and livelihoods.",
+		"road.mill_road.people": "Remember the people behind the tolls — attitude toward the inhabitants: care",
+		"road.mill_road.passage": "Think first of safe passage — attitude toward the inhabitants: duty",
+		"road.road_dawn.title": "Another dawn",
+		"road.road_dawn.body": "A day has passed on the common calendar. The wounded need time, not promises. Ferdinand considers how he will ask Reinhard for help at their hoped-for meeting.",
+		"road.road_dawn.hope": "Expect an ally, not a creditor — attitude toward Reinhard: hope",
+		"road.road_dawn.caution": "Expect an agreement, not a gift — attitude toward Reinhard: caution",
+		"road.river_held.title": "The river post is held",
+		"road.river_held.body": "The post held. A tactical victory does not tell how much the column has lost: the reckoning is in the battle result and the roster. Ferdinand recalls Bruno's counsel to save people rather than cling to the walls.",
+		"road.river_held.credit": "Remember that lesson — attitude toward Bruno: gratitude",
+		"road.river_held.question": "Question whether holding was worth the cost — attitude toward Bruno: doubt",
+		"road.river_lost.title": "The river post is lost",
+		"road.river_lost.body": "The battle was lost. The road is not the same as the castle: the column can still go on after retreat. The dead are not restored by a speech. Ferdinand weighs Bruno's counsel to leave a lost position.",
+		"road.river_lost.credit": "Accept the bitter counsel — attitude toward Bruno: gratitude",
+		"road.river_lost.question": "Doubt the counsel — attitude toward Bruno: doubt",
+		"road.river_occupation.title": "Whose passage?",
+		"road.river_occupation.body": "The Union controls the river post. The title and the actual controller are different. The post's tolls now go to the controller, and its stores are no longer available to Ferdinand's column.",
+		"road.river_occupation.continue": "Continue",
+		"road.quarry_held.title": "The stand at the quarries",
+		"road.quarry_held.body": "The position held, and the road remains open. The men who return from this fight still carry its cost. Ferdinand must decide how he will speak of their service.",
+		"road.quarry_held.honor": "Treat the service as a debt of honour — attitude toward the men: respect",
+		"road.quarry_held.duty": "Treat the service as an obligation — attitude toward the men: discipline",
+		"road.quarry_lost.title": "The quarries are lost",
+		"road.quarry_lost.body": "The position fell. A retreat preserves only what actually escaped; the result shows what was lost. A defeat is not a reason to strip the survivors of their honour.",
+		"road.quarry_lost.honor": "Respect those who came back — attitude toward the men: respect",
+		"road.quarry_lost.duty": "Demand discipline after the defeat — attitude toward the men: discipline",
+		"road.quarry_occupation.title": "A changed frontier",
+		"road.quarry_occupation.body": "The Union now controls the quarry post. Its revenues and local supplies cannot be counted as Ferdinand's resources. The map marks the controller; the treasury records the change at the next dawn.",
+		"road.quarry_occupation.continue": "Continue",
+		"road.road_letter.title": "What to say",
+		"road.road_letter.body": "Another dawn. As the journey draws closer to its end, Ferdinand thinks through what to tell Reinhard: not a report of banners alone, but of the people and resources still in the column.",
+		"road.road_letter.continue": "Remember the men's service",
+		"road.reinhard_council.title": "The lands of Reinhard",
+		"road.reinhard_council.body": "Ferdinand reaches the lands of Reinhard. He has not recovered Voyens and has not acquired a new title. He must choose the tone of the conversation he hopes to have.",
+		"road.reinhard_council.open": "Speak openly about the losses — attitude toward Reinhard: openness",
+		"road.reinhard_council.reserved": "Speak carefully and preserve room for negotiation — attitude toward Reinhard: reserve",
+		"road.reinhard_open.title": "An honest account",
+		"road.reinhard_open.body": "Ferdinand has chosen openness. When the conversation takes place, he intends to name both the victories and their price. This is his intention, not Reinhard's promised answer.",
+		"road.reinhard_open.continue": "Continue",
+		"road.reinhard_reserved.title": "A careful account",
+		"road.reinhard_reserved.body": "Ferdinand has chosen reserve. He intends to open the conversation with what remains, leaving the terms of any help for negotiation. Reinhard's answer has not been decided for him.",
+		"road.reinhard_reserved.continue": "Continue",
+		"road.ui.refused": "The choice was not recorded. Please try again.",
+		"road.ui.recorded": "Decision recorded",
+		"road.ui.continue": "Continue",
+		"road.river_held.revise": "Reconsider earlier independence — attitude toward Bruno: gratitude",
+		"road.river_held.persist": "Stand by earlier judgement — attitude toward Bruno: doubt",
+		"road.river_lost.revise": "Reconsider earlier independence — attitude toward Bruno: gratitude",
+		"road.river_lost.persist": "Stand by earlier judgement — attitude toward Bruno: doubt",
+		"road.road_letter.discipline": "Remember the need for discipline",
+		"road.reinhard_council.trust_after_caution": "Despite earlier caution, speak openly — attitude toward Reinhard: openness",
+		"road.reinhard_council.keep_caution": "Keep the earlier caution — attitude toward Reinhard: reserve"
+	}
+}

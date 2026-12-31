@@ -4,6 +4,8 @@ extends RefCounted
 const Demo = preload("res://src/core/story_demo.gd")
 const PHASE := CampaignState.Phase
 const DIRECTORY: String = "user://black-day-profile-%s.json"
+const STRATEGIC_DIRECTORY := "user://strategic-prologue-profile-%s.json"
+const STRATEGIC_BATTLE_DIRECTORY := "user://strategic-prologue-battle-%s.json"
 const TEST_DIRECTORY: String = "user://test-daily-gold-profile-%s.json"
 
 const TRIAL_DIRECTORY: String = "user://trial-profile-%s.json"
@@ -13,6 +15,7 @@ const TRIAL_PROFILE: String = "test_mode"
 var test_daily_gold: bool = false
 var trial: bool = false
 
+var strategic_prologue := false
 var demo: bool = OS.has_feature("demo")
 var profile := StoryProfile.new()
 var open: bool = true
@@ -20,6 +23,7 @@ var assault_requested: bool = false
 var notice: String = ""
 var dirty: bool = true
 var options: GameOptions
+var _strategic_committed := false
 var _db: GameDB
 var _active_profile: StoryProfile
 var _requests: Array[PackedStringArray] = []
@@ -30,9 +34,84 @@ func bind(db: GameDB) -> void:
 	_open_profile(options.story_profile if options != null else "default")
 
 
+## Explicit opt-in route, isolated from all ordinary and trial profiles.
+## Switch only at the title/menu; the caller owns the live battle lifecycle.
+func enable_strategic_prologue(run: String) -> bool:
+	if _db == null or demo or trial or test_daily_gold or not StoryCatalog.valid_id(run):
+		return false
+	var previous := strategic_prologue
+	var previous_profile := profile
+	var previous_commit := _strategic_committed
+	strategic_prologue = true
+	if not _open_profile(run):
+		strategic_prologue = previous
+		profile = previous_profile
+		_strategic_committed = previous_commit
+		return false
+	_requests.clear()
+	_active_profile = null
+	open = true
+	dirty = true
+	return true
+
+
+func disable_strategic_prologue() -> void:
+	if not strategic_prologue:
+		return
+	strategic_prologue = false
+	_strategic_committed = false
+	_requests.clear()
+	_active_profile = null
+	_open_profile(options.story_profile if options != null else "default")
+	open = true
+	dirty = true
+
+
+static func strategic_battle_path(run: String) -> String:
+	return STRATEGIC_BATTLE_DIRECTORY % run if StoryCatalog.valid_id(run) else ""
+
+
+## Only a durably saved native final disposition may leave the prologue.
+func strategic_ending() -> String:
+	if not strategic_prologue or not _strategic_committed:
+		return ""
+	return str(profile.strategic_receipt.get("ending", ""))
+
+
+func strategic_evacuation() -> StoryOperationEvacuated:
+	if strategic_ending() != "evacuated":
+		return null
+	return StoryOperationEvacuated.read(profile.strategic_receipt.get("evacuation"))
+
+
+## A single explicit preparation transaction. The UI calls this after collecting
+## the simulation worker and rebuilds the preparation world on success.
+func load_evacuation_cargo(campaign: CampaignFlow, gold: int, powder: int) -> bool:
+	if (
+		not strategic_prologue
+		or campaign == null
+		or _active_profile != profile
+		or profile.battle != campaign.state
+	):
+		return false
+	var before := profile.battle
+	var candidate := CampaignCodec.decode(CampaignCodec.encode(before), _db)
+	if not StoryOperationCargo.choose(candidate, gold, powder):
+		notice = "The evacuation cargo cannot be loaded."
+		return false
+	profile.battle = candidate
+	if not _save("Evacuation cargo loaded."):
+		profile.battle = before
+		return false
+	campaign.state = candidate
+	campaign.retry = ""
+	dirty = true
+	return true
+
+
 ## Enters or leaves the test mode: another profile in its own file.
 func set_trial(on: bool) -> void:
-	if trial == on:
+	if trial == on or strategic_prologue:
 		return
 	trial = on
 	_requests.clear()
@@ -62,7 +141,7 @@ func process(campaign: CampaignFlow) -> bool:
 			"close":
 				open = false
 			"profile":
-				if not trial:
+				if not trial and not strategic_prologue:
 					_open_profile(value)
 			"deploy":
 				rebuilt = _deploy(campaign, value) or rebuilt
@@ -89,10 +168,35 @@ func sync(state: CampaignState, changed: bool) -> void:
 		return
 	profile.battle = state
 	if state.phase == PHASE.VICTORY:
+		var last_prologue := strategic_prologue and state.story_id == StoryOperationPrologue.MISSION
+		if last_prologue and profile.strategic_receipt.is_empty():
+			var receipt := StoryOperationPrologue.read(
+				state.get_meta(StoryOperationPrologue.META, {}), state.day
+			)
+			if (
+				receipt.is_empty()
+				or receipt["ending"] != state.scene_end
+				or not StoryOperationPrologue.matches_load(state, receipt)
+			):
+				# No map opening or secret ending from a reserve-engine verdict.
+				state.phase = PHASE.DEFEAT
+				notice = "The strategic prologue needs a verified native result. Retry the battle."
+				state.summary = notice
+				dirty = true
+				return
+			profile.strategic_receipt = receipt
 		if profile.record_victory(_db):
-			PlatformProgress.record_mission(profile, _db.story)
-			_save(_ending(state))
+			if not strategic_prologue:
+				PlatformProgress.record_mission(profile, _db.story)
+			var ending := _ending(state)
+			if last_prologue and state.scene_end == "held":
+				ending = "Secret ending (author's text pending)."
+			_save(ending)
 			open = true
+		elif (
+			last_prologue and not _strategic_committed and not profile.strategic_receipt.is_empty()
+		):
+			_save("Profile checkpoint saved.")
 	elif state.can_manage():
 		_save("Profile checkpoint saved.")
 	dirty = true
@@ -182,6 +286,12 @@ func _belongs(state: CampaignState) -> bool:
 
 
 func _deploy(campaign: CampaignFlow, id: String) -> bool:
+	if (
+		strategic_prologue
+		and (id not in _db.story.prologue or not profile.strategic_receipt.is_empty())
+	):
+		notice = "The strategic prologue has its own route."
+		return false
 	if demo and (not Demo.includes(_db.story, id) or Demo.completed(_db.story, profile)):
 		notice = "This route is not available in the demo."
 		return false
@@ -217,6 +327,7 @@ func _open_trial(campaign: CampaignFlow, id: String) -> bool:
 
 
 func _equip(campaign: CampaignFlow) -> void:
+	profile.battle.strategic_prologue = strategic_prologue
 	if options != null:
 		ChallengeLevel.choose(profile.battle, options.challenge)
 		profile.battle.enemy_tactics = options.enemy_tactics
@@ -257,47 +368,81 @@ func _upgrade(action: String, value: String) -> void:
 		notice = "This option is unavailable."
 
 
-func _open_profile(raw_name: String) -> void:
+func _open_profile(raw_name: String) -> bool:
 	var label := raw_name.strip_edges().to_lower().replace(" ", "_")
 	if not StoryCatalog.valid_id(label):
 		notice = "Use up to 28 letters, numbers or underscores."
-		return
+		return false
 	var path := _profile_path(label)
 	if FileAccess.file_exists(path):
-		var file := FileAccess.open(path, FileAccess.READ)
-		if file == null or file.get_length() > 512 * 1024:
-			notice = "Checkpoint cannot be read."
-			return
-		var text := file.get_as_text()
-		var restored := StoryCodec.decode(text, _db)
-		if restored == null or restored.name != label:
-			notice = "Checkpoint is invalid."
-			CampaignTrace.unread(path)
-			return
-		if not SaveJournal.is_latest(path, text):
-			restored.verified = false  # an older profile put back (SaveJournal)
+		var restored := _read_profile(path, label)
+		if restored == null:
+			return false
 		profile = restored
+		_strategic_committed = strategic_prologue and not restored.strategic_receipt.is_empty()
 		notice = "Profile loaded."
 	else:
 		profile = StoryProfile.new()
 		profile.name = label
-		_save("Profile created.")
+		profile.strategic_prologue = strategic_prologue
+		_strategic_committed = false
+		if not _save("Profile created."):
+			return false
 	if (
 		not test_daily_gold
 		and not trial
+		and not strategic_prologue
 		and options != null
 		and options.story_profile != profile.name
 	):
 		options.story_profile = profile.name
 		options.save_local()
 
+	return true
+
+
+func _read_profile(path: String, label: String) -> StoryProfile:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() > 512 * 1024:
+		notice = "Checkpoint cannot be read."
+		return null
+	var text := file.get_as_text()
+	var restored := StoryCodec.decode(text, _db)
+	if restored == null or restored.name != label:
+		notice = "Checkpoint is invalid."
+		CampaignTrace.unread(path)
+		return null
+	if not SaveJournal.is_latest(path, text):
+		if strategic_prologue:
+			notice = "The strategic prologue checkpoint is invalid."
+			return null
+		restored.verified = false  # an older profile put back (SaveJournal)
+	if (
+		strategic_prologue != restored.strategic_prologue
+		or (
+			strategic_prologue
+			and (
+				StoryOperationPrologue.MISSION in restored.prologue_done
+				and restored.strategic_receipt.is_empty()
+			)
+		)
+	):
+		notice = "The strategic prologue checkpoint is invalid."
+		return null
+	return restored
+
 
 func _profile_path(label: String) -> String:
+	if strategic_prologue:
+		return STRATEGIC_DIRECTORY % label
 	if trial:
 		return TRIAL_DIRECTORY % label
 	return (TEST_DIRECTORY if test_daily_gold else DIRECTORY) % label
 
 
-func _save(message: String) -> void:
+func _save(message: String) -> bool:
 	var error := SaveJournal.write(_profile_path(profile.name), StoryCodec.encode(profile))
+	if strategic_prologue:
+		_strategic_committed = error == OK and not profile.strategic_receipt.is_empty()
 	notice = message if error == OK else "Could not save profile (%s)." % error_string(error)
+	return error == OK

@@ -2,14 +2,14 @@ class_name StoryCampaignCheckpoint
 extends RefCounted
 ## Isolated strategic prototype slots, not legacy StoryFlow profiles or battle saves.
 ## Version 3 narrative and version 2 strategic payloads remain unchanged.
-## Version 4 explicitly opts in to the combined strategic estate.
+## Version 6: estate with immutable evacuation origin and durable defeat decision.
 ## Slots of older versions do not open.
 ## Neither narrative nor strategic mode silently overwrites the other.
 
 const DIRECTORY: String = "user://story-campaign"
 const STRATEGIC_VERSION: int = 2
 const VERSION: int = 3
-const ESTATE_VERSION: int = 4
+const ESTATE_VERSION: int = 6
 ## Bounded actor memories plus the four original narrative fields.
 const MAX_BYTES: int = 2 * 1024 * 1024
 ## Bounded integrated prototype snapshots; no copied tactical or renderer assets.
@@ -183,13 +183,20 @@ static func _continues(before: StoryStrategicSnapshot, after: StoryStrategicSnap
 	if (
 		after.turn.minute() < before.turn.minute()
 		or not after.story.preserves_history_of(before.story)
+		or before.evacuation_record() != after.evacuation_record()
 	):
 		return false
 	var old_completed := _completed_count(before)
 	var new_completed := _completed_count(after)
 	if new_completed < old_completed or new_completed > old_completed + 1:
 		return false
-	if new_completed == old_completed and _disposition(before) != _disposition(after):
+	if (
+		new_completed == old_completed
+		and (
+			_disposition(before) != _disposition(after)
+			or before.retreat_token != after.retreat_token
+		)
+	):
 		return false
 	var pending := before.pending_request()
 	if pending == null:
@@ -223,19 +230,59 @@ static func _next_generation(before: StoryStrategicSnapshot, after: StoryStrateg
 		return before.active_request == null
 	if before.active_request != null and before.active_generation == after.active_generation:
 		return before.active_binding() == after.active_binding()
+	if before.pending_defeat != null:
+		return (
+			after.pending_defeat == null
+			and StoryOperationCheckpoint.retry_continues(
+				before.run_id,
+				before.slot_id,
+				before.active_request,
+				before.active_binding(),
+				after.active_binding()
+			)
+		)
 	return (
 		after.active_tick >= before.active_tick
 		and after.active_origin_generation == before.active_generation
 		and after.active_origin_fingerprint == before.active_digest
+		and (
+			before.active_request == null
+			or StoryOperationCheckpoint.continues(
+				before.run_id,
+				before.slot_id,
+				before.active_request,
+				before.active_binding(),
+				after.active_binding()
+			)
+		)
 	)
 
 
 static func _terminal_origin(before: StoryStrategicSnapshot, after: StoryStrategicSnapshot) -> bool:
 	if after.receipt != null:
+		if not after.retreat_token.is_empty():
+			if (
+				before.pending_defeat == null
+				or before.pending_defeat.write() != after.receipt.write()
+			):
+				return false
 		return (
 			after.receipt.origin_generation == before.active_generation
 			and after.receipt.origin_fingerprint == before.active_digest
 			and after.receipt.ticks >= before.active_tick
+			and (
+				(
+					before.active_request == null
+					and (after.receipt.strategic == null or not after.receipt.strategic.multiday())
+				)
+				or StoryOperationCheckpoint.terminal_continues(
+					before.run_id,
+					before.slot_id,
+					before.active_request,
+					before.active_binding(),
+					after.receipt
+				)
+			)
 		)
 	return (
 		after.cancellation != null

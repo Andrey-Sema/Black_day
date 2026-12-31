@@ -61,6 +61,13 @@ func reset_gestures() -> void:
 	_preset = -1
 
 
+func clear_pending() -> void:
+	reset_gestures()
+	_pending_input.clear()
+	_tray.clear()
+	_watched_contacts.clear()
+
+
 func cancel_mobile_contacts() -> void:
 	reset_gestures()
 	for i in range(_pending_input.size() - 1, -1, -1):
@@ -541,6 +548,22 @@ func _input_action(event: InputEvent) -> StringName:
 
 
 func _handle_shortcut(action: StringName, input: BattleInput) -> void:
+	if (
+		(_battle._road_view or _battle._story.strategic_prologue)
+		and action == &"switch_battlefield"
+	):
+		return
+	if action == &"restart_battle":
+		if _battle._road_view:
+			return
+		if (
+			_battle._story.strategic_prologue
+			and (
+				_battle._campaign.retry.is_empty()
+				or _battle._campaign.state.phase == CampaignState.Phase.VICTORY
+			)
+		):
+			return
 	var side := SideButtons.ACTIONS.find(action)
 	if side >= 0:
 		_pick_side(side, input.toggle_selection)

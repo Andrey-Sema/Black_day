@@ -4,6 +4,7 @@ extends RefCounted
 ## Only the live original army has stable IDs; all other teams are not a grant.
 
 const VERSION := 1
+const MULTIDAY_VERSION := 2
 const MAX_GOLD_ROWS := 128
 const MAX_SQUADS := 192
 const MAX_WIRE_BYTES := 16 * 1024
@@ -21,6 +22,7 @@ const AMOUNTS: Array[String] = [
 var roster_digest: String
 var _finance: Dictionary
 var _squads: Array[Array] = []
+var _calendar: Dictionary = {}
 
 
 func funding_evidence() -> Dictionary:
@@ -51,33 +53,66 @@ func allied_support() -> Array[Array]:
 	return rows
 
 
+func multiday() -> bool:
+	return not _calendar.is_empty()
+
+
+func elapsed_ticks() -> int:
+	var elapsed := 0
+	for row: Array in _calendar.get("proofs", []):
+		elapsed += DataConvert.to_int(row[1])
+	return elapsed
+
+
+func completed_days() -> int:
+	return (_calendar.get("proofs", []) as Array).size() if multiday() else 1
+
+
+func authored_days() -> int:
+	return DataConvert.to_int(_calendar.get("duration", 1))
+
+
+func final_proof() -> String:
+	var rows: Array = _calendar.get("proofs", [])
+	return str(rows[-1][2]) if not rows.is_empty() else ""
+
+
 func write() -> Dictionary:
-	return {
-		"v": VERSION,
+	var data := {
+		"v": MULTIDAY_VERSION if multiday() else VERSION,
 		"roster": roster_digest,
 		"finance": funding_evidence(),
 		"squads": _squads.duplicate(true),
 	}
+	if multiday():
+		data["calendar"] = _calendar.duplicate(true)
+	return data
 
 
 static func read(raw: Variant) -> StoryOperationReturn:
 	if not raw is Dictionary:
 		return null
 	var row: Dictionary = raw
+	var version := _amount(row.get("v"))
+	var many := version == MULTIDAY_VERSION
 	if (
-		row.size() != 4
-		or _amount(row.get("v")) != VERSION
+		row.size() != 4 + int(many)
+		or version not in [VERSION, MULTIDAY_VERSION]
 		or not valid_digest(row.get("roster"))
 		or not row.get("squads") is Array
 	):
 		return null
+	var calendar := _read_calendar(row.get("calendar")) if many else {}
+	if many and calendar.is_empty():
+		return null
 	var facts: Array = row["squads"]
-	var finance := _funding(row.get("finance"))
+	var finance := _funding(row.get("finance"), DataConvert.to_int(calendar.get("duration"), 1))
 	if facts.size() > MAX_SQUADS or finance.is_empty():
 		return null
 	var result := StoryOperationReturn.new()
 	result.roster_digest = row["roster"]
 	result._finance = finance
+	result._calendar = calendar
 	var previous := 0
 	var stable := {}
 	var hires: Array[int] = []
@@ -91,18 +126,64 @@ static func read(raw: Variant) -> StoryOperationReturn:
 			hires.append(fact[8])
 		previous = fact[7]
 		result._squads.append(fact)
-	if not _paid_rows_match(finance["gold_rows"] as Array, hires):
+	if (
+		(many and not hires.is_empty())
+		or (not many and not _paid_rows_match(finance["gold_rows"] as Array, hires))
+	):
 		return null
 	return (
 		result if JSON.stringify(result.write()).to_utf8_buffer().size() <= MAX_WIRE_BYTES else null
 	)
 
 
-static func _funding(raw: Variant) -> Dictionary:
+static func _read_calendar(raw: Variant) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var body: Dictionary = raw
+	var duration := _amount(body.get("duration"))
+	if (
+		body.size() != 4
+		or duration < 2
+		or duration > StoryCatalog.MAX_DAYS
+		or not valid_digest(body.get("digest"))
+		or not valid_digest(body.get("prefix"))
+		or not body.get("proofs") is Array
+	):
+		return {}
+	var proofs: Array = body["proofs"]
+	if proofs.is_empty() or proofs.size() > duration:
+		return {}
+	var result: Array[Array] = []
+	for i in proofs.size():
+		var value: Variant = proofs[i]
+		if not value is Array or (value as Array).size() != 3:
+			return {}
+		var row: Array = value
+		var tick := _amount(row[1])
+		if _amount(row[0]) != i + 1 or tick < 0 or not row[2] is String:
+			return {}
+		if tick == 0:
+			if row[2] != "" or i == 0 or i == proofs.size() - 1:
+				return {}
+		elif (
+			not StoryOperationResult.valid_proof(str(row[2]))
+			or not str(row[2]).begins_with("defense-v")
+		):
+			return {}
+		result.append([i + 1, tick, row[2]])
+	return {
+		"duration": duration, "proofs": result, "digest": body["digest"], "prefix": body["prefix"]
+	}
+
+
+static func _funding(raw: Variant, duration: int = 1) -> Dictionary:
 	if not raw is Dictionary:
 		return {}
 	var values: Dictionary = raw
-	if values.size() != AMOUNTS.size() + 1 or not values.get("gold_rows") is Array:
+	if (
+		values.size() != AMOUNTS.size() + 1 + int(duration > 1)
+		or not values.get("gold_rows") is Array
+	):
 		return {}
 	var funding := {}
 	for key: String in AMOUNTS:
@@ -110,7 +191,12 @@ static func _funding(raw: Variant) -> Dictionary:
 		if amount < 0:
 			return {}
 		funding[key] = amount
-	var rows := _gold_rows(values["gold_rows"] as Array)
+	if duration > 1:
+		var local := _amount(values.get("gold_local_spent"))
+		if local < 0:
+			return {}
+		funding["gold_local_spent"] = local
+	var rows := _gold_rows(values["gold_rows"] as Array, duration)
 	if rows.is_empty() or not _conserves(funding, rows):
 		return {}
 	funding["gold_rows"] = rows["rows"]
@@ -119,25 +205,38 @@ static func _funding(raw: Variant) -> Dictionary:
 
 static func _conserves(out: Dictionary, book: Dictionary) -> bool:
 	return (
-		out["gold_spent"] == book["spent"]
+		(
+			DataConvert.to_int(out["gold_spent"]) + DataConvert.to_int(out.get("gold_local_spent"))
+			== book["spent"]
+		)
+		and (
+			DataConvert.to_int(out.get("gold_local_spent"))
+			<= DataConvert.to_int(out["gold_local_credits"])
+		)
+		and (DataConvert.to_int(out.get("gold_local_spent")) == 0 or out["gold_return"] == 0)
 		and out["gold_local_credits"] == book["credit"]
 		and out["gold_open"] == out["gold_return"] + out["gold_spent"]
 		and (out["powder_open"] == out["powder_spent"] + out["powder_lost"] + out["powder_return"])
 	)
 
 
-static func _gold_rows(rows: Array) -> Dictionary:
+static func _gold_rows(rows: Array, duration: int = 1) -> Dictionary:
 	if rows.size() > MAX_GOLD_ROWS:
 		return {}
 	var copy: Array[Array] = []
 	var spent := 0
 	var credit := 0
+	var previous := 1
 	for value: Variant in rows:
 		if not value is Array:
 			return {}
 		var r: Array = value
-		if r.size() != 3 or _amount(r[0]) != 1 or not r[1] is String:
+		if r.size() != 3 or not r[1] is String:
 			return {}
+		var day := _amount(r[0])
+		if day < previous or day > duration:
+			return {}
+		previous = day
 		var reason: String = r[1]
 		var value_amount: Variant = r[2]
 		if not (value_amount is int or value_amount is float):
@@ -147,12 +246,20 @@ static func _gold_rows(rows: Array) -> Dictionary:
 			not StoryCatalog.valid_id(reason)
 			or reason in CampaignLedger.OPENINGS
 			or amount == -2147483648
-			or (amount < 0 and reason not in ["hire", "build", "engines"])
+			or (
+				amount < 0
+				and (
+					reason
+					not in (
+						["hire", "build", "engines"] if duration == 1 else CampaignLedger.SPENDING
+					)
+				)
+			)
 		):
 			return {}
 		credit += maxi(0, amount)
 		spent += maxi(0, -amount)
-		copy.append([1, reason, amount])
+		copy.append([day, reason, amount])
 	return {"spent": spent, "credit": credit, "rows": copy}
 
 

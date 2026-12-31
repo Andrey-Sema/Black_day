@@ -32,6 +32,9 @@ var opening_pending: int
 ## "held" or "evacuated".
 var prologue_done: PackedStringArray = []
 var prologue_end: String = ""
+## Only the isolated experimental prologue records a checked native disposition.
+var strategic_prologue := false
+var strategic_receipt: Dictionary = {}
 var choices: PackedStringArray = []
 var relics: PackedStringArray = []
 var equipped: String = ""

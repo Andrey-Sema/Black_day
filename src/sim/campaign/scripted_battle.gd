@@ -46,6 +46,9 @@ var exit_radius: float = EXIT_RADIUS
 var share: int = 0  ## percent of the people that must get away
 var grace_ticks: int = 0
 var crowd: int = 0
+var cargo: Dictionary = {}  ## sealed strategic cargo, native resident custody by ordinal
+## Display-only immutable native IDs, observed on joins before they can disappear.
+var resident_company_ids := PackedInt32Array()
 var residents: int = 0
 var goal: Goal = Goal.STAND
 var patience_ticks: int = 0  ## the convoy is lost after so long in enemy hands
@@ -167,6 +170,20 @@ static func setting_problem(raw: Variant, db: GameDB) -> String:
 	var problem := _terms_problem(source)
 	if not problem.is_empty():
 		return problem
+	if (
+		source.has(StoryOperationCargo.KEY)
+		and (
+			DataConvert.to_int(source.get("exit_at")) <= 0
+			or (
+				StoryOperationCargo
+				. read_load(
+					source[StoryOperationCargo.KEY], DataConvert.to_int(source.get("residents"))
+				)
+				. is_empty()
+			)
+		)
+	):
+		return "invalid sealed evacuation cargo"
 	var known := DIRECTOR.kinds(false, db)
 	var last := 0
 	for i in rows.size():
@@ -221,6 +238,10 @@ static func read(raw: Variant, world: SimWorld) -> ScriptedBattle:
 	result.grace_ticks = DataConvert.to_int(source.get("grace")) * SimWorld.TICK_RATE
 	result.crowd = DataConvert.to_int(source.get("crowd"), 1000)
 	result.residents = DataConvert.to_int(source.get("residents"))
+	if source.has(StoryOperationCargo.KEY):
+		result.cargo = StoryOperationCargo.read_load(
+			source[StoryOperationCargo.KEY], result.residents
+		)
 	result.patience_ticks = DataConvert.to_int(source.get("patience")) * SimWorld.TICK_RATE
 	return result
 
