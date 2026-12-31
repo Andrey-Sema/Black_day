@@ -100,8 +100,20 @@ func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) ->
 				)
 			)
 		var roster: StrategicArmyRoster = estate.rosters.get(receipt.request.army_id)
+		var retinue := DataConvert.to_bool(campaign.retinue_offer().get("enabled", false))
+		if retinue:
+			lines.append(
+				(
+					tr("Local squads hired: %d. They do not join the permanent retinue.")
+					% receipt.strategic.paid_recruits().size()
+				)
+			)
+			lines.append(tr("Permanent retinue after the operation:"))
 		if roster != null:
 			for row: Dictionary in roster.squads():
+				if retinue and row["id"] in ids:
+					lines.append(StrategicRetinueText.squad(row, campaign.chapter.db))
+					continue
 				var wounds: Array = row["wounded"]
 				if not wounds.is_empty():
 					var dates := PackedStringArray()

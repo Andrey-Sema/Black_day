@@ -31,6 +31,7 @@ var _body := VBoxContainer.new()
 var _columns := BoxContainer.new()
 var _details := VBoxContainer.new()
 var _dialogue := Control.new()
+var _retinue := StrategicMapRetinue.new()
 var _title := Label.new()
 var _clock := Label.new()
 var _gold := Label.new()
@@ -73,6 +74,11 @@ func _init() -> void:
 	add_child(_dialogue)
 	_dialogue.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_dialogue.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_retinue)
+	_retinue.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_retinue.battle_ready.connect(battle_requested.emit)
+	_retinue.updated.connect(_refresh)
+	_retinue.modal_changed.connect(_retinue_opened)
 	resized.connect(_fit)
 	_scroll.resized.connect(_layout_columns)
 	visibility_changed.connect(_visibility_changed)
@@ -103,6 +109,7 @@ func open_default() -> bool:
 
 
 func open(value: StrategicCampaign) -> void:
+	_retinue.reset()
 	campaign = value
 	_elapsed = 0.0
 	_paused = true
@@ -143,7 +150,7 @@ func set_dialogue_blocked(blocked: bool) -> void:
 		_paused = true
 		_elapsed = 0.0  # Called after a committed action, never a second hidden transaction.
 	_margin.mouse_filter = MOUSE_FILTER_IGNORE if blocked else MOUSE_FILTER_PASS
-	_margin.visible = not blocked
+	_margin.visible = not blocked and not _retinue.blocked()
 	_dialogue.mouse_filter = MOUSE_FILTER_STOP if blocked else MOUSE_FILTER_IGNORE
 	_refresh_actions()
 	if was_blocked and not blocked and is_visible_in_tree():
@@ -151,6 +158,9 @@ func set_dialogue_blocked(blocked: bool) -> void:
 
 
 func close() -> void:
+	if _retinue.blocked():
+		_retinue._dismiss()
+		return
 	if _dialogue_blocked:
 		return
 	_pause_clock()
@@ -173,7 +183,13 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or campaign == null or _paused or _dialogue_blocked:
+	if (
+		not is_visible_in_tree()
+		or campaign == null
+		or _paused
+		or _dialogue_blocked
+		or _retinue.blocked()
+	):
 		return
 	var to_boundary := (
 		StrategicTurn.WEEK_MINUTES - campaign.snapshot.turn.minute() % StrategicTurn.WEEK_MINUTES
@@ -279,23 +295,40 @@ func _can_advance() -> bool:
 	return (
 		campaign != null
 		and not _dialogue_blocked
-		and not campaign.at_goal()
+		and not _retinue.blocked()
+		and (not campaign.at_goal() or _retinue.can_wait())
 		and campaign.snapshot.pending_request() == null
 	)
 
 
 func _can_march() -> bool:
-	return _can_advance() and not _preview.is_empty() and not StrategicMapPreview.moving(campaign)
+	return (
+		_can_advance()
+		and not campaign.at_goal()
+		and not _preview.is_empty()
+		and not StrategicMapPreview.moving(campaign)
+	)
 
 
 func _request_battle() -> void:
-	if campaign == null or _dialogue_blocked or campaign.snapshot.pending_request() == null:
+	if (
+		campaign == null
+		or _dialogue_blocked
+		or _retinue.blocked()
+		or campaign.snapshot.pending_request() == null
+	):
 		return
 	_pause_clock()
 	if battle_requested.get_connections().is_empty():
 		_notice.text = tr("The battle scene is not connected in this build.")
-	else:
+	elif not _retinue.offer_battle(campaign):
 		battle_requested.emit(campaign)
+
+
+func _retinue_opened(opened: bool) -> void:
+	if opened:
+		_pause_clock()
+	_margin.visible = not opened and not _dialogue_blocked
 
 
 func say_problem(message: String) -> void:
@@ -306,7 +339,6 @@ func say_battle_unavailable() -> void:
 	_notice.text = tr("The battle scene is not connected in this build.")
 
 
-## P4 can request a readback after its own accepted facade transaction.
 func refresh_from_campaign() -> void:
 	_refresh()
 
@@ -318,6 +350,7 @@ func _refresh() -> void:
 	for action: Control in [_pause, _speed_button, _week]:
 		action.show()
 	board.bind(campaign)
+	_retinue.bind(campaign)
 	_title.text = tr(campaign.chapter.title) + "  /  " + tr("Experimental mode")
 	_gold.text = (
 		tr("Treasury: %d gold · next dawn +%d")
@@ -360,27 +393,13 @@ func _update_clock(minutes: float) -> void:
 
 
 func _show_army() -> void:
-	var roster: StrategicArmyRoster = campaign.snapshot.estate.rosters.get(campaign.chapter.army)
 	var fit := 0
 	var wounded := 0
 	var lines := PackedStringArray()
-	if roster != null:
-		for row: Dictionary in roster.squads():
-			var wounds: Array = row["wounded"]
-			var ready := DataConvert.to_int(row["fit"])
-			fit += ready
-			wounded += wounds.size()
-			var name_value := UiText.unit(StringName(str(row["kind"])))
-			var options: Dictionary = row["options"]
-			if options.has("name"):
-				name_value = str(options["name"])
-			var line := tr("%s · %d fit / %d wounded") % [name_value, ready, wounds.size()]
-			if not wounds.is_empty():
-				var dates := PackedStringArray()
-				for day: Variant in wounds:
-					dates.append(str(DataConvert.to_int(day)))
-				line += " · " + tr("Recovery days: %s") % ", ".join(dates)
-			lines.append(line)
+	for row: Dictionary in _retinue.roster(campaign):
+		fit += DataConvert.to_int(row["fit"])
+		wounded += (row["wounded"] as Array).size()
+		lines.append(StrategicRetinueText.squad(row, campaign.chapter.db))
 	_summary.text = (
 		tr("%s · %d fit / %d wounded")
 		% [tr(campaign.chapter.army_name(campaign.chapter.army)), fit, wounded]
@@ -443,6 +462,7 @@ func _refresh_actions() -> void:
 	_confirm.visible = campaign != null and campaign.snapshot.pending_request() == null
 	_fight.visible = campaign != null and campaign.snapshot.pending_request() != null
 	_fight.disabled = _dialogue_blocked
+	_retinue.base_button.disabled = _dialogue_blocked
 	_fight.text = (
 		tr("Continue battle")
 		if (campaign != null and campaign.snapshot.active_request != null)
@@ -458,6 +478,10 @@ func _show_problem() -> void:
 	# A save error can append a platform-specific diagnostic. Always show a localized,
 	# actionable refusal rather than putting the internal problem identifier in the UI.
 	var message := campaign.problem.get_slice(" (", 0)
+	var advice := _retinue.march_advice() if message == "the army cannot march now" else ""
+	if not advice.is_empty():
+		_notice.text = advice
+		return
 	if (
 		message
 		in [
@@ -496,6 +520,10 @@ func layout_safe(area: Rect2) -> void:
 	_dialogue.offset_top = float(margins[1])
 	_dialogue.offset_right = -float(margins[2])
 	_dialogue.offset_bottom = -float(margins[3])
+	_retinue.offset_left = _dialogue.offset_left
+	_retinue.offset_top = _dialogue.offset_top
+	_retinue.offset_right = _dialogue.offset_right
+	_retinue.offset_bottom = _dialogue.offset_bottom
 	_layout_columns()
 
 
@@ -552,6 +580,7 @@ func _build_details() -> void:
 	roster_heading.text = "Army roster"
 	_setup_label(_summary, _details, 18, GOLD)
 	_setup_label(_army, _details, 17, PALE)
+	_details.add_child(_retinue.base_button)
 
 
 static func _setup_label(label: Label, parent: Container, pixels: int, tint: Color) -> void:

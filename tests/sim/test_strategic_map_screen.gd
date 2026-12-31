@@ -143,6 +143,10 @@ func test_pointer_route_confirmation_time_and_first_battle_stop() -> void:
 	var requests: Array[StrategicCampaign] = []
 	_screen.battle_requested.connect(func(value: StrategicCampaign) -> void: requests.append(value))
 	_click(_screen.get("_fight") as Button)
+	if _screen._retinue.preparation.visible:
+		assert_eq(requests.size(), 0, "P8 requests no launch until confirmed")
+		await frames(3)
+		_click(_screen._retinue.preparation._confirm)
 	assert_eq(requests.size(), 1)
 	assert_eq(requests[0], _campaign)
 	var reopened := StrategicCampaign.load_slot(
