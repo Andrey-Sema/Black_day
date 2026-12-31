@@ -151,6 +151,12 @@ func operation_return(before: Array, state: CampaignState) -> StoryOperationRetu
 	return _return_capture.finish(before, state)
 
 
+func operation_day_return(before: Array, state: CampaignState) -> Dictionary:
+	if not _committed or _return_capture == null:
+		return {}
+	return _return_capture.daily(before, state)
+
+
 func operation_evidence() -> StoryOperationEvidence:
 	if _operation_evidence == null:
 		return null

@@ -207,3 +207,36 @@ func finish(before: Array, state: CampaignState) -> StoryOperationReturn:
 			}
 		)
 	)
+
+
+## One genuine local day of a longer funded defence. Unlike finish(), this
+## does not claim the strategic opening or make a treasury return. The day
+## owner has checked the exact arena; verify the actual appended local book.
+func daily(before: Array, state: CampaignState) -> Dictionary:
+	var ledger := state.ledger.to_array()
+	if (
+		before.is_empty()
+		or not state.audit().is_empty()
+		or before != ledger.slice(0, before.size())
+	):
+		return {}
+	var balance := 0
+	for entry: Array in before:
+		balance += DataConvert.to_int(entry[2])
+	if balance != _manifest["gold"]:
+		return {}
+	var spent := 0
+	var earned := 0
+	for entry: Array in ledger.slice(before.size()):
+		var amount := DataConvert.to_int(entry[2])
+		spent += maxi(0, -amount)
+		earned += maxi(0, amount)
+	if spent != _gold_spent or balance + earned - spent != state.gold:
+		return {}
+	return {
+		"squads": _rows.duplicate(true),
+		"powder_before": _manifest["powder"],
+		"powder_spent": _powder_spent,
+		"powder_lost": _powder_lost,
+		"powder_return": _powder_return
+	}

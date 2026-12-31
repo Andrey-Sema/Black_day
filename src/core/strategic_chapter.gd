@@ -334,8 +334,31 @@ func _read_battles(data: Dictionary, source: GameDB) -> void:
 	for mission: String in story.prologue:
 		if not permits.has(mission):
 			errors.append("strategy: nobody pays for the battle " + mission)
-		if DataConvert.to_int(story.nodes[mission].get("days")) != 1:
-			errors.append("strategy: the battle %s must last one day" % mission)
+		var entry: Dictionary = story.nodes[mission]
+		var duration := DataConvert.to_int(entry.get("days"))
+		if duration > 1:
+			var calendar: Array = entry.get("calendar", [])
+			var permit: Dictionary = permits.get(mission, {})
+			var calendar_ok := not story.is_assault(mission) and not calendar.is_empty()
+			calendar_ok = (
+				calendar_ok
+				and (
+					DataConvert.to_int(permit.get("minutes"))
+					== duration * StrategicTurn.DAY_MINUTES
+				)
+			)
+			if calendar_ok:
+				calendar_ok = DataConvert.to_int((calendar[0] as Dictionary).get("day")) == 1
+				for terms: Dictionary in calendar:
+					if (
+						DataConvert.to_int(terms.get("day")) < duration
+						and terms.get("goal", "stand") != "stand"
+					):
+						calendar_ok = false
+			if not calendar_ok:
+				errors.append(
+					"strategy: battle %s needs a funded authored defence calendar" % mission
+				)
 		for ending in StoryOperationResult.ENDINGS:
 			if outcome_fact(mission, ending).length() > MAX_ID:
 				errors.append("strategy: the name of the battle %s is too long" % mission)

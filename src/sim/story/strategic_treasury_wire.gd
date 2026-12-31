@@ -91,7 +91,12 @@ static func finance(raw: Variant) -> Variant:
 	if not raw is Dictionary:
 		return null
 	var data: Dictionary = raw
-	if data.size() != FINANCE_COUNTS.size() + 1:
+	var local := 0
+	if data.has("gold_local_spent"):
+		local = amount(data["gold_local_spent"], true)
+		if local < 0:
+			return null
+	if data.size() != FINANCE_COUNTS.size() + 1 + int(data.has("gold_local_spent")):
 		return null
 	var value: Dictionary = {}
 	for key: String in FINANCE_COUNTS:
@@ -124,7 +129,9 @@ static func finance(raw: Variant) -> Variant:
 		rows.append([day, row[1], signed_amount])
 	if (
 		credits != value["gold_local_credits"]
-		or spent != value["gold_spent"]
+		or spent != DataConvert.to_int(value["gold_spent"]) + local
+		or local > credits
+		or (local > 0 and value["gold_return"] != 0)
 		or value["gold_open"] != value["gold_spent"] + value["gold_return"]
 		or (
 			value["powder_open"]
@@ -133,6 +140,8 @@ static func finance(raw: Variant) -> Variant:
 	):
 		return null
 	value["gold_rows"] = rows
+	if data.has("gold_local_spent"):
+		value["gold_local_spent"] = local
 	return value
 
 

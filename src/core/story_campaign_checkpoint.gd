@@ -228,6 +228,16 @@ static func _next_generation(before: StoryStrategicSnapshot, after: StoryStrateg
 		after.active_tick >= before.active_tick
 		and after.active_origin_generation == before.active_generation
 		and after.active_origin_fingerprint == before.active_digest
+		and (
+			before.active_request == null
+			or StoryOperationCheckpoint.continues(
+				before.run_id,
+				before.slot_id,
+				before.active_request,
+				before.active_binding(),
+				after.active_binding()
+			)
+		)
 	)
 
 
@@ -237,6 +247,19 @@ static func _terminal_origin(before: StoryStrategicSnapshot, after: StoryStrateg
 			after.receipt.origin_generation == before.active_generation
 			and after.receipt.origin_fingerprint == before.active_digest
 			and after.receipt.ticks >= before.active_tick
+			and (
+				(
+					before.active_request == null
+					and (after.receipt.strategic == null or not after.receipt.strategic.multiday())
+				)
+				or StoryOperationCheckpoint.terminal_continues(
+					before.run_id,
+					before.slot_id,
+					before.active_request,
+					before.active_binding(),
+					after.receipt
+				)
+			)
 		)
 	return (
 		after.cancellation != null
