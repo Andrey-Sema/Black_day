@@ -24,7 +24,8 @@ const DAILY: Array[String] = [
 	"school_assault",
 	"school_raid",
 	"smithy",
-	"test_daily_gold"
+	"test_daily_gold",
+	"evacuation_cargo"
 ]
 const SPENDING: Array[String] = [
 	"hire",
@@ -44,6 +45,7 @@ const SPENDING: Array[String] = [
 	"captain_equipment_market",
 	"captain_equipment_forge",
 	"captain_officers_honor",
+	"evacuation_cargo",
 ]
 ## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
 const MAX_GRANTS: int = 8

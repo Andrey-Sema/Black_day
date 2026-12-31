@@ -5,6 +5,7 @@ extends RefCounted
 
 
 static func paint(canvas: Node2D, world: SimWorld, light: Color) -> void:
+	_evacuation_cargo(canvas, world, light)
 	var task := world.opening
 	if task == null or task.complete or task.kind == "relief":
 		return
@@ -43,3 +44,31 @@ static func paint(canvas: Node2D, world: SimWorld, light: Color) -> void:
 		var at := foot + Vector2(-size.x * 0.5, 6.0)
 		SiegeView._label(canvas, at + Vector2(1.5, 1.5), text, Color(0, 0, 0, 0.85), 16)
 		SiegeView._label(canvas, at, text, Color("fff1c8"), 16)
+
+
+## These are selectable native resident squads, not a second moving entity.
+## Draw the existing supply cart at the loaded company's anchor; the renderer
+## never decides whether a company or cargo has survived.
+static func _evacuation_cargo(canvas: Node2D, world: SimWorld, light: Color) -> void:
+	var script := world.siege.scripted
+	if script == null or script.cargo.is_empty() or not script.open:
+		return
+	var kinds: Array[String] = []
+	for kind: String in StoryOperationCargo.COMMODITIES:
+		if DataConvert.to_int(script.cargo.get(kind)) > 0:
+			kinds.append(kind)
+	for index in mini(kinds.size(), script.resident_company_ids.size()):
+		var squad := world.get_squad(script.resident_company_ids[index])
+		var kind := kinds[index]
+		if squad == null or not squad.is_alive():
+			continue
+		var foot := BattleSpace.project(squad.anchor)
+		CitadelBuildings.paint(canvas, CitadelCourt.SUPPLY_CART, foot, 82.0, light)
+		var caption := (
+			UiText.t("Gold convoy: %d") if kind == "gold" else UiText.t("Powder convoy: %d")
+		)
+		var name := caption % DataConvert.to_int(script.cargo[kind])
+		var wide := ThemeDB.fallback_font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var at := foot + Vector2(-wide * 0.5, -58.0)
+		SiegeView._label(canvas, at + Vector2(1.5, 1.5), name, Color(0, 0, 0, 0.9), 16)
+		SiegeView._label(canvas, at, name, Color("ffe08a"), 16)

@@ -42,6 +42,7 @@ static func _terms(world: SimWorld) -> Array:
 		script.grace_ticks,
 		script.crowd,
 		script.residents,
+		script.cargo,
 		script.patience_ticks,
 	]
 

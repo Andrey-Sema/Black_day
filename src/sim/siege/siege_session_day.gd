@@ -216,9 +216,18 @@ func settle(state: CampaignState, generation: int) -> bool:
 	if r.has("trial_purse") and state.ledger.is_trial():
 		result.supplies.powder = mini(result.supplies.powder, state.powder_cap())
 		state.earn(CampaignLedger.TRIAL_REASON, r.trial_purse as int)
+	# An optional exact evacuation manifest for the experimental prologue route.
+	# The ordinary day's result is not changed, even if export cannot be represented.
+	var prologue := (
+		StoryOperationPrologue.capture(state, result, r, session._types, session.snapshot())
+		if state.story_id == StoryOperationPrologue.MISSION and state.day == state.duration
+		else {}
+	)
 	# Single commit point. CampaignBattle handles the normal roster, casualty,
 	# XP, budget and victory rules, not a parallel implementation of them.
 	_committed = CampaignBattle.settle(state, result, true)
+	if _committed and not prologue.is_empty():
+		state.set_meta(StoryOperationPrologue.META, prologue)
 	if _committed and _report_operation and result.siege.scripted != null:
 		_operation_evidence = StoryOperationEvidence.from_receipt(
 			r, result.db, session._types, powder_before, gold_before

@@ -68,6 +68,10 @@ static func encode(state: CampaignState) -> String:
 		data[BattleSupplies.STAFFED_GATE_WORK] = true
 	if not state.expedition_front.is_empty():
 		data["expedition_front"] = state.expedition_front
+	if state.strategic_prologue:
+		data["strategic_prologue"] = true
+	if not state.evacuation_cargo.is_empty():
+		data[StoryOperationCargo.KEY] = state.evacuation_cargo
 	state.captains.store(data)
 	CastleEventRecord.store(state, data)
 	BarracksUpgrade.write(state, data)
@@ -282,6 +286,18 @@ static func _decode_state(
 	state.crystal_buys = clampi(DataConvert.to_int(data.get("crystal_buys")), 0, 10)
 	if state.powder < 0 or state.mana < 0:
 		return _unread("powder or mana")
+	if data.has("strategic_prologue"):
+		if (
+			not data["strategic_prologue"] is bool
+			or not data["strategic_prologue"]
+			or state.story_id not in db.story.prologue
+		):
+			return _unread("experimental prologue route")
+		state.strategic_prologue = true
+	if data.has(StoryOperationCargo.KEY):
+		state.evacuation_cargo = StoryOperationCargo.read(data[StoryOperationCargo.KEY])
+		if state.evacuation_cargo.is_empty():
+			return _unread("evacuation cargo")
 	if not _read_roster(data.get("roster"), state, db):
 		return _unread("the roster")
 	if not state.captains.restore_optional(data, db, state):

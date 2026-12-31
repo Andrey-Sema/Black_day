@@ -55,6 +55,14 @@ func _joins(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 		):
 			return false
 		_seen += 1
+		var script := w.siege.scripted
+		if (
+			script != null
+			and not script.cargo.is_empty()
+			and int(rows[at + 1]) == 0
+			and types[kind] == ScriptedBattle.RESIDENT
+		):
+			script.resident_company_ids.append(_seen)
 	if w.siege.scripted != null:
 		if not p.has("script") or not w.siege.scripted.mirror(p.script as PackedInt64Array):
 			return false

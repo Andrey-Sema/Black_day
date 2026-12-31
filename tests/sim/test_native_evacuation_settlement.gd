@@ -108,7 +108,260 @@ func test_partial_evacuation_with_wall_garrison_settles_after_signed_restore() -
 	assert_false(runner.live.settle(state, w), "a receipt cannot be consumed twice")
 	assert_eq(CampaignCodec.encode(state), settled)
 	assert_empty(state.audit())
+	_strategic_opening(state, restored, receipt, db)
 	_completed_profile(state, db)
+
+
+func _strategic_opening(
+	state: CampaignState, restored: CampaignState, receipt: Dictionary, db: GameDB
+) -> void:
+	# The real checked native terminal result, not the legacy clinic settlement,
+	# provides the road's only source of people. Both signed replay branches agree.
+	var raw: Dictionary = state.get_meta(StoryOperationPrologue.META, {})
+	assert_true(not raw.is_empty(), "a verified evacuation has an exact transfer")
+	if raw.is_empty():
+		return
+	assert_eq(restored.get_meta(StoryOperationPrologue.META, {}), raw)
+	var exported := StoryOperationEvacuated.read(raw["evacuation"])
+	assert_true(exported != null)
+	if exported == null:
+		return
+	var report: PackedInt64Array = receipt["script"]
+	assert_eq(exported.people, report[1])
+	assert_eq(exported.source_day, 8)
+	assert_eq(exported.gold, 0, "a keep's purse is not evacuated cargo")
+	assert_eq(exported.powder, 0, "a keep's warehouse is not evacuated cargo")
+	assert_true(exported.civilians > 0, "residents from the native exit")
+	var roster := exported.roster_for("column")
+	for row: Dictionary in roster.squads():
+		assert_true(
+			DataConvert.to_int(row["id"]) != ARCHER, "left-behind archers cannot appear on the road"
+		)
+	var changed := exported.write()
+	changed["payload"] = str(changed["payload"]).replace('"gold":0', '"gold":22')
+	assert_true(StoryOperationEvacuated.read(changed) == null, "edited purse refused")
+	var chapter := StrategicChapter.load_default(db)
+	assert_empty(chapter.errors)
+	var snapshot := chapter.open("evacuation_check", "slot", null, exported)
+	assert_true(snapshot != null, "the exact evacuees open the road")
+	if snapshot != null:
+		assert_eq(snapshot.estate.rosters[chapter.army].write(), roster.write())
+		assert_eq(
+			snapshot.estate.treasury.balance(snapshot.estate.catalog.account_for(chapter.player)), 0
+		)
+		assert_eq(
+			snapshot.estate.treasury.balance("river_stock", "powder"),
+			60,
+			"local stock is not cargo"
+		)
+
+
+func test_both_loaded_companies_deliver_only_the_committed_cargo() -> void:
+	_cargo_battle(0)
+
+
+func test_left_behind_powder_company_does_not_deliver_its_load() -> void:
+	_cargo_battle(1)
+
+
+func test_both_left_behind_companies_deliver_nothing() -> void:
+	_cargo_battle(2)
+
+
+func _cargo_battle(left: int) -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
+	var state := _morning(db)
+	if state == null:
+		return
+	state = _load_cargo(db, state)
+	if state == null:
+		return
+	var retry := CampaignCodec.encode(state)
+	assert_true(CampaignBattle.begin(state, false))
+	var replay := CampaignBattle.scenario(state, db)
+	var runner := _begin(db, state, replay, GEN)
+	if runner == null:
+		return
+	var w := runner.world
+	var garrison := DataConvert.to_int(w.supplies.deployment[ARCHER])
+	_run(runner, 60)
+	var carriers := w.siege.scripted.resident_company_ids
+	assert_eq(carriers.size(), 2, "both actual native resident companies observed")
+	if carriers.size() != 2:
+		return
+	var excluded := PackedInt32Array([garrison])
+	if left >= 1:
+		excluded.append(carriers[1])
+	if left == 2:
+		excluded.append(carriers[0])
+	for i in 125:
+		if (
+			(left == 2 or w.get_squad(carriers[0]) == null)
+			and (left >= 1 or w.get_squad(carriers[1]) == null)
+			and w.siege.scripted.away >= w.siege.scripted.needed()
+		):
+			break
+		_retreat_except(runner, replay, excluded)
+		_run(runner, 40)
+	assert_true(w.siege.scripted.away >= w.siege.scripted.needed())
+	assert_eq(
+		w.siege.scripted.resident_company_ids, carriers, "departed company identity never shifts"
+	)
+	assert_eq(BattleSave.write(w, replay, 0, CampaignCodec.encode(state), retry, PATH), OK)
+	var saved := BattleSave.read(PATH)
+	BattleSave.remove(PATH)
+	if saved == null:
+		return
+	var restored := CampaignCodec.decode(saved.campaign, db, true)
+	var copy := _begin(db, restored, saved.replay, GEN + 1)
+	if copy == null:
+		return
+	assert_true(
+		copy.live.restore(
+			copy.world, saved.tick, BattleWitness.taken_orders(saved.replay), saved.checksum
+		)
+	)
+	assert_eq(
+		copy.world.siege.scripted.resident_company_ids,
+		carriers,
+		"replay restores exact carrier ids"
+	)
+	_open_east(copy)
+	_run(copy, 4800)
+	var receipt := _terminal(copy, GEN + 1)
+	assert_eq(receipt.get("winner"), 0)
+	assert_eq(copy.world.siege.scripted.outcome, ScriptedBattle.Outcome.AWAY)
+	assert_true(copy.live.settle(restored, copy.world))
+	var proof: Dictionary = restored.get_meta(StoryOperationPrologue.META, {})
+	assert_true(not proof.is_empty())
+	if proof.is_empty():
+		return
+	var manifest := StoryOperationEvacuated.read(proof["evacuation"])
+	assert_true(manifest != null)
+	if manifest == null:
+		return
+	assert_eq(manifest.gold, 0 if left == 2 else 745)
+	assert_eq(manifest.powder, 0 if left >= 1 else 11)
+	assert_eq(manifest.cargo["gold"]["squad"], carriers[0])
+	assert_eq(manifest.cargo["powder"]["squad"], carriers[1])
+	var altered := manifest.cargo.duplicate(true)
+	altered["powder"]["squad"] = carriers[0]
+	assert_true(
+		StoryOperationCargo.read_receipt(altered).is_empty(),
+		"one native company cannot deliver two loads"
+	)
+	var malformed := receipt.duplicate(true)
+	var row: PackedInt64Array = malformed["script"]
+	row[7] += 1
+	malformed["script"] = row
+	assert_true(
+		StoryOperationCargo.receipt(copy.world, malformed, copy.live.owner._types).is_empty(),
+		"wrong native company cohort refused"
+	)
+	assert_false(copy.live.settle(restored, copy.world), "native receipt can settle only once")
+	var chapter := StrategicChapter.load_default(db)
+	var snapshot := chapter.open("cargo_check", "slot", null, manifest)
+	assert_true(snapshot != null)
+	if snapshot != null:
+		var account := snapshot.estate.catalog.account_for(chapter.player)
+		assert_eq(snapshot.estate.treasury.balance(account), manifest.gold)
+		assert_eq(snapshot.estate.treasury.balance(account, "powder"), manifest.powder)
+	_persist_cargo_end(db, restored, retry, manifest)
+
+
+func _persist_cargo_end(
+	db: GameDB, state: CampaignState, retry: String, manifest: StoryOperationEvacuated
+) -> void:
+	const RUN := "p3_cargo_test"
+	var path := StoryFlow.STRATEGIC_DIRECTORY % RUN
+	var flow := StoryFlow.new()
+	flow.bind(db)
+	assert_true(flow.enable_strategic_prologue(RUN))
+	var campaign := CampaignFlow.new()
+	campaign.db = db
+	flow.adopt(campaign, state, retry)
+	assert_true(state.advance())
+	flow.sync(state, true)
+	assert_eq(flow.strategic_ending(), "evacuated")
+	var reopen := StoryFlow.new()
+	reopen.bind(db)
+	assert_true(reopen.enable_strategic_prologue(RUN))
+	assert_eq(reopen.strategic_ending(), "evacuated")
+	var reopened := reopen.strategic_evacuation()
+	assert_true(reopened != null)
+	if reopened != null:
+		assert_eq(reopened.write(), manifest.write())
+	assert_true(reopen.profile.completed.is_empty(), "ordinary Act I was not unlocked")
+	BattleSave.remove(path)
+
+
+func test_lost_second_defense_restarts_same_sealed_cargo_not_a_second_payment() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := Lean.old_numbers(GameDB.load_default(SimWorld.TICK_RATE))
+	var state := _morning(db)
+	state = _load_cargo(db, state) if state != null else null
+	if state == null:
+		return
+	var retry := CampaignCodec.encode(state)
+	assert_true(CampaignBattle.begin(state, false))
+	var replay := CampaignBattle.scenario(state, db)
+	var runner := _begin(db, state, replay, GEN)
+	if runner == null:
+		return
+	_open_east(runner)
+	_run(runner, 4800)
+	assert_eq(runner.live.winner, 1)
+	assert_true(runner.live.settle(state, runner.world))
+	assert_eq(state.phase, CampaignState.Phase.DEFEAT)
+	assert_false(state.has_meta(StoryOperationPrologue.META), "no secret or evacuation in loss")
+	var flow := StoryFlow.new()
+	flow.bind(db)
+	assert_true(flow.enable_strategic_prologue("p3_cargo_test"))
+	var campaign := CampaignFlow.new()
+	campaign.db = db
+	flow.adopt(campaign, state, retry)
+	flow.sync(state, true)
+	assert_eq(flow.strategic_ending(), "")
+	assert_true(campaign._restore("retry"))
+	assert_eq(CampaignCodec.encode(campaign.state), retry)
+	assert_false(StoryOperationCargo.choose(campaign.state, 1, 1), "retry does not debit again")
+	BattleSave.remove(StoryFlow.STRATEGIC_DIRECTORY % "p3_cargo_test")
+
+
+func _load_cargo(db: GameDB, state: CampaignState) -> CampaignState:
+	const RUN := "p3_cargo_test"
+	var path := StoryFlow.STRATEGIC_DIRECTORY % RUN
+	BattleSave.remove(path)
+	var flow := StoryFlow.new()
+	flow.bind(db)
+	assert_true(flow.enable_strategic_prologue(RUN))
+	while flow.profile.decline(db.story, flow.profile.prologue_scene(db.story)):
+		pass
+	var campaign := CampaignFlow.new()
+	campaign.db = db
+	campaign.state = state
+	state.strategic_prologue = true
+	flow.profile.battle = state
+	flow._active_profile = flow.profile
+	var before := CampaignCodec.encode(state)
+	assert_false(flow.load_evacuation_cargo(campaign, state.gold + 1, 0))
+	assert_eq(CampaignCodec.encode(state), before)
+	if not flow.load_evacuation_cargo(campaign, 745, 11):
+		fail(flow.notice)
+		return null
+	assert_eq(CampaignCodec.encode(state), before, "detached atomic preparation")
+	assert_eq(campaign.state.gold, state.gold - 745)
+	assert_eq(campaign.state.powder, state.powder - 11)
+	assert_false(flow.load_evacuation_cargo(campaign, 745, 11), "no double debit")
+	var check := StoryFlow.new()
+	check.bind(db)
+	assert_true(check.enable_strategic_prologue(RUN))
+	assert_eq(CampaignCodec.encode(check.profile.battle), CampaignCodec.encode(campaign.state))
+	assert_empty(check.profile.battle.audit())
+	return campaign.state
 
 
 func _completed_profile(state: CampaignState, db: GameDB) -> void:
@@ -218,6 +471,10 @@ func _begin(db: GameDB, state: CampaignState, replay: Replay, generation: int) -
 
 
 func _retreat(runner: SimRunner, replay: Replay, garrison: int) -> void:
+	_retreat_except(runner, replay, PackedInt32Array([garrison]))
+
+
+func _retreat_except(runner: SimRunner, replay: Replay, excluded: PackedInt32Array) -> void:
 	var w := runner.world
 	var fort := w.siege.fortress
 	for gate in fort.all_gates:
@@ -230,7 +487,7 @@ func _retreat(runner: SimRunner, replay: Replay, garrison: int) -> void:
 			)
 	var ids := PackedInt32Array()
 	for squad in w.squads:
-		if squad.id != garrison and squad.team == 0 and squad.is_alive() and not squad.routed:
+		if squad.id not in excluded and squad.team == 0 and squad.is_alive() and not squad.routed:
 			ids.append(squad.id)
 	if not ids.is_empty():
 		_record(runner, replay, MoveCommand.create(w.tick + 1, ids, w.siege.scripted.exit_point))
