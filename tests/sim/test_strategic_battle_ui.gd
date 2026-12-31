@@ -39,6 +39,7 @@ func _chapter(doomed: bool = false) -> StrategicChapter:
 	var data: Dictionary = DataConvert.parse_json(
 		FileAccess.get_file_as_string(StrategicChapter.PATH)
 	)
+	data.erase("retinue")  # The M1 native bridge fixture, independent of authored P8 plans.
 	data["stocks"]["player_gold"]["gold"] = 1000
 	for mission: String in data["permits"]:
 		data["permits"][mission]["amounts"] = {"gold": 100, "powder": 10}
