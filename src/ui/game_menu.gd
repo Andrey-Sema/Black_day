@@ -8,86 +8,18 @@ extends Control
 ## the item that opened it. Pause keeps its small side panel and confirmation for Quit.
 
 signal chosen(action: StringName)
+## P2 receives the same campaign instance; the title remains open until the battle is admitted.
+signal strategic_battle_requested(campaign: StrategicCampaign)
+signal strategic_opened(screen: StrategicMapScreen)
 
 enum Mode { MAIN, PAUSE }
 
 ## Seconds the quit button waits for the second press that confirms it in a battle.
 const CONFIRM_SECONDS: float = 3.0
 const FIRST_PAGE: StringName = &"first"
-## Pages of the title menu: page -> [action, title, what it does, a note or ""]. An action
-## named as a page opens that page; "back" returns to the first one.
-const MAIN_PAGES: Dictionary[StringName, Array] = {
-	&"first":
-	[
-		[&"continue", "Continue", "Return to the battle you saved or were fighting.", ""],
-		[
-			&"continue_standalone",
-			"Continue standalone battle",
-			"Return to the single battle saved separately from the campaign.",
-			""
-		],
-		[
-			&"story",
-			"Story campaign",
-			"The world map: routes between battles, profiles and upgrades.",
-			"Start here if this is your first time.",
-		],
-		[
-			&"commander",
-			"Commander's battle",
-			"One siege with the difficulty and oaths you choose.",
-			""
-		],
-		[
-			&"endless",
-			"Endless siege",
-			"Wave after wave until the keep falls. Beat your record.",
-			""
-		],
-		[&"assault", "Attack the keep", "Play the attacker: take the fortress by storm.", ""],
-		[&"trial", "Test mode", "Any chapter, any gold for you and the enemy.", ""],
-		[&"settings", "Settings", "Options and key bindings.", ""],
-		[&"music", "Music", "Shuffle, the siege's music and your own playlists.", ""],
-		[&"credits", "Credits", "The authors of the music and sounds, and their licenses.", ""],
-		[&"quit", "Quit", "Close the game. Campaign progress is saved every morning.", ""],
-	],
-	&"settings":
-	[
-		[&"options", "Options", "Language, interface size, sound, captions and colors.", ""],
-		[&"bindings", "Key bindings", "See and change the keyboard and mouse controls.", ""],
-		[
-			&"update_windows",
-			"Update game",
-			"Check the published Windows release and install it.",
-			""
-		],
-		[&"back", "Back", "Return to the first page of the menu (Esc).", ""],
-	],
-}
-const PAUSE_PAGES: Dictionary[StringName, Array] = {
-	&"first":
-	[
-		[&"resume", "Resume", "Back to the battle (Esc).", ""],
-		[&"restart", "Restart battle", "Start this battle again from the beginning.", ""],
-		[
-			&"save",
-			"Save battle",
-			'Save this battle. "Continue" in the main menu returns to it.',
-			"",
-		],
-		[&"music", "Music", "Shuffle, the siege's music and your own playlists.", ""],
-		[&"settings", "Settings", "Options and key bindings.", ""],
-		[&"story", "World map", "Leave the battle for the story campaign map.", ""],
-		[&"main", "Main menu", "Leave the battle for the title menu.", ""],
-		[&"quit", "Quit game", "Close the game. This battle's progress is lost.", ""],
-	],
-	&"settings":
-	[
-		[&"options", "Options", "Language, interface size, sound, captions and colors.", ""],
-		[&"bindings", "Key bindings", "See and change the keyboard and mouse controls.", ""],
-		[&"back", "Back", "Return to the first page of the menu (Esc).", ""],
-	],
-}
+const Pages = preload("res://src/ui/strategic_menu_pages.gd")
+const MAIN_PAGES: Dictionary[StringName, Array] = Pages.MAIN_PAGES
+const PAUSE_PAGES: Dictionary[StringName, Array] = Pages.PAUSE_PAGES
 ## Titles over the pages past the first.
 const PAGE_TITLES: Dictionary[StringName, String] = {&"settings": "Settings"}
 ## Actions that leave the menu for a battle or the map.
@@ -128,6 +60,7 @@ var page: StringName = FIRST_PAGE
 ## The session exposes standalone availability separately when the campaign owns Continue.
 var standalone_available: Callable
 var campaign_available: Callable
+var strategic_screen: StrategicMapScreen
 var _backdrop := TitleBackdrop.new()
 var _column := VBoxContainer.new()
 var _side := MarginContainer.new()
@@ -232,7 +165,8 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		_show_items.call_deferred()
+		if strategic_screen == null or not strategic_screen.visible:
+			_show_items.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -246,6 +180,8 @@ func _process(delta: float) -> void:
 ## offers "Continue" only when there is a battle to return to.
 func open(new_mode: Mode, can_continue: bool = true) -> void:
 	mode = new_mode
+	if is_instance_valid(strategic_screen):
+		strategic_screen.hide()
 	visible = true
 	_quit_armed_until = -1.0
 	_can_continue = can_continue
@@ -262,6 +198,9 @@ func open(new_mode: Mode, can_continue: bool = true) -> void:
 
 ## Esc: a page past the first goes back to it; then the pause menu closes, the title stays.
 func back() -> void:
+	if is_instance_valid(strategic_screen) and strategic_screen.visible:
+		strategic_screen.close()
+		return
 	if page != FIRST_PAGE:
 		show_page(FIRST_PAGE)
 	elif mode == Mode.PAUSE:
@@ -282,6 +221,10 @@ func choose(action: StringName) -> void:
 	if _pages().has(action) and action != FIRST_PAGE:
 		show_page(action)
 		return
+	if action == &"strategic":
+		if mode == Mode.MAIN:
+			show_strategic()
+		return
 	if action == &"back":
 		back()
 		return
@@ -295,6 +238,39 @@ func choose(action: StringName) -> void:
 	if action in CLOSING:
 		visible = false
 	chosen.emit(action)
+
+
+## Open an isolated experimental campaign or return P2/P3's live campaign to the map.
+func show_strategic(campaign: StrategicCampaign = null) -> void:
+	if strategic_screen == null:
+		strategic_screen = StrategicMapScreen.new()
+		add_child(strategic_screen)
+		strategic_screen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		strategic_screen.back_requested.connect(_strategic_closed)
+		strategic_screen.battle_requested.connect(_strategic_battle)
+		strategic_opened.emit(strategic_screen)
+	mode = Mode.MAIN
+	visible = true
+	modulate.a = 1.0
+	_front.hide()
+	_side.hide()
+	_card.hide()
+	if campaign == null:
+		strategic_screen.open_default()
+	else:
+		strategic_screen.open(campaign)
+
+
+func _strategic_battle(campaign: StrategicCampaign) -> void:
+	if strategic_battle_requested.get_connections().is_empty():
+		strategic_screen.say_battle_unavailable()
+	else:
+		strategic_battle_requested.emit(campaign)
+
+
+func _strategic_closed() -> void:
+	_return_focus = &"strategic"
+	_show_items()
 
 
 ## A short report under the title ("Battle saved.").
@@ -405,6 +381,9 @@ func _make_button(item: Array, action: StringName) -> Button:
 	if _opens_page(action):
 		button.text += "  ›"
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if target == &"strategic":
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.custom_minimum_size.x = 310.0
 	var icon := _target(action)
 	if icon == &"story" and mode == Mode.PAUSE:
 		icon = &"map"
@@ -491,7 +470,7 @@ func _offered(action: StringName) -> bool:
 
 static func _demo_hidden(action: StringName) -> bool:
 	return (
-		action == &"trial"
+		action in [&"trial", &"strategic"]
 		or (
 			action
 			in [&"continue_standalone", &"commander", &"endless", &"assault", &"update_windows"]
