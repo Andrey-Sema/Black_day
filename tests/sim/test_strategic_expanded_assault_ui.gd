@@ -24,6 +24,17 @@ func _play(count: int) -> void:
 			_scene.call("_on_frame_pre_draw")
 
 
+## A full week now commits at most one dawn per real frame. Wait for the
+## actual stop (week boundary, battle, dialogue or refusal), not a fixed delay.
+func _skip_week(screen: StrategicMapScreen) -> void:
+	screen._week.pressed.emit()
+	for i in 10:
+		await _play(1)
+		if not screen._skip.active:
+			return
+	fail("Week skip did not stop within ten process frames")
+
+
 func _wait_until(done: Callable) -> bool:
 	var deadline := Time.get_ticks_msec() + 30000
 	while done.call() != true and Time.get_ticks_msec() < deadline:
@@ -74,8 +85,7 @@ func _road(screen: StrategicMapScreen) -> bool:
 			return true
 		if screen._week.disabled:
 			break
-		screen._week.pressed.emit()
-		await _play(2)
+		await _skip_week(screen)
 	return false
 
 

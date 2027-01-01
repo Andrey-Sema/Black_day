@@ -133,6 +133,7 @@ func test_pointer_route_confirmation_time_and_first_battle_stop() -> void:
 	assert_true(FileAccess.get_file_as_bytes(save_path) != saved)
 	# Week skip stops at the first pending battle rather than jumping to the selected goal.
 	_screen.end_week()
+	await frames(3)
 	assert_eq(_campaign.snapshot.turn.minute(), before + DataConvert.to_int(expected["minutes"]))
 	assert_eq(_campaign.snapshot.pending_request().mission_id, str(expected["mission"]))
 	assert_false(_campaign.at_goal())

@@ -315,7 +315,7 @@ func _march(node: String) -> bool:
 		if screen._week.disabled:
 			break
 		screen._week.pressed.emit()
-		await _play(2)
+		assert_true(await _wait_until(func() -> bool: return not screen._skip.active))
 	fail("the real map cannot reach " + node)
 	return false
 

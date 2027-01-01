@@ -7,6 +7,7 @@ const Layout = preload("res://src/ui/strategic_retinue_layout.gd")
 
 var _layout := Layout.new()
 var _title: Label
+var _outcome_icon := Layout.picture_box(30.0)
 var _summary := Label.new()
 var _notice := Label.new()
 var _detail := RichTextLabel.new()
@@ -26,7 +27,8 @@ func _init() -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
 	_layout.frame.add_child(body)
-	_title = Layout.heading(body, "", 28, "risk")
+	_title = Layout.heading(body, "", 28, "", _outcome_icon)
+	_set_emblem("risk")
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.add_theme_font_size_override("font_size", 20)
 	_summary.add_theme_color_override("font_color", UiTheme.GOLD)
@@ -73,8 +75,47 @@ func _button(row: Container, button: Button, caption: String, action: StringName
 	row.add_child(button)
 
 
+func _set_emblem(key: String) -> void:
+	var texture := Layout.art(key)
+	if texture == null and key != "risk":
+		texture = Layout.art("risk")
+	_outcome_icon.texture = texture
+	_outcome_icon.visible = texture != null
+
+
+## A proposed loss quote or a previously retained receipt is not a verdict.
+## Use only the actual authenticated terminal receipt and (for retreat) its
+## durable settlement token and exact quote. Art never decides the result.
+static func _result_emblem(campaign: StrategicCampaign, retreat_quote: Dictionary) -> String:
+	var snapshot := campaign.snapshot
+	var receipt := snapshot.receipt
+	if (
+		receipt == null
+		or receipt.strategic == null
+		or snapshot.active_request != null
+		or snapshot.pending_defeat != null
+		or snapshot.pending_request() != null
+		or not receipt.matches(snapshot.run_id, snapshot.slot_id, snapshot.last_request())
+	):
+		return "risk"
+	if not retreat_quote.is_empty():
+		if (
+			not receipt.succeeded()
+			and not snapshot.retreat_token.is_empty()
+			and str(retreat_quote.get("token", "")) == snapshot.retreat_token
+			and StoryOperationRetreat.token(receipt) == snapshot.retreat_token
+			and StoryOperationRetreat.quote(receipt) == retreat_quote
+		):
+			return "outcome_retreat"
+		return "risk"
+	return (
+		"outcome_victory" if receipt.succeeded() and snapshot.retreat_token.is_empty() else "risk"
+	)
+
+
 func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) -> void:
 	var receipt := campaign.snapshot.receipt
+	_set_emblem(_result_emblem(campaign, retreat_quote))
 	_title.text = tr("Retreat completed") if not retreat_quote.is_empty() else tr("Victory")
 	var lines := PackedStringArray()
 	var summary := ""
@@ -172,6 +213,7 @@ func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) ->
 
 
 func show_defeat(quote: Dictionary) -> void:
+	_set_emblem("risk")
 	_title.text = tr("Defeat: choose your next step")
 	_token = str(quote.get("token", ""))
 	var lines := PackedStringArray(
@@ -250,6 +292,7 @@ func show_defeat(quote: Dictionary) -> void:
 
 
 func secret_ending() -> void:
+	_set_emblem("risk")
 	_title.text = tr("Secret ending")
 	_detail.text = tr(
 		"You held the castle against the entire army. The author's ending text is pending."
@@ -264,6 +307,7 @@ func secret_ending() -> void:
 
 
 func show_refusal() -> void:
+	_set_emblem("risk")
 	_title.text = tr("Native battle stopped")
 	_detail.text = tr(
 		(

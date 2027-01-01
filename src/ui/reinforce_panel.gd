@@ -18,6 +18,8 @@ var _prices: Dictionary[StringName, int] = {}
 var _shown := Vector2i(-1, -1)
 ## The raid the buttons were priced for: a new battle prices them again (boons change prices).
 var _priced: SimWorld
+## A fallback can remove the native owner without replacing the projected world.
+var _priced_owner_id := 0
 var _requested_open: bool = false
 var _toggle := Button.new()
 var _scroll := ScrollContainer.new()
@@ -124,13 +126,22 @@ func _refresh_assault(world: SimWorld) -> void:
 	visible = world.get_winner() == SimWorld.NO_WINNER
 	if not visible:
 		return
-	if world != _priced:
+	var owner := world.cpp_owner
+	var owner_id := owner.get_instance_id() if owner != null else 0
+	if world != _priced or owner_id != _priced_owner_id:
+		var new_battle := world != _priced
 		_clear()
 		_priced = world
-		_requested_open = false
+		_priced_owner_id = owner_id
+		if new_battle:
+			_requested_open = false
 		var ids := force.offers.keys()
 		ids.sort()
 		for kind: StringName in ids:
+			# The owner admits a sparse set of quote indexes. A missing or negative
+			# index cannot be hired by C++; the script's replay offers stay intact.
+			if owner != null and not owner.can_quote_hire(kind):
+				continue
 			_prices[kind] = force.offers[kind]
 			_roles[kind] = UiTiles.troop_class(world.db.get_unit(kind))
 			_add_button(kind)
@@ -225,7 +236,7 @@ func _add_button(id: StringName) -> void:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(
 		func() -> void:
-			if not button.disabled:
+			if not button.disabled and _buttons.get(id) == button and _prices.has(id):
 				requested.emit(id, _prices[id])
 	)
 	UiTiles.inspect_tile(button, _inspect.bind(id))

@@ -4,6 +4,7 @@ extends TestCase
 const SCENE := "res://scenes/sandbox/battle_sandbox.tscn"
 const RUN := "p2_view_fixture"
 const MISSION := "union_siege"
+const OutcomeLayout = preload("res://src/ui/strategic_retinue_layout.gd")
 
 var _scene: BattleSession
 
@@ -42,6 +43,14 @@ func _wait_until(done: Callable) -> bool:
 	while done.call() != true and Time.get_ticks_msec() < deadline:
 		await _play(1)
 	return done.call() == true
+
+
+func _emblem(outcome: StrategicBattleOutcome, key: String) -> void:
+	var expected := OutcomeLayout.art(key)
+	if expected == null:
+		expected = OutcomeLayout.art("risk")
+	assert_true(outcome._outcome_icon.texture == expected)
+	assert_eq(outcome._outcome_icon.visible, expected != null)
 
 
 func _chapter(doomed: bool = false) -> StrategicChapter:
@@ -267,6 +276,19 @@ func test_real_map_battle_order_save_process_reopen_and_outcome() -> void:
 	assert_false(campaign.has_pending_defeat())
 	assert_true(campaign.battle == null)
 	assert_eq(campaign.gold(), 1140)
+	var outcome := _scene._strategic_outcome
+	_emblem(outcome, "outcome_victory")
+	var result_record := campaign.snapshot.write()
+	assert_eq(StrategicBattleOutcome._result_emblem(campaign, {"token": "uncommitted"}), "risk")
+	outcome.show_refusal()
+	_emblem(outcome, "risk")
+	outcome.secret_ending()
+	_emblem(outcome, "risk")
+	outcome.show_result(campaign)
+	_emblem(outcome, "outcome_victory")
+	assert_eq(
+		campaign.snapshot.write(), result_record, "emblems and modal resets are presentation only"
+	)
 	_scene._strategic_outcome._confirm.pressed.emit()
 	await _play(4)
 	assert_false(_scene._road_view)
@@ -309,6 +331,8 @@ func test_pending_defeat_reopens_exact_quote_retry_and_retreat() -> void:
 	assert_true(outcome.visible and outcome._retry.visible and outcome._retreat.visible)
 	assert_eq(outcome._token, quote["token"])
 	assert_false(outcome._retreat.disabled)
+	_emblem(outcome, "risk")
+	assert_eq(StrategicBattleOutcome._result_emblem(campaign, quote), "risk")
 	outcome._retry.pressed.emit()
 	await _play(3)
 	assert_true(_scene._road_view, campaign.problem)
@@ -336,6 +360,13 @@ func test_pending_defeat_reopens_exact_quote_retry_and_retreat() -> void:
 	assert_false(campaign.has_pending_defeat())
 	assert_false(_scene._road_view)
 	assert_true(outcome._confirm.visible)
+	_emblem(outcome, "outcome_retreat")
+	assert_eq(StrategicBattleOutcome._result_emblem(campaign, next), "outcome_retreat")
+	assert_eq(StrategicBattleOutcome._result_emblem(campaign, quote), "risk")
+	var altered := next.duplicate(true)
+	altered["gold_extra_lost"] = DataConvert.to_int(altered["gold_extra_lost"]) + 1
+	assert_eq(StrategicBattleOutcome._result_emblem(campaign, altered), "risk")
+	assert_eq(StrategicBattleOutcome._result_emblem(campaign, {}), "risk")
 	assert_true(campaign.snapshot.story.fact("river_watch_lost"))
 	assert_eq(campaign.snapshot.estate.holdings.controller_of("river_site"), "union")
 

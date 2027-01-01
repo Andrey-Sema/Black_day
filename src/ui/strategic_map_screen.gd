@@ -1,8 +1,7 @@
 class_name StrategicMapScreen
 extends Control
-## Experimental chapter UI. Nothing here mutates a snapshot or writes a save directly:
-## StrategicCampaign is the sole transaction boundary. The marker interpolates thirty
-## minutes at a time; selecting a route, pausing, or closing flushes elapsed whole minutes.
+## Experimental map: StrategicCampaign alone commits signed snapshots.
+## Thirty-minute marker interpolation; route selection, pause and close flush whole minutes.
 
 signal back_requested
 signal battle_requested(campaign: StrategicCampaign)
@@ -23,6 +22,7 @@ var campaign: StrategicCampaign
 var board := StrategicMapBoard.new()
 var clock_commits: int = 0  # counts actual facade advances, never redraws
 var _paused: bool = true
+var _skip := preload("res://src/ui/strategic_map_week_skip.gd").new()
 var _dialogue_blocked: bool = false
 var _speed: float = 1.0
 var _elapsed: float = 0.0
@@ -113,6 +113,7 @@ func _init() -> void:
 	_retinue.modal_changed.connect(_retinue_opened)
 	resized.connect(_fit)
 	visibility_changed.connect(_visibility_changed)
+	_skip.changed.connect(_skip_changed)
 
 
 func _ready() -> void:
@@ -122,6 +123,7 @@ func _ready() -> void:
 
 ## Do not overwrite a slot that exists but cannot be decoded. No ordinary campaign is opened.
 func open_default(expanded: bool = false) -> bool:
+	_skip.cancel()
 	var data := GameDB.load_default(SimWorld.TICK_RATE)
 	var chapter := StrategicChapter.load_default(data, expanded)
 	var run := RUN_EXPANDED if expanded else RUN
@@ -142,6 +144,7 @@ func open_default(expanded: bool = false) -> bool:
 
 
 func open(value: StrategicCampaign) -> void:
+	_skip.cancel()
 	_retinue.reset()
 	campaign = value
 	_elapsed = 0.0
@@ -185,12 +188,13 @@ func set_dialogue_blocked(blocked: bool) -> void:
 	var was_blocked := _dialogue_blocked
 	_dialogue_blocked = blocked
 	if blocked:
+		_skip.cancel()
 		_paused = true
 		_elapsed = 0.0  # Called after a committed action, never a second hidden transaction.
 	_margin.mouse_filter = MOUSE_FILTER_IGNORE if blocked else MOUSE_FILTER_PASS
 	_margin.visible = not _retinue.blocked()
 	_dialogue.mouse_filter = MOUSE_FILTER_STOP if blocked else MOUSE_FILTER_IGNORE
-	_contact.covered(blocked or _retinue.blocked())
+	_contact.covered(blocked or _retinue.blocked() or _skip.active)
 	_refresh_actions()
 	if was_blocked and not blocked and is_visible_in_tree():
 		_back.grab_focus()
@@ -209,6 +213,7 @@ func close() -> void:
 
 func _visibility_changed() -> void:
 	if not is_visible_in_tree():
+		_skip.cancel()
 		_paused = true
 		_elapsed = 0.0
 
@@ -246,7 +251,7 @@ func _process(delta: float) -> void:
 
 
 func select_place(node: String) -> void:
-	if campaign == null or _dialogue_blocked:
+	if campaign == null or _dialogue_blocked or _skip.active:
 		return
 	_pause_clock()
 	_destination = node
@@ -268,38 +273,30 @@ func confirm_march() -> void:
 
 
 func end_week() -> void:
-	if not _can_advance():
-		return
-	_pause_clock()
-	if not _can_advance():
-		return
-	var finish := (
-		campaign.snapshot.turn.minute()
-		+ StrategicTurn.WEEK_MINUTES
-		- campaign.snapshot.turn.minute() % StrategicTurn.WEEK_MINUTES
-	)
-	# Advance at dawn boundaries, at most seven durable writes; stop for battles or dialogue.
-	while _can_advance() and campaign.snapshot.turn.minute() < finish:
-		var before := campaign.snapshot.turn.minute()
-		var to_dawn := StrategicTurn.DAY_MINUTES - before % StrategicTurn.DAY_MINUTES
-		var requested := mini(finish - before, to_dawn)
-		var scouting := _road.scouting()
-		var was_at_goal := campaign.at_goal()
-		_commit_clock(requested)
-		if (
-			campaign.snapshot.turn.minute() < before + requested
-			or (scouting and not _road.scouting())
-			or (not was_at_goal and campaign.at_goal())
-		):
-			break
+	if campaign != null:
+		_skip.begin(
+			self, campaign, _can_skip, _pause_clock, _commit_clock, _road.scouting, floori(_elapsed)
+		)
+
+
+func _can_skip(owner: StrategicCampaign) -> bool:
+	return campaign == owner and is_visible_in_tree() and _can_advance()
+
+
+func _skip_changed(busy: bool) -> void:
 	_paused = true
-	_refresh_actions()
+	board.set_busy(busy)
+	_road.set_busy(busy)
+	_retinue.set_busy(busy)
+	_contact.covered(busy or _dialogue_blocked or _retinue.blocked())
+	if campaign != null:
+		_update_route()
 
 
 func _toggle_clock() -> void:
-	if not _can_advance():
+	if not _skip.active and not _can_advance():
 		return
-	if _paused:
+	if _paused and not _skip.active:
 		_paused = false
 		_refresh_actions()
 	else:
@@ -307,6 +304,7 @@ func _toggle_clock() -> void:
 
 
 func _pause_clock() -> void:
+	_skip.cancel()
 	_paused = true
 	if _can_advance() and _elapsed >= 1.0:
 		_commit_clock(floori(_elapsed))
@@ -362,6 +360,7 @@ func _can_advance() -> bool:
 func _can_march() -> bool:
 	return (
 		_can_advance()
+		and not _skip.active
 		and not campaign.at_goal()
 		and not _preview.is_empty()
 		and not _road.scouting()
@@ -371,7 +370,8 @@ func _can_march() -> bool:
 
 func _request_battle() -> void:
 	if (
-		campaign == null
+		_skip.active
+		or campaign == null
 		or _dialogue_blocked
 		or _retinue.blocked()
 		or campaign.snapshot.pending_request() == null
@@ -388,7 +388,7 @@ func _retinue_opened(opened: bool) -> void:
 	if opened:
 		_pause_clock()
 	_margin.visible = not opened
-	_contact.covered(opened or _dialogue_blocked)
+	_contact.covered(opened or _dialogue_blocked or _skip.active)
 
 
 func say_problem(message: String) -> void:
@@ -457,7 +457,7 @@ func _update_route() -> void:
 		_preview = StrategicMapPreview.route(campaign, _destination)
 		_route.text = _readout.march(campaign, _destination, _preview, _columns.vertical)
 	var path: PackedStringArray = _preview.get("route", PackedStringArray())
-	_itinerary.bind(campaign, _destination, _preview, not _can_advance())
+	_itinerary.bind(campaign, _destination, _preview, _skip.active or not _can_advance())
 	board.highlight(_destination, path, _itinerary.forecast(_destination, _preview))
 	_refresh_actions()
 
@@ -466,17 +466,18 @@ func _refresh_actions() -> void:
 	_confirm.disabled = not _can_march()
 	_confirm.visible = campaign != null and campaign.snapshot.pending_request() == null
 	_fight.visible = campaign != null and campaign.snapshot.pending_request() != null
-	_fight.disabled = _dialogue_blocked
-	_retinue.base_button.disabled = _dialogue_blocked
+	_fight.disabled = _dialogue_blocked or _skip.active
+	_retinue.base_button.disabled = _dialogue_blocked or _skip.active
 	_fight.text = (
 		tr("Continue battle")
 		if (campaign != null and campaign.snapshot.active_request != null)
 		else tr("Enter battle")
 	)
-	_pause.disabled = not _can_advance()
-	_speed_button.disabled = not _can_advance()
-	_week.disabled = not _can_advance()
-	_pause.text = tr("Run calendar") if _paused else tr("Pause calendar")
+	_pause.disabled = not _skip.active and not _can_advance()
+	_speed_button.disabled = _skip.active or not _can_advance()
+	_week.disabled = _speed_button.disabled
+	_week.text = tr("End week") + ("…" if _skip.active else "")
+	_pause.text = tr("Pause calendar") if _skip.active or not _paused else tr("Run calendar")
 
 
 func _show_problem() -> void:
@@ -487,7 +488,6 @@ func _fit() -> void:
 	layout_safe(TouchBar.mobile_safe_area(self))
 
 
-## Safe area is in the map's local coordinates. Kept injectable for touch-layout tests.
 func layout_safe(area: Rect2) -> void:
 	var safe := area.intersection(Rect2(Vector2.ZERO, size))
 	var margins: Array[int] = [16, 16, 16, 16]

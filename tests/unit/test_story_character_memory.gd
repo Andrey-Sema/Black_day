@@ -1,5 +1,7 @@
 extends TestCase
 
+const Funded = preload("res://tests/sim/funded_checkpoint_fixture.gd")
+
 var _profile: String
 
 
@@ -131,7 +133,11 @@ func test_integrated_checkpoint_copies_memory_and_rejects_future_experiences() -
 	assert_true(state.remember("lead", "future", "unknown", "witness", 2, "fear", "ally"))
 	assert_false(snapshot.story.remembers("lead", "future"))
 	assert_true(StoryStrategicSnapshot.capture(_profile, state, turn, "manual") == null)
-	assert_eq(StoryCampaignCheckpoint.save_strategic_slot(_profile, "manual", snapshot), OK)
+	var funded := Funded.open(snapshot.turn, snapshot.story, _profile, "manual", "first")
+	assert_true(funded != null)
+	if funded == null:
+		return
+	assert_eq(StoryCampaignCheckpoint.save_strategic_slot(_profile, "manual", funded), OK)
 	var reopened := StoryCampaignCheckpoint.load_strategic_slot(_profile, "manual", map)
 	assert_true(reopened != null and reopened.story.remembers("lead", "first_memory"))
 

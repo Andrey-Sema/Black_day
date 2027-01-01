@@ -12,6 +12,7 @@ var base := StrategicBasePanel.new()
 var base_button := Button.new()
 var _campaign: StrategicCampaign
 var _base_offer: Dictionary = {}
+var _busy := false
 
 
 func _init() -> void:
@@ -68,6 +69,11 @@ func blocked() -> bool:
 	return preparation.visible or base.visible
 
 
+func set_busy(busy: bool) -> void:
+	_busy = busy
+	base_button.disabled = busy
+
+
 func can_wait() -> bool:
 	return DataConvert.to_bool(_base_offer.get("can_wait", false))
 
@@ -101,6 +107,8 @@ func offer_battle(campaign: StrategicCampaign) -> bool:
 func _prepare(
 	deployed: PackedInt32Array, reserved: PackedInt32Array, gold: int, powder: int, source: String
 ) -> void:
+	if _busy:
+		return
 	if _campaign.configure_retinue(deployed, reserved, gold, powder, source):
 		_dismiss()
 		battle_ready.emit(_campaign)
@@ -109,6 +117,8 @@ func _prepare(
 
 
 func _rename_preparation(id: int, name_text: String) -> void:
+	if _busy:
+		return
 	var draft := preparation.draft()
 	if _campaign.rename_retinue(id, name_text):
 		var latest := _campaign.retinue_offer()
@@ -121,6 +131,8 @@ func _rename_preparation(id: int, name_text: String) -> void:
 
 
 func _rename_base(id: int, name_text: String) -> void:
+	if _busy:
+		return
 	if _campaign.rename_retinue(id, name_text):
 		base.offer(_campaign.base_offer(), _campaign)
 		updated.emit()
@@ -129,6 +141,8 @@ func _rename_base(id: int, name_text: String) -> void:
 
 
 func _open_base() -> void:
+	if _busy:
+		return
 	modal_changed.emit(true)
 	_base_offer = _campaign.base_offer()
 	if not DataConvert.to_bool(_base_offer.get("available", false)):
@@ -138,6 +152,8 @@ func _open_base() -> void:
 
 
 func _train(squad_id: int) -> void:
+	if _busy:
+		return
 	if _campaign.start_training(squad_id):
 		_dismiss()
 		updated.emit()
@@ -147,6 +163,8 @@ func _train(squad_id: int) -> void:
 
 
 func _recruit() -> void:
+	if _busy:
+		return
 	if _campaign.recruit_retinue():
 		_dismiss()
 		updated.emit()

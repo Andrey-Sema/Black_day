@@ -247,9 +247,7 @@ static func continues(before: StoryStrategicSnapshot, after: StoryStrategicSnaps
 		or (before.live_road == null) != (after.live_road == null)
 	):
 		return false
-	if before.estate == null:
-		return after.estate == null and _bare_clock_continues(before, after)
-	if after.estate == null:
+	if before.estate == null or after.estate == null:
 		return false
 	var old := before.pending_request()
 	var new := after.pending_request()
@@ -360,44 +358,6 @@ static func _same_resources_and_turn(
 	)
 
 
-## The opt-in calendar can also be used by the bare v2 developer map. A stale
-## equal-minute save may not erase/mutate its phase schedule. This check does
-## not change any no-window v2 transition.
-static func _bare_clock_continues(
-	before: StoryStrategicSnapshot, after: StoryStrategicSnapshot
-) -> bool:
-	var old := before.turn.operation_window()
-	var new := after.turn.operation_window()
-	if old.is_empty() and new.is_empty():
-		return true
-	var copy := StrategicTurn.read(before.turn.road_map(), before.turn.write())
-	if copy == null or before.pending_request() == null:
-		return false
-	var elapsed := after.turn.minute() - before.turn.minute()
-	var same := before.pending_request().same_as(after.pending_request())
-	if old.is_empty():
-		if elapsed != 0 or not same:
-			return false
-		var end := StoryStrategicFunding.integer(new.get("end_minute"))
-		var following: Array = new.get("following", [])
-		if not copy.begin_operation_window(end, following):
-			return false
-	elif same:
-		if elapsed > 0 and copy.advance_operation(elapsed) != elapsed:
-			return false
-	else:
-		if elapsed > 0 and copy.advance_operation(elapsed) != elapsed:
-			return false
-		var resolved := (
-			copy.resolve_operation(after.receipt, before.run_id, before.slot_id)
-			if after.receipt != null
-			else copy.cancel_operation(after.cancellation, before.run_id, before.slot_id)
-		)
-		if not resolved:
-			return false
-	return copy.write() == after.turn.write()
-
-
 static func _clear_active(snapshot: StoryStrategicSnapshot) -> void:
 	snapshot.pending_defeat = null
 	snapshot.active_request = null
@@ -412,7 +372,7 @@ static func _clear_active(snapshot: StoryStrategicSnapshot) -> void:
 static func _copy(source: StoryStrategicSnapshot) -> StoryStrategicSnapshot:
 	if source == null or source.turn == null:
 		return null
-	return StoryStrategicSnapshot.read(source.turn.road_map(), source.write())
+	return source.validated_copy()
 
 
 static func _funded_copy(source: StoryStrategicSnapshot) -> StoryStrategicSnapshot:

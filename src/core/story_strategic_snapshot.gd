@@ -87,6 +87,20 @@ func evacuation_record() -> Dictionary:
 
 
 func write() -> Dictionary:
+	var raw := _wire()
+	return raw if not raw.is_empty() and read(turn.road_map(), raw) != null else {}
+
+
+## Clone through the same complete reader exactly once. Both this and write()
+## build separate deep wire dictionaries; the caller never gets mutable aliases.
+func validated_copy() -> StoryStrategicSnapshot:
+	var raw := _wire()
+	return read(turn.road_map(), raw) if not raw.is_empty() else null
+
+
+## Build the detached typed wire dictionary. Both public consumers validate
+## this raw representation before returning it or its reconstructed snapshot.
+func _wire() -> Dictionary:
 	if story == null or turn == null or turn.road_map() == null:
 		return {}
 	if (
@@ -122,9 +136,7 @@ func write() -> Dictionary:
 		if estate == null:
 			return {}
 		raw["live_road"] = live_road.write()
-	# A previously captured mutable object may no longer name a committed generation.
-	# Revalidate every write before the atomic map-file replacement.
-	return raw if read(turn.road_map(), raw) != null else {}
+	return raw
 
 
 static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:

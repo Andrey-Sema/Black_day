@@ -9,6 +9,7 @@ const Demo = preload("res://src/core/story_demo.gd")
 const DemoEnd = preload("res://src/ui/story_demo_end.gd")
 
 const PORTRAITS: Dictionary[String, Texture2D] = {
+	"bruno": preload("res://assets/art/portraits/bruno.png"),
 	"captain": preload("res://assets/art/portraits/captain.png"),
 	"marshal": preload("res://assets/art/portraits/marshal.png"),
 	"warden": preload("res://assets/art/portraits/warden.png"),
@@ -488,7 +489,6 @@ func _show_scene() -> void:
 	)
 	_speaker.text = _speaker_title(speaker)
 	_line.text = tr(str(scene["line"]))
-	# Bruno wears the captain's portrait until he has his own.
 	_portrait.texture = PORTRAITS.get(speaker, PORTRAITS["captain"])
 	# Before the campaign the enemy is a gang or the Union, not the act's lord.
 	(_opponent_name.get_parent() as Control).visible = _selected not in _catalog.prologue
