@@ -7,6 +7,8 @@ extends RefCounted
 ## says why in [member problem]. The screens read [member snapshot] and never change it.
 
 const Tx = preload("res://src/core/story_strategic_transactions.gd")
+const Retinue = preload("res://src/core/strategic_campaign_retinue_read.gd")
+const Road = preload("res://src/core/story_strategic_transactions_road.gd")
 const Store = preload("res://src/core/story_campaign_checkpoint.gd")
 
 var chapter: StrategicChapter
@@ -52,6 +54,10 @@ static func load_slot(source: StrategicChapter, run: String, slot: String) -> St
 	campaign.snapshot = Store.load_strategic_slot(run, slot, source.roads)
 	if campaign.snapshot == null or campaign.snapshot.estate == null:
 		return null
+	var journal := campaign.snapshot.live_road
+	var policy: Dictionary = journal.rules if journal != null else {}
+	if policy != source.live_road_rules:
+		return null
 	if campaign.snapshot.estate.retinue_rules != source.retinue_rules:
 		return null
 	if (
@@ -75,7 +81,11 @@ func carried_powder() -> int:
 
 
 func at_goal() -> bool:
-	return str(snapshot.turn.position(chapter.army).get("node", "")) == chapter.goal
+	return (
+		str(snapshot.turn.position(chapter.army).get("node", "")) == chapter.goal
+		and snapshot.turn.pending_encounter().is_empty()
+		and snapshot.pending_request() == null
+	)
 
 
 ## The battle waiting at [param node]: written there and not fought yet.
@@ -111,6 +121,8 @@ func preview(node: String) -> Dictionary:
 ## Sends the player's army to the nearest stop towards [param node]: an unfought battle on the
 ## way ends the march there.
 func march(node: String) -> bool:
+	if road_enabled() and snapshot.live_road.due_minute >= 0:
+		return _no("wait for the scouts to return")
 	var way := preview(node)
 	if way.is_empty():
 		return _no("no way there")
@@ -365,6 +377,7 @@ func _story_available() -> bool:
 		snapshot != null
 		and snapshot.estate != null
 		and snapshot.pending_request() == null
+		and snapshot.turn.pending_encounter().is_empty()
 		and battle == null
 		and _load_road_events()
 	)
@@ -417,74 +430,104 @@ func _no(why: String) -> bool:
 	return false
 
 
+func road_enabled() -> bool:
+	return snapshot != null and snapshot.live_road != null
+
+
+func road_encounter() -> Dictionary:
+	if not road_enabled():
+		return {}
+	var row := snapshot.turn.pending_encounter()
+	if row.is_empty():
+		return {}
+	var choices: Array[String] = []
+	if Road.unfought_mission(snapshot, str(row["node"])).is_empty():
+		choices.append("bypass")
+	var withdrawals := Road.withdrawals(snapshot, chapter.places())
+	if not withdrawals.is_empty():
+		choices.append("withdraw")
+		row["cargo_lost"] = Road.withheld_cargo(snapshot, str(row["enemy"]))
+	var mission := Road.encounter_mission(snapshot, str(row["node"]))
+	if not mission.is_empty():
+		choices.append("battle")
+	row["choices"] = choices
+	row["withdraw_to"] = Array(withdrawals)
+	return row
+
+
+func choose_road_encounter(
+	enemy: String, at_half: int, choice: String, withdrawal_node: String = ""
+) -> bool:
+	var current := road_encounter()
+	if current.get("enemy") != enemy or current.get("at_half") != at_half:
+		return _no("the contact has changed")
+	var available: Array = current["choices"]
+	if choice not in available:
+		return _no("this choice is not available")
+	var argument := ""
+	if choice == "battle":
+		argument = Road.encounter_mission(snapshot, str(current["node"]))
+	elif choice == "withdraw":
+		var exits: Array = current["withdraw_to"]
+		if withdrawal_node.is_empty() and exits.size() == 1:
+			withdrawal_node = str(exits[0])
+		if withdrawal_node not in exits:
+			return _no("choose a safe withdrawal road")
+		if not str(current["node"]).is_empty():
+			argument = withdrawal_node
+	return _road_commit(
+		{
+			"kind": "encounter",
+			"enemy": enemy,
+			"at_half": at_half,
+			"choice": choice,
+			"argument": argument,
+		},
+		"the encounter choice was not accepted"
+	)
+
+
+func road_intel() -> Dictionary:
+	return Road.intel(snapshot) if road_enabled() else {}
+
+
+func road_scout() -> Dictionary:
+	if not road_enabled():
+		return {}
+	var journal := snapshot.live_road
+	return {
+		"can_dispatch": Road.can_scout(snapshot),
+		"due_minute": journal.due_minute,
+		"observation_minute": journal.report_minute,
+		"scout_minutes": journal.rules["scout_minutes"],
+	}
+
+
+func scout_road() -> bool:
+	return _road_commit({"kind": "scout"}, "the scouts cannot leave now")
+
+
+func road_convoy() -> Dictionary:
+	return Road.convoy(snapshot) if road_enabled() else {}
+
+
+func transfer_road_convoy(resource: String, amount: int, load: bool) -> bool:
+	return _road_commit(
+		{"kind": "transfer", "resource": resource, "amount": amount, "load": load},
+		"the cargo transfer was refused"
+	)
+
+
+func _road_commit(action: Dictionary, why: String) -> bool:
+	if not road_enabled() or battle != null or _uncommitted_result != null:
+		return _no(why)
+	return _commit(Road.step(snapshot, action), why)
+
+
 func retinue_offer() -> Dictionary:
 	if snapshot == null or not snapshot.estate.retinue_enabled():
 		return {"enabled": false}
-	var estate := snapshot.estate
-	var request := snapshot.pending_request()
-	var roster: StrategicArmyRoster = estate.rosters.get(chapter.army)
-	var rows: Array[Dictionary] = []
-	if roster != null:
-		for row: Dictionary in roster.squads():
-			row["name"] = str((row["options"] as Dictionary).get("name", ""))
-			var unit := chapter.db.get_unit(StringName(str(row["kind"])))
-			row["tier"] = unit.tier if unit != null else 0
-			row["training_locked"] = estate.base_rules.training_locked(
-				estate.base_state, chapter.army, DataConvert.to_int(row["id"])
-			)
-			rows.append(row)
-	var caps := {"gold": 0, "powder": 0}
-	var stock := 0
-	if request != null:
-		var permit := estate.permits.permit(request)
-		if not permit.is_empty():
-			caps = (permit["amounts"] as Dictionary).duplicate(true)
-			if chapter.db.story.is_assault(request.mission_id):
-				caps["powder"] = 0
-			var account := estate.holdings.stock_account(str(permit["site"]), str(permit["funder"]))
-			if (
-				not account.is_empty()
-				and estate.holdings.site_at(request.node_id) == permit["site"]
-			):
-				stock = estate.treasury.balance(account, "powder")
-	var chosen: Array[int] = []
-	var reserves: Array[int] = []
-	var deploy_limit := DataConvert.to_int(estate.retinue_rules["deployed"])
-	var reserve_limit := DataConvert.to_int(estate.retinue_rules["reserve"])
-	for row: Dictionary in rows:
-		if DataConvert.to_int(row["fit"]) > 0 and chosen.size() < deploy_limit:
-			chosen.append(DataConvert.to_int(row["id"]))
-		elif reserves.size() < reserve_limit:
-			reserves.append(DataConvert.to_int(row["id"]))
-	var available := carried_powder()
-	var source := "site" if stock >= available else "carried"
-	return {
-		"enabled": true,
-		"roster": rows,
-		"deploy_limit": deploy_limit,
-		"reserve_limit": reserve_limit,
-		"gold_cap": caps["gold"],
-		"powder_cap": caps["powder"],
-		"gold_available": gold(),
-		"powder_carried": available,
-		"powder_site": stock,
-		"pending_plan": StrategicRetinuePlan.view(estate.retinue_plan),
-		"defaults":
-		{
-			"deployed": chosen,
-			"reserve": reserves,
-			"gold": mini(gold(), DataConvert.to_int(caps["gold"])),
-			"powder": mini(maxi(stock, available), DataConvert.to_int(caps["powder"])),
-			"source": source
-		},
-		"can_prepare":
-		(
-			request != null
-			and snapshot.active_request == null
-			and not has_pending_defeat()
-			and not chosen.is_empty()
-		)
-	}
+	return Retinue.retinue_offer(snapshot, chapter, gold(), carried_powder())
 
 
 func configure_retinue(
@@ -518,60 +561,8 @@ func configure_retinue(
 func base_offer() -> Dictionary:
 	if snapshot == null or not snapshot.estate.retinue_enabled():
 		return {"enabled": false}
-	var estate := snapshot.estate
-	var rules := estate.base_rules
-	var node := str(snapshot.turn.position(chapter.army).get("node", ""))
-	var active := estate.base_state.active()
-	var training_available := node == rules.node
-	var recruit_available := estate.can_replenish_at(chapter.army, node, snapshot.turn.day(), false)
 	var roster: Array = retinue_offer().get("roster", [])
-	var quotes: Array[Dictionary] = []
-	var benefit := false
-	for grant: Dictionary in estate.holdings.dawn_grants():
-		if (
-			grant["account"] == estate.base_account()
-			and DataConvert.to_int((grant["amounts"] as Dictionary).get("gold")) > 0
-		):
-			benefit = true
-	for row: Dictionary in roster:
-		if not (row["wounded"] as Array).is_empty():
-			benefit = true
-		quotes.append(training_quote(DataConvert.to_int(row["id"])))
-	return {
-		"enabled": true,
-		"node": node,
-		"base_node": rules.node,
-		"building": rules.building,
-		"available": training_available or recruit_available,
-		"training_available": training_available,
-		"can_wait":
-		(
-			not active.is_empty()
-			or (training_available and snapshot.pending_request() == null and benefit)
-		),
-		"training": active,
-		"active": active,
-		"history": estate.base_state.history(),
-		"gold": gold(),
-		"gold_available": gold(),
-		"equipment": estate.treasury.balance(estate.equipment_account(), rules.equipment_resource),
-		"equipment_available":
-		estate.treasury.balance(estate.equipment_account(), rules.equipment_resource),
-		"equipment_resource": rules.equipment_resource,
-		"training_gold": rules.training_gold,
-		"training_days": rules.training_days,
-		"min_xp": rules.min_xp,
-		"from_kind": rules.from_kind,
-		"to_kind": rules.to_kind,
-		"from": rules.from_kind,
-		"to": rules.to_kind,
-		"recruit_gold": rules.recruit_gold,
-		"recruit_kind": rules.recruit_kind,
-		"recruit_available": recruit_available,
-		"roster": roster,
-		"training_quotes": quotes,
-		"recruit_quote": recruit_quote()
-	}
+	return Retinue.base_offer(snapshot, chapter, gold(), roster)
 
 
 func training_quote(squad_id: int) -> Dictionary:

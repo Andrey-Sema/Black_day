@@ -436,22 +436,23 @@ func _process(delta: float) -> void:
 	_hud.tower_popup.refresh(
 		world, _campaign.state if scenario == 0 else null, get_global_transform_with_canvas()
 	)
-	_hud.tutorial.update_lesson(
-		(
-			_campaign.state
-			if scenario == 0 and _hud.guide.done and not world.attacker_controlled
-			else null
+	if not _road_view:
+		_hud.tutorial.update_lesson(
+			(
+				_campaign.state
+				if scenario == 0 and _hud.guide.done and not world.attacker_controlled
+				else null
+			)
 		)
-	)
-	_hud.update_guide(
-		world,
-		squads,
-		_orders_given,
-		_teaching_stage(),
-		_soldiers.drawn,
-		get_viewport().get_canvas_transform(),
-		delta
-	)
+		_hud.update_guide(
+			world,
+			squads,
+			_orders_given,
+			_teaching_stage(),
+			_soldiers.drawn,
+			get_viewport().get_canvas_transform(),
+			delta
+		)
 	if scenario == 0:
 		_hud.refresh_campaign(_campaign.state, world, _campaign.notice, _campaign.changes)
 	var view := _camera.visible_area()

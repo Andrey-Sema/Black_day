@@ -36,6 +36,11 @@ func moving() -> bool:
 	return not _route.is_empty()
 
 
+## Destination is the final queued waypoint, not the next edge or current node.
+func final_node() -> String:
+	return _route[-1] if moving() else ""
+
+
 ## O(1) serialized suffix length for the owner's checkpoint budget.
 func remaining_nodes() -> int:
 	return _route.size()
@@ -74,6 +79,40 @@ func advance(map: StrategicRoadMap, minutes: int) -> void:
 		arrived += 1
 	if arrived > 0:
 		_route = _route.slice(arrived)
+
+
+## A witness at the departure node sees this first edge, never the route suffix.
+func departure() -> PackedStringArray:
+	if not moving() or _elapsed != 0:
+		return PackedStringArray()
+	return PackedStringArray([_node, _route[0]])
+
+
+## Reverse this edge at the exact committed position. The old suffix is cancelled.
+func turn_back(map: StrategicRoadMap) -> bool:
+	if not moving() or _elapsed <= 0:
+		return false
+	var destination := _route[0]
+	var length := map.road_minutes(_node, destination)
+	_route = PackedStringArray([_node])
+	_node = destination
+	_elapsed = length - _elapsed
+	return true
+
+
+## At a waypoint, stopping or replacing the suffix never changes its coordinate.
+func stop_at_node() -> bool:
+	if _elapsed != 0:
+		return false
+	_route = PackedStringArray()
+	return true
+
+
+func leave_node(map: StrategicRoadMap, destination: String) -> bool:
+	if _elapsed != 0 or map.road_minutes(_node, destination) <= 0:
+		return false
+	_route = PackedStringArray([destination])
+	return true
 
 
 func write() -> Dictionary:

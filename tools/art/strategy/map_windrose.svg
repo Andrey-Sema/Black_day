@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<title>Unlabelled old brass wind rose – decorative stationary chart furniture</title>
+<defs><linearGradient id="lit" x1="0" x2=".83" y1="0" y2="1"><stop stop-color="#f2d5a2"/><stop offset=".42" stop-color="#c1a474"/><stop offset="1" stop-color="#90714f"/></linearGradient><linearGradient id="dark" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#927a55"/><stop offset=".54" stop-color="#645240"/><stop offset="1" stop-color="#544534"/></linearGradient><radialGradient id="cap" cx=".36" cy=".29" r=".75"><stop stop-color="#f4dcaa"/><stop offset=".28" stop-color="#c5a671"/><stop offset=".75" stop-color="#8b6d48"/><stop offset="1" stop-color="#4c3b2c"/></radialGradient></defs>
+<g fill="none"><circle cx="96" cy="96" r="69.6" stroke="#352d24" stroke-width="3.9"/><circle cx="96" cy="96" r="69.6" stroke="url(#lit)" stroke-width="1.7"/><circle cx="96" cy="96" r="57" stroke="#9d805c" stroke-width="1.3"/><circle cx="96" cy="96" r="45" stroke="#746048" stroke-width=".9"/></g>
+<path d="M96.00,39.00 L96.00,30.00" stroke="#ba9a68" stroke-width="1.7"/>
+<path d="M108.10,35.19 L108.88,31.27" stroke="#856d50" stroke-width="0.9"/>
+<path d="M119.73,38.72 L121.26,35.02" stroke="#856d50" stroke-width="0.9"/>
+<path d="M130.45,44.45 L132.67,41.12" stroke="#856d50" stroke-width="0.9"/>
+<path d="M136.31,55.69 L142.67,49.33" stroke="#ba9a68" stroke-width="1.7"/>
+<path d="M147.55,61.55 L150.88,59.33" stroke="#856d50" stroke-width="0.9"/>
+<path d="M153.28,72.27 L156.98,70.74" stroke="#856d50" stroke-width="0.9"/>
+<path d="M156.81,83.90 L160.73,83.12" stroke="#856d50" stroke-width="0.9"/>
+<path d="M153.00,96.00 L162.00,96.00" stroke="#ba9a68" stroke-width="1.7"/>
+<path d="M156.81,108.10 L160.73,108.88" stroke="#856d50" stroke-width="0.9"/>
+<path d="M153.28,119.73 L156.98,121.26" stroke="#856d50" stroke-width="0.9"/>
+<path d="M147.55,130.45 L150.88,132.67" stroke="#856d50" stroke-width="0.9"/>
+<path d="M136.31,136.31 L142.67,142.67" stroke="#ba9a68" stroke-width="1.7"/>
+<path d="M130.45,147.55 L132.67,150.88" stroke="#856d50" stroke-width="0.9"/>
+<path d="M119.73,153.28 L121.26,156.98" stroke="#856d50" stroke-width="0.9"/>
+<path d="M108.10,156.81 L108.88,160.73" stroke="#856d50" stroke-width="0.9"/>
+<path d="M96.00,153.00 L96.00,162.00" stroke="#ba9a68" stroke-width="1.7"/>
+<path d="M83.90,156.81 L83.12,160.73" stroke="#856d50" stroke-width="0.9"/>
+<path d="M72.27,153.28 L70.74,156.98" stroke="#856d50" stroke-width="0.9"/>
+<path d="M61.55,147.55 L59.33,150.88" stroke="#856d50" stroke-width="0.9"/>
+<path d="M55.69,136.31 L49.33,142.67" stroke="#ba9a68" stroke-width="1.7"/>
+<path d="M44.45,130.45 L41.12,132.67" stroke="#856d50" stroke-width="0.9"/>
+<path d="M38.72,119.73 L35.02,121.26" stroke="#856d50" stroke-width="0.9"/>
+<path d="M35.19,108.10 L31.27,108.88" stroke="#856d50" stroke-width="0.9"/>
+<path d="M39.00,96.00 L30.00,96.00" stroke="#ba9a68" stroke-width="1.7"/>
+<path d="M35.19,83.90 L31.27,83.12" stroke="#856d50" stroke-width="0.9"/>
+<path d="M38.72,72.27 L35.02,70.74" stroke="#856d50" stroke-width="0.9"/>
+<path d="M44.45,61.55 L41.12,59.33" stroke="#856d50" stroke-width="0.9"/>
+<path d="M55.69,55.69 L49.33,49.33" stroke="#ba9a68" stroke-width="1.7"/>
+<path d="M61.55,44.45 L59.33,41.12" stroke="#856d50" stroke-width="0.9"/>
+<path d="M72.27,38.72 L70.74,35.02" stroke="#856d50" stroke-width="0.9"/>
+<path d="M83.90,35.19 L83.12,31.27" stroke="#856d50" stroke-width="0.9"/>
+<polygon points="96.00,93.00 84.20,76.00 96.00,16.00" fill="url(#lit)" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="96.00,93.00 96.00,16.00 107.80,76.00" fill="url(#dark)" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<path d="M89.00,72.00 Q92.00,57.00 94.00,40.00" fill="none" stroke="#dbc28b" stroke-width=".9" opacity=".65"/>
+<polygon points="98.12,93.88 105.90,77.62 128.53,63.47" fill="#ab8960" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="98.12,93.88 128.53,63.47 114.38,86.10" fill="#66513c" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="99.00,96.00 116.00,84.20 172.00,96.00" fill="url(#lit)" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="99.00,96.00 172.00,96.00 116.00,107.80" fill="url(#dark)" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="98.12,98.12 114.38,105.90 128.53,128.53" fill="#ab8960" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="98.12,98.12 128.53,128.53 105.90,114.38" fill="#66513c" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="96.00,99.00 107.80,116.00 96.00,176.00" fill="url(#lit)" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="96.00,99.00 96.00,176.00 84.20,116.00" fill="url(#dark)" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<path d="M103.00,120.00 Q100.00,135.00 98.00,152.00" fill="none" stroke="#dbc28b" stroke-width=".9" opacity=".65"/>
+<polygon points="93.88,98.12 86.10,114.38 63.47,128.53" fill="#ab8960" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="93.88,98.12 63.47,128.53 77.62,105.90" fill="#66513c" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="93.00,96.00 76.00,107.80 20.00,96.00" fill="url(#lit)" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="93.00,96.00 20.00,96.00 76.00,84.20" fill="url(#dark)" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="93.88,93.88 77.62,86.10 63.47,63.47" fill="#ab8960" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<polygon points="93.88,93.88 63.47,63.47 86.10,77.62" fill="#66513c" stroke="#473727" stroke-width="0.85" stroke-linejoin="round"/>
+<circle cx="96" cy="96" r="9.2" fill="#403526" stroke="url(#lit)" stroke-width="1.9"/><circle cx="96" cy="96" r="6.5" fill="url(#cap)"/><path d="M92.5 93.7 Q94 90.8 97.4 91.7" fill="none" stroke="#eed5a2" stroke-width="1.15" opacity=".85"/>
+</svg>

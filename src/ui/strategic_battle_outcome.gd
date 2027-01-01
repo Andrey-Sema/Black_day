@@ -3,7 +3,12 @@ extends PanelContainer
 ## Presents a committed result or a durable pending-defeat quote. It cannot settle anything.
 signal chosen(action: StringName, token: String)
 
-var _title := Label.new()
+const Layout = preload("res://src/ui/strategic_retinue_layout.gd")
+
+var _layout := Layout.new()
+var _title: Label
+var _summary := Label.new()
+var _notice := Label.new()
 var _detail := RichTextLabel.new()
 var _confirm := Button.new()
 var _retry := Button.new()
@@ -14,31 +19,56 @@ var _token: String
 
 func _init() -> void:
 	hide()
-	add_theme_stylebox_override("panel", UiTheme.panel_style(22.0, 0.98, true, 2))
-	custom_minimum_size = Vector2(500, 310)
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	add_child(_layout)
+	_layout.frame_limit = Vector2(760.0, 490.0)
+	_layout.use_window_safe_area = true
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 14)
-	add_child(body)
-	_title.add_theme_font_size_override("font_size", 34)
-	_title.add_theme_color_override("font_color", Color("e9c47c"))
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_child(_title)
+	body.add_theme_constant_override("separation", 8)
+	_layout.frame.add_child(body)
+	_title = Layout.heading(body, "", 28, "risk")
+	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary.add_theme_font_size_override("font_size", 20)
+	_summary.add_theme_color_override("font_color", UiTheme.GOLD)
+	body.add_child(_summary)
+	_summary.hide()
 	_detail.fit_content = false
-	_detail.custom_minimum_size.y = 185
+	_detail.custom_minimum_size.y = 48.0
 	_detail.size_flags_vertical = SIZE_EXPAND_FILL
 	_detail.scroll_active = true
+	_detail.selection_enabled = true
+	_detail.add_theme_font_size_override("normal_font_size", 17)
 	body.add_child(_detail)
+	StrategicRetinuePanel._wrap(_notice)
+	_notice.add_theme_color_override("font_color", Color("eb9b82"))
+	body.add_child(_notice)
+	_notice.hide()
 	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
 	body.add_child(row)
 	_button(row, _confirm, "Return to strategic map", &"return")
 	_button(row, _retry, "Retry strategic battle", &"retry")
 	_button(row, _retreat, "Confirm retreat", &"retreat")
 	_button(row, _recover, "Restore last verified checkpoint", &"recover")
+	for primary: Button in [_confirm, _retry, _recover]:
+		UiTheme.primary(primary)
+
+
+func _ready() -> void:
+	# BattleSession mounts the old small outcome panel at the center after adding it.
+	# Fill that same modal backdrop; the shell owns the actual card and its safe area.
+	if get_parent() is Control:
+		_cover_backdrop.call_deferred()
+
+
+func _cover_backdrop() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 
 func _button(row: Container, button: Button, caption: String, action: StringName) -> void:
 	button.text = caption
-	button.custom_minimum_size.y = 50
+	button.custom_minimum_size.y = Layout.TOUCH_HEIGHT
+	button.add_theme_font_size_override("font_size", 16)
 	button.pressed.connect(func() -> void: chosen.emit(action, _token))
 	row.add_child(button)
 
@@ -47,15 +77,14 @@ func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) ->
 	var receipt := campaign.snapshot.receipt
 	_title.text = tr("Retreat completed") if not retreat_quote.is_empty() else tr("Victory")
 	var lines := PackedStringArray()
+	var summary := ""
 	if receipt != null and receipt.strategic != null:
 		var finance := (
 			retreat_quote if not retreat_quote.is_empty() else receipt.strategic.funding_evidence()
 		)
-		lines.append(
-			(
-				tr("Gold returned: %d · powder returned: %d")
-				% [finance.get("gold_return", 0), finance.get("powder_return", 0)]
-			)
+		summary = (
+			tr("Gold returned: %d · powder returned: %d")
+			% [finance.get("gold_return", 0), finance.get("powder_return", 0)]
 		)
 		if not retreat_quote.is_empty():
 			lines.append(
@@ -139,7 +168,7 @@ func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) ->
 	_retry.hide()
 	_retreat.hide()
 	_recover.hide()
-	show()
+	_present(summary, _confirm)
 
 
 func show_defeat(quote: Dictionary) -> void:
@@ -148,6 +177,7 @@ func show_defeat(quote: Dictionary) -> void:
 	var lines := PackedStringArray(
 		[tr("Retry from the same committed preparations, or retreat with the shown losses.")]
 	)
+	var summary := ""
 	if quote.has("gold_lost") and quote.has("powder_lost") and quote.has("people_lost"):
 		lines.append(
 			tr("Retry starts day %d again; earlier days are not repeated.") % quote["local_day"]
@@ -169,11 +199,9 @@ func show_defeat(quote: Dictionary) -> void:
 			)
 		)
 		lines.append(tr("People returning: %d") % quote["people_return"])
-		lines.append(
-			(
-				tr("Retreat losses: %d gold, %d powder, %d people")
-				% [quote["gold_lost"], quote["powder_lost"], quote["people_lost"]]
-			)
+		summary = (
+			tr("Retreat losses: %d gold, %d powder, %d people")
+			% [quote["gold_lost"], quote["powder_lost"], quote["people_lost"]]
 		)
 		lines.append(
 			(
@@ -218,7 +246,7 @@ func show_defeat(quote: Dictionary) -> void:
 	_retreat.show()
 	_retreat.disabled = _token.is_empty()
 	_recover.hide()
-	show()
+	_present(summary, _retry)
 
 
 func secret_ending() -> void:
@@ -232,7 +260,7 @@ func secret_ending() -> void:
 	_retry.hide()
 	_retreat.hide()
 	_recover.hide()
-	show()
+	_present("", _confirm)
 
 
 func show_refusal() -> void:
@@ -248,8 +276,20 @@ func show_refusal() -> void:
 	_retry.hide()
 	_retreat.hide()
 	_recover.show()
+	_present("", _recover)
+
+
+func _present(summary: String, safe_focus: Button) -> void:
+	_summary.text = summary
+	_summary.visible = not summary.is_empty()
+	_notice.text = ""
+	_notice.hide()
+	_detail.scroll_to_line(0)
+	_layout.use_art()
 	show()
+	safe_focus.grab_focus()
 
 
 func say_problem(text_value: String) -> void:
-	_detail.text += "\n" + tr(text_value)
+	_notice.text = tr(text_value)
+	_notice.visible = not text_value.is_empty()

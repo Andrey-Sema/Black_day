@@ -21,6 +21,7 @@ var estate: StoryStrategicEstate
 var evacuation: StoryOperationEvacuated
 var pending_defeat: StoryOperationResult
 var retreat_token: String = ""
+var live_road: StrategicScout
 
 
 static func capture(
@@ -117,6 +118,10 @@ func write() -> Dictionary:
 		raw["retreat_token"] = retreat_token
 	elif evacuation != null or pending_defeat != null or not retreat_token.is_empty():
 		return {}
+	if live_road != null:
+		if estate == null:
+			return {}
+		raw["live_road"] = live_road.write()
 	# A previously captured mutable object may no longer name a committed generation.
 	# Revalidate every write before the atomic map-file replacement.
 	return raw if read(turn.road_map(), raw) != null else {}
@@ -127,7 +132,7 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:
 		return null
 	var data: Dictionary = raw
 	if (
-		data.size() != (11 if data.has("estate") else 7)
+		data.size() != (11 if data.has("estate") else 7) + int(data.has("live_road"))
 		or (data.has("estate") != data.has("evacuation"))
 		or (data.has("evacuation") and not data["evacuation"] is Dictionary)
 		or not data.get("run_id") is String
@@ -170,7 +175,40 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StoryStrategicSnapshot:
 			snapshot.evacuation = StoryOperationEvacuated.read(origin)
 			if snapshot.evacuation == null:
 				return null
-	return snapshot
+	if data.has("live_road"):
+		snapshot.live_road = StrategicScout.read(snapshot.turn, data["live_road"])
+		if snapshot.live_road == null:
+			return null
+	return snapshot if snapshot.road_valid() else null
+
+
+func road_valid() -> bool:
+	var configured := turn.encounter_rules()
+	if live_road == null:
+		return configured.is_empty()
+	if estate == null:
+		return false
+	var rules := live_road.rules
+	var foes: Dictionary = rules["pursuers"]
+	var enemies := foes.keys()
+	enemies.sort()
+	var expected := {"army": rules["army"], "enemies": enemies}
+	if rules.has("pursuit_delay_minutes"):
+		expected["pursuit_delay_minutes"] = rules["pursuit_delay_minutes"]
+	if configured != expected or not turn.road_map().has_node(str(rules["goal"])):
+		return false
+	var owner := estate.catalog.account_for(str(rules["actor"]))
+	if owner.is_empty() or not estate.treasury.has_account(owner):
+		return false
+	for other: String in foes.values():
+		var target := estate.catalog.account_for(other)
+		if target.is_empty() or not estate.treasury.has_account(target):
+			return false
+	return true
+
+
+func road_record() -> Dictionary:
+	return live_road.write() if live_road != null else {}
 
 
 func _read_disposition(result_row: Dictionary, cancelled_row: Dictionary) -> bool:

@@ -17,7 +17,7 @@ func _init() -> void:
 	add_child(_row)
 	field.max_length = 100
 	field.placeholder_text = "Squad name"
-	field.custom_minimum_size = Vector2(220, 44)
+	field.custom_minimum_size = Vector2(136, 44)
 	field.size_flags_horizontal = SIZE_EXPAND_FILL
 	_row.add_child(field)
 	save.text = "Save squad name"
@@ -27,6 +27,11 @@ func _init() -> void:
 	edit.pressed.connect(_show_edit)
 	save.pressed.connect(_submit)
 	field.text_submitted.connect(func(_text: String) -> void: _submit())
+
+
+## Keep the rename button next to the squad's other actions, not on a full-width row.
+func place_edit_button(actions: Container) -> void:
+	edit.reparent(actions)
 
 
 func bind(id: int, label: String, locked: bool) -> void:

@@ -1,4 +1,6 @@
 extends TestCase
+
+const LOOK = preload("res://src/ui/strategic_map_look.gd")
 ## Map interaction, durable clock cadence and independent layout. No mock simulation,
 ## no ordinary campaign slot, no current balance assumptions in a mechanic assertion.
 
@@ -188,6 +190,81 @@ func test_touch_and_safe_layout_at_desktop_and_phone_sizes() -> void:
 	await frames(4)
 	_key_accept()
 	assert_eq(_screen.get("_destination"), "river_mill", "keyboard selects a different node")
+
+
+func test_painted_chart_and_pins_use_the_same_authored_coordinates() -> void:
+	await _start("chart")
+	for extent: Vector2 in [Vector2(1500, 900), Vector2(740, 380)]:
+		_screen.size = extent
+		await frames(4)
+		var board := _screen.board
+		var origin := board.chart_point(Vector2.ZERO)
+		var corner := board.chart_point(StrategicMapBoard.BOARD)
+		var chart := Rect2(origin, corner - origin)
+		assert_true(chart.has_area())
+		assert_true(
+			(
+				absf(
+					(
+						chart.size.x / chart.size.y
+						- StrategicMapBoard.BOARD.x / StrategicMapBoard.BOARD.y
+					)
+				)
+				< 0.0001
+			)
+		)
+		for place: String in _campaign.chapter.places():
+			var source := _campaign.chapter.point(place)
+			var local := board.chart_point(source)
+			assert_true(chart.has_point(local))
+			assert_true(
+				local.is_equal_approx(
+					chart.position + source * chart.size / StrategicMapBoard.BOARD
+				)
+			)
+			var pin := board.place_button(place)
+			assert_true(pin.tooltip_text.begins_with(pin.text))
+			assert_false(pin.accessibility_name.is_empty())
+
+
+func test_root_window_projection_keeps_compact_march_action_readable() -> void:
+	await _start("projection")
+	var window := tree.root
+	var original_size := window.size
+	var original_mode := window.content_scale_mode
+	var original_aspect := window.content_scale_aspect
+	var original_reference := window.content_scale_size
+	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	window.content_scale_size = Vector2i(1920, 1080)
+	for output: Vector2i in [Vector2i(1280, 720), Vector2i(740, 380)]:
+		window.size = output
+		await frames(6)
+		_screen.select_place("river_post")
+		await frames(3)
+		var transform := LOOK.window_transform(_screen)
+		var view := transform * Rect2(Vector2.ZERO, _screen.size)
+		var compact := output.x < 920
+		var columns := _screen.get("_columns") as BoxContainer
+		var confirm := _screen.get("_confirm") as Button
+		var route := _screen.get("_route") as Label
+		assert_true(absf(view.size.x - float(output.x)) < 2.0, "window uses actual output size")
+		assert_eq(columns.vertical, compact)
+		assert_false(confirm.disabled)
+		assert_true(route.text.contains(tr("The river post")))
+		if compact:
+			var dock := _screen.get("_dock") as PanelContainer
+			var projected := LOOK.window_transform(confirm) * Rect2(Vector2.ZERO, confirm.size)
+			var font_px := route.get_theme_font_size("font_size") * transform.get_scale().y
+			assert_true(dock.is_ancestor_of(confirm), "primary action is outside the scroll")
+			assert_true(view.grow(1.0).encloses(projected))
+			assert_true(projected.size.y >= 40.0 and font_px >= 13.5)
+	window.content_scale_mode = original_mode
+	window.content_scale_aspect = original_aspect
+	window.content_scale_size = original_reference
+	window.size = original_size
+	await frames(3)
 
 
 func _click(target: Control) -> void:

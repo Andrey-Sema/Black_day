@@ -6,6 +6,7 @@ extends RefCounted
 ## diagnostics opens no campaign.
 
 const PATH := "res://data/strategy.json"
+const LIVE_ROAD_PATH := "res://data/strategy_live_road.json"
 const VERSION := 1
 const MAX_ID := 28
 const FIELDS: Array[String] = [
@@ -26,6 +27,7 @@ const FIELDS: Array[String] = [
 	"permits",
 	"entries",
 	"retinue",
+	"live_road",
 ]
 ## Everything one battle can earn. That gold is spent and kept inside the battle, and the
 ## treasury must know each sort by name: one it does not know refuses the whole verdict.
@@ -58,6 +60,7 @@ var goal: String
 var db: GameDB
 var roads: StrategicRoadMap
 var retinue_rules: Dictionary = {}
+var live_road_rules: Dictionary = {}
 var base_rules: StrategicBaseRules
 var _names: Dictionary[String, String] = {}
 var _points: Dictionary[String, Vector2] = {}
@@ -72,12 +75,19 @@ var _recovery_days: int
 
 
 static func load_default(source: GameDB) -> StrategicChapter:
-	return parse(FileAccess.get_file_as_string(PATH), source)
+	var base: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(PATH))
+	if base is Dictionary and FileAccess.file_exists(LIVE_ROAD_PATH):
+		var data: Dictionary = base
+		data["live_road"] = DataConvert.parse_json(FileAccess.get_file_as_string(LIVE_ROAD_PATH))
+	return _parse(base, source)
 
 
 static func parse(text: String, source: GameDB) -> StrategicChapter:
+	return _parse(DataConvert.parse_json(text), source)
+
+
+static func _parse(raw: Variant, source: GameDB) -> StrategicChapter:
 	var chapter := StrategicChapter.new()
-	var raw: Variant = DataConvert.parse_json(text)
 	if source == null or not raw is Dictionary:
 		chapter.errors.append("strategy: expected an object")
 		return chapter
@@ -123,6 +133,8 @@ static func parse(text: String, source: GameDB) -> StrategicChapter:
 				if not chapter.roads.has_node(node):
 					chapter.errors.append("strategy: unknown replenishment node")
 		chapter._read_armies(data, source)
+		if data.has("live_road"):
+			chapter._read_live_road(data["live_road"])
 		chapter._read_battles(data, source)
 	if chapter.errors.is_empty():
 		chapter._check_opening()
@@ -256,10 +268,32 @@ func open(
 		estate["retinue_plan"] = {}
 		estate["base_rules"] = base_rules.write()
 		estate["base_state"] = StrategicBaseState.start().write()
-	var result := StoryStrategicTransactions.open(bare, estate)
-	if result != null:
-		result.evacuation = evacuation
-	return result
+	return _with_road(StoryStrategicTransactions.open(bare, estate), evacuation)
+
+
+func _with_road(
+	result: StoryStrategicSnapshot, evacuation: StoryOperationEvacuated
+) -> StoryStrategicSnapshot:
+	if result == null:
+		return null
+	result.evacuation = evacuation
+	return result if _configure_road(result) else null
+
+
+func _configure_road(result: StoryStrategicSnapshot) -> bool:
+	if live_road_rules.is_empty():
+		return true
+	var foes: Dictionary = live_road_rules["pursuers"]
+	result.live_road = StrategicScout.start(live_road_rules)
+	return (
+		result.live_road != null
+		and result.turn.configure_encounters(
+			army,
+			PackedStringArray(foes.keys()),
+			DataConvert.to_int(live_road_rules.get("pursuit_delay_minutes", 0))
+		)
+		and result.road_valid()
+	)
 
 
 func _squads(army_id: String, survivors: CampaignState) -> StrategicArmyRoster:
@@ -350,6 +384,15 @@ func _read_armies(data: Dictionary, source: GameDB) -> void:
 			errors.append("strategy: invalid order %s" % row.get("id"))
 		else:
 			_orders.append(row)
+
+
+func _read_live_road(raw: Variant) -> void:
+	var actors := {}
+	for army_id: String in _army_rows:
+		actors[army_id] = actor_of(army_id)
+	live_road_rules = StrategicScout.authored(raw, army, player, goal, actors)
+	if live_road_rules.is_empty() or actor_of(army) != player:
+		errors.append("strategy: invalid live road policy")
 
 
 func _read_battles(data: Dictionary, source: GameDB) -> void:

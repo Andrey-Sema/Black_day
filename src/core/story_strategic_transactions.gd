@@ -4,6 +4,7 @@ extends RefCounted
 ## replacement commits them. Saving also replays these exact transitions from the old slot.
 
 const Storage = preload("res://src/core/story_operation_checkpoint.gd")
+const Road = preload("res://src/core/story_strategic_transactions_road.gd")
 const MAX_ADVANCE := StoryStrategicEstate.MAX_DAYS_PER_COMMIT * StrategicTurn.DAY_MINUTES
 
 
@@ -65,6 +66,7 @@ static func advance(before: StoryStrategicSnapshot, minutes: int) -> StoryStrate
 	if next == null or next.pending_defeat != null or minutes < 1 or minutes > MAX_ADVANCE:
 		return null
 	var old := next.turn.minute()
+	var old_contact := next.turn.pending_encounter()
 	var request := next.pending_request()
 	var locked_army := ""
 	if request != null:
@@ -73,9 +75,14 @@ static func advance(before: StoryStrategicSnapshot, minutes: int) -> StoryStrate
 		locked_army = request.army_id
 		next.turn.advance_operation(minutes)
 	else:
-		next.turn.advance(minutes)
-	if next.turn.minute() <= old or not next.estate.advance_calendar(next.turn.day(), locked_army):
+		next.turn.advance(Road.advance_limit(next, minutes))
+	var contact := next.turn.pending_encounter()
+	if (
+		(next.turn.minute() <= old and (contact.is_empty() or contact == old_contact))
+		or not next.estate.advance_calendar(next.turn.day(), locked_army)
+	):
 		return null
+	Road.after_advance(next)
 	return next if next.estate.valid_for(next) else null
 
 
@@ -85,6 +92,7 @@ static func plan(
 	var next := _funded_copy(before)
 	if (
 		next == null
+		or not Road.can_plan(next, army)
 		or not StoryStrategicOrders.allowed(next.estate, army, route, mission, next.turn.day())
 		or not next.turn.plan(army, route, mission)
 	):
@@ -103,6 +111,7 @@ static func schedule(
 	var next := _funded_copy(before)
 	if (
 		next == null
+		or not Road.can_plan(next, army)
 		or not StoryStrategicOrders.allowed(next.estate, army, route, mission, next.turn.day())
 		or not next.turn.schedule_order(id, due, army, route, mission)
 	):
@@ -233,7 +242,10 @@ static func cancel(
 ## and durable request/disposition identity. Here reconstruct every resource-affecting
 ## transition from the old signed snapshot, never from the candidate's resource numbers.
 static func continues(before: StoryStrategicSnapshot, after: StoryStrategicSnapshot) -> bool:
-	if before.evacuation_record() != after.evacuation_record():
+	if (
+		before.evacuation_record() != after.evacuation_record()
+		or (before.live_road == null) != (after.live_road == null)
+	):
 		return false
 	if before.estate == null:
 		return after.estate == null and _bare_clock_continues(before, after)
@@ -244,6 +256,18 @@ static func continues(before: StoryStrategicSnapshot, after: StoryStrategicSnaps
 	var elapsed := after.turn.minute() - before.turn.minute()
 	if elapsed < 0 or elapsed > MAX_ADVANCE:
 		return false
+	if before.live_road != null and after.live_road != null:
+		if after.live_road.sequence != before.live_road.sequence:
+			return (
+				elapsed == 0
+				and _same_resources_and_turn(Road.step(before, after.live_road.action), after)
+			)
+		if (
+			elapsed == 0
+			and before.turn.pending_encounter().is_empty()
+			and not after.turn.pending_encounter().is_empty()
+		):
+			return _same_resources_and_turn(advance(before, 1), after)
 	if old != null and not old.same_as(new):
 		if not after.retreat_token.is_empty():
 			return _same_resources_and_turn(retreat(before, after.retreat_token), after)
@@ -307,6 +331,8 @@ static func continues(before: StoryStrategicSnapshot, after: StoryStrategicSnaps
 	return (
 		with_story != null
 		and with_story.estate.write() == after.estate.write()
+		and with_story.road_record() == after.road_record()
+		and (before.live_road == null or Road.plan_continues(before, after))
 		and StoryStrategicOrders.continues(before, after)
 	)
 
@@ -326,6 +352,7 @@ static func _same_resources_and_turn(
 	return (
 		expected != null
 		and expected.turn.write() == after.turn.write()
+		and expected.road_record() == after.road_record()
 		and expected.estate.write() == after.estate.write()
 		and expected.story.to_dict() == after.story.to_dict()
 		and expected.retreat_token == after.retreat_token
