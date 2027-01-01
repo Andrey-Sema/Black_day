@@ -149,12 +149,12 @@
 		{
 			"a": "river_mill",
 			"b": "south_bank",
-			"minutes": 420
+			"minutes": 1320
 		},
 		{
 			"a": "south_bank",
 			"b": "quarry_post",
-			"minutes": 420
+			"minutes": 1320
 		},
 		{
 			"a": "quarry_post",

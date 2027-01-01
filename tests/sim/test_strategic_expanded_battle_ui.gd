@@ -110,7 +110,10 @@ func _adopt_native_receipt(evidence: Dictionary, run: String) -> bool:
 	_scene._story.disable_strategic_prologue()
 	var fixture_db := evidence["db"] as GameDB
 	_scene._story.bind(fixture_db)
-	assert_true(_scene._story.enable_strategic_prologue(run))
+	var enabled := _scene._story.enable_strategic_prologue(run)
+	assert_true(enabled, "native fixture prologue opens")
+	if not enabled:
+		return false
 	while _scene._story.profile.decline(
 		fixture_db.story, _scene._story.profile.prologue_scene(fixture_db.story)
 	):
@@ -132,6 +135,12 @@ func _ensure_baseline() -> bool:
 	var path := StoryCampaignCheckpoint.slot_path(OLD_RUN, SLOT)
 	if FileAccess.file_exists(path):
 		return true
+	# A different P2 test in this same CI shard may have created only an
+	# unfinished prologue using a different test DB. Start our independent
+	# synthetic baseline receipt fixture cleanly *before* recording old bytes.
+	# A previously committed strategic route is never deleted or replaced.
+	BattleSave.remove(StoryFlow.STRATEGIC_DIRECTORY % OLD_RUN)
+	BattleSave.remove(StoryFlow.strategic_battle_path(OLD_RUN))
 	_scene._hud.menu.choose(&"strategic")
 	var started := await _wait_until(
 		func() -> bool:
