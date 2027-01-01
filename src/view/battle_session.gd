@@ -563,7 +563,7 @@ func _battle_active() -> bool:
 ## Where the tutorial stands: a battle, the first campaign mornings (preparations, before
 ## the enemy comes) or nothing (a menu, the map, the night).
 func _teaching_stage() -> Tutorial.Stage:
-	if world.assault_player != null:
+	if _road_view or world.assault_player != null:
 		return Tutorial.Stage.NONE
 	if _battle_active():
 		return Tutorial.Stage.BATTLE
@@ -1298,6 +1298,11 @@ func _maybe_strategic_ending() -> bool:
 ## borrowed references instead of running BattleSetup or beginning another owner.
 func _attach_road_view() -> void:
 	_road_view = true
+	# A borrowed day-one world is not the ordinary campaign's tutorial. Hide the
+	# overlays without finishing their lessons or changing the shared options.
+	_hud.guide.hide()
+	_hud.tutorial.hide()
+	_hud.first_sight.reset()
 	db = _strategic.road.chapter.db
 	scenario = 0
 	_campaign.db = db

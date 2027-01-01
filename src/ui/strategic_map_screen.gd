@@ -13,8 +13,10 @@ const SLOT := "manual"
 const DAY_SECONDS := 150.0
 const COMMIT_MINUTES := 30
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
-const GOLD := Color("e9c47c")
-const PALE := Color("e8dcc4")
+const LOOK = preload("res://src/ui/strategic_map_look.gd")
+const READOUT = preload("res://src/ui/strategic_map_readout.gd")
+const ROAD = preload("res://src/ui/strategic_map_road.gd")
+const CONTACT = preload("res://src/ui/strategic_map_contact.gd")
 
 var campaign: StrategicCampaign
 var board := StrategicMapBoard.new()
@@ -26,6 +28,16 @@ var _elapsed: float = 0.0
 var _destination: String
 var _preview: Dictionary = {}
 var _margin := MarginContainer.new()
+var _landscape := TextureRect.new()
+var _frame := VBoxContainer.new()
+var _dock := PanelContainer.new()
+var _compact_plan := VBoxContainer.new()
+var _wide_plan := VBoxContainer.new()
+var _roster_toggle := Button.new()
+var _readout := READOUT.new()
+var _road := ROAD.new()
+var _contact := CONTACT.new()
+var _last_projection := 0.0
 var _scroll := ScrollContainer.new()
 var _body := VBoxContainer.new()
 var _columns := BoxContainer.new()
@@ -50,13 +62,25 @@ var _back := Button.new()
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 	var background := ColorRect.new()
-	background.color = Color("171815")
+	background.color = LOOK.BACK
 	background.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_landscape.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_landscape.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_landscape.modulate = Color("8a7a65", 0.16)
+	_landscape.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_landscape)
+	_landscape.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(_margin)
 	_margin.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_margin.add_child(_scroll)
+	_margin.add_child(_frame)
+	_frame.add_child(_scroll)
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_frame.add_child(_dock)
+	_dock.add_theme_stylebox_override("panel", LOOK.panel(13.0))
+	_dock.add_child(_compact_plan)
+	_dock.hide()
 	_scroll.follow_focus = true
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.add_child(_body)
@@ -71,6 +95,12 @@ func _init() -> void:
 	board.size_flags_stretch_ratio = 3.0
 	board.selected.connect(select_place)
 	_build_details()
+	add_child(_contact)
+	_contact.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_contact.committed.connect(_refresh)
+	_contact.back_requested.connect(close)
+	_road.committed.connect(_refresh)
+	_road.refused.connect(_show_problem)
 	add_child(_dialogue)
 	_dialogue.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_dialogue.mouse_filter = MOUSE_FILTER_IGNORE
@@ -80,11 +110,11 @@ func _init() -> void:
 	_retinue.updated.connect(_refresh)
 	_retinue.modal_changed.connect(_retinue_opened)
 	resized.connect(_fit)
-	_scroll.resized.connect(_layout_columns)
 	visibility_changed.connect(_visibility_changed)
 
 
 func _ready() -> void:
+	get_window().size_changed.connect(_fit)
 	_fit()
 
 
@@ -118,9 +148,15 @@ func open(value: StrategicCampaign) -> void:
 	_dialogue_blocked = false
 	_margin.show()
 	_dialogue.mouse_filter = MOUSE_FILTER_IGNORE
-	_notice.text = ""
+	_landscape.texture = (
+		LOOK.texture(LOOK.CHART) if value.chapter.id == "road_to_reinhard" else null
+	)
+	_roster_toggle.set_pressed_no_signal(false)
+	_army.hide()
+	_set_notice("")
 	show()
 	_refresh()
+	_layout_columns()
 	if not _dialogue_blocked:
 		_back.grab_focus.call_deferred()
 
@@ -131,8 +167,9 @@ func _open_failed(message: String) -> void:
 	_paused = true
 	show()
 	_title.text = tr("Strategic chapter (experimental)")
-	_notice.text = tr(message)
+	_set_notice(tr(message))
 	_columns.hide()
+	_dock.hide()
 	for button: Control in [_pause, _speed_button, _week]:
 		button.hide()
 	_clock.text = ""
@@ -150,8 +187,9 @@ func set_dialogue_blocked(blocked: bool) -> void:
 		_paused = true
 		_elapsed = 0.0  # Called after a committed action, never a second hidden transaction.
 	_margin.mouse_filter = MOUSE_FILTER_IGNORE if blocked else MOUSE_FILTER_PASS
-	_margin.visible = not blocked and not _retinue.blocked()
+	_margin.visible = not _retinue.blocked()
 	_dialogue.mouse_filter = MOUSE_FILTER_STOP if blocked else MOUSE_FILTER_IGNORE
+	_contact.covered(blocked or _retinue.blocked())
 	_refresh_actions()
 	if was_blocked and not blocked and is_visible_in_tree():
 		_back.grab_focus()
@@ -224,7 +262,7 @@ func confirm_march() -> void:
 	_preview.clear()
 	_paused = false
 	_elapsed = 0.0
-	_notice.text = tr("March ordered. The calendar is running.")
+	_set_notice(tr("March ordered. The calendar is running."))
 	_refresh()
 
 
@@ -244,8 +282,15 @@ func end_week() -> void:
 	while _can_advance() and campaign.snapshot.turn.minute() < finish:
 		var before := campaign.snapshot.turn.minute()
 		var to_dawn := StrategicTurn.DAY_MINUTES - before % StrategicTurn.DAY_MINUTES
-		_commit_clock(mini(finish - before, to_dawn))
-		if campaign.snapshot.turn.minute() <= before:
+		var requested := mini(finish - before, to_dawn)
+		var scouting := _road.scouting()
+		var was_at_goal := campaign.at_goal()
+		_commit_clock(requested)
+		if (
+			campaign.snapshot.turn.minute() < before + requested
+			or (scouting and not _road.scouting())
+			or (not was_at_goal and campaign.at_goal())
+		):
 			break
 	_paused = true
 	_refresh_actions()
@@ -276,16 +321,28 @@ func _commit_clock(minutes: int) -> void:
 	if minutes <= 0 or not _can_advance():
 		return
 	var before := campaign.snapshot.turn.week()
+	var was_at_goal := campaign.at_goal()
+	var scouting := _road.scouting()
 	var advanced := campaign.advance(minutes)
 	if advanced <= 0:
 		_paused = true
 		_elapsed = 0
-		_show_problem()
-		_refresh_actions()
+		if campaign.road_encounter().is_empty():
+			_show_problem()
+		_refresh()
 		return
 	clock_commits += 1
 	_elapsed = maxf(0, _elapsed - advanced)
-	if advanced < minutes or campaign.snapshot.turn.week() != before or not _can_advance():
+	var report_arrived := (
+		scouting and DataConvert.to_int(campaign.road_scout().get("due_minute", -1)) < 0
+	)
+	if (
+		advanced < minutes
+		or campaign.snapshot.turn.week() != before
+		or report_arrived
+		or (not was_at_goal and campaign.at_goal())
+		or not _can_advance()
+	):
 		_paused = true
 		_elapsed = 0.0
 	_refresh()
@@ -296,6 +353,7 @@ func _can_advance() -> bool:
 		campaign != null
 		and not _dialogue_blocked
 		and not _retinue.blocked()
+		and not _contact.active()
 		and (not campaign.at_goal() or _retinue.can_wait())
 		and campaign.snapshot.pending_request() == null
 	)
@@ -306,6 +364,7 @@ func _can_march() -> bool:
 		_can_advance()
 		and not campaign.at_goal()
 		and not _preview.is_empty()
+		and not _road.scouting()
 		and not StrategicMapPreview.moving(campaign)
 	)
 
@@ -320,7 +379,7 @@ func _request_battle() -> void:
 		return
 	_pause_clock()
 	if battle_requested.get_connections().is_empty():
-		_notice.text = tr("The battle scene is not connected in this build.")
+		_set_notice(tr("The battle scene is not connected in this build."))
 	elif not _retinue.offer_battle(campaign):
 		battle_requested.emit(campaign)
 
@@ -328,15 +387,16 @@ func _request_battle() -> void:
 func _retinue_opened(opened: bool) -> void:
 	if opened:
 		_pause_clock()
-	_margin.visible = not opened and not _dialogue_blocked
+	_margin.visible = not opened
+	_contact.covered(opened or _dialogue_blocked)
 
 
 func say_problem(message: String) -> void:
-	_notice.text = tr(message)
+	_set_notice(tr(message))
 
 
 func say_battle_unavailable() -> void:
-	_notice.text = tr("The battle scene is not connected in this build.")
+	_set_notice(tr("The battle scene is not connected in this build."))
 
 
 func refresh_from_campaign() -> void:
@@ -351,13 +411,15 @@ func _refresh() -> void:
 		action.show()
 	board.bind(campaign)
 	_retinue.bind(campaign)
+	_road.bind(campaign)
+	_contact.bind(campaign)
 	_title.text = tr(campaign.chapter.title) + "  /  " + tr("Experimental mode")
 	_gold.text = (
 		tr("Treasury: %d gold · next dawn +%d")
 		% [campaign.gold(), StrategicMapPreview.nearest_income(campaign)]
 	)
 	if campaign.snapshot.evacuation != null:
-		_gold.text += "\n" + tr("Carried powder: %d") % campaign.carried_powder()
+		_gold.text += " · " + tr("Carried powder: %d") % campaign.carried_powder()
 	_show_army()
 	_update_clock(0.0)
 	_update_route()
@@ -369,49 +431,21 @@ func _refresh() -> void:
 
 
 func _update_clock(minutes: float) -> void:
-	if campaign == null:
-		return
-	var now := campaign.snapshot.turn.minute() + floori(minutes)
-	var time_of_day := now % StrategicTurn.DAY_MINUTES
-	_clock.text = (
-		tr("Week %d · Day %d · %02d:%02d")
-		% [
-			now / StrategicTurn.WEEK_MINUTES + 1,
-			now / StrategicTurn.DAY_MINUTES + 1,
-			time_of_day / 60,
-			time_of_day % 60
-		]
-	)
-	if campaign.snapshot.evacuation != null:
-		_clock.text += (
-			" · "
-			+ (
-				tr("Campaign day %d")
-				% (campaign.snapshot.evacuation.source_day + now / StrategicTurn.DAY_MINUTES + 1)
-			)
-		)
+	if campaign != null:
+		_clock.text = _readout.clock(campaign, minutes)
 
 
 func _show_army() -> void:
-	var fit := 0
-	var wounded := 0
-	var lines := PackedStringArray()
-	for row: Dictionary in _retinue.roster(campaign):
-		fit += DataConvert.to_int(row["fit"])
-		wounded += (row["wounded"] as Array).size()
-		lines.append(StrategicRetinueText.squad(row, campaign.chapter.db))
-	_summary.text = (
-		tr("%s · %d fit / %d wounded")
-		% [tr(campaign.chapter.army_name(campaign.chapter.army)), fit, wounded]
-	)
-	_army.text = "\n".join(lines) if not lines.is_empty() else tr("No soldiers in the column.")
+	var words := _readout.roster(campaign, _retinue.roster(campaign))
+	_summary.text = words[0]
+	_army.text = words[1]
 
 
 func _update_route() -> void:
 	_preview = {}
 	var pending := campaign.snapshot.pending_request()
 	if pending != null:
-		var name_value := _mission_name(pending.mission_id)
+		var name_value := _readout.mission_name(campaign, pending.mission_id)
 		_route.text = tr("Battle waiting: %s") % name_value
 	elif StrategicMapPreview.moving(campaign):
 		_route.text = tr("The column is on the road. Let the calendar run.")
@@ -421,40 +455,10 @@ func _update_route() -> void:
 		_route.text = tr("Choose a place on the map to plan a march.")
 	else:
 		_preview = StrategicMapPreview.route(campaign, _destination)
-		_describe_preview()
+		_route.text = _readout.march(campaign, _destination, _preview, _columns.vertical)
 	var path: PackedStringArray = _preview.get("route", PackedStringArray())
 	board.highlight(_destination, path)
 	_refresh_actions()
-
-
-func _describe_preview() -> void:
-	var target := tr(campaign.chapter.place(_destination))
-	if _preview.is_empty():
-		_route.text = "%s\n%s" % [target, tr("The column cannot march there now.")]
-		return
-	var names := PackedStringArray()
-	for node: String in _preview["route"] as PackedStringArray:
-		names.append(tr(campaign.chapter.place(node)))
-	var cost := DataConvert.to_int(_preview["minutes"])
-	_route.text = (
-		"%s\n%s\n%s"
-		% [
-			target,
-			" → ".join(names),
-			(
-				tr("March: %d d %02d h %02d m · arrival day %d")
-				% [cost / StrategicTurn.DAY_MINUTES, (cost / 60) % 24, cost % 60, _preview["day"]]
-			)
-		]
-	)
-	var mission := str(_preview["mission"])
-	if not mission.is_empty():
-		_route.text += "\n" + tr("Stops for battle: %s") % _mission_name(mission)
-
-
-func _mission_name(id: String) -> String:
-	var mission: Dictionary = campaign.chapter.db.story.nodes.get(id, {})
-	return tr(str(mission.get("name", "")))
 
 
 func _refresh_actions() -> void:
@@ -475,26 +479,7 @@ func _refresh_actions() -> void:
 
 
 func _show_problem() -> void:
-	# A save error can append a platform-specific diagnostic. Always show a localized,
-	# actionable refusal rather than putting the internal problem identifier in the UI.
-	var message := campaign.problem.get_slice(" (", 0)
-	var advice := _retinue.march_advice() if message == "the army cannot march now" else ""
-	if not advice.is_empty():
-		_notice.text = advice
-		return
-	if (
-		message
-		in [
-			"no way there",
-			"the army cannot march now",
-			"the calendar stands still",
-			"the battle was not admitted",
-			"no battle is waiting"
-		]
-	):
-		_notice.text = tr(message)
-	else:
-		_notice.text = tr("The action was refused. Your strategic save was not changed.")
+	_set_notice(_readout.refusal(campaign.problem, _retinue))
 
 
 func _fit() -> void:
@@ -516,85 +501,96 @@ func layout_safe(area: Rect2) -> void:
 		_margin.add_theme_constant_override(
 			StringName("margin_" + str(["left", "top", "right", "bottom"][i])), margins[i]
 		)
-	_dialogue.offset_left = float(margins[0])
-	_dialogue.offset_top = float(margins[1])
-	_dialogue.offset_right = -float(margins[2])
-	_dialogue.offset_bottom = -float(margins[3])
-	_retinue.offset_left = _dialogue.offset_left
-	_retinue.offset_top = _dialogue.offset_top
-	_retinue.offset_right = _dialogue.offset_right
-	_retinue.offset_bottom = _dialogue.offset_bottom
+	for overlay: Control in [_dialogue, _retinue, _contact]:
+		overlay.offset_left = float(margins[0])
+		overlay.offset_top = float(margins[1])
+		overlay.offset_right = -float(margins[2])
+		overlay.offset_bottom = -float(margins[3])
 	_layout_columns()
 
 
 func _layout_columns() -> void:
-	_columns.vertical = _scroll.size.x < 940.0
-	_details.custom_minimum_size.x = 0.0 if _columns.vertical else 365.0
-	board.custom_minimum_size.y = 420.0 if _columns.vertical else 370.0
+	if not is_inside_tree():
+		return
+	var projection := LOOK.projected_scale(self)
+	var projected := (LOOK.window_transform(self) * Rect2(Vector2.ZERO, size)).size
+	var compact := LOOK.compact(size, projected)
+	var was_compact := _columns.vertical
+	_columns.vertical = compact
+	_details.custom_minimum_size.x = 0.0 if compact else 330.0
+	board.custom_minimum_size.y = (
+		clampf(size.x * 0.49, 420.0, maxf(420.0, size.y * 0.57)) if compact else 380.0
+	)
+	_dock.visible = compact and campaign != null
+	_wide_plan.visible = not compact
+	if was_compact != compact:
+		var destination := _compact_plan if compact else _wide_plan
+		for control: Control in [_route, _confirm, _fight]:
+			control.reparent(destination, false)
+		if campaign != null:
+			_update_route()
+	if not is_equal_approx(_last_projection, projection):
+		_last_projection = projection
+		LOOK.resize_controls(_margin, projection)
+		board.resize_projection(projection)
 
 
 func _build_header() -> void:
-	var top := HFlowContainer.new()
-	top.add_theme_constant_override("h_separation", 10)
-	top.add_theme_constant_override("v_separation", 6)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
 	_body.add_child(top)
 	_setup_button(_back, top, "Back to main menu", close)
-	_setup_label(_title, _body, 30, GOLD)
-	_setup_label(_gold, _body, 20, GOLD)
+	_back.autowrap_mode = TextServer.AUTOWRAP_OFF
+	LOOK.setup_label(_title, top, 30, LOOK.GOLD)
+	var facts := HBoxContainer.new()
+	facts.add_theme_constant_override("separation", 12)
+	_body.add_child(facts)
+	LOOK.setup_label(_gold, facts, 20, LOOK.GOLD)
+	LOOK.setup_label(_clock, facts, 21, LOOK.INK)
 	var timeline := HFlowContainer.new()
 	timeline.add_theme_constant_override("h_separation", 10)
 	_body.add_child(timeline)
-	_setup_label(_clock, timeline, 21, PALE)
 	_setup_button(_pause, timeline, "Run calendar", _toggle_clock)
-	_speed_button.custom_minimum_size.y = 50
-	_speed_button.add_theme_font_size_override("font_size", 19)
+	_pause.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_speed_button.set_meta(&"chart_font", 19)
+	_speed_button.set_meta(&"chart_target", 42)
 	for speed: float in SPEEDS:
 		_speed_button.add_item("×%d" % int(speed))
 	_speed_button.item_selected.connect(func(index: int) -> void: _speed = SPEEDS[index])
 	timeline.add_child(_speed_button)
 	_setup_button(_week, timeline, "End week", end_week)
-	_setup_label(_notice, _body, 18, GOLD)
+	_week.autowrap_mode = TextServer.AUTOWRAP_OFF
+	LOOK.setup_label(_notice, _body, 18, LOOK.GOLD)
+	_notice.hide()
 
 
 func _build_details() -> void:
 	var card := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("25251e")
-	style.border_color = Color("8c7754")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(5)
-	style.set_content_margin_all(16)
-	card.add_theme_stylebox_override("panel", style)
+	card.add_theme_stylebox_override("panel", LOOK.panel())
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_columns.add_child(card)
-	_details.add_theme_constant_override("separation", 12)
+	_details.add_theme_constant_override("separation", 11)
 	card.add_child(_details)
-	var heading := Label.new()
-	_setup_label(heading, _details, 21, GOLD)
-	heading.text = "March plan"
-	_setup_label(_route, _details, 19, PALE)
-	_setup_button(_confirm, _details, "Confirm march", confirm_march)
-	_setup_button(_fight, _details, "Enter battle", _request_battle)
-	var roster_heading := Label.new()
-	_setup_label(roster_heading, _details, 21, GOLD)
-	roster_heading.text = "Army roster"
-	_setup_label(_summary, _details, 18, GOLD)
-	_setup_label(_army, _details, 17, PALE)
+	_details.add_child(_wide_plan)
+	LOOK.label("March plan", _wide_plan, 21, LOOK.GOLD)
+	LOOK.setup_label(_route, _wide_plan, 19, LOOK.INK)
+	_setup_button(_confirm, _wide_plan, "Confirm march", confirm_march)
+	_setup_button(_fight, _wide_plan, "Enter battle", _request_battle)
+	_details.add_child(_road)
+	_roster_toggle.toggle_mode = true
+	LOOK.setup_button(_roster_toggle, _details, "Army roster", false)
+	LOOK.setup_label(_summary, _details, 18, LOOK.GOLD)
+	_roster_toggle.toggled.connect(func(expanded: bool) -> void: _army.visible = expanded)
+	LOOK.setup_label(_army, _details, 17, LOOK.INK)
+	_army.hide()
 	_details.add_child(_retinue.base_button)
 
 
-static func _setup_label(label: Label, parent: Container, pixels: int, tint: Color) -> void:
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = SIZE_EXPAND_FILL
-	label.add_theme_color_override("font_color", tint)
-	label.add_theme_font_size_override("font_size", pixels)
-	parent.add_child(label)
+func _setup_button(value: Button, parent: Container, caption: String, callback: Callable) -> void:
+	LOOK.setup_button(value, parent, caption, value == _confirm or value == _fight)
+	value.pressed.connect(callback)
 
 
-func _setup_button(button: Button, parent: Container, caption: String, callback: Callable) -> void:
-	button.text = caption
-	button.custom_minimum_size.y = 50.0
-	button.add_theme_font_size_override("font_size", 19)
-	TitleMenuArt.buttons(button, button == _confirm or button == _fight)
-	button.pressed.connect(callback)
-	parent.add_child(button)
+func _set_notice(message: String) -> void:
+	_notice.text = message
+	_notice.visible = not message.is_empty()

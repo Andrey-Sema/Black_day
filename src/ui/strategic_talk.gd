@@ -1,11 +1,25 @@
 class_name StrategicTalk
-extends PanelContainer
+extends Control
 ## Read-only story projection. A click calls the owning campaign's choice transaction.
 ## The map owns time/input blocking; this panel never advances the campaign.
 
 signal choice_committed
 
+const LOOK = preload("res://src/ui/strategic_map_look.gd")
+const ILLUSTRATION: Dictionary[String, String] = {
+	"fork_council": "fork",
+	"fork_inventory": "fork",
+	"river_held": "river",
+	"river_lost": "river",
+	"river_occupation": "river",
+	"quarry_held": "quarry",
+	"quarry_lost": "quarry",
+	"quarry_occupation": "quarry",
+}
+
+var _card := PanelContainer.new()
 var _title := Label.new()
+var _illustration := TextureRect.new()
 var _body := Label.new()
 var _options := VBoxContainer.new()
 var _notice := Label.new()
@@ -18,30 +32,50 @@ var _confirming := false
 func _init() -> void:
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_theme_stylebox_override("panel", UiTheme.panel_style(0.0, 0.97, true))
-	var outer := MarginContainer.new()
-	for side: String in ["left", "right", "top", "bottom"]:
-		outer.add_theme_constant_override("margin_" + side, 20)
-	add_child(outer)
+	var scrim := ColorRect.new()
+	scrim.color = Color("140e09", 0.72)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(scrim)
+	scrim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_card.add_theme_stylebox_override("panel", LOOK.panel(24.0))
+	add_child(_card)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	outer.add_child(scroll)
+	_card.add_child(scroll)
 	var stack := VBoxContainer.new()
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.add_theme_constant_override("separation", 14)
+	stack.add_theme_constant_override("separation", 12)
 	scroll.add_child(stack)
-	_title.add_theme_font_size_override("font_size", 24)
-	_title.add_theme_color_override("font_color", UiTheme.GOLD)
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_notice.modulate = UiTheme.GOLD
-	stack.add_child(_title)
-	stack.add_child(_body)
+	LOOK.setup_label(_title, stack, 28, LOOK.GOLD)
+	_illustration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_illustration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_illustration.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_illustration.clip_contents = true
+	stack.add_child(_illustration)
+	LOOK.setup_label(_body, stack, 20, LOOK.INK)
+	_options.add_theme_constant_override("separation", 9)
 	stack.add_child(_options)
-	stack.add_child(_notice)
+	LOOK.setup_label(_notice, stack, 18, LOOK.GOLD)
+	resized.connect(_layout)
+
+
+func _ready() -> void:
+	get_window().size_changed.connect(_layout)
+	_layout()
+
+
+func _layout() -> void:
+	var projection := LOOK.projected_scale(self)
+	var scale_factor := LOOK.scaled_target(40.0, projection, 32) / 40.0
+	var show_art := _illustration.texture != null and size.y * projection >= 450.0
+	_illustration.visible = show_art
+	_illustration.custom_minimum_size.y = 158.0 * scale_factor
+	var extent := Vector2(880, 565 if show_art else 390) * scale_factor
+	_card.size = extent.min(size)
+	_card.position = (size - _card.size) * 0.5
+	LOOK.resize_controls(_card, projection)
 
 
 ## Present only the current offer, then ask for the next after its receipt.
@@ -58,12 +92,17 @@ func present(
 	_english = english
 	_current = offers[0]
 	_title.text = _word(_current.title_key)
+	var scene := str(ILLUSTRATION.get(_current.id, ""))
+	_illustration.texture = (
+		LOOK.texture(LOOK.ART + "ui_story_" + scene + ".webp") if not scene.is_empty() else null
+	)
 	_body.text = _word(_current.body_key)
 	_notice.text = ""
 	_clear_options()
 	for id: String in _current.choices:
 		var button := _button(_word(_current.choice_labels[id]))
 		button.pressed.connect(_choose.bind(id))
+	_layout()
 	show()
 	_focus_first()
 	return true
@@ -97,11 +136,8 @@ func _finish() -> void:
 
 func _button(label: String) -> Button:
 	var button := Button.new()
-	button.text = label
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.custom_minimum_size.y = 48
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_options.add_child(button)
+	LOOK.setup_button(button, _options, label, true)
+	LOOK.resize_controls(button, LOOK.projected_scale(self))
 	return button
 
 

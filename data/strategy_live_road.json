@@ -1,0 +1,13 @@
+{
+  "pursuers": [
+    "union_riders"
+  ],
+  "scout_minutes": 60,
+  "scout_memory_minutes": 720,
+  "pursuit_horizon_minutes": 1440,
+  "convoy_capacity": {
+    "powder": 80,
+    "supplies": 40
+  },
+  "pursuit_delay_minutes": 60
+}

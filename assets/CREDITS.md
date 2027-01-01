@@ -1244,3 +1244,21 @@
 | `assets/art/fortress/keeps/6_wall_towers.webp` | Black Day, башни игрока в стене замка bridge, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
 | `assets/art/fortress/keeps/7_wall_towers.webp` | Black Day, башни игрока в стене замка bells, выпечка Blender `tools/art/castles/wall_towers.py` | собственность проекта | 2026-12-24 |
 | `assets/art/fortress/keeps/wall_tower_weapons.webp` | Black Day, пушка и баллиста на башнях в стене, выпечка Blender `tools/art/castles/wall_towers.py --weapons=1` | собственность проекта | 2026-12-24 |
+| `assets/art/strategy/ui_army_player.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_army_union.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_convoy.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_encounter.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_panel.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_panel_selected.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_place_fork.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_place_mills.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_place_quarry.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_place_reinhard.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_place_river_post.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_powder.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_pursuit.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_risk.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_scout.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_treasury.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/map_reinhard.webp` | Black Day, авторская иллюстрация (OpenAI ImageGen, локальная живописная доработка); `tools/art/strategy/map_reinhard_bake.py`, исходники map_reinhard_master.png.source и map_reinhard_millpass.png.source | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/map_windrose.png` | Black Day, оригинальная векторная графика; `tools/art/strategy/map_windrose.svg` | собственность проекта | 2027-01-01 |

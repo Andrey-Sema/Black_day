@@ -1,8 +1,11 @@
-# gdlint: disable=max-file-lines
+# gdlint: disable=max-file-lines,max-public-methods
 class_name StrategicTurn
 extends RefCounted
 ## Isolated strategic travel/turn cursor. The caller supplies explicit player/NPC routes;
 ## the map neither chooses orders nor resolves tactical battles, economy or plot consequences.
+
+const Encounter = preload("res://src/sim/story/strategic_encounter.gd")
+const EncounterState = preload("res://src/sim/story/strategic_encounter_state.gd")
 
 const VERSION := 1
 const DAY_MINUTES := 1440
@@ -33,6 +36,7 @@ var _last_disposition: String
 var _orders: Array[Dictionary] = []
 var _next_order: int
 var _window: StrategicOperationWindow
+var _encounters: EncounterState
 
 
 static func start(map: StrategicRoadMap, army_starts: Dictionary) -> StrategicTurn:
@@ -68,11 +72,196 @@ func position(army_id: String) -> Dictionary:
 	return _armies[army_id].position(_map) if _armies.has(army_id) else {}
 
 
+func is_marching(army_id: String) -> bool:
+	return _armies.has(army_id) and _armies[army_id].moving()
+
+
+## Exact remaining travel time only for the requested final queued destination.
+## The facade uses this to stop the last calendar step at the chapter's goal.
+func minutes_until_arrival(army_id: String, target: String) -> int:
+	if not _armies.has(army_id):
+		return -1
+	var march := _armies[army_id]
+	if target.is_empty() or march.final_node() != target:
+		return -1
+	return march.minutes_left(_map)
+
+
+## Opening setup only. Old chapters keep their original turn wire byte for byte.
+func configure_encounters(
+	army: String, enemies: PackedStringArray, pursuit_delay_minutes: int = 0
+) -> bool:
+	if (
+		_encounters != null
+		or _minute != 0
+		or _operation_seq != 0
+		or not _intent.is_empty()
+		or not _pending.is_empty()
+		or wire_bytes_bound() + EncounterState.WIRE_BYTES > MAX_WIRE_BYTES
+	):
+		return false
+	_encounters = EncounterState.configure(army, enemies, _armies, pursuit_delay_minutes)
+	return _encounters != null
+
+
+func encounter_rules() -> Dictionary:
+	return _encounters.rules() if _encounters != null else {}
+
+
+func pending_encounter() -> Dictionary:
+	return _encounters.pending.duplicate() if _encounters != null else {}
+
+
+func encounter_resolution() -> Dictionary:
+	return _encounters.resolution.duplicate() if _encounters != null else {}
+
+
+func encounter_withdrawals(candidates: PackedStringArray) -> PackedStringArray:
+	var result := PackedStringArray()
+	if not _has_encounter():
+		return result
+	var node := str(_encounters.pending["node"])
+	if node.is_empty():
+		var from := str(_encounters.pending["from"])
+		return PackedStringArray([from]) if _can_withdraw_edge() else result
+	for candidate: String in candidates:
+		if candidate not in result and _can_withdraw_to(node, candidate):
+			result.append(candidate)
+	result.sort()
+	return result
+
+
+## A copy of the actual scheduler, never an order or an observation. The chapter
+## decides which enemy information is allowed to reach the player's UI.
+func pursuit(horizon: int) -> Dictionary:
+	if _encounters == null or horizon < 1 or not _pending.is_empty():
+		return {}
+	if _has_encounter():
+		return pending_encounter()
+	var copy := read(_map, write())
+	if copy == null:
+		return {}
+	copy._walk(mini(horizon, _next_week() - _minute))
+	return copy.pending_encounter()
+
+
+## Last known danger from an observed departure. No actual unseen order status
+## or later position escapes this estimate.
+func witnessed_pursuit() -> Dictionary:
+	if _encounters == null or _encounters.pursuit_delay <= 0:
+		return {}
+	for index: int in range(_orders.size() - 1, -1, -1):
+		var row := _orders[index]
+		if not str(row["id"]).begins_with(EncounterState.PURSUIT_PREFIX):
+			continue
+		var route := PackedStringArray(row["route"] as Array)
+		if route.size() != 2 or str(row["army_id"]) not in _encounters.enemies:
+			continue
+		var due := DataConvert.to_int(row["minute"])
+		return {
+			"enemy": row["army_id"],
+			"seen_minute": due - _encounters.pursuit_delay,
+			"due_minute": due,
+			"arrival_minute": due + _map.road_minutes(route[0], route[1]),
+			"from": route[0],
+			"to": route[1],
+		}
+	return {}
+
+
+## The facade separately validates a battle's authored permit and living roster.
+## Resolve the exact offer once. A rejected choice changes neither clock nor route.
+func resolve_encounter(enemy: String, at_half: int, choice: String, argument: String = "") -> bool:
+	if (
+		not _has_encounter()
+		or _encounters.pending["enemy"] != enemy
+		or SquadCommand.read_int(_encounters.pending["at_half"]) != at_half
+		or not _pending.is_empty()
+	):
+		return false
+	var node := str(_encounters.pending["node"])
+	match choice:
+		"bypass":
+			if not argument.is_empty():
+				return false
+		"withdraw":
+			if not _encounter_withdraw(node, argument):
+				return false
+		"battle":
+			if not _encounter_battle(node, argument):
+				return false
+		_:
+			return false
+	_encounters.resolve(choice, argument)
+	return true
+
+
+func _encounter_withdraw(node: String, argument: String) -> bool:
+	var march := _armies[_encounters.army]
+	if node.is_empty():
+		if not argument.is_empty() or not _can_withdraw_edge():
+			return false
+		if not march.turn_back(_map):
+			var origin := str(_encounters.pending["from"])
+			if not march.leave_node(_map, origin):
+				return false
+	elif not _can_withdraw_to(node, argument) or not march.leave_node(_map, argument):
+		return false
+	if _intent.get("army_id") == _encounters.army:
+		_intent.clear()
+	return true
+
+
+func _can_withdraw_edge() -> bool:
+	var from := str(_encounters.pending["from"])
+	var to := str(_encounters.pending["to"])
+	var where := position(_encounters.army)
+	if where.get("from") == from and where.get("to") == to:
+		return true
+	# A half-minute collision can ceil to arrival on a very short road.
+	return where.get("node") == to and _can_withdraw_to(to, from)
+
+
+func _can_withdraw_to(origin: String, destination: String) -> bool:
+	if (
+		position(_encounters.army).get("node") != origin
+		or _map.road_minutes(origin, destination) <= 0
+		or wire_bytes_bound() + WIRE_NODE > MAX_WIRE_BYTES
+	):
+		return false
+	for enemy: String in _encounters.enemies:
+		if position(enemy).get("node") == destination:
+			return false
+	return true
+
+
+func _encounter_battle(node: String, mission: String) -> bool:
+	var owner := _encounters.army
+	if (
+		node.is_empty()
+		or not StoryCatalog.valid_id(mission)
+		or position(owner).get("node") != node
+		or _operation_seq >= _minute
+		# Do not erase an unrelated future tactical operation.
+		or (not _intent.is_empty() and _intent.get("army_id") != owner)
+		or not _armies[owner].stop_at_node()
+	):
+		return false
+	_intent.clear()
+	_open_operation(owner, mission, node)
+	return true
+
+
+func _has_encounter() -> bool:
+	return _encounters != null and not _encounters.pending.is_empty()
+
+
 ## A new order starts at the actual current node. An in-flight army cannot be teleported.
 ## The pilot supports one pending or queued tactical operation across all armies.
 func plan(army_id: String, route: PackedStringArray, mission_id: String = "") -> bool:
 	if (
 		not _pending.is_empty()
+		or _has_encounter()
 		or _week_target > 0
 		or route.size() < 2
 		or route.size() > StrategicRoadMap.MAX_NODES
@@ -115,8 +304,19 @@ func schedule_order(
 ) -> bool:
 	if (
 		not _pending.is_empty()
+		or _has_encounter()
 		or _week_target > 0
-		or due_minute <= _minute
+		or (_encounters != null and order_id.begins_with(EncounterState.PURSUIT_PREFIX))
+	):
+		return false
+	return _queue_order(order_id, due_minute, army_id, route, mission_id)
+
+
+func _queue_order(
+	order_id: String, due_minute: int, army_id: String, route: PackedStringArray, mission_id: String
+) -> bool:
+	if (
+		due_minute <= _minute
 		or _orders.size() >= MAX_ORDERS
 		or route.size() < 2
 		or route.size() > StrategicRoadMap.MAX_NODES
@@ -174,21 +374,21 @@ func _dispatch_orders() -> void:
 
 ## Ordinary clock budget; stop at the current week's boundary or an operation.
 func advance(minutes: int) -> int:
-	if minutes <= 0 or _week_target > 0 or not _pending.is_empty():
+	if minutes <= 0 or _week_target > 0 or not _pending.is_empty() or _has_encounter():
 		return 0
 	return _walk(mini(minutes, _next_week() - _minute))
 
 
 ## Begin one fast-forward, not an extra week if the previous invocation paused at a battle.
 func finish_week() -> int:
-	if _week_target > 0 or not _pending.is_empty() or _minute >= MAX_MINUTE:
+	if _week_target > 0 or not _pending.is_empty() or _has_encounter() or _minute >= MAX_MINUTE:
 		return 0
 	_week_target = _next_week()
 	return _walk(_week_target - _minute)
 
 
 func continue_week() -> int:
-	if _week_target == 0 or not _pending.is_empty():
+	if _week_target == 0 or not _pending.is_empty() or _has_encounter():
 		return 0
 	return _walk(_week_target - _minute)
 
@@ -230,38 +430,86 @@ func _next_week() -> int:
 func _walk(minutes: int, during_operation: bool = false) -> int:
 	var before := _minute
 	var target := _minute + minutes
-	while _pending.is_empty() or during_operation:
+	while (_pending.is_empty() and not _has_encounter()) or during_operation:
 		_dispatch_orders()
 		if _minute >= target:
 			break
 		var step := target - _minute
 		if _next_order < _orders.size():
 			step = mini(step, SquadCommand.read_int(_orders[_next_order]["minute"]) - _minute)
-		_move_armies(step)
-	if _minute == _week_target:
+		_move_armies(step, during_operation)
+	if _has_encounter():
+		_dispatch_orders()
+	if _minute == _week_target or _has_encounter():
 		_week_target = 0
 	return _minute - before
 
 
-func _move_armies(minutes: int) -> void:
+func _move_armies(minutes: int, during_operation: bool) -> void:
 	var travelling: StrategicMarch
 	var army_id := str(_intent.get("army_id", ""))
 	if not _intent.is_empty():
 		travelling = _armies[army_id]
 		minutes = mini(minutes, travelling.minutes_left(_map))
+	var encounter := {}
+	if _encounters != null and not during_operation:
+		encounter = Encounter.first(
+			_map, _armies, _encounters.army, _encounters.enemies, _encounters.suppressed, minutes
+		)
+		if not encounter.is_empty():
+			var relative := DataConvert.to_int(encounter["at_half"])
+			encounter["at_half"] = _minute * 2 + relative
+			minutes = (relative + 1) / 2
+		if minutes > 0:
+			var due := _schedule_pursuit()
+			if due > 0 and _minute + minutes > due:
+				minutes = due - _minute
+				encounter.clear()
+		_encounters.rearm_interrupted(_map, _armies, minutes)
 	for army: StrategicMarch in _armies.values():
 		army.advance(_map, minutes)
 	_minute += minutes
+	if _encounters != null:
+		_encounters.retain_contacts(_map, _armies)
 	if travelling != null and not travelling.moving():
-		_operation_seq += 1
-		_pending = {
-			"operation_id": _operation_id(_operation_seq),
-			"army_id": army_id,
-			"mission_id": _intent["mission_id"],
-			"node_id": travelling.position(_map)["node"],
-			"day": day(),
-		}
+		_open_operation(army_id, str(_intent["mission_id"]), str(travelling.position(_map)["node"]))
 		_intent.clear()
+		# The planned and permitted operation wins a tie at a committed minute.
+		if not encounter.is_empty():
+			_encounters.suppress(str(encounter["enemy"]))
+	elif not encounter.is_empty():
+		encounter["minute"] = _minute
+		_encounters.pending = encounter
+
+
+## A true departure advances at least one minute below. If its witnessed response is
+## due before this step ends, split at dispatch exactly like any other NPC order.
+func _schedule_pursuit() -> int:
+	var chase := _encounters.witnessed_departure(_map, _armies, _minute)
+	if chase.is_empty():
+		return 0
+	var due := DataConvert.to_int(chase["minute"])
+	var enemy := str(chase["enemy"])
+	for i: int in range(_next_order, _orders.size()):
+		var queued := _orders[i]
+		if DataConvert.to_int(queued["minute"]) > due:
+			break
+		# An existing authored plan at or before that instant takes precedence.
+		if queued["army_id"] == enemy:
+			return 0
+	var route: PackedStringArray = chase["route"]
+	return due if _queue_order(str(chase["id"]), due, enemy, route, "") else 0
+
+
+func _open_operation(army: String, mission: String, node: String) -> void:
+	_operation_seq += 1
+	_pending = {
+		"operation_id": _operation_id(_operation_seq),
+		"army_id": army,
+		"mission_id": mission,
+		"node_id": node,
+		"day": day(),
+	}
 
 
 static func _operation_id(sequence: int) -> String:
@@ -367,6 +615,8 @@ func wire_bytes_bound() -> int:
 
 func _army_wire_bytes() -> int:
 	var bytes := WIRE_FIXED + WIRE_ARMY * _armies.size()
+	if _encounters != null:
+		bytes += EncounterState.WIRE_BYTES
 	for army: StrategicMarch in _armies.values():
 		bytes += WIRE_NODE * army.remaining_nodes()
 	return bytes
@@ -399,6 +649,8 @@ func write() -> Dictionary:
 	# Unused prototype/legacy turns retain their exact version-1 wire form.
 	if _window != null:
 		data["operation_window"] = _window.write()
+	if _encounters != null:
+		data["encounters"] = _encounters.write()
 	return data
 
 
@@ -407,7 +659,7 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StrategicTurn:
 		return null
 	var data := raw as Dictionary
 	if (
-		data.size() != 12 + int(data.has("operation_window"))
+		data.size() != 12 + int(data.has("operation_window")) + int(data.has("encounters"))
 		or SquadCommand.read_int(data.get("version")) != VERSION
 		or not data.get("map") is String
 		or data["map"] != map.identity()
@@ -421,7 +673,39 @@ static func read(map: StrategicRoadMap, raw: Variant) -> StrategicTurn:
 		return null
 	if not turn._read_operations(data) or not turn._read_orders(data):
 		return null
-	return turn
+	if data.has("encounters") and not turn._read_encounters(data["encounters"]):
+		return null
+	return turn if turn.wire_bytes_bound() <= MAX_WIRE_BYTES else null
+
+
+func _read_encounters(raw: Variant) -> bool:
+	_encounters = EncounterState.read(_map, raw, _armies, _minute)
+	if _encounters == null:
+		return false
+	if not _has_encounter():
+		return true
+	if not _pending.is_empty() or _week_target > 0:
+		return false
+	var contact := _encounters.pending
+	var owner := position(_encounters.army)
+	var enemy := position(str(contact["enemy"]))
+	if not str(contact["node"]).is_empty():
+		return owner.get("node") == contact["node"] and enemy.get("node") == contact["node"]
+	return (
+		_follows_contact_road(owner, str(contact["from"]), str(contact["to"]))
+		and (
+			_follows_contact_road(enemy, str(contact["to"]), str(contact["from"]))
+			or _follows_contact_road(enemy, str(contact["from"]), str(contact["to"]))
+		)
+	)
+
+
+static func _follows_contact_road(where: Dictionary, from: String, to: String) -> bool:
+	return (
+		(where.get("from") == from and where.get("to") == to)
+		or where.get("node") == from
+		or where.get("node") == to
+	)
 
 
 func _read_window(data: Dictionary) -> bool:

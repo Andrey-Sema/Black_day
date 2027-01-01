@@ -35,6 +35,15 @@ func _play(count: int) -> void:
 			_scene.call("_on_frame_pre_draw")
 
 
+## A UI frame can be held while the native runner still owns the world. Wait for
+## observable transitions, never an arbitrary number of presentation frames.
+func _wait_until(done: Callable) -> bool:
+	var deadline := Time.get_ticks_msec() + 30000
+	while done.call() != true and Time.get_ticks_msec() < deadline:
+		await _play(1)
+	return done.call() == true
+
+
 func _chapter(doomed: bool = false) -> StrategicChapter:
 	var data: Dictionary = DataConvert.parse_json(
 		FileAccess.get_file_as_string(StrategicChapter.PATH)
@@ -216,18 +225,42 @@ func test_real_map_battle_order_save_process_reopen_and_outcome() -> void:
 	assert_eq(campaign.gold(), 900)
 	# Inject a refusal into the presentation owner to check routing only. This is
 	# not a claim that an engine fault occurred; the save remains a genuine native pin.
-	_scene.runner.live.stopped = EXPECTED_ERROR + " P2 test refusal"
-	await _play(3)
-	assert_true(_scene._strategic_outcome._recover.visible)
-	assert_true(_scene._strategic_modal_open())
-	assert_eq(campaign.snapshot.active_binding(), proof)
-	assert_eq(campaign.gold(), 900)
-	_scene._strategic_outcome._recover.pressed.emit()
-	await _play(3)
-	assert_true(_scene._road_view, campaign.problem)
-	assert_eq(_scene.runner.live.stopped, "")
+	# Pause prevents new budget, but previously scheduled ticks can still be dispatched
+	# by pre_draw. Join and clear the backlog before writing a worker-owned test field.
 	_scene.ticker.paused = true
 	_scene.runner.join()
+	_scene.runner.drop_backlog()
+	var refused_owner := _scene.runner.get_instance_id()
+	_scene.runner.live.stopped = EXPECTED_ERROR + " P2 test refusal"
+	var offered := await _wait_until(
+		func() -> bool: return _scene._strategic_outcome._recover.is_visible_in_tree()
+	)
+	assert_true(offered, "refusal offers recovery")
+	assert_true(_scene._strategic_modal_open(), "refusal holds the modal")
+	assert_eq(campaign.snapshot.active_binding(), proof)
+	assert_eq(campaign.gold(), 900)
+	if not offered:
+		return
+	_scene._strategic_outcome._recover.pressed.emit()
+	var restored := await _wait_until(
+		func() -> bool:
+			return (
+				_scene._road_view
+				and _scene.runner != null
+				and _scene.runner.get_instance_id() != refused_owner
+				and not _scene._strategic_modal_open()
+			)
+	)
+	assert_true(restored, "restore opens a new owner: %s" % campaign.problem)
+	if not restored:
+		return
+	assert_true(_scene._road_view, campaign.problem)
+	_scene.ticker.paused = true
+	_scene.runner.join()
+	assert_eq(_scene.runner, campaign.battle.presentation_runner())
+	assert_eq(_scene.runner.live.stopped, "", "recovered owner has no native refusal")
+	assert_eq(campaign.snapshot.active_binding(), proof)
+	assert_eq(campaign.gold(), 900)
 	assert_eq(_scene.replay.commands.size(), before + 1)
 	await _ticks(1400)
 	assert_true(_scene._strategic_outcome.visible, campaign.problem)
@@ -387,3 +420,38 @@ func test_verified_evacuation_opens_only_exact_survivors_and_cargo() -> void:
 	await _play(4)
 	assert_true(_scene._hud.menu.strategic_screen.visible)
 	assert_eq(_scene._strategic.road.snapshot.evacuation_record(), manifest.write())
+
+
+func test_road_battle_leaves_the_ordinary_tutorial_alone() -> void:
+	await _boot()
+	var chapter := _chapter()
+	assert_empty(chapter.errors)
+	var campaign := StrategicCampaign.begin(chapter, RUN, "road_tutorial")
+	assert_true(campaign != null)
+	if campaign == null:
+		return
+	assert_true(campaign.march("river_post"), campaign.problem)
+	campaign.advance(600)
+	var hud := _scene._hud
+	hud.options.tutorial_done = false
+	hud.guide.restart()
+	# A step that is relevant in both morning and battle, so either erroneous stage
+	# would display it. Do not signal finished or alter the on-disk options profile.
+	var step := 1
+	hud.guide.step = step
+	await _open_battle(campaign)
+	if not _scene._road_view:
+		return
+	assert_eq(_scene._teaching_stage(), Tutorial.Stage.NONE)
+	assert_false(hud.guide.visible, "the ordinary tutorial surfaced over a road battle")
+	assert_false(hud.tutorial.visible)
+	assert_false(hud.first_sight.visible)
+	assert_eq(hud.guide.step, step)
+	assert_false(hud.options.tutorial_done)
+
+	# Completing the full tutorial normally enables a second, shorter first-day guide.
+	# This must be excluded from the road's borrowed day-one world as well.
+	hud.options.tutorial_done = true
+	hud.guide.done = true
+	await _play(3)
+	assert_false(hud.tutorial.visible, "the ordinary day-one tip surfaced over a road battle")

@@ -11731,3 +11731,90 @@ msgstr "Пока нет подходящего отряда для этой ве
 
 msgid "No fit squads. Wait for recovery or treasury income, then replenish at a friendly site."
 msgstr "Нет боеспособных отрядов. Дождись выздоровления или дохода казны и пополни дружину в дружественном пункте."
+
+msgid "Scouting"
+msgstr "Разведка"
+
+msgid "Send scouts"
+msgstr "Выслать разведчиков"
+
+msgid "Convoy"
+msgstr "Обоз"
+
+msgid "Unload cargo"
+msgstr "Выгрузить"
+
+msgid "Scouts return in %s."
+msgstr "Разведчики вернутся через %s."
+
+msgid "The scouts found no enemy at the last observation."
+msgstr "При последнем осмотре разведчики не обнаружили врага."
+
+msgid "Enemy positions are unknown."
+msgstr "Позиции противника неизвестны."
+
+msgid "Scouting takes %s."
+msgstr "Разведка займёт %s."
+
+msgid "Last report: %s · %s · %s ago"
+msgstr "Последний доклад: %s · %s · %s назад"
+
+msgid "Report is old; present position unknown."
+msgstr "Доклад устарел, текущее положение неизвестно."
+
+msgid "Estimated time left on that road: %s"
+msgstr "Примерное время до конца пути: %s"
+
+msgid "Carried: %d/%d powder · %d/%d supplies"
+msgstr "В обозе: порох %d/%d · припасы %d/%d"
+
+msgid "Local stock: %d powder · %d supplies"
+msgstr "На складе: порох %d · припасы %d"
+
+msgid "Prepare for battle"
+msgstr "Подготовиться к бою"
+
+msgid "Withdraw from contact"
+msgstr "Отойти"
+
+msgid "Bypass on the road"
+msgstr "Обойти"
+
+msgid "Road encounter: %s"
+msgstr "Встреча в пути: %s"
+
+msgid "On the road: %s → %s"
+msgstr "На дороге: %s → %s"
+
+msgid "Withdrawal does not lose convoy cargo."
+msgstr "При отходе груз сохранится."
+
+msgid "Withdrawal loses %d powder and %d supplies."
+msgstr "При отходе потеряем: порох %d, припасы %d."
+
+msgid "The encounter choice was refused. Your strategic save was not changed."
+msgstr "Действие отклонено. Сохранение главы не изменено."
+
+msgid "wait for the scouts to return"
+msgstr "Дождись возвращения разведчиков"
+
+msgid "the contact has changed"
+msgstr "Обстановка встречи изменилась"
+
+msgid "this choice is not available"
+msgstr "Этот вариант недоступен"
+
+msgid "choose a safe withdrawal road"
+msgstr "Выбери безопасную дорогу для отхода"
+
+msgid "the encounter choice was not accepted"
+msgstr "Решение о встрече отклонено"
+
+msgid "the scouts cannot leave now"
+msgstr "Разведчики сейчас не могут выдвинуться"
+
+msgid "the cargo transfer was refused"
+msgstr "Перенос груза отклонён"
+
+msgid "Estimated arrival at %s in %s"
+msgstr "Примерное прибытие: %s через %s"

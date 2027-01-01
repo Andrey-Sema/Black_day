@@ -8,6 +8,7 @@ const Store = preload("res://src/core/story_campaign_checkpoint.gd")
 const RUN := "tool_strategic_play"
 const MAX_STEPS := 40
 const MAX_BATTLE_STEPS := 300
+const SOUTH_FORK := "river_mill"
 
 
 func _ready() -> void:
@@ -16,14 +17,15 @@ func _ready() -> void:
 	var ok := chapter.valid()
 	for error in chapter.errors:
 		print(error)
+	var south := "--route=south" in OS.get_cmdline_user_args()
 	if ok:
 		for level: int in [-1, 0, 1]:
-			ok = _play(chapter, level) and ok
+			ok = _play(chapter, level, south) and ok
 	get_tree().quit(0 if ok else 1)
 
 
-func _play(chapter: StrategicChapter, level: int) -> bool:
-	var slot := "level_%d" % (level + 1)
+func _play(chapter: StrategicChapter, level: int, south: bool) -> bool:
+	var slot := "%s_%d" % ["south" if south else "level", level + 1]
 	var path := ProjectSettings.globalize_path(Store.slot_path(RUN, slot))
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
@@ -32,15 +34,29 @@ func _play(chapter: StrategicChapter, level: int) -> bool:
 		print("STRATEGIC level=%d not opened" % level)
 		return false
 	campaign.challenge = level
+	var via_mills := south and SOUTH_FORK in chapter.places()
 	for i in MAX_STEPS:
 		if campaign.at_goal():
 			break
+		var here := str(campaign.snapshot.turn.position(chapter.army).get("node", ""))
+		if here == SOUTH_FORK:
+			via_mills = false
 		if campaign.snapshot.pending_request() != null:
 			if not _battle(campaign, level):
 				return false
+		elif not campaign.road_encounter().is_empty():
+			# The smoke follows the same offered decision as the map. An unfought
+			# authored operation on the route cannot be skipped by this choice.
+			var contact := campaign.road_encounter()
+			if not campaign.choose_road_encounter(
+				str(contact["enemy"]), DataConvert.to_int(contact["at_half"]), "bypass"
+			):
+				print("STRATEGIC contact refused: %s" % campaign.problem)
+				return false
+			print("STRATEGIC contact level=%d choice=bypass %s" % [level, JSON.stringify(contact)])
 		elif (
-			not campaign.snapshot.turn.position(chapter.army).has("node")
-			or campaign.march(chapter.goal)
+			campaign.snapshot.turn.is_marching(chapter.army)
+			or campaign.march(SOUTH_FORK if via_mills else chapter.goal)
 		):
 			campaign.advance(StrategicTurn.WEEK_MINUTES)
 		else:
