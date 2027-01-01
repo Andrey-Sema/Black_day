@@ -5,7 +5,9 @@ extends RefCounted
 
 const PATH: String = "res://data/music.json"
 const FOLDER: String = "res://assets/audio/"
-const SCENES: Array[StringName] = [&"menu", &"calm", &"siege", &"alarm", &"victory", &"defeat"]
+const SCENES: Array[StringName] = [
+	&"menu", &"calm", &"siege", &"alarm", &"evacuation", &"retreat", &"victory", &"defeat"
+]
 
 var tracks: Dictionary[String, Track] = {}
 ## The ids in the file's order.

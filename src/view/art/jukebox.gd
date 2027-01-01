@@ -40,6 +40,7 @@ func follow(new_scene: StringName) -> void:
 	_settle()
 	if scene == &"calm":
 		_left_at.erase("score:siege")
+		_left_at.erase("score:evacuation")
 
 
 ## A frame of music at [param volume] dB.
@@ -137,11 +138,15 @@ func _settle() -> void:
 		queue.play_at(position)
 		_turn(queue.current(), Deck.FADE, DataConvert.to_float(left[1]))
 	else:
-		_turn(queue.begin(choice.order, track), Deck.FADE)
+		var fade := Deck.FADE
+		if key == "score:retreat" and track == "before_dusk":
+			# The chase has ten seconds of release after the three-minute sprint.
+			fade = deck.left() if deck.left() <= 10.05 else 2.5
+		_turn(queue.begin(choice.order, track), fade)
 
 
 func _cue() -> bool:
-	return scene == &"alarm" or library.ends(scene)
+	return scene in [&"alarm", &"evacuation"] or library.ends(scene)
 
 
 func _ending() -> bool:

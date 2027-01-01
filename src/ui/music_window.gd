@@ -401,16 +401,17 @@ func _show_page() -> void:
 
 ## The game's own plan: which piece belongs to which moment.
 func _show_score() -> void:
-	var names: Array[String] = [
-		"Menu and world map",
-		"Before the battle",
-		"The siege",
-		"Danger at the gate",
-		"Victory",
-		"Defeat"
-	]
-	for i in MusicLibrary.SCENES.size():
-		var scene := MusicLibrary.SCENES[i]
+	var names: Dictionary[StringName, String] = {
+		&"menu": "Menu and world map",
+		&"calm": "Before the battle",
+		&"siege": "The siege",
+		&"alarm": "Danger at the gate",
+		&"evacuation": "Evacuation",
+		&"retreat": "Retreat",
+		&"victory": "Victory",
+		&"defeat": "Defeat",
+	}
+	for scene in MusicLibrary.SCENES:
 		var pieces := jukebox.library.scene(scene)
 		if scene == &"siege":
 			pieces = jukebox.choice.tracks_of(MusicChoice.BATTLE, jukebox.library)
@@ -418,7 +419,7 @@ func _show_score() -> void:
 		for id in pieces:
 			titles.append(tr(jukebox.library.name_of(id)))
 		var row := HBoxContainer.new()
-		var when := _cell(tr(names[i]), MUTED)
+		var when := _cell(tr(names[scene]), MUTED)
 		when.custom_minimum_size.x = 210
 		row.add_child(when)
 		var what := _cell(" · ".join(titles), UiTheme.INK)

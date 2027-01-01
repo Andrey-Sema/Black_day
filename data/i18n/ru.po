@@ -10976,6 +10976,12 @@ msgstr "Каменные улицы"
 msgid "On the Walls"
 msgstr "На стенах"
 
+msgid "Before Dusk"
+msgstr "Успеть до заката"
+
+msgid "Still Alive"
+msgstr "Мы ещё живы"
+
 msgid "While the City Wakes"
 msgstr "Пока город просыпается"
 
@@ -11107,3 +11113,6 @@ msgstr "Солдат упал"
 
 msgid "The siege"
 msgstr "Осада"
+
+msgid "Evacuation"
+msgstr "Эвакуация"

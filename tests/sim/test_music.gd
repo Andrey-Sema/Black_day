@@ -19,7 +19,15 @@ func test_music_follows_the_battle() -> void:
 	var gate := wall.segments[wall.gate_index]
 	gate.hp = gate.max_hp / 4
 	assert_eq(BattleFeedback.scene_of(world), &"alarm", "the gate is about to fall")
+	var battle := ScriptedBattle.new()
+	world.siege.scripted = battle
+	assert_eq(BattleFeedback.scene_of(world), &"alarm")
+	battle.open = true
+	assert_eq(BattleFeedback.scene_of(world), &"evacuation")
 	world.siege.winner = 0
+	battle.outcome = ScriptedBattle.Outcome.AWAY
+	assert_eq(BattleFeedback.scene_of(world), &"retreat")
+	battle.outcome = ScriptedBattle.Outcome.HELD
 	assert_eq(BattleFeedback.scene_of(world), &"victory")
 	world.siege.winner = 1
 	assert_eq(BattleFeedback.scene_of(world), &"defeat")
@@ -159,6 +167,8 @@ func test_late_events_are_not_played_under_the_map_or_after_resume() -> void:
 	feedback.hold(1.0, ticker, camera, 0.016)
 	assert_true(feedback._wind.stream == null and feedback._din.stream == null)
 	assert_eq(feedback.soundtrack(world), &"menu")
+	feedback.cover_music = &"retreat"
+	assert_eq(feedback.soundtrack(world), &"retreat")
 	feedback.title = false
 	feedback.events(messages, camera)
 	assert_eq(feedback._talk_queue.size(), 1, "fresh battle events are accepted again")

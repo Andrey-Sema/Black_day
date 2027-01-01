@@ -5,6 +5,8 @@
 		{"id": "streets", "name": "Stone Streets", "file": "music_streets.ogg", "gain": 13},
 		{"id": "walls", "name": "On the Walls", "file": "music_walls.ogg", "gain": 13},
 		{"id": "woyens", "name": "While the City Wakes", "file": "music_woyens.ogg", "gain": 13},
+		{"id": "before_dusk", "name": "Before Dusk", "file": "music_before_dusk.ogg", "gain": 13},
+		{"id": "still_alive", "name": "Still Alive", "file": "music_still_alive.ogg", "gain": 13},
 		{"id": "quiet", "name": "The Old Tower Inn", "file": "music_quiet.ogg", "gain": 0},
 		{"id": "tension", "name": "Raiders March", "file": "music_tension.ogg", "gain": 0},
 		{"id": "victory", "name": "Rejoicing", "file": "music_victory.ogg", "gain": 0},
@@ -15,8 +17,10 @@
 		"calm": ["quiet"],
 		"siege": ["vaults", "streets", "walls"],
 		"alarm": ["tension"],
+		"evacuation": ["before_dusk"],
+		"retreat": ["still_alive"],
 		"victory": ["victory"],
 		"defeat": ["defeat"]
 	},
-	"ending": ["victory", "defeat"]
+	"ending": ["victory", "defeat", "still_alive"]
 }
