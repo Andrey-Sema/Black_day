@@ -34,6 +34,17 @@ func _play(count: int) -> void:
 			_scene.call("_on_frame_pre_draw")
 
 
+## A full week now commits at most one dawn per real frame. Wait for the
+## actual stop (week boundary, battle, dialogue or refusal), not a fixed delay.
+func _skip_week(screen: StrategicMapScreen) -> void:
+	screen._week.pressed.emit()
+	for i in 10:
+		await _play(1)
+		if not screen._skip.active:
+			return
+	fail("Week skip did not stop within ten process frames")
+
+
 func _chapter(doomed: bool = false, empty: bool = false) -> StrategicChapter:
 	var data: Dictionary = DataConvert.parse_json(
 		FileAccess.get_file_as_string(StrategicChapter.PATH)
@@ -113,8 +124,7 @@ func _march(screen: StrategicMapScreen) -> void:
 		await _dismiss_dialogue(screen)
 		if screen.campaign.snapshot.pending_request() != null or screen.campaign.at_goal():
 			break
-		screen._week.pressed.emit()
-		await _play(2)
+		await _skip_week(screen)
 
 
 func _open_battle(
@@ -288,8 +298,7 @@ func test_two_actual_native_battles_with_chosen_retinue_then_base_training() -> 
 	for i in 3:
 		if str(_row(campaign, militia)["kind"]) == "swordsman":
 			break
-		screen._week.pressed.emit()
-		await _play(2)
+		await _skip_week(screen)
 	var promoted := _row(campaign, militia)
 	assert_eq(promoted["kind"], "swordsman")
 	assert_eq(promoted["id"], militia)
@@ -400,8 +409,7 @@ func test_empty_column_waits_for_real_income_and_recruits_at_friendly_post() -> 
 	assert_false(StrategicMapPreview.moving(campaign))
 	assert_false(screen._week.disabled)
 	assert_false(screen._notice.text.is_empty())
-	screen._week.pressed.emit()
-	await _play(3)
+	await _skip_week(screen)
 	await _dismiss_dialogue(screen)
 	assert_true(campaign.gold() > 0)
 	screen.board.place_button("river_post").pressed.emit()
@@ -411,8 +419,7 @@ func test_empty_column_waits_for_real_income_and_recruits_at_friendly_post() -> 
 		await _dismiss_dialogue(screen)
 		if campaign.snapshot.pending_request() != null:
 			break
-		screen._week.pressed.emit()
-		await _play(2)
+		await _skip_week(screen)
 	assert_true(campaign.snapshot.pending_request() != null)
 	assert_true(screen._retinue.base_button.visible)
 	screen._retinue.base_button.pressed.emit()

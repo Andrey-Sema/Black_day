@@ -46,4 +46,5 @@ test "$(wc -l <"$WORK/resume.result")" -eq 1
 diff -u "$WORK/continuous.result" "$WORK/resume.result"
 cat "$WORK/resume.result"
 grep "^STORY_EXPANSION_AUDIT:" "$WORK/audit.log"
-echo 'STORY_EXPANSION_RESTART_MATCH: continuous and fresh-process resume'
+grep '^FUNDED_STORY_EXPANSION_AUDIT:' "$WORK/audit.log"
+echo 'STORY_EXPANSION_RESTART_MATCH: continuous and fresh-process resume, exact funded ledger and roster'

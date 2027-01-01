@@ -697,6 +697,12 @@ static func _launch(
 	return session
 
 
+## Read-only admission capability. A quote index is fixed by the owner at
+## bootstrap; gold, deployment room and command phase are checked separately.
+func can_quote_hire(kind: StringName) -> bool:
+	return DataConvert.to_int(_quotes.get(kind, -1)) >= 0
+
+
 func hire(kind: StringName) -> bool:
 	return _quotes.has(kind) and step(PackedInt64Array([Command.HIRE, _quotes[kind]]))
 

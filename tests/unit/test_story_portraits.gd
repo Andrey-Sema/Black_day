@@ -22,6 +22,30 @@ func test_every_campaign_mission_has_portraits_for_its_cast_and_opponent() -> vo
 		assert_eq(portrait.get_size(), Vector2(320, 400))
 
 
+func test_existing_bruno_prologue_briefing_has_its_own_portrait() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var panel := StoryPanel.new()
+	tree.root.add_child(panel)
+	panel.bind(db.story, StoryProfile.new(), "")
+	assert_eq(panel._selected, "bruno_drill")
+	var scene: Array = db.story.nodes["bruno_drill"]["scene"]
+	var seen := false
+	for index in scene.size():
+		if str(scene[index]["speaker"]) != "bruno":
+			continue
+		panel._scene_index = index
+		panel._show_scene()
+		seen = true
+		assert_eq(panel._portrait.texture.resource_path, "res://assets/art/portraits/bruno.png")
+		assert_eq(panel._portrait.texture.get_size(), Vector2(320, 400))
+		assert_true(panel._portrait.texture != StoryPanel.PORTRAITS["captain"])
+	assert_true(seen, "existing authored Bruno speaker")
+	assert_eq(
+		StoryPanel.PORTRAITS["captain"].resource_path, "res://assets/art/portraits/captain.png"
+	)
+	panel.free()
+
+
 func test_an_opponent_cannot_speak_in_another_acts_scene() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var raw: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(StoryCatalog.PATH))

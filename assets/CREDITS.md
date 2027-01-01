@@ -1274,3 +1274,6 @@
 | `assets/art/strategy/ui_mission_scene_last_stand.webp` | Black Day, оригинальная контекстная иллюстрация OpenAI ImageGen, PNG source и рецепт `tools/art/strategy/ui_mission_scene_ridge_pair_bake.py` (не тактическая схема) | собственность проекта | 2027-01-01 |
 | `assets/art/strategy/ui_mission_scene_bandits.webp` | Black Day, оригинальная контекстная иллюстрация OpenAI ImageGen, PNG source и рецепт `tools/art/strategy/ui_mission_scene_pair_bake.py` (не тактическая схема) | собственность проекта | 2027-01-01 |
 | `assets/art/strategy/ui_mission_scene_escort.webp` | Black Day, оригинальная контекстная иллюстрация OpenAI ImageGen, PNG source и рецепт `tools/art/strategy/ui_mission_scene_pair_bake.py` (не тактическая схема) | собственность проекта | 2027-01-01 |
+| `assets/art/portraits/bruno.png` | Black Day, оригинальный портрет OpenAI ImageGen; рабочий вариант A, исходник и рецепт `tools/art/portraits/bruno_bake.py` | собственность проекта | 2027-01-02 |
+| `assets/art/strategy/ui_outcome_victory.png` | Black Day, оригинальный векторный знак итога боя; `tools/art/strategy/ui_outcome_tokens.py` | собственность проекта | 2027-01-02 |
+| `assets/art/strategy/ui_outcome_retreat.png` | Black Day, оригинальный векторный знак итога боя; `tools/art/strategy/ui_outcome_tokens.py` | собственность проекта | 2027-01-02 |

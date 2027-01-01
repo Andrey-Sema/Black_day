@@ -6,7 +6,7 @@ const Store = preload("res://src/core/story_campaign_checkpoint.gd")
 const IDLE_SLOT := "estate"
 
 
-func test_signed_v4_slot_is_separate_and_v2_is_readable() -> void:
+func test_signed_estate_slot_is_separate_and_cannot_be_downgraded() -> void:
 	var source := _start("qa_estate_version")
 	if source == null:
 		return
@@ -22,17 +22,9 @@ func test_signed_v4_slot_is_separate_and_v2_is_readable() -> void:
 	var older := StoryStrategicSnapshot.capture(
 		source.run_id, source.story, source.turn, source.slot_id
 	)
-	var prior := Store.encode_strategic(source.run_id, source.slot_id, older)
-	assert_true(not prior.is_empty())
-	restored = Store.decode_strategic(prior, source.run_id, source.slot_id, map)
-	assert_true(restored != null and restored.estate == null, "v2 has no new default estate")
-	_clean(source)
-	assert_eq(_save(older), OK)
-	assert_eq(_save(source), ERR_INVALID_DATA, "cannot overwrite an existing v2 slot")
-	assert_eq(_bytes(source), prior.to_utf8_buffer())
 	_clean(source)
 	assert_eq(_save(source), OK)
-	assert_eq(_save(older), ERR_INVALID_DATA, "cannot discard estate while retaining v2 story")
+	assert_eq(_save(older), ERR_INVALID_DATA, "cannot discard estate while retaining bare story")
 	assert_eq(_bytes(source), raw.to_utf8_buffer())
 	_clean(source)
 
@@ -119,40 +111,61 @@ func test_authored_reserve_uses_central_gold_and_only_local_controlled_powder() 
 	assert_eq(remote.write(), proof)
 
 
-func test_checkpoint_rejects_deleted_or_reordered_bare_operation_window() -> void:
-	var funded := _start("qa_bare_window_guard")
-	if funded == null:
+func test_checkpoint_rejects_deleted_or_reordered_funded_operation_window() -> void:
+	if not NativeBridge.available() or not NativeBridge.enabled:
 		return
-	var start := StoryStrategicSnapshot.capture(
-		funded.run_id, funded.story, funded.turn, funded.slot_id
-	)
-	var map := start.turn.road_map()
-	start.turn.advance(Fixture.MARCH_MINUTES)
-	var unopened := StoryStrategicSnapshot.read(map, start.write())
-	if unopened == null:
-		fail("valid pending bare snapshot")
+	var db := Fixture.load_db(true)
+	var map := Fixture.map()
+	var start := Fixture.initial(map, db, true, "qa_funded_window_guard", IDLE_SLOT)
+	if start == null:
+		fail("valid funded chain")
 		return
 	_clean(start)
 	assert_eq(_save(start), OK)
-	var middle := start.turn.minute() + Fixture.BASE_DAY
-	var end := middle + Fixture.BASE_DAY
-	assert_true(
-		start.turn.begin_operation_window(
-			middle, [{"mission_id": "next_fixture", "end_minute": end}]
-		)
+	var unopened := Tx.advance(start, Fixture.MARCH_MINUTES)
+	assert_true(unopened != null and unopened.pending_request() != null)
+	if unopened == null:
+		return
+	assert_eq(_save(unopened), OK)
+	assert_eq(
+		StoryOperationBattle.prune_generations(
+			unopened.run_id, unopened.slot_id, unopened.pending_request(), ""
+		),
+		OK
 	)
-	assert_eq(_save(start), OK)
-	var committed := _bytes(start)
-	assert_eq(_save(unopened), ERR_INVALID_DATA, "same minute cannot erase an authored window")
-	assert_eq(_bytes(start), committed)
-	var changed := start.write()
+	var active := Tx.stage_launch(
+		unopened, Fixture.prepared(db, unopened.pending_request().mission_id), db
+	)
+	assert_true(active != null and active.active_tick == 0)
+	if active == null:
+		return
+	assert_eq(_save(active), OK)
+	var committed := _bytes(active)
+	assert_eq(
+		_save(unopened), ERR_INVALID_DATA, "same minute cannot erase authored window or escrow"
+	)
+	assert_eq(_bytes(active), committed)
+	var changed := active.write()
 	changed["turn"]["operation_window"]["following"][0]["mission_id"] = "bad_replacement"
 	var altered := StoryStrategicSnapshot.read(map, changed)
-	assert_true(altered != null, "the competing author schedule is individually well formed")
+	assert_true(altered != null, "competing schedule is individually well formed")
 	if altered != null:
 		assert_eq(_save(altered), ERR_INVALID_DATA, "cannot replace durable future phase")
-	assert_eq(_bytes(start), committed)
-	_clean(start)
+	assert_eq(_bytes(active), committed)
+	var removed := active.write()
+	(removed["turn"] as Dictionary).erase("operation_window")
+	var missing := StoryStrategicSnapshot.read(map, removed)
+	assert_true(missing != null, "the competing same-day packet is independently well formed")
+	if missing != null:
+		assert_eq(_save(missing), ERR_INVALID_DATA, "cannot delete the committed window")
+	assert_eq(_bytes(active), committed)
+	_clean(active)
+	assert_eq(
+		StoryOperationBattle.prune_generations(
+			active.run_id, active.slot_id, active.active_request, ""
+		),
+		OK
+	)
 
 
 func test_legal_choice_and_grant_are_atomic_and_stale_choice_cannot_erase_grant() -> void:

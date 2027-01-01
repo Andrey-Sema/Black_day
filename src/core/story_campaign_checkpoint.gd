@@ -1,21 +1,18 @@
 class_name StoryCampaignCheckpoint
 extends RefCounted
 ## Isolated strategic prototype slots, not legacy StoryFlow profiles or battle saves.
-## Version 3 narrative and version 2 strategic payloads remain unchanged.
+## Version 3 narrative unchanged. Strategic persistence requires a funded estate.
 ## Version 6: estate with immutable evacuation origin and durable defeat decision.
-## Slots of older versions do not open.
+## The retired bare strategic V2 envelope does not open or get overwritten.
 ## Neither narrative nor strategic mode silently overwrites the other.
 
 const DIRECTORY: String = "user://story-campaign"
-const STRATEGIC_VERSION: int = 2
 const VERSION: int = 3
 const ESTATE_VERSION: int = 6
 const RETINUE_VERSION: int = 7
 const LIVE_ROAD_VERSION: int = 8
 ## Bounded actor memories plus the four original narrative fields.
 const MAX_BYTES: int = 2 * 1024 * 1024
-## Bounded integrated prototype snapshots; no copied tactical or renderer assets.
-const STRATEGIC_MAX_BYTES: int = 3 * 1024 * 1024
 ## The 3 MiB base envelope plus <=384 KiB treasury, <=256 KiB rosters,
 ## <=128 KiB holdings and <=96 KiB permits, with room for canonical headers.
 const ESTATE_MAX_BYTES: int = 4 * 1024 * 1024
@@ -53,16 +50,21 @@ static func save_strategic_slot(
 	if snapshot.turn == null:
 		return ERR_INVALID_DATA
 	var map := snapshot.turn.road_map()
+	# Both checks are intentional: a mutable Variant can have an invalid raw
+	# type (e.g. StringName), which JSON canonicalization would normalize.
 	var text := encode_strategic(profile_id, slot_id, snapshot)
 	var candidate := decode_strategic(text, profile_id, slot_id, map)
 	if candidate == null:
 		return ERR_INVALID_DATA
-	if not _allowed_transition(path, profile_id, slot_id, candidate):
+	var existed := FileAccess.file_exists(path)
+	var previous := _read_slot(profile_id, slot_id, ESTATE_MAX_BYTES) if existed else ""
+	if not _allowed_transition_text(existed, previous, profile_id, slot_id, candidate):
 		return ERR_INVALID_DATA
-	var error := _write_slot(path, text, profile_id, slot_id, _strategic_version(candidate))
-	# The map rename is the sole commit point. Cleanup does not revise the result of
-	# a successful write; if cleanup failed, a later explicit recovery may retry it.
-	if error == OK:
+	var error := _write_strategic_checked(path, text, profile_id, slot_id, existed, previous)
+	# The map rename is the sole commit point. Cleanup never revises the result.
+	# An ordinary map save has no prior/current tactical generation to prune.
+	# For every operation-bearing snapshot keep the existing cold recovery path.
+	if error == OK and (candidate.last_request() != null or candidate.pending_request() != null):
 		recover_strategic_slot(profile_id, slot_id, map)
 	return error
 
@@ -105,6 +107,7 @@ static func encode_strategic(
 		or snapshot == null
 		or snapshot.run_id != profile_id
 		or snapshot.slot_id != slot_id
+		or snapshot.estate == null
 	):
 		return ""
 	var data := snapshot.write()
@@ -118,11 +121,7 @@ static func encode_strategic(
 			"slot": slot_id,
 			"strategic": data,
 		},
-		(
-			ESTATE_MAX_BYTES
-			if version in [ESTATE_VERSION, RETINUE_VERSION, LIVE_ROAD_VERSION]
-			else STRATEGIC_MAX_BYTES
-		)
+		ESTATE_MAX_BYTES
 	)
 
 
@@ -139,9 +138,8 @@ static func decode_strategic(
 	var payload := _signed_payload(text, ESTATE_MAX_BYTES)
 	var version := SquadCommand.read_int(payload.get("version"))
 	if (
-		version not in [STRATEGIC_VERSION, ESTATE_VERSION, RETINUE_VERSION, LIVE_ROAD_VERSION]
+		version not in [ESTATE_VERSION, RETINUE_VERSION, LIVE_ROAD_VERSION]
 		or not _matches(payload, profile_id, slot_id, version)
-		or (version == STRATEGIC_VERSION and text.to_utf8_buffer().size() > STRATEGIC_MAX_BYTES)
 	):
 		return null
 	var restored := StoryStrategicSnapshot.read(map, payload.get("strategic"))
@@ -149,6 +147,7 @@ static func decode_strategic(
 		restored
 		if (
 			restored != null
+			and restored.estate != null
 			and _strategic_version(restored) == version
 			and restored.run_id == profile_id
 			and restored.slot_id == slot_id
@@ -160,30 +159,38 @@ static func decode_strategic(
 static func _strategic_version(snapshot: StoryStrategicSnapshot) -> int:
 	if snapshot.live_road != null:
 		return LIVE_ROAD_VERSION
-	if snapshot.estate == null:
-		return STRATEGIC_VERSION
 	return RETINUE_VERSION if snapshot.estate.retinue_enabled() else ESTATE_VERSION
 
 
 static func _allowed_transition(
 	path: String, profile_id: String, slot_id: String, candidate: StoryStrategicSnapshot
 ) -> bool:
-	if not FileAccess.file_exists(path):
+	var existed := FileAccess.file_exists(path)
+	var previous := _read_slot(profile_id, slot_id, ESTATE_MAX_BYTES) if existed else ""
+	return _allowed_transition_text(existed, previous, profile_id, slot_id, candidate)
+
+
+static func _allowed_transition_text(
+	existed: bool,
+	previous: String,
+	profile_id: String,
+	slot_id: String,
+	candidate: StoryStrategicSnapshot
+) -> bool:
+	if candidate.estate == null:
+		return false
+	if not existed:
 		# The map and pending token must be durable before any new tactical artifact/result.
 		return (
 			candidate.last_request() == null
 			and candidate.active_request == null
-			and (
-				candidate.estate == null
-				or (
-					candidate.pending_request() == null
-					and candidate.estate.treasury.active_count() == 0
-				)
-			)
+			and candidate.pending_request() == null
+			and candidate.estate.treasury.active_count() == 0
 		)
-	var before := load_strategic_slot(profile_id, slot_id, candidate.turn.road_map())
+	var before := decode_strategic(previous, profile_id, slot_id, candidate.turn.road_map())
 	return (
 		before != null
+		and _strategic_version(before) == _strategic_version(candidate)
 		and _continues(before, candidate)
 		and StoryStrategicTransactions.continues(before, candidate)
 	)
@@ -317,6 +324,26 @@ static func _prune_committed(snapshot: StoryStrategicSnapshot) -> Error:
 	return error
 
 
+## The previous bytes already passed the signed strategic decoder and version
+## check. Refuse a changed or newly created slot instead of parsing that same
+## signature/header again. This is not a lock across independent writers.
+static func _write_strategic_checked(
+	path: String, text: String, profile_id: String, slot_id: String, existed: bool, previous: String
+) -> Error:
+	if (
+		path.is_empty()
+		or text.is_empty()
+		or path != slot_path(profile_id, slot_id)
+		or FileAccess.file_exists(path) != existed
+		or (existed and _read_slot(profile_id, slot_id, ESTATE_MAX_BYTES) != previous)
+	):
+		return ERR_INVALID_DATA
+	var error := DirAccess.make_dir_recursive_absolute(
+		ProjectSettings.globalize_path(path.get_base_dir())
+	)
+	return CampaignFile.write_checkpoint(text, path) if error == OK else error
+
+
 static func _write_slot(
 	path: String, text: String, profile_id: String, slot_id: String, expected: int
 ) -> Error:
@@ -378,7 +405,7 @@ static func _matches(
 	if version == VERSION and not payload.get("state") is Dictionary:
 		return false
 	if (
-		version in [STRATEGIC_VERSION, ESTATE_VERSION, RETINUE_VERSION, LIVE_ROAD_VERSION]
+		version in [ESTATE_VERSION, RETINUE_VERSION, LIVE_ROAD_VERSION]
 		and not payload.get("strategic") is Dictionary
 	):
 		return false

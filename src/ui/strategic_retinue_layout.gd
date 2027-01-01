@@ -133,11 +133,15 @@ static func picture_box(pixels: float) -> TextureRect:
 	return picture
 
 
-static func heading(parent: Container, caption: String, pixels: int, icon: String = "") -> Label:
+static func heading(
+	parent: Container, caption: String, pixels: int, icon: String = "", picture: TextureRect = null
+) -> Label:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	parent.add_child(row)
-	if not icon.is_empty():
+	if picture != null:
+		row.add_child(picture)
+	elif not icon.is_empty():
 		row.add_child(emblem(icon, 30.0))
 	var title := Label.new()
 	title.text = caption

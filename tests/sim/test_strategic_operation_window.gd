@@ -1,6 +1,9 @@
+# gdlint: disable=max-returns
 extends TestCase
 ## Fixed strategic durations, signed unit fixtures, and two real native tactical phases.
 
+const Funded = preload("res://tests/sim/funded_checkpoint_fixture.gd")
+const Tx = preload("res://src/core/story_strategic_transactions.gd")
 const NativeProof = preload("res://src/core/siege_proof.gd")
 const RUN := "qa_multiday"
 const SLOT := "manual"
@@ -16,6 +19,25 @@ const FIRST_END := 11520
 const SECOND_END := 12960
 const THIRD_END := 14400
 const NATIVE_END := 60 * SimWorld.TICK_RATE
+
+
+func before_each() -> void:
+	_clear_fixture_slot()
+
+
+func after_each() -> void:
+	_clear_fixture_slot()
+
+
+func _clear_fixture_slot() -> void:
+	var path := ProjectSettings.globalize_path(StoryCampaignCheckpoint.slot_path(RUN, SLOT))
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	for phase: Array in [["op_1", FIRST, 7], ["op_2", SECOND, 9], ["op_3", THIRD, 10]]:
+		var request := StoryOperationRequest.make(
+			str(phase[0]), ARMY, str(phase[1]), "fort", DataConvert.to_int(phase[2])
+		)
+		StoryOperationBattle.prune_generations(RUN, SLOT, request, "")
 
 
 static func _map() -> StrategicRoadMap:
@@ -35,7 +57,7 @@ static func _map() -> StrategicRoadMap:
 	)
 
 
-func _pending(map: StrategicRoadMap) -> StrategicTurn:
+func _planned(map: StrategicRoadMap) -> StrategicTurn:
 	var turn := StrategicTurn.start(map, {ARMY: "home", OTHER: "supply", RESERVE: "ford"})
 	assert_true(turn.plan(ARMY, PackedStringArray(["home", "fort"]), FIRST))
 	assert_true(
@@ -51,6 +73,11 @@ func _pending(map: StrategicRoadMap) -> StrategicTurn:
 	assert_true(
 		turn.schedule_order("e_at_end", FIRST_END, RESERVE, PackedStringArray(["ford", "depot"]))
 	)
+	return turn
+
+
+func _pending(map: StrategicRoadMap) -> StrategicTurn:
+	var turn := _planned(map)
 	assert_eq(turn.finish_week(), OPEN)
 	assert_eq(turn.day(), 7)
 	assert_eq(turn.order_receipts().size(), 0)
@@ -263,21 +290,58 @@ func test_real_cpp_two_phase_checkpoint_crosses_calendar_without_reinterpreting_
 		return
 	var db := _catalog()
 	var map := _map()
-	var turn := _pending(map)
-	var story := StoryCampaignState.new()
-	var request := _request(turn)
-	assert_true(turn.begin_operation_window(FIRST_END, _follow()))
-	assert_true(_save(story, turn))
-	var battle := _begin(db, request, 201)
+	var prepared := _prepare(db, FIRST)
+	var roster := StrategicArmyRoster.capture(ARMY, prepared, 1)
+	var opening := (
+		Funded
+		. open(
+			_planned(map),
+			StoryCampaignState.new(),
+			RUN,
+			SLOT,
+			"fort",
+			{ARMY: roster.write()},
+			{
+				FIRST: Funded.permit(ARMY, "fort", FIRST_END - OPEN, [SECOND, THIRD]),
+				SECOND: Funded.permit(ARMY, "fort", SECOND_END - FIRST_END),
+				THIRD: Funded.permit(ARMY, "fort", THIRD_END - SECOND_END),
+			}
+		)
+	)
+	if not _save(opening):
+		return
+	var pending := Tx.advance(opening, OPEN)
+	if not _save(pending):
+		return
+	assert_eq(pending.turn.day(), 7)
+	assert_eq(pending.turn.order_receipts().size(), 0)
+	var request := pending.pending_request()
+	var active := Tx.stage_launch(pending, prepared, db, 201)
+	if not _save(active):
+		return
+	var battle := _resume(db, active, 201)
 	if battle == null:
 		return
 	battle.step(24)
 	assert_eq(battle.world().cpp_ticks, 24)
 	var binding := battle.suspend()
 	assert_true(not binding.is_empty())
-	assert_eq(turn.advance_operation(80), 80)
-	assert_eq(turn.day(), 8)
-	assert_true(_save(story, turn, null, binding))
+	var pinned := Tx.checkpoint(active, binding)
+	if not _save(pinned):
+		return
+	_cross_dawn_and_first_result(db, map, request, pinned)
+
+
+func _cross_dawn_and_first_result(
+	db: GameDB,
+	map: StrategicRoadMap,
+	request: StoryOperationRequest,
+	pinned: StoryStrategicSnapshot
+) -> void:
+	var later := Tx.advance(pinned, 80)
+	if not _save(later):
+		return
+	assert_eq(later.turn.day(), 8)
 	var reopened := StoryCampaignCheckpoint.load_strategic_slot(RUN, SLOT, map)
 	if reopened == null:
 		fail("native generation must stay valid after calendar advances")
@@ -285,9 +349,8 @@ func test_real_cpp_two_phase_checkpoint_crosses_calendar_without_reinterpreting_
 	assert_true(reopened.active_request.same_as(request))
 	assert_eq(reopened.turn.minute(), 10080)
 	assert_eq(reopened.active_tick, 24)
-	battle = StoryOperationBattle.new()
-	if not battle.resume(request, db, 202, RUN, SLOT, reopened.active_binding()):
-		fail("exact prior-day request refused by native resume: %s" % battle.problem)
+	var battle := _resume(db, reopened, 202)
+	if battle == null:
 		return
 	assert_eq(battle.world().cpp_ticks, 24)
 	assert_eq(NativeProof.claim(battle.world()), reopened.active_proof)
@@ -295,17 +358,19 @@ func test_real_cpp_two_phase_checkpoint_crosses_calendar_without_reinterpreting_
 	if first == null:
 		return
 	assert_eq(first.ending, "held")
-	turn = reopened.turn
-	assert_eq(turn.minute(), 10080, "native ticks never advance the strategic clock")
-	assert_false(turn.resolve_operation(first, RUN, SLOT))
-	assert_eq(turn.advance_operation(1440), 1440)
-	assert_true(turn.resolve_operation(first, RUN, SLOT))
-	assert_true(_save(story, turn, first))
+	assert_eq(reopened.turn.minute(), 10080, "native ticks never advance the strategic clock")
+	assert_true(Tx.settle(reopened, first) == null)
+	var before_end := Tx.advance(reopened, 1440)
+	assert_true(before_end != null and before_end.turn.minute() == FIRST_END)
+	if not _save(before_end):
+		return
+	var done := Tx.settle(before_end, first)
+	if not _save(done):
+		return
 	reopened = StoryCampaignCheckpoint.load_strategic_slot(RUN, SLOT, map)
 	if reopened == null:
 		fail("receipt and next pending operation must be one strategic commit")
 		return
-	turn = reopened.turn
 	assert_eq(reopened.receipt.write(), first.write())
 	_complete_native_phase_two(db, map, reopened, first)
 
@@ -313,14 +378,15 @@ func test_real_cpp_two_phase_checkpoint_crosses_calendar_without_reinterpreting_
 func _complete_native_phase_two(
 	db: GameDB, map: StrategicRoadMap, reopened: StoryStrategicSnapshot, first: StoryOperationResult
 ) -> void:
-	var turn := reopened.turn
-	var story := reopened.story
 	var next := reopened.pending_request()
 	assert_eq(next.operation_id, "op_2")
 	assert_eq(next.mission_id, SECOND)
 	assert_eq(next.day, 9)
-	assert_false(turn.resolve_operation(first, RUN, SLOT))
-	var battle := _begin(db, next, 203, first)
+	assert_true(Tx.settle(reopened, first) == null)
+	var active := Tx.stage_launch(reopened, _prepare(db, SECOND, first), db, 203)
+	if not _save(active):
+		return
+	var battle := _resume(db, active, 203)
 	if battle == null:
 		return
 	var second := _native_result(battle)
@@ -328,9 +394,15 @@ func _complete_native_phase_two(
 		return
 	assert_eq(second.ending, "lost")
 	assert_eq(second.request.day, 9)
-	assert_eq(turn.advance_operation(1440), 1440)
-	assert_true(turn.resolve_operation(second, RUN, SLOT))
-	assert_true(_save(story, turn, second))
+	assert_true(Tx.settle(active, second) == null, "a defeat awaits the player's exact quote")
+	var defeated := Tx.record_defeat(active, second)
+	if not _save(defeated):
+		return
+	var quote := StoryOperationRetreat.quote(second)
+	var retreated := Tx.retreat(defeated, str(quote.get("token", "")))
+	if not _save(retreated):
+		return
+	assert_eq(retreated.turn.minute(), SECOND_END)
 	reopened = StoryCampaignCheckpoint.load_strategic_slot(RUN, SLOT, map)
 	if reopened == null:
 		fail("the last settled phase must be durable")
@@ -339,44 +411,37 @@ func _complete_native_phase_two(
 	assert_eq(reopened.turn.minute(), SECOND_END)
 	assert_eq(reopened.pending_request(), null, "defeat cancels the third authored phase")
 	assert_false(reopened.turn.resolve_operation(second, RUN, SLOT))
+	assert_true(Tx.retreat(reopened, str(quote.get("token", ""))) == null)
+	assert_eq(reopened.estate.treasury.active_count(), 0)
 
 
-func _save(
-	story: StoryCampaignState,
-	turn: StrategicTurn,
-	receipt: StoryOperationResult = null,
-	binding: Dictionary = {}
-) -> bool:
-	var snap := StoryStrategicSnapshot.capture(RUN, story, turn, SLOT, receipt, binding)
-	if snap == null:
+func _save(snapshot: StoryStrategicSnapshot) -> bool:
+	if snapshot == null:
 		fail("strategic snapshot invalid")
 		return false
-	var error := StoryCampaignCheckpoint.save_strategic_slot(RUN, SLOT, snap)
+	var error := StoryCampaignCheckpoint.save_strategic_slot(RUN, SLOT, snapshot)
 	assert_eq(error, OK, "the signed strategic transaction must commit")
 	return error == OK
 
 
-func _begin(
-	db: GameDB,
-	request: StoryOperationRequest,
-	generation: int,
-	previous: StoryOperationResult = null
-) -> StoryOperationBattle:
+func _prepare(db: GameDB, mission: String, previous: StoryOperationResult = null) -> CampaignState:
 	var profile := StoryProfile.new()
 	if previous != null and previous.succeeded():
-		# Authorization came from the durably applied first operation. This only
-		# opens the next authored fixture, not legacy rewards or troop inheritance.
 		profile.prologue_done.append(previous.request.mission_id)
-	var state := profile.prepare(db, request.mission_id)
+	var state := profile.prepare(db, mission)
 	if state == null:
-		fail("authored fixture not prepared: %s" % request.mission_id)
+		fail("authored fixture not prepared: %s" % mission)
 		return null
 	assert_eq(state.day, 1, "no silent native campaign day advance")
+	return state
+
+
+func _resume(db: GameDB, snapshot: StoryStrategicSnapshot, generation: int) -> StoryOperationBattle:
 	var battle := StoryOperationBattle.new()
-	if not battle.begin(request, state, db, generation, RUN, SLOT):
-		fail(
-			"the real native owner must admit this independent authored phase: %s" % battle.problem
-		)
+	if not battle.resume(
+		snapshot.active_request, db, generation, RUN, SLOT, snapshot.active_binding()
+	):
+		fail("real funded owner must admit this phase: %s" % battle.problem)
 		return null
 	return battle
 

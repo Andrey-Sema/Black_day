@@ -21,6 +21,7 @@ var _stock: Dictionary = {}
 var _carried: Dictionary = {}
 var _capacity: Dictionary = {}
 var _scouting := false
+var _busy := false
 
 
 func _init() -> void:
@@ -46,6 +47,13 @@ func bind(campaign: StrategicCampaign) -> void:
 		return
 	_show_intel()
 	_show_convoy()
+
+
+func set_busy(busy: bool) -> void:
+	_busy = busy
+	if _campaign != null and visible:
+		_show_intel()
+		_refresh_transfer_actions()
 
 
 func scouting() -> bool:
@@ -100,7 +108,7 @@ func _show_intel() -> void:
 	for enemy: String in report:
 		lines.append(_sighting(enemy, report[enemy] as Dictionary))
 	_intel.text = "\n".join(lines)
-	_scout.disabled = not DataConvert.to_bool(scout.get("can_dispatch", false))
+	_scout.disabled = _busy or not DataConvert.to_bool(scout.get("can_dispatch", false))
 	_scout.tooltip_text = (
 		tr("Scouting takes %s.") % _duration(DataConvert.to_int(scout.get("scout_minutes", 0)))
 	)
@@ -184,11 +192,13 @@ func _update_amount() -> void:
 
 
 func _refresh_transfer_actions() -> void:
-	_load.disabled = not _transfer.visible or _amount.value > _limit(true)
-	_unload.disabled = not _transfer.visible or _amount.value > _limit(false)
+	_load.disabled = _busy or not _transfer.visible or _amount.value > _limit(true)
+	_unload.disabled = _busy or not _transfer.visible or _amount.value > _limit(false)
 
 
 func _dispatch() -> void:
+	if _busy:
+		return
 	if _campaign != null and _campaign.scout_road():
 		committed.emit()
 	else:
@@ -196,6 +206,8 @@ func _dispatch() -> void:
 
 
 func _move(loading: bool) -> void:
+	if _busy:
+		return
 	if _campaign != null and _campaign.transfer_road_convoy(_kind(), int(_amount.value), loading):
 		committed.emit()
 	else:

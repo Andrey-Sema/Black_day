@@ -1,5 +1,6 @@
 extends TestCase
 ## UI-only preparation layout and numeric display, not a mock native result.
+const OutcomeLayout = preload("res://src/ui/strategic_retinue_layout.gd")
 var _panel: StrategicRetinuePanel
 var _host: Control
 var _previous_locale: String
@@ -218,6 +219,14 @@ func test_defeat_exact_quote_stays_in_view_with_actions_when_details_scroll() ->
 	await frames(6)
 	var safe := _projected(_host)
 	var summary := _projected(panel._summary)
+	var icon := panel._outcome_icon
+	if icon.visible:
+		var projected_icon := _projected(icon)
+		assert_true(safe.encloses(projected_icon))
+		assert_true(absf(projected_icon.size.x - 30.0) < 1.0)
+		assert_true(absf(projected_icon.size.y - 30.0) < 1.0)
+		assert_false(projected_icon.intersects(summary))
+		assert_true(icon.texture == OutcomeLayout.art("risk"))
 	assert_true(panel._summary.visible)
 	assert_eq(
 		panel._summary.text, tr("Retreat losses: %d gold, %d powder, %d people") % [51, 7, 43]
@@ -237,6 +246,7 @@ func test_defeat_exact_quote_stays_in_view_with_actions_when_details_scroll() ->
 	await frames(3)
 	assert_false(panel._summary.visible, "stale quote is not shown for an unavailable quote")
 	assert_true(panel._retreat.disabled, "no confirmation without an exact quote")
+	assert_true(icon.texture == OutcomeLayout.art("risk"))
 
 
 func test_base_keeps_treasury_and_recruitment_visible_after_scrolling_roster() -> void:

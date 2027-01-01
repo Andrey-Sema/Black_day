@@ -129,6 +129,11 @@ func highlight(
 	_trails.queue_redraw()
 
 
+func set_busy(busy: bool) -> void:
+	for button: Button in _pins.values():
+		button.disabled = busy
+
+
 func animate(minutes: float) -> void:
 	_elapsed = maxf(0.0, minutes)
 	_markers.queue_redraw()

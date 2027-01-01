@@ -204,6 +204,142 @@ func test_week_skip_stops_at_the_goal_even_if_arrival_equals_dawn_boundary() -> 
 	_screen.select_place("reinhard_lands")
 	_screen.confirm_march()
 	_screen.end_week()
+	await frames(3)
 	assert_eq(_campaign.snapshot.turn.minute(), StrategicTurn.DAY_MINUTES)
 	assert_true(_campaign.at_goal() and _screen._retinue.can_wait())
 	assert_true(_screen._paused)
+
+
+## One real frame between durable dawns; no concurrent player commands may
+## mutate the still-visible roadmap during an explicit, cancellable skip.
+func test_week_skip_yields_and_blocks_commands_until_application_pause() -> void:
+	var raw := _scenario()
+	raw["armies"][0]["node"] = "river_post"
+	raw["retinue"] = {"deployed": 5, "reserve": 3, "equipment_account": "reinhard_stock"}
+	raw["armies"][0]["party"] = ["militia"]
+	if not await _open(raw, "paced_pause"):
+		return
+	_screen.select_place("quarry_post")
+	var before := _campaign.snapshot.write()
+	assert_false(_screen._confirm.disabled)
+	assert_false(_screen._road._load.disabled)
+	assert_true(_screen._retinue.base_button.visible and not _screen._retinue.base_button.disabled)
+	_screen.end_week()
+	assert_eq(_campaign.snapshot.turn.minute(), 0, "click cannot synchronously skip seven dawns")
+	assert_true(_screen._week.disabled and _screen._confirm.disabled)
+	assert_true(_screen._road._scout.disabled and _screen._road._load.disabled)
+	assert_true(_screen._retinue.base_button.disabled)
+	assert_false(_screen._pause.disabled, "stop stays available")
+	_screen._week.pressed.emit()
+	_screen._confirm.pressed.emit()
+	_screen._road._scout.pressed.emit()
+	_screen._road._load.pressed.emit()
+	_screen._retinue.base_button.pressed.emit()
+	_screen._retinue.base.recruit_requested.emit()
+	assert_false(_screen._retinue.blocked(), "busy skip cannot launch a base modal")
+	_screen.board.place_button("west_fork").pressed.emit()
+	assert_eq(_screen._destination, "quarry_post")
+	assert_true(_campaign.snapshot.write() == before, "duplicate player signals cannot race a dawn")
+	await frames(2)
+	var now := _campaign.snapshot.turn.minute()
+	assert_true(now > 0 and now <= 2 * StrategicTurn.DAY_MINUTES)
+	assert_eq(_screen.clock_commits, now / StrategicTurn.DAY_MINUTES)
+	var path := StoryCampaignCheckpoint.slot_path(RUN, "paced_pause")
+	var durable := FileAccess.get_file_as_bytes(path)
+	_screen._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	await frames(10)
+	assert_eq(_campaign.snapshot.turn.minute(), now)
+	assert_eq(FileAccess.get_file_as_bytes(path), durable, "pause prevents any later write")
+	assert_true(_screen._paused and not _screen._week.disabled)
+	assert_false(_screen._road._load.disabled, "controls return after cancellation")
+	assert_false(_screen._retinue.base_button.disabled)
+
+
+func test_week_skip_write_refusal_keeps_last_signed_dawn_and_explicit_retry() -> void:
+	if not await _open(_scenario(), "paced_refusal"):
+		return
+	_screen.end_week()
+	await frames(2)
+	var minute := _campaign.snapshot.turn.minute()
+	assert_true(minute > 0 and minute < StrategicTurn.WEEK_MINUTES)
+	var commits := _screen.clock_commits
+	var path := StoryCampaignCheckpoint.slot_path(RUN, "paced_refusal")
+	var old := FileAccess.get_file_as_bytes(path)
+	# Occupy only the transient sibling, forcing a real write refusal without
+	# altering the existing signed slot or any production file.
+	var temporary := ProjectSettings.globalize_path("%s.%d.tmp" % [path, OS.get_process_id()])
+	assert_eq(DirAccess.make_dir_recursive_absolute(temporary), OK)
+	await frames(5)
+	assert_eq(_campaign.snapshot.turn.minute(), minute)
+	assert_eq(_screen.clock_commits, commits)
+	assert_eq(FileAccess.get_file_as_bytes(path), old)
+	assert_true(_screen._notice.visible, "failed commit shows the refusal")
+	assert_eq(DirAccess.remove_absolute(temporary), OK)
+	_screen.end_week()
+	await frames(10)
+	assert_eq(_campaign.snapshot.turn.minute(), StrategicTurn.WEEK_MINUTES)
+	assert_eq(_screen.clock_commits, 7, "each dawn is committed once, including explicit retry")
+	var restored := StrategicCampaign.load_slot(_campaign.chapter, RUN, "paced_refusal")
+	assert_true(restored != null and restored.snapshot.write() == _campaign.snapshot.write())
+
+
+func test_week_skip_back_cancels_future_dawns_and_reopens_last_durable_snapshot() -> void:
+	if not await _open(_scenario(), "paced_back"):
+		return
+	_screen.end_week()
+	await frames(2)
+	var minute := _campaign.snapshot.turn.minute()
+	assert_true(minute > 0 and minute < StrategicTurn.WEEK_MINUTES)
+	var path := StoryCampaignCheckpoint.slot_path(RUN, "paced_back")
+	var durable := FileAccess.get_file_as_bytes(path)
+	_screen.close()
+	await frames(10)
+	assert_false(_screen.visible)
+	assert_eq(_campaign.snapshot.turn.minute(), minute)
+	assert_eq(FileAccess.get_file_as_bytes(path), durable)
+	var restored := StrategicCampaign.load_slot(_campaign.chapter, RUN, "paced_back")
+	assert_true(restored != null and restored.snapshot.write() == _campaign.snapshot.write())
+
+
+func test_week_skip_does_not_continue_when_preflush_reaches_the_goal() -> void:
+	var raw := _goal_scenario()
+	for road: Dictionary in raw["roads"]:
+		road["minutes"] = 10
+	if not await _open(raw, "paced_preflush"):
+		return
+	_screen.select_place("reinhard_lands")
+	_screen.confirm_march()
+	_screen._process(1.08)
+	assert_eq(_campaign.snapshot.turn.minute(), 0)
+	assert_true(floori(_screen._elapsed) >= 10)
+	_screen.end_week()
+	# Goal and base waiting are legal, but arrival itself pauses the old march.
+	assert_eq(_campaign.snapshot.turn.minute(), 10)
+	assert_true(_campaign.at_goal() and _screen._retinue.can_wait())
+	await frames(10)
+	assert_eq(_campaign.snapshot.turn.minute(), 10, "no hidden post-arrival week skip")
+	assert_true(_screen._paused and not _screen._week.disabled)
+
+
+func test_week_skip_displays_same_minute_contact_before_any_further_write() -> void:
+	var raw := _scenario()
+	raw["armies"][1]["node"] = "west_fork"
+	if not await _open(raw, "paced_zero_contact"):
+		return
+	_screen.select_place("river_mill")
+	_screen.confirm_march()
+	var path := StoryCampaignCheckpoint.slot_path(RUN, "paced_zero_contact")
+	var before := FileAccess.get_file_as_bytes(path)
+	_screen.end_week()
+	await frames(4)
+	assert_eq(_campaign.snapshot.turn.minute(), 0)
+	assert_true(_screen._contact.active() and _screen._contact.visible)
+	assert_true(_screen._week.disabled and _screen._pause.disabled)
+	var pending := FileAccess.get_file_as_bytes(path)
+	assert_true(pending != before, "zero elapsed still records the signed contact")
+	await frames(10)
+	assert_eq(FileAccess.get_file_as_bytes(path), pending, "calendar cannot advance under contact")
+	_screen._contact._bypass.pressed.emit()
+	assert_false(_screen._contact.active())
+	assert_true(StrategicMapPreview.moving(_campaign), "bypass retains zero-minute queued march")
+	assert_false(_screen._week.disabled)
