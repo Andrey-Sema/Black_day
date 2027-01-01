@@ -62,6 +62,42 @@ static func exit(world: SimWorld) -> Vector2:
 	return script.exit_point if script != null and script.open else Vector2.INF
 
 
+## The committed load follows immutable native resident-company ordinals; a
+## disappeared company never shifts the next commodity onto another squad.
+## This is live selection data only, never evidence of delivery.
+static func cargo_companies(world: SimWorld, team: int = 0) -> Dictionary[int, Dictionary]:
+	var result: Dictionary[int, Dictionary] = {}
+	var script := _script(world)
+	if (
+		team != 0
+		or world.attacker_controlled
+		or script == null
+		or not script.open
+		or script.goal != ScriptedBattle.Goal.STAND
+		or script.outcome != ScriptedBattle.Outcome.OPEN
+	):
+		return result
+	var ordinal := 0
+	for kind: String in StoryOperationCargo.COMMODITIES:
+		var amount := DataConvert.to_int(script.cargo.get(kind, 0))
+		if amount <= 0:
+			continue
+		if ordinal >= script.resident_company_ids.size():
+			break
+		var id := script.resident_company_ids[ordinal]
+		ordinal += 1
+		var squad := world.get_squad(id)
+		if (
+			squad != null
+			and squad.team == team
+			and squad.def.id == ScriptedBattle.RESIDENT
+			and Selection.can_pick(squad)
+			and not result.has(id)
+		):
+			result[id] = {"kind": kind, "load": amount}
+	return result
+
+
 ## The written columns' gold, shown with the enemy's purse once a doctrine tells it.
 static func gold(world: SimWorld) -> int:
 	var script := _script(world)

@@ -1277,3 +1277,5 @@
 | `assets/art/portraits/bruno.png` | Black Day, оригинальный портрет OpenAI ImageGen; рабочий вариант A, исходник и рецепт `tools/art/portraits/bruno_bake.py` | собственность проекта | 2027-01-02 |
 | `assets/art/strategy/ui_outcome_victory.png` | Black Day, оригинальный векторный знак итога боя; `tools/art/strategy/ui_outcome_tokens.py` | собственность проекта | 2027-01-02 |
 | `assets/art/strategy/ui_outcome_retreat.png` | Black Day, оригинальный векторный знак итога боя; `tools/art/strategy/ui_outcome_tokens.py` | собственность проекта | 2027-01-02 |
+| `assets/art/fortress/citadel/supply_cart_gold.png` | Black Day, собственное шасси supply_cart и оригинальный груз OpenAI ImageGen, `tools/art/citadel/supply_cart_gold_bake.py` и локальный PNG source | собственность проекта | 2027-01-02 |
+| `assets/art/fortress/citadel/supply_cart_powder.png` | Black Day, собственное шасси supply_cart и оригинальный груз OpenAI ImageGen, `tools/art/strategy/supply_cart_powder_bake.py` и локальный PNG source | собственность проекта | 2027-01-02 |

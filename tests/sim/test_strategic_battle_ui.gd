@@ -278,8 +278,33 @@ func test_real_map_battle_order_save_process_reopen_and_outcome() -> void:
 	assert_eq(campaign.gold(), 1140)
 	var outcome := _scene._strategic_outcome
 	_emblem(outcome, "outcome_victory")
+	var evidence := campaign.snapshot.receipt.funding_evidence()
+	assert_true(
+		outcome._detail.text.contains(
+			tr("Gold committed: %d · spent: %d") % [evidence["gold_open"], evidence["gold_spent"]]
+		)
+	)
+	assert_true(
+		outcome._detail.text.contains(
+			(
+				tr("Powder committed: %d · used: %d · lost: %d")
+				% [evidence["powder_open"], evidence["powder_spent"], evidence["powder_lost"]]
+			)
+		)
+	)
+	assert_true(
+		outcome._summary.text.contains(
+			(
+				tr("Gold returned: %d · powder returned: %d")
+				% [evidence["gold_return"], evidence["powder_return"]]
+			)
+		)
+	)
 	var result_record := campaign.snapshot.write()
 	assert_eq(StrategicBattleOutcome._result_emblem(campaign, {"token": "uncommitted"}), "risk")
+	outcome.show_result(campaign, {"token": "uncommitted"})
+	assert_false(outcome._summary.visible, "a stale settlement cannot claim confirmed returns")
+	assert_eq(outcome._title.text, tr("Strategic result unavailable"))
 	outcome.show_refusal()
 	_emblem(outcome, "risk")
 	outcome.secret_ending()
@@ -331,6 +356,30 @@ func test_pending_defeat_reopens_exact_quote_retry_and_retreat() -> void:
 	assert_true(outcome.visible and outcome._retry.visible and outcome._retreat.visible)
 	assert_eq(outcome._token, quote["token"])
 	assert_false(outcome._retreat.disabled)
+	assert_true(
+		outcome._detail.text.contains(
+			(
+				tr("At risk: %d gold, %d powder, %d people")
+				% [quote["gold_open"], quote["powder_open"], quote["people_open"]]
+			)
+		)
+	)
+	assert_true(
+		outcome._detail.text.contains(
+			(
+				tr("If you retreat: %d gold and %d powder returned")
+				% [quote["gold_return"], quote["powder_return"]]
+			)
+		)
+	)
+	assert_false(
+		outcome._detail.text.contains(
+			(
+				tr("Gold returned: %d · powder returned: %d")
+				% [quote["gold_return"], quote["powder_return"]]
+			)
+		)
+	)
 	_emblem(outcome, "risk")
 	assert_eq(StrategicBattleOutcome._result_emblem(campaign, quote), "risk")
 	outcome._retry.pressed.emit()
@@ -361,6 +410,32 @@ func test_pending_defeat_reopens_exact_quote_retry_and_retreat() -> void:
 	assert_false(_scene._road_view)
 	assert_true(outcome._confirm.visible)
 	_emblem(outcome, "outcome_retreat")
+	assert_true(
+		outcome._summary.text.contains(
+			(
+				tr("Gold returned: %d · powder returned: %d")
+				% [next["gold_return"], next["powder_return"]]
+			)
+		)
+	)
+	assert_true(
+		outcome._detail.text.contains(
+			(
+				tr("Retreat losses: %d gold, %d powder, %d people")
+				% [next["gold_lost"], next["powder_lost"], next["people_lost"]]
+			)
+		)
+	)
+	assert_true(
+		outcome._detail.text.contains(
+			(
+				tr("Extra retreat losses: %d people, %d gold, %d powder")
+				% [next["people_extra_lost"], next["gold_extra_lost"], next["powder_extra_lost"]]
+			)
+		)
+	)
+	assert_true(outcome._detail.text.contains(tr("Current control: %s") % tr("Union")))
+	assert_true(outcome._detail.text.contains(tr("Legal owner: %s") % tr("Our holdings")))
 	assert_eq(StrategicBattleOutcome._result_emblem(campaign, next), "outcome_retreat")
 	assert_eq(StrategicBattleOutcome._result_emblem(campaign, quote), "risk")
 	var altered := next.duplicate(true)

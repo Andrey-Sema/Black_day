@@ -198,6 +198,9 @@ func test_defeat_exact_quote_stays_in_view_with_actions_when_details_scroll() ->
 			{
 				"token": "test-quote",
 				"local_day": 1,
+				"gold_open": 100,
+				"powder_open": 13,
+				"people_open": 63,
 				"gold_lost": 51,
 				"powder_lost": 7,
 				"people_lost": 43,
@@ -232,6 +235,12 @@ func test_defeat_exact_quote_stays_in_view_with_actions_when_details_scroll() ->
 		panel._summary.text, tr("Retreat losses: %d gold, %d powder, %d people") % [51, 7, 43]
 	)
 	assert_true(safe.encloses(summary))
+	assert_true(
+		panel._detail.text.contains(tr("At risk: %d gold, %d powder, %d people") % [100, 13, 63])
+	)
+	assert_true(
+		panel._detail.text.contains(tr("If you retreat: %d gold and %d powder returned") % [49, 6])
+	)
 	for action: Button in [panel._retry, panel._retreat]:
 		assert_true(safe.encloses(_projected(action)))
 		assert_true(_projected(action).size.y >= 42.0)

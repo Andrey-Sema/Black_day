@@ -17,6 +17,7 @@ const DRAG_DISTANCE: float = 13.0
 ## Squads of one side from which the roster can fold the squads of one kind and group into one
 ## card (big garrisons: 40 squads and more did not fit a screen of cards).
 const STACK_FROM: int = 24
+const CARD = preload("res://src/ui/squad_tray_card.gd")
 
 var _slots := HBoxContainer.new()
 var _cards := HBoxContainer.new()
@@ -32,6 +33,7 @@ var _stacks: Dictionary[String, Button] = {}
 var _stack_members: Dictionary[String, PackedInt32Array] = {}
 var _key_of: Dictionary[int, String] = {}
 var _stacked_now: bool = false
+var _cargo: Dictionary[int, Dictionary] = {}
 ## The squads a press on a card picks or drags: one, or the whole folded card.
 var _drag_ids := PackedInt32Array()
 var _by_id: Dictionary[int, Button] = {}
@@ -214,10 +216,13 @@ func refresh(world: SimWorld, selection: Selection, team: int) -> void:
 	if not stacked:
 		for id: int in _by_id.keys():
 			if not roster.has(id):
+				_cards.remove_child(_by_id[id])
 				_by_id[id].queue_free()
 				_by_id.erase(id)
+	var cargo := ScriptText.cargo_companies(world, team)
+	var changed_order := layout.order != _ordered or cargo != _cargo
+	_cargo = cargo
 	var selected := selection.ids()
-	var changed_order := layout.order != _ordered
 	var changed_groups := layout.revision != _layout_version or selected != _last_selection
 	var details_changed := (
 		changed_order
@@ -247,8 +252,9 @@ func _refresh_cards(
 	selection: Selection,
 	changed_order: bool
 ) -> void:
-	for index in layout.order.size():
-		var id := layout.order[index]
+	var order := CARD.visual_order(layout.order, _cargo)
+	for index in order.size():
+		var id := order[index]
 		var squad := roster[id]
 		var button: Button = _by_id.get(id)
 		if button == null:
@@ -266,8 +272,12 @@ func _refresh_stacks(
 ) -> void:
 	var keys: Array[String] = []
 	var members: Dictionary[String, PackedInt32Array] = {}
-	for id: int in layout.order:
-		var key := "%s:%d" % [roster[id].def.id, layout.group_of(id)]
+	for id: int in CARD.visual_order(layout.order, _cargo):
+		var key := (
+			"@cargo:%d" % id
+			if _cargo.has(id)
+			else "%s:%d" % [roster[id].def.id, layout.group_of(id)]
+		)
 		var list: PackedInt32Array = members.get(key, PackedInt32Array())
 		if list.is_empty():
 			keys.append(key)
@@ -291,9 +301,10 @@ func _refresh_stacks(
 			_stacks[key] = button
 		if button.get_index() != index:
 			_cards.move_child(button, index)
-		var icon := UiIcons.unit(first.def)
-		if button.icon != icon:
-			button.icon = icon
+		if not _cargo.has(first.id):
+			var icon := UiIcons.unit(first.def)
+			if button.icon != icon:
+				button.icon = icon
 		var squads: Array[SimSquad] = []
 		var chosen := true
 		for id: int in list:
@@ -380,48 +391,7 @@ func _add_card(squad: SimSquad, key: String = "") -> Button:
 
 
 func _refresh_card(button: Button, squad: SimSquad, slot: int, chosen: bool) -> void:
-	var mode := _status(squad)
-	var count := squad.members.size()
-	var hp := 0
-	var total := 0
-	for soldier: SimUnit in squad.members:
-		hp += soldier.hp
-		total += soldier.max_hp
-	var health := roundi(hp * 100.0 / maxi(1, total))
-	var badge := str(slot) + " · " if slot > 0 else ""
-	var label := "%s%d\n%s" % [badge, count, mode]
-	if button.text != label:
-		button.text = label
-	var hint := (
-		tr("%s · %s\n%d fighters · %d%% health · %d morale\n%s")
-		% [
-			UiText.unit(squad.def.id),
-			tr(SquadPreset.ROLES[SquadPreset.role(squad.def)]),
-			count,
-			health,
-			squad.resolve,
-			mode
-		]
-	)
-	if button.tooltip_text != hint:
-		button.tooltip_text = hint
-	button.set_pressed_no_signal(chosen)
-	button.self_modulate = Color("ffb3a0") if health < 40 or squad.routed else Color.WHITE
-
-
-func _status(squad: SimSquad) -> String:
-	if squad.routed:
-		return tr("Routed")
-	if squad.wall_section >= 0:
-		return tr("On wall")
-	match squad.order:
-		SimSquad.Order.MOVE:
-			return tr("Moving")
-		SimSquad.Order.ATTACK, SimSquad.Order.ATTACK_MOVE:
-			return tr("Attacking")
-		SimSquad.Order.RETREAT:
-			return tr("Retreating")
-	return tr("Fighting") if squad.mode == SimSquad.Mode.ENGAGE else tr("Holding")
+	CARD.single(button, squad, slot, chosen, _cargo.get(squad.id, {}) as Dictionary)
 
 
 func say(message: String) -> void:
@@ -449,7 +419,7 @@ func _on_stack_input(event: InputEvent, key: String) -> void:
 
 
 func _on_card_input(event: InputEvent, id: int) -> void:
-	if _squad_id > 0:
+	if _squad_id > 0 or not _by_id.has(id):
 		return
 	var touch := event as InputEventScreenTouch
 	var mouse := event as InputEventMouseButton
