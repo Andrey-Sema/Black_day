@@ -5,6 +5,19 @@ extends RefCounted
 
 const ART := "res://assets/art/strategy/"
 const CHART := ART + "map_reinhard.webp"
+const EXPANDED_CHART := ART + "map_reinhard_p6.webp"
+const MISSION_ICONS := {
+	"road_bandits": "mission_bandits",
+	"road_escort": "mission_escort",
+	"ridge_assault": "mission_assault",
+	"last_stand": "mission_dangerous_defense",
+}
+const MISSION_SCENES := {
+	"road_bandits": "bandits",
+	"road_escort": "escort",
+	"ridge_assault": "assault",
+	"last_stand": "last_stand",
+}
 const GOLD := Color("edc990")
 const INK := Color("efe1ca")
 const SUBTLE := Color("c5b297")
@@ -37,6 +50,25 @@ static func texture(path: String) -> Texture2D:
 
 static func icon(name: String) -> Texture2D:
 	return texture(ART + "ui_" + name + ".png") if not name.is_empty() else null
+
+
+static func chart(chapter: StrategicChapter) -> Texture2D:
+	if chapter.id != "road_to_reinhard":
+		return null
+	if chapter.places().size() > 5:
+		var expanded := texture(EXPANDED_CHART)
+		if expanded != null:
+			return expanded
+	return texture(CHART)
+
+
+static func mission_icon(mission: String) -> Texture2D:
+	return icon(str(MISSION_ICONS.get(mission, "")))
+
+
+static func mission_scene(mission: String) -> Texture2D:
+	var scene := str(MISSION_SCENES.get(mission, ""))
+	return texture(ART + "ui_mission_scene_" + scene + ".webp") if not scene.is_empty() else null
 
 
 static func panel(inset: float = 16.0, alpha: float = 0.97) -> StyleBox:

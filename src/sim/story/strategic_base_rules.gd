@@ -5,6 +5,7 @@ extends RefCounted
 
 const PATH := "res://data/strategic_base.json"
 const VERSION := 1
+const MAX_RECRUIT_NODES := 4
 const WEEK_DAYS := StrategicTurn.WEEK_MINUTES / StrategicTurn.DAY_MINUTES
 const POLICY_FIELDS: Array[String] = [
 	"v",
@@ -171,7 +172,7 @@ static func read(raw: Variant) -> StrategicBaseRules:
 
 
 func _read_recruit_nodes(raw: Variant) -> bool:
-	if not raw is Array or (raw as Array).is_empty() or (raw as Array).size() > 3:
+	if not raw is Array or (raw as Array).is_empty() or (raw as Array).size() > MAX_RECRUIT_NODES:
 		return false
 	for item: Variant in raw as Array:
 		if not StrategicTreasuryWire.id(item) or str(item) in recruit_nodes:

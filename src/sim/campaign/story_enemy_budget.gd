@@ -41,6 +41,10 @@ static func configure(state: CampaignState, db: GameDB, raid: bool, settings: Di
 ## The adjacent upper road shares this stage. Sample its full daylight envelope at
 ## equal progress, not the assault row's dummy budget or a day beyond the upper road.
 static func expedition(state: CampaignState, db: GameDB) -> int:
+	# Standalone authored operations are in the prologue catalog, not the Act I
+	# stage pairing. Their checked row supplies the budget; never invent a stage.
+	if not db.story.stages.has(state.story_id):
+		return _standalone_expedition(state, db)
 	var source := CampaignState.new(db.rules.economy)
 	source.story_id = state.story_id
 	source.challenge = state.challenge
@@ -63,6 +67,25 @@ static func expedition(state: CampaignState, db: GameDB) -> int:
 	if CampaignBattle.defense_raid_due(source):
 		cap -= mini(_raid_gold(source, db), cap / 2)
 	return mini(cap, base + base * rules.west_front_bonus_percent / 100)
+
+
+static func _standalone_expedition(state: CampaignState, db: GameDB) -> int:
+	if state.story_id not in db.story.prologue or not db.story.is_assault(state.story_id):
+		return 0
+	var row: Dictionary = db.story.nodes.get(state.story_id, {})
+	var gold := DataConvert.to_int(row.get("budget"))
+	if (
+		not StoryCatalog.authored_expedition(row)
+		or not StoryCatalog.expedition_geometry_supported(row)
+		or gold < StoryCatalog.MIN_BUDGET
+		or gold > StoryCatalog.MAX_BUDGET
+	):
+		return 0
+	var director := db.rules.director
+	return mini(
+		director.story_daily_enemy_cap,
+		gold * director.by_challenge(director.challenge_budget_percent, state.challenge) / 100
+	)
 
 
 static func install(world: SimWorld, configuration: Dictionary) -> bool:

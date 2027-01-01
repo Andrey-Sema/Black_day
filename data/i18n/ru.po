@@ -11818,3 +11818,99 @@ msgstr "Перенос груза отклонён"
 
 msgid "Estimated arrival at %s in %s"
 msgstr "Примерное прибытие: %s через %s"
+
+msgid "The northern track"
+msgstr "Северная тропа"
+
+msgid "The northern ridge"
+msgstr "Северная гряда"
+
+msgid "The southern track"
+msgstr "Южная тропа"
+
+msgid "The southern bank"
+msgstr "Южный берег"
+
+msgid "The western road"
+msgstr "Западная дорога"
+
+msgid "Bandits on the northern track"
+msgstr "Разбойники на северной тропе"
+
+msgid "The road is blocked by bandits. They are a small force, but they will not let the column pass."
+msgstr "Тропу перекрыли разбойники. Их немного, но колонну они не пропустят."
+
+msgid "Open the gate. Lead the squads out and defeat the band before the time runs out."
+msgstr "Откройте ворота. Выведите отряды и разбейте разбойников, пока не вышло время."
+
+msgid "The assault on the ridge"
+msgstr "Штурм на гряде"
+
+msgid "The ridge ahead is held by an armed force. We must break through their position if we take this road."
+msgstr "Впереди гряду занял вооружённый отряд. Если пойдём этой дорогой, придётся прорвать его оборону."
+
+msgid "We fight with the squads and gold we bring. Do not count on a store of powder here."
+msgstr "В бою мы можем рассчитывать только на своих людей и походную казну. Склада с порохом здесь нет."
+
+msgid "Escort on the southern track"
+msgstr "Сопровождение на южной тропе"
+
+msgid "A caravan has fallen behind the column. We can escort it into the shelter before the enemy reaches it."
+msgstr "Обоз отстал от колонны. Мы ещё можем провести его под защиту стен, пока не подоспел враг."
+
+msgid "Bring your men close to the carts and keep the gate open until they are inside."
+msgstr "Подведите людей к обозу и не закрывайте ворота, пока все повозки не окажутся внутри."
+
+msgid "The stand on the southern bank"
+msgstr "Оборона южного берега"
+
+msgid "The column needs time to pass the bank. Hold the position until the road ahead is clear."
+msgstr "Колонне нужно время, чтобы миновать берег. Удерживайте позицию, пока путь не освободится."
+
+msgid "There are no stores here. Keep the squads together and spend only what we can spare."
+msgstr "Складов здесь нет. Держите отряды вместе и расходуйте лишь то, без чего сможем обойтись."
+
+msgid "The last stand on the western road"
+msgstr "Последний рубеж на западной дороге"
+
+msgid "A stronger force has reached the western road. We can try to hold it, but the road to Reinhard matters more than this spot."
+msgstr "На западную дорогу вышли превосходящие силы врага. Можно попытаться удержать позицию, но добраться до Рейнхарда важнее."
+
+msgid "Do not throw the whole retinue away. If the defence fails, weigh the losses before choosing whether to fight again or withdraw."
+msgstr "Не отдавайте всю дружину на верную гибель. Если оборона падёт, оцените потери и решите, начинать бой заново или отступать."
+
+msgid "Expanded strategic chapter (experimental)"
+msgstr "Расширенная стратегическая глава (эксперимент)"
+
+msgid "Two roads and new battles on the road to Reinhard. Separate progress."
+msgstr "Две дороги и новые бои на пути к Рейнхарду. Отдельное сохранение."
+
+msgid "Choose a numbered location on the map or in the location list."
+msgstr "Выберите номер на карте или место в списке."
+
+msgid "Locations and itinerary"
+msgstr "Места и маршрут"
+
+msgid "Northern road"
+msgstr "Северная дорога"
+
+msgid "Southern road"
+msgstr "Южная дорога"
+
+msgid "Travel estimates exclude battle time, losses and unknown encounters."
+msgstr "Время пути без учёта боёв, потерь и неизвестных встреч."
+
+msgid "Choose a location"
+msgstr "Выберите место"
+
+msgid "Confirm the first waypoint, then choose the next destination after the stop."
+msgstr "Подтвердите первую точку пути. После остановки выберите следующую."
+
+msgid "Travel only: %d h %02d m · %d known battles"
+msgstr "Только переход: %d ч %02d мин · известных боёв: %d"
+
+msgid "After %d h %02d m of travel: %s"
+msgstr "Через %d ч %02d мин пути: %s"
+
+msgid "Save the current strategic battle before switching routes."
+msgstr "Сохраните текущий стратегический бой, прежде чем менять маршрут."

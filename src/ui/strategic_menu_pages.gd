@@ -39,6 +39,12 @@ const MAIN_PAGES: Dictionary[StringName, Array] = {
 			"Lead the column on the road to Reinhard. Separate experimental save.",
 			""
 		],
+		[
+			&"strategic_expanded",
+			"Expanded strategic chapter (experimental)",
+			"Two roads and new battles on the road to Reinhard. Separate progress.",
+			""
+		],
 		[&"settings", "Settings", "Options and key bindings.", ""],
 		[&"music", "Music", "Shuffle, the siege's music and your own playlists.", ""],
 		[&"credits", "Credits", "The authors of the music and sounds, and their licenses.", ""],
