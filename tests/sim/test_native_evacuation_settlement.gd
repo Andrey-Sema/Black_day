@@ -157,15 +157,15 @@ func _strategic_opening(
 
 
 func test_both_loaded_companies_deliver_only_the_committed_cargo() -> void:
-	_cargo_battle(0)
+	await _cargo_battle(0)
 
 
 func test_left_behind_powder_company_does_not_deliver_its_load() -> void:
-	_cargo_battle(1)
+	await _cargo_battle(1)
 
 
 func test_both_left_behind_companies_deliver_nothing() -> void:
-	_cargo_battle(2)
+	await _cargo_battle(2)
 
 
 func _cargo_battle(left: int) -> void:
@@ -191,6 +191,7 @@ func _cargo_battle(left: int) -> void:
 	assert_eq(carriers.size(), 2, "both actual native resident companies observed")
 	if carriers.size() != 2:
 		return
+	_cargo_tray(w, carriers, carriers)
 	var excluded := PackedInt32Array([garrison])
 	if left >= 1:
 		excluded.append(carriers[1])
@@ -228,6 +229,7 @@ func _cargo_battle(left: int) -> void:
 		carriers,
 		"replay restores exact carrier ids"
 	)
+	_cargo_tray(copy.world, carriers, carriers.slice(2 - left))
 	_open_east(copy)
 	_run(copy, 4800)
 	var receipt := _terminal(copy, GEN + 1)
@@ -296,8 +298,32 @@ func _cargo_battle(left: int) -> void:
 		if campaign_road != null:
 			assert_eq(campaign_road.snapshot.evacuation_record(), manifest.write())
 			assert_eq(campaign_road.carried_powder(), manifest.powder)
+			await preload("res://tests/sim/evacuation_report_check.gd").check(
+				self,
+				campaign_road,
+				0 if left == 2 else 745,
+				0 if left >= 1 else 11,
+				Vector2i(740, 380) if left == 1 else Vector2i(1280, 720)
+			)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_persist_cargo_end(db, restored, retry, manifest)
+
+
+## The native join/leave projection drives actual tray widgets, not inferred
+## cargo receipt or tactical order. Loaded amounts remain labels only.
+func _cargo_tray(world: SimWorld, carriers: PackedInt32Array, live: PackedInt32Array) -> void:
+	var tray := SquadTray.new()
+	tray.refresh(world, Selection.new(0), 0)
+	for index in carriers.size():
+		var id := carriers[index]
+		assert_eq(tray._by_id.has(id), id in live, "live native carrier card availability")
+		if tray._by_id.has(id):
+			var caption := (
+				tr("Gold convoy: %d") % 745 if index == 0 else tr("Powder convoy: %d") % 11
+			)
+			assert_true(tray._by_id[id].text.contains(caption), "the exact native carrier load")
+			assert_eq(tray._by_id[id].get_index(), live.find(id))
+	tray.free()
 
 
 func _persist_cargo_end(

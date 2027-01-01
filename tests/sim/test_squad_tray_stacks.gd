@@ -106,3 +106,113 @@ func test_a_fallen_first_squad_leaves_its_card_working() -> void:
 	_tray._begin_pointer(archers[1], Vector2.ZERO)
 	_tray._finish_pointer(Vector2.ZERO, false)
 	assert_eq(selection.ids(), archers.slice(1))
+
+
+func _evacuation(world: SimWorld) -> PackedInt32Array:
+	world.siege = SiegeBattle.new(world.db.siege, world.bounds)
+	var script := ScriptedBattle.new()
+	world.siege.scripted = script
+	script.cargo = {"gold": 745, "powder": 11}
+	var residents := PackedInt32Array()
+	for i in 4:
+		var squad := world.spawn_squad(
+			ScriptedBattle.RESIDENT, 0, Vector2(500 + i * 65, 700), Vector2.LEFT
+		)
+		residents.append(squad.id)
+	script.resident_company_ids = residents
+	return residents
+
+
+## The same kind/group must not fold the two actual loaded companies together.
+## Use actual touch events on the existing tray and keep the saved group order.
+func test_loaded_companies_are_individually_touch_selectable_even_in_a_folded_group() -> void:
+	var world := _world(36)
+	var residents := _evacuation(world)
+	var selection := Selection.new(0)
+	_tray = SquadTray.new()
+	tree.root.add_child(_tray)
+	_tray.position = Vector2(20, 20)
+	_tray.size = Vector2(740, 100)
+	_tray.squad_selected.connect(selection.toggle_id)
+	_tray.refresh(world, selection, 0)
+	var layout := selection.group_layout()
+	for id: int in residents:
+		layout.move(id, 3)
+	_tray.refresh(world, selection, 0)
+	var original := layout.to_dict()
+	assert_true(_tray._by_id[residents[0]] == _tray._by_id[residents[1]])
+	# Opening the exit may appear in the same projected tick.
+	world.siege.scripted.open = true
+	_tray.refresh(world, selection, 0)
+	await frames(3)
+	var gold := _tray._by_id[residents[0]]
+	var powder := _tray._by_id[residents[1]]
+	assert_true(gold != powder, "the two loaded companies need distinct cards")
+	assert_true(gold != _tray._by_id[residents[2]] and powder != _tray._by_id[residents[2]])
+	assert_true(_tray._by_id[residents[2]] == _tray._by_id[residents[3]])
+	assert_eq(gold.get_index(), 0)
+	assert_eq(powder.get_index(), 1)
+	assert_true(gold.text.contains(tr("Gold convoy: %d") % 745))
+	assert_true(powder.text.contains(tr("Powder convoy: %d") % 11))
+	assert_true(gold.icon == StrategicMapLook.icon("treasury"))
+	assert_true(powder.icon == StrategicMapLook.icon("powder"))
+	assert_eq(layout.to_dict(), original, "pinning cards never rewrites the group layout")
+	var captured: Array[int] = []
+	_tray.touch_captured.connect(
+		func(event: InputEventScreenTouch) -> void: captured.append(event.index)
+	)
+	var center := powder.get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.index = 2
+		touch.position = center
+		touch.pressed = pressed
+		tree.root.push_input(touch, true)
+	assert_eq(
+		selection.ids(), PackedInt32Array([residents[1]]), "tap selects only the powder carrier"
+	)
+	assert_eq(captured, [2, 2])
+	assert_eq(layout.to_dict(), original)
+	# Departure or death of the first company must not move gold onto powder.
+	world.get_squad(residents[0]).members.clear()
+	_tray.refresh(world, selection, 0)
+	assert_false(_tray._by_id.has(residents[0]))
+	assert_true(_tray._by_id[residents[1]].text.contains(tr("Powder convoy: %d") % 11))
+	assert_eq(_tray._by_id[residents[1]].get_index(), 0)
+	assert_false(_tray._by_id[residents[2]].text.contains(tr("Gold convoy: %d") % 745))
+	_tray._stack.button_pressed = false
+	_tray.refresh(world, selection, 0)
+	assert_true(_tray._by_id[residents[1]].text.contains(tr("Powder convoy: %d") % 11))
+	assert_eq(_tray._by_id[residents[1]].get_index(), 0)
+
+
+func test_empty_load_never_claims_a_company_and_unavailable_cargo_is_not_reassigned() -> void:
+	var world := _world(30)
+	var residents := _evacuation(world)
+	var script := world.siege.scripted
+	script.open = true
+	script.cargo = {"gold": 0, "powder": 11}
+	var selection := Selection.new(0)
+	_tray = SquadTray.new()
+	_tray.refresh(world, selection, 0)
+	var carrier := _tray._by_id[residents[0]]
+	var other := _tray._by_id[residents[1]]
+	assert_true(carrier != other)
+	assert_true(carrier.text.contains(tr("Powder convoy: %d") % 11))
+	assert_false(other.text.contains(tr("Powder convoy: %d") % 11))
+	for member: SimUnit in world.get_squad(residents[0]).members:
+		member.player_selectable = false
+	_tray.refresh(world, selection, 0)
+	assert_false(_tray._by_id.has(residents[0]))
+	assert_false(_tray._by_id[residents[1]].text.contains(tr("Powder convoy: %d") % 11))
+	# A malformed display-only association to the enemy must not disclose a
+	# cargo label or reassign it to a later own company's row.
+	script.resident_company_ids[0] = (
+		world.spawn_squad(ScriptedBattle.RESIDENT, 1, Vector2(1060, 700), Vector2.LEFT).id
+	)
+	_tray.refresh(world, selection, 0)
+	assert_false(_tray._by_id[residents[1]].text.contains(tr("Powder convoy: %d") % 11))
+	assert_false(_tray._by_id.has(script.resident_company_ids[0]))
+	script.cargo = {"gold": 0, "powder": 0}
+	_tray.refresh(world, selection, 0)
+	assert_eq(_tray._by_id[residents[1]], _tray._by_id[residents[2]])

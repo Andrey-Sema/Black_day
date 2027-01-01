@@ -36,6 +36,7 @@ var _compact_plan := VBoxContainer.new()
 var _wide_plan := VBoxContainer.new()
 var _roster_toggle := Button.new()
 var _readout := READOUT.new()
+var _evacuation_report := preload("res://src/ui/strategic_evacuation_report.gd").new()
 var _road := ROAD.new()
 var _contact := CONTACT.new()
 var _itinerary := preload("res://src/ui/strategic_map_itinerary.gd").new()
@@ -146,6 +147,7 @@ func open_default(expanded: bool = false) -> bool:
 func open(value: StrategicCampaign) -> void:
 	_skip.cancel()
 	_retinue.reset()
+	_evacuation_report.reset()
 	campaign = value
 	_elapsed = 0.0
 	_paused = true
@@ -411,6 +413,7 @@ func _refresh() -> void:
 		action.show()
 	board.bind(campaign)
 	_retinue.bind(campaign)
+	_evacuation_report.bind(campaign)
 	_road.bind(campaign)
 	_contact.bind(campaign)
 	_title.text = tr(campaign.chapter.title) + "  /  " + tr("Experimental mode")
@@ -443,19 +446,14 @@ func _show_army() -> void:
 
 func _update_route() -> void:
 	_preview = {}
-	var pending := campaign.snapshot.pending_request()
-	if pending != null:
-		var name_value := _readout.mission_name(campaign, pending.mission_id)
-		_route.text = tr("Battle waiting: %s") % name_value
-	elif StrategicMapPreview.moving(campaign):
-		_route.text = tr("The column is on the road. Let the calendar run.")
-	elif campaign.at_goal():
-		_route.text = tr("Chapter destination reached.")
-	elif _destination.is_empty():
-		_route.text = tr("Choose a place on the map to plan a march.")
-	else:
+	if (
+		not _destination.is_empty()
+		and campaign.snapshot.pending_request() == null
+		and not StrategicMapPreview.moving(campaign)
+		and not campaign.at_goal()
+	):
 		_preview = StrategicMapPreview.route(campaign, _destination)
-		_route.text = _readout.march(campaign, _destination, _preview, _columns.vertical)
+	_route.text = _readout.route(campaign, _destination, _preview, _columns.vertical)
 	var path: PackedStringArray = _preview.get("route", PackedStringArray())
 	_itinerary.bind(campaign, _destination, _preview, _skip.active or not _can_advance())
 	board.highlight(_destination, path, _itinerary.forecast(_destination, _preview))
@@ -588,6 +586,7 @@ func _build_details() -> void:
 	LOOK.setup_label(_army, _details, 17, LOOK.INK)
 	_army.hide()
 	_details.add_child(_retinue.base_button)
+	_details.add_child(_evacuation_report)
 
 
 func _setup_button(value: Button, parent: Container, caption: String, callback: Callable) -> void:

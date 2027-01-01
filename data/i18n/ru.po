@@ -11914,3 +11914,51 @@ msgstr "Через %d ч %02d мин пути: %s"
 
 msgid "Save the current strategic battle before switching routes."
 msgstr "Сохраните текущий стратегический бой, прежде чем менять маршрут."
+
+msgid "Other recorded owner"
+msgstr "Другой указанный владелец"
+
+msgid "Current control: %s"
+msgstr "Контроль: %s"
+
+msgid "Strategic result unavailable"
+msgstr "Стратегический итог недоступен"
+
+msgid "Gold committed: %d · spent: %d"
+msgstr "Выделено золота: %d · потрачено: %d"
+
+msgid "Powder committed: %d · used: %d · lost: %d"
+msgstr "Выделено пороха: %d · использовано: %d · потеряно: %d"
+
+msgid "Battle earnings: %d gold (not paid into the treasury)."
+msgstr "Доход боя: %d золота (в казну не поступает)."
+
+msgid "No verified result is available here. Return to the strategic map."
+msgstr "Подтверждённый итог недоступен. Вернись на стратегическую карту."
+
+msgid "At risk: %d gold, %d powder, %d people"
+msgstr "Под риском: %d золота, %d пороха, %d человек"
+
+msgid "Gold spent: %d · extra retreat loss: %d. Powder used or lost: %d · extra retreat loss: %d."
+msgstr "Золото потрачено: %d · дополнительно при отступлении: %d. Порох использован или потерян: %d · дополнительно при отступлении: %d."
+
+msgid "People returning if you retreat: %d"
+msgstr "В случае отступления вернётся: %d человек"
+
+msgid "If you retreat: %d gold and %d powder returned"
+msgstr "В случае отступления вернётся золота: %d, пороха: %d"
+
+msgid "Evacuation report"
+msgstr "Отчёт об эвакуации"
+
+msgid "Evacuation on day %d: %d people, including %d civilians"
+msgstr "Эвакуация на день %d: %d человек, из них %d жителей"
+
+msgid "Gold · loaded %d / delivered %d"
+msgstr "Золото · погружено %d / доставлено %d"
+
+msgid "Powder · loaded %d / delivered %d"
+msgstr "Порох · погружено %d / доставлено %d"
+
+msgid "Original evacuation report, not today's stocks."
+msgstr "Исходный отчёт об эвакуации, а не текущие запасы."

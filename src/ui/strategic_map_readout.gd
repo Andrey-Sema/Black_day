@@ -42,10 +42,75 @@ func roster(campaign: StrategicCampaign, rows: Array[Dictionary]) -> PackedStrin
 	)
 
 
+## Territory is already public on the chart; this persistent selection readout
+## gives touch users the same facts without a hover, not the enemy's stock/orders.
+static func ownership(campaign: StrategicCampaign, actor: String) -> String:
+	if actor == campaign.chapter.player:
+		return str(TranslationServer.translate("Our holdings"))
+	if actor == "union":
+		return str(TranslationServer.translate("Union"))
+	if actor.is_empty():
+		return str(TranslationServer.translate("No recorded owner"))
+	var translated := str(TranslationServer.translate(actor))
+	return (
+		translated
+		if translated != actor
+		else str(TranslationServer.translate("Other recorded owner"))
+	)
+
+
+static func place_summary(campaign: StrategicCampaign, destination: String) -> String:
+	var title := str(TranslationServer.translate(campaign.chapter.place(destination)))
+	if title.is_empty():
+		return ""
+	var holdings := campaign.snapshot.estate.holdings
+	var site := holdings.site_at(destination)
+	if site.is_empty():
+		return title + " · " + str(TranslationServer.translate("No recorded owner"))
+	var controller := holdings.controller_of(site)
+	var owner := holdings.title_of(site)
+	var lines := PackedStringArray(
+		[
+			(
+				title
+				+ " · "
+				+ (
+					str(TranslationServer.translate("Current control: %s"))
+					% ownership(campaign, controller)
+				)
+			)
+		]
+	)
+	if owner != controller:
+		lines.append(
+			str(TranslationServer.translate("Legal owner: %s")) % ownership(campaign, owner)
+		)
+	return "\n".join(lines)
+
+
+func route(
+	campaign: StrategicCampaign, destination: String, preview: Dictionary, compact: bool
+) -> String:
+	var pending := campaign.snapshot.pending_request()
+	var message := ""
+	if pending != null:
+		message = tr("Battle waiting: %s") % mission_name(campaign, pending.mission_id)
+	elif StrategicMapPreview.moving(campaign):
+		message = tr("The column is on the road. Let the calendar run.")
+	elif campaign.at_goal():
+		message = tr("Chapter destination reached.")
+	elif destination.is_empty():
+		return tr("Choose a place on the map to plan a march.")
+	else:
+		return march(campaign, destination, preview, compact)
+	var selected := place_summary(campaign, destination)
+	return message if selected.is_empty() else selected + "\n" + message
+
+
 func march(
 	campaign: StrategicCampaign, destination: String, preview: Dictionary, compact: bool
 ) -> String:
-	var target := tr(campaign.chapter.place(destination))
+	var target := place_summary(campaign, destination)
 	if preview.is_empty():
 		return "%s\n%s" % [target, tr("The column cannot march there now.")]
 	var lines := PackedStringArray([target])

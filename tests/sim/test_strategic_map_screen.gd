@@ -268,6 +268,79 @@ func test_root_window_projection_keeps_compact_march_action_readable() -> void:
 	await frames(3)
 
 
+## The public owner/control split must be visible by selecting a site on touch,
+## not only by hovering over a colored pin. No selection commits a transaction.
+func test_touch_selected_place_shows_title_and_control_without_enemy_stock() -> void:
+	var raw: Dictionary = DataConvert.parse_json(
+		FileAccess.get_file_as_string(StrategicChapter.PATH)
+	)
+	raw["live_road"] = DataConvert.parse_json(
+		FileAccess.get_file_as_string(StrategicChapter.LIVE_ROAD_PATH)
+	)
+	raw["stocks"]["union_gold"]["gold"] = 4321
+	for site: Dictionary in raw["holdings"]["sites"]:
+		if site["node"] == "river_post":
+			site["controller"] = "union"
+	var chapter := StrategicChapter.parse(
+		JSON.stringify(raw), GameDB.load_default(SimWorld.TICK_RATE)
+	)
+	assert_empty(chapter.errors)
+	_campaign = StrategicCampaign.begin(chapter, "p1_ui_tests", "touch_authority")
+	assert_true(_campaign != null)
+	if _campaign == null:
+		return
+	_screen = StrategicMapScreen.new()
+	tree.root.add_child(_screen)
+	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.set_process(false)
+	_screen.open(_campaign)
+	var window := tree.root
+	var original_size := window.size
+	var original_mode := window.content_scale_mode
+	var original_aspect := window.content_scale_aspect
+	var original_reference := window.content_scale_size
+	var original_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	window.content_scale_size = Vector2i(1920, 1080)
+	window.size = Vector2i(740, 380)
+	await frames(6)
+	var path := StoryCampaignCheckpoint.slot_path(
+		_campaign.snapshot.run_id, _campaign.snapshot.slot_id
+	)
+	var original := FileAccess.get_file_as_bytes(path)
+	var pin := _screen.board.place_button("river_post")
+	pin.grab_focus()
+	await frames(3)
+	_touch(pin)
+	await frames(3)
+	assert_eq(_screen._destination, "river_post")
+	assert_true(_screen._route.text.contains(tr("Current control: %s") % tr("Union")))
+	assert_true(_screen._route.text.contains(tr("Legal owner: %s") % tr("Our holdings")))
+	assert_false(_screen._route.text.contains("river_stock"))
+	assert_false(_screen._route.text.contains("union_gold"))
+	assert_false(_screen._route.text.contains("4321"))
+	assert_true(_campaign.road_enabled())
+	var view := LOOK.window_transform(_screen) * Rect2(Vector2.ZERO, _screen.size)
+	var action := (
+		LOOK.window_transform(_screen._confirm) * Rect2(Vector2.ZERO, _screen._confirm.size)
+	)
+	var details := LOOK.window_transform(_screen._route) * Rect2(Vector2.ZERO, _screen._route.size)
+	assert_true(view.grow(1.0).encloses(action) and action.size.y >= 40)
+	assert_true(view.grow(1.0).encloses(details) and not details.intersects(action))
+	_screen.select_place("river_mill")
+	assert_true(_screen._route.text.contains(tr("No recorded owner")))
+	assert_false(_screen._route.text.contains(tr("Legal owner: %s") % tr("Our holdings")))
+	assert_eq(FileAccess.get_file_as_bytes(path), original)
+	TranslationServer.set_locale(original_locale)
+	window.content_scale_mode = original_mode
+	window.content_scale_aspect = original_aspect
+	window.content_scale_size = original_reference
+	window.size = original_size
+	await frames(3)
+
+
 func _click(target: Control) -> void:
 	var center := target.get_global_rect().get_center()
 	for pressed: bool in [true, false]:

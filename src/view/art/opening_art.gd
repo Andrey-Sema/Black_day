@@ -3,6 +3,9 @@ extends RefCounted
 ## The opening task's mark on the field (SimWorld.opening): the reserve's circle filling up as
 ## squads hold it, or the escort's cart and its ring. Drawn over the fortress on every tick.
 
+const GOLD_CARGO := preload("res://assets/art/fortress/citadel/supply_cart_gold.png")
+const POWDER_CARGO := preload("res://assets/art/fortress/citadel/supply_cart_powder.png")
+
 
 static func paint(canvas: Node2D, world: SimWorld, light: Color) -> void:
 	_evacuation_cargo(canvas, world, light)
@@ -63,7 +66,7 @@ static func _evacuation_cargo(canvas: Node2D, world: SimWorld, light: Color) -> 
 		if squad == null or not squad.is_alive():
 			continue
 		var foot := BattleSpace.project(squad.anchor)
-		CitadelBuildings.paint(canvas, CitadelCourt.SUPPLY_CART, foot, 82.0, light)
+		CitadelBuildings.paint(canvas, cargo_texture(kind), foot, 82.0, light)
 		var caption := (
 			UiText.t("Gold convoy: %d") if kind == "gold" else UiText.t("Powder convoy: %d")
 		)
@@ -72,3 +75,13 @@ static func _evacuation_cargo(canvas: Node2D, world: SimWorld, light: Color) -> 
 		var at := foot + Vector2(-wide * 0.5, -58.0)
 		SiegeView._label(canvas, at + Vector2(1.5, 1.5), name, Color(0, 0, 0, 0.9), 16)
 		SiegeView._label(canvas, at, name, Color("ffe08a"), 16)
+
+
+## Display art only: no delivery inference and no extra moving entity.
+static func cargo_texture(kind: String) -> Texture2D:
+	match kind:
+		"gold":
+			return GOLD_CARGO
+		"powder":
+			return POWDER_CARGO
+	return CitadelCourt.SUPPLY_CART

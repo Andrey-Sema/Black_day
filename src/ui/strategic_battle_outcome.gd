@@ -4,6 +4,7 @@ extends PanelContainer
 signal chosen(action: StringName, token: String)
 
 const Layout = preload("res://src/ui/strategic_retinue_layout.gd")
+const READOUT = preload("res://src/ui/strategic_map_readout.gd")
 
 var _layout := Layout.new()
 var _title: Label
@@ -115,19 +116,42 @@ static func _result_emblem(campaign: StrategicCampaign, retreat_quote: Dictionar
 
 func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) -> void:
 	var receipt := campaign.snapshot.receipt
-	_set_emblem(_result_emblem(campaign, retreat_quote))
-	_title.text = tr("Retreat completed") if not retreat_quote.is_empty() else tr("Victory")
+	var emblem := _result_emblem(campaign, retreat_quote)
+	_set_emblem(emblem)
+	_title.text = (
+		tr("Strategic result unavailable")
+		if emblem == "risk"
+		else (tr("Retreat completed") if emblem == "outcome_retreat" else tr("Victory"))
+	)
 	var lines := PackedStringArray()
 	var summary := ""
-	if receipt != null and receipt.strategic != null:
-		var finance := (
-			retreat_quote if not retreat_quote.is_empty() else receipt.strategic.funding_evidence()
-		)
+	if emblem != "risk":
+		var evidence := receipt.strategic.funding_evidence()
+		var finance := retreat_quote if not retreat_quote.is_empty() else evidence
 		summary = (
 			tr("Gold returned: %d · powder returned: %d")
 			% [finance.get("gold_return", 0), finance.get("powder_return", 0)]
 		)
+		lines.append(
+			tr("Gold committed: %d · spent: %d") % [evidence["gold_open"], evidence["gold_spent"]]
+		)
+		lines.append(
+			(
+				tr("Powder committed: %d · used: %d · lost: %d")
+				% [evidence["powder_open"], evidence["powder_spent"], evidence["powder_lost"]]
+			)
+		)
 		if not retreat_quote.is_empty():
+			lines.append(
+				(
+					tr("Retreat losses: %d gold, %d powder, %d people")
+					% [
+						retreat_quote["gold_lost"],
+						retreat_quote["powder_lost"],
+						retreat_quote["people_lost"]
+					]
+				)
+			)
 			lines.append(
 				(
 					tr("Extra retreat losses: %d people, %d gold, %d powder")
@@ -158,17 +182,8 @@ func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) ->
 			)
 		var estate := campaign.snapshot.estate
 		var site := estate.holdings.site_at(receipt.request.node_id)
-		var actor := estate.holdings.controller_of(site)
 		if not site.is_empty():
-			var controller := (
-				tr("Our holdings") if actor == campaign.chapter.player else tr("Union")
-			)
-			lines.append(
-				(
-					tr("Control of %s: %s")
-					% [tr(campaign.chapter.place(receipt.request.node_id)), controller]
-				)
-			)
+			lines.append(READOUT.place_summary(campaign, receipt.request.node_id))
 		var roster: StrategicArmyRoster = estate.rosters.get(receipt.request.army_id)
 		var retinue := DataConvert.to_bool(campaign.retinue_offer().get("enabled", false))
 		if retinue:
@@ -200,8 +215,13 @@ func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) ->
 						)
 					)
 		lines.append(
-			tr("Battle earnings remain in the battle; they are not paid into the treasury.")
+			(
+				tr("Battle earnings: %d gold (not paid into the treasury).")
+				% evidence["gold_local_credits"]
+			)
 		)
+	else:
+		lines.append(tr("No verified result is available here. Return to the strategic map."))
 	_detail.text = "\n".join(lines)
 	_token = ""
 	_confirm.text = "Return to strategic map"
@@ -224,12 +244,19 @@ func show_defeat(quote: Dictionary) -> void:
 		lines.append(
 			tr("Retry starts day %d again; earlier days are not repeated.") % quote["local_day"]
 		)
+		if quote.has("gold_open") and quote.has("powder_open") and quote.has("people_open"):
+			lines.append(
+				(
+					tr("At risk: %d gold, %d powder, %d people")
+					% [quote["gold_open"], quote["powder_open"], quote["people_open"]]
+				)
+			)
 		lines.append(
 			(
 				tr(
 					(
-						"Gold spent or lost: %d · extra retreat loss: %d. "
-						+ "Powder spent or lost: %d · extra retreat loss: %d."
+						"Gold spent: %d · extra retreat loss: %d. "
+						+ "Powder used or lost: %d · extra retreat loss: %d."
 					)
 				)
 				% [
@@ -240,7 +267,7 @@ func show_defeat(quote: Dictionary) -> void:
 				]
 			)
 		)
-		lines.append(tr("People returning: %d") % quote["people_return"])
+		lines.append(tr("People returning if you retreat: %d") % quote["people_return"])
 		summary = (
 			tr("Retreat losses: %d gold, %d powder, %d people")
 			% [quote["gold_lost"], quote["powder_lost"], quote["people_lost"]]
@@ -258,7 +285,7 @@ func show_defeat(quote: Dictionary) -> void:
 		)
 		lines.append(
 			(
-				tr("Gold returned: %d · powder returned: %d")
+				tr("If you retreat: %d gold and %d powder returned")
 				% [quote["gold_return"], quote["powder_return"]]
 			)
 		)
