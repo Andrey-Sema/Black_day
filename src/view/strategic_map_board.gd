@@ -7,6 +7,7 @@ signal selected(node: String)
 
 const BOARD := Vector2(1045, 550)
 const LOOK = preload("res://src/ui/strategic_map_look.gd")
+const READOUT = preload("res://src/ui/strategic_map_readout.gd")
 const PIN_LAYOUT = preload("res://src/view/strategic_map_pin_layout.gd")
 
 var _chapter: StrategicChapter
@@ -357,11 +358,7 @@ func _update_legend() -> void:
 
 
 func _ownership(actor: String) -> String:
-	if actor == _chapter.player:
-		return tr("Our holdings")
-	if actor == "union":
-		return tr("Union")
-	return tr("No recorded owner") if actor.is_empty() else tr(actor)
+	return READOUT.ownership(_chapter.player, actor)
 
 
 func _tint(actor: String) -> Color:

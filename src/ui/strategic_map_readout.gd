@@ -44,8 +44,8 @@ func roster(campaign: StrategicCampaign, rows: Array[Dictionary]) -> PackedStrin
 
 ## Territory is already public on the chart; this persistent selection readout
 ## gives touch users the same facts without a hover, not the enemy's stock/orders.
-static func ownership(campaign: StrategicCampaign, actor: String) -> String:
-	if actor == campaign.chapter.player:
+static func ownership(player: String, actor: String) -> String:
+	if actor == player:
 		return str(TranslationServer.translate("Our holdings"))
 	if actor == "union":
 		return str(TranslationServer.translate("Union"))
@@ -76,14 +76,17 @@ static func place_summary(campaign: StrategicCampaign, destination: String) -> S
 				+ " · "
 				+ (
 					str(TranslationServer.translate("Current control: %s"))
-					% ownership(campaign, controller)
+					% ownership(campaign.chapter.player, controller)
 				)
 			)
 		]
 	)
 	if owner != controller:
 		lines.append(
-			str(TranslationServer.translate("Legal owner: %s")) % ownership(campaign, owner)
+			(
+				str(TranslationServer.translate("Legal owner: %s"))
+				% ownership(campaign.chapter.player, owner)
+			)
 		)
 	return "\n".join(lines)
 

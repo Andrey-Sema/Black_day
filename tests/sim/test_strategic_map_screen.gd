@@ -1,6 +1,7 @@
 extends TestCase
 
 const LOOK = preload("res://src/ui/strategic_map_look.gd")
+const READOUT = preload("res://src/ui/strategic_map_readout.gd")
 ## Map interaction, durable clock cadence and independent layout. No mock simulation,
 ## no ordinary campaign slot, no current balance assumptions in a mechanic assertion.
 
@@ -339,6 +340,28 @@ func test_touch_selected_place_shows_title_and_control_without_enemy_stock() -> 
 	window.content_scale_size = original_reference
 	window.size = original_size
 	await frames(3)
+
+
+## The chart's hover/accessibility caption must use the same labels as its
+## selected-place readout, without exposing untranslated internal actor IDs.
+func test_public_ownership_labels_are_consistent_for_unknown_actor() -> void:
+	var chapter := StrategicChapter.new()
+	chapter.player = "player"
+	var board := StrategicMapBoard.new()
+	board._chapter = chapter
+	var expected := {
+		"player": "Our holdings",
+		"union": "Union",
+		"": "No recorded owner",
+		"qa_private_actor": "Other recorded owner",
+	}
+	for actor: String in expected:
+		var source := str(expected[actor])
+		var label := str(TranslationServer.translate(StringName(source)))
+		assert_eq(board._ownership(actor), label)
+		assert_eq(READOUT.ownership(chapter.player, actor), label)
+	assert_false(board._ownership("qa_private_actor").contains("qa_private_actor"))
+	board.free()
 
 
 func _click(target: Control) -> void:
