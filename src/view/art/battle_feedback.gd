@@ -22,6 +22,7 @@ var talk := TalkView.new()
 var jukebox := Jukebox.new()
 var subtitle: String = ""
 ## A covering title/menu owns audio immediately, including frames held by the worker.
+var cover_music: StringName = &"menu"
 var title: bool = false:
 	set(value):
 		if title == value:
@@ -30,7 +31,7 @@ var title: bool = false:
 		if title:
 			_stop_battle_audio()
 			if _audible:
-				jukebox.follow(&"menu")
+				jukebox.follow(cover_music)
 var _subtitle_until: float = 0.0
 var _audible: bool = true
 
@@ -376,12 +377,18 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 ## The scene the music plays for (MusicLibrary.SCENES): the covering menu, independently of
 ## the current world, or the battle under it.
 func soundtrack(world: SimWorld) -> StringName:
-	return &"menu" if title else scene_of(world)
+	return cover_music if title else scene_of(world)
 
 
 ## The gate warning goes over the siege's score, the battle's result over both.
 static func scene_of(world: SimWorld) -> StringName:
 	var winner := world.get_winner()
+	if world.siege != null and world.siege.scripted != null:
+		var battle := world.siege.scripted
+		if battle.outcome == ScriptedBattle.Outcome.AWAY and winner == 0:
+			return &"retreat"
+		if battle.open and winner == SimWorld.NO_WINNER:
+			return &"evacuation"
 	if winner != SimWorld.NO_WINNER:
 		if winner == SimWorld.DRAW:
 			return &"calm"

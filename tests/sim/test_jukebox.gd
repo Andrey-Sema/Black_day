@@ -280,3 +280,22 @@ func test_both_menus_open_the_player() -> void:
 	assert_true(menu.has_item(&"music"), "in a battle too")
 	menu.queue_free()
 	await frames(1)
+
+
+func test_evacuation_hands_over_to_retreat_once() -> void:
+	for seconds: float in [140.0, 180.0]:
+		var player := _silent_player()
+		player.follow(&"evacuation")
+		assert_eq(player.track, "before_dusk")
+		player.step(seconds, 0.0)
+		player.follow(&"retreat")
+		assert_eq(player.track, "still_alive")
+		player.step(1.25, 0.0)
+		var expected := 0.5 if seconds == 140.0 else 0.125
+		assert_true(absf(player.deck.share - expected) < 0.01)
+		_finish(player)
+		assert_true(player.deck.left() < Deck.HANDOVER)
+		player.follow(&"calm")
+		player.follow(&"evacuation")
+		assert_eq(player.deck.heard, 0.0)
+		player.free()

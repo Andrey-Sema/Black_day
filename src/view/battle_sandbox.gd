@@ -506,6 +506,8 @@ func _process(delta: float) -> void:
 ## readiness check (no world access), and again when the safe frame changes the map.
 func _sync_title_presentation() -> void:
 	var covered := _hud.at_title()
+	var retreat := _hud.story.visible and _story.retreat and not _hud.menu.visible
+	_feedback.cover_music = &"retreat" if retreat else &"menu"
 	_feedback.title = covered
 	_voice.covered = covered
 	_sync_native_notice(covered)

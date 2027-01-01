@@ -11,6 +11,8 @@
 | `assets/audio/music_streets.ogg` | Black Day, «Каменные улицы» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-30 |
 | `assets/audio/music_walls.ogg` | Black Day, «На стенах» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-30 |
 | `docs/music/under_the_vaults.mp3`, `docs/music/stone_streets.mp3` | Black Day, «Под сводами», «Каменные улицы» (OpenAI Sound, монтаж) | оригинальная музыка проекта | 2026-12-30 |
+| `assets/audio/music_before_dusk.ogg` | Black Day, «Успеть до заката» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-31 |
+| `assets/audio/music_still_alive.ogg` | Black Day, «Мы ещё живы» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-31 |
 | `assets/audio/music_woyens.ogg` | Black Day, «Пока город просыпается» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-26 |
 | `icon.svg` | нарисовано для проекта | собственность проекта | 2026-11-19 |
 | `assets/art/ui/black_day_icon.png` | оригинальный ассет Black Day: «Четвёртая книга», утверждённый вариант № 1 (Astra, AI-assisted; восстановление прозрачного контура) | собственность проекта | 2026-12-23 |

@@ -17,6 +17,8 @@ var demo: bool = OS.has_feature("demo")
 var profile := StoryProfile.new()
 var open: bool = true
 var assault_requested: bool = false
+## The post-battle story screen keeps the retreat cue until the next player action.
+var retreat: bool = false
 var notice: String = ""
 var dirty: bool = true
 var options: GameOptions
@@ -52,6 +54,7 @@ func process(campaign: CampaignFlow) -> bool:
 	var requests := _requests
 	_requests = []
 	for item in requests:
+		retreat = false
 		var action := item[0]
 		var value := item[1]
 		match action:
@@ -92,6 +95,7 @@ func sync(state: CampaignState, changed: bool) -> void:
 		if profile.record_victory(_db):
 			PlatformProgress.record_mission(profile, _db.story)
 			_save(_ending(state))
+			retreat = state.scene_end == "evacuated"
 			open = true
 	elif state.can_manage():
 		_save("Profile checkpoint saved.")
@@ -258,6 +262,7 @@ func _upgrade(action: String, value: String) -> void:
 
 
 func _open_profile(raw_name: String) -> void:
+	retreat = false
 	var label := raw_name.strip_edges().to_lower().replace(" ", "_")
 	if not StoryCatalog.valid_id(label):
 		notice = "Use up to 28 letters, numbers or underscores."
