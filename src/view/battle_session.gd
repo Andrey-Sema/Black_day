@@ -1137,6 +1137,7 @@ func _install_strategic_ui() -> void:
 		panel.visibility_changed.connect(_sync_strategic_modal)
 	_strategic_modal.hide()
 	_hud.menu.strategic_entry_requested.connect(_strategic.request.bind(&"entry"))
+	_hud.menu.strategic_expanded_entry_requested.connect(_strategic.request.bind(&"entry_expanded"))
 	_hud.menu.strategic_battle_requested.connect(_strategic.request_battle)
 	_hud.menu.can_withdraw_road = _strategic.can_withdraw
 	_cargo_panel.requested.connect(_queue_cargo)
@@ -1184,8 +1185,8 @@ func _process_strategic_request() -> bool:
 	_strategic.pending = &""
 	var changed := false
 	match action:
-		&"entry":
-			_open_strategic_entry()
+		&"entry", &"entry_expanded":
+			_open_strategic_entry(action == &"entry_expanded")
 			changed = true
 		&"prologue_advance":
 			if _cargo_required():
@@ -1255,14 +1256,17 @@ func _process_strategic_request() -> bool:
 	return changed
 
 
-func _open_strategic_entry() -> void:
+func _open_strategic_entry(expanded: bool = false) -> void:
+	if not _strategic.select_route(expanded):
+		_hud.menu.say(_strategic.problem)
+		return
 	if _strategic.existing_road():
 		if _strategic.load_road():
 			_show_road_map()
 		else:
 			_hud.menu.say(_strategic.problem)
 		return
-	if not _story.enable_strategic_prologue(StrategicBattleFlow.RUN):
+	if not _story.enable_strategic_prologue(_strategic.run_id()):
 		_hud.menu.say("The experimental prologue could not be opened.")
 		return
 	if _maybe_strategic_ending():
@@ -1278,7 +1282,7 @@ func _maybe_strategic_ending() -> bool:
 		return false
 	match _story.strategic_ending():
 		"evacuated":
-			if _strategic.evacuate(_story.strategic_evacuation()):
+			if _strategic.evacuate(_story.strategic_evacuation(), _story.profile.name):
 				_show_road_map()
 			else:
 				_story.disable_strategic_prologue()

@@ -9,6 +9,7 @@ signal battle_requested(campaign: StrategicCampaign)
 signal campaign_changed(campaign: StrategicCampaign)
 
 const RUN := "strategic_chapter"
+const RUN_EXPANDED := "strategic_chapter_expanded"
 const SLOT := "manual"
 const DAY_SECONDS := 150.0
 const COMMIT_MINUTES := 30
@@ -37,6 +38,7 @@ var _roster_toggle := Button.new()
 var _readout := READOUT.new()
 var _road := ROAD.new()
 var _contact := CONTACT.new()
+var _itinerary := preload("res://src/ui/strategic_map_itinerary.gd").new()
 var _last_projection := 0.0
 var _scroll := ScrollContainer.new()
 var _body := VBoxContainer.new()
@@ -119,17 +121,18 @@ func _ready() -> void:
 
 
 ## Do not overwrite a slot that exists but cannot be decoded. No ordinary campaign is opened.
-func open_default() -> bool:
+func open_default(expanded: bool = false) -> bool:
 	var data := GameDB.load_default(SimWorld.TICK_RATE)
-	var chapter := StrategicChapter.load_default(data)
+	var chapter := StrategicChapter.load_default(data, expanded)
+	var run := RUN_EXPANDED if expanded else RUN
 	if not chapter.valid():
 		_open_failed("The strategic chapter data could not be opened.")
 		return false
-	var from_disk := FileAccess.file_exists(StoryCampaignCheckpoint.slot_path(RUN, SLOT))
+	var from_disk := FileAccess.file_exists(StoryCampaignCheckpoint.slot_path(run, SLOT))
 	var loaded := (
-		StrategicCampaign.load_slot(chapter, RUN, SLOT)
+		StrategicCampaign.load_slot(chapter, run, SLOT)
 		if from_disk
-		else StrategicCampaign.begin(chapter, RUN, SLOT)
+		else StrategicCampaign.begin(chapter, run, SLOT)
 	)
 	if loaded == null:
 		_open_failed("The strategic save could not be opened. It was not replaced.")
@@ -148,9 +151,7 @@ func open(value: StrategicCampaign) -> void:
 	_dialogue_blocked = false
 	_margin.show()
 	_dialogue.mouse_filter = MOUSE_FILTER_IGNORE
-	_landscape.texture = (
-		LOOK.texture(LOOK.CHART) if value.chapter.id == "road_to_reinhard" else null
-	)
+	_landscape.texture = LOOK.chart(value.chapter)
 	_roster_toggle.set_pressed_no_signal(false)
 	_army.hide()
 	_set_notice("")
@@ -277,8 +278,7 @@ func end_week() -> void:
 		+ StrategicTurn.WEEK_MINUTES
 		- campaign.snapshot.turn.minute() % StrategicTurn.WEEK_MINUTES
 	)
-	# Advance through authored dawn boundaries, stopping on a battle or dialogue.
-	# At most seven durable advances, not one write per rendered frame.
+	# Advance at dawn boundaries, at most seven durable writes; stop for battles or dialogue.
 	while _can_advance() and campaign.snapshot.turn.minute() < finish:
 		var before := campaign.snapshot.turn.minute()
 		var to_dawn := StrategicTurn.DAY_MINUTES - before % StrategicTurn.DAY_MINUTES
@@ -457,7 +457,8 @@ func _update_route() -> void:
 		_preview = StrategicMapPreview.route(campaign, _destination)
 		_route.text = _readout.march(campaign, _destination, _preview, _columns.vertical)
 	var path: PackedStringArray = _preview.get("route", PackedStringArray())
-	board.highlight(_destination, path)
+	_itinerary.bind(campaign, _destination, _preview, not _can_advance())
+	board.highlight(_destination, path, _itinerary.forecast(_destination, _preview))
 	_refresh_actions()
 
 
@@ -533,6 +534,7 @@ func _layout_columns() -> void:
 		_last_projection = projection
 		LOOK.resize_controls(_margin, projection)
 		board.resize_projection(projection)
+	_itinerary.resize_projection(projection, compact)
 
 
 func _build_header() -> void:
@@ -576,6 +578,8 @@ func _build_details() -> void:
 	LOOK.setup_label(_route, _wide_plan, 19, LOOK.INK)
 	_setup_button(_confirm, _wide_plan, "Confirm march", confirm_march)
 	_setup_button(_fight, _wide_plan, "Enter battle", _request_battle)
+	_details.add_child(_itinerary)
+	_itinerary.selected.connect(select_place)
 	_details.add_child(_road)
 	_roster_toggle.toggle_mode = true
 	LOOK.setup_button(_roster_toggle, _details, "Army roster", false)

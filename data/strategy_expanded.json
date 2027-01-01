@@ -1,0 +1,903 @@
+{
+	"_doc": "DRAFT chapter for the strategic mode (docs/tasks/STRATEGIC_CHAPTER.md; StrategicChapter). Numbers are drafts, not balance. Places are only those the narrative bible allows (BD-C485, C486, C584): the river, the mills, the quarries, the lands of Reinhard; the author has not named the river or the villages yet, so none is made up here. nodes: places of the map, at is a point of the 1045x550 board. roads: minutes of march. holdings: StrategicHoldingCatalog (title is the lawful owner, controller holds the place, yields come at dawn). stocks: opening balances by account. armies: who stands where; party is the permanent roster when no survivors are brought from the prologue. orders: marches of the others by the calendar. permits: StoryStrategicFunding, one for each mission: which army, where, who pays, how long the battle takes on the calendar. entries: the battles, written as in data/prologue.json, one day each. P8 retinue is experimental: up to five deployed plus three reserve; existing permit amounts are provisional caps, not final author balance. One test equipment kit authorized 31.12 is stored only at the existing goal warehouse (reinhard_stock); not a canonical reward or carried cargo. No new named place, title or holding. P6 EXPERIMENTAL CONTENT DRAFT: five descriptive intermediate places and five additional one-day tactical scenarios on the same north/south routes. All new costs, battle durations, enemy numbers, caps and points are provisional; not canon, not final player balance. The ridge assault uses the existing expedition geometry and line defence; the road escort uses the existing convoy escort objective, NOT an attack on enemy supply. No new income, emergency gold, powder, holdings, garrisons, proper names, rewards, or equipment grants. The new positions have no stocked site; the five new permits set powder to zero. No stock account called no_stock is created. Only the existing river and quarry produce income. The existing quarry and river battles remain unchanged for the first balance survey. The existing fork is an experimental temporary muster point: only paid tier-1 militia replenishment using the existing cost; player control/title in the data is a technical permission for this temporary point, not a canonical grant of land. No stock, income, garrison, equipment, training, or free troops are granted at the fork. Ridge budget is provisional 3800 with cap2800 and zero powder. The first draft 1328/2800 refused the exact reserve (current Light purse ceiling1464); cap1400 issued the reserve but real native admission refused an empty opposing roster (Light enemy996 below paid fortress1210; zero opposing squads). Existing line plan requires 1210 fortress + 810 towers + 465 traps + 220 for one sworn line squad = 2705 with current costs. Light at base3800 yields2850 and purse ceiling4189; the player cap2800 stays below it on all levels. No free garrison or changed native validation, and numbers are provisional constructor-compatible costs, not an author-approved garrison or final balance.",
+	"version": 1,
+	"id": "road_to_reinhard",
+	"name": "The road to Reinhard",
+	"player": "player",
+	"army": "column",
+	"goal": "reinhard_lands",
+	"recovery_days": 3,
+	"retinue": {
+		"deployed": 5,
+		"reserve": 3,
+		"equipment_account": "reinhard_stock",
+		"base": {
+			"_doc": "Experimental P8 slice, not a canonical new base or a final balance decision. One existing building type at the existing goal node; the permanent base remains the one defined in BD-C492 and this does not establish its location. Seven days on the strategic calendar, experience threshold from progress.battle_xp, provisional training price from settlement.tiltyard_price, new militia at its actual unit hire price. One equipment kit is required from a real typed stock. Author approved one provisional test kit in the existing goal warehouse of strategy.json on 31.12; this is not a canonical gift or transported cargo. Final promotion price and equipment balance remain author decisions. Five deployed squads plus three reserve places; no expansion before milestone 2 review. Paid field replenishment is permitted at the existing river and quarry posts only while actually friendly-controlled; no training there. P6: west_fork is a temporary paid muster point with no grants or permanent base rights.",
+			"version": 1,
+			"node": "reinhard_lands",
+			"building": "tiltyard",
+			"from_kind": "militia",
+			"to_kind": "swordsman",
+			"training_days": 7,
+			"min_xp_source": "progress.battle_xp",
+			"training_gold_source": "settlement.tiltyard_price",
+			"equipment_resource": "equipment",
+			"training_equipment": 1,
+			"recruit_kind": "militia",
+			"slots": 8,
+			"recruit_nodes": [
+				"reinhard_lands",
+				"river_post",
+				"quarry_post",
+				"west_fork"
+			]
+		}
+	},
+	"nodes": [
+		{
+			"id": "west_fork",
+			"name": "The fork west of Voyens",
+			"at": [
+				930,
+				275
+			]
+		},
+		{
+			"id": "river_post",
+			"name": "The river post",
+			"at": [
+				700,
+				180
+			]
+		},
+		{
+			"id": "river_mill",
+			"name": "The river mills",
+			"at": [
+				690,
+				410
+			]
+		},
+		{
+			"id": "quarry_post",
+			"name": "The quarry post",
+			"at": [
+				420,
+				300
+			]
+		},
+		{
+			"id": "reinhard_lands",
+			"name": "The lands of Reinhard",
+			"at": [
+				140,
+				260
+			]
+		},
+		{
+			"id": "north_track",
+			"name": "The northern track",
+			"at": [
+				814,
+				215
+			]
+		},
+		{
+			"id": "north_ridge",
+			"name": "The northern ridge",
+			"at": [
+				560,
+				240
+			]
+		},
+		{
+			"id": "south_track",
+			"name": "The southern track",
+			"at": [
+				815,
+				340
+			]
+		},
+		{
+			"id": "south_bank",
+			"name": "The southern bank",
+			"at": [
+				546,
+				351
+			]
+		},
+		{
+			"id": "west_road",
+			"name": "The western road",
+			"at": [
+				280,
+				280
+			]
+		}
+	],
+	"roads": [
+		{
+			"a": "west_fork",
+			"b": "north_track",
+			"minutes": 300
+		},
+		{
+			"a": "north_track",
+			"b": "river_post",
+			"minutes": 300
+		},
+		{
+			"a": "river_post",
+			"b": "north_ridge",
+			"minutes": 360
+		},
+		{
+			"a": "north_ridge",
+			"b": "quarry_post",
+			"minutes": 360
+		},
+		{
+			"a": "west_fork",
+			"b": "south_track",
+			"minutes": 450
+		},
+		{
+			"a": "south_track",
+			"b": "river_mill",
+			"minutes": 450
+		},
+		{
+			"a": "river_mill",
+			"b": "south_bank",
+			"minutes": 1320
+		},
+		{
+			"a": "south_bank",
+			"b": "quarry_post",
+			"minutes": 1320
+		},
+		{
+			"a": "quarry_post",
+			"b": "west_road",
+			"minutes": 480
+		},
+		{
+			"a": "west_road",
+			"b": "reinhard_lands",
+			"minutes": 480
+		}
+	],
+	"holdings": {
+		"version": 1,
+		"actors": {
+			"player": "player_gold",
+			"union": "union_gold"
+		},
+		"sites": [
+			{
+				"id": "river_site",
+				"node": "river_post",
+				"title": "player",
+				"controller": "player",
+				"stock": "river_stock",
+				"yields": [
+					{
+						"source": "river_toll",
+						"beneficiary": "controller",
+						"access": "controlled",
+						"amounts": {
+							"gold": 60
+						}
+					}
+				]
+			},
+			{
+				"id": "quarry_site",
+				"node": "quarry_post",
+				"title": "player",
+				"controller": "player",
+				"stock": "quarry_stock",
+				"yields": [
+					{
+						"source": "road_toll",
+						"beneficiary": "controller",
+						"access": "controlled",
+						"amounts": {
+							"gold": 80
+						}
+					}
+				]
+			},
+			{
+				"id": "fork_muster",
+				"node": "west_fork",
+				"title": "player",
+				"controller": "player",
+				"stock": "fork_muster_stock",
+				"yields": []
+			}
+		],
+		"policies": [
+			{
+				"id": "river_is_lost",
+				"site": "river_site",
+				"from_title": "player",
+				"from_controller": "player",
+				"to_title": "player",
+				"to_controller": "union",
+				"trigger": {
+					"mission": "river_watch",
+					"mode": "defense",
+					"ending": "lost"
+				}
+			},
+			{
+				"id": "quarry_is_lost",
+				"site": "quarry_site",
+				"from_title": "player",
+				"from_controller": "player",
+				"to_title": "player",
+				"to_controller": "union",
+				"trigger": {
+					"mission": "quarry_stand",
+					"mode": "defense",
+					"ending": "lost"
+				}
+			}
+		]
+	},
+	"stocks": {
+		"player_gold": {
+			"gold": 6000
+		},
+		"union_gold": {
+			"gold": 0
+		},
+		"river_stock": {
+			"powder": 60
+		},
+		"quarry_stock": {
+			"powder": 60
+		},
+		"reinhard_stock": {
+			"equipment": 1
+		},
+		"fork_muster_stock": {}
+	},
+	"armies": [
+		{
+			"id": "column",
+			"name": "Ferdinand's column",
+			"actor": "player",
+			"node": "west_fork",
+			"party": [
+				"swordsman",
+				"swordsman",
+				"spearman",
+				"spearman",
+				"archer",
+				"archer",
+				"archer",
+				"arquebusier"
+			]
+		},
+		{
+			"id": "union_riders",
+			"name": "Riders of the Union",
+			"actor": "union",
+			"node": "river_mill",
+			"party": []
+		}
+	],
+	"orders": [
+		{
+			"id": "riders_follow",
+			"minute": 1800,
+			"army": "union_riders",
+			"route": [
+				"river_mill",
+				"south_bank",
+				"quarry_post"
+			]
+		}
+	],
+	"permits": {
+		"river_watch": {
+			"army": "column",
+			"node": "river_post",
+			"site": "river_site",
+			"funder": "player",
+			"amounts": {
+				"gold": 2000,
+				"powder": 40
+			},
+			"minutes": 1440,
+			"control": {
+				"lost": "river_is_lost"
+			},
+			"following": []
+		},
+		"quarry_stand": {
+			"army": "column",
+			"node": "quarry_post",
+			"site": "quarry_site",
+			"funder": "player",
+			"amounts": {
+				"gold": 2500,
+				"powder": 40
+			},
+			"minutes": 1440,
+			"control": {
+				"lost": "quarry_is_lost"
+			},
+			"following": []
+		},
+		"road_bandits": {
+			"army": "column",
+			"node": "north_track",
+			"site": "no_stock",
+			"funder": "player",
+			"amounts": {
+				"gold": 1200,
+				"powder": 0
+			},
+			"minutes": 480,
+			"control": {},
+			"following": []
+		},
+		"ridge_assault": {
+			"army": "column",
+			"node": "north_ridge",
+			"site": "no_stock",
+			"funder": "player",
+			"amounts": {
+				"gold": 2800,
+				"powder": 0
+			},
+			"minutes": 720,
+			"control": {},
+			"following": []
+		},
+		"road_escort": {
+			"army": "column",
+			"node": "south_track",
+			"site": "no_stock",
+			"funder": "player",
+			"amounts": {
+				"gold": 1000,
+				"powder": 0
+			},
+			"minutes": 480,
+			"control": {},
+			"following": []
+		},
+		"bank_watch": {
+			"army": "column",
+			"node": "south_bank",
+			"site": "no_stock",
+			"funder": "player",
+			"amounts": {
+				"gold": 1400,
+				"powder": 0
+			},
+			"minutes": 480,
+			"control": {},
+			"following": []
+		},
+		"last_stand": {
+			"army": "column",
+			"node": "west_road",
+			"site": "no_stock",
+			"funder": "player",
+			"amounts": {
+				"gold": 1800,
+				"powder": 0
+			},
+			"minutes": 720,
+			"control": {},
+			"following": []
+		}
+	},
+	"entries": [
+		{
+			"id": "river_watch",
+			"name": "The watch at the river",
+			"act": 1,
+			"castle": 6,
+			"at": [
+				0,
+				1
+			],
+			"next": [],
+			"party": [
+				"swordsman"
+			],
+			"seed": 5201,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 1000,
+			"seconds": 120,
+			"days": 1,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{
+					"speaker": "bruno",
+					"line": "The carts need a day to cross the river, my lord. The post is small, but its walls will do for a day."
+				},
+				{
+					"speaker": "bruno",
+					"line": "The Union's vanguard is close behind us. Hold until the last cart is over the water."
+				}
+			],
+			"calendar": [
+				{
+					"day": 1,
+					"clock": 300,
+					"vanguard": 0,
+					"crowd": 200,
+					"marches": [
+						{
+							"at": 20,
+							"from": "east",
+							"kind": "militia",
+							"men": 24
+						},
+						{
+							"at": 60,
+							"from": "east",
+							"kind": "archer",
+							"men": 8
+						},
+						{
+							"at": 90,
+							"from": "north",
+							"kind": "militia",
+							"men": 16
+						},
+						{
+							"at": 130,
+							"from": "east",
+							"kind": "spearman",
+							"men": 16
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "quarry_stand",
+			"name": "The stand at the quarries",
+			"act": 1,
+			"castle": 6,
+			"at": [
+				0,
+				1
+			],
+			"next": [],
+			"party": [
+				"swordsman"
+			],
+			"seed": 5202,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 1000,
+			"seconds": 120,
+			"days": 1,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{
+					"speaker": "bruno",
+					"line": "They overtook us by the road past the mills and wait at the quarries. There is no way around them."
+				},
+				{
+					"speaker": "bruno",
+					"line": "One more day, my lord, and the lands of Reinhard begin."
+				}
+			],
+			"calendar": [
+				{
+					"day": 1,
+					"clock": 360,
+					"vanguard": 0,
+					"crowd": 240,
+					"marches": [
+						{
+							"at": 20,
+							"from": "east",
+							"kind": "militia",
+							"men": 24
+						},
+						{
+							"at": 45,
+							"from": "south",
+							"kind": "militia",
+							"men": 16
+						},
+						{
+							"at": 80,
+							"from": "east",
+							"kind": "archer",
+							"men": 16
+						},
+						{
+							"at": 120,
+							"from": "east",
+							"kind": "spearman",
+							"men": 24
+						},
+						{
+							"at": 170,
+							"from": "south",
+							"kind": "spearman",
+							"men": 8
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "road_bandits",
+			"name": "Bandits on the northern track",
+			"act": 1,
+			"castle": 6,
+			"at": [
+				0,
+				1
+			],
+			"next": [],
+			"party": [
+				"swordsman",
+				"swordsman",
+				"swordsman",
+				"archer",
+				"archer"
+			],
+			"seed": 5211,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 1000,
+			"seconds": 120,
+			"days": 1,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{
+					"speaker": "bruno",
+					"line": "The road is blocked by bandits. They are a small force, but they will not let the column pass."
+				},
+				{
+					"speaker": "bruno",
+					"line": "Open the gate. Lead the squads out and defeat the band before the time runs out."
+				}
+			],
+			"calendar": [
+				{
+					"day": 1,
+					"clock": 360,
+					"goal": "rout",
+					"vanguard": 0,
+					"crowd": 200,
+					"marches": [
+						{
+							"at": 5,
+							"from": "east",
+							"kind": "militia",
+							"men": 24
+						},
+						{
+							"at": 45,
+							"from": "east",
+							"kind": "archer",
+							"men": 8
+						},
+						{
+							"at": 60,
+							"from": "east",
+							"kind": "swordsman",
+							"men": 16
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "ridge_assault",
+			"name": "The assault on the ridge",
+			"act": 1,
+			"at": [
+				0,
+				1
+			],
+			"next": [],
+			"seed": 5212,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 3800,
+			"seconds": 190,
+			"days": 1,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{
+					"speaker": "bruno",
+					"line": "The ridge ahead is held by an armed force. We must break through their position if we take this road."
+				},
+				{
+					"speaker": "bruno",
+					"line": "We fight with the squads and gold we bring. Do not count on a store of powder here."
+				}
+			],
+			"battle_role": "assault",
+			"battle_geometry": {
+				"field": "expedition",
+				"shape": 0
+			},
+			"expedition_defense": "line",
+			"expedition_garrison": [
+				"line"
+			]
+		},
+		{
+			"id": "road_escort",
+			"name": "Escort on the southern track",
+			"act": 1,
+			"castle": 6,
+			"at": [
+				0,
+				1
+			],
+			"next": [],
+			"party": [
+				"swordsman",
+				"swordsman",
+				"spearman",
+				"spearman",
+				"archer",
+				"archer"
+			],
+			"seed": 5213,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 1000,
+			"seconds": 120,
+			"days": 1,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{
+					"speaker": "bruno",
+					"line": "A caravan has fallen behind the column. We can escort it into the shelter before the enemy reaches it."
+				},
+				{
+					"speaker": "bruno",
+					"line": "Bring your men close to the carts and keep the gate open until they are inside."
+				}
+			],
+			"calendar": [
+				{
+					"day": 1,
+					"clock": 420,
+					"goal": "convoy",
+					"patience": 65,
+					"convoy": {
+						"kind": "escort",
+						"radius": 180,
+						"speed": 26,
+						"distance": 900
+					},
+					"vanguard": 0,
+					"crowd": 200,
+					"marches": [
+						{
+							"at": 15,
+							"from": "east",
+							"kind": "militia",
+							"men": 16
+						},
+						{
+							"at": 50,
+							"from": "east",
+							"kind": "militia",
+							"men": 16
+						},
+						{
+							"at": 55,
+							"from": "east",
+							"kind": "archer",
+							"men": 8
+						},
+						{
+							"at": 90,
+							"from": "east",
+							"kind": "spearman",
+							"men": 16
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "bank_watch",
+			"name": "The stand on the southern bank",
+			"act": 1,
+			"castle": 6,
+			"at": [
+				0,
+				1
+			],
+			"next": [],
+			"party": [
+				"swordsman"
+			],
+			"seed": 5214,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 1000,
+			"seconds": 120,
+			"days": 1,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{
+					"speaker": "bruno",
+					"line": "The column needs time to pass the bank. Hold the position until the road ahead is clear."
+				},
+				{
+					"speaker": "bruno",
+					"line": "There are no stores here. Keep the squads together and spend only what we can spare."
+				}
+			],
+			"calendar": [
+				{
+					"day": 1,
+					"clock": 240,
+					"vanguard": 0,
+					"crowd": 160,
+					"marches": [
+						{
+							"at": 20,
+							"from": "east",
+							"kind": "militia",
+							"men": 20
+						},
+						{
+							"at": 55,
+							"from": "south",
+							"kind": "archer",
+							"men": 8
+						},
+						{
+							"at": 90,
+							"from": "east",
+							"kind": "spearman",
+							"men": 16
+						},
+						{
+							"at": 125,
+							"from": "south",
+							"kind": "ram",
+							"men": 1
+						},
+						{
+							"at": 160,
+							"from": "east",
+							"kind": "swordsman",
+							"men": 16
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "last_stand",
+			"name": "The last stand on the western road",
+			"act": 1,
+			"castle": 6,
+			"at": [
+				0,
+				1
+			],
+			"next": [],
+			"party": [
+				"swordsman"
+			],
+			"seed": 5215,
+			"difficulty": 0,
+			"oaths": 0,
+			"budget": 1000,
+			"seconds": 120,
+			"days": 1,
+			"palette": 1,
+			"reward": "powder",
+			"relic": "",
+			"scene": [
+				{
+					"speaker": "bruno",
+					"line": "A stronger force has reached the western road. We can try to hold it, but the road to Reinhard matters more than this spot."
+				},
+				{
+					"speaker": "bruno",
+					"line": "Do not throw the whole retinue away. If the defence fails, weigh the losses before choosing whether to fight again or withdraw."
+				}
+			],
+			"calendar": [
+				{
+					"day": 1,
+					"clock": 360,
+					"vanguard": 0,
+					"crowd": 280,
+					"marches": [
+						{
+							"at": 15,
+							"from": "east",
+							"kind": "swordsman",
+							"men": 72
+						},
+						{
+							"at": 25,
+							"from": "east",
+							"kind": "ram",
+							"men": 2
+						},
+						{
+							"at": 50,
+							"from": "east",
+							"kind": "catapult",
+							"men": 3
+						},
+						{
+							"at": 65,
+							"from": "north",
+							"kind": "swordsman",
+							"men": 40
+						},
+						{
+							"at": 75,
+							"from": "north",
+							"kind": "archer",
+							"men": 24
+						},
+						{
+							"at": 100,
+							"from": "south",
+							"kind": "ladder",
+							"men": 2
+						},
+						{
+							"at": 120,
+							"from": "south",
+							"kind": "spearman",
+							"men": 48
+						},
+						{
+							"at": 155,
+							"from": "east",
+							"kind": "catapult",
+							"men": 2
+						},
+						{
+							"at": 185,
+							"from": "north",
+							"kind": "spearman",
+							"men": 40
+						},
+						{
+							"at": 230,
+							"from": "east",
+							"kind": "ram",
+							"men": 2
+						}
+					]
+				}
+			]
+		}
+	]
+}

@@ -12,6 +12,7 @@ signal chosen(action: StringName)
 signal strategic_battle_requested(campaign: StrategicCampaign)
 signal strategic_opened(screen: StrategicMapScreen)
 signal strategic_entry_requested
+signal strategic_expanded_entry_requested
 
 enum Mode { MAIN, PAUSE }
 
@@ -43,6 +44,7 @@ var campaign_available: Callable
 var strategic_screen: StrategicMapScreen
 var road_pause: bool = false
 var can_withdraw_road: Callable
+var _strategic_action: StringName = &"strategic"
 var _backdrop := TitleBackdrop.new()
 var _column := VBoxContainer.new()
 var _side := MarginContainer.new()
@@ -205,12 +207,17 @@ func choose(action: StringName) -> void:
 	if _pages().has(action) and action != FIRST_PAGE:
 		show_page(action)
 		return
-	if action == &"strategic":
+	if action in [&"strategic", &"strategic_expanded"]:
 		if mode == Mode.MAIN:
-			if strategic_entry_requested.get_connections().is_empty():
-				show_strategic()  # standalone map QA, never the game scene
+			_strategic_action = action
+			var expanded := action == &"strategic_expanded"
+			var entry := (
+				strategic_expanded_entry_requested if expanded else strategic_entry_requested
+			)
+			if entry.get_connections().is_empty():
+				show_strategic(null, expanded)  # standalone map QA, never the game scene
 			else:
-				strategic_entry_requested.emit()
+				entry.emit()
 		return
 	if action == &"back":
 		back()
@@ -228,7 +235,11 @@ func choose(action: StringName) -> void:
 
 
 ## Open an isolated experimental campaign or return P2/P3's live campaign to the map.
-func show_strategic(campaign: StrategicCampaign = null) -> void:
+func show_strategic(campaign: StrategicCampaign = null, expanded: bool = false) -> void:
+	# Route identity belongs to the actual supplied campaign; graph size only
+	# determines which title button gets focus on return, never save selection.
+	var expanded_view := expanded if campaign == null else campaign.chapter.places().size() > 5
+	_strategic_action = &"strategic_expanded" if expanded_view else &"strategic"
 	if strategic_screen == null:
 		strategic_screen = StrategicMapScreen.new()
 		add_child(strategic_screen)
@@ -244,7 +255,7 @@ func show_strategic(campaign: StrategicCampaign = null) -> void:
 	_side.hide()
 	_card.hide()
 	if campaign == null:
-		strategic_screen.open_default()
+		strategic_screen.open_default(expanded)
 	else:
 		strategic_screen.open(campaign)
 
@@ -257,7 +268,7 @@ func _strategic_battle(campaign: StrategicCampaign) -> void:
 
 
 func _strategic_closed() -> void:
-	_return_focus = &"strategic"
+	_return_focus = _strategic_action
 	_show_items()
 
 
@@ -377,10 +388,10 @@ func _make_button(item: Array, action: StringName) -> Button:
 	if _opens_page(action):
 		button.text += "  ›"
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	if target == &"strategic":
+	if target in [&"strategic", &"strategic_expanded"]:
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.custom_minimum_size.x = 310.0
-	var icon := _target(action)
+	var icon := &"strategic" if target == &"strategic_expanded" else _target(action)
 	if icon == &"story" and mode == Mode.PAUSE:
 		icon = &"map"
 	button.icon = TitleMenuArt.texture("icon_" + String(icon))
@@ -481,7 +492,7 @@ func _road_hidden(action: StringName) -> bool:
 
 static func _demo_hidden(action: StringName) -> bool:
 	return (
-		action in [&"trial", &"strategic"]
+		action in [&"trial", &"strategic", &"strategic_expanded"]
 		or (
 			action
 			in [&"continue_standalone", &"commander", &"endless", &"assault", &"update_windows"]

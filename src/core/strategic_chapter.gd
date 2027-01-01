@@ -6,6 +6,7 @@ extends RefCounted
 ## diagnostics opens no campaign.
 
 const PATH := "res://data/strategy.json"
+const EXPANDED_PATH := "res://data/strategy_expanded.json"
 const LIVE_ROAD_PATH := "res://data/strategy_live_road.json"
 const VERSION := 1
 const MAX_ID := 28
@@ -74,8 +75,12 @@ var _stocks: Dictionary = {}
 var _recovery_days: int
 
 
-static func load_default(source: GameDB) -> StrategicChapter:
-	var base: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(PATH))
+## The original experiment remains independently loadable for its original slots
+## and exact deterministic fixtures. The expanded experiment has a different map
+## identity and deliberately does not fall back to the old chapter.
+static func load_default(source: GameDB, expanded: bool = false) -> StrategicChapter:
+	var path := EXPANDED_PATH if expanded else PATH
+	var base: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(path))
 	if base is Dictionary and FileAccess.file_exists(LIVE_ROAD_PATH):
 		var data: Dictionary = base
 		data["live_road"] = DataConvert.parse_json(FileAccess.get_file_as_string(LIVE_ROAD_PATH))

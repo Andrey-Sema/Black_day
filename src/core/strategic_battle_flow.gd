@@ -5,9 +5,11 @@ extends RefCounted
 
 # Production run is deliberately different from StrategicMapScreen.RUN (QA map opening).
 const RUN := "strategic_route"
+const RUN_EXPANDED := "strategic_route_expanded"
 const SLOT := "manual"
 
 var base_db: GameDB
+var expanded_route: bool = false
 var road: StrategicCampaign
 var presenting: bool = false
 var problem: String = ""
@@ -31,32 +33,51 @@ func request_battle(value: StrategicCampaign) -> void:
 		request(&"enter")
 
 
-func chapter() -> StrategicChapter:
-	return StrategicChapter.load_default(base_db)
-
-
-func existing_road() -> bool:
-	return FileAccess.file_exists(StoryCampaignCheckpoint.slot_path(RUN, SLOT))
-
-
-func load_road() -> bool:
-	road = StrategicCampaign.load_slot(chapter(), RUN, SLOT)
-	if road == null or road.snapshot.evacuation_record().is_empty():
-		road = null
-		return _no("The strategic save could not be opened. It was not replaced.")
+## A route switch is an explicit title action, never migration of a living owner
+## or a new grant of the other profile's prologue freight.
+func select_route(expanded: bool) -> bool:
+	if presenting or (road != null and road.battle != null):
+		return _no("Save the current strategic battle before switching routes.")
+	expanded_route = expanded
+	road = null
+	problem = ""
 	return true
 
 
-func evacuate(exported: StoryOperationEvacuated) -> bool:
+func run_id() -> String:
+	return RUN_EXPANDED if expanded_route else RUN
+
+
+func chapter() -> StrategicChapter:
+	return StrategicChapter.load_default(base_db, expanded_route)
+
+
+func existing_road() -> bool:
+	return FileAccess.file_exists(StoryCampaignCheckpoint.slot_path(run_id(), SLOT))
+
+
+func load_road() -> bool:
+	road = StrategicCampaign.load_slot(chapter(), run_id(), SLOT)
+	if road == null or road.snapshot.evacuation_record().is_empty():
+		road = null
+		return _no("The strategic save could not be opened. It was not replaced.")
+	problem = ""
+	return true
+
+
+func evacuate(exported: StoryOperationEvacuated, profile_run: String) -> bool:
+	if profile_run != run_id():
+		return _no("The strategic save does not belong to this evacuation.")
 	if exported == null:
 		return _no("The evacuation has no verified result.")
 	if existing_road():
 		if not load_road() or road.snapshot.evacuation_record() != exported.write():
 			return _no("The strategic save does not belong to this evacuation.")
 	else:
-		road = StrategicCampaign.begin_evacuated(chapter(), RUN, SLOT, exported)
+		road = StrategicCampaign.begin_evacuated(chapter(), run_id(), SLOT, exported)
 		if road == null:
 			return _no("The evacuation could not be saved.")
+	problem = ""
 	return true
 
 
