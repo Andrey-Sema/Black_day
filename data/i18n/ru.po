@@ -11962,3 +11962,117 @@ msgstr "Порох · погружено %d / доставлено %d"
 
 msgid "Original evacuation report, not today's stocks."
 msgstr "Исходный отчёт об эвакуации, а не текущие запасы."
+
+msgid "Decision journal"
+msgstr "Дневник решений"
+
+msgid "Selected decision: %s"
+msgstr "Выбранное решение: %s"
+
+msgid "Nothing is recorded until you confirm the decision."
+msgstr "Решение сохранится только после подтверждения."
+
+msgid "Confirm decision"
+msgstr "Подтвердить решение"
+
+msgid "Choose another answer"
+msgstr "Выбрать другой ответ"
+
+msgid "Reinhard"
+msgstr "Рейнхард"
+
+msgid "Inhabitants"
+msgstr "Местные жители"
+
+msgid "The company"
+msgstr "Дружина"
+
+msgid "Trust"
+msgstr "Доверие"
+
+msgid "Independence"
+msgstr "Самостоятельность"
+
+msgid "Care"
+msgstr "Забота"
+
+msgid "Duty"
+msgstr "Долг"
+
+msgid "Hope"
+msgstr "Надежда"
+
+msgid "Caution"
+msgstr "Осторожность"
+
+msgid "Gratitude"
+msgstr "Благодарность"
+
+msgid "Doubt"
+msgstr "Сомнение"
+
+msgid "Respect"
+msgstr "Уважение"
+
+msgid "Discipline"
+msgstr "Дисциплина"
+
+msgid "Openness"
+msgstr "Открытость"
+
+msgid "Reserved attitude"
+msgstr "Сдержанность"
+
+msgid "Recorded decisions: %d · in chapter order"
+msgstr "Записано решений: %d · в порядке сцен главы"
+
+msgid "No road decisions have been recorded yet."
+msgstr "Решения на дороге ещё не записаны."
+
+msgid "Ferdinand's current outlook"
+msgstr "Нынешнее отношение Фердинанда"
+
+msgid "These are his attitudes, not others' promises."
+msgstr "Это его отношение, а не обещания других людей."
+
+msgid "Deployed people returned: %d · recovering: %d · lost: %d"
+msgstr "Вернулось из числа отправленных: %d · на лечении: %d · потеряно: %d"
+
+msgid "Deployed squads after settlement:"
+msgstr "Отправленные отряды после подведения итогов:"
+
+msgid "Last verified battle (historical)"
+msgstr "Последний подтверждённый бой (история)"
+
+msgid "Map"
+msgstr "Карта"
+
+msgid "Details"
+msgstr "Сведения"
+
+msgid "Next stop: %s · %s left"
+msgstr "Следующая остановка: %s · осталось %s"
+
+msgid "March destination: %s · %s left"
+msgstr "Цель похода: %s · осталось %s"
+
+msgid "At: %s"
+msgstr "На месте: %s"
+
+msgid "You may return to the main menu and reopen the chapter."
+msgstr "Можно вернуться в главное меню и снова открыть главу."
+
+msgid "Battle resources"
+msgstr "Осадная казна"
+
+msgid "Training details"
+msgstr "Условия обучения"
+
+msgid "With column"
+msgstr "С колонной"
+
+msgid "Rename"
+msgstr "Переименовать"
+
+msgid "Train: %d gold + %d kits"
+msgstr "Обучить: %d зол. + %d компл."

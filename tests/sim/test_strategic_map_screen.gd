@@ -64,7 +64,17 @@ func test_experimental_menu_opens_separate_slot_and_resumes_from_disk() -> void:
 	screen.confirm_march()
 	assert_eq(campaign.snapshot.turn.minute(), unchanged)
 	assert_false(StrategicMapPreview.moving(campaign))
+	var signed_path := StoryCampaignCheckpoint.slot_path(
+		campaign.snapshot.run_id, campaign.snapshot.slot_id
+	)
+	var before_preview := FileAccess.get_file_as_bytes(signed_path)
 	_click(choice)
+	await frames(2)
+	assert_eq(campaign.snapshot.story.relation("ferdinand", "bruno"), "")
+	assert_eq(campaign.snapshot.turn.minute(), unchanged)
+	assert_eq(FileAccess.get_file_as_bytes(signed_path), before_preview)
+	assert_eq((options.get_child(0) as Button).text, tr("Confirm decision"))
+	_click(options.get_child(0) as Button)
 	await frames(2)
 	assert_eq(campaign.snapshot.story.relation("ferdinand", "bruno"), "trust")
 	_click(options.get_child(0) as Button)
@@ -81,6 +91,13 @@ func test_experimental_menu_opens_separate_slot_and_resumes_from_disk() -> void:
 	assert_eq(campaign.snapshot.turn.minute(), StrategicTurn.DAY_MINUTES)
 	assert_true(talk.visible)
 	assert_eq(campaign.story_offers()[0].id, "road_dawn")
+	var dawn_preview := FileAccess.get_file_as_bytes(signed_path)
+	_click(options.get_child(0) as Button)
+	await frames(2)
+	assert_eq(campaign.snapshot.story.relation("ferdinand", "reinhard"), "")
+	assert_eq(campaign.snapshot.turn.minute(), StrategicTurn.DAY_MINUTES)
+	assert_eq(FileAccess.get_file_as_bytes(signed_path), dawn_preview)
+	assert_eq((options.get_child(0) as Button).text, tr("Confirm decision"))
 	_click(options.get_child(0) as Button)
 	await frames(2)
 	_click(options.get_child(0) as Button)
@@ -225,7 +242,11 @@ func test_painted_chart_and_pins_use_the_same_authored_coordinates() -> void:
 				)
 			)
 			var pin := board.place_button(place)
-			assert_true(pin.tooltip_text.begins_with(pin.text))
+			assert_true(pin.tooltip_text.begins_with(tr(_campaign.chapter.place(place))))
+			if board._numbered:
+				assert_eq(pin.text, str(board.number(place)))
+			else:
+				assert_true(pin.tooltip_text.begins_with(pin.text))
 			assert_false(pin.accessibility_name.is_empty())
 
 

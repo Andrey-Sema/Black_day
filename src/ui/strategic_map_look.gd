@@ -29,7 +29,7 @@ const HOSTILE := Color("e9a089")
 const UNKNOWN := Color("d7c19c")
 const COMPACT_WIDTH := 920.0  # Rendered px, not canvas units.
 const COMPACT_HEIGHT := 465.0
-const MIN_SCALE := 0.25  # Bound minimum sizes for an extreme desktop window.
+const MIN_SCALE := 0.125  # Avoid sub-40px buttons even in a portrait phone window.
 
 const PLACE_ICONS: Dictionary[String, String] = {
 	"west_fork": "place_fork",
@@ -37,6 +37,11 @@ const PLACE_ICONS: Dictionary[String, String] = {
 	"river_mill": "place_mills",
 	"quarry_post": "place_quarry",
 	"reinhard_lands": "place_reinhard",
+	"north_track": "place_north_track",
+	"north_ridge": "place_north_ridge",
+	"south_track": "place_south_track",
+	"south_bank": "place_south_bank",
+	"west_road": "place_west_road",
 }
 
 static var _textures: Dictionary[String, Texture2D] = {}
@@ -146,13 +151,15 @@ static func scaled_target(logical: float, projection: float, minimum_px: int = 4
 
 
 ## Scale only chart-owned controls. The retinue and encounter panels own their own sizing.
-static func resize_controls(root: Node, projection: float) -> void:
+static func resize_controls(root: Node, projection: float, touch_floor: int = 0) -> void:
 	if root is Control and root.has_meta(&"chart_font"):
 		var control := root as Control
 		var font_pixels := DataConvert.to_int(control.get_meta(&"chart_font"))
 		control.add_theme_font_size_override("font_size", scaled_font(font_pixels, projection))
 		if control.has_meta(&"chart_target"):
-			var target := DataConvert.to_int(control.get_meta(&"chart_target"))
+			var target := maxi(touch_floor, DataConvert.to_int(control.get_meta(&"chart_target")))
 			control.custom_minimum_size.y = scaled_target(46.0, projection, target)
+			if touch_floor > 0 and control is BaseButton:
+				control.custom_minimum_size.x = scaled_target(0.0, projection, target)
 	for child: Node in root.get_children():
-		resize_controls(child, projection)
+		resize_controls(child, projection, touch_floor)

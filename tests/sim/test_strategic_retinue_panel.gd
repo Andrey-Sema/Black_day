@@ -315,3 +315,176 @@ static func _window_transform(control: Control) -> Transform2D:
 
 static func _projected(control: Control) -> Rect2:
 	return _window_transform(control) * Rect2(Vector2.ZERO, control.size)
+
+
+func test_retinue_compact_roster_and_touch_targets_on_four_viewports() -> void:
+	TranslationServer.set_locale("ru")
+	_small_window()
+	_panel = StrategicRetinuePanel.new()
+	_host.add_child(_panel)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.offer(_offer())
+	for extent: Vector2i in [
+		Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(740, 380), Vector2i(390, 740)
+	]:
+		tree.root.size = extent
+		await frames(6)
+		var scroll := _projected(_panel._scroll)
+		var visible := 0
+		for card: Control in _panel._list.get_children():
+			if scroll.encloses(_projected(card)):
+				visible += 1
+		print(
+			"RETINUE_DENSITY ",
+			extent,
+			" cards=",
+			visible,
+			" scroll=",
+			scroll.size,
+			" card=",
+			_projected(_panel._cards[1]).size,
+			" footer=",
+			_projected(_panel._risk).size
+		)
+		assert_true(
+			visible >= (8 if extent.x >= 1280 else (3 if extent.x < 400 else 2)),
+			"squads visible without an initial scroll"
+		)
+		for button: Control in [
+			_panel._confirm, _panel._back, _panel._choices[1], _panel._names[1].edit
+		]:
+			print("RETINUE_CTA ", extent, " touch=", _projected(button).size.y)
+			assert_true(_projected(button).size.y >= 43.9, "physical touch target")
+		assert_true(_projected(_host).encloses(_projected(_panel._confirm)))
+
+
+func test_compact_preparation_switches_resources_without_changing_plan() -> void:
+	TranslationServer.set_locale("ru")
+	_small_window()
+	_panel = StrategicRetinuePanel.new()
+	_host.add_child(_panel)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.offer(_offer())
+	await frames(6)
+	assert_true(_panel._resource_toggle.visible)
+	assert_true(_panel._roster_page.visible)
+	assert_false(_panel._resource_page.visible)
+	assert_false(_panel._muster_art.visible)
+	assert_true(_projected(_panel._resource_toggle).size.y >= 42.0)
+	_choice(_panel, 1, StrategicRetinuePanel.UNASSIGNED)
+	_choice(_panel, 6, StrategicRetinuePanel.DEPLOY)
+	var plan := _panel.draft()
+	_panel._scroll.scroll_vertical = 120
+	await frames(3)
+	var previous_scroll := _panel._scroll.scroll_vertical
+	await _tap(_panel._resource_toggle)
+	assert_true(_panel._resource_page.visible)
+	assert_false(_panel._roster_page.visible)
+	assert_eq(_panel.draft(), plan)
+	assert_true(_panel._resource_summary.text.contains("100"))
+	assert_true(_panel._resource_summary.text.contains("80"))
+	assert_true(_projected(_panel._scroll).encloses(_projected(_panel._gold)))
+	assert_true(_projected(_panel._gold).size.y >= 42.0)
+	_panel._source.select(1)
+	_panel._source.item_selected.emit(1)
+	_panel._gold.value = 42
+	var edited_plan := _panel.draft()
+	await _tap(_panel._resource_toggle)
+	assert_true(_panel._roster_page.visible)
+	assert_false(_panel._resource_page.visible)
+	assert_eq(_panel.draft(), edited_plan)
+	assert_eq(_panel._scroll.scroll_vertical, previous_scroll)
+	assert_true(_panel._risk.text.contains("42"))
+	tree.root.size = Vector2i(1920, 1080)
+	await frames(6)
+	assert_true(_panel._roster_page.visible and _panel._resource_page.visible)
+	assert_false(_panel._resource_toggle.visible)
+	assert_true(_panel._muster_art.texture != null and _panel._muster_art.visible)
+	assert_eq(_panel.draft(), edited_plan)
+
+
+static func _base_value() -> Dictionary:
+	return {
+		"node": "reinhard_lands",
+		"training_available": true,
+		"gold_available": 61,
+		"equipment_available": 1,
+		"building": "tiltyard",
+		"from": "militia",
+		"to": "swordsman",
+		"training_days": 2,
+		"min_xp": 10,
+		"roster": _offer()["roster"],
+		"training_quotes":
+		[{"squad": 1, "from": "militia", "ok": true, "gold": 16, "equipment": 1}],
+		"recruit_quote": {"to": "militia", "men": 5, "gold": 11, "ok": true},
+	}
+
+
+func test_base_compact_roster_and_touch_targets_on_four_viewports() -> void:
+	TranslationServer.set_locale("ru")
+	_small_window()
+	var base := StrategicBasePanel.new()
+	_host.add_child(base)
+	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var campaign := StrategicCampaign.new()
+	campaign.chapter = StrategicChapter.load_default(GameDB.load_default(SimWorld.TICK_RATE))
+	base.offer(_base_value(), campaign)
+	for extent: Vector2i in [
+		Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(740, 380), Vector2i(390, 740)
+	]:
+		tree.root.size = extent
+		await frames(6)
+		var scroll := _projected(base._scroll)
+		var visible := 0
+		for card: Control in base._list.get_children():
+			if scroll.encloses(_projected(card)):
+				visible += 1
+		print("RETINUE_BASE_DENSITY ", extent, " cards=", visible, " scroll=", scroll.size)
+		assert_true(visible >= (8 if extent.x >= 1280 else 2))
+		for button: Button in [base._recruit_button, base._back]:
+			print("BASE_CTA ", extent, " touch=", _projected(button).size.y)
+			assert_true(_projected(button).size.y >= 43.9, "physical touch target")
+			assert_true(_projected(_host).encloses(_projected(button)), "no unsafe clipping")
+
+
+func test_compact_training_details_and_priced_actions_remain_reachable() -> void:
+	TranslationServer.set_locale("ru")
+	_small_window()
+	var base := StrategicBasePanel.new()
+	_host.add_child(base)
+	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var campaign := StrategicCampaign.new()
+	campaign.chapter = StrategicChapter.load_default(GameDB.load_default(SimWorld.TICK_RATE))
+	base.offer(_base_value(), campaign)
+	await frames(6)
+	assert_true(base._training_toggle.visible and base._list.visible)
+	assert_false(base._briefing_plate.visible)
+	assert_false(base._training_art.visible)
+	assert_true(_projected(base._training_toggle).size.y >= 42.0)
+	await _tap(base._training_toggle)
+	assert_true(base._briefing_plate.visible)
+	assert_false(base._list.visible)
+	await _tap(base._training_toggle)
+	assert_true(base._list.visible)
+	assert_true(_projected(base._scroll).encloses(_projected(base._train_buttons[1])))
+	var trained: Array[int] = []
+	base.training_requested.connect(func(id: int) -> void: trained.append(id))
+	await _tap(base._train_buttons[1])
+	assert_eq(trained, [1], "only the priced squad action emits its id")
+	tree.root.size = Vector2i(1920, 1080)
+	await frames(6)
+	assert_true(base._briefing_plate.visible and base._list.visible)
+	assert_false(base._training_toggle.visible)
+	assert_true(base._training_art.texture != null and base._training_art.visible)
+
+
+func _tap(control: Control) -> void:
+	var center := _projected(control).get_center()
+	for pressed: bool in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = center
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+	await frames(5)

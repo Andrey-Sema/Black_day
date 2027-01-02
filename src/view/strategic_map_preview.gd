@@ -104,9 +104,7 @@ static func approaches(campaign: StrategicCampaign) -> Dictionary:
 
 
 static func moving(campaign: StrategicCampaign) -> bool:
-	var armies: Dictionary = campaign.snapshot.turn.write()["armies"]
-	var march: Dictionary = armies.get(campaign.chapter.army, {})
-	return not (march.get("route", []) as Array).is_empty()
+	return campaign.snapshot.turn.is_marching(campaign.chapter.army)
 
 
 static func nearest_income(campaign: StrategicCampaign) -> int:

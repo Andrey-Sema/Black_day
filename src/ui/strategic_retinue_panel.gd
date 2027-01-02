@@ -22,9 +22,18 @@ var _choices: Dictionary[int, OptionButton] = {}
 var _names: Dictionary[int, StrategicRetinueName] = {}
 var _layout := Layout.new()
 var _body := VBoxContainer.new()
+var _resource_page := VBoxContainer.new()
+var _roster_page := VBoxContainer.new()
+var _roster_heading := VBoxContainer.new()
 var _list := GridContainer.new()
 var _resources := HFlowContainer.new()
 var _cards: Dictionary[int, PanelContainer] = {}
+var _card_rows: Array[BoxContainer] = []
+var _card_actions: Array[HFlowContainer] = []
+var _muster_art := Layout.adornment("retinue_muster", Vector2(160.0, 40.0))
+var _resource_toggle := Button.new()
+var _footer := BoxContainer.new()
+var _footer_actions := HFlowContainer.new()
 var _risk := Label.new()
 var _limits := Label.new()
 var _notice := Label.new()
@@ -32,22 +41,34 @@ var _gold := SpinBox.new()
 var _powder := SpinBox.new()
 var _source := OptionButton.new()
 var _source_info := Label.new()
+var _resource_summary := Label.new()
 var _confirm := Button.new()
 var _back := Button.new()
 var _scroll := ScrollContainer.new()
 var _refreshing: bool = false
+var _extent := Vector2.ZERO
+var _compact := false
+var _show_resources := false
+var _roster_scroll := 0
+var _page_revision := 0
 
 
 func _init() -> void:
 	hide()
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	add_child(_layout)
+	_layout.frame_limit = Vector2(1420.0, 900.0)
+	_layout.max_enlargement = 5.5
 	_layout.dim_background()
 	_layout.fitted.connect(_fit)
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 6)
 	_layout.frame.add_child(page)
-	Layout.heading(page, "Prepare the retinue", 26, "army_player")
+	var extras := HBoxContainer.new()
+	extras.add_child(_muster_art)
+	_button(extras, _resource_toggle, "Battle resources", _switch_resource_page)
+	_resource_toggle.hide()
+	Layout.heading(page, "Prepare the retinue", 26, "army_player", null, extras)
 	_build_scroll(page)
 	_build_footer(page)
 
@@ -60,9 +81,13 @@ func _build_scroll(page: VBoxContainer) -> void:
 	_body.size_flags_horizontal = SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_body)
+	_body.add_child(_resource_page)
+	_resource_page.add_theme_constant_override("separation", 4)
+	_body.add_child(_roster_page)
+	_roster_page.add_theme_constant_override("separation", 4)
 	_resources.add_theme_constant_override("h_separation", 12)
 	_resources.add_theme_constant_override("v_separation", 6)
-	_body.add_child(_resources)
+	_resource_page.add_child(_resources)
 	_amount("Siege gold", _gold, "treasury")
 	_source.add_item("Carried powder")
 	_source.set_item_metadata(0, "carried")
@@ -76,18 +101,29 @@ func _build_scroll(page: VBoxContainer) -> void:
 	_amount("Powder for battle", _powder, "")
 	_source_info.add_theme_color_override("font_color", UiTheme.MUTED)
 	_wrap(_source_info)
-	_body.add_child(_source_info)
-	Layout.heading(_body, "Choose squads", 18)
+	_source_info.add_theme_font_size_override("font_size", 16)
+	_resource_page.add_child(_source_info)
+	_wrap(_resource_summary)
+	_resource_summary.add_theme_font_size_override("font_size", 16)
+	_resource_summary.add_theme_color_override("font_color", UiTheme.GOLD)
+	_resource_page.add_child(_resource_summary)
+	_resource_summary.hide()
+	_roster_page.add_child(_roster_heading)
+	Layout.heading(_roster_heading, "Choose squads", 18)
 	_list.add_theme_constant_override("h_separation", 8)
-	_list.add_theme_constant_override("v_separation", 6)
-	_body.add_child(_list)
+	_list.add_theme_constant_override("v_separation", 4)
+	_roster_page.add_child(_list)
 	_source.item_selected.connect(func(_index: int) -> void: _refresh_amounts())
 
 
 func _build_footer(page: VBoxContainer) -> void:
+	_footer.vertical = true
+	_footer.add_theme_constant_override("separation", 6)
+	page.add_child(_footer)
 	var strip := PanelContainer.new()
-	strip.add_theme_stylebox_override("panel", UiTheme.panel_style(7.0, 0.98, false))
-	page.add_child(strip)
+	strip.add_theme_stylebox_override("panel", UiTheme.panel_style(5.0, 0.98, false))
+	strip.size_flags_horizontal = SIZE_EXPAND_FILL
+	_footer.add_child(strip)
 	var summary := VBoxContainer.new()
 	summary.add_theme_constant_override("separation", 2)
 	strip.add_child(summary)
@@ -109,16 +145,64 @@ func _build_footer(page: VBoxContainer) -> void:
 	_risk.mouse_filter = MOUSE_FILTER_PASS
 	_notice.add_theme_color_override("font_color", UiTheme.GOLD)
 	_notice.hide()
-	var actions := HFlowContainer.new()
-	actions.add_theme_constant_override("h_separation", 8)
-	page.add_child(actions)
-	_button(actions, _confirm, "Confirm plan and enter battle", _request)
+	_footer_actions.add_theme_constant_override("h_separation", 8)
+	_footer.add_child(_footer_actions)
+	_button(_footer_actions, _confirm, "Confirm plan and enter battle", _request)
 	UiTheme.primary(_confirm)
-	_button(actions, _back, "Back to strategic map", _dismiss)
+	_button(_footer_actions, _back, "Back to strategic map", _dismiss)
 
 
 func _fit(extent: Vector2) -> void:
+	_extent = extent
+	_compact = extent.y < 490.0 or extent.x < 520.0
+	_muster_art.visible = (
+		not _compact and extent.x >= 1000.0 and extent.y >= 560.0 and _muster_art.texture != null
+	)
+	_refresh_page()
 	_list.columns = 2 if extent.x >= TWO_COLUMN_WIDTH else 1
+	var cell_width := (extent.x - 40.0 - (_list.columns - 1) * 8.0) / _list.columns
+	for i in _card_rows.size():
+		Layout.compact_squad_row(_card_rows[i], _card_actions[i], cell_width)
+	var action_width := (
+		_confirm.get_combined_minimum_size().x + _back.get_combined_minimum_size().x + 8.0
+	)
+	_footer.vertical = _compact or extent.x - action_width < 480.0
+	_footer_actions.custom_minimum_size.x = 0.0 if _footer.vertical else action_width
+	_footer_actions.size_flags_horizontal = (
+		SIZE_EXPAND_FILL if _footer.vertical else SIZE_SHRINK_END
+	)
+	_footer_actions.size_flags_vertical = SIZE_SHRINK_CENTER
+	_refresh()
+
+
+func _refresh_page() -> void:
+	_resource_toggle.visible = _compact
+	_resource_toggle.text = "Choose squads" if _show_resources else "Battle resources"
+	_resource_page.visible = not _compact or _show_resources
+	_resource_summary.visible = _compact
+	_roster_page.visible = not _compact or not _show_resources
+	_roster_heading.visible = not _compact
+
+
+func _switch_resource_page() -> void:
+	if not _compact:
+		return
+	_page_revision += 1
+	if not _show_resources:
+		_roster_scroll = _scroll.scroll_vertical
+	_show_resources = not _show_resources
+	_refresh_page()
+	_scroll.scroll_vertical = 0
+	if not _show_resources:
+		_restore_roster_scroll(_page_revision)
+
+
+func _restore_roster_scroll(revision: int) -> void:
+	# A formerly hidden roster needs a container sort before its scroll range exists.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if revision == _page_revision and _compact and not _show_resources:
+		_scroll.scroll_vertical = _roster_scroll
 
 
 func offer(value: Dictionary) -> void:
@@ -128,6 +212,11 @@ func offer(value: Dictionary) -> void:
 	_choices.clear()
 	_names.clear()
 	_cards.clear()
+	_card_rows.clear()
+	_card_actions.clear()
+	_page_revision += 1
+	_show_resources = false
+	_roster_scroll = 0
 	for child in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
@@ -158,6 +247,8 @@ func offer(value: Dictionary) -> void:
 	)
 	_notice.visible = not _notice.text.is_empty()
 	_refresh_amounts()
+	if _extent != Vector2.ZERO:
+		_fit(_extent)
 	_scroll.scroll_vertical = 0
 	_layout.use_art()
 	show()
@@ -173,14 +264,23 @@ func _add_squad(row: Dictionary, assigned: int) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
 	card.add_child(box)
+	var row_layout := BoxContainer.new()
+	row_layout.vertical = true
+	row_layout.add_theme_constant_override("separation", 6)
+	box.add_child(row_layout)
+	_card_rows.append(row_layout)
 	var identity := HBoxContainer.new()
-	box.add_child(identity)
-	identity.add_child(Layout.squad_icon(row))
+	identity.size_flags_horizontal = SIZE_EXPAND_FILL
+	row_layout.add_child(identity)
+	identity.add_child(Layout.squad_icon(row, null, 36.0))
 	_label(identity, StrategicRetinueText.squad(row), 16)
 	var actions := HFlowContainer.new()
-	box.add_child(actions)
+	actions.add_theme_constant_override("h_separation", 6)
+	row_layout.add_child(actions)
+	_card_actions.append(actions)
 	var choice := OptionButton.new()
-	choice.add_item("Remain with column")
+	choice.add_item("With column")
+	choice.get_popup().set_item_tooltip(UNASSIGNED, tr("Remain with column"))
 	choice.add_item("In battle")
 	choice.add_item("Reserve")
 	choice.accessibility_name = StrategicRetinueText.squad(row)
@@ -189,12 +289,17 @@ func _add_squad(row: Dictionary, assigned: int) -> void:
 	choice.set_item_disabled(RESERVE, locked)
 	choice.select(UNASSIGNED if choice.is_item_disabled(assigned) else assigned)
 	choice.custom_minimum_size.y = Layout.TOUCH_HEIGHT
+	choice.add_theme_font_size_override("font_size", 16)
 	actions.add_child(choice)
 	_choices[id] = choice
 	choice.item_selected.connect(func(_index: int) -> void: _refresh())
 	var editor := StrategicRetinueName.new()
 	box.add_child(editor)
 	editor.place_edit_button(actions)
+	editor.edit.text = "Rename"
+	editor.edit.tooltip_text = tr("Rename squad")
+	editor.edit.accessibility_name = tr("Rename squad")
+	editor.edit.add_theme_font_size_override("font_size", 16)
 	editor.bind(id, str(row.get("name", "")), locked)
 	editor.requested.connect(rename_requested.emit)
 	_names[id] = editor
@@ -261,9 +366,15 @@ func _refresh() -> void:
 			_rows.size() - deployed.size() - reserved.size()
 		]
 	)
-	_risk.text = (
+	var full_risk := (
 		tr("At risk: %d fit people, %d gold, %d powder. Siege gold limit: %d; treasury: %d.")
 		% [persons, _gold.value, _powder.value, _offer["gold_cap"], _offer["gold_available"]]
+	)
+	_resource_summary.text = full_risk
+	_risk.text = (
+		tr("At risk: %d gold, %d powder, %d people") % [_gold.value, _powder.value, persons]
+		if _compact
+		else full_risk
 	)
 	var fits := deployed.size() <= deploy_cap and reserved.size() <= reserve_cap
 	_limits.add_theme_color_override("font_color", UiTheme.INK if fits else Color("eb9b82"))
@@ -283,7 +394,7 @@ func _style_card(card: PanelContainer, role: int) -> void:
 	elif role == RESERVE:
 		fill = Color("202923")
 		edge = Color("57765d")
-	card.add_theme_stylebox_override("panel", UiTheme.plate(fill, edge, 6.0))
+	card.add_theme_stylebox_override("panel", UiTheme.plate(fill, edge, 4.0))
 
 
 func refused(message: String) -> void:
@@ -326,7 +437,7 @@ func _amount(caption: String, input: SpinBox, icon: String) -> void:
 func _field(caption: String, icon: String) -> VBoxContainer:
 	var stack := VBoxContainer.new()
 	stack.size_flags_horizontal = SIZE_EXPAND_FILL
-	stack.add_theme_constant_override("separation", 2)
+	stack.add_theme_constant_override("separation", 4)
 	_resources.add_child(stack)
 	var title := HBoxContainer.new()
 	title.add_theme_constant_override("separation", 4)

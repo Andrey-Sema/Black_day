@@ -66,7 +66,7 @@ func _init() -> void:
 func bind(
 	campaign: StrategicCampaign, destination: String, preview: Dictionary, blocked: bool
 ) -> void:
-	visible = campaign.chapter.places().size() > 5
+	visible = _compact or campaign.chapter.places().size() > 5
 	if not visible:
 		_vignette_mission = ""
 		_sync_vignette()
@@ -93,6 +93,10 @@ func bind(
 			button.custom_minimum_size.y = LOOK.scaled_target(46.0, _projection, 44)
 			button.add_theme_font_size_override("font_size", LOOK.scaled_font(19, _projection))
 			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.add_theme_constant_override(
+				"icon_max_width", LOOK.scaled_font(32, _projection, 24)
+			)
 			button.pressed.connect(_choose_location.bind(node))
 			_location_buttons[node] = button
 	var index := _chapter.places().find(destination) + 1
@@ -108,8 +112,13 @@ func bind(
 	_list_toggle.text = (
 		tr("Choose a location") if destination.is_empty() else tr(_chapter.place(destination))
 	)
-	for button: Button in _location_buttons.values():
+	for node: String in _location_buttons:
+		var button := _location_buttons[node]
 		button.disabled = cannot_choose
+		var mission_art := LOOK.mission_icon(campaign.mission_at(node))
+		button.icon = (
+			mission_art if mission_art != null else LOOK.icon(str(LOOK.PLACE_ICONS.get(node, "")))
+		)
 	_plans = StrategicMapPreview.approaches(campaign)
 	for side: String in ["north", "south"]:
 		var button := _north if side == "north" else _south
@@ -170,6 +179,7 @@ func resize_projection(projection: float, compact: bool) -> void:
 	_list_toggle.custom_minimum_size.y = LOOK.scaled_target(46.0, projection, 44)
 	for button: Button in _location_buttons.values():
 		button.custom_minimum_size.y = LOOK.scaled_target(46.0, projection, 44)
+		button.add_theme_constant_override("icon_max_width", LOOK.scaled_font(32, projection, 24))
 	var extent := LOOK.scaled_target(42.0, projection, 30)
 	_mission_mark.custom_minimum_size = Vector2.ONE * extent
 	for button: Button in [_north, _south]:
@@ -182,7 +192,7 @@ func resize_projection(projection: float, compact: bool) -> void:
 ## The existing text, forecast and confirm remain authoritative in every layout.
 func _sync_vignette() -> void:
 	var art: Texture2D
-	if visible and not _compact and size.x * _projection >= 320.0:
+	if visible and not _compact and _projection >= 0.78 and size.x * _projection >= 320.0:
 		art = LOOK.mission_scene(_vignette_mission)
 	if _vignette.texture != art:
 		_vignette.texture = art
