@@ -41,6 +41,8 @@ const EVACUATE: int = 39
 const SQUAD_AWAY: int = 40
 const GENERAL_ARRIVES: int = 41
 const KEEP_LOST: int = 42
+## The queued raid hire could not land/pay; object is the owner refusal reason.
+const RAID_HIRE_REFUSED: int = 43
 const STORE_FIRE: int = 9
 const STORE_SPARK: int = 10
 const STORE_EXPLODED: int = 11

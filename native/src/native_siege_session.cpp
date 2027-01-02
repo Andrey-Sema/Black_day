@@ -73,6 +73,8 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("field_walls", "data"), &NativeSiegeSession::field_walls);
 	ClassDB::bind_method(D_METHOD("player_officers", "generation", "links"), &NativeSiegeSession::player_officers);
 	ClassDB::bind_method(D_METHOD("raid_hires", "generation", "definitions", "offers"), &NativeSiegeSession::raid_hires);
+	ClassDB::bind_method(D_METHOD("raid_specialists", "generation", "definitions", "offer"), &NativeSiegeSession::raid_specialists);
+	ClassDB::bind_method(D_METHOD("raid_quote_status", "generation", "tick", "orders"), &NativeSiegeSession::raid_quote_status);
 	ClassDB::bind_method(D_METHOD("raid_matchups", "generation", "factors"), &NativeSiegeSession::raid_matchups);
 	ClassDB::bind_method(D_METHOD("keep_relief", "generation", "data"), &NativeSiegeSession::keep_relief);
 	ClassDB::bind_method(D_METHOD("battle_script", "generation", "definitions", "data"), &NativeSiegeSession::battle_script);
@@ -213,10 +215,22 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 			!configure_expedition(campaign) || !configure_access(access)) return BD_NO;
 	if (!initial.is_empty() && (expedition.enabled == defense.active || !restore_roster(initial))) return BD_NO;
 	expedition.imported = expedition.enabled && !initial.is_empty();
+	if (!initial.is_empty() && initial[0] == ROSTER_EXPEDITION_VEST) {
+		// The passive belongs to exactly one imported player captain, not the
+		// defender's Rally owner or another company. Morale has now resolved roles.
+		if (!expedition.imported || defense.active) return BD_NO;
+		int captains = 0;
+		for (const auto &s : w.squads) {
+			const bool captain = s.team == 1 && s.spirit.role == BattleSpirit::CAPTAIN;
+			if (captain) ++captains;
+			if (s.hero_vest_armor && !captain) return BD_NO;
+		}
+		if (captains != 1) return BD_NO;
+	}
 	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return BD_NO;
 	if (defense.active) {
 		if (turrets.count != int64_t(defense.fixed_towers) || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return BD_NO;
-		if (!initial.is_empty() && initial[0] == 6) {
+		if (!initial.is_empty() && initial[0] == ROSTER_DEFENSE_VEST) {
 			// wave_setup has validated the town's single-member Rally hero.
 			int captains = 0;
 			for (const auto &s : w.squads) {

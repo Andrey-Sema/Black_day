@@ -75,6 +75,7 @@ public:
 	void shield_break(int64_t lane) { notice(BattleNotice::SHIELD_BREAK,lane); }
 	void tunnel_detected(int64_t section) { notice(BattleNotice::TUNNEL,section); }
 	void defender_rallied(int64_t id) { notice(BattleNotice::DEFENDER_RALLIED,id); }
+	void raid_hire_refused(int64_t reason) { notice(BattleNotice::RAID_HIRE_REFUSED,reason); }
 	void gate_occupied(int64_t section) { notice(BattleNotice::GATE_OCCUPIED,section); }
 	void tar_ignited(int64_t section) { notice(BattleNotice::IGNITED,section); }
 	void dead_rising(int64_t squad = -1) { notice(BattleNotice::RAISED,squad); }

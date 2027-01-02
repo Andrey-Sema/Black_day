@@ -12286,3 +12286,43 @@ msgstr "Не удалось сохранить прежнюю запись бо�
 
 msgid "The battle record is kept in recovery storage, but restart was refused."
 msgstr "Запись боя сохранена отдельно, но перезапуск отклонён."
+
+msgid "The C++ battle cannot hire this squad right now."
+msgstr "В этом бою ядро C++ пока не может нанять этот отряд."
+
+
+# Native raid reservations and the panel (ABI 100). Do not duplicate existing msgids.
+msgid "Queued hires: %d squads · %d g reserved until the next tick."
+msgstr "В очереди: %d отр. · %d зол. зарезервировано до следующего тика."
+
+
+msgid "This squad is unavailable."
+msgstr "Этот отряд недоступен."
+
+
+msgid "No more squads tonight: slots already reserved."
+msgstr "Больше отрядов этой ночью не нанять: места уже зарезервированы."
+
+
+msgid "Raid hire price changed. Wait for the next tick and confirm the new quote."
+msgstr "Цена найма изменилась. Дождитесь следующего тика и подтвердите новую цену."
+
+
+msgid "Not enough gold after the pending raid hires."
+msgstr "С учётом ожидающих наймов не хватает золота."
+
+
+msgid "No room for more soldiers in the C++ battle."
+msgstr "В бою на C++ нет места для новых бойцов."
+
+
+msgid "Unpriced raid hires cannot be combined with other orders."
+msgstr "Нельзя объединять найм без подтверждённой цены с другими приказами."
+
+
+msgid "Invalid raid hire order."
+msgstr "Недопустимый приказ о ночном найме."
+
+
+msgid "No more squads tonight."
+msgstr "Больше отрядов этой ночью не нанять."

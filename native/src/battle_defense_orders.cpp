@@ -56,6 +56,7 @@ bool NativeSiegeSession::Core::each_order(const I &p, const std::function<bool(c
 
 bool NativeSiegeSession::Core::order_list(const I &p) {
 	return defense.commanded && p.size()<=MAX_ORDER &&
+			(!raid_hire_state.enabled || raid_quote_plan(p)==RAID_OK) &&
 			each_order(p,[&](const I &order) { return defense_order(order) && validate_orders(order); });
 }
 
@@ -120,6 +121,8 @@ bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shad
 			(op >= NEXT_LINE && op <= NEXT_RETREAT))) return line_move(commands,false,nullptr,false,preview);
 	if (defense.commanded && (op == SELECT_TARGET || op == NEXT_TARGET || op == SET_RANKS || op == SET_STANCE)) return selection(commands,false);
 	if (op == RAID_HIRE) return commands.size()==2 && raid_hire_allowed(commands[1]);
+	if (op == QUOTED_RAID_HIRE) return commands.size()==4 && commands[2]>0 && !commands[3] &&
+			raid_hire_allowed(commands[1],commands[2]);
 	if (commands.size()!=2 && commands.size()!=4) return BD_NO;
 	const auto id = commands[1];
 	if (gate_op(op))

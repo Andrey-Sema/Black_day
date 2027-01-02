@@ -89,6 +89,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		const auto &d = c.defense;
 		if (!d.ready || !d.waves) return {};
 		out["raid"] = d.raid;
+		if (d.raid) out["raid_hires_v1"] = c.raid_ledger();
 		out["king_arrived"] = d.incident.arrived;
 		I yard, disabled;
 		for (const auto &b : d.yard) {

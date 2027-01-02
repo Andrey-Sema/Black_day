@@ -131,15 +131,24 @@ static func encode(
 ## corner archer has a fixed slot; the sorted raid offers follow in quote order, then the
 ## types a rank-2 castle spawns (siege_session_castle.gd).
 static func raid_matchups(
-	world: SimWorld, kinds: Array[StringName], quotes: Dictionary[StringName, int], written := false
+	world: SimWorld,
+	kinds: Array[StringName],
+	quotes: Dictionary[StringName, int],
+	written := false,
+	specialists := 0
 ) -> PackedFloat64Array:
 	var base := kinds.find(&"")
 	var first := base + 1
+	var ordinary := quotes.size() - specialists
+	var special_start := kinds.size() - specialists
 	if (
 		base <= 0
 		or first >= kinds.size()
 		or kinds.count(&"") != 1
 		or quotes.size() > kinds.size() - first
+		or specialists < 0
+		or specialists > 1
+		or ordinary < 0
 		or world.squads.size() != kinds.size() - 1
 	):
 		return PackedFloat64Array()
@@ -154,10 +163,16 @@ static func raid_matchups(
 		var kind := kinds[i]
 		# Raid.configure appends the same garrison templates as the native offers.
 		var shape := world.squads[i - 1]
+		var quote := -1
+		if i - first < ordinary:
+			quote = i - first
+		elif i >= special_start:
+			quote = ordinary + i - special_start
 		if (
-			shape.team != int(written and i == kinds.size() - 1)  # the enemy's general is last
+			shape.team != int(written and i == special_start - 1)  # original written general
 			or shape.def.id != kind
-			or (i - first < quotes.size() and quotes.get(kind, -1) != i - first)
+			or (quote >= 0 and quotes.get(kind, -1) != quote)
+			or (i >= special_start and kind != &"medic")
 		):
 			return PackedFloat64Array()
 		defs.append(shape.def)

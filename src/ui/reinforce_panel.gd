@@ -7,6 +7,9 @@ extends PanelContainer
 
 signal requested(kind: StringName, price: int)
 
+const Orders = preload("res://src/core/siege_live_orders.gd")
+const NATIVE_BLOCKER := "The C++ battle cannot hire this squad right now."
+
 var _title := Label.new()
 var _info := Label.new()
 var _notice := Label.new()
@@ -16,6 +19,12 @@ var _buttons: Dictionary[StringName, Button] = {}
 var _prices: Dictionary[StringName, int] = {}
 ## What the buttons show now (gold left, squads left): they are rebuilt only when it changes.
 var _shown := Vector2i(-1, -1)
+## The native quote table is fixed at admission. The budget/room above and the
+## owner's generation, total spawned bodies and remaining squads change quotes.
+## Also track accepted order revisions: a paused raid can reserve its kit, purse
+## and slots without any of the committed counters changing.
+## Never run native validation every rendered frame or every simulation tick.
+var _shown_native: Array[int] = []
 ## The raid the buttons were priced for: a new battle prices them again (boons change prices).
 var _priced: SimWorld
 ## A fallback can remove the native owner without replacing the projected world.
@@ -100,10 +109,12 @@ func refresh(world: SimWorld, state: CampaignState, show: bool = true) -> void:
 		_priced = world
 	_bind(world.db, state)
 	var gold := supplies.starting_gold - supplies.raid_spent()
-	if _shown == Vector2i(gold, left):
+	var native := _native_signature(world)
+	if _shown == Vector2i(gold, left) and _shown_native == native:
 		return
 	_shown = Vector2i(gold, left)
-	_info.text = tr("Gold %d · squads you may still hire tonight: %d") % [gold, left]
+	_shown_native = native
+	_show_raid_budget(world, gold, left)
 	for kind: StringName in _buttons:
 		var button := _buttons[kind]
 		var refusal := HolyOrders.raid_refusal(state, world, kind)
@@ -114,8 +125,65 @@ func refresh(world: SimWorld, state: CampaignState, show: bool = true) -> void:
 			refusal = "This squad is unavailable."
 		elif refusal.is_empty() and quoted > gold:
 			refusal = tr("You need %d more gold.") % (quoted - gold)
+		if refusal.is_empty() and world.cpp_owner != null:
+			refusal = _native_refusal(world, RaidHireCommand.create(world.tick + 1, kind, quoted))
 		var hint := tr("%d soldiers") % world.db.get_unit(kind).squad_size
 		_set_availability(kind, hint, refusal)
+
+
+## Between jobs only, as refresh itself is. Native admission is governed by the
+## owner's immutable quote list, its purse, room and cumulative actor limit.
+## The cumulative spawned id (not the number currently alive) follows that limit.
+## The active squad count also catches changes to the local field caps.
+static func _native_signature(world: SimWorld) -> Array[int]:
+	if world.cpp_owner == null:
+		return []
+	return [
+		world.cpp_owner.get_instance_id(),
+		world.cpp_generation,
+		world._next_unit_id,
+		world.squads.size(),
+		world.supplies.raid_kits_used,
+		int(world.cpp_failed),
+		world._taken,
+		world._pending.size(),
+	]
+
+
+## Quote validation owns the rules. The panel only displays the exact reason
+## and preserves the current quoted price until a new tick actually applies the
+## pending hires. No discount or unit admission is inferred from the UI.
+static func _native_refusal(world: SimWorld, command: RaidHireCommand) -> String:
+	if world.cpp_failed:
+		return NATIVE_BLOCKER
+	var owner := world.cpp_owner
+	var why := Orders.raid_pending_refusal(world, owner, command)
+	if why == Orders.raid_refusal(1):
+		return NATIVE_BLOCKER
+	if not why.is_empty():
+		return why
+	return "" if Orders.takes(world, owner, command) else NATIVE_BLOCKER
+
+
+## Reservation display, not a second admission calculation: each accepted
+## pending leaf already carries the price the player confirmed. The world still
+## owns the unspent counters; these leaves disappear when their real tick runs.
+func _show_raid_budget(world: SimWorld, gold: int, left: int) -> void:
+	var count := 0
+	var reserved := 0
+	if world.cpp_owner != null:
+		for order: SimCommand in world._pending:
+			if order is RaidHireCommand:
+				count += 1
+				reserved += (order as RaidHireCommand).price
+	_info.text = (
+		tr("Gold %d · squads you may still hire tonight: %d") % [gold - reserved, left - count]
+	)
+	if count > 0:
+		_info.text += (
+			"\n"
+			+ tr("Queued hires: %d squads · %d g reserved until the next tick.") % [count, reserved]
+		)
 
 
 ## Expedition hires use only their sim-issued quotes, not keep prices or raid limits.
@@ -236,7 +304,16 @@ func _add_button(id: StringName) -> void:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.pressed.connect(
 		func() -> void:
-			if not button.disabled and _buttons.get(id) == button and _prices.has(id):
+			# Callbacks may run while the simulation owns the world: read widgets
+			# only. The collected runner rechecks the command before accepting it.
+			if (
+				visible
+				and _scroll.visible
+				and _buttons.get(id) == button
+				and button.visible
+				and not button.disabled
+				and _prices.has(id)
+			):
 				requested.emit(id, _prices[id])
 	)
 	UiTiles.inspect_tile(button, _inspect.bind(id))
@@ -271,3 +348,4 @@ func _clear() -> void:
 	_prices.clear()
 	_roles.clear()
 	_shown = Vector2i(-1, -1)
+	_shown_native.clear()
