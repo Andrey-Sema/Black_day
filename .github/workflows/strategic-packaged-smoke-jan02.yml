@@ -1,0 +1,198 @@
+name: Checked Windows package strategic UI smoke (no rebuild or publication)
+
+on:
+  push:
+    branches: ['qa/strategic-packaged-smoke-jan02']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: strategic-packaged-smoke-jan02
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/qa/strategic-packaged-smoke-jan02'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CANDIDATE_SHA: '187b2ce48322f1a0d55456e7ef960c92976281d9'
+      CANDIDATE_TREE: 'f8b971479e30eb6f91b9b372c282554091fdb5c0'
+      GODOT_VERSION: '4.7.2'
+      GODOT_ZIP_SHA: '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify unchanged candidate source and QA-only patch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git merge-base --is-ancestor $env:CANDIDATE_SHA HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'QA branch does not descend from the exact candidate' }
+          $actualTree = (git rev-parse "$($env:CANDIDATE_SHA)^{tree}").Trim()
+          if ($LASTEXITCODE -ne 0 -or $actualTree -ne $env:CANDIDATE_TREE) { throw 'Candidate tree differs' }
+          $changed = @(git diff --name-only $env:CANDIDATE_SHA HEAD)
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot verify source diff' }
+          $expected = @('.github/workflows/strategic-packaged-smoke-jan02.yml', 'tools/qa/packaged_smoke/readback.gd', 'tools/qa/packaged_smoke/readback.tscn', 'tools/qa/packaged_smoke/drive.ps1')
+          if (Compare-Object ($changed | Sort-Object) ($expected | Sort-Object)) { throw 'QA branch changed files outside the approved harness' }
+          $out = Join-Path $env:RUNNER_TEMP 'strategic-packaged-smoke'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          @("candidate=$env:CANDIDATE_SHA", "candidate_tree=$actualTree", "harness=$(git rev-parse HEAD)", 'Consumer of already checked artifact 18456259051, run 53273680797. Exact package normal EXE, real named accessibility elements only. Fresh QA-native prologue profile; no user save, no second build and no FPS claims.') | Set-Content -LiteralPath (Join-Path $out 'source.txt') -Encoding utf8NoBOM
+          "CAPTURE_ROOT=$out" >> $env:GITHUB_ENV
+      - name: Install exact official Godot Windows editor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "Godot_v$($env:GODOT_VERSION)-stable_win64.exe.zip"
+          $zip = Join-Path $env:RUNNER_TEMP $name
+          Invoke-WebRequest "https://github.com/godotengine/godot-builds/releases/download/$($env:GODOT_VERSION)-stable/$name" -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:GODOT_ZIP_SHA) { throw 'Official Godot archive SHA-256 mismatch' }
+          $bin = Join-Path $env:RUNNER_TEMP 'strategic-godot'
+          Expand-Archive -LiteralPath $zip -DestinationPath $bin
+          $godot = Get-ChildItem -LiteralPath $bin -Filter '*console.exe' | Select-Object -First 1
+          if (!$godot) { throw 'Missing Godot console executable' }
+          "QA_GODOT=$($godot.FullName)" >> $env:GITHUB_ENV
+      - name: Import game assets in an isolated profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $profileDir = Join-Path $env:RUNNER_TEMP 'strategic-import-profile'
+          New-Item -ItemType Directory -Path $profileDir | Out-Null
+          foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')) { [Environment]::SetEnvironmentVariable($key, $profileDir, 'Process') }
+          $log = Join-Path $env:CAPTURE_ROOT 'import.log'
+          & $env:QA_GODOT --headless --path $PWD.Path --import --log-file $log 2>&1 | Tee-Object -FilePath (Join-Path $env:CAPTURE_ROOT 'import-console.txt')
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $log) -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error|ERROR:' -Quiet)) { throw 'Asset import failed' }
+      - name: Download exact already checked package and report
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release-candidate
+          run-id: 53273680797
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/checked-package
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release-check-report
+          run-id: 53273680797
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/checked-report
+      - name: Verify immutable artifact and extract only runtime members
+        shell: pwsh
+        run: |
+          @'
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          package=root/'checked-package'
+          report=json.loads((root/'checked-report'/'report.json').read_text(encoding='utf-8-sig'))
+          z=package/'BlackDay-0.42.14-Windows-x64.zip'
+          manifest=json.loads((package/'windows-x64.json').read_text(encoding='utf-8-sig'))
+          def sha(p):
+              with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+          expected='f8ac00b20363624fd132d13e69a1fd5b646ea03464defab8838f1f719aa9e198'
+          assert z.stat().st_size==413150664 and sha(z)==expected
+          assert manifest['sha256']==expected and manifest['size']==413150664 and manifest['version']=='0.42.14'
+          assert report['commit']==os.environ['CANDIDATE_SHA'] and report['zip']['sha256']==expected
+          live=report['release_run']
+          assert live['status']=='ok' and live['exit_code']==0 and live['debug_build'] is False
+          assert live['build_commit']==os.environ['CANDIDATE_SHA']
+          assert live['native_library']['versions']['NativeSiegeSession']=={'built':100,'expected':100}
+          dst=root/'verified-runtime'
+          members={'BlackDay.exe','BlackDayUpdater.exe','libblackday.windows.template_release.x86_64.dll'}
+          with zipfile.ZipFile(z) as archive:
+              names=archive.namelist()
+              assert len(names)==3 and set(names)==members and archive.testzip() is None
+              archive.extractall(dst)
+          identity={'source':report['commit'],'artifact_id':18456259051,'zip_sha256':expected,'zip_bytes':413150664,'members':sorted(members)}
+          for f,key,required in [('BlackDay.exe','exe_sha256','1080f24ab89609fa1de24a8d2bfac1781b6f441836bd959abf80961d64890605'),('libblackday.windows.template_release.x86_64.dll','dll_sha256','722ad2f5efc3961826de90feb0c1e31d01d2ac923ee3096e71de104a826ffb52')]:
+              assert sha(dst/f)==report['identity'][key]==required
+              identity[key]=required
+          (pathlib.Path(os.environ['CAPTURE_ROOT'])/'package-identity.json').write_text(json.dumps(identity,indent=2))
+          print('PACKAGED exact checked artifact identity and inner ZIP CRC verified')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Checked package identity mismatch' }
+      - name: Generate real signed source-side native prologue fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $profileDir = Join-Path $env:RUNNER_TEMP 'packaged-native-qa-profile'
+          New-Item -ItemType Directory -Path $profileDir | Out-Null
+          foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')) { [Environment]::SetEnvironmentVariable($key, $profileDir, 'Process') }
+          $dir = Join-Path $PWD.Path 'tools/qa/packaged_smoke'
+          $source = Get-Content -LiteralPath (Join-Path $PWD.Path 'tools/qa/strategic_chapter_real/prologue.gd') -Raw
+          $scene = Get-Content -LiteralPath (Join-Path $PWD.Path 'tools/qa/strategic_chapter_real/prologue.tscn') -Raw
+          $oldRun = '_run = "real_chapter_%d" % OS.get_process_id()'
+          $oldSlot = 'const SLOT := "road"'
+          $oldScript = 'res://tools/qa/strategic_chapter_real/prologue.gd'
+          if ([regex]::Matches($source,[regex]::Escape($oldRun)).Count -ne 1 -or [regex]::Matches($source,[regex]::Escape($oldSlot)).Count -ne 1 -or [regex]::Matches($scene,[regex]::Escape($oldScript)).Count -ne 1) { throw 'Exact QA identity substitution no longer matches' }
+          $generated = $source.Replace($oldRun,'_run = StrategicExpeditionCatalog.EXPANDED').Replace($oldSlot,'const SLOT := "manual"')
+          $generated | Set-Content -LiteralPath (Join-Path $dir 'native_prologue.gd') -Encoding utf8NoBOM
+          $scene.Replace($oldScript,'res://tools/qa/packaged_smoke/native_prologue.gd') | Set-Content -LiteralPath (Join-Path $dir 'native_prologue.tscn') -Encoding utf8NoBOM
+          & $env:QA_GODOT --headless --path $PWD.Path res://tools/qa/packaged_smoke/native_prologue.tscn -- --prep=battery 2>&1 | Tee-Object -FilePath (Join-Path $env:CAPTURE_ROOT 'native-prologue.log')
+          if ($LASTEXITCODE -ne 0 -or (Select-String -LiteralPath (Join-Path $env:CAPTURE_ROOT 'native-prologue.log') -Pattern '^SCRIPT ERROR:|^ERROR:' -Quiet)) { throw 'Actual native prologue failed' }
+          $goals = @(Get-Content -LiteralPath (Join-Path $env:CAPTURE_ROOT 'native-prologue.log') | Where-Object { $_.StartsWith('REAL_EVACUATED ') })
+          if ($goals.Count -ne 1) { throw 'No single verified native evacuation' }
+          $goal = $goals[0].Substring('REAL_EVACUATED '.Length) | ConvertFrom-Json
+          if ($goal.run -ne 'strategic_route_expanded' -or $goal.slot -ne 'manual') { throw 'Wrong authored slot scope' }
+          $matched = @(Get-ChildItem -LiteralPath $profileDir -Filter 'manual.json' -Recurse -File | Where-Object { $_.Directory.Name -eq $goal.run -and $_.Directory.Parent.Name -eq 'story-campaign' })
+          if ($matched.Count -ne 1) { throw 'No unique authenticated road slot' }
+          $relative = [IO.Path]::GetRelativePath($profileDir,$matched[0].FullName)
+          $packedProfile = Join-Path $env:RUNNER_TEMP 'packaged-runtime-qa-profile'
+          Copy-Item -LiteralPath $profileDir -Destination $packedProfile -Recurse
+          $slot = Join-Path $packedProfile $relative
+          if (!(Test-Path -LiteralPath $slot -PathType Leaf) -or (Get-FileHash -LiteralPath $slot).Hash -ne (Get-FileHash -LiteralPath $matched[0].FullName).Hash) { throw 'QA slot clone differed' }
+          # Ordinary local preferences only. Private newly generated QA signed profile and journal untouched.
+          @{language='en';window_mode=0;confine_cursor=$false;native_battles=$true;scale=1} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $((Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $slot)))) 'game-options.json') -Encoding utf8NoBOM
+          "PACKAGE_PROFILE=$packedProfile" >> $env:GITHUB_ENV
+          "PACKAGE_SLOT=$slot" >> $env:GITHUB_ENV
+      - name: Verify initial signed slot; launch normal exported EXE and named controls
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')) { [Environment]::SetEnvironmentVariable($key, $env:PACKAGE_PROFILE, 'Process') }
+          & $env:QA_GODOT --headless --path $PWD.Path res://tools/qa/packaged_smoke/readback.tscn -- --stage=before 2>&1 | Tee-Object -FilePath (Join-Path $env:CAPTURE_ROOT 'before.log')
+          if ($LASTEXITCODE -ne 0 -or (Select-String -LiteralPath (Join-Path $env:CAPTURE_ROOT 'before.log') -Pattern '^SCRIPT ERROR:|^ERROR:' -Quiet)) { throw 'Initial signed road readback failed' }
+          & "$PWD/tools/qa/packaged_smoke/drive.ps1" -Exe (Join-Path $env:RUNNER_TEMP 'verified-runtime/BlackDay.exe') -Slot $env:PACKAGE_SLOT -Output $env:CAPTURE_ROOT
+          & $env:QA_GODOT --headless --path $PWD.Path res://tools/qa/packaged_smoke/readback.tscn -- --stage=after 2>&1 | Tee-Object -FilePath (Join-Path $env:CAPTURE_ROOT 'after.log')
+          if ($LASTEXITCODE -ne 0 -or (Select-String -LiteralPath (Join-Path $env:CAPTURE_ROOT 'after.log') -Pattern '^SCRIPT ERROR:|^ERROR:' -Quiet)) { throw 'Packaged-written signed road readback failed' }
+      - name: Check exact release log and read-only/committed boundaries
+        shell: pwsh
+        run: |
+          @'
+          import json,os,pathlib
+          d=pathlib.Path(os.environ['CAPTURE_ROOT'])
+          def read(stage):
+              lines=[l for l in (d/f'{stage}.log').read_text(encoding='utf-8').splitlines() if l.startswith('PACKAGED_READBACK ')]
+              assert len(lines)==1
+              return json.loads(lines[0].split(' ',1)[1])
+          a,b=read('before'),read('after')
+          assert all(a[k]==b[k] for k in ('run','slot','evacuation_gold','evacuation_powder','evacuation_people','evacuation_civilians','minute','node'))
+          assert a['native_signed_reader'] and b['native_signed_reader'] and a['read_only'] and b['read_only']
+          assert a['choice']=='' and a['acknowledgement']=='' and b['choice']=='listen' and b['acknowledgement']=='continue'
+          assert a['sha256'] != b['sha256'] and not a['marching'] and not b['marching']
+          trace=json.loads((d/'uia-trace.json').read_text(encoding='utf-8'))
+          def one(kind):
+              rows=[x for x in trace if x['kind']==kind]
+              assert len(rows)==1,rows
+              return rows[0]
+          assert one('before')['sha256']==a['sha256']==one('choice_preview_read_only')['sha256']
+          assert one('decision_committed')['sha256'] not in (a['sha256'],b['sha256'])
+          assert one('route_preview_read_only')['sha256']==one('normal_exit')['sha256']==b['sha256']
+          log=(d/'packaged.log').read_text(encoding='utf-8')
+          assert 'Black Day 0.42.14' in log and 'debug=false' in log and os.environ['CANDIDATE_SHA'] in log
+          assert 'SCRIPT ERROR' not in log and 'Parse Error' not in log and 'ERROR:' not in log
+          print('PACKAGED UI VERIFIED normal release EXE, actual authored choice, signed acknowledgement, preview-only route, no march or save-without-confirm')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged UI evidence incomplete' }
+      - name: Upload package identity, normal UI traces and diagnostics (no saves)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: strategic-packaged-ui-smoke
+          path: ${{ runner.temp }}/strategic-packaged-smoke/
+          if-no-files-found: error
