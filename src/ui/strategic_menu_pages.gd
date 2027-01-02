@@ -45,6 +45,12 @@ const MAIN_PAGES: Dictionary[StringName, Array] = {
 			"Two roads and new battles on the road to Reinhard. Separate progress.",
 			""
 		],
+		[
+			&"strategic_expeditions",
+			"Expeditions (experimental)",
+			"Start a separate run or continue a verified save. Existing progress stays.",
+			"",
+		],
 		[&"settings", "Settings", "Options and key bindings.", ""],
 		[&"music", "Music", "Shuffle, the siege's music and your own playlists.", ""],
 		[&"credits", "Credits", "The authors of the music and sounds, and their licenses.", ""],
@@ -112,3 +118,46 @@ const CLOSING: Array[StringName] = [
 	&"story",
 	&"trial",
 ]
+
+
+static func build_pause_card(
+	host: Control,
+	card: PanelContainer,
+	title: Label,
+	body_text: Label,
+	note: Label,
+	gold: Color,
+	pale: Color
+) -> void:
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Under the list, on the menu's side: the picture keeps the other side to itself.
+	card.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	card.offset_left = 60
+	card.offset_right = 520
+	card.offset_top = -210
+	card.offset_bottom = -76
+	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var style: StyleBox = TitleMenuArt.card()
+	if style == null:
+		var plain := StyleBoxFlat.new()
+		plain.bg_color = Color(0.05, 0.06, 0.08, 0.86)
+		plain.border_color = Color(gold, 0.55)
+		plain.border_width_left = 3
+		plain.set_corner_radius_all(4)
+		plain.set_content_margin_all(18)
+		style = plain
+	card.add_theme_stylebox_override("panel", style)
+	host.add_child(card)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 6)
+	card.add_child(body)
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", gold)
+	body.add_child(title)
+	for label: Label in [body_text, note]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = 400
+		label.add_theme_font_size_override("font_size", 18)
+		body.add_child(label)
+	body_text.add_theme_color_override("font_color", pale)
+	note.add_theme_color_override("font_color", Color("c8a45a"))

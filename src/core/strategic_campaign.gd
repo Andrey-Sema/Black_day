@@ -46,25 +46,32 @@ static func begin_evacuated(
 	return campaign if campaign._commit(opening, "the evacuation could not be opened") else null
 
 
-static func load_slot(source: StrategicChapter, run: String, slot: String) -> StrategicCampaign:
+static func read_snapshot(
+	source: StrategicChapter, run: String, slot: String
+) -> StoryStrategicSnapshot:
 	if source == null or not source.valid():
+		return null
+	var saved := Store.load_strategic_slot(run, slot, source.roads)
+	if saved == null or saved.estate == null:
+		return null
+	var policy: Dictionary = saved.live_road.rules if saved.live_road != null else {}
+	if policy != source.live_road_rules or saved.estate.retinue_rules != source.retinue_rules:
+		return null
+	if (
+		saved.estate.retinue_enabled()
+		and saved.estate.base_rules.write() != source.base_rules.write()
+	):
+		return null
+	return saved
+
+
+static func load_slot(source: StrategicChapter, run: String, slot: String) -> StrategicCampaign:
+	var saved := read_snapshot(source, run, slot)
+	if saved == null:
 		return null
 	var campaign := StrategicCampaign.new()
 	campaign.chapter = source
-	campaign.snapshot = Store.load_strategic_slot(run, slot, source.roads)
-	if campaign.snapshot == null or campaign.snapshot.estate == null:
-		return null
-	var journal := campaign.snapshot.live_road
-	var policy: Dictionary = journal.rules if journal != null else {}
-	if policy != source.live_road_rules:
-		return null
-	if campaign.snapshot.estate.retinue_rules != source.retinue_rules:
-		return null
-	if (
-		campaign.snapshot.estate.retinue_enabled()
-		and campaign.snapshot.estate.base_rules.write() != source.base_rules.write()
-	):
-		return null
+	campaign.snapshot = saved
 	Store.recover_strategic_slot(run, slot, source.roads)
 	campaign._record_outcome()  # the game may have closed between the verdict and its record
 	return campaign
@@ -118,23 +125,27 @@ func preview(node: String) -> Dictionary:
 	)
 
 
-## Sends the player's army to the nearest stop towards [param node]: an unfought battle on the
-## way ends the march there.
+## Read-only quote for exactly the route prefix and existing order admission guard.
+func march_quote(node: String) -> Dictionary:
+	return Retinue.march_quote(snapshot, chapter, Retinue.march_plan(preview(node), mission_at))
+
+
+func readiness() -> Dictionary:
+	return Retinue.readiness(snapshot, chapter)
+
+
+## Sends the player's army to the nearest stop towards [param node]: an unfought
+## battle on the way ends the march there.
 func march(node: String) -> bool:
 	if road_enabled() and snapshot.live_road.due_minute >= 0:
 		return _no("wait for the scouts to return")
-	var way := preview(node)
-	if way.is_empty():
+	var plan := Retinue.march_plan(preview(node), mission_at)
+	if plan.is_empty():
 		return _no("no way there")
-	var full: PackedStringArray = way["route"]
-	var route := full
-	var mission := ""
-	for index in range(1, full.size()):
-		mission = mission_at(full[index])
-		if not mission.is_empty():
-			route = full.slice(0, index + 1)
-			break
-	return _commit(Tx.plan(snapshot, chapter.army, route, mission), "the army cannot march now")
+	var route: PackedStringArray = plan["route"]
+	return _commit(
+		Tx.plan(snapshot, chapter.army, route, str(plan["mission"])), "the army cannot march now"
+	)
 
 
 ## Lets the calendar run; stops by itself at a battle and at the end of the week. Returns the

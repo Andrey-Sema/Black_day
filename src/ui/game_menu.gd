@@ -13,6 +13,7 @@ signal strategic_battle_requested(campaign: StrategicCampaign)
 signal strategic_opened(screen: StrategicMapScreen)
 signal strategic_entry_requested
 signal strategic_expanded_entry_requested
+signal strategic_run_requested(expanded: bool, run: String, create: bool)
 
 enum Mode { MAIN, PAUSE }
 
@@ -42,6 +43,8 @@ var page: StringName = FIRST_PAGE
 var standalone_available: Callable
 var campaign_available: Callable
 var strategic_screen: StrategicMapScreen
+var expedition_page: Callable
+var expeditions := preload("res://src/ui/strategic_expedition_picker.gd").new()
 var road_pause: bool = false
 var can_withdraw_road: Callable
 var _strategic_action: StringName = &"strategic"
@@ -139,7 +142,11 @@ func _init() -> void:
 	_footer.add_theme_font_size_override("font_size", 15)
 	_footer.add_theme_color_override("font_color", Color(MUTED, 0.7))
 	_column.add_child(_footer)
-	_build_card()
+	Pages.build_pause_card(self, _card, _card_title, _card_text, _card_note, GOLD, PALE)
+	add_child(expeditions)
+	expeditions.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	expeditions.requested.connect(strategic_run_requested.emit)
+	expeditions.closed.connect(_expeditions_closed)
 
 
 func _ready() -> void:
@@ -149,7 +156,7 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		if strategic_screen == null or not strategic_screen.visible:
+		if not expeditions.visible and (strategic_screen == null or not strategic_screen.visible):
 			_show_items.call_deferred()
 
 
@@ -164,6 +171,7 @@ func _process(delta: float) -> void:
 ## offers "Continue" only when there is a battle to return to.
 func open(new_mode: Mode, can_continue: bool = true) -> void:
 	mode = new_mode
+	expeditions.hide()
 	if is_instance_valid(strategic_screen):
 		strategic_screen.hide()
 	visible = true
@@ -182,6 +190,9 @@ func open(new_mode: Mode, can_continue: bool = true) -> void:
 
 ## Esc: a page past the first goes back to it; then the pause menu closes, the title stays.
 func back() -> void:
+	if expeditions.visible:
+		expeditions.close()
+		return
 	if is_instance_valid(strategic_screen) and strategic_screen.visible:
 		strategic_screen.close()
 		return
@@ -207,17 +218,22 @@ func choose(action: StringName) -> void:
 	if _pages().has(action) and action != FIRST_PAGE:
 		show_page(action)
 		return
-	if action in [&"strategic", &"strategic_expanded"]:
+	if action in [&"strategic", &"strategic_expanded", &"strategic_expeditions"]:
 		if mode == Mode.MAIN:
-			_strategic_action = action
-			var expanded := action == &"strategic_expanded"
-			var entry := (
-				strategic_expanded_entry_requested if expanded else strategic_entry_requested
-			)
-			if entry.get_connections().is_empty():
-				show_strategic(null, expanded)  # standalone map QA, never the game scene
+			if action == &"strategic_expeditions":
+				expeditions.read_page = expedition_page
+				_front.hide()
+				expeditions.open()
 			else:
-				entry.emit()
+				_strategic_action = action
+				var expanded := action == &"strategic_expanded"
+				var entry := (
+					strategic_expanded_entry_requested if expanded else strategic_entry_requested
+				)
+				if entry.get_connections().is_empty():
+					show_strategic(null, expanded)  # standalone map QA, never the game scene
+				else:
+					entry.emit()
 		return
 	if action == &"back":
 		back()
@@ -238,8 +254,11 @@ func choose(action: StringName) -> void:
 func show_strategic(campaign: StrategicCampaign = null, expanded: bool = false) -> void:
 	# Route identity belongs to the actual supplied campaign; graph size only
 	# determines which title button gets focus on return, never save selection.
+	expeditions.hide()
 	var expanded_view := expanded if campaign == null else campaign.chapter.places().size() > 5
 	_strategic_action = &"strategic_expanded" if expanded_view else &"strategic"
+	if campaign != null and campaign.snapshot.run_id.begins_with("exp_"):
+		_strategic_action = &"strategic_expeditions"
 	if strategic_screen == null:
 		strategic_screen = StrategicMapScreen.new()
 		add_child(strategic_screen)
@@ -272,7 +291,14 @@ func _strategic_closed() -> void:
 	_show_items()
 
 
+func _expeditions_closed() -> void:
+	_return_focus = &"strategic_expeditions"
+	_show_items()
+
+
 func say(text: String) -> void:
+	if expeditions.visible:
+		expeditions.say(text)
 	_report = text
 	_subtitle.text = tr(text)
 
@@ -388,10 +414,14 @@ func _make_button(item: Array, action: StringName) -> Button:
 	if _opens_page(action):
 		button.text += "  ›"
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	if target in [&"strategic", &"strategic_expanded"]:
+	if target in [&"strategic", &"strategic_expanded", &"strategic_expeditions"]:
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.custom_minimum_size.x = 310.0
-	var icon := &"strategic" if target == &"strategic_expanded" else _target(action)
+	var icon := (
+		&"strategic"
+		if target in [&"strategic_expanded", &"strategic_expeditions"]
+		else _target(action)
+	)
 	if icon == &"story" and mode == Mode.PAUSE:
 		icon = &"map"
 	button.icon = TitleMenuArt.texture("icon_" + String(icon))
@@ -492,7 +522,7 @@ func _road_hidden(action: StringName) -> bool:
 
 static func _demo_hidden(action: StringName) -> bool:
 	return (
-		action in [&"trial", &"strategic", &"strategic_expanded"]
+		action in [&"trial", &"strategic", &"strategic_expanded", &"strategic_expeditions"]
 		or (
 			action
 			in [&"continue_standalone", &"commander", &"endless", &"assault", &"update_windows"]
@@ -528,41 +558,6 @@ func _item(action: StringName) -> Array:
 		if item[0] == _target(action):
 			return item
 	return []
-
-
-func _build_card() -> void:
-	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Under the list, on the menu's side: the picture keeps the other side to itself.
-	_card.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_card.offset_left = 60
-	_card.offset_right = 520
-	_card.offset_top = -210
-	_card.offset_bottom = -76
-	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	var style: StyleBox = TitleMenuArt.card()
-	if style == null:
-		var plain := StyleBoxFlat.new()
-		plain.bg_color = Color(0.05, 0.06, 0.08, 0.86)
-		plain.border_color = Color(GOLD, 0.55)
-		plain.border_width_left = 3
-		plain.set_corner_radius_all(4)
-		plain.set_content_margin_all(18)
-		style = plain
-	_card.add_theme_stylebox_override("panel", style)
-	add_child(_card)
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 6)
-	_card.add_child(body)
-	_card_title.add_theme_font_size_override("font_size", 24)
-	_card_title.add_theme_color_override("font_color", GOLD)
-	body.add_child(_card_title)
-	for label: Label in [_card_text, _card_note]:
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.custom_minimum_size.x = 400
-		label.add_theme_font_size_override("font_size", 18)
-		body.add_child(label)
-	_card_text.add_theme_color_override("font_color", PALE)
-	_card_note.add_theme_color_override("font_color", Color("c8a45a"))
 
 
 func _style(button: Button, lead: bool) -> void:

@@ -103,12 +103,18 @@ func _open_battle(campaign: StrategicCampaign) -> void:
 	var fight := screen.get("_fight") as Button
 	assert_false(fight.disabled)
 	fight.pressed.emit()
-	await _play(3)
-	assert_true(_scene._road_view, _scene._strategic.problem)
+	assert_true(
+		await _wait_until(func() -> bool: return _scene._road_view), _scene._strategic.problem
+	)
 	if _scene._road_view:
+		# The scene may already have scheduled another batch before the test
+		# pauses the clock. Join the in-flight job and discard unstarted backlog
+		# before reading the worker-owned fixture or sending manual tick budgets.
 		_scene.ticker.paused = true
 		_scene.runner.join()
+		_scene.runner.drop_backlog()
 		await _play(2)
+		assert_false(_scene.runner.is_running())
 		assert_eq(_scene.runner, campaign.battle.presentation_runner())
 		assert_eq(_scene.world, campaign.battle.world())
 		assert_eq(_scene.replay, campaign.battle.presentation_replay())
@@ -187,6 +193,26 @@ func test_title_opens_isolated_prologue_and_requires_cargo_choice() -> void:
 	assert_eq(_scene._story.profile.name, normal)
 
 
+func _assert_bridge_order(before: int, squad_id: int) -> void:
+	# Held frames do not flush actions: wait for the exact recorded native
+	# acceptance, not a fixed number of draws on a busy CI worker.
+	var accepted := await _wait_until(
+		func() -> bool: return _scene.runner.is_ready() and _scene.replay.commands.size() > before
+	)
+	assert_true(accepted, "the bridge accepted the pending HUD action")
+	assert_eq(_scene.replay.commands.size(), before + 1, "exactly one bridge order")
+	if not accepted or _scene.replay.commands.size() != before + 1:
+		return
+	var order := _scene.replay.commands[before] as SetStanceCommand
+	assert_true(order != null)
+	if order == null:
+		return
+	assert_eq(order.stance, SimSquad.Stance.HOLD_GROUND)
+	assert_eq(order.squad_ids, PackedInt32Array([squad_id]))
+	assert_eq(order.queued_at, _scene.world.tick, "first completed frame accepts the order")
+	assert_eq(order.tick, order.queued_at + 1)
+
+
 func test_real_map_battle_order_save_process_reopen_and_outcome() -> void:
 	await _boot()
 	var chapter := _chapter()
@@ -207,15 +233,20 @@ func test_real_map_battle_order_save_process_reopen_and_outcome() -> void:
 	_scene.selection.select_ids(PackedInt32Array([squads[0].id]))
 	var before := _scene.replay.commands.size()
 	_scene._hud.action_requested.emit(&"stance_hold")
-	await _play(4)
-	assert_eq(_scene.replay.commands.size(), before + 1, "exactly one bridge order")
+	await _assert_bridge_order(before, squads[0].id)
 	await _ticks(32)
+	# Save pins the owner's completed native tick, not an earlier rendered
+	# tick. Establish the exact paused boundary before taking the expected value.
+	_scene.runner.join()
+	_scene.runner.drop_backlog()
+	await _play(1)
+	assert_false(_scene.runner.is_running())
 	var tick := _scene.world.tick
 	assert_true(tick >= 32)
 	_scene._hud.menu.open(GameMenu.Mode.PAUSE)
 	assert_false(_scene._hud.menu.has_item(&"restart"))
 	_scene._hud.menu.choose(&"save")
-	await _play(5)
+	assert_true(await _wait_until(func() -> bool: return not _scene._road_view), campaign.problem)
 	assert_false(_scene._road_view, campaign.problem)
 	assert_true(campaign.battle == null)
 	assert_eq(campaign.snapshot.active_tick, tick)

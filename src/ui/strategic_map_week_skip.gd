@@ -14,7 +14,7 @@ func begin(
 	pause: Callable,
 	commit: Callable,
 	scouting: Callable,
-	visual_minutes: int
+	timing: Vector2i
 ) -> void:
 	if active or not DataConvert.to_bool(allowed.call(campaign)):
 		return
@@ -23,7 +23,7 @@ func begin(
 		return
 	# The ordinary pause flush remains a separate synchronous transaction. If
 	# it exposed a stop or refused a save, do not start or retry the week skip.
-	var wanted := campaign.snapshot.turn.minute() + visual_minutes
+	var wanted := campaign.snapshot.turn.minute() + timing.x  # drawn whole minutes
 	var previous_week := campaign.snapshot.turn.week()
 	var was_scouting := DataConvert.to_bool(scouting.call())
 	var already_goal := campaign.at_goal()
@@ -36,15 +36,19 @@ func begin(
 		or not DataConvert.to_bool(allowed.call(campaign))
 	):
 		return
-	active = true
-	_ticket += 1
-	var ticket := _ticket
-	changed.emit(true)
 	var finish := (
 		campaign.snapshot.turn.minute()
 		+ StrategicTurn.WEEK_MINUTES
 		- campaign.snapshot.turn.minute() % StrategicTurn.WEEK_MINUTES
 	)
+	if timing.y >= 0:  # explicit absolute minute, or -1 for the week
+		finish = mini(finish, timing.y)
+	if finish <= campaign.snapshot.turn.minute():
+		return
+	active = true
+	_ticket += 1
+	var ticket := _ticket
+	changed.emit(true)
 	while _ticket == ticket and active and campaign.snapshot.turn.minute() < finish:
 		await tree.process_frame
 		if _ticket != ticket or not active:

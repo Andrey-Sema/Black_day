@@ -38,6 +38,7 @@ var _board: StrategicMapBoard
 var _route: Label
 var _confirm: Button
 var _fight: Button
+var _repair: Button
 var _projection := 1.0
 var _compact := false
 
@@ -67,11 +68,14 @@ func _init() -> void:
 	scroll.resized.connect(_fit_chart_height)
 
 
-func build(board: StrategicMapBoard, route: Label, confirm: Button, fight: Button) -> void:
+func build(
+	board: StrategicMapBoard, route: Label, confirm: Button, fight: Button, repair: Button
+) -> void:
 	_board = board
 	_route = route
 	_confirm = confirm
 	_fight = fight
+	_repair = repair
 	columns.add_child(board)
 	board.size_flags_stretch_ratio = 2.4
 	_details_scroll.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -89,6 +93,8 @@ func build(board: StrategicMapBoard, route: Label, confirm: Button, fight: Butto
 	LOOK.setup_label(route, wide_plan, 19, LOOK.INK)
 	LOOK.setup_button(confirm, wide_plan, "Confirm march", true)
 	LOOK.setup_button(fight, wide_plan, "Enter battle", true)
+	LOOK.setup_button(repair, wide_plan, "", true)
+	repair.hide()
 	compact_action.size_flags_horizontal = SIZE_EXPAND_FILL
 	compact_action.size_flags_vertical = SIZE_SHRINK_CENTER
 
@@ -210,7 +216,7 @@ func _reparent(compact: bool) -> void:
 		_details_scroll.hide()
 		_route.reparent(compact_plan, false)
 		compact_plan.move_child(_route, 0)
-		for button: Button in [_confirm, _fight]:
+		for button: Button in [_confirm, _fight, _repair]:
 			button.reparent(compact_action, false)
 	else:
 		back.reparent(_top, false)
@@ -219,7 +225,7 @@ func _reparent(compact: bool) -> void:
 		_card.reparent(_details_scroll, false)
 		_details_scroll.show()
 		_route.reparent(wide_plan, false)
-		for button: Button in [_confirm, _fight]:
+		for button: Button in [_confirm, _fight, _repair]:
 			button.reparent(wide_plan, false)
 
 
