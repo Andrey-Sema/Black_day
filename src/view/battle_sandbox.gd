@@ -94,6 +94,9 @@ func _ready() -> void:
 	_hud.building_popup.place_requested.connect(_battle_input.arm_placement)
 	_hud.campaign_panel.place_requested.connect(_battle_input.arm_placement)
 	_hud.story.requested.connect(_request_story)
+	_hud.story.music_cue.connect(_feedback.jukebox.play_cue)
+	_story.music_cue.connect(_feedback.jukebox.play_cue)
+	_hud.story.hidden.connect(_feedback.jukebox.stop_cue)
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
 	_hud.options_popup.changed.connect(_apply_options)
 	_hud.music.bind(_feedback.jukebox, _hud.options)
@@ -381,6 +384,8 @@ func _process(delta: float) -> void:
 				_keep_view = true
 				_rebuild(FrameHistory.Event.CAMPAIGN)
 	_hud.journal.visible = not _story.open and not _hud.menu.visible
+	if _story.retreat and not _hud.story.visible:
+		_hud.story.briefing_music = &"menu"
 	_hud.story.visible = _story.open
 	_sync_title_presentation()
 	if _story.open:
@@ -506,8 +511,14 @@ func _process(delta: float) -> void:
 ## readiness check (no world access), and again when the safe frame changes the map.
 func _sync_title_presentation() -> void:
 	var covered := _hud.at_title()
-	var retreat := _hud.story.visible and _story.retreat and not _hud.menu.visible
-	_feedback.cover_music = &"retreat" if retreat else &"menu"
+	var panel := _hud.story
+	if not panel.visible:
+		panel.briefing_music = &"menu"
+	_feedback.cover_music = &"menu"
+	if panel.visible and not _hud.menu.visible:
+		if panel.briefing_music != &"menu":
+			_story.retreat = false
+		_feedback.cover_music = &"retreat" if _story.retreat else panel.briefing_music
 	_feedback.title = covered
 	_voice.covered = covered
 	_sync_native_notice(covered)

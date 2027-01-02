@@ -1,6 +1,8 @@
 class_name StoryFlow
 extends RefCounted
 
+signal music_cue(id: StringName)
+
 const Demo = preload("res://src/core/story_demo.gd")
 const PHASE := CampaignState.Phase
 const DIRECTORY: String = "user://black-day-profile-%s.json"
@@ -96,6 +98,9 @@ func sync(state: CampaignState, changed: bool) -> void:
 			PlatformProgress.record_mission(profile, _db.story)
 			_save(_ending(state))
 			retreat = state.scene_end == "evacuated"
+			var entry := _db.story.nodes[state.story_id]
+			if state.scene_end == "won" and entry.has("success_cue"):
+				music_cue.emit(StringName(str(entry["success_cue"])))
 			open = true
 	elif state.can_manage():
 		_save("Profile checkpoint saved.")

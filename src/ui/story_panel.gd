@@ -4,6 +4,7 @@ extends PanelContainer
 signal requested(action: String, argument: String)
 signal endless_requested
 signal options_requested
+signal music_cue(id: StringName)
 
 const Demo = preload("res://src/core/story_demo.gd")
 const DemoEnd = preload("res://src/ui/story_demo_end.gd")
@@ -21,6 +22,7 @@ const PORTRAITS: Dictionary[String, Texture2D] = {
 ## Keep upgrade rules (renown costs and effects), set by the HUD.
 var keep_rules: KeepRules
 var demo: bool = OS.has_feature("demo")
+var briefing_music: StringName = &"menu"
 var _catalog: StoryCatalog
 var _profile: StoryProfile
 var _map := RouteBoard.new()
@@ -295,6 +297,7 @@ func _briefing(body: VBoxContainer) -> void:
 	_style_button(_offer.decline, false)
 	_style_button(_offer.back, false)
 	_offer.chosen.connect(_select)
+	_offer.music_cue.connect(music_cue.emit)
 	_offer.declined.connect(func() -> void: requested.emit("decline", _selected))
 	body.add_child(_offer)
 	var scene := HBoxContainer.new()
@@ -338,7 +341,7 @@ func _briefing(body: VBoxContainer) -> void:
 
 func _shift_line(delta: int) -> void:
 	_scene_index += delta
-	_show_scene()
+	_show_scene(true)
 
 
 func _deploy_selected() -> void:
@@ -347,11 +350,13 @@ func _deploy_selected() -> void:
 
 
 func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void:
-	var changed := profile != _profile or _prologue_over(catalog, profile)
+	var done := _selected in catalog.prologue and _selected in profile.prologue_done
+	var changed := profile != _profile or done
 	_catalog = catalog
 	_profile = profile
 	var active := _active()
 	if changed or active != _last_active:
+		briefing_music = &"menu"
 		if changed:
 			_last_choice.clear()
 			_profile_name.clear()
@@ -390,6 +395,7 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 	_columns.visible = not finished
 	_upgrades.visible = not finished
 	if finished:
+		briefing_music = &"menu"
 		_return_to_battle.hide()
 		_deploy.disabled = true
 		return
@@ -431,7 +437,7 @@ func _select(id: String) -> void:
 	_last_choice[_act] = id
 	_scene_index = 0
 	_map.highlight(id)
-	_show_scene()
+	_show_scene(true)
 
 
 func _choose_act(act: int) -> void:
@@ -463,16 +469,15 @@ func _active() -> String:
 	return "" if demo and not Demo.includes(_catalog, id) else id
 
 
-## The selected scene before the campaign is behind: the next one is to be shown.
-func _prologue_over(catalog: StoryCatalog, profile: StoryProfile) -> bool:
-	return _selected in catalog.prologue and _selected in profile.prologue_done
-
-
-func _show_scene() -> void:
+func _show_scene(reading: bool = false) -> void:
 	var entry := _catalog.nodes[_selected]
+	if reading:
+		briefing_music = StringName(str(entry.get("briefing_music", "menu")))
 	var script: Array = entry["scene"]
 	_scene_index = clampi(_scene_index, 0, script.size() - 1)
 	var scene: Dictionary = script[_scene_index]
+	if reading and scene.has("cue") and not _offer.insisted:
+		music_cue.emit(StringName(str(scene["cue"])))
 	var speaker := str(scene["speaker"])
 	var foe := _catalog.opponent(DataConvert.to_int(entry["act"]))
 	var assault := _catalog.is_assault(_selected)

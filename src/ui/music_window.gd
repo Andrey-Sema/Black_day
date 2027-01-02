@@ -408,6 +408,9 @@ func _show_score() -> void:
 		&"alarm": "Danger at the gate",
 		&"evacuation": "Evacuation",
 		&"retreat": "Retreat",
+		&"planning": "Route planning",
+		&"personal": "Personal conversation",
+		&"decision": "Council decision",
 		&"victory": "Victory",
 		&"defeat": "Defeat",
 	}

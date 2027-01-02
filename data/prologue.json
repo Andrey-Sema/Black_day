@@ -3,6 +3,7 @@
 	"entries": [
 		{
 			"id": "bruno_drill",
+			"briefing_music": "personal",
 			"name": "Bruno's exercise",
 			"act": 1,
 			"castle": 6,
@@ -21,7 +22,7 @@
 			"relic": "",
 			"scene": [
 				{"speaker": "bruno", "line": "The roads are restless, my lord. Before someone comes in earnest, let us rehearse: my own men will play the enemy, and you will hold the castle."},
-				{"speaker": "bruno", "line": "Blunt blades, padded arrows. Whoever falls gets up in the evening. The walls and the treasury will not suffer."},
+				{"speaker": "bruno", "cue": "retort", "line": "Blunt blades, padded arrows. Whoever falls gets up in the evening. The walls and the treasury will not suffer."},
 				{"speaker": "bruno", "line": "You may refuse, of course. But I taught you to hold a sword, and I ask you: do not meet your first siege unprepared."}
 			],
 			"calendar": [
@@ -43,6 +44,7 @@
 		},
 		{
 			"id": "gang_hunt",
+			"briefing_music": "planning",
 			"name": "The gang at the ford",
 			"act": 1,
 			"castle": 6,
@@ -81,6 +83,8 @@
 		},
 		{
 			"id": "caravan",
+			"success_cue": "luck",
+			"briefing_music": "planning",
 			"name": "The caravan on the eastern road",
 			"act": 1,
 			"castle": 6,
@@ -122,6 +126,7 @@
 		},
 		{
 			"id": "union_siege",
+			"briefing_music": "decision",
 			"name": "The Union at the gates",
 			"act": 1,
 			"castle": 6,
