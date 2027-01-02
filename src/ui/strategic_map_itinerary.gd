@@ -4,6 +4,7 @@ extends VBoxContainer
 ## required and StrategicCampaign decides the march and every stop.
 
 signal selected(node: String)
+signal approaches_changed
 const LOOK = preload("res://src/ui/strategic_map_look.gd")
 
 var _places := OptionButton.new()
@@ -70,6 +71,11 @@ func bind(
 	if not visible:
 		_vignette_mission = ""
 		_sync_vignette()
+		if not _plans.is_empty():
+			_plans.clear()
+			_north.hide()
+			_south.hide()
+			approaches_changed.emit()
 		return
 	if _chapter != campaign.chapter:
 		_chapter = campaign.chapter
@@ -119,6 +125,7 @@ func bind(
 		button.icon = (
 			mission_art if mission_art != null else LOOK.icon(str(LOOK.PLACE_ICONS.get(node, "")))
 		)
+	var previous := _plans
 	_plans = StrategicMapPreview.approaches(campaign)
 	for side: String in ["north", "south"]:
 		var button := _north if side == "north" else _south
@@ -157,6 +164,38 @@ func bind(
 		)
 	else:
 		_complete.text = ""
+	if _plans != previous:
+		approaches_changed.emit()
+
+
+## The existing two Buttons retain their order, labels and signal connections.
+## Only their visual parent changes; compact mode restores the original list.
+func arrange_approaches(host: Container) -> void:
+	var parent := host if host != null else self
+	if _north.get_parent() == parent:
+		return
+	var focused := _north if _north.has_focus() else (_south if _south.has_focus() else null)
+	for button: Button in [_north, _south]:
+		button.reparent(parent, false)
+		button.size_flags_horizontal = SIZE_EXPAND_FILL if host != null else SIZE_FILL
+	if host == null:
+		move_child(_north, _place_list.get_index() + 1)
+		move_child(_south, _north.get_index() + 1)
+	if focused != null:
+		_restore_approach_focus.call_deferred(focused)
+
+
+func has_approaches() -> bool:
+	return visible and _plans.size() == 2
+
+
+func _restore_approach_focus(button: Button) -> void:
+	if (
+		button.is_visible_in_tree()
+		and not button.disabled
+		and get_viewport().gui_get_focus_owner() == null
+	):
+		button.grab_focus()
 
 
 ## The forecast is visual only, beginning with the actual first order.
@@ -212,7 +251,8 @@ func _select_index(index: int) -> void:
 
 
 func _choose(side: String) -> void:
-	if _plans.has(side):
+	var button := _north if side == "north" else _south
+	if _plans.has(side) and button.is_visible_in_tree() and not button.disabled:
 		selected.emit(str(_plans[side]["waypoint"]))
 
 

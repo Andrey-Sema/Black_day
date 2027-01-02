@@ -11816,8 +11816,8 @@ msgstr "Разведчики сейчас не могут выдвинуться
 msgid "the cargo transfer was refused"
 msgstr "Перенос груза отклонён"
 
-msgid "Estimated arrival at %s in %s"
-msgstr "Примерное прибытие: %s через %s"
+msgid "Estimated enemy arrival: %s · %s in %s"
+msgstr "Примерное прибытие врага: %s · %s через %s"
 
 msgid "The northern track"
 msgstr "Северная тропа"
@@ -12226,3 +12226,63 @@ msgstr "Только этот бой, не суммарные потери."
 
 msgid "Returned from deployment: %d (recovering: %d) · lost: %d"
 msgstr "Вернулось из боя: %d (восстанавливаются: %d) · потеряно: %d"
+
+
+msgid "Tactical checkpoint needs recovery"
+msgstr "Нужно восстановить сохранённый бой"
+
+
+msgid "This battle checkpoint is older than the last recorded tactical save."
+msgstr "Эта запись боя старше последнего сохранения."
+
+
+msgid "This battle checkpoint does not match the current expedition preparations."
+msgstr "Эта запись боя не соответствует текущей подготовке экспедиции."
+
+
+msgid "This battle checkpoint cannot be verified on this build."
+msgstr "Эту запись боя невозможно проверить в данной версии игры."
+
+
+msgid "The battle checkpoint changed while checking it."
+msgstr "Запись боя изменилась во время проверки."
+
+
+msgid "Your current signed expedition profile is intact."
+msgstr "Текущий проверенный профиль экспедиции сохранён."
+
+
+msgid "The current expedition profile could not be rechecked. It was not changed."
+msgstr "Не удалось повторно проверить профиль экспедиции. Он не изменён."
+
+
+msgid "Open the signed preparations instead. Tactical progress will not be restored."
+msgstr "Можно вернуться к проверенной подготовке. Ход боя восстановлен не будет."
+
+
+msgid "The previous battle record will be kept separately."
+msgstr "Предыдущая запись боя будет сохранена отдельно."
+
+
+msgid "A safe restart could not be prepared. Return to the chapter; nothing was overwritten."
+msgstr "Безопасно начать заново пока нельзя. Вернитесь к главе: ничего не перезаписано."
+
+
+msgid "Keep battle record and open preparations"
+msgstr "Сохранить запись и вернуться к подготовке"
+
+
+msgid "Back to chapter"
+msgstr "Назад к главе"
+
+
+msgid "The save changed since this warning. Reopen the expedition and try again."
+msgstr "Сохранение изменилось после предупреждения. Откройте экспедицию заново."
+
+
+msgid "The previous battle record could not be preserved. Restart was not started."
+msgstr "Не удалось сохранить прежнюю запись боя. Перезапуск не начат."
+
+
+msgid "The battle record is kept in recovery storage, but restart was refused."
+msgstr "Запись боя сохранена отдельно, но перезапуск отклонён."

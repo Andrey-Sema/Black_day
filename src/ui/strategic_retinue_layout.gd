@@ -13,6 +13,8 @@ const FRAME_INSET := 20.0
 static var _textures: Dictionary[String, Texture2D] = {}
 static var _sharp_source: FontFile
 static var _sharp_font: FontFile
+static var _spin_icons: Dictionary[StringName, Texture2D] = {}
+static var _spin_plates: Dictionary[StringName, StyleBox] = {}
 
 var frame := PanelContainer.new()
 var frame_limit := Vector2(1120.0, 740.0)
@@ -220,8 +222,16 @@ static func squad_icon(row: Dictionary, db: GameDB = null, pixels: float = 44.0)
 
 ## Keep a squad's identity alongside the controls when they fit. The action
 ## flow may wrap inside its own column; on narrow cells it stacks below identity.
-static func compact_squad_row(row: BoxContainer, actions: HFlowContainer, width: float) -> void:
+static func compact_squad_row(
+	row: BoxContainer, actions: HFlowContainer, width: float, identity: Label, compact: bool
+) -> void:
 	row.vertical = width < 470.0
+	if not identity.has_meta("full_squad_text"):
+		identity.set_meta("full_squad_text", identity.text)
+	var full := str(identity.get_meta("full_squad_text"))
+	var caption := StrategicRetinueText.keep_xp_together(full) if compact else full
+	if identity.text != caption:
+		identity.text = caption
 	var natural_width := 0.0
 	var longest := 0.0
 	var count := 0
@@ -237,3 +247,51 @@ static func compact_squad_row(row: BoxContainer, actions: HFlowContainer, width:
 		0.0 if row.vertical else minf(natural_width, maxf(longest, width * 0.62))
 	)
 	actions.size_flags_horizontal = SIZE_EXPAND_FILL if row.vertical else SIZE_SHRINK_END
+
+
+## The original SpinBox is still the sole value/keyboard owner. On small
+## projected screens each of its real arrows gets a 44px target with the
+## existing gold chevron and key-plate palette; desktop theme is untouched.
+static func compact_amount(input: SpinBox, compact: bool) -> void:
+	if input.has_theme_constant_override("buttons_width") == compact:
+		return
+	input.custom_minimum_size.y = 2.0 * TOUCH_HEIGHT if compact else TOUCH_HEIGHT
+	if compact:
+		_prepare_spin_style()
+		input.add_theme_constant_override("buttons_width", int(TOUCH_HEIGHT))
+		input.add_theme_constant_override("buttons_vertical_separation", 0)
+		for key: StringName in _spin_icons:
+			input.add_theme_icon_override(key, _spin_icons[key])
+		for key: StringName in _spin_plates:
+			input.add_theme_stylebox_override(key, _spin_plates[key])
+	else:
+		input.remove_theme_constant_override("buttons_width")
+		input.remove_theme_constant_override("buttons_vertical_separation")
+		for key: StringName in _spin_icons:
+			input.remove_theme_icon_override(key)
+		for key: StringName in _spin_plates:
+			input.remove_theme_stylebox_override(key)
+
+
+static func _prepare_spin_style() -> void:
+	if not _spin_icons.is_empty():
+		return
+	var colors: Array[Color] = [UiTheme.GOLD, UiTheme.INK_BRIGHT, UiTheme.GOLD, UiTheme.FAINT]
+	var plates: Array[StyleBoxFlat] = [
+		UiTheme.key_plate(UiTheme.RAISED, UiTheme.TRIM_BRIGHT, Vector2(2, 2)),
+		UiTheme.key_plate(UiTheme.HOVER, UiTheme.GOLD, Vector2(2, 2)),
+		UiTheme.key_plate(UiTheme.PRESSED, UiTheme.ACCENT, Vector2(2, 2)),
+		UiTheme.key_plate(UiTheme.PANEL_FILL, UiTheme.TRIM, Vector2(2, 2)),
+	]
+	var icon_suffixes: Array[String] = ["", "_hover", "_pressed", "_disabled"]
+	var plate_suffixes: Array[String] = ["", "_hovered", "_pressed", "_disabled"]
+	for direction: String in ["up", "down"]:
+		for i: int in colors.size():
+			var icon := UiTheme._chevron(colors[i]).get_image()
+			if direction == "up":
+				icon.flip_y()
+			icon.resize(26, 24, Image.INTERPOLATE_BILINEAR)
+			_spin_icons[StringName(direction + icon_suffixes[i])] = ImageTexture.create_from_image(
+				icon
+			)
+			_spin_plates[StringName(direction + "_background" + plate_suffixes[i])] = plates[i]

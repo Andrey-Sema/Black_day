@@ -26,6 +26,7 @@ var _actions := HFlowContainer.new()
 var _scroll := ScrollContainer.new()
 var _card_rows: Array[BoxContainer] = []
 var _card_actions: Array[HFlowContainer] = []
+var _card_identities: Array[Label] = []
 var _train_buttons: Dictionary[int, Button] = {}
 var _recruit_button: Button
 var _extent := Vector2.ZERO
@@ -104,7 +105,9 @@ func _fit(extent: Vector2) -> void:
 	_list.columns = 2 if extent.x >= TWO_COLUMN_WIDTH else 1
 	var cell_width := (extent.x - 40.0 - (_list.columns - 1) * 8.0) / _list.columns
 	for i in _card_rows.size():
-		Layout.compact_squad_row(_card_rows[i], _card_actions[i], cell_width)
+		Layout.compact_squad_row(
+			_card_rows[i], _card_actions[i], cell_width, _card_identities[i], _compact
+		)
 	if is_instance_valid(_recruit_button):
 		var wrap := extent.x < 520.0
 		_recruit_button.autowrap_mode = (
@@ -147,6 +150,7 @@ func offer(value: Dictionary, campaign: StrategicCampaign) -> void:
 	_clear(_list)
 	_card_rows.clear()
 	_card_actions.clear()
+	_card_identities.clear()
 	_page_revision += 1
 	_train_buttons.clear()
 	if is_instance_valid(_recruit_button):
@@ -200,7 +204,9 @@ func _add_squad(row: Dictionary, quotes: Array, value: Dictionary, db: GameDB) -
 	identity.size_flags_horizontal = SIZE_EXPAND_FILL
 	row_layout.add_child(identity)
 	identity.add_child(Layout.squad_icon(row, db, 36.0))
-	StrategicRetinuePanel._label(identity, StrategicRetinueText.squad(row, db), 16)
+	_card_identities.append(
+		StrategicRetinuePanel._label(identity, StrategicRetinueText.squad(row, db), 16)
+	)
 	var actions := HFlowContainer.new()
 	actions.add_theme_constant_override("h_separation", 6)
 	row_layout.add_child(actions)

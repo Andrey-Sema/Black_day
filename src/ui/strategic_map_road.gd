@@ -128,10 +128,10 @@ func _sighting(enemy: String, row: Dictionary) -> String:
 		)
 	var age := DataConvert.to_int(row.get("age", 0))
 	var eta := DataConvert.to_int(row.get("eta_minutes", -1))
-	var line := (
-		tr("Last report: %s · %s · %s ago")
-		% [tr(_campaign.chapter.army_name(enemy)), location, _duration(age)]
-	)
+	var army := tr(_campaign.chapter.army_name(enemy))
+	if army.is_empty():
+		army = tr("Enemy")
+	var line := tr("Last report: %s · %s · %s ago") % [army, location, _duration(age)]
 	if DataConvert.to_bool(row.get("stale", false)):
 		return line + "\n" + tr("Report is old; present position unknown.")
 	var pursuit_to := str(row.get("pursuit_to", ""))
@@ -139,8 +139,8 @@ func _sighting(enemy: String, row: Dictionary) -> String:
 		line += (
 			"\n"
 			+ (
-				tr("Estimated arrival at %s in %s")
-				% [tr(_campaign.chapter.place(pursuit_to)), _duration(eta)]
+				tr("Estimated enemy arrival: %s · %s in %s")
+				% [army, tr(_campaign.chapter.place(pursuit_to)), _duration(eta)]
 			)
 		)
 	elif eta >= 0:
