@@ -36,6 +36,8 @@ func _input_refusal(state: CampaignState, db: GameDB, generation: int) -> String
 		or (state.story_assault and state.phase == CampaignState.Phase.RAID)
 	):
 		return "admission: the campaign is in another phase"
+	if Realized.state_has_vest(state) and not state.audit().is_empty():
+		return "expedition vest: the campaign ledger does not reconcile"
 	return ""
 
 
@@ -69,6 +71,7 @@ func begin(
 	var pilot := rebuilt
 	var proposal: Replay
 	var frozen := ""
+	var vest_authorized := false
 	if source == null:
 		proposal = CampaignBattle.scenario(state, db)
 		source = BattleSetup.from_replay(db, proposal)
@@ -84,6 +87,7 @@ func begin(
 			return SiegeRefusal.no("realized expedition: different campaign proposal or topology")
 		source = canonical
 		frozen = proposal.to_json()
+		vest_authorized = Realized.state_has_vest(state)
 	if (
 		not _bind_written(state, db, source, proposal, presentation)
 		or (
@@ -99,7 +103,7 @@ func begin(
 	):
 		return false
 	session = (
-		SiegeSession.start_expedition(source, generation)
+		SiegeSession.start_expedition(source, generation, vest_authorized)
 		if state.story_assault
 		else SiegeSession._begin_defense(source, generation, pilot)
 	)

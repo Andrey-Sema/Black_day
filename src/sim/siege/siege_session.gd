@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 16000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 97
+const VERSION: int = 98
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -389,7 +389,9 @@ static func _open() -> Object:
 
 ## Only accepts the fresh world created by BattleSetup before its first step.
 ## On success the setup is no longer a solver. No SimWorld is retained.
-static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
+static func start_expedition(
+	source: SimWorld, generation: int, vest_authorized := false
+) -> SiegeSession:
 	var kernel := _open()
 	if kernel == null:
 		return null
@@ -401,7 +403,7 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 		return null
 	templates.siege_tuning = source.siege_tuning
 	templates.castle_balance = source.castle_balance
-	var captured := Roster.capture(source, templates)
+	var captured := Roster.capture(source, templates, vest_authorized)
 	if SiegeRefusal.hit(captured.is_empty(), "the expedition's roster"):
 		return null
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)

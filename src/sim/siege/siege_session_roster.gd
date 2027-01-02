@@ -4,6 +4,7 @@ extends RefCounted
 ## A refusal doesn't touch either the live world or the native owner.
 const VERSION := 5
 const VEST_VERSION := 6
+const EXPEDITION_VEST_VERSION := 7
 const HeroGear = preload("res://src/sim/siege/siege_session_hero_gear.gd")
 ## The stance column of a defender that starts holding ground in Mode.HOLD.
 const HOLDING: int = 3
@@ -20,7 +21,7 @@ const GUARDS: Array[StringName] = [
 ]
 
 
-static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
+static func capture(world: SimWorld, templates: SimWorld, vest_authorized := false) -> Dictionary:
 	if (
 		world == null
 		or templates == null
@@ -43,6 +44,8 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 	var garrison: Array = []
 	var actors := PackedFloat64Array()
 	var version := VEST_VERSION if HeroGear.has_armor(world) else VERSION
+	if version == VEST_VERSION and world.assault_player != null:
+		version = EXPEDITION_VEST_VERSION
 	var initial := PackedFloat64Array([version, world.squads.size(), world.units.size()])
 	var definitions := PackedFloat64Array()
 	var indexes := {}
@@ -58,7 +61,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 		var guard := s.autonomous_guard and world.siege.keep.defense != null
 		if (
 			not _ready_squad(s, rows.size() + 1, patrol, guard, _holding(s, world))
-			or not _hero_gear_fits(s, world)
+			or not _hero_gear_fits(s, world, vest_authorized)
 			or not _hero_mastery_fits(s, world)
 			or world.get_squad(s.id) != s
 		):
@@ -209,7 +212,7 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 			]
 		)
 	)
-	if out[0] == VEST_VERSION:
+	if out[0] == VEST_VERSION or out[0] == EXPEDITION_VEST_VERSION:
 		out.append(world.db.rules.heroes.vest_armor if s.hero_gear == HeroProgress.Gear.VEST else 0)
 	for piece in s.wall_modules:
 		out.append(piece)
@@ -317,8 +320,8 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool, guard := false, hel
 	return s.team == 0 or s.drill == null or not (s.drill.fearless or s.drill.engine_percent)
 
 
-static func _hero_gear_fits(s: SimSquad, world: SimWorld) -> bool:
-	return HeroGear.fits(s, world)
+static func _hero_gear_fits(s: SimSquad, world: SimWorld, vest_authorized := false) -> bool:
+	return HeroGear.fits(s, world, vest_authorized)
 
 
 ## Inspiring uses the existing captain's VETERAN and AURA fields, including the
