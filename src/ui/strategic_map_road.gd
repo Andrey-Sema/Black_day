@@ -8,6 +8,7 @@ signal refused
 
 const LOOK = preload("res://src/ui/strategic_map_look.gd")
 
+var before_action: Callable
 var _campaign: StrategicCampaign
 var _scout := Button.new()
 var _intel := Label.new()
@@ -196,19 +197,35 @@ func _refresh_transfer_actions() -> void:
 	_unload.disabled = _busy or not _transfer.visible or _amount.value > _limit(false)
 
 
+func _ready_action() -> bool:
+	return (
+		not _busy
+		and _campaign != null
+		and before_action.is_valid()
+		and DataConvert.to_bool(before_action.call())
+		and _campaign.snapshot.pending_request() == null
+	)
+
+
 func _dispatch() -> void:
-	if _busy:
+	if _scout.disabled or not _ready_action():
 		return
-	if _campaign != null and _campaign.scout_road():
+	if _campaign.scout_road():
 		committed.emit()
 	else:
 		refused.emit()
 
 
 func _move(loading: bool) -> void:
-	if _busy:
+	var button := _load if loading else _unload
+	if button.disabled:
 		return
-	if _campaign != null and _campaign.transfer_road_convoy(_kind(), int(_amount.value), loading):
+	# The refreshed panel may clamp the spinbox; preserve the precise request.
+	var kind := _kind()
+	var amount := int(_amount.value)
+	if not _ready_action():
+		return
+	if _campaign.transfer_road_convoy(kind, amount, loading):
 		committed.emit()
 	else:
 		refused.emit()

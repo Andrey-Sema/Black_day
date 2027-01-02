@@ -44,6 +44,17 @@ func request_expedition(expanded: bool, run: String, create: bool) -> void:
 	request(&"expedition", run)
 
 
+## Back or another title action may hide the picker before a busy worker
+## gives the request its first safe frame. Once admitted, pending is already
+## empty; leaving the actual prologue is not a cancellation of its profile.
+func cancel_expedition_request() -> void:
+	if pending == &"expedition":
+		pending = &""
+		token = ""
+		pending_expanded = false
+		pending_create = false
+
+
 func expedition_page(index: int) -> Dictionary:
 	return StrategicExpeditionCatalog.page(base_db, index)
 

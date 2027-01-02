@@ -313,6 +313,20 @@ def panel(selected: bool) -> str:
     field = "#302b22" if selected else "#222621"
     ring = "#d9b47a" if selected else "#ad8b5a"
     low = "#694a30" if selected else "#4d3e2c"
+    # The normal panel is used as a large 9-slice backdrop. Patina in its
+    # 56x56 stretchable center grows into blurry spots on wide/tall cards.
+    # Keep marks inside the four fixed 20px corners, with a 3px filter
+    # guard. Preserve the existing selected variant and all frame geometry.
+    patina_clip = (
+        '<clipPath id="panel_center"><rect x="9" y="9" width="78" height="78" rx="4"/></clipPath>'
+        if selected
+        else (
+            '<clipPath id="panel_center"><rect x="9" y="9" width="8" height="8"/>'
+            '<rect x="79" y="9" width="8" height="8"/>'
+            '<rect x="9" y="79" width="8" height="8"/>'
+            '<rect x="79" y="79" width="8" height="8"/></clipPath>'
+        )
+    )
     corner = """
 <path d="M7 17 L7 9 Q7 7 9 7 H17 L13 10 L10 13 Z" fill="url(#rim)" stroke="#33271e"
  stroke-width="1.4" stroke-linejoin="round"/>
@@ -336,7 +350,7 @@ def panel(selected: bool) -> str:
 <g transform="translate(0 96) scale(1 -1)">{corner}</g>
 <g transform="translate(96 96) scale(-1 -1)">{corner}</g>
 """,
-        '<clipPath id="panel_center"><rect x="9" y="9" width="78" height="78" rx="4"/></clipPath>',
+        patina_clip,
     )
 
 

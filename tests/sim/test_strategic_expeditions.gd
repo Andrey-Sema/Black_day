@@ -383,3 +383,49 @@ func test_new_expedition_capacity_bounds_exact_signed_two_phase_record() -> void
 	assert_eq(FileAccess.get_file_as_bytes(journal), before)
 	assert_eq(CampaignFile.write_checkpoint("corrupt", journal), OK)
 	assert_false(SaveJournal.new_mark_capacity(next_paths, journal))
+
+
+func test_back_cancels_pending_new_expedition_before_safe_frame() -> void:
+	await _boot()
+	var menu := _scene._hud.menu
+	var before := Catalog.ids().size()
+	var journal := FileAccess.get_file_as_bytes(SaveJournal.PATH)
+	var panel := _picker()
+	(panel.get("_new_base") as Button).pressed.emit()
+	assert_eq(_scene._strategic.pending, &"expedition")
+	menu.back()
+	assert_false(panel.visible)
+	assert_eq(_scene._strategic.pending, &"", "no deferred action survives leaving picker")
+	await _play(8)
+	assert_eq(Catalog.ids().size(), before)
+	assert_eq(FileAccess.get_file_as_bytes(SaveJournal.PATH), journal)
+	assert_false(_scene._story.strategic_prologue)
+	assert_true(menu.visible)
+
+	# Reopening before a ready frame does not resurrect the canceled choice.
+	panel = _picker()
+	(panel.get("_new_base") as Button).pressed.emit()
+	menu.back()
+	panel = _picker()
+	(panel.get("_new_more") as Button).pressed.emit()
+	(panel.get("_new_more") as Button).pressed.emit()
+	assert_true(await _wait_until(func() -> bool: return _scene._story.strategic_prologue))
+	assert_eq(
+		Catalog.mode_of(_scene._story.profile.name), 1, "only the new explicit expanded choice"
+	)
+	assert_eq(Catalog.ids().size(), before + 1, "same-frame double press still creates one run")
+
+
+func test_cancel_then_other_title_mode_does_not_open_expired_expedition() -> void:
+	await _boot()
+	var before := Catalog.ids().size()
+	var menu := _scene._hud.menu
+	var panel := _picker()
+	(panel.get("_new_more") as Button).pressed.emit()
+	menu.back()
+	menu.choose(&"commander")
+	await _play(8)
+	assert_eq(Catalog.ids().size(), before, "no canceled profile durably created")
+	assert_false(_scene._story.strategic_prologue)
+	assert_eq(_scene.scenario, 1)
+	assert_true(_scene._battle_active(), "the later title choice remains the active mode")

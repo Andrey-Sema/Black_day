@@ -10,6 +10,7 @@ const LOOK = preload("res://src/ui/strategic_map_look.gd")
 const READOUT = preload("res://src/ui/strategic_map_readout.gd")
 const PIN_LAYOUT = preload("res://src/view/strategic_map_pin_layout.gd")
 const GEO = preload("res://src/view/strategic_map_trails.gd")
+const PIN_FACE = preload("res://src/view/strategic_map_pin_face.gd")
 
 var _chapter: StrategicChapter
 var _pins: Dictionary[String, Button] = {}
@@ -21,6 +22,8 @@ var _cargo_visible := false
 var _pin_tint: Dictionary[String, Color] = {}
 var _pin_names: Dictionary[String, String] = {}
 var _pin_icons: Dictionary[String, Texture2D] = {}
+var _pin_contested: Dictionary[String, bool] = {}
+var _pin_locale := ""
 var _numbered := false
 var _caption_check_queued := false
 var _caption_rejected_at := Rect2()
@@ -63,6 +66,9 @@ func _init() -> void:
 
 
 func bind(campaign: StrategicCampaign) -> void:
+	var retain := _numbered and campaign.chapter == _chapter
+	var changed := not retain or _pin_locale != TranslationServer.get_locale()
+	_pin_locale = TranslationServer.get_locale()
 	if campaign.chapter != _chapter:
 		_chapter = campaign.chapter
 		_chart = LOOK.chart(_chapter)
@@ -93,24 +99,41 @@ func bind(campaign: StrategicCampaign) -> void:
 		var site := holdings.site_at(node)
 		var controller := holdings.controller_of(site)
 		var mission := campaign.mission_at(node)
-		_pin_names[node] = tr(_chapter.place(node))
+		var name_text := tr(_chapter.place(node))
 		var mission_art := LOOK.mission_icon(mission)
-		_pin_icons[node] = (
+		var icon := (
 			mission_art if mission_art != null else LOOK.icon(str(LOOK.PLACE_ICONS.get(node, "")))
 		)
-		pin.tooltip_text = "%s\n%s" % [_pin_names[node], _ownership(controller)]
-		if not mission.is_empty():
+		var tint := _tint(controller)
+		var contested := not mission.is_empty()
+		var style_changed: bool = (
+			not retain or _pin_tint.get(node) != tint or _pin_contested.get(node) != contested
+		)
+		changed = (
+			changed
+			or style_changed
+			or _pin_names.get(node) != name_text
+			or _pin_icons.get(node) != icon
+		)
+		_pin_names[node] = name_text
+		_pin_icons[node] = icon
+		pin.tooltip_text = "%s\n%s" % [name_text, _ownership(controller)]
+		if contested:
 			pin.tooltip_text += "\n" + tr("Battle ahead")
 		if not site.is_empty() and holdings.title_of(site) != controller:
 			pin.tooltip_text += "\n" + tr("Legal owner: %s") % _ownership(holdings.title_of(site))
 		pin.accessibility_name = pin.tooltip_text
-		_pin_tint[node] = _tint(controller)
-		_style_pin(pin, _pin_tint[node], not mission.is_empty())
+		_pin_tint[node] = tint
+		_pin_contested[node] = contested
+		if style_changed:
+			PIN_FACE.style(pin, tint, contested)
 		pin.set_pressed_no_signal(node == _selected)
-	_legend.text = (
-		"%s   •   %s" % [tr("Green: our column / holdings"), tr("Red: Union army / occupation")]
-	)
-	_layout_pins()
+	# Keep only fixed numbered pins; deferred caption font minima still reflow.
+	if changed:
+		_layout_pins()
+	else:
+		_trails.queue_redraw()
+		_markers.queue_redraw()
 
 
 func resize_projection(projection: float) -> void:
@@ -176,6 +199,7 @@ func _rebuild_pins() -> void:
 	_pin_names.clear()
 	_pin_icons.clear()
 	_pin_tint.clear()
+	_pin_contested.clear()
 	_caption_rejected_at = Rect2()
 	for node: String in _chapter.places():
 		var pin := Button.new()
@@ -187,6 +211,9 @@ func _rebuild_pins() -> void:
 		pin.pressed.connect(selected.emit.bind(node))
 		pin.minimum_size_changed.connect(_queue_caption_check)
 		_pins[node] = pin
+		var face := PIN_FACE.new()
+		pin.add_child(face)
+		face.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		add_child(pin)
 
 
@@ -196,7 +223,6 @@ func _pin_extent() -> Vector2:
 	return Vector2(minf(width, _map_rect.size.x * 0.28), LOOK.scaled_target(60.0, _projection, 43))
 
 
-## The number is the authored list index, reused by the location selector.
 func number(node: String) -> int:
 	return _chapter.places().find(node) + 1 if _chapter != null else 0
 
@@ -246,6 +272,7 @@ func _layout_classic() -> void:
 		var lo := _map_rect.position + Vector2(5, 5)
 		var hi := (_map_rect.end - button.size - Vector2(5, 5)).max(lo)
 		button.position = anchored.clamp(lo, hi)
+		(button.get_node("NumberedFace") as PIN_FACE).configure(button, null, _projection, false)
 
 
 ## Longer translated captions may expand beyond an allocated grid cell even
@@ -310,6 +337,9 @@ func _set_expanded_pins(placement: Dictionary, extent: Vector2) -> void:
 		)
 		button.add_theme_constant_override("icon_max_width", LOOK.scaled_font(27, _projection, 20))
 		button.size = extent
+		(button.get_node("NumberedFace") as PIN_FACE).configure(
+			button, _pin_icons.get(node) as Texture2D, _projection, _numbered
+		)
 		if button.visible:
 			button.position = placement[node]
 
@@ -372,31 +402,6 @@ func _tint(actor: String) -> Color:
 	if actor == _chapter.player:
 		return LOOK.FRIENDLY
 	return LOOK.HOSTILE if actor == "union" else LOOK.UNKNOWN
-
-
-static func _style_pin(pin: Button, tint: Color, contested: bool) -> void:
-	var trim := Color("c88957") if contested else Color(tint, 0.70)
-	var idle := UiTheme.key_plate(Color("251a13", 0.91), trim, Vector2(8.0, 3.0))
-	idle.border_width_left = 3
-	idle.shadow_color = Color("120e0a", 0.64)
-	idle.shadow_size = 4
-	var hover := idle.duplicate() as StyleBoxFlat
-	hover.bg_color = Color("483220")
-	var pressed := idle.duplicate() as StyleBoxFlat
-	pressed.border_color = LOOK.GOLD
-	pressed.bg_color = Color("5d3c20")
-	var focus := idle.duplicate() as StyleBoxFlat
-	focus.draw_center = false
-	focus.border_color = LOOK.INK
-	focus.set_expand_margin_all(2.0)
-	pin.add_theme_stylebox_override("normal", idle)
-	pin.add_theme_stylebox_override("hover", hover)
-	pin.add_theme_stylebox_override("pressed", pressed)
-	pin.add_theme_stylebox_override("hover_pressed", pressed)
-	pin.add_theme_stylebox_override("focus", focus)
-	pin.add_theme_color_override("font_color", LOOK.INK)
-	pin.add_theme_color_override("font_hover_color", Color.WHITE)
-	pin.add_theme_color_override("font_pressed_color", LOOK.GOLD)
 
 
 func _paint_terrain() -> void:

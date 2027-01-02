@@ -488,3 +488,65 @@ func _tap(control: Control) -> void:
 		Input.parse_input_event(event)
 		Input.flush_buffered_events()
 	await frames(5)
+
+
+func test_scaled_modal_fonts_are_scoped_and_portrait_heading_does_not_split_words() -> void:
+	TranslationServer.set_locale("ru")
+	_small_window()
+	tree.root.size = Vector2i(390, 740)
+	var outside := Label.new()
+	_host.add_child(outside)
+	var original := outside.get_theme_font("font") as FontFile
+	assert_true(original != null and original.has_char(0x041F))
+	var before := original.oversampling
+	_panel = StrategicRetinuePanel.new()
+	_host.add_child(_panel)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.offer(_offer())
+	await frames(6)
+	var crisp := _panel._confirm.get_theme_font("font") as FontFile
+	assert_true(crisp != original, "scaled modal uses its own vector font")
+	assert_eq(crisp.oversampling, 1.0, "explicit physical-pixel font rasterization")
+	assert_eq(original.oversampling, before, "global font unchanged")
+	assert_true(outside.get_theme_font("font") == original)
+	assert_true(_panel._risk.get_theme_font("font") == crisp)
+	assert_true(_panel._gold.get_line_edit().get_theme_font("font") == crisp)
+	assert_true(_panel._choices[1].get_popup().get_theme_font("font") == crisp)
+	assert_true(_panel._source.get_popup().get_theme_font("font") == crisp)
+	var title: Label
+	for node: Node in _panel.find_children("*", "Label", true, false):
+		var label := node as Label
+		if label.text == "Prepare the retinue":
+			title = label
+			break
+	assert_true(title != null)
+	if title != null:
+		var word := (
+			title
+			. get_theme_font("font")
+			. get_string_size(
+				"Подготовить",
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1.0,
+				title.get_theme_font_size("font_size")
+			)
+			. x
+		)
+		print("MODAL_HEADING portrait_width=", title.size.x, " first_word=", word)
+		assert_true(title.size.x >= word, "first heading word fits without a mid-word split")
+		_panel._resource_toggle.pressed.emit()
+		await frames(4)
+		assert_true(title.size.x >= word, "first word also fits on the resources page")
+	var base := StrategicBasePanel.new()
+	_host.add_child(base)
+	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var campaign := StrategicCampaign.new()
+	campaign.chapter = StrategicChapter.load_default(GameDB.load_default(SimWorld.TICK_RATE))
+	base.offer(_base_value(), campaign)
+	await frames(6)
+	assert_true(base._back.get_theme_font("font") == crisp, "same cached font across scaled modals")
+	tree.root.size = Vector2i(1920, 1080)
+	await frames(6)
+	assert_true(_panel._confirm.get_theme_font("font") == original, "desktop font restored")
+	assert_true(base._back.get_theme_font("font") == original, "desktop font restored")
+	assert_eq(original.oversampling, before)

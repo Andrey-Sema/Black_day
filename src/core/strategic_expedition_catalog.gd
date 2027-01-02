@@ -92,9 +92,15 @@ static func page(db: GameDB, index: int = 0) -> Dictionary:
 	for i in range(current * PAGE_SIZE, mini((current + 1) * PAGE_SIZE, runs.size())):
 		var run := runs[i]
 		var mode := mode_of(run)
-		if not chapters.has(mode):
+		# A prologue-only row needs no road policy. Still verify its profile
+		# and current journal. checked_row loads the chapter if a road appears
+		# after this read of the independent slot's presence.
+		if (
+			not chapters.has(mode)
+			and FileAccess.file_exists(StoryCampaignCheckpoint.slot_path(run, SLOT))
+		):
 			chapters[mode] = StrategicChapter.load_default(db, mode == 1)
-		rows.append(checked_row(db, run, chapters[mode]))
+		rows.append(checked_row(db, run, chapters.get(mode) as StrategicChapter))
 	return {"rows": rows, "page": current, "pages": pages}
 
 

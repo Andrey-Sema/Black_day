@@ -89,6 +89,8 @@ func _init() -> void:
 	_contact.back_requested.connect(close)
 	_road.committed.connect(_refresh)
 	_road.refused.connect(_show_problem)
+	_road.before_action = _pause_clock.bind(true)
+	_retinue.before_open = _pause_clock
 	add_child(_dialogue)
 	_dialogue.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_dialogue.mouse_filter = MOUSE_FILTER_IGNORE
@@ -239,9 +241,8 @@ func _process(delta: float) -> void:
 
 
 func select_place(node: String) -> void:
-	if campaign == null or _dialogue_blocked or _skip.active:
+	if campaign == null or _dialogue_blocked or _skip.active or not _pause_clock():
 		return
-	_pause_clock()
 	_destination = node
 	_update_route()
 
@@ -249,13 +250,15 @@ func select_place(node: String) -> void:
 func confirm_march() -> void:
 	if not _can_march():
 		return
+	var shown := _preview
+	if not (_pause_clock() and _can_march() and StrategicMapPreview.same_order(shown, _preview)):
+		return
 	if not campaign.march(_destination):
 		_show_problem()
 		return
 	_destination = ""
 	_preview.clear()
 	_paused = false
-	_elapsed = 0.0
 	_set_notice(tr("March ordered. The calendar is running."))
 	_refresh()
 
@@ -297,17 +300,25 @@ func _toggle_clock() -> void:
 		_pause_clock()
 
 
-func _pause_clock() -> void:
+func _pause_clock(resume: bool = false) -> bool:
+	var wanted := campaign.snapshot.turn.minute() + floori(_elapsed) if campaign != null else 0
+	var running := resume and not _paused
+	var waiting := campaign != null and campaign.snapshot.pending_request() != null
 	_skip.cancel()
 	_paused = true
 	if _can_advance() and _elapsed >= 1.0:
 		_commit_clock(floori(_elapsed))
 	_elapsed = 0.0
+	# Do not issue a later action through a contact, dialogue, or failed/partial commit.
+	var ready := _can_journal() and campaign.snapshot.turn.minute() == wanted
+	ready = ready and (waiting or campaign.snapshot.pending_request() == null)
+	_paused = not (ready and running and _can_advance())
 	if campaign != null:
 		board.animate(0)
 		_clock.text = _readout.clock(campaign, 0)
 		_update_travel(0, true)
 		_refresh_actions()
+	return ready
 
 
 func _commit_clock(minutes: int) -> void:
@@ -364,16 +375,13 @@ func _can_march() -> bool:
 
 
 func _request_battle() -> void:
-	if (
-		_skip.active
-		or campaign == null
-		or _dialogue_blocked
-		or _retinue.blocked()
-		or not _readiness.fight_ready
-		or campaign.snapshot.pending_request() == null
+	if not (
+		_can_journal()
+		and _readiness.fight_ready
+		and campaign.snapshot.pending_request() != null
+		and _pause_clock()
 	):
 		return
-	_pause_clock()
 	if battle_requested.get_connections().is_empty():
 		_set_notice(tr("The battle scene is not connected in this build."))
 	elif not _retinue.offer_battle(campaign):
@@ -381,8 +389,6 @@ func _request_battle() -> void:
 
 
 func _retinue_opened(opened: bool) -> void:
-	if opened:
-		_pause_clock()
 	_margin.visible = not opened
 	_contact.covered(opened or _dialogue_blocked or _skip.active)
 	_refresh_actions()
@@ -461,10 +467,11 @@ func _refresh_actions() -> void:
 	_fight.disabled = _dialogue_blocked or _skip.active or not _readiness.fight_ready
 	_readiness.button.visible = not _readiness.kind.is_empty()
 	_readiness.button.disabled = not _can_journal()
-	if _readiness.button.visible:
+	_margin.arrival.disabled = not _paused or _elapsed >= 1.0 or not _can_journal()
+	if _readiness.button.visible or _margin.arrival.visible:
 		_confirm.visible = false
 		_fight.visible = false
-	_retinue.base_button.disabled = _dialogue_blocked or _skip.active
+	_retinue.base_button.disabled = not _can_journal()
 	_journal.disabled = not _can_journal()
 	_fight.text = (
 		tr("Continue battle")
@@ -496,18 +503,14 @@ func _request_readiness() -> void:
 	if not _can_journal():
 		return
 	if _readiness.kind == "muster":
-		_pause_clock()
-		if _can_journal() and _readiness.kind == "muster":
+		if _pause_clock() and _readiness.kind == "muster":
 			_retinue.base_button.pressed.emit()
 	elif _readiness.kind == "wait" and _can_advance() and not StrategicMapPreview.moving(campaign):
 		end_week(_readiness.wait_minute)
 
 
 func _request_story_journal() -> void:
-	if not _can_journal():
-		return
-	_pause_clock()
-	if _can_journal():
+	if _can_journal() and _pause_clock():
 		story_journal_requested.emit()
 
 

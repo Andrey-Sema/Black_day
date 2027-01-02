@@ -32,6 +32,7 @@ var _card_rows: Array[BoxContainer] = []
 var _card_actions: Array[HFlowContainer] = []
 var _muster_art := Layout.adornment("retinue_muster", Vector2(160.0, 40.0))
 var _resource_toggle := Button.new()
+var _title: Label
 var _footer := BoxContainer.new()
 var _footer_actions := HFlowContainer.new()
 var _risk := Label.new()
@@ -68,7 +69,7 @@ func _init() -> void:
 	extras.add_child(_muster_art)
 	_button(extras, _resource_toggle, "Battle resources", _switch_resource_page)
 	_resource_toggle.hide()
-	Layout.heading(page, "Prepare the retinue", 26, "army_player", null, extras)
+	_title = Layout.heading(page, "Prepare the retinue", 26, "army_player", null, extras)
 	_build_scroll(page)
 	_build_footer(page)
 
@@ -155,6 +156,7 @@ func _build_footer(page: VBoxContainer) -> void:
 func _fit(extent: Vector2) -> void:
 	_extent = extent
 	_compact = extent.y < 490.0 or extent.x < 520.0
+	_title.add_theme_font_size_override("font_size", 20 if extent.x < 520.0 else 26)
 	_muster_art.visible = (
 		not _compact and extent.x >= 1000.0 and extent.y >= 560.0 and _muster_art.texture != null
 	)
