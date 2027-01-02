@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/qa/strategic_recovery_capture_20270102.gd" id="1"]
+
+[node name="StrategicRecoveryCapture" type="Node"]
+script = ExtResource("1")
