@@ -34,6 +34,9 @@ func _dispose() -> void:
 func _boot() -> void:
 	_scene = (load(SCENE) as PackedScene).instantiate() as BattleSession
 	_scene._hud.menu.allow_quit = false
+	# Other tests in the same shard may persist an explicit opt-out in GameOptions.
+	# This fixture exercises native tactical proofs; request C++ on every fresh scene.
+	_scene._hud.options.native_battles = true
 	tree.root.add_child(_scene)
 	await _play(3)
 
