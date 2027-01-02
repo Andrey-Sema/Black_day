@@ -3,6 +3,7 @@
 	"entries": [
 		{
 			"id": "bruno_drill",
+			"briefing_music": "personal",
 			"name": "Bruno's exercise",
 			"act": 1,
 			"castle": 6,
@@ -43,6 +44,7 @@
 		},
 		{
 			"id": "gang_hunt",
+			"briefing_music": "planning",
 			"name": "The gang at the ford",
 			"act": 1,
 			"castle": 6,
@@ -81,6 +83,7 @@
 		},
 		{
 			"id": "caravan",
+			"briefing_music": "planning",
 			"name": "The caravan on the eastern road",
 			"act": 1,
 			"castle": 6,
@@ -122,6 +125,7 @@
 		},
 		{
 			"id": "union_siege",
+			"briefing_music": "decision",
 			"name": "The Union at the gates",
 			"act": 1,
 			"castle": 6,

@@ -21,6 +21,7 @@ const PORTRAITS: Dictionary[String, Texture2D] = {
 ## Keep upgrade rules (renown costs and effects), set by the HUD.
 var keep_rules: KeepRules
 var demo: bool = OS.has_feature("demo")
+var briefing_music: StringName = &"menu"
 var _catalog: StoryCatalog
 var _profile: StoryProfile
 var _map := RouteBoard.new()
@@ -338,7 +339,7 @@ func _briefing(body: VBoxContainer) -> void:
 
 func _shift_line(delta: int) -> void:
 	_scene_index += delta
-	_show_scene()
+	_show_scene(true)
 
 
 func _deploy_selected() -> void:
@@ -352,6 +353,7 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 	_profile = profile
 	var active := _active()
 	if changed or active != _last_active:
+		briefing_music = &"menu"
 		if changed:
 			_last_choice.clear()
 			_profile_name.clear()
@@ -390,6 +392,7 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 	_columns.visible = not finished
 	_upgrades.visible = not finished
 	if finished:
+		briefing_music = &"menu"
 		_return_to_battle.hide()
 		_deploy.disabled = true
 		return
@@ -431,7 +434,7 @@ func _select(id: String) -> void:
 	_last_choice[_act] = id
 	_scene_index = 0
 	_map.highlight(id)
-	_show_scene()
+	_show_scene(true)
 
 
 func _choose_act(act: int) -> void:
@@ -468,8 +471,10 @@ func _prologue_over(catalog: StoryCatalog, profile: StoryProfile) -> bool:
 	return _selected in catalog.prologue and _selected in profile.prologue_done
 
 
-func _show_scene() -> void:
+func _show_scene(reading: bool = false) -> void:
 	var entry := _catalog.nodes[_selected]
+	if reading:
+		briefing_music = StringName(str(entry.get("briefing_music", "menu")))
 	var script: Array = entry["scene"]
 	_scene_index = clampi(_scene_index, 0, script.size() - 1)
 	var scene: Dictionary = script[_scene_index]

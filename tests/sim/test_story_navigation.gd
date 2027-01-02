@@ -165,3 +165,29 @@ func test_demo_rejects_a_route_after_the_ending_and_offers_only_demo_modes() -> 
 	assert_false(menu.has_item(&"endless"))
 	assert_false(menu.has_item(&"update_windows"))
 	menu.free()
+
+
+func test_briefing_music_follows_the_reading_not_the_map() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var profile := StoryProfile.new()
+	profile.prologue_done = db.story.prologue.duplicate()
+	var panel := StoryPanel.new()
+	tree.root.add_child(panel)
+	panel.bind(db.story, profile, "")
+	assert_eq(panel.briefing_music, &"menu")
+	var player := Jukebox.new()
+	player.deck.audible = false
+	var expected := {
+		"salt_road": "council_map", "white_mill": "council_promise", "pale_bridge": "council_vote"
+	}
+	for id: String in expected:
+		panel._select(id)
+		player.follow(panel.briefing_music)
+		assert_eq(player.track, expected[id])
+		assert_true(player.deck.left() >= 150.0 and player.deck.left() <= 180.0)
+		player.step(2.0, 0.0)
+		panel._shift_line(1)
+		player.follow(panel.briefing_music)
+		assert_eq(player.deck.heard, 2.0)
+	player.free()
+	panel.free()

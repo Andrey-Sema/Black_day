@@ -8,6 +8,7 @@
   "entries": [
     {
       "id": "raven_keep",
+      "briefing_music": "decision",
       "opening": {
         "kind": "reserve",
         "radius": 100,
@@ -51,6 +52,7 @@
     },
     {
       "id": "salt_road",
+      "briefing_music": "planning",
       "opening": {
         "kind": "escort",
         "radius": 136,
@@ -89,6 +91,7 @@
     },
     {
       "id": "ridge_pass",
+      "briefing_music": "planning",
       "opening": {
         "kind": "relief",
         "seconds": 90,
@@ -126,6 +129,7 @@
     },
     {
       "id": "white_mill",
+      "briefing_music": "personal",
       "name": "White Mill",
       "act": 1,
       "castle": 3,
@@ -159,6 +163,7 @@
     },
     {
       "id": "iron_chapel",
+      "briefing_music": "personal",
       "name": "Iron Chapel",
       "act": 1,
       "at": [
@@ -191,6 +196,7 @@
     },
     {
       "id": "linden_gate",
+      "briefing_music": "planning",
       "name": "Linden Gate",
       "act": 1,
       "castle": 4,
@@ -223,6 +229,7 @@
     },
     {
       "id": "watch_ford",
+      "briefing_music": "planning",
       "name": "Watch Ford",
       "act": 1,
       "at": [
@@ -254,6 +261,7 @@
     },
     {
       "id": "cinder_yard",
+      "briefing_music": "planning",
       "name": "Cinder Yard",
       "act": 1,
       "castle": 5,
@@ -286,6 +294,7 @@
     },
     {
       "id": "reed_tower",
+      "briefing_music": "planning",
       "name": "Reed Tower",
       "act": 1,
       "at": [
@@ -317,6 +326,7 @@
     },
     {
       "id": "pale_bridge",
+      "briefing_music": "decision",
       "name": "Pale Bridge",
       "act": 1,
       "castle": 6,
@@ -350,6 +360,7 @@
     },
     {
       "id": "bellfoundry",
+      "briefing_music": "planning",
       "name": "The Bellfoundry",
       "act": 1,
       "castle": 7,
@@ -380,6 +391,7 @@
     },
     {
       "id": "oak_barrier",
+      "briefing_music": "personal",
       "name": "Oak Barrier",
       "act": 1,
       "at": [

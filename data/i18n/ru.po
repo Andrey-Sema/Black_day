@@ -11116,3 +11116,21 @@ msgstr "Осада"
 
 msgid "Evacuation"
 msgstr "Эвакуация"
+
+msgid "Over the Map"
+msgstr "Над картой"
+
+msgid "Route planning"
+msgstr "Планирование маршрута"
+
+msgid "The Price of a Promise"
+msgstr "Цена обещания"
+
+msgid "Personal conversation"
+msgstr "Личный разговор"
+
+msgid "The Deciding Vote"
+msgstr "Решающий голос"
+
+msgid "Council decision"
+msgstr "Решение совета"
