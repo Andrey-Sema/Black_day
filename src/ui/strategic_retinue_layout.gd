@@ -11,6 +11,8 @@ const ART_ROOT := "res://assets/art/strategy/ui_"
 const FRAME_INSET := 20.0
 
 static var _textures: Dictionary[String, Texture2D] = {}
+static var _sharp_source: FontFile
+static var _sharp_font: FontFile
 
 var frame := PanelContainer.new()
 var frame_limit := Vector2(1120.0, 740.0)
@@ -18,6 +20,8 @@ var max_enlargement := MAX_ENLARGEMENT
 var use_window_safe_area := false
 var _last_extent := Vector2.ZERO
 var _skin: StyleBoxTexture
+var _normal_theme: Theme
+var _scaled_theme: Theme
 
 
 func _init() -> void:
@@ -30,6 +34,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_normal_theme = frame.theme
 	get_viewport().size_changed.connect(_queue_fit)
 	_queue_fit()
 
@@ -54,6 +59,7 @@ func _fit() -> void:
 	var projection := get_viewport().get_final_transform() * get_global_transform_with_canvas()
 	var pixel_scale := projection.get_scale().abs()
 	var gain := clampf(1.0 / maxf(0.15, minf(pixel_scale.x, pixel_scale.y)), 1.0, max_enlargement)
+	_update_scaled_font(gain > 1.01)
 	var safe := Rect2(Vector2.ZERO, size)
 	if use_window_safe_area:
 		var device_safe := TouchBar.mobile_safe_area(self).intersection(safe)
@@ -75,6 +81,33 @@ func _fit() -> void:
 	if not frame.size.is_equal_approx(final_size):
 		frame.size = final_size
 	frame.position = safe.position + (safe.size - frame.size * fit_gain) * 0.5
+
+
+## Godot's automatic FontFile oversampling follows the viewport, not Control.scale.
+## Our frame compensates a small viewport scale to make its text about one screen
+## pixel per layout unit. A single private 1x raster font keeps those enlarged
+## glyphs sharp, with the same vector outlines and without changing the game theme.
+func _update_scaled_font(scaled: bool) -> void:
+	if not scaled:
+		if _scaled_theme != null and frame.theme == _scaled_theme:
+			frame.theme = _normal_theme
+		return
+	if _scaled_theme == null:
+		var source := frame.get_theme_default_font() as FontFile
+		if (
+			source == null
+			or source.multichannel_signed_distance_field
+			or source.oversampling >= 1.0
+		):
+			return
+		if _sharp_source != source or _sharp_font == null:
+			_sharp_source = source
+			_sharp_font = source.duplicate() as FontFile
+			_sharp_font.oversampling = 1.0
+		_scaled_theme = _normal_theme.duplicate() as Theme if _normal_theme != null else Theme.new()
+		_scaled_theme.default_font = _sharp_font
+	if frame.theme != _scaled_theme:
+		frame.theme = _scaled_theme
 
 
 static func _available(bounds: Vector2, gain: float) -> Vector2:

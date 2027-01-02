@@ -92,6 +92,7 @@ func _init() -> void:
 func _fit(extent: Vector2) -> void:
 	_extent = extent
 	_compact = extent.y < 490.0 or extent.x < 520.0
+	_title.add_theme_font_size_override("font_size", 20 if extent.x < 520.0 else 26)
 	_training_art.visible = (
 		_training_available
 		and not _compact
