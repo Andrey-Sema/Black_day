@@ -165,8 +165,16 @@ bool NativeSiegeSession::raid_matchups(int64_t generation, const F &factors) {
 			base == 0 || base > 128 || offers.size() > 64 ||
 			total != first + offers.size() + castle || total != c.w.definitions.size() ||
 			rules.fit.size() != base * base || factors.size() != int64_t(total * total - base * base)) return BD_NO;
-	for (size_t i = 0; i < offers.size(); ++i)
-		if (offers[i].type != int64_t(first + i)) return BD_NO;
+	// The original offer/type slots remain contiguous. A new typed medic quote
+	// comes after Castle/Written's pre-existing slots; never shift their IDs.
+	const auto specialists = c.raid_hire_state.specialists;
+	if (specialists > 1 || specialists > offers.size()) return BD_NO;
+	const auto ordinary = offers.size() - specialists;
+	for (size_t i = 0; i < offers.size(); ++i) {
+		const bool specialist = i >= ordinary;
+		if (offers[i].type != int64_t(first + i + (specialist ? castle : 0)) ||
+				offers[i].role != (specialist ? Role::MEDIC : Role::ORDINARY)) return BD_NO;
+	}
 	for (int64_t i = 0; i < factors.size(); ++i)
 		if (!(factors[i] > 0 && factors[i] <= 100)) return BD_NO;
 	std::vector<double> expanded;

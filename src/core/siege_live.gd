@@ -204,6 +204,10 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 		w.siege.message("Vassal's cavalry assembled at the well")
 	elif kind == SiegeDisplayEvent.CASTLE_GUARD:
 		w.siege.message("Ferdinand's Guard: reinforcements are rushing to the breach!")
+	elif kind == SiegeDisplayEvent.RAID_HIRE_REFUSED:
+		var reason := Orders.raid_refusal(object_id)
+		w.siege.message(reason)
+		w.report("Raid hire not executed: " + reason)
 	elif kind == SiegeDisplayEvent.NO_WALL_ROOM:
 		w.siege.message("No free wall positions for this squad.")
 	elif kind == SiegeDisplayEvent.FIELD_WALL_FELL:
@@ -323,7 +327,7 @@ func present(
 		or w.get_instance_id() != _identity
 	):
 		return _halt(w, "invalid state or event cursor")
-	if not _view.project(w, owner._types, p):
+	if not _view.project(w, owner._types, p, owner._quotes):
 		return _halt(w, "presentation refused")
 	w.events.clear()
 	if silent and observe.is_valid():
@@ -374,8 +378,18 @@ func restore(
 	while true:
 		while next < orders.size() and orders[next].queued_at <= w.tick:
 			var order := orders[next]
-			if order.queued_at != w.tick or order.queued_order != next or not queue(w, order):
+			if order.queued_at != w.tick or order.queued_order != next:
 				return false
+			if not queue(w, order):
+				# Historical incorrectly repriced raid requests cannot become a
+				# newly authorized full-price purchase during exact replay.
+				return (
+					SiegeRefusal.no(
+						"saved raid hire cannot replay at its recorded quote: " + Orders.refusal
+					)
+					if order is RaidHireCommand
+					else false
+				)
 			next += 1
 		if w.tick == target_tick:
 			break

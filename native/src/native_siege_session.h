@@ -27,7 +27,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 98;
+	static constexpr int64_t OWNER_VERSION = 100;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	static godot::String last_refusal();
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
@@ -54,6 +54,8 @@ public:
 	bool field_walls(const F &data);
 	bool player_officers(int64_t generation, const I &links);
 	bool raid_hires(int64_t generation, const F &definitions, const F &offers);
+	bool raid_specialists(int64_t generation, const F &definitions, const F &offer);
+	int64_t raid_quote_status(int64_t generation, int64_t tick, const I &orders);
 	bool raid_matchups(int64_t generation, const F &factors);
 	bool keep_defense(int64_t generation, const F &data);
 	bool keep_relief(int64_t generation, const F &data);
@@ -77,7 +79,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY, SAPPER_REPAIR, RAID_HIRE, FOCUS_BATTERY, COMPACT_POST, TRIAL, ORDER_LIST };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY, SAPPER_REPAIR, RAID_HIRE, FOCUS_BATTERY, COMPACT_POST, TRIAL, ORDER_LIST, QUOTED_RAID_HIRE };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -188,20 +190,39 @@ private:
 		// arrive once at tick 0; each order lands one fresh squad by the well.
 		struct RaidOffer {
 			int64_t type = -1, full = 0, discount = -1, morale = 0, veteran = 0;
+			int64_t role = BattleSpirit::ORDINARY;
 			BattleDrill drill;
+		};
+		enum RaidQuoteStatus : int64_t {
+			RAID_OK = 0, RAID_UNAVAILABLE, RAID_NO_ROOM, RAID_STALE_PRICE,
+			RAID_NO_GOLD, RAID_ACTOR_LIMIT, RAID_UNBOUND_MIX, RAID_MALFORMED, RAID_NO_GROUND
+		};
+		struct RaidReservation {
+			int64_t room, gold, kits, actors;
+		};
+		struct RaidPayment {
+			int64_t squad, offer, type, price, kit;
 		};
 		struct RaidHires {
 			bool enabled = false;
 			int64_t room = 0, budget = 0, kits = 0, kits_used = 0, spent = 0;
+			size_t specialists = 0; // appended after the original dynamic type slots
 			godot::Rect2 courtyard, keep_clear;
 			std::vector<godot::Vector2> points;
 			std::vector<RaidOffer> offers;
 			std::vector<int64_t> hired;
+			std::vector<RaidPayment> payments;
 		} raid_hire_state;
 		bool configure_raid_hires(const F &defs, const F &data);
-		int64_t raid_price(const RaidOffer &q) const;
-		bool raid_hire_allowed(int64_t offer) const;
-		bool raid_hire(int64_t offer);
+		bool configure_raid_specialist(const F &defs, const F &data);
+		static int64_t raid_price(const RaidOffer &q, int64_t kits);
+		RaidReservation raid_reservation() const;
+		RaidQuoteStatus reserve_raid_hire(int64_t offer, int64_t expected, RaidReservation &available) const;
+		RaidQuoteStatus raid_quote_plan(const I &commands);
+		bool raid_hire_allowed(int64_t offer, int64_t expected = -1) const;
+		bool raid_hire(int64_t offer, int64_t expected = -1);
+		void raid_hire_refused(RaidQuoteStatus reason);
+		I raid_ledger() const;
 		bool rally(size_t i, godot::Vector2 centre);
 		NativeTalk talk;
 		ExpeditionDanger danger;

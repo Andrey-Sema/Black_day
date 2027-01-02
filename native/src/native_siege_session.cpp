@@ -73,6 +73,8 @@ void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("field_walls", "data"), &NativeSiegeSession::field_walls);
 	ClassDB::bind_method(D_METHOD("player_officers", "generation", "links"), &NativeSiegeSession::player_officers);
 	ClassDB::bind_method(D_METHOD("raid_hires", "generation", "definitions", "offers"), &NativeSiegeSession::raid_hires);
+	ClassDB::bind_method(D_METHOD("raid_specialists", "generation", "definitions", "offer"), &NativeSiegeSession::raid_specialists);
+	ClassDB::bind_method(D_METHOD("raid_quote_status", "generation", "tick", "orders"), &NativeSiegeSession::raid_quote_status);
 	ClassDB::bind_method(D_METHOD("raid_matchups", "generation", "factors"), &NativeSiegeSession::raid_matchups);
 	ClassDB::bind_method(D_METHOD("keep_relief", "generation", "data"), &NativeSiegeSession::keep_relief);
 	ClassDB::bind_method(D_METHOD("battle_script", "generation", "definitions", "data"), &NativeSiegeSession::battle_script);

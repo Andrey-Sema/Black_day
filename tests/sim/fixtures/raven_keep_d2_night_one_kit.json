@@ -1,0 +1,1467 @@
+{
+  "signature": "e30639ae632e0b59a69898b5b97523496ef71c0ccc13133b48f5097846046bb4",
+  "state": {
+    "assault_intel": {
+      "cavalry": 0.0,
+      "lanes": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -2.0,
+        31.0,
+        -9.0,
+        36.0,
+        -42.0,
+        41.0,
+        29.0,
+        5.0,
+        0.0,
+        0.0,
+        0.0,
+        -15.0,
+        0.0,
+        -15.0,
+        -15.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ranged": 13.0
+    },
+    "barn_found": false,
+    "boons": [],
+    "buildings": {
+      "armory": true,
+      "barracks": 5.0,
+      "castle": 2.0,
+      "smithy": 1.0,
+      "war_school": true
+    },
+    "castle_events": {
+      "breaches": [
+        42.0,
+        41.0,
+        43.0
+      ],
+      "cavalry_day": 2.0,
+      "gold_day": 2.0,
+      "guard_used": true,
+      "hit_towers": [
+        864.0
+      ]
+    },
+    "challenge": 0.0,
+    "crystal_buys": 0.0,
+    "day": 2.0,
+    "days_before": 0.0,
+    "difficulty": 0.0,
+    "doctrine": {
+      "castle": 1.0,
+      "lies": 1.0,
+      "war": 1.0
+    },
+    "enemy_camp": {
+      "buildings": [
+        "smithy",
+        "market",
+        "barracks",
+        "infirmary"
+      ],
+      "day": 2.0,
+      "stakes": 1.0,
+      "tents": [
+        {
+          "branch": "shooters",
+          "level": 3.0,
+          "spent": 410.0
+        },
+        {
+          "branch": "cavalry",
+          "level": 3.0,
+          "spent": 410.0
+        }
+      ]
+    },
+    "enemy_tactics": 0.0,
+    "expedition": false,
+    "fort": {
+      "buildings": [
+        {
+          "hp": 160.0,
+          "kind": "smithy",
+          "x": 452.0,
+          "y": 357.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "barracks",
+          "x": 226.782073974609,
+          "y": 1278.12292480469
+        },
+        {
+          "hp": 160.0,
+          "kind": "barracks",
+          "x": 622.0,
+          "y": 1432.0
+        },
+        {
+          "hp": 27.0,
+          "kind": "barracks",
+          "x": 42.0,
+          "y": 1432.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "barracks",
+          "x": 212.0,
+          "y": 1642.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "barracks",
+          "x": 452.0,
+          "y": 1642.0
+        },
+        {
+          "hp": 160.0,
+          "kind": "armory",
+          "x": 466.782073974609,
+          "y": 1278.12292480469
+        },
+        {
+          "hp": 160.0,
+          "kind": "war_school",
+          "x": 634.245849609375,
+          "y": 571.564147949219
+        }
+      ],
+      "castle": 1.0,
+      "keep_hp": 937.0,
+      "perimeter": [
+        355.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        850.0,
+        850.0,
+        1190.0,
+        850.0,
+        693.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        850.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        370.0,
+        809.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        1190.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0
+      ],
+      "powder_site": {
+        "x": 864.0,
+        "y": 1002.0
+      },
+      "ring_turret_hp": {
+        "0": 420.0,
+        "1": 0.0,
+        "10": 0.0,
+        "11": 0.0,
+        "2": 420.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0,
+        "6": 0.0,
+        "7": 0.0,
+        "8": 0.0,
+        "9": 0.0
+      },
+      "towers": {
+        "1120": {
+          "branch": 0.0,
+          "hp": 0.0,
+          "kind": "watch",
+          "level": 1.0,
+          "site": 1120.0
+        },
+        "608": {
+          "branch": 0.0,
+          "hp": 0.0,
+          "kind": "arrow",
+          "level": 1.0,
+          "site": 608.0
+        },
+        "736": {
+          "branch": 1.0,
+          "hp": 0.0,
+          "kind": "crossbow",
+          "level": 2.0,
+          "site": 736.0
+        },
+        "864": {
+          "aim": -60.0,
+          "branch": 1.0,
+          "hp": 0.0,
+          "kind": "cannon",
+          "level": 3.0,
+          "site": 864.0
+        },
+        "992": {
+          "branch": 1.0,
+          "hp": 502.0,
+          "kind": "crossbow",
+          "level": 2.0,
+          "site": 992.0
+        }
+      },
+      "traps": {},
+      "wall_levels": {},
+      "walls": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        887.0,
+        1190.0,
+        935.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        850.0,
+        490.0,
+        0.0,
+        0.0
+      ],
+      "warehouse": 0.0,
+      "west_field": true,
+      "west_march_v1": true,
+      "works": {
+        "towers": [],
+        "traps": [],
+        "unified_field_walls_v1": true,
+        "walls": [
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -26.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 94.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 214.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 450.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 570.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 690.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -26.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 94.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 214.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 450.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 570.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 690.0,
+            "y": 1184.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -92.0,
+            "y": 1070.0
+          },
+          {
+            "across": false,
+            "hp": 193.0,
+            "level": 1.0,
+            "x": 756.0,
+            "y": 950.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 756.0,
+            "y": 1070.0
+          }
+        ]
+      }
+    },
+    "gate_broken": true,
+    "gold": 6727.0,
+    "heraldry": 0.0,
+    "hires_today": [
+      "archer",
+      "archer",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier",
+      "arquebusier"
+    ],
+    "hires_yesterday": [],
+    "idle_buildings": {
+      "infirmary": 3.0
+    },
+    "keep": {},
+    "ledger": [
+      [
+        1.0,
+        "start",
+        6500.0
+      ],
+      [
+        1.0,
+        "build",
+        -120.0
+      ],
+      [
+        1.0,
+        "build",
+        -245.0
+      ],
+      [
+        1.0,
+        "build",
+        -130.0
+      ],
+      [
+        1.0,
+        "stock",
+        -51.0
+      ],
+      [
+        1.0,
+        "fort",
+        -100.0
+      ],
+      [
+        1.0,
+        "stock",
+        -42.0
+      ],
+      [
+        1.0,
+        "assault",
+        2691.0
+      ],
+      [
+        1.0,
+        "raid",
+        2317.0
+      ],
+      [
+        1.0,
+        "ransom",
+        360.0
+      ],
+      [
+        2.0,
+        "income",
+        990.0
+      ],
+      [
+        2.0,
+        "reservists",
+        85.0
+      ],
+      [
+        2.0,
+        "village",
+        40.0
+      ],
+      [
+        2.0,
+        "food",
+        -12.0
+      ],
+      [
+        2.0,
+        "upkeep",
+        -90.0
+      ],
+      [
+        2.0,
+        "build",
+        -245.0
+      ],
+      [
+        2.0,
+        "fort",
+        -17.0
+      ],
+      [
+        2.0,
+        "fort",
+        -17.0
+      ],
+      [
+        2.0,
+        "fort",
+        -17.0
+      ],
+      [
+        2.0,
+        "fort",
+        -17.0
+      ],
+      [
+        2.0,
+        "fort",
+        -17.0
+      ],
+      [
+        2.0,
+        "fort",
+        -17.0
+      ],
+      [
+        2.0,
+        "fort",
+        -17.0
+      ],
+      [
+        2.0,
+        "fort",
+        -52.0
+      ],
+      [
+        2.0,
+        "fort",
+        -52.0
+      ],
+      [
+        2.0,
+        "fort",
+        -52.0
+      ],
+      [
+        2.0,
+        "fort",
+        -17.0
+      ],
+      [
+        2.0,
+        "fort",
+        -64.0
+      ],
+      [
+        2.0,
+        "fort",
+        -24.0
+      ],
+      [
+        2.0,
+        "fort",
+        -24.0
+      ],
+      [
+        2.0,
+        "fort",
+        -24.0
+      ],
+      [
+        2.0,
+        "fort",
+        -100.0
+      ],
+      [
+        2.0,
+        "hire",
+        -180.0
+      ],
+      [
+        2.0,
+        "hire",
+        -180.0
+      ],
+      [
+        2.0,
+        "stock",
+        -42.0
+      ],
+      [
+        2.0,
+        "fort",
+        -280.0
+      ],
+      [
+        2.0,
+        "fort",
+        -280.0
+      ],
+      [
+        2.0,
+        "fort",
+        -100.0
+      ],
+      [
+        2.0,
+        "fort",
+        -100.0
+      ],
+      [
+        2.0,
+        "build",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "build",
+        -255.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "build",
+        -318.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "build",
+        -381.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "build",
+        -444.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "build",
+        -507.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "hire",
+        -200.0
+      ],
+      [
+        2.0,
+        "build",
+        -300.0
+      ],
+      [
+        2.0,
+        "build",
+        -200.0
+      ],
+      [
+        2.0,
+        "build",
+        -150.0
+      ],
+      [
+        2.0,
+        "build",
+        -370.0
+      ],
+      [
+        2.0,
+        "build",
+        -210.0
+      ],
+      [
+        2.0,
+        "build",
+        -92.0
+      ],
+      [
+        2.0,
+        "stock",
+        -42.0
+      ],
+      [
+        2.0,
+        "corruption",
+        1312.0
+      ],
+      [
+        2.0,
+        "assault",
+        5026.0
+      ],
+      [
+        2.0,
+        "build",
+        -200.0
+      ]
+    ],
+    "limits_quiet": 0.0,
+    "mana": 2.0,
+    "masons_due": false,
+    "next_id": 48.0,
+    "oaths": 2.0,
+    "phase": 2.0,
+    "plan": {
+      "castle": 1.0,
+      "towers": {
+        "1120": {
+          "branch": 0.0,
+          "hp": 0.0,
+          "kind": "watch",
+          "level": 1.0,
+          "site": 1120.0
+        },
+        "608": {
+          "branch": 0.0,
+          "hp": 0.0,
+          "kind": "arrow",
+          "level": 1.0,
+          "site": 608.0
+        },
+        "736": {
+          "branch": 1.0,
+          "hp": 502.0,
+          "kind": "crossbow",
+          "level": 2.0,
+          "site": 736.0
+        },
+        "864": {
+          "aim": -60.0,
+          "branch": 1.0,
+          "hp": 706.0,
+          "kind": "cannon",
+          "level": 3.0,
+          "site": 864.0
+        },
+        "992": {
+          "branch": 1.0,
+          "hp": 502.0,
+          "kind": "crossbow",
+          "level": 2.0,
+          "site": 992.0
+        }
+      },
+      "traps": {},
+      "works": {
+        "towers": [],
+        "traps": [],
+        "unified_field_walls_v1": true,
+        "walls": [
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -26.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 94.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 214.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 450.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 570.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 690.0,
+            "y": 480.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -26.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 94.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 214.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 450.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 570.0,
+            "y": 1184.0
+          },
+          {
+            "across": true,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 690.0,
+            "y": 1184.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -92.0,
+            "y": 594.0
+          },
+          {
+            "across": false,
+            "hp": 21.0,
+            "level": 1.0,
+            "x": -92.0,
+            "y": 714.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": -92.0,
+            "y": 1070.0
+          },
+          {
+            "across": false,
+            "hp": 312.0,
+            "level": 1.0,
+            "x": 756.0,
+            "y": 950.0
+          },
+          {
+            "across": false,
+            "hp": 520.0,
+            "level": 1.0,
+            "x": 756.0,
+            "y": 1070.0
+          }
+        ]
+      }
+    },
+    "powder": 24.0,
+    "prisoners": 6.0,
+    "quarry_crew": 0.0,
+    "reserve": 7.0,
+    "roster": [
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 3.0,
+        "kind": "swordsman",
+        "wounded": [
+          3.0,
+          3.0,
+          3.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 4.0,
+        "kind": "swordsman",
+        "wounded": [
+          3.0,
+          3.0,
+          3.0,
+          3.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 5.0,
+        "kind": "archer",
+        "wall": 13.0,
+        "wall_modules": [
+          13.0,
+          14.0
+        ],
+        "wall_seats": [
+          52.0,
+          53.0,
+          54.0,
+          55.0,
+          56.0,
+          57.0,
+          58.0,
+          59.0
+        ],
+        "wounded": [
+          3.0,
+          3.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 1.0,
+        "gear": 0.0,
+        "general_raid_hp": 1130.0,
+        "id": 10.0,
+        "kind": "captain",
+        "wounded": [],
+        "xp": 60.0
+      },
+      {
+        "fit": 1.0,
+        "gear": 0.0,
+        "id": 16.0,
+        "kind": "arquebusier",
+        "wall": 20.0,
+        "wall_modules": [
+          20.0
+        ],
+        "wall_seats": [
+          80.0
+        ],
+        "wounded": [
+          4.0,
+          4.0,
+          4.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 4.0,
+        "gear": 0.0,
+        "id": 18.0,
+        "kind": "arquebusier",
+        "wall": 21.0,
+        "wall_modules": [
+          21.0,
+          22.0
+        ],
+        "wall_seats": [
+          85.0,
+          86.0,
+          88.0,
+          91.0
+        ],
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 19.0,
+        "kind": "arquebusier",
+        "wounded": [
+          4.0,
+          4.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 4.0,
+        "gear": 0.0,
+        "id": 20.0,
+        "kind": "arquebusier",
+        "wounded": [
+          4.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 23.0,
+        "kind": "arquebusier",
+        "wounded": [
+          4.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 24.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 4.0,
+        "gear": 0.0,
+        "id": 25.0,
+        "kind": "arquebusier",
+        "wounded": [
+          4.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 26.0,
+        "kind": "arquebusier",
+        "wall": 20.0,
+        "wall_modules": [
+          20.0,
+          21.0,
+          22.0,
+          23.0
+        ],
+        "wall_seats": [
+          82.0,
+          87.0,
+          89.0,
+          92.0,
+          93.0
+        ],
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 27.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 28.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 29.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 30.0,
+        "kind": "arquebusier",
+        "wounded": [
+          4.0,
+          4.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 31.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 32.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 33.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 0.0,
+        "gear": 0.0,
+        "id": 34.0,
+        "kind": "arquebusier",
+        "wounded": [
+          4.0,
+          4.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 36.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 37.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 39.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 40.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 41.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 42.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 5.0,
+        "gear": 0.0,
+        "id": 43.0,
+        "kind": "arquebusier",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 2.0,
+        "gear": 0.0,
+        "id": 44.0,
+        "kind": "arquebusier",
+        "wounded": [
+          4.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 4.0,
+        "gear": 0.0,
+        "id": 45.0,
+        "kind": "arquebusier",
+        "wounded": [
+          4.0
+        ],
+        "xp": 24.0
+      },
+      {
+        "fit": 7.0,
+        "gear": 0.0,
+        "id": 46.0,
+        "kind": "dragoon",
+        "wounded": [],
+        "xp": 24.0
+      },
+      {
+        "fit": 6.0,
+        "gear": 0.0,
+        "id": 47.0,
+        "kind": "dragoon",
+        "wounded": [],
+        "xp": 24.0
+      }
+    ],
+    "seed": 889.0,
+    "story": "raven_keep",
+    "town": {
+      "books": {},
+      "hungry": false,
+      "kits": 1.0,
+      "mercenaries": 0.0,
+      "metal": 0.0,
+      "powder_assault": [
+        410.0,
+        18000.0
+      ],
+      "smithy_crew": 2.0,
+      "stall": [
+        {
+          "kind": "book",
+          "percent": 14.0,
+          "price": 190.0,
+          "stats": [
+            "morale",
+            "health"
+          ],
+          "target": "special"
+        },
+        {
+          "kind": "powder",
+          "percent": 0.0,
+          "price": 26.0,
+          "stats": [],
+          "target": ""
+        },
+        {
+          "kind": "book",
+          "percent": 14.0,
+          "price": 190.0,
+          "stats": [
+            "health",
+            "aim"
+          ],
+          "target": "shooters"
+        },
+        {
+          "kind": "voucher",
+          "percent": 18.0,
+          "price": 21.0,
+          "stats": [],
+          "target": "castle"
+        }
+      ],
+      "vouchers": {}
+    },
+    "traitor_bonus": 600.0,
+    "trials": 0.0,
+    "verified": true
+  },
+  "version": 15
+}

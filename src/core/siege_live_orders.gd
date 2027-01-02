@@ -12,6 +12,19 @@ const FOCUS_BATTERY := RAID_HIRE + 1
 const COMPACT_POST := FOCUS_BATTERY + 1
 const TRIAL := COMPACT_POST + 1
 const ORDER_LIST := TRIAL + 1
+# Unlike the old raw diagnostic packet, retain the player's exact quoted price.
+const QUOTED_RAID_HIRE := ORDER_LIST + 1
+const RAID_REFUSALS := [
+	"",
+	"This squad is unavailable.",
+	"No more squads tonight: slots already reserved.",
+	"Raid hire price changed. Wait for the next tick and confirm the new quote.",
+	"Not enough gold after the pending raid hires.",
+	"No room for more soldiers in the C++ battle.",
+	"Unpriced raid hires cannot be combined with other orders.",
+	"Invalid raid hire order.",
+	"No free ground for another squad."
+]
 const PAIR_CONTROLS := [C.OPEN, C.CLOSE, C.HOLD_FIRE]
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
@@ -191,8 +204,7 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 		return PackedInt64Array([TRIAL, test.order, test.amount, test.side])
 	if world.assault_player == null:
 		if cmd is RaidHireCommand:
-			var offer: int = owner._quotes.get((cmd as RaidHireCommand).profile, -1)
-			return PackedInt64Array([RAID_HIRE, offer]) if offer >= 0 else p
+			return _raid_packet(owner, cmd as RaidHireCommand)
 		return _defense(world, cmd)
 	if cmd is AssaultPlayerCommand:
 		return _support(cmd as AssaultPlayerCommand, owner)
@@ -242,6 +254,10 @@ static func queue(
 	var ways := _ways(world, owner, cmd)
 	if ways.is_empty():
 		return _refused(cmd, world, "the C++ battle has no such order for this selection")
+	if cmd is RaidHireCommand:
+		var problem := raid_pending_refusal(world, owner, cmd as RaidHireCommand)
+		if not problem.is_empty():
+			return _refused(cmd, world, problem)
 	var candidate := _admitted(world, owner, cmd, packet, ways)
 	if candidate.is_empty():
 		return _refused(cmd, world, "C++ refused it: %s" % SiegeRefusal.native())
@@ -255,8 +271,62 @@ static func queue(
 
 ## Whether the owner would take [param cmd] now; nothing is given.
 static func takes(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> bool:
+	if (
+		cmd is RaidHireCommand
+		and not raid_pending_refusal(world, owner, cmd as RaidHireCommand).is_empty()
+	):
+		return false
 	var ways := _ways(world, owner, cmd)
 	return not _admitted(world, owner, cmd, PackedInt64Array(), ways).is_empty()
+
+
+static func raid_refusal(reason: int) -> String:
+	return (
+		RAID_REFUSALS[reason]
+		if reason >= 0 and reason < RAID_REFUSALS.size()
+		else "Invalid raid hire order."
+	)
+
+
+static func _raid_packet(owner: SiegeSession, cmd: RaidHireCommand) -> PackedInt64Array:
+	var offer: int = owner._quotes.get(cmd.profile, -1)
+	return (
+		PackedInt64Array([QUOTED_RAID_HIRE, offer, cmd.price, 0])
+		if offer >= 0
+		else PackedInt64Array()
+	)
+
+
+## This projection of the requested leaves contains no predicted resources.
+## The owner reserves its own remaining room, kits, purse and actor arena in
+## the same ordered plan that validates the actual command batch.
+## Available to the panel as a read-only reason, between runner jobs only.
+static func raid_pending_refusal(
+	world: SimWorld, owner: SiegeSession, cmd: RaidHireCommand
+) -> String:
+	if world == null or owner == null or cmd == null or owner._native == null:
+		return "This squad is unavailable."
+	var leaf := _raid_packet(owner, cmd)
+	if leaf.is_empty():
+		return "This squad is unavailable."
+	var pending := PackedInt64Array([ORDER_LIST, 0])
+	for previous: SimCommand in world._pending:
+		if not previous is RaidHireCommand:
+			continue
+		var part := _raid_packet(owner, previous as RaidHireCommand)
+		if part.is_empty() or previous.tick != cmd.tick:
+			return "Invalid raid hire order."
+		pending[1] += 1
+		pending.append_array(PackedInt64Array([part.size(), 0]))
+		pending.append_array(part)
+	if pending[1] == 0:
+		pending = leaf
+	else:
+		pending[1] += 1
+		pending.append_array(PackedInt64Array([leaf.size(), 0]))
+		pending.append_array(leaf)
+	var status: int = owner._native.call(&"raid_quote_status", owner._generation, cmd.tick, pending)
+	return raid_refusal(status)
 
 
 ## The packets that carry [param cmd], the usual one first. A lone squad's march has a second:
