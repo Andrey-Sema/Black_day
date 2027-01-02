@@ -4,6 +4,7 @@ extends MarginContainer
 ## On a narrow screen a sticky toolbar and action dock bracket the scrollable chart.
 
 const LOOK = preload("res://src/ui/strategic_map_look.gd")
+const ITINERARY = preload("res://src/ui/strategic_map_itinerary.gd")
 
 var frame := VBoxContainer.new()
 var scroll := ScrollContainer.new()
@@ -42,6 +43,12 @@ var _fight: Button
 var _repair: Button
 var _projection := 1.0
 var _compact := false
+var _itinerary: ITINERARY
+var _approach_shelf := HBoxContainer.new()
+var _shelf_key: Array = []
+var _shelf_rejected: Array = []
+var _shelf_generation := 0
+var _shelf_queued := false
 
 
 func _init() -> void:
@@ -79,6 +86,11 @@ func build(
 	_repair = repair
 	columns.add_child(board)
 	board.size_flags_stretch_ratio = 2.4
+	_approach_shelf.name = "ApproachShelf"
+	_approach_shelf.mouse_filter = MOUSE_FILTER_IGNORE
+	board.add_child(_approach_shelf)
+	_approach_shelf.hide()
+	board.resized.connect(_queue_shelf_fit)
 	_details_scroll.size_flags_horizontal = SIZE_EXPAND_FILL
 	_details_scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	_details_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -100,6 +112,15 @@ func build(
 	arrival.hide()
 	compact_action.size_flags_horizontal = SIZE_EXPAND_FILL
 	compact_action.size_flags_vertical = SIZE_SHRINK_CENTER
+
+
+func attach_itinerary(value: ITINERARY) -> void:
+	_itinerary = value
+	details.add_child(value)
+	value.approaches_changed.connect(_queue_shelf_fit)
+	value._north.minimum_size_changed.connect(_queue_shelf_fit)
+	value._south.minimum_size_changed.connect(_queue_shelf_fit)
+	_queue_shelf_fit()
 
 
 func _build_header() -> void:
@@ -170,6 +191,8 @@ func fit(screen: Control, opened: bool) -> bool:
 	_compact = compact
 	columns.vertical = compact
 	if changed:
+		if compact:
+			_hide_approach_shelf()
 		_reparent(compact)
 		show_map.call_deferred()
 	_layout_nav(short_calendar)
@@ -207,6 +230,7 @@ func fit(screen: Control, opened: bool) -> bool:
 		LOOK.resize_controls(self, projection, 44)
 	_board.resize_projection(projection)
 	_fit_chart_height()
+	_queue_shelf_fit()
 	return changed
 
 
@@ -270,3 +294,100 @@ func _fit_chart_height() -> void:
 	# aspect; the resource panel no longer determines the map's scale.
 	var minimum := LOOK.scaled_target(350.0, _projection, 176)
 	_board.custom_minimum_size.y = clampf(available, minimum, maxf(minimum, natural))
+
+
+## A horizontal shelf uses only the already empty chart tail. Measuring in
+## physical pixels protects translated controls and the narrow layout from a
+## forced width or height. The map's own registered rectangle never changes.
+func _queue_shelf_fit() -> void:
+	if _shelf_queued:
+		return
+	_shelf_queued = true
+	_fit_approach_shelf.call_deferred()
+
+
+func _fit_approach_shelf() -> void:
+	_shelf_queued = false
+	if _itinerary == null or _board == null:
+		return
+	var gap := LOOK.scaled_target(8.0, _projection, 6)
+	var top := _board._legend.position.y + _board._legend.size.y + gap
+	var room := Rect2(
+		Vector2(_board._map_rect.position.x, top),
+		Vector2(_board._map_rect.size.x, maxf(0.0, _board.size.y - top - gap))
+	)
+	var height := LOOK.scaled_target(64.0, _projection, 56)
+	var key := [
+		room,
+		_projection,
+		TranslationServer.get_locale(),
+		_itinerary._north.text,
+		_itinerary._south.text
+	]
+	if (
+		_compact
+		or not _itinerary.has_approaches()
+		or room.size.x * _projection < 760.0
+		or room.size.y < height
+		or key == _shelf_rejected
+	):
+		_hide_approach_shelf()
+		return
+	if _shelf_key == key and _approach_shelf.visible:
+		_check_approach_shelf(_shelf_generation, room, key)
+		return
+	_shelf_key = key
+	_shelf_generation += 1
+	_itinerary.arrange_approaches(_approach_shelf)
+	_approach_shelf.add_theme_constant_override(
+		"separation", int(LOOK.scaled_target(12.0, _projection, 8))
+	)
+	_approach_shelf.position = room.position
+	_approach_shelf.size = Vector2(room.size.x, height)
+	_approach_shelf.show()
+	_check_approach_shelf(_shelf_generation, room, key)
+
+
+## Text shaping may settle a frame later. Reject the actual geometry rather
+## than clipping a route choice or bouncing between parents on every refresh.
+func _check_approach_shelf(generation: int, room: Rect2, key: Array) -> void:
+	await get_tree().process_frame
+	if generation != _shelf_generation or not _approach_shelf.visible:
+		return
+	# A retained Button may initially keep its taller sidebar text minimum.
+	# Let the wide text settle before choosing its final shelf height.
+	var height := maxf(
+		LOOK.scaled_target(64.0, _projection, 56), _approach_shelf.get_combined_minimum_size().y
+	)
+	if height > room.size.y:
+		_shelf_rejected = key
+		_hide_approach_shelf()
+		return
+	if not is_equal_approx(_approach_shelf.size.y, height):
+		_approach_shelf.size = Vector2(room.size.x, height)
+		await get_tree().process_frame
+		if generation != _shelf_generation or not _approach_shelf.visible:
+			return
+	var fitted := room.grow(0.1 / maxf(_projection, LOOK.MIN_SCALE))
+	var occupied: Array[Rect2] = []
+	for button: Button in [_itinerary._north, _itinerary._south]:
+		var rect := Rect2(_approach_shelf.position + button.position, button.size)
+		if not fitted.encloses(rect) or minf(rect.size.x, rect.size.y) * _projection < 43.9:
+			_shelf_rejected = key
+			_hide_approach_shelf()
+			return
+		for previous: Rect2 in occupied:
+			if previous.intersects(rect):
+				_shelf_rejected = key
+				_hide_approach_shelf()
+				return
+		occupied.append(rect)
+
+
+func _hide_approach_shelf() -> void:
+	if _itinerary == null or not _approach_shelf.visible:
+		return
+	_shelf_generation += 1
+	_shelf_key = []
+	_itinerary.arrange_approaches(null)
+	_approach_shelf.hide()

@@ -343,3 +343,73 @@ func test_week_skip_displays_same_minute_contact_before_any_further_write() -> v
 	assert_false(_screen._contact.active())
 	assert_true(StrategicMapPreview.moving(_campaign), "bypass retains zero-minute queued march")
 	assert_false(_screen._week.disabled)
+
+
+func test_witnessed_enemy_arrival_is_explicit_even_after_our_goal() -> void:
+	var raw := _scenario()
+	raw["goal"] = "river_mill"
+	raw["armies"][1]["node"] = "west_fork"
+	raw["live_road"]["pursuit_delay_minutes"] = 4
+	raw["live_road"]["scout_memory_minutes"] = 12
+	if not await _open(raw, "goal_chase_readout"):
+		return
+	_screen.select_place("river_mill")
+	assert_false(_screen._confirm.disabled)
+	assert_true(
+		_screen._route.text.contains(
+			tr("March: %d d %02d h %02d m · arrival day %d").get_slice("%", 0)
+		)
+	)
+	_screen.confirm_march()
+	_screen._commit_clock(1)
+	assert_true(_screen._contact.active())
+	_screen._contact._bypass.pressed.emit()
+	_screen._commit_clock(1)
+	assert_false(_campaign.at_goal())
+	var known: Dictionary = _campaign.road_intel()[ENEMY]
+	assert_eq(known["eta_minutes"], 13)
+	_assert_enemy_arrival(13)
+	assert_true(
+		_screen._route.text.contains(tr("March destination: %s · %s left").get_slice("%", 0))
+	)
+
+	_screen._commit_clock(9)
+	assert_true(_campaign.at_goal())
+	assert_false(StrategicMapPreview.moving(_campaign))
+	assert_true(_screen._route.text.contains(tr("Chapter destination reached.")))
+	known = _campaign.road_intel()[ENEMY]
+	assert_eq(known["eta_minutes"], 4)
+	var path := StoryCampaignCheckpoint.slot_path(RUN, "goal_chase_readout")
+	var before := FileAccess.get_file_as_bytes(path)
+	_assert_enemy_arrival(4)
+	var reopened := StrategicCampaign.load_slot(_campaign.chapter, RUN, "goal_chase_readout")
+	assert_true(reopened != null and reopened.at_goal())
+	if reopened == null:
+		return
+	_campaign = reopened
+	_screen.open(reopened)
+	await frames(3)
+	_assert_enemy_arrival(4)
+	assert_eq(FileAccess.get_file_as_bytes(path), before, "reopen and rendering are read-only")
+
+	assert_eq(_campaign.advance(2), 2)
+	_screen.refresh_from_campaign()
+	assert_true(_campaign.at_goal())
+	assert_true(_screen._road._intel.text.contains(tr("Report is old; present position unknown.")))
+	assert_false(
+		_screen._road._intel.text.contains(
+			tr("Estimated enemy arrival: %s · %s in %s").get_slice("%", 0)
+		)
+	)
+	assert_eq(_campaign.advance(2), 2)
+	_screen.refresh_from_campaign()
+	assert_true(_screen._contact.active(), "valid future contact was never suppressed")
+
+
+func _assert_enemy_arrival(minutes: int) -> void:
+	var name := tr(_campaign.chapter.army_name(ENEMY))
+	var place := tr(_campaign.chapter.place("river_mill"))
+	var duration := tr("%d h %02d m") % [minutes / 60, minutes % 60]
+	var expected := tr("Estimated enemy arrival: %s · %s in %s") % [name, place, duration]
+	assert_true(_screen._road._intel.text.contains(expected), _screen._road._intel.text)
+	assert_eq(_screen._road._intel.text.count(expected), 1)

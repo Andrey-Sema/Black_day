@@ -9,6 +9,8 @@ enum NativeStopPause { NONE, PLAYER, FORCED }
 
 const DROPPED_NOTICE := "The last orders could not be carried out. Give them again."
 const RESERVE_NOTICE := "Reserve engine: the battle goes on, a little slower. A report was saved."
+const PrologueRecovery = preload("res://src/core/strategic_prologue_recovery.gd")
+const RecoveryPanel = preload("res://src/ui/strategic_prologue_recovery_panel.gd")
 const SCRIPT_LOAD_FAILED := "The written battle could not be loaded. No result was recorded."
 ## Android may suspend again immediately. Do not wait indefinitely for a busy worker.
 const SUSPEND_JOIN_BUDGET_USEC: int = 10_000
@@ -60,6 +62,8 @@ var _road_view: bool = false
 var _strategic_modal: ColorRect
 var _cargo_panel: StrategicCargoPanel
 var _strategic_outcome: StrategicBattleOutcome
+var _prologue_recovery_panel: RecoveryPanel
+var _prologue_recovery_plan: Dictionary = {}
 var _secret_ending: bool = false
 var _resume: BattleSave
 var _restored_world: SimWorld
@@ -648,6 +652,9 @@ func _request_story(action: String, value: String) -> void:
 
 func _continue_story() -> void:
 	var path := _story_battle_path(_story.profile.name)
+	if _story.strategic_prologue:
+		_continue_strategic_prologue(path)
+		return
 	# A new native refusal ends this attempt; an older error still blocks ticks
 	# but must not be mistaken for the result of reading a missing or invalid save.
 	var prior_error := _native_error_id
@@ -655,11 +662,54 @@ func _continue_story() -> void:
 		return
 	# Older builds wrote story and standalone battles to the same slot. Inspect it without
 	# consuming it unless it is demonstrably the active story's valid save.
-	if not _story.strategic_prologue and not BattleSave.exists(path):
+	if not BattleSave.exists(path):
 		if _load_battle(_standalone_battle_path(), true) or _native_error_id != prior_error:
 			return
 	if BattleSave.exists(path):
 		_failed_save()
+	_continue_profile_checkpoint()
+
+
+## A cold strategic Continue cannot silently adopt an older tactical record or
+## abandon an unreadable one. The already-owned live world needs no disk replay.
+func _continue_strategic_prologue(path: String) -> void:
+	if _prologue_recovery_panel.visible:
+		return
+	if not BattleSave.exists(path) and not DirAccess.dir_exists_absolute(path):
+		_continue_profile_checkpoint()
+		return
+	var observed := PrologueRecovery.tactical_fingerprint(path)
+	var save := BattleSave.read(path)
+	var reason := _strategic_tactical_reason(save)
+	if reason.is_empty():
+		var prior_error := _native_error_id
+		if _load_battle(path, true) or _native_error_id != prior_error:
+			return
+		reason = _strategic_tactical_reason(BattleSave.read(path))
+		if reason.is_empty():
+			reason = "unreadable"
+	if _story.can_return(_campaign.state):
+		_continue_profile_checkpoint()
+		return
+	_prologue_recovery_plan = PrologueRecovery.plan(_story, db, reason, observed)
+	var mission := str(_prologue_recovery_plan.get("mission", ""))
+	var node: Dictionary = db.story.nodes.get(mission, {})
+	var title := UiText.mission(mission, str(node.get("name", "")))
+	_prologue_recovery_panel.offer(_prologue_recovery_plan, title)
+
+
+func _strategic_tactical_reason(save: BattleSave) -> String:
+	if save == null:
+		return "unreadable"
+	if not save.latest:
+		return "stale"
+	var state := CampaignCodec.decode(save.campaign, db, true) if save.scenario == 0 else null
+	if state == null or not state.strategic_prologue or not _valid_save(save, state, true):
+		return "scope"
+	return ""
+
+
+func _continue_profile_checkpoint() -> void:
 	if _story.can_return(_campaign.state):
 		_story.open = false
 		if scenario != 0:
@@ -846,7 +896,7 @@ func _retire_suspension_save() -> void:
 ## Verify routing and replay before changing the active world or consuming the file.
 func _load_battle(path: String, story: bool) -> bool:
 	var save := BattleSave.read(path)
-	if save == null:
+	if save == null or (story and _story.strategic_prologue and not save.latest):
 		return false
 	var state := CampaignCodec.decode(save.campaign, db, true) if save.scenario == 0 else null
 	var restored := (
@@ -926,6 +976,7 @@ func _valid_save(save: BattleSave, state: CampaignState, story: bool) -> bool:
 	var raid := state.phase == CampaignState.Phase.RAID
 	return (
 		_story.can_resume(state, save)
+		and (not _story.strategic_prologue or state.strategic_prologue)
 		and str(setup.get("mission", "")) == state.story_id
 		and DataConvert.to_int(setup.get("day")) == state.day
 		and DataConvert.to_bool(save.replay.setup.get("raid")) == raid
@@ -1125,11 +1176,12 @@ func _install_strategic_ui() -> void:
 	_strategic_modal = ColorRect.new()
 	_cargo_panel = StrategicCargoPanel.new()
 	_strategic_outcome = StrategicBattleOutcome.new()
+	_prologue_recovery_panel = RecoveryPanel.new()
 	_strategic_modal.color = Color(0.03, 0.025, 0.02, 0.78)
 	_strategic_modal.mouse_filter = Control.MOUSE_FILTER_STOP
 	(_hud.menu.get_parent() as Control).add_child(_strategic_modal)
 	_strategic_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for panel: PanelContainer in [_cargo_panel, _strategic_outcome]:
+	for panel: PanelContainer in [_cargo_panel, _strategic_outcome, _prologue_recovery_panel]:
 		_strategic_modal.add_child(panel)
 		panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -1145,6 +1197,8 @@ func _install_strategic_ui() -> void:
 	_hud.menu.can_withdraw_road = _strategic.can_withdraw
 	_cargo_panel.requested.connect(_queue_cargo)
 	_strategic_outcome.chosen.connect(_strategic.request)
+	_prologue_recovery_panel.confirmed.connect(_strategic.request.bind(&"prologue_restart"))
+	_prologue_recovery_panel.cancelled.connect(_cancel_prologue_recovery)
 
 
 func _expedition_picker_visibility() -> void:
@@ -1157,7 +1211,34 @@ func _strategic_modal_open() -> bool:
 
 
 func _sync_strategic_modal() -> void:
-	_strategic_modal.visible = _cargo_panel.visible or _strategic_outcome.visible
+	_strategic_modal.visible = (
+		_cargo_panel.visible or _strategic_outcome.visible or _prologue_recovery_panel.visible
+	)
+
+
+func _cancel_prologue_recovery() -> void:
+	_prologue_recovery_plan = {}
+	if _strategic.pending == &"prologue_restart":
+		_strategic.pending = &""
+		_strategic.token = ""
+
+
+func _recover_prologue() -> void:
+	if not _prologue_recovery_panel.visible or _prologue_recovery_plan.is_empty():
+		return
+	if (
+		_story.can_return(_campaign.state)
+		or str(_prologue_recovery_plan.get("run", "")) != _strategic.run_id()
+	):
+		_prologue_recovery_panel.refused(PrologueRecovery.CHANGED)
+		return
+	var result := PrologueRecovery.preserve(_story, db, _prologue_recovery_plan)
+	if not DataConvert.to_bool(result.get("ok", false)):
+		_prologue_recovery_panel.refused(str(result.get("problem", PrologueRecovery.UNPRESERVED)))
+		return
+	_prologue_recovery_panel.hide()
+	_prologue_recovery_plan = {}
+	_story.request("deploy", str(result["mission"]))
 
 
 func _queue_cargo(gold: int, powder: int) -> void:
@@ -1204,6 +1285,8 @@ func _process_strategic_request() -> bool:
 			else:
 				_open_strategic_entry(_strategic.pending_expanded, token, _strategic.pending_create)
 			changed = true
+		&"prologue_restart":
+			_recover_prologue()
 		&"prologue_advance":
 			if _cargo_required():
 				_cargo_panel.offer(_campaign.state)

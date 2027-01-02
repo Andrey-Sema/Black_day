@@ -30,6 +30,7 @@ var _resources := HFlowContainer.new()
 var _cards: Dictionary[int, PanelContainer] = {}
 var _card_rows: Array[BoxContainer] = []
 var _card_actions: Array[HFlowContainer] = []
+var _card_identities: Array[Label] = []
 var _muster_art := Layout.adornment("retinue_muster", Vector2(160.0, 40.0))
 var _resource_toggle := Button.new()
 var _title: Label
@@ -156,6 +157,8 @@ func _build_footer(page: VBoxContainer) -> void:
 func _fit(extent: Vector2) -> void:
 	_extent = extent
 	_compact = extent.y < 490.0 or extent.x < 520.0
+	Layout.compact_amount(_gold, _compact)
+	Layout.compact_amount(_powder, _compact)
 	_title.add_theme_font_size_override("font_size", 20 if extent.x < 520.0 else 26)
 	_muster_art.visible = (
 		not _compact and extent.x >= 1000.0 and extent.y >= 560.0 and _muster_art.texture != null
@@ -164,7 +167,9 @@ func _fit(extent: Vector2) -> void:
 	_list.columns = 2 if extent.x >= TWO_COLUMN_WIDTH else 1
 	var cell_width := (extent.x - 40.0 - (_list.columns - 1) * 8.0) / _list.columns
 	for i in _card_rows.size():
-		Layout.compact_squad_row(_card_rows[i], _card_actions[i], cell_width)
+		Layout.compact_squad_row(
+			_card_rows[i], _card_actions[i], cell_width, _card_identities[i], _compact
+		)
 	var action_width := (
 		_confirm.get_combined_minimum_size().x + _back.get_combined_minimum_size().x + 8.0
 	)
@@ -216,6 +221,7 @@ func offer(value: Dictionary) -> void:
 	_cards.clear()
 	_card_rows.clear()
 	_card_actions.clear()
+	_card_identities.clear()
 	_page_revision += 1
 	_show_resources = false
 	_roster_scroll = 0
@@ -275,7 +281,7 @@ func _add_squad(row: Dictionary, assigned: int) -> void:
 	identity.size_flags_horizontal = SIZE_EXPAND_FILL
 	row_layout.add_child(identity)
 	identity.add_child(Layout.squad_icon(row, null, 36.0))
-	_label(identity, StrategicRetinueText.squad(row), 16)
+	_card_identities.append(_label(identity, StrategicRetinueText.squad(row), 16))
 	var actions := HFlowContainer.new()
 	actions.add_theme_constant_override("h_separation", 6)
 	row_layout.add_child(actions)

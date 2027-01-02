@@ -582,7 +582,7 @@ func _build_header() -> void:
 
 
 func _build_details() -> void:
-	_details.add_child(_itinerary)
+	_margin.attach_itinerary(_itinerary)
 	_itinerary.selected.connect(select_place)
 	_details.add_child(_road)
 	_roster_toggle.toggle_mode = true

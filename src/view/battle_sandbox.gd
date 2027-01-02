@@ -706,8 +706,11 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _strategic_modal_open():
-		if _cargo_panel.visible and event.is_action_pressed(&"ui_cancel"):
-			_cargo_panel.hide()
+		if event.is_action_pressed(&"ui_cancel"):
+			if _prologue_recovery_panel.visible:
+				_prologue_recovery_panel.dismiss()
+			elif _cargo_panel.visible:
+				_cargo_panel.hide()
 		get_viewport().set_input_as_handled()
 		return
 	_battle_input.receive(event)
