@@ -213,6 +213,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) {
 		out["gates"] = gates;
 		out["general_fell"] = d.general_fell;
 		out["waves"] = d.waves;
+		if (d.raid) out["raid_hires_v1"] = c.raid_ledger();
 		out["next_wave"] = d.next;
 		out["budget"] = d.budget;
 		out["spent"] = d.spent;

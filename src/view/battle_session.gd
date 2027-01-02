@@ -7,6 +7,7 @@ extends Node2D
 
 enum NativeStopPause { NONE, PLAYER, FORCED }
 
+const RaidOrders = preload("res://src/core/siege_live_orders.gd")
 const DROPPED_NOTICE := "The last orders could not be carried out. Give them again."
 const RESERVE_NOTICE := "Reserve engine: the battle goes on, a little slower. A report was saved."
 const SCRIPT_LOAD_FAILED := "The written battle could not be loaded. No result was recorded."
@@ -239,13 +240,35 @@ func _collect_battle_messages() -> Array[SimEvent]:
 
 func _submit_order(command: SimCommand) -> bool:
 	if runner.queue_command(command):
+		# A newly confirmed raid quote no longer needs the old reservation warning.
+		if command is RaidHireCommand and runner.live != null:
+			if _campaign.notice in RaidOrders.RAID_REFUSALS:
+				_campaign.notice = ""
 		return true
 	if runner.live != null:
-		var reason := OrderReasons.of(world, command)
+		var reason := _raid_order_notice(runner.refusal) if command is RaidHireCommand else ""
+		if reason.is_empty():
+			reason = OrderReasons.of(world, command)
 		_campaign.notice = OrderReasons.UNKNOWN if reason.is_empty() else reason
 		if reason.is_empty():
 			Log.warn("orders", "refused without a reason: %s" % command.get_kind())
 	return false
+
+
+## Only recognized order reasons become player text, never raw native diagnostics.
+## A held-frame click can reach the owner after the kit was actually used; the
+## old command's own validation then gives the canonical expired-price reason.
+static func _raid_order_notice(reason: String) -> String:
+	if reason in RaidOrders.RAID_REFUSALS:
+		return reason
+	match reason:
+		"invalid raid hire price":
+			return RaidOrders.raid_refusal(3)
+		"no more squads tonight":
+			return "No more squads tonight."
+		"not enough gold":
+			return "Not enough gold."
+	return ""
 
 
 func _init() -> void:

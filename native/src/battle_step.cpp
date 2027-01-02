@@ -850,7 +850,14 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 	if (!commands.is_empty() && commands[0] == ORDER_LIST) {
 		// An order the ones before it made impossible is dropped, never the battle.
 		each_order(commands,[&](const I &order) {
-			return !(defense_order(order) && validate_orders(order)) || apply_orders(order);
+			if (!(defense_order(order) && validate_orders(order))) {
+				if (order[0] == QUOTED_RAID_HIRE) {
+					const auto reason = raid_quote_plan(order);
+					raid_hire_refused(reason == RAID_OK ? RAID_UNAVAILABLE : reason);
+				}
+				return true;
+			}
+			return apply_orders(order);
 		});
 		return !w.aborted;
 	}
@@ -930,8 +937,9 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			buy_engine(size_t(commands[i + 1]));
 			break;
 		}
-		if (commands[i] == RAID_HIRE) {
-			if (!raid_hire(commands[i + 1])) { w.aborted = true; return BD_NO; }
+		if (commands[i] == RAID_HIRE || commands[i] == QUOTED_RAID_HIRE) {
+			const auto expected = commands[i] == QUOTED_RAID_HIRE ? commands[i+2] : -1;
+			if (!raid_hire(commands[i+1],expected)) { w.aborted = true; return BD_NO; }
 			break;
 		}
 		if (commands[i] == HIRE) {

@@ -211,3 +211,58 @@ static func _voice(source: SimWorld, shape: SimSquad) -> Array[float]:
 		1.0 if fear else 0.0,
 		1.0 if shape.stance == SimSquad.Stance.HOLD_GROUND else 0.0
 	]
+
+
+## ABI100's native payment rows are the observed result, not a new source of
+## campaign prices. Cross-check the reconstructed roster, original authored
+## quote and kit sequence before projecting or settling a native raid.
+## The public signed replay already stores every accepted requested price.
+# gdlint: disable=max-returns
+static func ledger_fits(
+	world: SimWorld, types: Array[StringName], quotes: Dictionary[StringName, int], raw: Variant
+) -> bool:
+	var raid := world.commander != null and world.commander.raid
+	if not raid:
+		return raw == null
+	if not raw is PackedInt64Array or world.supplies == null:
+		return false
+	var rows := raw as PackedInt64Array
+	var p := world.supplies
+	var count := p.raid_squads.size()
+	if (
+		rows.size() != 4 + 5 * count
+		or rows[0] != 1
+		or rows[1] != p.raid_spent()
+		or rows[2] != p.raid_kits_used
+		or rows[3] != count
+		or count != p.raid_kinds.size()
+		or count != p.raid_prices.size()
+	):
+		return false
+	var kits := p.raid_kits()
+	var spent := 0
+	var used := 0
+	for i in count:
+		var at := 4 + 5 * i
+		var type := rows[at + 2]
+		var kind := StringName(p.raid_kinds[i])
+		var offer := p.raid_quote(kind)
+		var discounted := kits > 0 and offer[1] > 0 and offer[1] <= offer[0]
+		var price := offer[1] if discounted else offer[0]
+		if (
+			rows[at] != p.raid_squads[i]
+			or rows[at + 1] < 0
+			or rows[at + 1] != quotes.get(kind, -1)
+			or type < 0
+			or type >= types.size()
+			or types[type] != kind
+			or price <= 0
+			or rows[at + 3] != p.raid_prices[i]
+			or rows[at + 3] != price
+			or rows[at + 4] != int(discounted)
+		):
+			return false
+		spent += price
+		kits -= int(discounted)
+		used += int(discounted)
+	return spent == rows[1] and used == rows[2]

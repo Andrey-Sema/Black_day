@@ -5,6 +5,7 @@ extends RefCounted
 
 const RECEIPT := 2
 const DefenseDay = preload("res://src/sim/siege/siege_session_defense_day.gd")
+const Raid = preload("res://src/sim/siege/siege_session_raid_hire.gd")
 const Logistics = preload("res://src/sim/siege/siege_session_logistics.gd")
 const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
 const Realized = preload("res://src/sim/story/realized_expedition_spec.gd")
@@ -305,7 +306,11 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 				member.state = SimUnit.State.DEAD
 			cursor += 4
 	world._remove_dead()
-	return cursor == troops.size() and &"refugees" not in royal
+	return (
+		cursor == troops.size()
+		and &"refugees" not in royal
+		and Raid.ledger_fits(world, session._types, session._quotes, r.get("raid_hires_v1"))
+	)
 
 
 ## Rebuild a late paid hire, a castle's spawn ([param castle], id -> kind) or a deferred

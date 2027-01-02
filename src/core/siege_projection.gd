@@ -4,6 +4,7 @@ extends RefCounted
 ## Views retain their references. Additions and removals are applied at
 ## publication boundaries, not at each skipped simulation tick.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
+const Raid = preload("res://src/sim/siege/siege_session_raid_hire.gd")
 const Director = preload("res://src/sim/siege/siege_session_director.gd")
 const Squads = preload("res://src/core/siege_squad_rows.gd")
 const Castle = preload("res://src/sim/siege/siege_session_castle.gd")
@@ -37,7 +38,9 @@ func prepare(w: SimWorld) -> bool:
 
 ## New squads since the last frame, then the castle's record (CastleSiegeEvents), whose spawns
 ## the joins rebuild by id.
-func _joins(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
+func _joins(
+	w: SimWorld, types: Array[StringName], p: Dictionary, quotes: Dictionary[StringName, int]
+) -> bool:
 	var rows: PackedFloat64Array = p.roster
 	var record: PackedInt64Array = p.get("castle", PackedInt64Array())
 	var castle := Castle.spawned(record)
@@ -61,7 +64,10 @@ func _joins(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 		if w.siege.scripted.open:
 			for squad in w.squads:
 				squad.autonomous_guard = false  # the gate guard leaves with the others
-	return not p.has("castle") or Castle.mirror(w.siege.castle_events, record)
+	return (
+		Raid.ledger_fits(w, types, quotes, p.get("raid_hires_v1"))
+		and (not p.has("castle") or Castle.mirror(w.siege.castle_events, record))
+	)
 
 
 static func _actors(w: SimWorld, r: PackedFloat64Array) -> bool:
@@ -558,8 +564,10 @@ static func _army(w: SimWorld, p: Dictionary) -> bool:
 	)
 
 
-func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
-	if p.is_empty() or not _joins(w, types, p):
+func project(
+	w: SimWorld, types: Array[StringName], p: Dictionary, quotes: Dictionary[StringName, int] = {}
+) -> bool:
+	if p.is_empty() or not _joins(w, types, p, quotes):
 		return false
 	if not _changes.apply(w, p):
 		if not _army(w, p):
