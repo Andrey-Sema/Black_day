@@ -4,6 +4,9 @@ extends RefCounted
 ## enclosing replay/campaign. No geometry is imported and no legacy recipe is rewritten.
 
 const KEY := "realized_expedition_v1"
+## A separately marked compatibility path for the existing legacy expedition map.
+## Ordinary legacy proposals without new equipment retain their exact encoding.
+const VEST_KEY := "expedition_vest_v1"
 const SOURCE := &"realized_expedition_source"
 const AWARENESS := &"realized_expedition_awareness"
 const VERSION := 1
@@ -30,6 +33,7 @@ static func _proposal(replay: Replay) -> String:
 	var setup := replay.setup.duplicate(true)
 	var settings: Dictionary = setup.get("campaign", {})
 	settings.erase(KEY)
+	settings.erase(VEST_KEY)
 	# The menu can explicitly turn awareness off after scenario() builds its replay.
 	# This one typed option is bound separately to the canonical owner and the signed save.
 	setup.erase("awareness")
@@ -117,9 +121,14 @@ static func _outer_fits(replay: Replay) -> bool:
 
 ## A claimed new expedition must not be reinterpreted as a legacy defense, field or preview.
 static func route_valid(replay: Replay) -> bool:
-	if not _settings(replay).has(KEY):
+	var config := _settings(replay)
+	if not config.has(KEY) and not config.has(VEST_KEY):
 		return true
-	return _outer_fits(replay) and not replay.setup.has("expedition_preparing")
+	return (
+		not (config.has(KEY) and config.has(VEST_KEY))
+		and _outer_fits(replay)
+		and not replay.setup.has("expedition_preparing")
+	)
 
 
 static func _identity(replay: Replay, db: GameDB) -> Dictionary:
@@ -178,21 +187,91 @@ static func _identity(replay: Replay, db: GameDB) -> Dictionary:
 
 
 static func stamp(state: CampaignState, db: GameDB, replay: Replay) -> void:
-	if (
-		db == null
-		or not state.story_assault
-		or state.phase != CampaignState.Phase.ASSAULT
-		or not _settings(replay).has(Geometry.KEY)
-	):
+	if db == null or not state.story_assault or state.phase != CampaignState.Phase.ASSAULT:
 		return
-	# An explicit but invalid recipe remains invalid; do not silently emit an old replay.
-	_settings(replay)[KEY] = _identity(replay, db)
+	if _settings(replay).has(Geometry.KEY):
+		# An explicit but invalid recipe remains invalid; do not silently emit an old replay.
+		_settings(replay)[KEY] = _identity(replay, db)
+	elif state_has_vest(state):
+		# Bind new legacy equipment to its actual source, never merely a matching seed.
+		_settings(replay)[VEST_KEY] = _vest_identity(replay, db)
+
+
+static func state_has_vest(state: CampaignState) -> bool:
+	if state == null or not state.story_assault:
+		return false
+	for row: Dictionary in state.roster:
+		if (
+			DataConvert.to_int(row.get("fit")) > 0
+			and DataConvert.to_int(row.get("gear")) == HeroProgress.Gear.VEST
+		):
+			return true
+	return false
+
+
+## No new field topology: authorize only the legacy, already supported expedition
+## family. Unlike the explicit-map descriptor, its topology is compared at source
+## binding, not assumed to have a chosen shape number.
+static func _vest_identity(replay: Replay, db: GameDB) -> Dictionary:
+	var config := _settings(replay)
+	if (
+		not _outer_fits(replay)
+		or replay.setup.has("expedition_preparing")
+		or config.has(Geometry.KEY)
+		or config.has(KEY)
+		or (replay.setup.has("awareness") and not replay.setup["awareness"] is bool)
+	):
+		return {}
+	var mission: Variant = config.get("mission")
+	if not mission is String or db.story == null or not db.story.is_assault(str(mission)):
+		return {}
+	var row: Dictionary = db.story.nodes[str(mission)]
+	if (
+		row.has(Geometry.KEY)
+		or not StoryCatalog.expedition_geometry_supported(row)
+		or not StoryCatalog.expedition_front_supported(config)
+		or config.has("water")
+		or not config.get("roster") is Array
+	):
+		return {}
+	var found := false
+	for raw: Variant in config["roster"]:
+		if not raw is Dictionary:
+			return {}
+		var troop: Dictionary = raw
+		if SquadCommand.read_int(troop.get("gear", 0)) != HeroProgress.Gear.VEST:
+			continue
+		if SquadCommand.read_int(troop.get("fit")) <= 0:
+			continue
+		if found or troop.get("kind") != "captain" or SquadCommand.read_int(troop.get("fit")) != 1:
+			return {}
+		found = true
+	var day := SquadCommand.read_int(config.get("day"))
+	if not found or day < 1 or day > CampaignState.MAX_DAYS:
+		return {}
+	return {
+		"version": VERSION,
+		"mission": mission,
+		"day": day,
+		"phase": CampaignState.Phase.ASSAULT,
+		"seed": replay.rng_seed,
+		"author": _author(db.story),
+		"proposal": _proposal(replay),
+	}
 
 
 ## Preserve the W6 plain explicit parser and the W5/legacy absence path exactly. A new
 ## descriptor, however, is checked strictly against the actual explicit proposal.
 static func accepts_map(db: GameDB, replay: Replay) -> bool:
 	var config := _settings(replay)
+	if config.has(VEST_KEY):
+		var claimed: Variant = config[VEST_KEY]
+		var expected_vest := _vest_identity(replay, db)
+		return (
+			claimed is Dictionary
+			and not expected_vest.is_empty()
+			and _canonical(claimed) == _canonical(expected_vest)
+		)
 	if (
 		config.has(Geometry.KEY)
 		and (
@@ -214,6 +293,15 @@ static func accepts_map(db: GameDB, replay: Replay) -> bool:
 ## This does not grant the unsigned replay permission to settle a campaign.
 static func publish(world: SimWorld, replay: Replay) -> SimWorld:
 	var config := _settings(replay)
+	if config.has(VEST_KEY):
+		var vest := _vest_identity(replay, world.db)
+		if vest.is_empty() or _topology(world.siege.fortress).is_empty():
+			world.siege = null
+			world.report("invalid expedition vest proposal")
+			return world
+		world.set_meta(SOURCE, _canonical(vest))
+		world.set_meta(AWARENESS, DataConvert.to_bool(replay.setup.get("awareness", true)))
+		return world
 	if not config.has(Geometry.KEY):
 		return world
 	var spec := _identity(replay, world.db)
@@ -233,7 +321,19 @@ static func needs_binding(state: CampaignState, db: GameDB, source: SimWorld) ->
 	if not state.story_assault:
 		return false
 	var current: Dictionary = db.story.nodes.get(state.story_id, {}) if db.story != null else {}
-	return current.has(Geometry.KEY) or (source != null and source.has_meta(SOURCE))
+	return (
+		current.has(Geometry.KEY)
+		or state_has_vest(state)
+		or (
+			source != null
+			and (
+				source.has_meta(SOURCE)
+				or source.squads.any(
+					func(s: SimSquad) -> bool: return s.hero_gear == HeroProgress.Gear.VEST
+				)
+			)
+		)
+	)
 
 
 ## Preserve the one explicit gameplay option chosen by the view after scenario creation.
@@ -284,7 +384,7 @@ static func same_source(source: SimWorld, expected: SimWorld) -> bool:
 ## Refuse a new descriptor's changed author row before deriving any new simulation.
 static func still_authored(db: GameDB, frozen: Replay) -> bool:
 	var config := _settings(frozen)
-	var raw: Variant = config.get(KEY)
+	var raw: Variant = config.get(KEY, config.get(VEST_KEY))
 	if not raw is Dictionary:
 		return false
 	var mission: Variant = config.get("mission")
