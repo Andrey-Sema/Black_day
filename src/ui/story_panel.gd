@@ -378,7 +378,7 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 	_map_frame.visible = not profile.strategic_prologue
 	var progress := Vector2i(profile.completed.size(), catalog.order.size())
 	if profile.strategic_prologue:
-		progress = Vector2i(profile.prologue_done.size(), catalog.prologue.size())
+		progress = Vector2i(profile.prologue_done.size(), profile.prologue_path(catalog).size())
 	if demo:
 		progress = Demo.progress(catalog, profile)
 	_progress.text = tr("Campaign stages completed: %d / %d") % [progress.x, progress.y]
@@ -430,7 +430,7 @@ func _select(id: String) -> void:
 	if _catalog == null or not _catalog.nodes.has(id):
 		return
 	if (
-		(_profile.strategic_prologue and id not in _catalog.prologue)
+		(_profile.strategic_prologue and id not in _profile.prologue_path(_catalog))
 		or (demo and not Demo.includes(_catalog, id))
 	):
 		return
@@ -471,7 +471,7 @@ func _active() -> String:
 
 
 func _prologue_over(catalog: StoryCatalog, profile: StoryProfile) -> bool:
-	return _selected in catalog.prologue and _selected in profile.prologue_done
+	return catalog.is_prologue(_selected) and _selected in profile.prologue_done
 
 
 func _show_scene() -> void:
@@ -491,7 +491,7 @@ func _show_scene() -> void:
 	_line.text = tr(str(scene["line"]))
 	_portrait.texture = PORTRAITS.get(speaker, PORTRAITS["captain"])
 	# Before the campaign the enemy is a gang or the Union, not the act's lord.
-	(_opponent_name.get_parent() as Control).visible = _selected not in _catalog.prologue
+	(_opponent_name.get_parent() as Control).visible = not _catalog.is_prologue(_selected)
 	_opponent_portrait.texture = PORTRAITS[foe]
 	_opponent_name.text = tr("Opponent · %s") % _speaker_title(foe)
 	var available := _profile.available(_catalog, _selected)

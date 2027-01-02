@@ -67,11 +67,17 @@ func _joins(
 		):
 			script.resident_company_ids.append(_seen)
 	if w.siege.scripted != null:
-		if not p.has("script") or not w.siege.scripted.mirror(p.script as PackedInt64Array):
+		if (
+			not p.has("script")
+			or not w.siege.scripted.mirror(p.script as PackedInt64Array)
+			or not w.siege.scripted.mirror_plan(p.get(ScriptedBattle.PLAN_RECORD))
+		):
 			return false
 		if w.siege.scripted.open:
 			for squad in w.squads:
 				squad.autonomous_guard = false  # the gate guard leaves with the others
+	elif p.has(ScriptedBattle.PLAN_RECORD):
+		return false
 	return (
 		Raid.ledger_fits(w, types, quotes, p.get("raid_hires_v1"))
 		and (not p.has("castle") or Castle.mirror(w.siege.castle_events, record))

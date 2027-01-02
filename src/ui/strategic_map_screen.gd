@@ -561,11 +561,11 @@ func _layout_columns() -> void:
 		return
 	var changed := _margin.fit(self, campaign != null)
 	_itinerary.resize_projection(LOOK.projected_scale(self), _columns.vertical)
-	if campaign != null:
-		if changed:
-			_update_route()
-		else:
-			_refresh_actions()
+	_retinue.resize_projection(LOOK.projected_scale(self), _columns.vertical)
+	if campaign != null and changed:
+		_update_route()
+	elif campaign != null:
+		_refresh_actions()
 
 
 func _build_header() -> void:

@@ -12326,3 +12326,43 @@ msgstr "Недопустимый приказ о ночном найме."
 
 msgid "No more squads tonight."
 msgstr "Больше отрядов этой ночью не нанять."
+
+
+msgid "Enemy army's gold: %s"
+msgstr "Золото вражеской армии: %s"
+
+
+msgid "Enemy army: %d gold planned · %d gold spent on arrivals"
+msgstr "Армия врага: план %d золота · на прибывшие войска потрачено %d золота"
+
+
+msgid "First siege of Woyens"
+msgstr "Первая осада Войенса"
+
+
+msgid "Second siege of Woyens"
+msgstr "Вторая осада Войенса"
+
+
+msgid "mission.woyens_first_siege"
+msgstr "Первая осада Войенса"
+
+
+msgid "mission.woyens_second_siege"
+msgstr "Вторая осада Войенса"
+
+
+msgid "The Union has returned to Woyens. Hold the castle, my lord."
+msgstr "Уния вернулась к Войенсу. Удержите замок, милорд."
+
+
+msgid "The first siege is over. Woyens still stands."
+msgstr "Первая осада окончена. Войенс устоял."
+
+
+msgid "The first siege checkpoint changed. Reopen the expedition before continuing."
+msgstr "Сохранение первой осады изменилось. Откройте экспедицию заново."
+
+
+msgid "The full army had not arrived before the siege ended. Retry the battle."
+msgstr "Не вся армия противника успела прибыть до конца осады. Начните бой заново."

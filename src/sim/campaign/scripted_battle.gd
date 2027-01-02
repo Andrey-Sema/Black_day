@@ -17,7 +17,13 @@ const GOALS: Array[String] = ["stand", "rout", "convoy"]
 ## The sides of the castle in the owner's order; the west is the way out.
 const SIDES: Array[String] = ["east", "north", "west", "south"]
 ## Kinds of a march that are not troops of the director, by the owner's negative numbers.
-const ENGINES: Array[StringName] = [&"ram", &"ladder", &"catapult", &"general"]
+# The original negative codes -1 through -4 are part of the wire.
+const ENGINES: Array[StringName] = [&"ram", &"ladder", &"catapult", &"general", &"ballista"]
+const EXACT_KEY := "exact_script"
+const PLAN_RECORD := "script_plan_v1"
+const MAX_PLAN_GOLD := 1000000
+const PLAN_ACTOR_ROOM := 200
+const MAX_PLAN_MACHINES := 64
 const RESIDENT: StringName = &"refugees"
 const GENERAL: StringName = &"drill_captain"
 const MAX_MARCHES: int = 128
@@ -53,6 +59,11 @@ var residents: int = 0
 var goal: Goal = Goal.STAND
 var patience_ticks: int = 0  ## the convoy is lost after so long in enemy hands
 var gold: int = 0  ## what the written columns cost, shown with the enemy's purse
+var exact_plan: Dictionary = {}
+var plan_prices := PackedInt64Array()
+var plan_tiers := PackedInt64Array()
+var plan_deployed := PackedInt64Array()
+var plan_paid: int = 0
 ## The owner's report.
 var outcome: Outcome = Outcome.OPEN
 var away: int = 0
@@ -69,6 +80,8 @@ static func setting(terms: Dictionary, percent: int, db: GameDB) -> Dictionary:
 	if not terms_valid(terms, db) or percent <= 0:
 		return {}
 	var rows: Array = []
+	if terms.has(EXACT_KEY):
+		percent = 100
 	for raw: Variant in terms["marches"]:
 		var row: Dictionary = raw
 		var kind := StringName(str(row["kind"]))
@@ -82,6 +95,8 @@ static func setting(terms: Dictionary, percent: int, db: GameDB) -> Dictionary:
 			out[key] = DataConvert.to_int(terms[key])
 	if terms.has("goal"):
 		out["goal"] = str(terms["goal"])
+	if terms.has(EXACT_KEY):
+		out[EXACT_KEY] = (terms[EXACT_KEY] as Dictionary).duplicate()
 	return out
 
 
@@ -110,6 +125,13 @@ static func terms_valid(terms: Dictionary, db: GameDB) -> bool:
 		highest = maxi(highest, level * 100 / levels[0])
 	var known := DIRECTOR.kinds(false, db)
 	var limit := StoryCatalog.TERM_LIMITS["clock"].y
+	var exact := terms.has(EXACT_KEY)
+	if exact:
+		if DataConvert.to_int(terms.get("vanguard"), -1) != 0:
+			return false
+		highest = 100
+		limit = DataConvert.to_int(terms.get("clock"), limit) - 1
+	var compact: Array = []
 	var last := 0
 	for item: Variant in raw:
 		if not item is Dictionary:
@@ -118,7 +140,16 @@ static func terms_valid(terms: Dictionary, db: GameDB) -> bool:
 		if not _author_column_fits(row, last, limit, highest, known, db):
 			return false
 		last = DataConvert.to_int(row["at"])
-	return true
+		var kind := StringName(str(row["kind"]))
+		if not exact:
+			if kind == &"ballista":
+				return false
+			continue
+		var count := DataConvert.to_int(row.get("men", 1))
+		if kind not in ENGINES and count % db.get_unit(kind).squad_size != 0:
+			return false  # a whole paid squad, never rounded or scaled
+		compact.append([last, str(row["from"]), str(kind), _column_count(kind, count, 100, db)])
+	return not exact or _exact_problem(terms[EXACT_KEY], compact, db).is_empty()
 
 
 static func _author_column_fits(
@@ -192,7 +223,9 @@ static func setting_problem(raw: Variant, db: GameDB) -> String:
 		if not field.is_empty():
 			return "march %d: %s" % [i + 1, field]
 		last = DataConvert.to_int((item as Array)[0])
-	return ""
+		if not source.has(EXACT_KEY) and str((item as Array)[2]) == "ballista":
+			return "ballista requires an exact written plan"
+	return _exact_problem(source[EXACT_KEY], rows, db) if source.has(EXACT_KEY) else ""
 
 
 static func _replay_column_problem(
@@ -211,12 +244,85 @@ static func _replay_column_problem(
 	return ""
 
 
+## The exact authored muster uses catalogue prices for the whole squad or engine. The
+## director's ordinary budget is separate; a scripted plan never gets its free purchases.
+static func exact_price(kind: StringName, db: GameDB) -> int:
+	if kind == &"general":
+		return db.get_unit(GENERAL).cost_gold
+	if kind in ENGINES:
+		return DataConvert.to_int(db.rules.director.engine_cost.get(String(kind)))
+	return db.get_unit(kind).cost_gold
+
+
+static func exact_tier(kind: StringName, db: GameDB) -> int:
+	if kind == &"general":
+		return db.get_unit(GENERAL).tier
+	if kind == &"ladder":
+		return db.get_unit(&"spearman").tier  # the engine is carried by a real company
+	return 0 if kind in ENGINES else db.get_unit(kind).tier
+
+
+static func _exact_problem(raw: Variant, rows: Array, db: GameDB) -> String:
+	if not raw is Dictionary:
+		return "missing exact plan"
+	var policy: Dictionary = raw
+	if (
+		policy.size() != 3
+		or not _whole(policy.get("budget"), 1, MAX_PLAN_GOLD)
+		or not _whole(policy.get("min_tier"), 1, 10)
+		or not _whole(policy.get("max_tier"), DataConvert.to_int(policy.get("min_tier")), 10)
+		or rows.is_empty()
+	):
+		return "invalid exact plan terms"
+	var gold_total := 0
+	var actors := 0
+	var machines := 0
+	var general := 0
+	for item: Variant in rows:
+		var row: Array = item
+		var kind := StringName(str(row[2]))
+		var count := DataConvert.to_int(row[3])
+		var price := exact_price(kind, db)
+		var tier := exact_tier(kind, db)
+		if (
+			price <= 0
+			or (
+				tier > 0
+				and (
+					tier < DataConvert.to_int(policy.min_tier)
+					or tier > DataConvert.to_int(policy.max_tier)
+				)
+			)
+		):
+			return "exact plan has an unsupported price or tier"
+		gold_total += price * count
+		if kind == &"general":
+			general += count
+			actors += count
+		elif kind in ENGINES:
+			machines += count
+			if kind == &"ladder":
+				actors += db.get_unit(&"spearman").squad_size * count
+		else:
+			actors += db.get_unit(kind).squad_size * count
+	if (
+		gold_total != DataConvert.to_int(policy.budget)
+		or actors > SiegeSession.MAX_UNITS - PLAN_ACTOR_ROOM
+		or machines > MAX_PLAN_MACHINES
+		or general > 1
+	):
+		return "exact plan exceeds its budget or population"
+	return ""
+
+
 ## Reads a battle's setting; null without one or with a bad one.
 static func read(raw: Variant, world: SimWorld) -> ScriptedBattle:
 	if not setting_problem(raw, world.db).is_empty():
 		return null
 	var source: Dictionary = raw
 	var result := ScriptedBattle.new()
+	if source.has(EXACT_KEY):
+		result.exact_plan = (source[EXACT_KEY] as Dictionary).duplicate()
 	result.goal = GOALS.find(str(source.get("goal", "stand"))) as Goal
 	if (result.goal == Goal.CONVOY) != (world.opening != null and world.opening.kind == "escort"):
 		return null
@@ -232,7 +338,14 @@ static func read(raw: Variant, world: SimWorld) -> ScriptedBattle:
 		var side := SIDES.find(str(row[1]))
 		var squads := DataConvert.to_int(row[3])
 		result.marches.append([DataConvert.to_int(row[0]) * SimWorld.TICK_RATE, side, kind, squads])
-		result.gold += _price(world, kind, squads)
+		if result.exact_plan.is_empty():
+			result.gold += _price(world, kind, squads)
+		else:
+			var price := exact_price(kind, world.db)
+			result.gold += price * squads
+			result.plan_prices.append(price)
+			result.plan_tiers.append(exact_tier(kind, world.db))
+			result.plan_deployed.append(0)
 	result.exit_tick = DataConvert.to_int(source.get("exit_at")) * SimWorld.TICK_RATE
 	result.share = DataConvert.to_int(source.get("share"))
 	result.grace_ticks = DataConvert.to_int(source.get("grace")) * SimWorld.TICK_RATE
@@ -268,6 +381,29 @@ func mirror(record: PackedInt64Array) -> bool:
 	open = record[5] != 0
 	resident_squads = record[7]
 	plunder_ticks = record[9]
+	return true
+
+
+## The owner's paid deployment ledger: actual full rows landed, never the planned gold
+## alone. Existing scripts must not have the new record.
+func mirror_plan(raw: Variant) -> bool:
+	if exact_plan.is_empty():
+		return raw == null
+	if not raw is PackedInt64Array:
+		return false
+	var record: PackedInt64Array = raw
+	if record.size() != 3 + marches.size() or record[0] != 1 or record[1] != gold:
+		return false
+	var paid := 0
+	for i in marches.size():
+		var count := record[3 + i]
+		if count < plan_deployed[i] or count > marches[i][3]:
+			return false
+		paid += count * plan_prices[i]
+	if paid != record[2] or paid > gold:
+		return false
+	plan_paid = paid
+	plan_deployed = record.slice(3)
 	return true
 
 

@@ -231,7 +231,7 @@ func settle(state: CampaignState, generation: int) -> bool:
 	# The ordinary day's result is not changed, even if export cannot be represented.
 	var prologue := (
 		StoryOperationPrologue.capture(state, result, r, session._types, session.snapshot())
-		if state.story_id == StoryOperationPrologue.MISSION and state.day == state.duration
+		if StoryOperationPrologue.is_mission(state.story_id) and state.day == state.duration
 		else {}
 	)
 	# Single commit point. CampaignBattle handles the normal roster, casualty,
@@ -404,8 +404,11 @@ static func _slot(
 static func _written(world: SimWorld, r: Dictionary) -> bool:
 	var script := world.siege.scripted
 	if script == null or not r.has("script"):
-		return script == null and not r.has("script")
-	return script.mirror(r.script as PackedInt64Array)
+		return script == null and not r.has("script") and not r.has(ScriptedBattle.PLAN_RECORD)
+	return (
+		script.mirror(r.script as PackedInt64Array)
+		and script.mirror_plan(r.get(ScriptedBattle.PLAN_RECORD))
+	)
 
 
 ## The castle's events of the day (CastleSiegeEvents.settle pays and enlists from them).

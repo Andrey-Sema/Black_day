@@ -102,6 +102,8 @@ static func decode(text: String, db: GameDB) -> StoryProfile:
 			or (not profile.strategic_prologue and not profile.battle.evacuation_cargo.is_empty())
 		):
 			return null
+	if not _valid_prologue(profile, db.story):
+		return null
 	if profile.strategic_prologue and not profile.completed.is_empty():
 		return null
 	if data.has("strategic_receipt"):
@@ -109,7 +111,7 @@ static func decode(text: String, db: GameDB) -> StoryProfile:
 			return null
 		if (
 			profile.battle == null
-			or profile.battle.story_id != StoryOperationPrologue.MISSION
+			or not StoryOperationPrologue.is_mission(profile.battle.story_id)
 			or profile.battle.phase != CampaignState.Phase.VICTORY
 			or profile.battle.evacuation_cargo.is_empty()
 		):
@@ -124,6 +126,14 @@ static func decode(text: String, db: GameDB) -> StoryProfile:
 			or not profile.completed.is_empty()
 		):
 			return null
+	if StoryCatalog.SECOND_WOYENS in profile.prologue_done and profile.strategic_receipt.is_empty():
+		return null
+	if (
+		StoryCatalog.FIRST_WOYENS in profile.prologue_done
+		and StoryCatalog.SECOND_WOYENS not in profile.prologue_done
+		and not profile.prologue_end.is_empty()
+	):
+		return null
 	return profile
 
 
@@ -144,11 +154,20 @@ static func _prologue(profile: StoryProfile, data: Dictionary, catalog: StoryCat
 	if not raw is Array:
 		return false
 	for value: Variant in raw:
-		var next := profile.prologue_done.size()
-		if next >= catalog.prologue.size() or str(value) != catalog.prologue[next]:
+		if not catalog.is_prologue(str(value)):
 			return false
 		profile.prologue_done.append(str(value))
 	profile.prologue_end = str(data.get("prologue_end", "")).left(16)
+	return true
+
+
+## The signed campaign battle is decoded before choosing the old/new route.
+## A previous union_siege checkpoint cannot be relabelled as the new second.
+static func _valid_prologue(profile: StoryProfile, catalog: StoryCatalog) -> bool:
+	var path := profile.prologue_path(catalog)
+	for index in profile.prologue_done.size():
+		if index >= path.size() or profile.prologue_done[index] != path[index]:
+			return false
 	return true
 
 

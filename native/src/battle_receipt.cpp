@@ -127,6 +127,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		if (d.hollow) out["raised"] = c.front_abilities.raised;
 		if (c.castle.enabled) out["castle"] = c.castle_record();
 		if (c.script.enabled) out["script"] = c.script_record();
+		if (c.script.exact) out["script_plan_v1"] = c.script_plan_record();
 		if (d.well.enabled) {
 			out["well_taint"] = d.well.taint;
 			out["well_lost"] = d.well.lost();

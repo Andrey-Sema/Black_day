@@ -1,6 +1,7 @@
 extends TestCase
 ## Real menu/profile + native tactical saves, not manufactured seal or latest flags.
 
+const MISSION := StoryCatalog.FIRST_WOYENS
 const SCENE := "res://scenes/sandbox/battle_sandbox.tscn"
 const Catalog = preload("res://src/core/strategic_expedition_catalog.gd")
 const Recovery = preload("res://src/core/strategic_prologue_recovery.gd")
@@ -34,8 +35,7 @@ func _dispose() -> void:
 func _boot() -> void:
 	_scene = (load(SCENE) as PackedScene).instantiate() as BattleSession
 	_scene._hud.menu.allow_quit = false
-	# Other tests in the same shard may persist an explicit opt-out in GameOptions.
-	# This fixture exercises native tactical proofs; request C++ on every fresh scene.
+	# This fixture verifies a native tactical checkpoint even if an earlier test opted out.
 	_scene._hud.options.native_battles = true
 	tree.root.add_child(_scene)
 	await _play(3)
@@ -67,22 +67,22 @@ func _new_preparation() -> String:
 	var ui := _scene._hud.story
 	for n in 8:
 		var offer := story.profile.prologue_scene(_scene.db.story)
-		if offer == "union_siege":
+		if offer == MISSION:
 			break
 		ui._select(offer)
 		await _play(2)
 		assert_true(ui._offer.decline.visible, "actual optional encounter")
 		ui._offer.decline.pressed.emit()
 		await _play(3)
-	assert_eq(story.profile.prologue_scene(_scene.db.story), "union_siege")
-	ui._select("union_siege")
+	assert_eq(story.profile.prologue_scene(_scene.db.story), MISSION)
+	ui._select(MISSION)
 	await _play(2)
 	ui._deploy.pressed.emit()
 	var prepared := await _wait(
 		func() -> bool:
 			return (
 				not story.open
-				and _scene._campaign.state.story_id == "union_siege"
+				and _scene._campaign.state.story_id == MISSION
 				and _scene._campaign.state.phase == CampaignState.Phase.MORNING
 			)
 	)
@@ -135,7 +135,7 @@ func _cold_profile(run: String) -> bool:
 
 
 func _click_continue() -> void:
-	_scene._hud.story._select("union_siege")
+	_scene._hud.story._select(MISSION)
 	await _play(2)
 	_scene._hud.story._deploy.pressed.emit()
 	await _play(3)

@@ -35,6 +35,20 @@ func _init() -> void:
 	base_button.hide()
 
 
+## The direct map button shares chart touch metrics only on compact windows.
+## Retinue overlays and the ordinary desktop base layout keep their own sizes.
+func resize_projection(projection: float, compact: bool) -> void:
+	if compact:
+		base_button.set_meta(&"chart_font", 19)
+		base_button.set_meta(&"chart_target", 44)
+		StrategicMapLook.resize_controls(base_button, projection, 44)
+	elif base_button.has_meta(&"chart_font"):
+		base_button.remove_meta(&"chart_font")
+		base_button.remove_meta(&"chart_target")
+		base_button.custom_minimum_size = Vector2(0.0, 50.0)
+		base_button.add_theme_font_size_override("font_size", 19)
+
+
 func bind(campaign: StrategicCampaign) -> void:
 	_campaign = campaign
 	_base_offer = _campaign.base_offer()

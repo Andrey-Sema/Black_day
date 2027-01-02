@@ -74,6 +74,11 @@ static func configure(state: CampaignState, db: GameDB, settings: Dictionary) ->
 	settings["story_budget"] = maxi(1, vanguard - 1)
 	if vanguard == 0:
 		settings["waves"] = 1  # the columns are the whole enemy
+	if row.has(ScriptedBattle.EXACT_KEY):
+		# The positive west-front flag preserves the four-sided geometry. Its
+		# purse and the ordinary director never buy a squad in exact mode.
+		settings["story_budget"] = 1
+		settings["waves"] = 1
 	settings["extra_squads"] = 0
 	settings["extra_ladders"] = 0
 	settings[ScriptedBattle.KEY] = ScriptedBattle.setting(row, percent, db)

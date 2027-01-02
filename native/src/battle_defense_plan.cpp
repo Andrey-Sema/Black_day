@@ -455,11 +455,11 @@ void DefensePlan::column(const NativeDefense &d, const BattleState &w, const Map
 			entries.push_back({false,kind,base+lane,entry(lane,double(i/7),i%7 ? 65.0*slots[i%7-1] : 0),rally(lane,160),0,-1});
 		return;
 	}
-	const auto engine = kind == -1 ? RAM : kind == -2 ? LADDER : CATAPULT;
+	const auto engine = kind == -1 ? RAM : kind == -2 ? LADDER : kind == -5 ? BALLISTA : CATAPULT;
 	const auto fits = [&](int64_t i) {
 		if (i < 0 || i >= many) return false;
 		const auto &m = modules[size_t(i)];
-		if (engine == CATAPULT) return true;
+		if (engine == CATAPULT || engine == BALLISTA) return true;
 		if (!m.standing || m.open) return false;
 		if (engine == RAM) return m.gate || !eastern;
 		return !m.gate && !w.sections[size_t(base+i)].closed;
@@ -468,9 +468,10 @@ void DefensePlan::column(const NativeDefense &d, const BattleState &w, const Map
 	for (int64_t step = 0; step < 2*many && placed < count; ++step) {
 		const auto index = lane + (step+1)/2 * (step%2 ? -1 : 1);
 		if (!fits(index)) continue;
-		const auto file = engine == CATAPULT ? 65.0*double(placed%2 ? -1-placed : 1+placed) : 0.0;
+		const bool artillery = engine == CATAPULT || engine == BALLISTA;
+		const auto file = artillery ? 65.0*double(placed%2 ? -1-placed : 1+placed) : 0.0;
 		const auto point = entry(index,1,file);
-		const auto at = rally(index,engine == CATAPULT ? 420 : 175);
+		const auto at = rally(index,artillery ? 420 : 175);
 		const auto crew = engine == LADDER ? ++squads : -1;
 		entries.push_back({true,engine,base+index,point,at,(d.rules.hp[engine]*d.hp_percent+50)/100,crew});
 		if (crew > 0) entries.push_back({false,CREW,base+index,point,at,0,-1});

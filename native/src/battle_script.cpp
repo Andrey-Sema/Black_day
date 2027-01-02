@@ -20,6 +20,12 @@ constexpr int64_t MARCH_ROW = 4;
 constexpr int64_t MARCH_GAP = 60; // ticks between two detachments from the same side
 constexpr int64_t DETACHMENT = 14; // squads in one: two ranks of seven
 constexpr int64_t SPAWN_ROOM = 200; // actors kept free for the director, aid and relief
+constexpr int64_t PLAN_HEAD = 4; // version, budget, minimum/maximum tier
+constexpr int64_t PLAN_ROW = 2; // whole price, body tier (0 for uncrewed engines)
+int64_t machine_kind(int64_t kind) {
+	using P = DefensePlan;
+	return kind == -1 ? P::RAM : kind == -2 ? P::LADDER : kind == -3 ? P::CATAPULT : kind == -5 ? P::BALLISTA : -1;
+}
 
 bool whole(double v, double low, double high) {
 	return std::isfinite(v) && v == std::floor(v) && v >= low && v <= high;
@@ -52,7 +58,17 @@ bool NativeSiegeSession::Core::configure_script(const F &defs, const F &data) {
 	if (h[21] > 0 && h[0] > 0) return BD_NO; // one thing to do in a battle
 	if ((h[21] == Script::CONVOY) != convoy.enabled) return BD_NO;
 	const auto rows = int64_t(h[20]);
-	if (data.size() != SCRIPT_HEAD + 8 + rows * MARCH_ROW) return BD_NO;
+	const auto base_size = SCRIPT_HEAD + 8 + rows * MARCH_ROW;
+	const bool exact = data.size() == base_size + PLAN_HEAD + rows * PLAN_ROW;
+	if (!exact && data.size() != base_size) return BD_NO;
+	const double *policy = h + base_size;
+	if (exact && (policy[0] != 1 || !whole(policy[1],1,1000000) || !whole(policy[2],1,10) ||
+			!whole(policy[3],policy[2],10) || !rows || rows > 128 || h[6] > 6000 || d.budget != 1 || d.west_budget != 1 ||
+			d.wave_count != 1 || d.extra || d.ladders || d.faction_wave() || d.reserve_task ||
+			!d.inherited_buildings.empty() || !d.inherited_tents.empty() || d.inherited_stakes)) return BD_NO;
+	q.exact = exact;
+	q.plan_gold = exact ? int64_t(policy[1]) : 0;
+	int64_t total = 0, population = 0, machines = 0, general_count = 0;
 	q.exit = vec(h[1],h[2]);
 	q.muster = vec(h[8],h[9]);
 	q.court = siege_shadow::rect(h[10],h[11],h[12],h[13]);
@@ -80,15 +96,39 @@ bool NativeSiegeSession::Core::configure_script(const F &defs, const F &data) {
 	bool sides = h[0] > 0;
 	for (int64_t j = 0; j < rows; ++j) {
 		const double *v = h + SCRIPT_HEAD + 8 + j * MARCH_ROW;
-		if (!whole(v[0],double(last),1000000) || !whole(v[1],0,3) || !whole(v[2],-4,double(d.troops.size()) - 1) ||
+		if (!whole(v[0],double(last),1000000) || !whole(v[1],0,3) || !whole(v[2],exact ? -5 : -4,double(d.troops.size()) - 1) ||
 				!whole(v[3],1,1000) || curtain::row(map,curtain::Run(int(v[1]))).empty()) return BD_NO;
 		Script::March m{int64_t(v[0]),int64_t(v[1]),int64_t(v[2]),int64_t(v[3])};
 		if (m.kind >= 0 && d.troops[size_t(m.kind)].type < 0) return BD_NO;
 		if (m.kind == -4 && m.squads != 1) return BD_NO;
+		if (exact) {
+			const double *quote = policy + PLAN_HEAD + j * PLAN_ROW;
+			if (!whole(quote[0],1,1000000) || !whole(quote[1],0,10) || m.tick >= end ||
+					(quote[1] > 0 && (quote[1] < policy[2] || quote[1] > policy[3]))) return BD_NO;
+			m.price = int64_t(quote[0]); m.tier = int64_t(quote[1]);
+			if (m.kind >= 0) {
+				if (!m.tier || (size_t(m.kind) < d.rules.troops.size() && m.price != d.rules.troops[size_t(m.kind)])) return BD_NO;
+				population += roster[size_t(d.troops[size_t(m.kind)].type)].size * m.squads;
+			} else if (m.kind == -4) {
+				if (!m.tier || ++general_count > 1) return BD_NO;
+				population += m.squads;
+			} else {
+				const auto engine = machine_kind(m.kind);
+				if (engine < 0 || d.rules.cost[size_t(engine)] != m.price ||
+						(d.machines[size_t(engine)].hp <= 0) || ((m.kind == -2) != (m.tier > 0))) return BD_NO;
+				machines += m.squads;
+				if (m.kind == -2) population += roster[size_t(d.troops[DefensePlan::CREW].type)].size * m.squads;
+			}
+			for (const auto &prior : q.marches)
+				if (prior.kind == m.kind && (prior.price != m.price || prior.tier != m.tier)) return BD_NO;
+			total += m.price*m.squads;
+		}
 		last = m.tick;
 		sides |= curtain::across(curtain::Run(m.side));
 		q.marches.push_back(m);
 	}
+	if (exact && (total != q.plan_gold || population + int64_t(w.actors.size()) > MAX_ACTORS - SPAWN_ROOM ||
+			machines + int64_t(w.machines.size()) > MAX_MACHINES)) return BD_NO;
 	// The geometry, voices and every march are valid. Import only the two new
 	// definitions now. The importer appends as it reads, so a bad second row
 	// must undo both append-only vectors before a corrected script can be tried.
@@ -122,6 +162,13 @@ bool NativeSiegeSession::Core::configure_script(const F &defs, const F &data) {
 	q.patience = int64_t(h[22]);
 	q.enabled = true;
 	script = std::move(q);
+	if (exact) {
+		// The ordinary director's preflight may have prepared a free camp. A complete
+		// written army owns its one purse and must never inherit those purchases.
+		d.wave = DefensePlan{};
+		d.wave.main = d.rules.gate;
+		d.sides.enabled = false;
+	}
 	if (sides) map.sides = true;
 	return true;
 }
@@ -136,6 +183,94 @@ void NativeSiegeSession::Core::script_notice(int kind, int64_t value) {
 
 bool NativeSiegeSession::Core::script_pending() const {
 	return script.enabled && std::any_of(script.marches.begin(),script.marches.end(),[](const auto &m) { return m.squads > 0; });
+}
+
+// The written army waits at a real free assembly place. Legacy columns keep their
+// original coordinates. The exact policy packs whole formation footprints, not
+// centers at the old 65px pitch, and never clamps two files onto the same edge.
+int64_t NativeSiegeSession::Core::script_stage(std::vector<DefensePlan::Entry> &entries, int64_t side) {
+	using Vec = godot::Vector2;
+	using Rect = godot::Rect2;
+	using P = DefensePlan;
+	const auto wall = curtain::Run(int(side));
+	const bool horizontal = curtain::across(wall);
+	const auto out = curtain::outward(map,wall);
+	const bool positive = horizontal ? out.y > 0 : out.x > 0;
+	const auto low = map.bounds.position, high = map.bounds.get_end();
+	const auto lateral_min = horizontal ? map.rear + map.half + 24 : double(map.band.position.y) + 24;
+	const auto lateral_max = horizontal ? map.x - map.half - 24 : double(map.band.get_end().y) - 24;
+	const auto edge = horizontal ? double(positive ? high.y : low.y) : double(positive ? high.x : low.x);
+	double inner = horizontal ? (positive ? map.south : map.north) : (positive ? map.x : map.rear);
+	if (horizontal) for (const auto &module : curtain::row(map,wall))
+		inner = positive ? std::max(inner,module.line) : std::min(inner,module.line);
+	const auto available = std::abs(edge-inner) - map.half - 100.0;
+	std::vector<P::Entry> placed;
+	std::vector<Rect> footprints;
+	int64_t landed = 0;
+	const auto free = [&](Rect box) {
+		if (!map.bounds.encloses(box)) return false;
+		for (const auto &r : map.ring) if (box.intersects(r.grow(2))) return false;
+		for (const auto &r : map.solids) if (box.intersects(r.grow(2))) return false;
+		for (const auto &r : footprints) if (box.intersects(r)) return false;
+		for (const auto &m : w.machines)
+			if (m.hp > 0 && m.phase < BattleMachine::SPENT && box.grow(32).has_point(m.position)) return false;
+		const auto middle = box.get_center();
+		for (const auto id : bodies.query(middle, box.size.length()*0.5 + max_body_radius)) {
+			const auto &a = w.actors[id];
+			if (a.alive && a.z == 0 && box.grow(real_t(a.radius)).has_point(a.position)) return false;
+		}
+		return true;
+	};
+	for (size_t i = 0; i < entries.size(); ++i) {
+		auto e = entries[i];
+		const bool carried = e.engine && e.crew > 0;
+		const auto troop = !e.engine ? e.kind : carried ? int64_t(P::CREW) : -1;
+		double half_width = 36.0, front = 36.0, rear = 36.0;
+		if (troop >= 0) {
+			const auto &def = roster[size_t(defense.troops[size_t(troop)].type)];
+			const auto files = (def.size + def.ranks - 1) / def.ranks;
+			const auto spacing = def.spacing * layouts[0].spacing;
+			const auto width = (files-1)*spacing*0.5 + def.radius;
+			const auto depth = ((def.size-1)/files)*spacing + def.radius;
+			half_width = carried ? std::max(half_width,width) : width;
+			front = carried ? std::max(front,def.radius) : def.radius;
+			rear = carried ? std::max(rear,depth) : depth;
+		}
+		constexpr double aisle = 12.0;
+		const auto spacing = 2*half_width + aisle, depth = rear + front + aisle;
+		const auto files = int64_t((lateral_max-lateral_min+aisle)/spacing);
+		const auto rows = int64_t(available/depth);
+		bool found = false;
+		Rect footprint;
+		for (int64_t row=0; row<rows && !found; ++row) {
+			const auto along = edge - (positive ? 1.0 : -1.0)*(rear + aisle + row*depth);
+			for (int64_t file=0; file<files; ++file) {
+				const auto lateral = (lateral_min+lateral_max)*0.5 + (file-(files-1)*0.5)*spacing;
+				const auto point = horizontal ? vec(lateral,along) : vec(along,lateral);
+				const Vec lo = horizontal ? vec(lateral-half_width,along-(positive ? front : rear)) :
+						vec(along-(positive ? front : rear),lateral-half_width);
+				const Vec extent = horizontal ? vec(2*half_width,front+rear) : vec(front+rear,2*half_width);
+				const Rect box(lo,extent);
+				if (!free(box.grow(4))) continue;
+				e.point = point;
+				footprint = box.grow(4);
+				found = true;
+				break;
+			}
+		}
+		if (!found) break;
+		footprints.push_back(footprint);
+		++landed;
+		if (carried) e.crew = int64_t(w.squads.size())+landed;
+		placed.push_back(e);
+		if (carried) {
+			auto crew = entries[++i];
+			crew.point = e.point;
+			placed.push_back(crew);
+		}
+	}
+	entries = std::move(placed);
+	return landed;
 }
 
 // The columns whose hour has come. A crowded field makes them wait at its edge: the army keeps
@@ -158,17 +293,22 @@ bool NativeSiegeSession::Core::script_marches() {
 			for (const auto &a : w.actors) alive += a.alive && a.team == 1;
 		}
 		const auto kind = m.kind == -4 ? q.general_kind : m.kind;
-		const auto size = kind < 0 ? 1 : roster[size_t(defense.troops[size_t(kind)].type)].size;
+		const auto size = kind >= 0 ? roster[size_t(defense.troops[size_t(kind)].type)].size :
+				q.exact ? (kind == -2 ? roster[size_t(defense.troops[DefensePlan::CREW].type)].size : 0) : 1;
 		auto count = std::min(m.squads,DETACHMENT);
-		if (kind >= 0) count = std::min({count,(q.crowd-alive)/size,(MAX_ACTORS-SPAWN_ROOM-int64_t(w.actors.size()))/size});
+		if ((kind >= 0 || q.exact) && size > 0)
+			count = std::min({count,(q.crowd-alive)/size,(MAX_ACTORS-SPAWN_ROOM-int64_t(w.actors.size()))/size});
+		if (q.exact && kind < 0) count = std::min(count,MAX_MACHINES-int64_t(w.machines.size()));
 		if (count <= 0) {
-			// A battle has only so many places: whoever does not get one never comes.
-			if (int64_t(w.actors.size())+size > MAX_ACTORS-SPAWN_ROOM) m.squads = 0;
+			// An exact purchased plan waits, rather than discarding any paid row.
+			if (!q.exact && int64_t(w.actors.size())+size > MAX_ACTORS-SPAWN_ROOM) m.squads = 0;
+			if (q.exact) q.ready[size_t(m.side)] = w.tick + MARCH_GAP;
 			continue;
 		}
 		DefensePlan plan;
 		const auto wall = curtain::Run(int(m.side));
 		plan.column(defense,w,map,int(m.side),kind,count,q.sent[size_t(m.side)]);
+		if (q.exact) count = script_stage(plan.entries,m.side);
 		m.squads -= count;
 		q.ready[size_t(m.side)] = w.tick + MARCH_GAP;
 		++q.sent[size_t(m.side)];
@@ -179,7 +319,22 @@ bool NativeSiegeSession::Core::script_marches() {
 			BattleStructures(events).side_assault(plan.entries.front().lane);
 		}
 		q.seen[size_t(m.side)] = true;
+		const auto first_squad = w.squads.size();
 		if (!deploy_groups(plan.entries,false,false)) return BD_NO;
+		if (q.exact) {
+			const auto inward = -curtain::outward(map,wall);
+			for (size_t i=first_squad;i<w.squads.size();++i) {
+				const auto &s = w.squads[i];
+				if (s.carried_engine > 0) continue;
+				auto &march = orders[i].wave;
+				// Short, straight departure, on any of the four axes. Release
+				// the line on contact, arrival or after five seconds of approach.
+				march.marker = s.anchor + inward*120.0f;
+				march.script_stage_until = w.tick + 100;
+			}
+			m.deployed += count;
+			q.paid += count*m.price;
+		}
 		if (m.kind == -4) {
 			auto &s = w.squads.back();
 			s.spirit.role = BattleSpirit::CAPTAIN;
@@ -267,7 +422,11 @@ void NativeSiegeSession::Core::script_verdict() {
 	const bool over = w.tick >= end || (q.fallen && w.tick-q.fallen >= q.grace) || !alive;
 	winner = -1;
 	if (!over && !beaten) return;
-	if (!q.fallen && (garrison || beaten)) q.outcome = Script::HELD;
+	// An exact evacuation can end in a hold only against the entire authored
+	// army. A deadline with unpaid rows is not a secret victory. Actual escape
+	// remains valid even if a later detachment has not reached the field.
+	const bool entire_army = !q.exact || q.paid == q.plan_gold;
+	if (!q.fallen && (garrison || beaten) && entire_army) q.outcome = Script::HELD;
 	else if (!q.left.empty() && int64_t(q.left.size())*100 >= q.people*q.share) q.outcome = Script::AWAY;
 	else q.outcome = Script::LOST;
 	winner = q.outcome == Script::LOST ? 1 : 0;
@@ -291,6 +450,16 @@ void NativeSiegeSession::Core::script_goal() {
 }
 
 // [outcome, away, people, share, general, open, fallen, resident squads, exit tick, plunder ticks].
+NativeSiegeSession::I NativeSiegeSession::Core::script_plan_record() const {
+	I out;
+	if (!script.exact) return out;
+	out.append(1);
+	out.append(script.plan_gold);
+	out.append(script.paid);
+	for (const auto &m : script.marches) out.append(m.deployed);
+	return out;
+}
+
 NativeSiegeSession::I NativeSiegeSession::Core::script_record() const {
 	const auto &q = script;
 	I out;

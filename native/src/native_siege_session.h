@@ -27,7 +27,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 100;
+	static constexpr int64_t OWNER_VERSION = 101;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	static godot::String last_refusal();
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
@@ -358,8 +358,12 @@ private:
 		struct Script {
 			enum Outcome { OPEN_END, HELD, AWAY, LOST };
 			enum Goal { STAND, ROUT, CONVOY }; // hold the castle, beat every enemy, bring the convoy in
-			struct March { int64_t tick = 0, side = 0, kind = 0, squads = 0; };
-			bool enabled = false, importing = false, open = false;
+			struct March {
+			int64_t tick = 0, side = 0, kind = 0, squads = 0;
+			int64_t price = 0, tier = 0, deployed = 0;
+		};
+			bool enabled = false, importing = false, open = false, exact = false;
+		int64_t plan_gold = 0, paid = 0;
 			int64_t exit_tick = 0, share = 0, grace = 0, crowd = 0, residents = 0;
 			double radius = 0;
 			godot::Vector2 exit, muster;
@@ -385,6 +389,8 @@ private:
 		void script_verdict();
 		void script_goal();
 		I script_record() const;
+		I script_plan_record() const;
+		int64_t script_stage(std::vector<DefensePlan::Entry> &entries, int64_t side);
 		bool load_turrets(const F &initial, int64_t at);
 		bool turret_obstacles(bool verify);
 		// The defenders' own walls before the castle (battle_field_walls.cpp). Sections after

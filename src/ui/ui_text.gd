@@ -173,6 +173,20 @@ static func wave(director: AssaultDirector, record: int = 0, gift: int = 0) -> S
 	)
 
 
+## Exact authored armies carry a verified paid-arrival ledger, not the director's
+## nominal one-coin setup purse or the test mode's ordinary wave gifts.
+static func battle_wave(world: SimWorld, gift: int = 0) -> String:
+	var script := world.siege.scripted if world.siege != null else null
+	if script == null or script.exact_plan.is_empty():
+		return wave(world.commander, 0, gift + ScriptText.gold(world))
+	if world.commander.purse_hidden:
+		return t("Enemy army's gold: %s") % UNKNOWN_PURSE
+	return (
+		t("Enemy army: %d gold planned · %d gold spent on arrivals")
+		% [script.gold, script.plan_paid]
+	)
+
+
 static func front_label(front: Battlefront) -> String:
 	var goal := {
 		"hold": t("Hold the keep"),
@@ -314,7 +328,7 @@ static func _campaign_preview(
 				% [keep.hp, keep.max_hp, seconds / 60, seconds % 60]
 			)
 		)
-	var text := wave(world.commander, 0, gift + ScriptText.gold(world))
+	var text := battle_wave(world, gift)
 	if world.front != null:
 		text += "\n" + front_label(world.front)
 	if fighting and state.building_count("tenement") > 0:

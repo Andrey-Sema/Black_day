@@ -382,7 +382,10 @@ static func _install_script(world: SimWorld, configuration: Dictionary) -> bool:
 	if (
 		script != null
 		and not world.commander.raid
-		and (script.cargo.is_empty() or configuration.get("mission") == StoryOperationCargo.MISSION)
+		and (
+			script.cargo.is_empty()
+			or StoryOperationCargo.is_mission(str(configuration.get("mission", "")))
+		)
 	):
 		world.siege.scripted = script
 		return true
@@ -445,7 +448,7 @@ static func _legacy_wall_posts(world: SimWorld, roster: Array) -> Dictionary[int
 static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 	if (
 		state.strategic_prologue
-		and state.story_id == StoryOperationCargo.MISSION
+		and StoryOperationCargo.is_mission(state.story_id)
 		and state.day == state.duration
 		and state.evacuation_cargo.is_empty()
 	):
@@ -559,6 +562,8 @@ static func settle(state: CampaignState, world: SimWorld, owner_receipt := false
 		return false
 	if world.has_meta(ScriptedBattle.INVALID):
 		return false  # bad mission data is not a campaign result
+	if SceneCalendar.terms(state, state.day).has(ScriptedBattle.EXACT_KEY) and not owner_receipt:
+		return false  # no GDS fallback can truthfully deploy or settle the exact army
 	if (
 		world.get_winner() == SimWorld.NO_WINNER
 		or not PlayerCaptainDeployment.settle(state, world, owner_receipt)
@@ -575,6 +580,15 @@ static func settle(state: CampaignState, world: SimWorld, owner_receipt := false
 		var script := world.siege.scripted
 		if world.player_captain_fell:
 			state.summary = "The General fell. Load a checkpoint to retry."
+		elif (
+			state.story_id == StoryCatalog.SECOND_WOYENS
+			and script != null
+			and not script.exact_plan.is_empty()
+			and script.plan_paid < script.gold
+			and world.siege.keep.hp > 0
+			and world.tick >= world.siege.assault_end
+		):
+			state.summary = "The full army had not arrived before the siege ended. Retry the battle."
 		elif script != null and script.goal != ScriptedBattle.Goal.STAND:
 			state.summary = script.failure()
 		else:

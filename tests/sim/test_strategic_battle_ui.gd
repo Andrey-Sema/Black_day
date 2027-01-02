@@ -137,6 +137,8 @@ func _ticks(count: int) -> void:
 func test_title_opens_isolated_prologue_and_requires_cargo_choice() -> void:
 	await _boot()
 	var normal := _scene._story.profile.name
+	# Original eight-day signed fixture; the split route has separate native tests.
+	_scene.db.story.strategic_sieges.clear()
 	_scene._hud.menu.choose(&"strategic")
 	await _play(3)
 	assert_true(_scene._story.strategic_prologue)

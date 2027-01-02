@@ -3,6 +3,9 @@ extends RefCounted
 
 const PATH: String = "res://data/story.json"
 const PROLOGUE_PATH: String = "res://data/prologue.json"
+const LEGACY_WOYENS := "union_siege"
+const FIRST_WOYENS := "woyens_first_siege"
+const SECOND_WOYENS := "woyens_second_siege"
 const BATTLE_ROLE := "battle_role"
 const ROUTE_PAIRS := "route_pairs"
 const WorldGeometry = preload("res://src/sim/story/story_world_geometry.gd")
@@ -51,6 +54,9 @@ var order: Array[String] = []
 ## Scenes before the campaign's start, in their order. They are in [member nodes] but on no
 ## road: neither the route's length nor its budgets count them.
 var prologue: Array[String] = []
+## Optional authored replacement for the final legacy union_siege, only in
+## new experimental strategic profiles. Ordinary campaign order is unchanged.
+var strategic_sieges: Array[String] = []
 var nodes: Dictionary[String, Dictionary] = {}
 ## Zero-based depth on the campaign route; parallel paths at the same depth share a budget.
 var stages: Dictionary[String, int] = {}
@@ -82,9 +88,66 @@ static func parse(text: String, db: GameDB, before: String = "") -> StoryCatalog
 	if not before.is_empty():
 		var opening := _object(DataConvert.parse_json(before))
 		result._entries(opening.get("entries"), db, result.prologue)
+		if opening.has("strategic_sieges"):
+			result._entries(opening["strategic_sieges"], db, result.strategic_sieges)
+			result._check_strategic_sieges()
 	var predecessors := result._graph()
 	result._read_route_pairs(root.get(ROUTE_PAIRS, []), predecessors)
 	return result
+
+
+## Keep the earlier signed and ordinary route distinct; never repurpose its ID.
+func prologue_path(strategic: bool, legacy: bool = false) -> Array[String]:
+	if not strategic or legacy or strategic_sieges.is_empty():
+		return prologue.duplicate()
+	var path: Array[String] = []
+	for id: String in prologue:
+		if id != LEGACY_WOYENS:
+			path.append(id)
+	path.append_array(strategic_sieges)
+	return path
+
+
+func is_prologue(id: String) -> bool:
+	return id in prologue or id in strategic_sieges
+
+
+func _check_strategic_sieges() -> void:
+	if (
+		strategic_sieges != [FIRST_WOYENS, SECOND_WOYENS]
+		or prologue.is_empty()
+		or prologue[-1] != LEGACY_WOYENS
+	):
+		errors.append("story: invalid strategic Woyens route")
+		return
+	for id: String in strategic_sieges:
+		if (
+			castle(id) != castle(LEGACY_WOYENS)
+			or refusable(id)
+			or is_assault(id)
+			or DataConvert.to_int(nodes[id].get("days")) != 3
+			or not _woyens_calendar(id)
+		):
+			errors.append("story: invalid strategic Woyens siege " + id)
+
+
+## The author requires three actual defence days in the first siege, then
+## two quiet preparation days and the final continuous assault on day three.
+func _woyens_calendar(id: String) -> bool:
+	var calendar: Variant = nodes[id].get("calendar")
+	var days := PackedInt32Array([1, 2, 3]) if id == FIRST_WOYENS else PackedInt32Array([3])
+	if not calendar is Array or (calendar as Array).size() != days.size():
+		return false
+	for index in days.size():
+		var terms: Variant = calendar[index]
+		if not terms is Dictionary:
+			return false
+		var row: Dictionary = terms
+		if DataConvert.to_int(row.get("day")) != days[index] or row.get("goal", "stand") != "stand":
+			return false
+		if (DataConvert.to_int(row.get("exit_at")) > 0) != (id == SECOND_WOYENS):
+			return false
+	return true
 
 
 func _read_opponents(raw: Variant) -> void:

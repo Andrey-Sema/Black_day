@@ -9,7 +9,8 @@ extends RefCounted
 
 const VERSION := 2
 const DOMAIN := "black-day.evacuation-opening.v2:"
-const MISSION := "union_siege"
+const MISSION := StoryOperationCargo.MISSION
+const SECOND_MISSION := StoryOperationCargo.SECOND_MISSION
 const META := &"strategic_evacuated"
 const MAX_BYTES := 256 * 1024
 const ARMY := "evacuation"
@@ -70,7 +71,11 @@ static func capture(
 static func _terminal(
 	state: CampaignState, world: SimWorld, raw: Dictionary, claim: String
 ) -> bool:
-	if state == null or state.story_id != MISSION or state.day != state.duration:
+	if (
+		state == null
+		or not StoryOperationCargo.is_mission(state.story_id)
+		or state.day != state.duration
+	):
 		return false
 	var report := raw.get("script") as PackedInt64Array
 	return (
@@ -83,9 +88,20 @@ static func _terminal(
 		and report[1] <= report[2]
 		and report[5] == 1
 		and report[8] > 0
+		and (state.story_id != SECOND_MISSION or _second_threshold(world, report))
 		and StoryOperationResult.valid_proof(claim)
 		and claim.begins_with("defense-v")
 	)
+
+
+## The new full-army operation permits earlier AWAY, but only at the exact
+## authored share of actual residents and soldiers. Never infer it from an
+## outcome label or a receipt's independently modified share.
+static func _second_threshold(world: SimWorld, report: PackedInt64Array) -> bool:
+	if world.siege == null or world.siege.scripted == null:
+		return false
+	var share := world.siege.scripted.share
+	return report[3] == share and report[1] * 100 >= report[2] * share
 
 
 static func _survivors(
@@ -233,10 +249,15 @@ static func read(raw: Variant) -> StoryOperationEvacuated:
 
 
 static func _decode(row: Dictionary) -> StoryOperationEvacuated:
-	if row.size() != 11 or row.get("mission") != MISSION or not row.get("proof") is String:
+	if (
+		row.size() != 11
+		or not row.get("mission") is String
+		or not StoryOperationCargo.is_mission(str(row["mission"]))
+		or not row.get("proof") is String
+	):
 		return null
 	var manifest := StoryOperationEvacuated.new()
-	manifest.mission_id = MISSION
+	manifest.mission_id = str(row["mission"])
 	manifest.proof = row["proof"]
 	manifest.source_day = SquadCommand.read_int(row.get("day"))
 	manifest.ticks = SquadCommand.read_int(row.get("ticks"))
@@ -248,6 +269,7 @@ static func _decode(row: Dictionary) -> StoryOperationEvacuated:
 	manifest.cargo = StoryOperationCargo.read_receipt(row.get("cargo"))
 	if (
 		manifest.source_day < 1
+		or (manifest.mission_id == SECOND_MISSION and manifest.source_day != 3)
 		or manifest.ticks < 1
 		or manifest.people <= 0
 		or manifest.civilians < 0

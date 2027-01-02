@@ -168,7 +168,9 @@ func sync(state: CampaignState, changed: bool) -> void:
 		return
 	profile.battle = state
 	if state.phase == PHASE.VICTORY:
-		var last_prologue := strategic_prologue and state.story_id == StoryOperationPrologue.MISSION
+		var last_prologue := (
+			strategic_prologue and StoryOperationPrologue.is_mission(state.story_id)
+		)
 		if last_prologue and profile.strategic_receipt.is_empty():
 			var receipt := StoryOperationPrologue.read(
 				state.get_meta(StoryOperationPrologue.META, {}), state.day
@@ -213,6 +215,8 @@ static func _ending(state: CampaignState) -> String:
 		)
 	if state.scene_end == "won":
 		return "The road is safe again. Bruno nods: that is how it is done."
+	if state.story_id == StoryCatalog.FIRST_WOYENS and state.scene_end == "held":
+		return "The first siege is over. Woyens still stands."
 	if state.scene_end == "held" and not state.calendar.is_empty():
 		return (
 			"SECRET ENDING · The castle stood against the whole army of the Union. Nobody will"
@@ -288,7 +292,7 @@ func _belongs(state: CampaignState) -> bool:
 func _deploy(campaign: CampaignFlow, id: String) -> bool:
 	if (
 		strategic_prologue
-		and (id not in _db.story.prologue or not profile.strategic_receipt.is_empty())
+		and (id not in profile.prologue_path(_db.story) or not profile.strategic_receipt.is_empty())
 	):
 		notice = "The strategic prologue has its own route."
 		return false
@@ -303,13 +307,42 @@ func _deploy(campaign: CampaignFlow, id: String) -> bool:
 		if campaign.state == profile.battle and _active_profile == profile:
 			open = false
 			return false
-	else:
-		if profile.prepare(_db, id) == null:
-			notice = "Choose an available route."
-			return false
-		_equip(campaign)
+	elif not _prepare_scene(campaign, id):
+		return false
 	_enter(campaign)
 	return true
+
+
+## The same-home transfer needs the exact committed first siege, not an
+## unsaved in-memory victory or another process's changed preparation.
+func _prepare_scene(campaign: CampaignFlow, id: String) -> bool:
+	var previous := profile.battle
+	var same_keep := id == StoryCatalog.SECOND_WOYENS
+	if same_keep and not _woyens_predecessor_saved():
+		notice = "The first siege checkpoint changed. Reopen the expedition before continuing."
+		return false
+	if profile.prepare(_db, id) == null:
+		notice = "Choose an available route."
+		return false
+	var saved := _equip(campaign)
+	if same_keep and not saved:
+		profile.battle = previous
+		return false
+	return true
+
+
+func _woyens_predecessor_saved() -> bool:
+	if not strategic_prologue or profile.battle == null:
+		return false
+	var restored := _read_profile(_profile_path(profile.name), profile.name)
+	return (
+		restored != null
+		and restored.battle != null
+		and restored.battle.story_id == StoryCatalog.FIRST_WOYENS
+		and restored.battle.phase == PHASE.VICTORY
+		and restored.verified
+		and StoryCodec.encode(restored) == StoryCodec.encode(profile)
+	)
 
 
 ## Any scene at once, on a fresh test profile.
@@ -326,10 +359,15 @@ func _open_trial(campaign: CampaignFlow, id: String) -> bool:
 	return true
 
 
-func _equip(campaign: CampaignFlow) -> void:
+func _equip(campaign: CampaignFlow) -> bool:
 	profile.battle.strategic_prologue = strategic_prologue
 	if options != null:
-		ChallengeLevel.choose(profile.battle, options.challenge)
+		if profile.battle.story_id == StoryCatalog.SECOND_WOYENS:
+			# The full remaining treasury already belongs to this castle, not
+			# the challenge-scaled grant of a newly opened story mission.
+			profile.battle.challenge = clampi(options.challenge, -1, 1)
+		else:
+			ChallengeLevel.choose(profile.battle, options.challenge)
 		profile.battle.enemy_tactics = options.enemy_tactics
 		profile.battle.oaths |= options.oaths
 		if profile.battle.story_assault:
@@ -337,7 +375,7 @@ func _equip(campaign: CampaignFlow) -> void:
 	campaign.fund_test_dawn(profile.battle)
 	if campaign.test_daily_gold or campaign.trial:
 		profile.verified = false
-	_save("Route selected and saved.")
+	return _save("Route selected and saved.")
 
 
 func _enter(campaign: CampaignFlow) -> void:
@@ -422,7 +460,8 @@ func _read_profile(path: String, label: String) -> StoryProfile:
 		or (
 			strategic_prologue
 			and (
-				StoryOperationPrologue.MISSION in restored.prologue_done
+				not restored.prologue_done.is_empty()
+				and StoryOperationPrologue.is_mission(restored.prologue_done[-1])
 				and restored.strategic_receipt.is_empty()
 			)
 		)

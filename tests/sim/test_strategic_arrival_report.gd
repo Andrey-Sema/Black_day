@@ -167,6 +167,7 @@ func test_live_arrival_waits_for_final_authored_scene_and_never_writes_report() 
 	assert_false(report.visible)
 	assert_false(screen._dialogue_blocked)
 	assert_eq(_bytes(), before)
+	await _projected_direct_base(screen, before)
 
 	# A completed route reopened from disk never forces the modal again.
 	var reopened := StrategicCampaign.load_slot(chapter, RUN, SLOT)
@@ -215,3 +216,65 @@ func _projected_actions(report: StrategicArrivalReport) -> void:
 
 static func _projected(control: Control) -> Rect2:
 	return LOOK.window_transform(control) * Rect2(Vector2.ZERO, control.size)
+
+
+## Same real goal slot, direct map base button (not the report's separate CTA).
+func _projected_direct_base(screen: StrategicMapScreen, before: PackedByteArray) -> void:
+	var button := screen._retinue.base_button
+	var route := screen._route.text
+	for output: Vector2i in [
+		Vector2i(1920, 1080),
+		Vector2i(1280, 720),
+		Vector2i(740, 380),
+		Vector2i(390, 740),
+		Vector2i(1920, 1080),
+	]:
+		tree.root.size = output
+		await frames(10)
+		var compact := screen._columns.vertical
+		var scroll := screen._scroll if compact else screen._margin._details_scroll
+		assert_true(button.visible and not button.disabled, str(output) + " base available")
+		scroll.ensure_control_visible(button)
+		await frames(4)
+		var target := _projected(button)
+		var scale := LOOK.projected_scale(button)
+		var font := button.get_theme_font_size("font_size")
+		print(
+			(
+				"direct base %s target %.2fpx font %.2fpx compact=%s"
+				% [output, target.size.y, font * scale, compact]
+			)
+		)
+		assert_true(
+			_projected(scroll).grow(1.0).encloses(target), str(output) + " base fully scrollable"
+		)
+		assert_true(not target.intersects(_projected(screen._margin.arrival)))
+		assert_eq(screen._route.text, route)
+		assert_true(screen._margin.arrival.visible and not screen._margin.arrival.disabled)
+		if compact:
+			assert_true(
+				target.size.y >= 44.0 and target.size.x >= 44.0,
+				str(output) + " direct base touch target"
+			)
+			assert_true(font * scale >= 14.0, str(output) + " direct base text readable")
+			var center := tree.root.get_final_transform() * button.get_global_rect().get_center()
+			assert_true(Input.emulate_mouse_from_touch)
+			for pressed: bool in [true, false]:
+				var event := InputEventScreenTouch.new()
+				event.position = center
+				event.pressed = pressed
+				Input.parse_input_event(event)
+				Input.flush_buffered_events()
+			await frames(3)
+			assert_true(screen._retinue.base.visible, "touch directly opens the current legal base")
+			screen._retinue.base._back.pressed.emit()
+			await frames(3)
+			assert_false(screen._retinue.base.visible)
+			assert_false(_report(screen).visible, "no duplicate arrival modal")
+		else:
+			assert_eq(button.custom_minimum_size, Vector2(0.0, 50.0))
+			assert_eq(font, 19, "desktop retains original appearance")
+			assert_near(target.size.y, 50.0 * scale, 0.1)
+		assert_eq(_bytes(), before, "base layout, scroll and opening are read-only")
+	tree.root.size = Vector2i(1280, 720)
+	await frames(6)

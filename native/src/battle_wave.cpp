@@ -1402,6 +1402,18 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		s.thought_pass = s.thought_tick = w.tick;
 		o.every_tick = true;
 	}
+	if (march.script_stage_until) {
+		const bool engaged = std::any_of(s.members.begin(),s.members.end(),[&](const auto &key) {
+			return w.actors[size_t(key.id-1)].engaged_ticks > 0;
+		});
+		if (w.tick < march.script_stage_until && !engaged && o.mode != 1 &&
+				s.anchor.distance_squared_to(march.marker) > 16) {
+			move_anchor(i,march.marker,3,1,false);
+			return;
+		}
+		march.script_stage_until = 0;
+		march.marker = {};
+	}
 	if (march.formed && (s.anchor.x <= march.marker.x+4 || o.mode == 1)) {
 		march.formed = false;
 		march.marker = {};
@@ -1858,7 +1870,7 @@ bool NativeSiegeSession::Core::visit_barn() {
 	if (target < 0) return true;
 	b.taken = true;
 	w.find.amount += std::min(b.gold,std::max<int64_t>(0,w.find.cap-w.find.amount));
-	if (!b.armed) return true;
+	if (!b.armed || script.exact) return true;
 	const auto spawn = (b.point-toward*90.0f+vec(60,0)).clamp(w.combat.field_min,w.combat.field_max);
 	const auto &kind = defense.troops[P::RONDASH];
 	const auto type = size_t(kind.type);
