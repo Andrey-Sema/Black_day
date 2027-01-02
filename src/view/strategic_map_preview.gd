@@ -35,6 +35,15 @@ static func route(campaign: StrategicCampaign, destination: String) -> Dictionar
 	}
 
 
+## Readiness may be refreshed after flushing whole clock minutes; do not silently
+## issue a different first route or battle than the player confirmed.
+static func same_order(shown: Dictionary, current: Dictionary) -> bool:
+	return (
+		shown.get("route") == current.get("route")
+		and shown.get("mission") == current.get("mission")
+	)
+
+
 ## Authored paths only: the estimate excludes subsequent battle time, unknown
 ## encounters, recovery, and decisions. Never enumerate hostile turn positions.
 static func describe(campaign: StrategicCampaign, path: PackedStringArray) -> Dictionary:
@@ -94,7 +103,12 @@ static func approaches(campaign: StrategicCampaign) -> Dictionary:
 		var plan := describe(campaign, path)
 		if plan.is_empty():
 			return {}
-		var first := route(campaign, path[1])
+		# This is a descriptive first-edge check, not the selected order's
+		# readiness/admission. That is calculated when the waypoint is chosen.
+		# A positive-cost shortest route ending at path[1] cannot pass that
+		# node and then return, so the exact two-node match also fixes its
+		# possible first battle prefix without a second full roster quote.
+		var first := campaign.preview(path[1])
 		if first.is_empty() or first["route"] != path.slice(0, 2):
 			return {}
 		plan["waypoint"] = path[1]

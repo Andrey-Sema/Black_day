@@ -1140,10 +1140,16 @@ func _install_strategic_ui() -> void:
 	_hud.menu.strategic_expanded_entry_requested.connect(_strategic.request.bind(&"entry_expanded"))
 	_hud.menu.strategic_battle_requested.connect(_strategic.request_battle)
 	_hud.menu.strategic_run_requested.connect(_strategic.request_expedition)
+	_hud.menu.expeditions.visibility_changed.connect(_expedition_picker_visibility)
 	_hud.menu.expedition_page = _strategic.expedition_page
 	_hud.menu.can_withdraw_road = _strategic.can_withdraw
 	_cargo_panel.requested.connect(_queue_cargo)
 	_strategic_outcome.chosen.connect(_strategic.request)
+
+
+func _expedition_picker_visibility() -> void:
+	if not _hud.menu.expeditions.is_visible_in_tree():
+		_strategic.cancel_expedition_request()
 
 
 func _strategic_modal_open() -> bool:
@@ -1191,6 +1197,8 @@ func _process_strategic_request() -> bool:
 			_open_strategic_entry(action == &"entry_expanded")
 			changed = true
 		&"expedition":
+			if not _hud.menu.expeditions.is_visible_in_tree():
+				return false
 			if not _strategic.pending_create and token.is_empty():
 				_hud.menu.say("The saved expedition could not be opened. It was not replaced.")
 			else:

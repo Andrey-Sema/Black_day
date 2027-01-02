@@ -24,6 +24,7 @@ var pause := Button.new()
 var speed := OptionButton.new()
 var week := Button.new()
 var journal := Button.new()
+var arrival := Button.new()
 var map_jump := Button.new()
 var details_jump := Button.new()
 var short_calendar := false
@@ -95,6 +96,8 @@ func build(
 	LOOK.setup_button(fight, wide_plan, "Enter battle", true)
 	LOOK.setup_button(repair, wide_plan, "", true)
 	repair.hide()
+	LOOK.setup_button(arrival, wide_plan, "Arrival report", true)
+	arrival.hide()
 	compact_action.size_flags_horizontal = SIZE_EXPAND_FILL
 	compact_action.size_flags_vertical = SIZE_SHRINK_CENTER
 
@@ -216,7 +219,7 @@ func _reparent(compact: bool) -> void:
 		_details_scroll.hide()
 		_route.reparent(compact_plan, false)
 		compact_plan.move_child(_route, 0)
-		for button: Button in [_confirm, _fight, _repair]:
+		for button: Button in [_confirm, _fight, _repair, arrival]:
 			button.reparent(compact_action, false)
 	else:
 		back.reparent(_top, false)
@@ -225,7 +228,7 @@ func _reparent(compact: bool) -> void:
 		_card.reparent(_details_scroll, false)
 		_details_scroll.show()
 		_route.reparent(wide_plan, false)
-		for button: Button in [_confirm, _fight, _repair]:
+		for button: Button in [_confirm, _fight, _repair, arrival]:
 			button.reparent(wide_plan, false)
 
 

@@ -12169,3 +12169,60 @@ msgstr "Следующая страница"
 
 msgid "No safe expedition slot is available. A new run requires room for two verified save records."
 msgstr "Нет безопасного места для экспедиции. Для нового прохождения требуется место для двух проверенных записей сохранения."
+
+msgid "Arrival report"
+msgstr "Отчёт о прибытии"
+
+msgid "Arrival at Reinhard"
+msgstr "Прибытие во владения Рейнхарда"
+
+msgid "Open retinue base"
+msgstr "Открыть базу дружины"
+
+msgid "Return to current map"
+msgstr "Вернуться на карту"
+
+msgid "Defense held"
+msgstr "Оборона выдержана"
+
+msgid "Evacuated"
+msgstr "Эвакуированы"
+
+msgid "Current state at the destination"
+msgstr "Текущее состояние во владениях Рейнхарда"
+
+msgid "Squads: %d · fit soldiers: %d · wounded: %d"
+msgstr "Отряды: %d · в строю: %d · ранены: %d"
+
+msgid "Treasury: %d gold · carried powder: %d"
+msgstr "Казна: %d золота · порох: %d"
+
+msgid "These figures are current, not a reconstruction of the arrival moment."
+msgstr "Это текущие данные, а не восстановление момента прибытия."
+
+msgid "Opening evacuation (historical)"
+msgstr "Эвакуация из замка (исходная запись)"
+
+msgid "Evacuated people: %d, including %d civilians"
+msgstr "Эвакуировано людей: %d, из них мирных: %d"
+
+msgid "The opening and current groups are different records; total losses are not calculated."
+msgstr "Исходная и текущая группы — разные записи; общие потери не рассчитаны."
+
+msgid "Recorded mission verdicts"
+msgstr "Зафиксированные исходы заданий"
+
+msgid "In chapter order; not a chronological battle log or a count of encounters."
+msgstr "В порядке заданий главы; не хронология боёв и не подсчёт столкновений."
+
+msgid "No mission verdicts recorded."
+msgstr "Нет зафиксированных исходов заданий."
+
+msgid "No detailed verified result is retained."
+msgstr "Подробный проверенный итог не сохранён."
+
+msgid "Only this battle, not cumulative casualties."
+msgstr "Только этот бой, не суммарные потери."
+
+msgid "Returned from deployment: %d (recovering: %d) · lost: %d"
+msgstr "Вернулось из боя: %d (восстанавливаются: %d) · потеряно: %d"

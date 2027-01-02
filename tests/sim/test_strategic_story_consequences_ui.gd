@@ -243,3 +243,46 @@ func test_narrow_russian_dialogue_and_journal_keep_actions_out_of_scroll() -> vo
 
 static func _projected(control: Control) -> Rect2:
 	return LOOK.window_transform(control) * Rect2(Vector2.ZERO, control.size)
+
+
+func test_small_viewport_narrative_precedes_art_and_first_line_is_visible() -> void:
+	tree.root.content_scale_size = Vector2i(1920, 1080)
+	tree.root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	tree.root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	tree.root.size = Vector2i(740, 380)
+	var campaign := _start("compact_art")
+	assert_true(campaign != null)
+	if campaign == null:
+		return
+	var panel := _talk(campaign)
+	var signed := _bytes(campaign)
+	for output: Vector2i in [Vector2i(740, 380), Vector2i(390, 740), Vector2i(1920, 1080)]:
+		tree.root.size = output
+		await frames(10)
+		assert_true(panel._illustration.visible)
+		var art_first := output.x >= 600 and output.y >= 560
+		assert_eq(panel._illustration.get_index() < panel._body.get_index(), art_first)
+		var exposed := _projected(panel._body).intersection(_projected(panel._scroll))
+		assert_true(exposed.size.y >= 18.0, str(output) + " narrative visible without scrolling")
+		assert_true(panel._scroll.scroll_vertical == 0)
+		for child: Node in panel._options.get_children():
+			var button := child as Button
+			assert_true(_projected(_host).grow(1.0).encloses(_projected(button)))
+			assert_true(_projected(button).size.y >= 44.0, str(output) + " choice target")
+		assert_eq(_bytes(campaign), signed)
+	# In the short preview and receipt, the selected/recorded text must be
+	# visible before any decorative art. Choices remain fixed outside scroll.
+	tree.root.size = Vector2i(740, 380)
+	await frames(8)
+	(panel._options.get_child(0) as Button).pressed.emit()
+	await frames(5)
+	assert_true(panel._notice.visible)
+	assert_true(_projected(panel._notice).intersection(_projected(panel._scroll)).size.y >= 18.0)
+	assert_eq(_bytes(campaign), signed)
+	(panel._options.get_child(0) as Button).pressed.emit()
+	await frames(5)
+	assert_true(panel._confirming)
+	assert_true(_projected(panel._notice).intersection(_projected(panel._scroll)).size.y >= 18.0)
+	assert_true(
+		_projected(_host).grow(1.0).encloses(_projected(panel._options.get_child(0) as Button))
+	)

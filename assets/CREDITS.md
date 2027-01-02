@@ -1248,7 +1248,7 @@
 | `assets/art/strategy/ui_army_union.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
 | `assets/art/strategy/ui_convoy.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
 | `assets/art/strategy/ui_encounter.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
-| `assets/art/strategy/ui_panel.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
+| `assets/art/strategy/ui_panel.png` | Black Day, оригинальная векторная рамка, патина ограничена фиксированными углами 9-slice; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-02 |
 | `assets/art/strategy/ui_panel_selected.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
 | `assets/art/strategy/ui_place_fork.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |
 | `assets/art/strategy/ui_place_mills.png` | Black Day, оригинальная векторная графика дорожных фишек и рамок; `tools/art/strategy/ui_tokens.py` | собственность проекта | 2027-01-01 |

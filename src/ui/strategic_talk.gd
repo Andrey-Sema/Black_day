@@ -35,6 +35,7 @@ var _layout := Layout.new()
 var _card := _layout.frame
 var _title := Label.new()
 var _scroll := ScrollContainer.new()
+var _stack := VBoxContainer.new()
 var _illustration := TextureRect.new()
 var _body := Label.new()
 var _options := VBoxContainer.new()
@@ -50,6 +51,7 @@ var _refused := false
 var _answer_press_at := -1
 var _answer_press_point := Vector2.ZERO
 var _block_pointer_confirm := false
+var _projection: float = 1.0
 
 
 func _init() -> void:
@@ -67,25 +69,42 @@ func _init() -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.custom_minimum_size.y = 48.0
 	content.add_child(_scroll)
-	var stack := VBoxContainer.new()
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.add_theme_constant_override("separation", 10)
-	_scroll.add_child(stack)
-	LOOK.setup_label(_notice, stack, 19, LOOK.GOLD)
+	_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_stack.add_theme_constant_override("separation", 10)
+	_scroll.add_child(_stack)
+	LOOK.setup_label(_notice, _stack, 19, LOOK.GOLD)
 	_notice.hide()
 	_illustration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_illustration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_illustration.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_illustration.custom_minimum_size.y = 220.0
-	stack.add_child(_illustration)
-	LOOK.setup_label(_body, stack, 20, LOOK.INK)
+	_stack.add_child(_illustration)
+	LOOK.setup_label(_body, _stack, 20, LOOK.INK)
 	_options.add_theme_constant_override("separation", 7)
 	content.add_child(_options)
 	_layout.fitted.connect(_fit_art)
 
 
 func _fit_art(extent: Vector2) -> void:
-	_illustration.custom_minimum_size.y = clampf(extent.y * 0.38, 105.0, 250.0)
+	var transform := LOOK.window_transform(self)
+	var pixels := (transform * Rect2(Vector2.ZERO, size)).size
+	var compact := pixels.y < 560.0 or pixels.x < 600.0
+	var scale_pixels := transform.get_scale().abs()
+	var gain := clampf(
+		1.0 / maxf(0.2, minf(scale_pixels.x, scale_pixels.y)), 1.0, Layout.MAX_ENLARGEMENT
+	)
+	_projection = minf(1.0, scale_pixels.y * gain)
+	LOOK.resize_controls(self, _projection, 44)
+	# Desktop retains the full scene painting above the prose. On small or
+	# short windows the first visible part of the scroll must be narrative,
+	# not the painting with only the tops of the next line beneath it.
+	var first: Control = _body if compact else _illustration
+	if first.get_index() != 1:
+		_stack.move_child(first, 1)
+		_scroll.set_deferred("scroll_vertical", 0)
+	_illustration.custom_minimum_size.y = (
+		clampf(extent.y * 0.20, 62.0, 130.0) if compact else clampf(extent.y * 0.38, 105.0, 250.0)
+	)
 
 
 ## A new campaign instance cannot inherit an unsubmitted preview or the previous
@@ -311,6 +330,7 @@ func _finish(revision: int) -> void:
 func _button(label: String, lead: bool) -> Button:
 	var button := Button.new()
 	LOOK.setup_button(button, _options, label, lead)
+	LOOK.resize_controls(button, _projection, 44)
 	return button
 
 

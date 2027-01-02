@@ -10,6 +10,7 @@ signal modal_changed(open: bool)
 var preparation := StrategicRetinuePanel.new()
 var base := StrategicBasePanel.new()
 var base_button := Button.new()
+var before_open: Callable
 var _campaign: StrategicCampaign
 var _base_offer: Dictionary = {}
 var _busy := false
@@ -141,14 +142,15 @@ func _rename_base(id: int, name_text: String) -> void:
 
 
 func _open_base() -> void:
-	if _busy:
+	if _busy or base_button.disabled or _campaign == null or not before_open.is_valid():
 		return
-	modal_changed.emit(true)
+	if not DataConvert.to_bool(before_open.call()):
+		return
 	_base_offer = _campaign.base_offer()
 	if not DataConvert.to_bool(_base_offer.get("available", false)):
-		modal_changed.emit(false)
 		return
 	base.offer(_base_offer, _campaign)
+	modal_changed.emit(true)
 
 
 func _train(squad_id: int) -> void:
