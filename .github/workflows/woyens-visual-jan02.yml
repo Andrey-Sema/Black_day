@@ -1,0 +1,172 @@
+name: Woyens ABI101 formation real Windows capture (QA only)
+
+on:
+  push:
+    branches: ['qa/woyens-visual-jan02']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: woyens-visual-jan02
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/qa/woyens-visual-jan02'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CANDIDATE_SHA: 'd5bdabff11e0cea533c9108cab00a63e60efe2d0'
+      CANDIDATE_TREE: '46b971a0c527cbaabb590b68192841727b60a745'
+      GODOT_VERSION: '4.7.2'
+      GODOT_ZIP_SHA: '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact source and three QA-only files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:CANDIDATE_SHA -notmatch '^[0-9a-f]{40}$' -or $env:CANDIDATE_TREE -notmatch '^[0-9a-f]{40}$') { throw 'Workflow unsealed' }
+          git merge-base --is-ancestor $env:CANDIDATE_SHA HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'QA branch does not descend from candidate' }
+          $actualTree = (git rev-parse "$($env:CANDIDATE_SHA)^{tree}").Trim()
+          if ($LASTEXITCODE -ne 0 -or $actualTree -ne $env:CANDIDATE_TREE) { throw 'Candidate tree differs' }
+          $changed = @(git diff --name-only $env:CANDIDATE_SHA HEAD)
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot verify source diff' }
+          $expected = @('.github/workflows/woyens-visual-jan02.yml', 'tools/qa/woyens_visual/woyens_visual.gd', 'tools/qa/woyens_visual/woyens_visual.tscn')
+          if (Compare-Object ($changed | Sort-Object) ($expected | Sort-Object)) { throw 'QA branch changed files outside approved harness' }
+          $out = Join-Path $env:RUNNER_TEMP 'woyens-visual'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          $meta = [ordered]@{
+            candidate = $env:CANDIDATE_SHA
+            candidate_tree = $actualTree
+            harness = (git rev-parse HEAD).Trim()
+            qa_tree = (git rev-parse 'HEAD^{tree}').Trim()
+            prologue_sha256 = (Get-FileHash -LiteralPath 'data/prologue.json' -Algorithm SHA256).Hash.ToLowerInvariant()
+            scenes_sha256 = (Get-FileHash -LiteralPath 'data/scenes.json' -Algorithm SHA256).Hash.ToLowerInvariant()
+            native_sha256 = (Get-FileHash -LiteralPath 'bin/libblackday.windows.template_debug.x86_64.dll' -Algorithm SHA256).Hash.ToLowerInvariant()
+            harness_sha256 = (Get-FileHash -LiteralPath 'tools/qa/woyens_visual/woyens_visual.gd' -Algorithm SHA256).Hash.ToLowerInvariant()
+            purpose = 'Controlled authored SECOND day3 stage, real native and existing camera; not signed FIRST progression; no user save or FPS claim'
+          }
+          $meta | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $out 'source.json') -Encoding utf8NoBOM
+          "CAPTURE_ROOT=$out" >> $env:GITHUB_ENV
+      - name: Install exact official Windows Godot editor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "Godot_v$($env:GODOT_VERSION)-stable_win64.exe.zip"
+          $zip = Join-Path $env:RUNNER_TEMP $name
+          Invoke-WebRequest "https://github.com/godotengine/godot-builds/releases/download/$($env:GODOT_VERSION)-stable/$name" -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:GODOT_ZIP_SHA) { throw 'Official engine SHA mismatch' }
+          $bin = Join-Path $env:RUNNER_TEMP 'woyens-godot'
+          Expand-Archive -LiteralPath $zip -DestinationPath $bin
+          $godot = Get-ChildItem -LiteralPath $bin -Filter '*console.exe' | Select-Object -First 1
+          if (!$godot) { throw 'Godot console executable missing' }
+          "QA_GODOT=$($godot.FullName)" >> $env:GITHUB_ENV
+      - name: Import real game assets in a fresh disposable profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $profileDir = Join-Path $env:RUNNER_TEMP 'woyens-import-profile'
+          New-Item -ItemType Directory -Path $profileDir | Out-Null
+          foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')) { [Environment]::SetEnvironmentVariable($key, $profileDir, 'Process') }
+          $log = Join-Path $env:CAPTURE_ROOT 'import.log'
+          & $env:QA_GODOT --headless --path $PWD.Path --import --log-file $log 2>&1 | Tee-Object -FilePath (Join-Path $env:CAPTURE_ROOT 'import-console.txt')
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $log) -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error|ERROR:' -Quiet)) { throw 'Godot import failed' }
+      - name: Capture actual E N S departure and movement at two battle zooms
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $profileDir = Join-Path $env:RUNNER_TEMP 'woyens-capture-profile'
+          New-Item -ItemType Directory -Path $profileDir | Out-Null
+          foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')) { [Environment]::SetEnvironmentVariable($key, $profileDir, 'Process') }
+          $log = Join-Path $env:CAPTURE_ROOT 'engine.log'
+          $argv = @('--path',$PWD.Path,'--windowed','--resolution','1920x1080','--rendering-method','gl_compatibility','--audio-driver','Dummy','--log-file',$log,'res://tools/qa/woyens_visual/woyens_visual.tscn','--',("--out=$env:CAPTURE_ROOT"))
+          & $env:QA_GODOT @argv 2>&1 | Tee-Object -FilePath (Join-Path $env:CAPTURE_ROOT 'console.txt')
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $log) -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error|ERROR:' -Quiet)) { throw 'Actual formation capture failed' }
+      - name: Validate exact native, renderer, all 18 PNGs and geometry
+        if: always()
+        shell: pwsh
+        run: |
+          @'
+          import hashlib, itertools, json, os, pathlib, re, struct, zlib
+          folder = pathlib.Path(os.environ['CAPTURE_ROOT'])
+          source = json.loads((folder / 'source.json').read_text(encoding='utf-8'))
+          record = json.loads((folder / 'capture.json').read_text(encoding='utf-8'))
+          assert source['candidate'] == os.environ['CANDIDATE_SHA']
+          assert source['candidate_tree'] == os.environ['CANDIDATE_TREE']
+          assert record['prologue_digest'] == source['prologue_sha256']
+          assert record['native_digest'] == source['native_sha256']
+          assert record['abi'] == 101 and record['mission'] == 'woyens_second_siege' and record['day'] == 3
+          assert record['logic_only'] is False and not record['problem']
+          assert record['render'].lower() != 'headless' and record['method'] == 'gl_compatibility'
+          assert record['driver'] and 'dummy' not in record['driver'].lower() and record['gpu']
+          assert (record['engine']['major'],record['engine']['minor'],record['engine']['patch']) == (4,7,2)
+          assert tuple(record['expected_image_size']) == (1920,1080)
+          assert record['lead'] == 6000 and record['fixture']['quiet_dawns'] == 2
+          assert record['fixture']['initial_roster'] == record['fixture']['day3_roster'] == 12
+          assert not record['fixture']['prep_audit'] and record['fixture']['fit'] == 72
+          assert 'not signed FIRST' in record['fixture']['kind']
+          rows = record['records']
+          expected = set(itertools.product(('east','north','south'), (0,40,100), (0.65,1.05)))
+          assert len(rows) == record['expected'] == 18
+          assert {(r['side'],r['offset'],r['zoom']) for r in rows} == expected
+          names = set()
+          sides = {}
+          for row in rows:
+              file = row['file']
+              assert re.fullmatch(r'(east|north|south)_t\d{5}_plus\d{3}_z\d{3}\.png', file)
+              assert file not in names
+              names.add(file)
+              assert row['logic_only'] is False and row['sample_colors'] >= 32
+              assert row['tick'] == row['native_ticks'] == row['actual_birth'] + row['offset']
+              assert row['actual_birth'] >= row['due'] >= 6000
+              assert row['actual_landed'] == len(row['ids']) == 14
+              assert row['living_men'] == row['visible_feet'] == row['drawn_feet'] == 98
+              assert row['drawn_endpoint_delta'] <= .1 and row['minimum_body_clearance'] >= 0
+              assert row['living_squads'] == row['actual_landed']
+              assert row['offset'] == 0 or row['inward_progress'] > 0
+              assert tuple(row['image_size']) == (1920,1080)
+              identity = (row['actual_birth'], row['row'], row['kind'], tuple(row['ids']))
+              assert sides.setdefault(row['side'], identity) == identity
+              png = (folder / file).read_bytes()
+              assert hashlib.sha256(png).hexdigest() == row['sha256']
+              assert png[:8] == b'\x89PNG\r\n\x1a\n'
+              assert struct.unpack('>II', png[16:24]) == (1920,1080)
+              pos, idat = 8, 0
+              while pos < len(png):
+                  n = struct.unpack_from('>I', png, pos)[0]
+                  tag = png[pos+4:pos+8]
+                  content = png[pos+8:pos+8+n]
+                  crc = struct.unpack_from('>I', png, pos+8+n)[0]
+                  assert zlib.crc32(tag+content) == crc
+                  if tag == b'IDAT': idat += n
+                  pos += 12+n
+              assert pos == len(png) and tag == b'IEND' and idat > 0
+              print(f"FRAME VERIFIED {file}, {row['drawn_feet']} feet, {row['minimum_body_clearance']:.2f}px minimum clearance")
+          assert {p.name for p in folder.glob('*.png')} == names
+          assert len({q for identity in sides.values() for q in identity[-1]}) == 42
+          console = (folder / 'console.txt').read_text(encoding='utf-8')
+          assert 'woyens_visual done records=18 logic=false' in console.lower()
+          assert 'WOYENS_VISUAL FAILED' not in console
+          print(f"18/18 actual {record['render']}/{record['method']}/{record['driver']} {record['gpu']}")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Image/native/source consistency validation failed' }
+      - name: Upload only formation images and capture diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: woyens-formation-real-windows-jan02
+          path: |
+            ${{ runner.temp }}/woyens-visual/*.png
+            ${{ runner.temp }}/woyens-visual/*.json
+            ${{ runner.temp }}/woyens-visual/*.log
+            ${{ runner.temp }}/woyens-visual/*console.txt
+          if-no-files-found: error
