@@ -114,6 +114,42 @@ static func _result_emblem(campaign: StrategicCampaign, retreat_quote: Dictionar
 	)
 
 
+## Historical view for the map's journal. It can show the previous settled
+## operation while a new request is waiting, but never the active or proposed
+## defeat. The live result modal retains its stronger current-request guard.
+static func last_settled(campaign: StrategicCampaign) -> Dictionary:
+	if campaign == null or campaign.snapshot == null:
+		return {}
+	var snapshot := campaign.snapshot
+	var receipt := snapshot.receipt
+	if (
+		receipt == null
+		or receipt.strategic == null
+		or snapshot.turn == null
+		or snapshot.turn.last_disposition() != "result"
+		or not receipt.matches(snapshot.run_id, snapshot.slot_id, snapshot.last_request())
+	):
+		return {}
+	var retreat := not snapshot.retreat_token.is_empty()
+	var finance := receipt.strategic.funding_evidence()
+	var originals := receipt.strategic.originals()
+	if retreat:
+		if receipt.succeeded():
+			return {}
+		finance = StoryOperationRetreat.quote(receipt)
+		if finance.is_empty() or str(finance["token"]) != snapshot.retreat_token:
+			return {}
+		originals = StoryOperationRetreat.adjusted_originals(receipt)
+	elif not receipt.succeeded():
+		return {}
+	return {
+		"mission": receipt.request.mission_id,
+		"retreated": retreat,
+		"finance": finance,
+		"people": _deployed_totals(originals),
+	}
+
+
 func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) -> void:
 	var receipt := campaign.snapshot.receipt
 	var emblem := _result_emblem(campaign, retreat_quote)
@@ -162,7 +198,22 @@ func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) ->
 					]
 				)
 			)
-		var originals := receipt.strategic.originals()
+		# Show the settled original people, not the pre-penalty native survivors.
+		# Escaped originals return recovering, just as the roster transaction does.
+		var originals := (
+			StoryOperationRetreat.adjusted_originals(receipt)
+			if emblem == "outcome_retreat"
+			else receipt.strategic.originals()
+		)
+		var people := _deployed_totals(originals)
+		summary += (
+			"\n"
+			+ (
+				tr("Deployed people returned: %d · recovering: %d · lost: %d")
+				% [people["returned"], people["recovering"], people["lost"]]
+			)
+		)
+		lines.append(tr("Deployed squads after settlement:"))
 		var ids := originals.keys()
 		ids.sort()
 		for id: Variant in ids:
@@ -230,6 +281,19 @@ func show_result(campaign: StrategicCampaign, retreat_quote: Dictionary = {}) ->
 	_retreat.hide()
 	_recover.hide()
 	_present(summary, _confirm)
+
+
+static func _deployed_totals(originals: Dictionary) -> Dictionary:
+	var returned := 0
+	var recovering := 0
+	var lost := 0
+	for value: Variant in originals.values():
+		var fact: Array = value
+		var needs_care := DataConvert.to_int(fact[4]) + DataConvert.to_int(fact[5])
+		returned += DataConvert.to_int(fact[3]) + needs_care
+		recovering += needs_care
+		lost += DataConvert.to_int(fact[6])
+	return {"returned": returned, "recovering": recovering, "lost": lost}
 
 
 func show_defeat(quote: Dictionary) -> void:

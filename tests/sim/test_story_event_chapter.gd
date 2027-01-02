@@ -99,14 +99,20 @@ func test_dialogue_waits_for_an_accepted_receipt_before_showing_the_effect() -> 
 	await frames(1)
 	var first := panel._options.get_child(0) as Button
 	first.pressed.emit()
+	assert_eq(calls.size(), 0, "the preview cannot call the transaction")
+	assert_eq(state_box[0], state)
+	assert_false(panel._confirming)
+	var confirm := panel._options.get_child(0) as Button
+	confirm.pressed.emit()
 	assert_eq(calls.size(), 1)
 	assert_eq(state_box[0], state)
 	assert_false(panel._confirming)
 	allow[0] = true
-	first.pressed.emit()
+	confirm.pressed.emit()
 	assert_true(panel._confirming)
 	assert_eq(state_box[0].relation("ferdinand", "bruno"), "trust")
 	first.pressed.emit()
+	confirm.pressed.emit()
 	assert_eq(calls.size(), 2, "a late old button cannot commit a second choice")
 	assert_true(panel.visible)
 	var proceed := panel._options.get_child(0) as Button

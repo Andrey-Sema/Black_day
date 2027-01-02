@@ -6,6 +6,8 @@ extends Control
 signal back_requested
 signal battle_requested(campaign: StrategicCampaign)
 signal campaign_changed(campaign: StrategicCampaign)
+signal story_journal_requested
+signal dialogue_back_requested
 
 const RUN := "strategic_chapter"
 const RUN_EXPANDED := "strategic_chapter_expanded"
@@ -17,6 +19,7 @@ const LOOK = preload("res://src/ui/strategic_map_look.gd")
 const READOUT = preload("res://src/ui/strategic_map_readout.gd")
 const ROAD = preload("res://src/ui/strategic_map_road.gd")
 const CONTACT = preload("res://src/ui/strategic_map_contact.gd")
+const LAYOUT = preload("res://src/ui/strategic_map_layout.gd")
 
 var campaign: StrategicCampaign
 var board := StrategicMapBoard.new()
@@ -28,38 +31,40 @@ var _speed: float = 1.0
 var _elapsed: float = 0.0
 var _destination: String
 var _preview: Dictionary = {}
-var _margin := MarginContainer.new()
+var _margin := LAYOUT.new()
 var _landscape := TextureRect.new()
-var _frame := VBoxContainer.new()
-var _dock := PanelContainer.new()
-var _compact_plan := VBoxContainer.new()
-var _wide_plan := VBoxContainer.new()
+var _frame := _margin.frame
+var _dock := _margin.dock
+var _compact_plan := _margin.compact_plan
+var _wide_plan := _margin.wide_plan
 var _roster_toggle := Button.new()
 var _readout := READOUT.new()
 var _evacuation_report := preload("res://src/ui/strategic_evacuation_report.gd").new()
 var _road := ROAD.new()
 var _contact := CONTACT.new()
 var _itinerary := preload("res://src/ui/strategic_map_itinerary.gd").new()
-var _last_projection := 0.0
-var _scroll := ScrollContainer.new()
-var _body := VBoxContainer.new()
-var _columns := BoxContainer.new()
-var _details := VBoxContainer.new()
+var _scroll := _margin.scroll
+var _body := _margin.body
+var _columns := _margin.columns
+var _details := _margin.details
+var _travel: Dictionary = {}
+var _travel_text_minute := -1
 var _dialogue := Control.new()
 var _retinue := StrategicMapRetinue.new()
-var _title := Label.new()
-var _clock := Label.new()
-var _gold := Label.new()
+var _title := _margin.title
+var _clock := _margin.clock
+var _gold := _margin.gold
 var _summary := Label.new()
 var _army := Label.new()
 var _route := Label.new()
-var _notice := Label.new()
-var _pause := Button.new()
-var _speed_button := OptionButton.new()
-var _week := Button.new()
+var _notice := _margin.notice
+var _pause := _margin.pause
+var _speed_button := _margin.speed
+var _week := _margin.week
+var _journal := _margin.journal
 var _confirm := Button.new()
 var _fight := Button.new()
-var _back := Button.new()
+var _back := _margin.back
 
 
 func _init() -> void:
@@ -77,25 +82,8 @@ func _init() -> void:
 	_landscape.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(_margin)
 	_margin.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_margin.add_child(_frame)
-	_frame.add_child(_scroll)
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_frame.add_child(_dock)
-	_dock.add_theme_stylebox_override("panel", LOOK.panel(13.0))
-	_dock.add_child(_compact_plan)
-	_dock.hide()
-	_scroll.follow_focus = true
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.add_child(_body)
-	_body.size_flags_horizontal = SIZE_EXPAND_FILL
-	_body.size_flags_vertical = SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 12)
+	_margin.build(board, _route, _confirm, _fight)
 	_build_header()
-	_body.add_child(_columns)
-	_columns.size_flags_vertical = SIZE_EXPAND_FILL
-	_columns.add_theme_constant_override("separation", 16)
-	_columns.add_child(board)
-	board.size_flags_stretch_ratio = 3.0
 	board.selected.connect(select_place)
 	_build_details()
 	add_child(_contact)
@@ -165,6 +153,7 @@ func open(value: StrategicCampaign) -> void:
 	_layout_columns()
 	if not _dialogue_blocked:
 		_back.grab_focus.call_deferred()
+	_margin.show_map()
 
 
 func _open_failed(message: String) -> void:
@@ -174,12 +163,10 @@ func _open_failed(message: String) -> void:
 	show()
 	_title.text = tr("Strategic chapter (experimental)")
 	_set_notice(tr(message))
-	_columns.hide()
-	_dock.hide()
-	for button: Control in [_pause, _speed_button, _week]:
-		button.hide()
+	_margin.set_open(false)
 	_clock.text = ""
 	_gold.text = ""
+	_layout_columns()
 
 
 func dialogue_host() -> Control:
@@ -207,6 +194,7 @@ func close() -> void:
 		_retinue._dismiss()
 		return
 	if _dialogue_blocked:
+		dialogue_back_requested.emit()
 		return
 	_pause_clock()
 	hide()
@@ -250,6 +238,7 @@ func _process(delta: float) -> void:
 	if not _paused:
 		board.animate(_elapsed)
 		_update_clock(_elapsed)
+		_update_travel(_elapsed)
 
 
 func select_place(node: String) -> void:
@@ -314,6 +303,7 @@ func _pause_clock() -> void:
 	if campaign != null:
 		board.animate(0)
 		_update_clock(0)
+		_update_travel(0, true)
 		_refresh_actions()
 
 
@@ -391,6 +381,7 @@ func _retinue_opened(opened: bool) -> void:
 		_pause_clock()
 	_margin.visible = not opened
 	_contact.covered(opened or _dialogue_blocked or _skip.active)
+	_refresh_actions()
 
 
 func say_problem(message: String) -> void:
@@ -408,9 +399,7 @@ func refresh_from_campaign() -> void:
 func _refresh() -> void:
 	if campaign == null:
 		return
-	_columns.show()
-	for action: Control in [_pause, _speed_button, _week]:
-		action.show()
+	_margin.set_open(true)
 	board.bind(campaign)
 	_retinue.bind(campaign)
 	_evacuation_report.bind(campaign)
@@ -424,10 +413,12 @@ func _refresh() -> void:
 	if campaign.snapshot.evacuation != null:
 		_gold.text += " · " + tr("Carried powder: %d") % campaign.carried_powder()
 	_show_army()
+	_travel = _readout.travel(campaign)
 	_update_clock(0.0)
 	_update_route()
 	if campaign.at_goal():
 		_summary.text = tr("The column has reached the lands of Reinhard.")
+		_margin.summary.text = _summary.text
 	_paused = _paused or not _can_advance()
 	_refresh_actions()
 	campaign_changed.emit(campaign)
@@ -441,6 +432,7 @@ func _update_clock(minutes: float) -> void:
 func _show_army() -> void:
 	var words := _readout.roster(campaign, _retinue.roster(campaign))
 	_summary.text = words[0]
+	_margin.summary.text = words[0]
 	_army.text = words[1]
 
 
@@ -454,6 +446,7 @@ func _update_route() -> void:
 	):
 		_preview = StrategicMapPreview.route(campaign, _destination)
 	_route.text = _readout.route(campaign, _destination, _preview, _columns.vertical)
+	_update_travel(_elapsed, true)
 	var path: PackedStringArray = _preview.get("route", PackedStringArray())
 	_itinerary.bind(campaign, _destination, _preview, _skip.active or not _can_advance())
 	board.highlight(_destination, path, _itinerary.forecast(_destination, _preview))
@@ -466,6 +459,7 @@ func _refresh_actions() -> void:
 	_fight.visible = campaign != null and campaign.snapshot.pending_request() != null
 	_fight.disabled = _dialogue_blocked or _skip.active
 	_retinue.base_button.disabled = _dialogue_blocked or _skip.active
+	_journal.disabled = not _can_journal()
 	_fight.text = (
 		tr("Continue battle")
 		if (campaign != null and campaign.snapshot.active_request != null)
@@ -475,7 +469,40 @@ func _refresh_actions() -> void:
 	_speed_button.disabled = _skip.active or not _can_advance()
 	_week.disabled = _speed_button.disabled
 	_week.text = tr("End week") + ("…" if _skip.active else "")
-	_pause.text = tr("Pause calendar") if _skip.active or not _paused else tr("Run calendar")
+	var running := _skip.active or not _paused
+	var caption := tr("Pause calendar") if running else tr("Run calendar")
+	_pause.tooltip_text = caption
+	_pause.text = (tr("Pause") if running else tr("Play")) if _margin.short_calendar else caption
+
+
+func _can_journal() -> bool:
+	return (
+		campaign != null
+		and not _dialogue_blocked
+		and not _skip.active
+		and not _retinue.blocked()
+		and not _contact.active()
+	)
+
+
+func _request_story_journal() -> void:
+	if not _can_journal():
+		return
+	_pause_clock()
+	if _can_journal():
+		story_journal_requested.emit()
+
+
+func _update_travel(elapsed: float, force: bool = false) -> void:
+	if _travel.is_empty() or campaign == null or campaign.snapshot.pending_request() != null:
+		return
+	var minute := floori(elapsed)
+	if not force and minute == _travel_text_minute:
+		return
+	_travel_text_minute = minute
+	var text := _readout.travel_text(_travel, minute, _columns.vertical)
+	var selected := _readout.place_summary(campaign, _destination)
+	_route.text = text if selected.is_empty() else selected + "\n" + text
 
 
 func _show_problem() -> void:
@@ -511,71 +538,28 @@ func layout_safe(area: Rect2) -> void:
 func _layout_columns() -> void:
 	if not is_inside_tree():
 		return
-	var projection := LOOK.projected_scale(self)
-	var projected := (LOOK.window_transform(self) * Rect2(Vector2.ZERO, size)).size
-	var compact := LOOK.compact(size, projected)
-	var was_compact := _columns.vertical
-	_columns.vertical = compact
-	_details.custom_minimum_size.x = 0.0 if compact else 330.0
-	board.custom_minimum_size.y = (
-		clampf(size.x * 0.49, 420.0, maxf(420.0, size.y * 0.57)) if compact else 380.0
-	)
-	_dock.visible = compact and campaign != null
-	_wide_plan.visible = not compact
-	if was_compact != compact:
-		var destination := _compact_plan if compact else _wide_plan
-		for control: Control in [_route, _confirm, _fight]:
-			control.reparent(destination, false)
-		if campaign != null:
+	var changed := _margin.fit(self, campaign != null)
+	_itinerary.resize_projection(LOOK.projected_scale(self), _columns.vertical)
+	if campaign != null:
+		if changed:
 			_update_route()
-	if not is_equal_approx(_last_projection, projection):
-		_last_projection = projection
-		LOOK.resize_controls(_margin, projection)
-		board.resize_projection(projection)
-	_itinerary.resize_projection(projection, compact)
+		else:
+			_refresh_actions()
 
 
 func _build_header() -> void:
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 14)
-	_body.add_child(top)
-	_setup_button(_back, top, "Back to main menu", close)
-	_back.autowrap_mode = TextServer.AUTOWRAP_OFF
-	LOOK.setup_label(_title, top, 30, LOOK.GOLD)
-	var facts := HBoxContainer.new()
-	facts.add_theme_constant_override("separation", 12)
-	_body.add_child(facts)
-	LOOK.setup_label(_gold, facts, 20, LOOK.GOLD)
-	LOOK.setup_label(_clock, facts, 21, LOOK.INK)
-	var timeline := HFlowContainer.new()
-	timeline.add_theme_constant_override("h_separation", 10)
-	_body.add_child(timeline)
-	_setup_button(_pause, timeline, "Run calendar", _toggle_clock)
-	_pause.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_speed_button.set_meta(&"chart_font", 19)
-	_speed_button.set_meta(&"chart_target", 42)
+	_back.pressed.connect(close)
+	_pause.pressed.connect(_toggle_clock)
+	_week.pressed.connect(end_week)
+	_journal.pressed.connect(_request_story_journal)
 	for speed: float in SPEEDS:
 		_speed_button.add_item("×%d" % int(speed))
 	_speed_button.item_selected.connect(func(index: int) -> void: _speed = SPEEDS[index])
-	timeline.add_child(_speed_button)
-	_setup_button(_week, timeline, "End week", end_week)
-	_week.autowrap_mode = TextServer.AUTOWRAP_OFF
-	LOOK.setup_label(_notice, _body, 18, LOOK.GOLD)
-	_notice.hide()
+	_confirm.pressed.connect(confirm_march)
+	_fight.pressed.connect(_request_battle)
 
 
 func _build_details() -> void:
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", LOOK.panel())
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_columns.add_child(card)
-	_details.add_theme_constant_override("separation", 11)
-	card.add_child(_details)
-	_details.add_child(_wide_plan)
-	LOOK.label("March plan", _wide_plan, 21, LOOK.GOLD)
-	LOOK.setup_label(_route, _wide_plan, 19, LOOK.INK)
-	_setup_button(_confirm, _wide_plan, "Confirm march", confirm_march)
-	_setup_button(_fight, _wide_plan, "Enter battle", _request_battle)
 	_details.add_child(_itinerary)
 	_itinerary.selected.connect(select_place)
 	_details.add_child(_road)
@@ -587,11 +571,6 @@ func _build_details() -> void:
 	_army.hide()
 	_details.add_child(_retinue.base_button)
 	_details.add_child(_evacuation_report)
-
-
-func _setup_button(value: Button, parent: Container, caption: String, callback: Callable) -> void:
-	LOOK.setup_button(value, parent, caption, value == _confirm or value == _fight)
-	value.pressed.connect(callback)
 
 
 func _set_notice(message: String) -> void:

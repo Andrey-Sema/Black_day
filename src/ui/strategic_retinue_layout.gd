@@ -14,6 +14,7 @@ static var _textures: Dictionary[String, Texture2D] = {}
 
 var frame := PanelContainer.new()
 var frame_limit := Vector2(1120.0, 740.0)
+var max_enlargement := MAX_ENLARGEMENT
 var use_window_safe_area := false
 var _last_extent := Vector2.ZERO
 var _skin: StyleBoxTexture
@@ -52,7 +53,7 @@ func _fit() -> void:
 	# with the headless display driver. Screen transform alone can omit it.
 	var projection := get_viewport().get_final_transform() * get_global_transform_with_canvas()
 	var pixel_scale := projection.get_scale().abs()
-	var gain := clampf(1.0 / maxf(0.2, minf(pixel_scale.x, pixel_scale.y)), 1.0, MAX_ENLARGEMENT)
+	var gain := clampf(1.0 / maxf(0.15, minf(pixel_scale.x, pixel_scale.y)), 1.0, max_enlargement)
 	var safe := Rect2(Vector2.ZERO, size)
 	if use_window_safe_area:
 		var device_safe := TouchBar.mobile_safe_area(self).intersection(safe)
@@ -106,13 +107,14 @@ func use_art() -> void:
 static func art(key: String) -> Texture2D:
 	if _textures.has(key):
 		return _textures[key]
-	var path := ART_ROOT + key + ".png"
-	if not ResourceLoader.exists(path, "Texture2D"):
-		return null
-	var texture := load(path) as Texture2D
-	if texture != null:
-		_textures[key] = texture
-	return texture
+	for suffix: String in [".png", ".webp"]:
+		var path := ART_ROOT + key + suffix
+		if ResourceLoader.exists(path, "Texture2D"):
+			var texture := load(path) as Texture2D
+			if texture != null:
+				_textures[key] = texture
+				return texture
+	return null
 
 
 static func emblem(key: String, pixels: float) -> TextureRect:
@@ -133,8 +135,22 @@ static func picture_box(pixels: float) -> TextureRect:
 	return picture
 
 
+## Fixed art dimensions: decoration must not set the card's natural size.
+static func adornment(key: String, dimensions: Vector2) -> TextureRect:
+	var picture := picture_box(0.0)
+	picture.custom_minimum_size = dimensions
+	picture.texture = art(key)
+	picture.hide()
+	return picture
+
+
 static func heading(
-	parent: Container, caption: String, pixels: int, icon: String = "", picture: TextureRect = null
+	parent: Container,
+	caption: String,
+	pixels: int,
+	icon: String = "",
+	picture: TextureRect = null,
+	trailing: Control = null
 ) -> Label:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -150,6 +166,8 @@ static func heading(
 	title.add_theme_color_override("font_color", UiTheme.GOLD)
 	title.add_theme_font_size_override("font_size", pixels)
 	row.add_child(title)
+	if trailing != null:
+		row.add_child(trailing)
 	var rule := TextureRect.new()
 	rule.texture = UiTheme.fade_line()
 	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -159,9 +177,30 @@ static func heading(
 	return title
 
 
-static func squad_icon(row: Dictionary, db: GameDB = null) -> TextureRect:
+static func squad_icon(row: Dictionary, db: GameDB = null, pixels: float = 44.0) -> TextureRect:
 	var kind := StringName(str(row.get("kind", "")))
-	var picture := picture_box(44.0)
+	var picture := picture_box(pixels)
 	picture.texture = UiIcons.unit(db.get_unit(kind)) if db != null else UiIcons.model(kind)
 	picture.visible = picture.texture != null
 	return picture
+
+
+## Keep a squad's identity alongside the controls when they fit. The action
+## flow may wrap inside its own column; on narrow cells it stacks below identity.
+static func compact_squad_row(row: BoxContainer, actions: HFlowContainer, width: float) -> void:
+	row.vertical = width < 470.0
+	var natural_width := 0.0
+	var longest := 0.0
+	var count := 0
+	for child: Node in actions.get_children():
+		var control := child as Control
+		if control != null and control.visible:
+			var child_width := control.get_combined_minimum_size().x
+			natural_width += child_width
+			longest = maxf(longest, child_width)
+			count += 1
+	natural_width += maxf(0.0, count - 1.0) * actions.get_theme_constant("h_separation")
+	actions.custom_minimum_size.x = (
+		0.0 if row.vertical else minf(natural_width, maxf(longest, width * 0.62))
+	)
+	actions.size_flags_horizontal = SIZE_EXPAND_FILL if row.vertical else SIZE_SHRINK_END

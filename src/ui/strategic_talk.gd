@@ -1,24 +1,40 @@
 class_name StrategicTalk
 extends Control
-## Read-only story projection. A click calls the owning campaign's choice transaction.
+## Read-only story projection. The first click on a branching answer previews it;
+## only the separate confirmation calls the owning campaign's choice transaction.
 ## The map owns time/input blocking; this panel never advances the campaign.
 
 signal choice_committed
+signal exit_requested
 
 const LOOK = preload("res://src/ui/strategic_map_look.gd")
+const Layout = preload("res://src/ui/strategic_retinue_layout.gd")
+# Some touch emulators supply no double-click flag. Only a rapid repeat in the
+# original pointer's small neighbourhood is ignored. Distinct pointer/keyboard
+# intent is immediately available; there is no global modal timer.
+const POINTER_REPEAT_MS := 350
+const POINTER_REPEAT_RADIUS := 26.0
 const ILLUSTRATION: Dictionary[String, String] = {
 	"fork_council": "fork",
 	"fork_inventory": "fork",
+	"mill_road": "mills",
+	"road_dawn": "dawn",
 	"river_held": "river",
 	"river_lost": "river",
 	"river_occupation": "river",
 	"quarry_held": "quarry",
 	"quarry_lost": "quarry",
 	"quarry_occupation": "quarry",
+	"road_letter": "letter",
+	"reinhard_council": "reinhard",
+	"reinhard_open": "reinhard",
+	"reinhard_reserved": "reinhard",
 }
 
-var _card := PanelContainer.new()
+var _layout := Layout.new()
+var _card := _layout.frame
 var _title := Label.new()
+var _scroll := ScrollContainer.new()
 var _illustration := TextureRect.new()
 var _body := Label.new()
 var _options := VBoxContainer.new()
@@ -26,122 +42,280 @@ var _notice := Label.new()
 var _submit := Callable()
 var _english: Dictionary[String, String] = {}
 var _current: StoryEventRules.Offer
+var _owner: StrategicCampaign
 var _confirming := false
+var _selected := ""
+var _revision := 0
+var _refused := false
+var _answer_press_at := -1
+var _answer_press_point := Vector2.ZERO
+var _block_pointer_confirm := false
 
 
 func _init() -> void:
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var scrim := ColorRect.new()
-	scrim.color = Color("140e09", 0.72)
-	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(scrim)
-	scrim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_card.add_theme_stylebox_override("panel", LOOK.panel(24.0))
-	add_child(_card)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_card.add_child(scroll)
+	add_child(_layout)
+	_layout.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_layout.frame_limit = Vector2(880.0, 650.0)
+	_layout.dim_background()
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	_card.add_child(content)
+	LOOK.setup_label(_title, content, 27, LOOK.GOLD)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.custom_minimum_size.y = 48.0
+	content.add_child(_scroll)
 	var stack := VBoxContainer.new()
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.add_theme_constant_override("separation", 12)
-	scroll.add_child(stack)
-	LOOK.setup_label(_title, stack, 28, LOOK.GOLD)
+	stack.add_theme_constant_override("separation", 10)
+	_scroll.add_child(stack)
+	LOOK.setup_label(_notice, stack, 19, LOOK.GOLD)
+	_notice.hide()
 	_illustration.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_illustration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_illustration.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_illustration.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_illustration.clip_contents = true
+	_illustration.custom_minimum_size.y = 220.0
 	stack.add_child(_illustration)
 	LOOK.setup_label(_body, stack, 20, LOOK.INK)
-	_options.add_theme_constant_override("separation", 9)
-	stack.add_child(_options)
-	LOOK.setup_label(_notice, stack, 18, LOOK.GOLD)
-	resized.connect(_layout)
+	_options.add_theme_constant_override("separation", 7)
+	content.add_child(_options)
+	_layout.fitted.connect(_fit_art)
 
 
-func _ready() -> void:
-	get_window().size_changed.connect(_layout)
-	_layout()
+func _fit_art(extent: Vector2) -> void:
+	_illustration.custom_minimum_size.y = clampf(extent.y * 0.38, 105.0, 250.0)
 
 
-func _layout() -> void:
-	var projection := LOOK.projected_scale(self)
-	var scale_factor := LOOK.scaled_target(40.0, projection, 32) / 40.0
-	var show_art := _illustration.texture != null and size.y * projection >= 450.0
-	_illustration.visible = show_art
-	_illustration.custom_minimum_size.y = 158.0 * scale_factor
-	var extent := Vector2(880, 565 if show_art else 390) * scale_factor
-	_card.size = extent.min(size)
-	_card.position = (size - _card.size) * 0.5
-	LOOK.resize_controls(_card, projection)
+## A new campaign instance cannot inherit an unsubmitted preview or the previous
+## owner's in-memory receipt acknowledgement (including on cold reopen).
+func reset() -> void:
+	_confirming = false
+	_refused = false
+	_answer_press_at = -1
+	_block_pointer_confirm = false
+	_selected = ""
+	_current = null
+	_owner = null
+	_submit = Callable()
+	_english = {}
+	_clear_options()
+	hide()
 
 
 ## Present only the current offer, then ask for the next after its receipt.
 func present(
-	offers: Array[StoryEventRules.Offer], commit: Callable, english: Dictionary[String, String]
+	offers: Array[StoryEventRules.Offer],
+	commit: Callable,
+	english: Dictionary[String, String],
+	owner: StrategicCampaign = null
 ) -> bool:
+	if _owner != owner or (_submit.is_valid() and _submit != commit):
+		reset()
+	_owner = owner
 	if _confirming:
 		return true
 	if offers.is_empty() or not commit.is_valid():
-		hide()
-		_current = null
+		reset()
 		return false
 	_submit = commit
 	_english = english
-	_current = offers[0]
+	var next := offers[0]
+	# Refreshes of the same owner/offer must not silently change a preview.
+	if (
+		_current != null
+		and _current.id == next.id
+		and _current.choices == next.choices
+		and _current.choice_labels == next.choice_labels
+		and visible
+	):
+		_current = next
+		return true
+	_current = next
+	_selected = ""
 	_title.text = _word(_current.title_key)
 	var scene := str(ILLUSTRATION.get(_current.id, ""))
 	_illustration.texture = (
 		LOOK.texture(LOOK.ART + "ui_story_" + scene + ".webp") if not scene.is_empty() else null
 	)
+	_illustration.visible = _illustration.texture != null
 	_body.text = _word(_current.body_key)
-	_notice.text = ""
-	_clear_options()
-	for id: String in _current.choices:
-		var button := _button(_word(_current.choice_labels[id]))
-		button.pressed.connect(_choose.bind(id))
-	_layout()
+	_show_choices()
+	_layout.use_art()
 	show()
 	_focus_first()
 	return true
 
 
-func _choose(id: String) -> void:
-	if _current == null or _confirming or id not in _current.choices:
+func _show_choices() -> void:
+	_selected = ""
+	_refused = false
+	_answer_press_at = -1
+	_block_pointer_confirm = false
+	_notice.text = ""
+	_notice.hide()
+	_clear_options()
+	for id: String in _current.choices:
+		var button := _button(_word(_current.choice_labels[id]), false)
+		button.gui_input.connect(_remember_answer_press.bind(button, _revision))
+		button.pressed.connect(_choose.bind(id, _revision))
+	_scroll.scroll_vertical = 0
+	_focus_first()
+
+
+func _choose(id: String, revision: int) -> void:
+	if (
+		revision != _revision
+		or _current == null
+		or _confirming
+		or not _selected.is_empty()
+		or id not in _current.choices
+	):
+		return
+	# A one-option acknowledgement is not a branching decision.
+	if _current.choices.size() == 1:
+		_commit(id, revision)
+		return
+	_selected = id
+	_notice.text = (
+		tr("Selected decision: %s") % _word(_current.choice_labels[id])
+		+ "\n"
+		+ tr("Nothing is recorded until you confirm the decision.")
+	)
+	_notice.show()
+	_clear_options()
+	var confirm := _button(tr("Confirm decision"), true)
+	confirm.gui_input.connect(_check_confirmation_press.bind(confirm, _revision))
+	confirm.pressed.connect(_confirm_choice.bind(_revision))
+	var change := _button(tr("Choose another answer"), false)
+	change.pressed.connect(_change_answer.bind(_revision))
+	_scroll.scroll_vertical = 0
+	# Keyboard users land on the reversible action. Confirmation is deliberate.
+	change.grab_focus()
+
+
+## Window-positioned pointer presses, not a simulated action or keyboard event.
+static func _pointer_press(event: InputEvent, button: Button) -> Dictionary:
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+			return {
+				"point": LOOK.window_transform(button) * mouse.position,
+				"double": mouse.double_click
+			}
+	elif event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			return {
+				"point": LOOK.window_transform(button) * touch.position, "double": touch.double_tap
+			}
+	return {}
+
+
+func _remember_answer_press(event: InputEvent, button: Button, revision: int) -> void:
+	if revision != _revision:
+		return
+	var pointer := _pointer_press(event, button)
+	if not pointer.is_empty():
+		_answer_press_at = Time.get_ticks_msec()
+		_answer_press_point = pointer["point"]
+	elif event.is_action_pressed("ui_accept"):
+		_answer_press_at = -1
+
+
+func _check_confirmation_press(event: InputEvent, button: Button, revision: int) -> void:
+	if revision != _revision:
+		return
+	var pointer := _pointer_press(event, button)
+	if not pointer.is_empty():
+		var point: Vector2 = pointer["point"]
+		var near_previous := (
+			_answer_press_at >= 0
+			and Time.get_ticks_msec() - _answer_press_at < POINTER_REPEAT_MS
+			and point.distance_to(_answer_press_point) < POINTER_REPEAT_RADIUS
+		)
+		_block_pointer_confirm = DataConvert.to_bool(pointer["double"]) or near_previous
+	elif event.is_action_pressed("ui_accept"):
+		_block_pointer_confirm = false
+
+
+## Escape discards a reversible preview. After a write refusal only, the player
+## may leave to reopen the durable checkpoint instead of being trapped here.
+func back_preview() -> void:
+	if not visible or _confirming:
+		return
+	if _refused:
+		_exit_refused(_revision)
+	elif not _selected.is_empty():
+		_show_choices()
+
+
+func _confirm_choice(revision: int) -> void:
+	if not _block_pointer_confirm and not _selected.is_empty():
+		_commit(_selected, revision)
+
+
+func _change_answer(revision: int) -> void:
+	if revision == _revision and not _selected.is_empty() and not _confirming:
+		_show_choices()
+
+
+func _commit(id: String, revision: int) -> void:
+	if revision != _revision or _current == null or _confirming or id not in _current.choices:
 		return
 	var label := _word(_current.choice_labels[id])
 	var accepted: Variant = _submit.call(_current.id, id)
 	if not accepted is bool or not DataConvert.to_bool(accepted):
-		_notice.text = _word("road.ui.refused")
+		if not _refused:
+			var leave := _button(tr("Back to main menu"), false)
+			leave.pressed.connect(_exit_refused.bind(_revision))
+		_refused = true
+		_notice.text = (
+			_word("road.ui.refused")
+			+ "\n"
+			+ label
+			+ "\n"
+			+ tr("You may return to the main menu and reopen the chapter.")
+		)
+		_notice.show()
+		_scroll.scroll_vertical = 0
 		return
-	# The option label states the resulting directional attitude, when it has one.
+	# The recorded label describes Ferdinand's own directional attitude, if any.
 	_confirming = true
+	_refused = false
+	_selected = ""
 	_notice.text = _word("road.ui.recorded") + "\n" + label
+	_notice.show()
 	_clear_options()
-	var next := _button(_word("road.ui.continue"))
-	next.pressed.connect(_finish)
+	var next := _button(_word("road.ui.continue"), true)
+	next.pressed.connect(_finish.bind(_revision))
+	_scroll.scroll_vertical = 0
 	_focus_first()
 
 
-func _finish() -> void:
-	if not _confirming:
+func _exit_refused(revision: int) -> void:
+	if revision != _revision or not _refused or _confirming:
 		return
-	_confirming = false
-	_current = null
-	hide()
+	reset()
+	exit_requested.emit()
+
+
+func _finish(revision: int) -> void:
+	if revision != _revision or not _confirming:
+		return
+	reset()
 	choice_committed.emit()
 
 
-func _button(label: String) -> Button:
+func _button(label: String, lead: bool) -> Button:
 	var button := Button.new()
-	LOOK.setup_button(button, _options, label, true)
-	LOOK.resize_controls(button, LOOK.projected_scale(self))
+	LOOK.setup_button(button, _options, label, lead)
 	return button
 
 
 func _clear_options() -> void:
+	_revision += 1
 	for child: Node in _options.get_children():
 		_options.remove_child(child)
 		child.queue_free()

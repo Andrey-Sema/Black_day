@@ -1,4 +1,6 @@
 extends TestCase
+
+const ReportAssertions = preload("res://tests/sim/fixtures/strategic_report_assertions.gd")
 ## Production scene entry and borrowed native presentation, not a second test renderer.
 
 const SCENE := "res://scenes/sandbox/battle_sandbox.tscn"
@@ -300,6 +302,7 @@ func test_real_map_battle_order_save_process_reopen_and_outcome() -> void:
 			)
 		)
 	)
+	ReportAssertions.victory(self, campaign, outcome)
 	var result_record := campaign.snapshot.write()
 	assert_eq(StrategicBattleOutcome._result_emblem(campaign, {"token": "uncommitted"}), "risk")
 	outcome.show_result(campaign, {"token": "uncommitted"})
@@ -434,6 +437,7 @@ func test_pending_defeat_reopens_exact_quote_retry_and_retreat() -> void:
 			)
 		)
 	)
+	ReportAssertions.retreat(self, campaign, outcome, next)
 	assert_true(outcome._detail.text.contains(tr("Current control: %s") % tr("Union")))
 	assert_true(outcome._detail.text.contains(tr("Legal owner: %s") % tr("Our holdings")))
 	assert_eq(StrategicBattleOutcome._result_emblem(campaign, next), "outcome_retreat")

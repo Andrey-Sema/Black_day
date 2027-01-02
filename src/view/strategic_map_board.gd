@@ -9,6 +9,7 @@ const BOARD := Vector2(1045, 550)
 const LOOK = preload("res://src/ui/strategic_map_look.gd")
 const READOUT = preload("res://src/ui/strategic_map_readout.gd")
 const PIN_LAYOUT = preload("res://src/view/strategic_map_pin_layout.gd")
+const GEO = preload("res://src/view/strategic_map_trails.gd")
 
 var _chapter: StrategicChapter
 var _pins: Dictionary[String, Button] = {}
@@ -26,6 +27,7 @@ var _caption_rejected_at := Rect2()
 var _caption_rejected_scale := 0.0
 var _caption_rejected_locale := ""
 var _links: Array = []
+var _geometry := GEO.new()
 var _selected: String
 var _route: PackedStringArray = []
 var _forecast: PackedStringArray = []
@@ -64,6 +66,7 @@ func bind(campaign: StrategicCampaign) -> void:
 	if campaign.chapter != _chapter:
 		_chapter = campaign.chapter
 		_chart = LOOK.chart(_chapter)
+		_geometry.bind(_chapter, _chart)
 		_links = _chapter.links()
 		_rebuild_pins()
 	# The turn exposes the queued suffix even at elapsed == 0, when position() is a node.
@@ -159,7 +162,7 @@ func marker(army: String) -> Vector2:
 		var node := str(next)
 		var road := float(_chapter.roads.road_minutes(current, node))
 		if road > 0.0 and minutes < road:
-			return _point(current).lerp(_point(node), minutes / road)
+			return _geometry.at(current, node, minutes / road)
 		current = node
 		minutes -= road
 	return _point(current)
@@ -204,16 +207,19 @@ func _point(node: String) -> Vector2:
 
 func _layout_pins() -> void:
 	var legend_font := LOOK.scaled_font(15, _projection, 12)
-	var legend_height := float(legend_font + 15)
+	var legend_height := float(legend_font * (2 if size.x * _projection < 600.0 else 1) + 15)
 	var room := (size - Vector2(20, legend_height + 20)).max(Vector2.ONE)
 	var fit := minf(room.x / BOARD.x, room.y / BOARD.y)
 	var chart_size := BOARD * fit
 	_map_rect = Rect2(Vector2((size.x - chart_size.x) * 0.5, 10.0), chart_size)
+	_geometry.resize(_map_rect)
 	var expanded := _pins.size() > 5
-	if expanded:
+	if expanded or size.x * _projection < 480.0:
 		_layout_expanded()
 	else:
 		_layout_classic()
+		if not _captions_fit():
+			_reject_captions()
 	_update_legend()
 	_legend.add_theme_font_size_override("font_size", legend_font)
 	_legend.position = Vector2(14, _map_rect.end.y + 8.0)
@@ -230,6 +236,7 @@ func _layout_classic() -> void:
 		button.show()
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.text = _pin_names.get(node, tr(_chapter.place(node)))
+		button.icon = _pin_icons.get(node)
 		button.add_theme_font_size_override("font_size", LOOK.scaled_font(17, _projection))
 		var max_icon := LOOK.scaled_font(27, _projection, 22)
 		button.add_theme_constant_override("icon_max_width", max_icon)
@@ -326,7 +333,7 @@ func _captions_fit() -> bool:
 ## sizing. Falling back only changes child geometry, never re-enters the board
 ## layout or campaign flow; remember the failed chart size to avoid flicker.
 func _queue_caption_check() -> void:
-	if _caption_check_queued or _numbered or _pins.size() <= 5:
+	if _caption_check_queued or _numbered or _pins.is_empty():
 		return
 	_caption_check_queued = true
 	_check_captions.call_deferred()
@@ -334,7 +341,7 @@ func _queue_caption_check() -> void:
 
 func _check_captions() -> void:
 	_caption_check_queued = false
-	if _pins.size() > 5 and not _numbered and not _captions_fit():
+	if not _pins.is_empty() and not _numbered and not _captions_fit():
 		_reject_captions()
 
 
@@ -350,7 +357,7 @@ func _reject_captions() -> void:
 func _update_legend() -> void:
 	_legend.text = (
 		tr("Choose a numbered location on the map or in the location list.")
-		if _pins.size() > 5 and _numbered
+		if _numbered
 		else (
 			"%s   •   %s" % [tr("Green: our column / holdings"), tr("Red: Union army / occupation")]
 		)
@@ -416,7 +423,7 @@ func _paint_terrain() -> void:
 		var tint: Color = _pin_tint.get(node, LOOK.UNKNOWN)
 		_terrain.draw_circle(at, dot, tint, true, -1.0, true)
 		var pin := _pins[node]
-		if _pins.size() > 5 and pin.visible:
+		if (_pins.size() > 5 or _numbered) and pin.visible:
 			var nearest := at.clamp(pin.position, pin.position + pin.size)
 			_terrain.draw_line(at, nearest, LOOK.TRACK, 3.5, true)
 			_terrain.draw_line(at, nearest, tint, 1.5, true)
@@ -444,11 +451,12 @@ func _paint_windrose() -> void:
 
 
 func _paint_link(link: Dictionary) -> void:
-	var a := _point(str(link["a"]))
-	var b := _point(str(link["b"]))
+	var a := str(link["a"])
+	var b := str(link["b"])
+	var points := _geometry.edge(a, b)
 	var width := LOOK.scaled_target(4.0, _projection, 3)
-	_terrain.draw_line(a, b, Color(LOOK.TRACK, 0.89), width + 4, true)
-	_terrain.draw_line(a, b, Color(LOOK.ROAD, 0.82), width, true)
+	_terrain.draw_polyline(points, Color(LOOK.TRACK, 0.89), width + 4, true)
+	_terrain.draw_polyline(points, Color(LOOK.ROAD, 0.82), width, true)
 	# The selected-route itinerary names exact travel and stops. Repeating every
 	# section length on a crowded chart would obscure the painted map.
 	if _pins.size() > 5:
@@ -459,38 +467,13 @@ func _paint_link(link: Dictionary) -> void:
 	var pixels := LOOK.scaled_font(15, _projection, 12)
 	var label_width := font.get_string_size(length, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x
 	var offset := Vector2(-label_width * 0.5, -9.0)
-	_paint_text(_terrain, font, (a + b) * 0.5 + offset, length, pixels, LOOK.INK)
+	_paint_text(_terrain, font, _geometry.at(a, b, 0.5) + offset, length, pixels, LOOK.INK)
 
 
 func _paint_route() -> void:
 	var path := _active_route if _route.is_empty() else _route
 	var width := LOOK.scaled_target(7.0, _projection, 4)
-	if not _route.is_empty() and _forecast.size() > _route.size():
-		for i in range(_route.size(), _forecast.size()):
-			_trails.draw_dashed_line(
-				_point(_forecast[i - 1]),
-				_point(_forecast[i]),
-				Color(LOOK.GOLD, 0.62),
-				width * 0.7,
-				width * 2.5,
-				true,
-				true
-			)
-	for i in range(1, path.size()):
-		var a := _point(path[i - 1])
-		var b := _point(path[i])
-		_trails.draw_line(a, b, LOOK.TRACK, width + 4.0, true)
-		_trails.draw_line(a, b, LOOK.GOLD, width, true)
-		var direction := (b - a).normalized()
-		var middle := a.lerp(b, 0.59)
-		var side := direction.orthogonal() * (width + 2.0)
-		var tip := middle + direction * (width + 4.0)
-		_trails.draw_colored_polygon(
-			PackedVector2Array(
-				[tip, middle - direction * width + side, middle - direction * width - side]
-			),
-			LOOK.GOLD
-		)
+	_geometry.paint_route(_trails, path, _forecast, _route.size(), width)
 
 
 func _paint_armies() -> void:
@@ -518,10 +501,9 @@ func _paint_sighting(army: String, row: Dictionary, font: Font) -> void:
 	var target := str(row.get("pursuit_to", ""))
 	var pursuing := not target.is_empty() and not stale
 	if pursuing:
-		var end := _point(target)
 		var width := LOOK.scaled_target(3.0, _projection, 2)
-		_markers.draw_dashed_line(
-			at, end, Color(LOOK.HOSTILE, 0.72), width, width * 2.5, true, true
+		GEO.dashed(
+			_markers, _geometry.edge(node, target), Color(LOOK.HOSTILE, 0.72), width, width * 2.5
 		)
 	_paint_army(army, at, font, "pursuit" if pursuing else "scout", stale)
 

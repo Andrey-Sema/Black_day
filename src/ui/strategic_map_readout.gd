@@ -103,11 +103,61 @@ func route(
 	elif campaign.at_goal():
 		message = tr("Chapter destination reached.")
 	elif destination.is_empty():
-		return tr("Choose a place on the map to plan a march.")
+		var location := str(campaign.snapshot.turn.position(campaign.chapter.army).get("node", ""))
+		var hint := tr("Choose a place on the map to plan a march.")
+		return (
+			hint
+			if location.is_empty()
+			else tr("At: %s") % tr(campaign.chapter.place(location)) + "\n" + hint
+		)
 	else:
 		return march(campaign, destination, preview, compact)
 	var selected := place_summary(campaign, destination)
 	return message if selected.is_empty() else selected + "\n" + message
+
+
+## Cache only our committed march suffix on a refresh. Frame interpolation consumes
+## this immutable presentation copy and never serializes the world or advances time.
+func travel(campaign: StrategicCampaign) -> Dictionary:
+	var turn := campaign.snapshot.turn
+	if not turn.is_marching(campaign.chapter.army):
+		return {}
+	var armies: Dictionary = turn.write()["armies"]
+	var own: Dictionary = armies.get(campaign.chapter.army, {})
+	var previous := str(own.get("node", ""))
+	var minutes := -DataConvert.to_int(own.get("elapsed", 0))
+	var stops: Array[Dictionary] = []
+	for next: String in own.get("route", []) as Array:
+		minutes += campaign.chapter.roads.road_minutes(previous, next)
+		stops.append({"name": tr(campaign.chapter.place(next)), "minutes": minutes})
+		previous = next
+	return {"stops": stops} if not stops.is_empty() else {}
+
+
+## The next waypoint can pass between two durable 30-minute commits. Show the
+## new waypoint using only already committed route lengths and the drawn clock.
+func travel_text(status: Dictionary, elapsed: int, compact: bool) -> String:
+	var stops: Array = status.get("stops", [])
+	if stops.is_empty():
+		return tr("The column is on the road. Let the calendar run.")
+	var last: Dictionary = stops[-1]
+	var result := (
+		tr("March destination: %s · %s left")
+		% [str(last["name"]), _time_left(DataConvert.to_int(last["minutes"]) - elapsed)]
+	)
+	for item: Dictionary in stops:
+		var left := DataConvert.to_int(item["minutes"]) - elapsed
+		if left > 0 and item != last:
+			var next := tr("Next stop: %s · %s left") % [str(item["name"]), _time_left(left)]
+			return next + (" · " if compact else "\n") + result
+		if left > 0:
+			break
+	return result
+
+
+func _time_left(minutes: int) -> String:
+	var left := maxi(0, minutes)
+	return tr("%d h %02d m") % [left / 60, left % 60]
 
 
 func march(
