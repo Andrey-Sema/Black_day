@@ -44,7 +44,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 16000  # NativeSiegeSession MAX_ACTORS
-const VERSION: int = 98
+const VERSION: int = 99
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -119,6 +119,7 @@ var _generation: int
 var _tick: int = 0
 var _types: Array[StringName] = []
 var _quotes: Dictionary[StringName, int] = {}
+var _raid_specialists := 0
 
 
 static func _definition(
@@ -478,6 +479,9 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 		or SiegeRefusal.hit(
 			not Defense.Town.configure_work(kernel, generation, source), "the town at work"
 		)
+		or SiegeRefusal.hit(
+			not Raid.configure_specialist(s, source, templates), "medic for the night raid"
+		)
 	):
 		return null
 	# A restored raid goes through this same setup before its first replayed tick.
@@ -487,7 +491,7 @@ static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bo
 		or source.siege.scripted != null
 	):
 		var factors := Care.raid_matchups(
-			templates, s._types, s._quotes, source.siege.scripted != null
+			templates, s._types, s._quotes, source.siege.scripted != null, s._raid_specialists
 		)
 		if (
 			factors.is_empty()

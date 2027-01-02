@@ -79,34 +79,7 @@ static func configure(
 			return false
 		row = stats.size()
 		defs.append_array(stats)
-		var d := shape.drill if shape.drill != null else SquadDrill.new()
-		var prices: Array[int] = p.raid_quote(kind)
-		data.append_array(
-			PackedFloat64Array(
-				(
-					[
-						prices[0],
-						prices[1] if prices[1] > 0 and prices[1] <= prices[0] else -1,
-						shape.def.morale,
-						d.resolve,
-						d.damage_percent,
-						d.flat_damage,
-						d.guard_percent,
-						d.armor,
-						d.aim_percent,
-						d.crit,
-						d.powder_save,
-						d.school_crit,
-						d.shot_percent,
-						d.kill_gold,
-						d.extra_reach,
-						d.undead_ward,
-						d.steady
-					]
-					+ _voice(source, shape)
-				)
-			)
-		)
+		data.append_array(_quote(source, shape, p.raid_quote(kind)))
 	templates.supplies = held
 	for hired in p.raid_room:
 		var at := RaidHireCommand.muster_at(source, hired)
@@ -122,6 +95,104 @@ static func configure(
 		session._quotes[kinds[i]] = i
 		session._types.append(kinds[i])
 	return true
+
+
+## Only the actual, already implemented infantry healer role. Other specialists
+## and royal/magical hires keep their old contracts and remain unavailable here.
+static func _medic_offer(source: SimWorld) -> bool:
+	if (
+		source.commander == null
+		or not source.commander.raid
+		or source.supplies == null
+		or source.supplies.raid_room <= 0
+		or not source.db.has_unit(&"medic")
+	):
+		return false
+	var def := source.db.get_unit(&"medic")
+	return (
+		def.is_hireable()
+		and (not source.castle_balance or def.is_player_offer())
+		and def.has_tag(&"infantry")
+		and def.has_tag(&"healer")
+		and def.has_tag(&"specialist")
+		and def.tags.size() == 3
+		and source.supplies.raid_price(&"medic") > 0
+	)
+
+
+## A single optional typed role, appended after Raid/Castle/Written have assigned
+## every original type ID. Keep the old sorted offer indexes/packet exactly intact.
+static func configure_specialist(
+	session: SiegeSession, source: SimWorld, templates: SimWorld
+) -> bool:
+	if not _medic_offer(source) or session._quotes.is_empty():
+		return true
+	if (
+		session._quotes.has(&"medic")
+		or session._raid_specialists != 0
+		or session._types.size() != templates.squads.size() + 1
+		or not session._native.has_method(&"raid_specialists")
+	):
+		return false
+	var packet := _specialist_packet(source, templates)
+	if packet.size() != 2:
+		return false
+	if not session._native.call(&"raid_specialists", session._generation, packet[0], packet[1]):
+		return false
+	session._quotes[&"medic"] = session._quotes.size()
+	session._types.append(&"medic")
+	session._raid_specialists = 1
+	return true
+
+
+## One real authored template and the typed quote; a new definition lives after
+## all original types in the temporary bootstrap world.
+static func _specialist_packet(source: SimWorld, templates: SimWorld) -> Array[PackedFloat64Array]:
+	var p := source.supplies
+	var held := templates.supplies
+	templates.supplies = p
+	var shape := templates.spawn_squad(&"medic", 0, templates.bounds.get_center(), Vector2.RIGHT, 1)
+	if shape != null:
+		BattleSupplies.drill_garrison(templates, shape)
+	templates.supplies = held
+	if shape == null or shape.members.is_empty():
+		return []
+	var stats := SiegeSession._definition(shape, source.db)
+	if stats.is_empty():
+		return []
+	var data := PackedFloat64Array([1, SiegeSession.Care.ROLES.find(&"medic")])
+	data.append_array(_quote(source, shape, p.raid_quote(&"medic")))
+	return [stats, data]
+
+
+## The unchanged 21-scalar legacy quote; the optional typed packet uses the
+## same price, morale, drill and voice without repeating economy rules.
+static func _quote(source: SimWorld, shape: SimSquad, prices: Array[int]) -> PackedFloat64Array:
+	var d := shape.drill if shape.drill != null else SquadDrill.new()
+	return PackedFloat64Array(
+		(
+			[
+				prices[0],
+				prices[1] if prices[1] > 0 and prices[1] <= prices[0] else -1,
+				shape.def.morale,
+				d.resolve,
+				d.damage_percent,
+				d.flat_damage,
+				d.guard_percent,
+				d.armor,
+				d.aim_percent,
+				d.crit,
+				d.powder_save,
+				d.school_crit,
+				d.shot_percent,
+				d.kill_gold,
+				d.extra_reach,
+				d.undead_ward,
+				d.steady
+			]
+			+ _voice(source, shape)
+		)
+	)
 
 
 ## The battle-talk archetype of a fresh hire (SiegeSessionTalk.encode): profile, rank,

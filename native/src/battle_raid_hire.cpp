@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_formation.hpp"
+#include "battle_events.hpp"
 
 #include <cmath>
 
@@ -103,6 +104,72 @@ bool NativeSiegeSession::Core::configure_raid_hires(const F &defs, const F &data
 	return true;
 }
 
+// Additional specialist offers follow all original hire, castle and written type
+// slots. Keep the original RaidHire packet and quote/type identities unchanged.
+// This new one-time wire supports a single medic role, not arbitrary specialists.
+bool NativeSiegeSession::raid_specialists(int64_t generation, const F &definitions, const F &offer) {
+	auto &c = core_;
+	const auto &r = c.raid_hire_state;
+	const auto dynamic = (c.castle.enabled ? 3 : 0) + (c.script.enabled ? 2 : 0);
+	if (generation <= 0 || c.w.generation != uint64_t(generation) ||
+			c.w.mode != BattleState::Mode::AUTHORITATIVE || c.w.aborted || c.w.publish || c.w.tick != 0 ||
+			!c.defense.active || !c.defense.raid || !c.map.west || !c.w.combat.morale ||
+			!r.enabled || r.specialists || r.offers.empty() || r.offers.size() >= 64 ||
+			c.roster.size() != c.morale.types + 1 + r.offers.size() + size_t(dynamic)) return BD_NO;
+	// Appending definitions/voice is a transaction: malformed optional input must
+	// leave the already validated ordinary offers and owner intact.
+	Core candidate = c;
+	if (!candidate.configure_raid_specialist(definitions, offer)) return BD_NO;
+	c = std::move(candidate);
+	return true;
+}
+
+bool NativeSiegeSession::Core::configure_raid_specialist(const F &defs, const F &data) {
+	// Version, role, then the existing 21-scalar quote row. No client-selected
+	// treatment rate: that belongs to the validated morale rules from bootstrap.
+	if (data.size() != 2 + RAID_OFFER || data[0] != 1 || data[1] != BattleSpirit::MEDIC) return BD_NO;
+	for (int64_t j = 0; j < data.size(); ++j) if (!std::isfinite(data[j])) return BD_NO;
+	const auto first = int64_t(roster.size());
+	if (!definitions(defs) || int64_t(roster.size()) != first + 1 || w.definitions.size() != roster.size()) return BD_NO;
+	const auto &d = roster[size_t(first)];
+	auto &shape = w.definitions[size_t(first)];
+	// Only the current ordinary infantry-healer vocabulary. Other special roles,
+	// sorcerers, leaders or mounted/airborne classes have different contracts.
+	if (d.team != 0 || shape.tags != BattleEvents::INFANTRY ||
+			int64_t(w.actors.size()) + d.size > MAX_ACTORS) return BD_NO;
+	const auto *v = data.ptr() + 2;
+	if (!whole(v[0], 1, 1000000) || !whole(v[1], -1, v[0]) || v[1] == 0 ||
+			!whole(v[2], 0, 1000) || !whole(v[3], -100, 1000)) return BD_NO;
+	for (int j = 4; j < 17; ++j) if (!whole(v[j], -100, 1000)) return BD_NO;
+	if (!defense.hungry_raid && (v[3] < 0 || v[4] < 0 || v[6] < 0)) return BD_NO;
+	if (v[8] > 100 || v[10] > 100 || v[15] > 100 || v[16] < 0 || v[16] > 100 ||
+			v[6] != double(d.guard)) return BD_NO;
+	if (talk.active()) {
+		if (talk.archetypes.size() != size_t(first) || !whole(v[17], 0, double(talk.profiles.size()) - 1) ||
+				!whole(v[18], 0, 10) || !whole(v[19], 0, 1) || !whole(v[20], 0, 1)) return BD_NO;
+		auto &voice = talk.archetypes.emplace_back();
+		voice.profile = voice.voice = int64_t(v[17]);
+		voice.rank = int64_t(v[18]);
+		voice.dread = v[19] != 0;
+		voice.holds = v[20] != 0;
+	} else if (v[17] || v[18] || v[19] || v[20]) return BD_NO;
+	// The same role traits configure_morale adds to a medic already deployed
+	// at t0. Future patients, enemy target selection and treatment all use them.
+	shape.tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
+	auto &r = raid_hire_state;
+	auto &q = r.offers.emplace_back();
+	q.type = first;
+	q.role = BattleSpirit::MEDIC;
+	q.full = int64_t(v[0]);
+	q.discount = int64_t(v[1]);
+	q.morale = int64_t(v[2]);
+	q.veteran = int64_t(v[3]);
+	q.drill = {int64_t(v[4]),int64_t(v[5]),int64_t(v[6]),int64_t(v[7]),int64_t(v[8]),int64_t(v[9]),
+			int64_t(v[10]),int64_t(v[11]),int64_t(v[12]),int64_t(v[13]),int64_t(v[14]),int64_t(v[15]),int64_t(v[16])};
+	r.specialists = 1;
+	return true;
+}
+
 // BattleSupplies.raid_price: a kit discount while kits last, otherwise the full price.
 int64_t NativeSiegeSession::Core::raid_price(const RaidOffer &q) const {
 	const auto &r = raid_hire_state;
@@ -155,6 +222,7 @@ bool NativeSiegeSession::Core::raid_hire(int64_t offer) {
 	auto &s = w.squads.back();
 	s.spirit.initial = def.size;
 	s.spirit.baseline = q.morale;
+	s.spirit.role = q.role;
 	s.veteran_resolve = q.veteran;
 	s.drill = q.drill;
 	if (r.kits > r.kits_used && price == q.discount) ++r.kits_used;

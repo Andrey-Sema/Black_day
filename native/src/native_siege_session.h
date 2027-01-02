@@ -27,7 +27,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	static constexpr int64_t OWNER_VERSION = 98;
+	static constexpr int64_t OWNER_VERSION = 99;
 	int64_t owner_version() const { return OWNER_VERSION; }
 	static godot::String last_refusal();
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
@@ -54,6 +54,7 @@ public:
 	bool field_walls(const F &data);
 	bool player_officers(int64_t generation, const I &links);
 	bool raid_hires(int64_t generation, const F &definitions, const F &offers);
+	bool raid_specialists(int64_t generation, const F &definitions, const F &offer);
 	bool raid_matchups(int64_t generation, const F &factors);
 	bool keep_defense(int64_t generation, const F &data);
 	bool keep_relief(int64_t generation, const F &data);
@@ -188,17 +189,20 @@ private:
 		// arrive once at tick 0; each order lands one fresh squad by the well.
 		struct RaidOffer {
 			int64_t type = -1, full = 0, discount = -1, morale = 0, veteran = 0;
+			int64_t role = BattleSpirit::ORDINARY;
 			BattleDrill drill;
 		};
 		struct RaidHires {
 			bool enabled = false;
 			int64_t room = 0, budget = 0, kits = 0, kits_used = 0, spent = 0;
+			size_t specialists = 0; // appended after the original dynamic type slots
 			godot::Rect2 courtyard, keep_clear;
 			std::vector<godot::Vector2> points;
 			std::vector<RaidOffer> offers;
 			std::vector<int64_t> hired;
 		} raid_hire_state;
 		bool configure_raid_hires(const F &defs, const F &data);
+		bool configure_raid_specialist(const F &defs, const F &data);
 		int64_t raid_price(const RaidOffer &q) const;
 		bool raid_hire_allowed(int64_t offer) const;
 		bool raid_hire(int64_t offer);
