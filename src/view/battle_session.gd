@@ -196,12 +196,16 @@ func _requires_native(state: CampaignState) -> bool:
 		return false
 	if state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]:
 		return false
+	if SceneCalendar.terms(state, state.day).has(ScriptedBattle.EXACT_KEY):
+		return true  # only the native owner can deploy and pay an exact written army
 	if (
 		state.strategic_prologue
-		and state.story_id == StoryOperationCargo.MISSION
-		and state.day == state.duration
+		and (
+			state.story_id in [StoryCatalog.FIRST_WOYENS, StoryCatalog.SECOND_WOYENS]
+			or (StoryOperationCargo.is_mission(state.story_id) and state.day == state.duration)
+		)
 	):
-		return true  # an authenticated evacuation cannot be produced by a reserve-engine verdict
+		return true  # authored Woyens battles and evacuation need their actual native owner
 	if not require_native:
 		return false
 	var node: Dictionary = db.story.nodes.get(state.story_id, {})
@@ -1277,7 +1281,7 @@ func _cargo_required() -> bool:
 	return (
 		_story.strategic_prologue
 		and state != null
-		and state.story_id == StoryOperationCargo.MISSION
+		and StoryOperationCargo.is_mission(state.story_id)
 		and state.day == state.duration
 		and state.phase == CampaignState.Phase.MORNING
 		and state.evacuation_cargo.is_empty()

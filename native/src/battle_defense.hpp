@@ -40,7 +40,7 @@ struct NativeDefense {
 		double rally = 0, pace = 1;
 		godot::Vector2 marker;
 		bool formed = false, royal = false;
-		int64_t grace_until = 0;
+		int64_t grace_until = 0, script_stage_until = 0;
 	};
 	struct Aid {
 		int64_t period = 0;

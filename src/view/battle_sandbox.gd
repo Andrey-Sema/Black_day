@@ -463,16 +463,21 @@ func _process(delta: float) -> void:
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	var scene_id := _campaign.state.story_id if scenario == 0 else ""
+	var landscape_id := (
+		StoryCatalog.LEGACY_WOYENS
+		if scene_id in [StoryCatalog.FIRST_WOYENS, StoryCatalog.SECOND_WOYENS]
+		else scene_id
+	)
 	var friendly_keep := scenario == 0 and world.assault_player == null
 	_show_village()
 	var history := _review.frame_history
 	var terrain_started := Time.get_ticks_usec() if history != null else 0
-	_ground.render_battle(view, world, ticker.drawn_alpha, scene_id)
+	_ground.render_battle(view, world, ticker.drawn_alpha, landscape_id)
 	if history != null:
 		history.trace_ground_usec = Time.get_ticks_usec() - terrain_started
-	if scene_id != _season_scene:
-		_season_scene = scene_id
-		_scene_season = CountryScene.named(scene_id).season
+	if landscape_id != _season_scene:
+		_season_scene = landscape_id
+		_scene_season = CountryScene.named(landscape_id).season
 	var frozen := world.front != null and world.front.weather == "winter"
 	_landscape.season = "winter" if frozen else _scene_season
 	_landscape.conditions = management or _hud.options.battle_bars
@@ -493,7 +498,7 @@ func _process(delta: float) -> void:
 		_campaign.state.buildings if friendly_keep else {},
 		KeepWorks.rank(_campaign.state.keep, "masonry") if friendly_keep else 0,
 		_campaign.state if friendly_keep else null,
-		scene_id
+		landscape_id
 	)
 	_roofs.sync(world, _landscape)
 	if history != null:
@@ -851,8 +856,13 @@ func _update_hud() -> void:
 		_hud.result._map.visible = not (
 			_story.strategic_prologue
 			and defeat
-			and _campaign.state.story_id == StoryOperationCargo.MISSION
-			and _campaign.state.day == _campaign.state.duration
+			and (
+				_campaign.state.story_id == StoryCatalog.SECOND_WOYENS
+				or (
+					StoryOperationCargo.is_mission(_campaign.state.story_id)
+					and _campaign.state.day == _campaign.state.duration
+				)
+			)
 		)
 	_hud.update_touch(
 		not selection.is_empty(),

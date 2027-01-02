@@ -26,12 +26,20 @@ func test_calendar_checkpoints_and_secret_ending_use_native_disposition() -> voi
 			row.merge({"exit_at": 2, "share": 50, "grace": 10, "residents": 1})
 		terms.append(row)
 	db.story.nodes[MISSION]["calendar"] = terms
+	# Seed an actual old strategic profile, then re-enable the new route.
+	# Its already signed union_siege must retain the original mission/days.
+	var split := db.story.strategic_sieges.duplicate()
+	db.story.strategic_sieges.clear()
 	BattleSave.remove(StoryFlow.STRATEGIC_DIRECTORY % RUN)
 	var flow := _flow(db)
 	var campaign := CampaignFlow.new()
 	campaign.db = db
 	if not _prepare(flow, campaign, db):
 		return
+	db.story.strategic_sieges.assign(split)
+	flow = _flow(db)
+	flow.request("deploy", MISSION)
+	assert_true(flow.process(campaign), "legacy active signed siege still opens")
 	assert_eq(flow.profile.battle.day, 1)
 	assert_true(_fight_day(flow, campaign, db, GEN))
 	assert_eq(campaign.state.phase, CampaignState.Phase.NIGHT)

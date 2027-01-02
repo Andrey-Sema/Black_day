@@ -384,3 +384,51 @@ func test_legacy_ranged_proposal_retains_its_signed_identity() -> void:
 			runner.start(20)
 			runner.collect()
 			assert_eq(world.cpp_ticks, 20)
+
+
+func test_split_defence_catalog_keeps_legacy_expedition_author_digest() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	assert_true(db.is_valid(), str(db.load_errors))
+	var opening: Dictionary = DataConvert.parse_json(
+		FileAccess.get_file_as_string(StoryCatalog.PROLOGUE_PATH)
+	)
+	var authored := FileAccess.get_file_as_string(StoryCatalog.PATH)
+	assert_true(opening.has("strategic_sieges"))
+	opening.erase("strategic_sieges")
+	var old := StoryCatalog.parse(authored, db, JSON.stringify(opening))
+	assert_empty(old.errors)
+	# Exact original descriptor input, not a reconstructed new scope.
+	var original := (
+		Spec
+		. _digest(
+			{
+				"nodes": old.nodes,
+				"order": old.order,
+				"stages": old.stages,
+				"start": old.start,
+				"finale": old.finale,
+				"prologue": old.prologue,
+				"research": old.research,
+				"relics": old.relics,
+				"specialties": old.specialties,
+				"opponents": Array(old.act_opponents),
+			}
+		)
+	)
+	assert_eq(Spec._author(old), original)
+	assert_eq(Spec._author(db.story), original)
+	# A changed ordinary mission must still invalidate the fingerprint.
+	var ordinary := db.story.nodes[IRON].duplicate(true)
+	db.story.nodes[IRON]["budget"] = DataConvert.to_int(ordinary["budget"]) + 1
+	assert_true(Spec._author(db.story) != original)
+	db.story.nodes[IRON] = ordinary
+	# Forged scopes cannot exclude an ordinary mission or change either alternate
+	# defence into an assault. They must fail closed, not stamp a usable descriptor.
+	db.story.strategic_sieges[1] = IRON
+	assert_eq(Spec._author(db.story), "")
+	db.story.strategic_sieges[1] = StoryCatalog.SECOND_WOYENS
+	db.story.order.append(StoryCatalog.SECOND_WOYENS)
+	assert_eq(Spec._author(db.story), "")
+	db.story.order.pop_back()
+	db.story.nodes[StoryCatalog.SECOND_WOYENS][StoryCatalog.BATTLE_ROLE] = "assault"
+	assert_eq(Spec._author(db.story), "")

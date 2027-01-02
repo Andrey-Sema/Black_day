@@ -44,6 +44,9 @@ static func _terms(world: SimWorld) -> Array:
 		script.residents,
 		script.cargo,
 		script.patience_ticks,
+		script.exact_plan,
+		script.plan_prices,
+		script.plan_tiers,
 	]
 
 
@@ -128,6 +131,14 @@ static func configure(
 		elif index < 0:
 			return false
 		data.append_array(PackedFloat64Array([march[0], march[1], index, march[3]]))
+	if not script.exact_plan.is_empty():
+		data.append_array(
+			PackedFloat64Array(
+				[1, script.gold, script.exact_plan.min_tier, script.exact_plan.max_tier]
+			)
+		)
+		for i in script.marches.size():
+			data.append_array(PackedFloat64Array([script.plan_prices[i], script.plan_tiers[i]]))
 	var known: PackedFloat64Array = tables[0]
 	var first := maxi(known.size() / maxi(1, row), session._types.size())
 	if not session._native.call(&"battle_script", session._generation, defs, data):

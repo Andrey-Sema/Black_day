@@ -1,13 +1,18 @@
 class_name StoryOperationPrologue
 extends RefCounted
-## The eight-day authored prologue operation uses CampaignFlow's actual mornings,
+## The authored prologue operations use CampaignFlow's actual mornings,
 ## peaceful days and native battle replay. Its final disposition is separate
 ## from an ordinary StoryProfile's completed campaign stage.
 
 const META := &"strategic_prologue_receipt"
 const VERSION := 1
 const MISSION := StoryOperationEvacuated.MISSION
+const SECOND_MISSION := StoryOperationEvacuated.SECOND_MISSION
 const Proof = preload("res://src/core/siege_proof.gd")
+
+
+static func is_mission(id: String) -> bool:
+	return StoryOperationCargo.is_mission(id)
 
 
 ## The native owner's unchanged terminal receipt is the only route to an
@@ -19,7 +24,7 @@ static func capture(
 	kinds: Array[StringName],
 	native_state: PackedInt64Array
 ) -> Dictionary:
-	if state.story_id != MISSION or state.day != state.duration or raw.get("winner") != 0:
+	if not is_mission(state.story_id) or state.day != state.duration or raw.get("winner") != 0:
 		return {}
 	var report := raw.get("script") as PackedInt64Array
 	if (
@@ -33,9 +38,20 @@ static func capture(
 		or native_state[4] != raw["winner"]
 	):
 		return {}
+	var ending := "held" if report[0] == ScriptedBattle.Outcome.HELD else "evacuated"
+	if ending == "held" and state.story_id == SECOND_MISSION:
+		var task := world.siege.scripted
+		if (
+			task == null
+			or task.exact_plan.is_empty()
+			or task.plan_paid != task.gold
+			or not raw.get(ScriptedBattle.PLAN_RECORD) is PackedInt64Array
+			or not task.mirror_plan(raw[ScriptedBattle.PLAN_RECORD])
+			or task.plan_paid != task.gold
+		):
+			return {}
 	native_state[1] = 1  # same canonical generation as BattleSave / SiegeProof.claim
 	var proof := Proof._digest(native_state, true)
-	var ending := "held" if report[0] == ScriptedBattle.Outcome.HELD else "evacuated"
 	var row := {
 		"version": VERSION, "ending": ending, "day": state.day, "ticks": raw["tick"], "proof": proof
 	}
@@ -77,6 +93,9 @@ static func read(raw: Variant, day: int) -> Dictionary:
 static func matches_load(state: CampaignState, row: Dictionary) -> bool:
 	if (
 		state == null
+		or not is_mission(state.story_id)
+		or state.day != state.duration
+		or SquadCommand.read_int(row.get("day")) != state.day
 		or state.evacuation_cargo.is_empty()
 		or not StoryOperationCargo.valid_for(state)
 	):
@@ -84,7 +103,11 @@ static func matches_load(state: CampaignState, row: Dictionary) -> bool:
 	if row.get("ending") == "held":
 		return true
 	var manifest := StoryOperationEvacuated.read(row.get("evacuation"))
-	if manifest == null:
+	if (
+		manifest == null
+		or manifest.mission_id != state.story_id
+		or manifest.source_day != state.day
+	):
 		return false
 	for commodity: String in StoryOperationCargo.COMMODITIES:
 		if (

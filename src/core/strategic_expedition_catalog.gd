@@ -139,7 +139,8 @@ static func checked_row(db: GameDB, run: String, chapter: StrategicChapter = nul
 		or not profile.strategic_prologue
 		or not SaveJournal.is_latest(path, content)
 		or (
-			StoryOperationPrologue.MISSION in profile.prologue_done
+			not profile.prologue_done.is_empty()
+			and StoryOperationPrologue.is_mission(profile.prologue_done[-1])
 			and profile.strategic_receipt.is_empty()
 		)
 	):

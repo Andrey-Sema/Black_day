@@ -290,10 +290,12 @@ static func _decode_state(
 		if (
 			not data["strategic_prologue"] is bool
 			or not data["strategic_prologue"]
-			or state.story_id not in db.story.prologue
+			or not db.story.is_prologue(state.story_id)
 		):
 			return _unread("experimental prologue route")
 		state.strategic_prologue = true
+	if state.story_id in db.story.strategic_sieges and not state.strategic_prologue:
+		return _unread("strategic Woyens siege outside experimental route")
 	if data.has(StoryOperationCargo.KEY):
 		state.evacuation_cargo = StoryOperationCargo.read(data[StoryOperationCargo.KEY])
 		if state.evacuation_cargo.is_empty():
@@ -314,7 +316,7 @@ static func _decode_state(
 		and not evacuated_mission.is_empty()
 		and db.story != null
 		and state.story_id == evacuated_mission
-		and state.story_id in db.story.prologue
+		and db.story.is_prologue(state.story_id)
 		and DataConvert.to_int(SceneCalendar.terms(state, state.day).get("exit_at")) > 0
 	)
 	if (
@@ -335,7 +337,11 @@ static func _decode_state(
 		return _unread("the town")
 	if not _read_staffed_gate_work(state, data):
 		return _unread("the authored staffed gate work")
-	if state.day == 1 and not state.story_id.is_empty():
+	if (
+		state.day == 1
+		and not state.story_id.is_empty()
+		and state.story_id != StoryCatalog.SECOND_WOYENS
+	):
 		state.hungry = false  # applies to already-started story stages saved before rations
 	if state.story_assault and not DataConvert.to_bool(data.get("expedition")):
 		if state.phase == CampaignState.Phase.MORNING:

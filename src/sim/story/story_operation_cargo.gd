@@ -9,15 +9,20 @@ extends RefCounted
 
 const KEY := "evacuation_cargo_v1"
 const PAYMENT := "evacuation_cargo"
-const MISSION := "union_siege"
+const MISSION := StoryCatalog.LEGACY_WOYENS
+const SECOND_MISSION := StoryCatalog.SECOND_WOYENS
 const COMMODITIES: Array[String] = ["gold", "powder"]
+
+
+static func is_mission(id: String) -> bool:
+	return id in [MISSION, SECOND_MISSION]
 
 
 static func choose(state: CampaignState, gold: int, powder: int) -> bool:
 	if (
 		state == null
 		or not state.strategic_prologue
-		or state.story_id != MISSION
+		or not is_mission(state.story_id)
 		or state.day != state.duration
 		or state.phase != CampaignState.Phase.MORNING
 		or not state.evacuation_cargo.is_empty()
@@ -95,7 +100,7 @@ static func valid_for(state: CampaignState) -> bool:
 	return (
 		hits == 1
 		and not read(cargo).is_empty()
-		and state.story_id == MISSION
+		and is_mission(state.story_id)
 		and state.day == state.duration
 		and cargo["day"] == state.day
 		and DataConvert.to_int(cargo["gold_before"]) <= state.gold_limit()

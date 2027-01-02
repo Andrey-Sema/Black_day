@@ -79,11 +79,36 @@ static func _template(db: GameDB) -> String:
 
 
 ## Include other route nodes/stages too: a withdrawal may calculate the next day's purse.
-## This pilot fails closed on any changed author catalog instead of retaining a mutable row.
+## The two separate strategic defence missions cannot affect an ordinary/road assault.
+## Exclude only that exact alternate path; unknown or route-overlapping declarations fail closed.
 static func _author(catalog: StoryCatalog) -> String:
+	var nodes := catalog.nodes
+	if not catalog.strategic_sieges.is_empty():
+		if (
+			not catalog.errors.is_empty()
+			or catalog.strategic_sieges != [StoryCatalog.FIRST_WOYENS, StoryCatalog.SECOND_WOYENS]
+		):
+			return ""
+		nodes = catalog.nodes.duplicate()
+		for id: String in catalog.strategic_sieges:
+			if (
+				not nodes.has(id)
+				or id in catalog.prologue
+				or id in catalog.order
+				or catalog.stages.has(id)
+				or id in [catalog.start, catalog.finale]
+				or nodes[id].get("id") != id
+				or catalog.is_assault(id)
+				or catalog.refusable(id)
+				or catalog.castle(id) != catalog.castle(StoryCatalog.LEGACY_WOYENS)
+				or DataConvert.to_int(nodes[id].get("days")) != 3
+				or not catalog._woyens_calendar(id)
+			):
+				return ""
+			nodes.erase(id)
 	return _digest(
 		{
-			"nodes": catalog.nodes,
+			"nodes": nodes,
 			"order": catalog.order,
 			"stages": catalog.stages,
 			"start": catalog.start,
@@ -165,7 +190,8 @@ static func _identity(replay: Replay, db: GameDB) -> Dictionary:
 	if day < 1 or day > CampaignState.MAX_DAYS:
 		return {}
 	var topology := _template(db)
-	if topology.is_empty():
+	var author := _author(db.story)
+	if topology.is_empty() or author.is_empty():
 		return {}
 	return {
 		"version": VERSION,
@@ -181,7 +207,7 @@ static func _identity(replay: Replay, db: GameDB) -> Dictionary:
 		"field": Geometry.ASSAULT_FIELD,
 		"shape": 0,
 		"topology": topology,
-		"author": _author(db.story),
+		"author": author,
 		"proposal": _proposal(replay),
 	}
 
@@ -247,7 +273,8 @@ static func _vest_identity(replay: Replay, db: GameDB) -> Dictionary:
 			return {}
 		found = true
 	var day := SquadCommand.read_int(config.get("day"))
-	if not found or day < 1 or day > CampaignState.MAX_DAYS:
+	var author := _author(db.story)
+	if not found or day < 1 or day > CampaignState.MAX_DAYS or author.is_empty():
 		return {}
 	return {
 		"version": VERSION,
@@ -255,7 +282,7 @@ static func _vest_identity(replay: Replay, db: GameDB) -> Dictionary:
 		"day": day,
 		"phase": CampaignState.Phase.ASSAULT,
 		"seed": replay.rng_seed,
-		"author": _author(db.story),
+		"author": author,
 		"proposal": _proposal(replay),
 	}
 
@@ -390,7 +417,8 @@ static func still_authored(db: GameDB, frozen: Replay) -> bool:
 	var mission: Variant = config.get("mission")
 	if not mission is String or db.story == null or not db.story.nodes.has(str(mission)):
 		return false
-	return _author(db.story) == str((raw as Dictionary).get("author"))
+	var author := _author(db.story)
+	return not author.is_empty() and author == str((raw as Dictionary).get("author"))
 
 
 static func canonical_source(source: SimWorld, db: GameDB, proposal: Replay) -> SimWorld:

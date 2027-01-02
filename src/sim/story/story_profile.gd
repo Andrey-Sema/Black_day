@@ -22,6 +22,7 @@ const VETERAN_NAMES: Array[String] = [
 
 ## A scene's garrison is topped up with fresh squads to this many fit soldiers (_carry).
 const RELIEF_SOLDIERS: int = 54
+const WoyensTransition = preload("res://src/sim/story/story_woyens_transition.gd")
 
 var name: String = "default"
 ## Player-only persistent formations shared by the story's carried roster.
@@ -63,17 +64,29 @@ func unlocked(catalog: StoryCatalog) -> PackedStringArray:
 	return next
 
 
+## Existing signed legacy siege history selects the original route. A profile
+## that has not yet entered that siege can use the new strategic opening.
+func prologue_path(catalog: StoryCatalog) -> Array[String]:
+	var legacy := (
+		StoryCatalog.LEGACY_WOYENS in prologue_done
+		or (battle != null and battle.story_id == StoryCatalog.LEGACY_WOYENS)
+	)
+	return catalog.prologue_path(strategic_prologue, legacy)
+
+
 ## The scene before the campaign that is offered now, or "" (none left, or the campaign has
 ## already begun without them).
 func prologue_scene(catalog: StoryCatalog) -> String:
 	if completed.is_empty():
-		for id in catalog.prologue:
+		for id in prologue_path(catalog):
 			if id not in prologue_done:
 				return id
 	return ""
 
 
 func available(catalog: StoryCatalog, id: String) -> bool:
+	if strategic_prologue:
+		return not id.is_empty() and id == prologue_scene(catalog)
 	return id in unlocked(catalog) or (not id.is_empty() and id == prologue_scene(catalog))
 
 
@@ -172,6 +185,8 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 		return null
 	if battle != null and battle.phase != CampaignState.Phase.VICTORY:
 		return null
+	if id == StoryCatalog.SECOND_WOYENS:
+		return _continue_woyens(db)
 	if battle != null and db.story.apart(battle.story_id):
 		battle = null  # an exercise or errand costs and gives nothing: the siege starts afresh
 	var node := db.story.nodes[id]
@@ -182,6 +197,8 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 		DataConvert.to_int(node["oaths"])
 	)
 	state.story_id = id
+	if id in db.story.strategic_sieges:
+		state.strategic_prologue = strategic_prologue
 	StoryAssault.bind_state(state, db)
 	if not state.story_assault:
 		state.fort["west_field"] = true
@@ -228,6 +245,22 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 	state.verified = verified
 	battle = state
 	return state
+
+
+## The first victory is a checkpoint at this castle, not permission to create
+## a new army or opening purse. Reject a synthetic/missing first preparation.
+func _continue_woyens(db: GameDB) -> CampaignState:
+	if (
+		not strategic_prologue
+		or not verified
+		or prologue_done.is_empty()
+		or prologue_done[-1] != StoryCatalog.FIRST_WOYENS
+	):
+		return null
+	var continued := WoyensTransition.continue_at_home(battle, db)
+	if continued != null:
+		battle = continued
+	return continued
 
 
 ## Effects of the chosen research, the equipped relic and the specialty, in that order. Each
@@ -319,9 +352,9 @@ func record_victory(db: GameDB) -> bool:
 	if not available(db.story, battle.story_id):
 		return false
 	verified = verified and battle.check_integrity()
-	if battle.story_id in db.story.prologue:
+	if db.story.is_prologue(battle.story_id):
 		prologue_done.append(battle.story_id)
-		prologue_end = battle.scene_end
+		prologue_end = "" if battle.story_id == StoryCatalog.FIRST_WOYENS else battle.scene_end
 		return true
 	completed.append(battle.story_id)
 	if battle.story_id == StoryOpening.SALT and battle.opening_convoy_saved:

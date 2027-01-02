@@ -453,3 +453,79 @@ func test_game_launch_flag_is_independent_of_the_test_kernel_gate() -> void:
 	BattleSession.native_launch_default = previous
 	assert_true(scene.require_native, "the public game option sets strict mode at scene creation")
 	scene.free()
+
+
+func test_exact_woyens_both_active_days_refuse_without_native_and_cannot_award_victory() -> void:
+	_woyens_refusal(StoryCatalog.FIRST_WOYENS)
+	_woyens_refusal(StoryCatalog.SECOND_WOYENS)
+
+
+func _woyens_refusal(mission: String) -> void:
+	var scene := _raven()
+	var run := (
+		"woyens_refusal_first" if mission == StoryCatalog.FIRST_WOYENS else "woyens_refusal_second"
+	)
+	var path := StoryFlow.STRATEGIC_DIRECTORY % run
+	BattleSave.remove(path)
+	var story := scene._story
+	story.options = scene._hud.options
+	story.bind(scene.db)
+	assert_true(story.enable_strategic_prologue(run))
+	scene.require_native = false  # the player's ordinary setting must not weaken an exact script
+	var campaign := scene._campaign
+	campaign.db = scene.db
+	for id: String in ["bruno_drill", "gang_hunt", "caravan"]:
+		story.request("decline", id)
+		story.process(campaign)
+	story.request("deploy", StoryCatalog.FIRST_WOYENS)
+	assert_true(story.process(campaign), story.notice)
+	if mission == StoryCatalog.SECOND_WOYENS:
+		# A controlled signed preparation fixture, not a claimed first native win.
+		# The actual first→second native handoff has its own regression and QA.
+		var first := campaign.state
+		first.day = first.duration
+		first.phase = CampaignState.Phase.VICTORY
+		first.scene_end = "held"
+		story.sync(first, true)
+		story.request("deploy", StoryCatalog.SECOND_WOYENS)
+		assert_true(story.process(campaign), story.notice)
+		assert_false(scene._requires_native(campaign.state), "a quiet morning is preparation")
+		for day in range(1, 3):
+			assert_true(campaign._advance(null))
+			story.sync(campaign.state, true)
+		assert_true(story.load_evacuation_cargo(campaign, 0, 0))
+	var state := campaign.state
+	assert_eq(state.story_id, mission)
+	assert_true(SceneCalendar.terms(state, state.day).has(ScriptedBattle.EXACT_KEY))
+	var morning := FileAccess.get_file_as_bytes(path)
+	assert_false(morning.is_empty())
+	assert_true(campaign._advance(null))
+	assert_true(scene._requires_native(state))
+	scene.replay = CampaignBattle.scenario(state, scene.db)
+	scene.world = BattleSetup.from_replay(scene.db, scene.replay)
+	story.open = false
+	var active := CampaignCodec.encode(state)
+	var was_enabled := NativeBridge.enabled
+	NativeBridge.enabled = false  # same refusal as the --no-native launch flag
+	scene.runner = scene._make_runner()
+	NativeBridge.enabled = was_enabled
+	assert_true(scene.runner.live == null)
+	assert_eq(scene._native_error, "native code switched off (--no-native)")
+	assert_true(scene._native_error_label.visible)
+	scene.ticker.paused = false
+	scene._schedule_ticks(1.0)
+	scene._on_frame_pre_draw()
+	scene.runner.collect()
+	assert_eq(scene.world.tick, 0)
+	assert_eq(scene.runner.backlog(), 0)
+	# Even a fabricated reserve-engine verdict cannot pass the settle boundary.
+	scene.world.siege.winner = 0
+	scene.world.siege.phase = SiegeBattle.Phase.FINISHED
+	assert_false(campaign.process(scene.world, null, null))
+	assert_false(campaign._advance(null))
+	assert_eq(CampaignCodec.encode(state), active)
+	assert_eq(FileAccess.get_file_as_bytes(path), morning)
+	assert_eq(story.strategic_ending(), "")
+	assert_false(mission in story.profile.prologue_done)
+	BattleSave.remove(path)
+	scene.free()

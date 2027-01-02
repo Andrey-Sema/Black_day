@@ -470,7 +470,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		++rejected_;
 		return false;
 	};
-	if (d.active && (d.waves || !gate.is_empty() || gift) && d.waves < d.wave_count && d.next == tick) {
+	if (d.active && !core_.script.exact && (d.waves || !gate.is_empty() || gift) && d.waves < d.wave_count && d.next == tick) {
 		DefensePlan plan;
 		const auto wave = [&](const siege_shadow::Map &ground) {
 			if (plan.make(d,w,ground)) return true;
@@ -812,6 +812,15 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	if (w.tick > 0 && c.script.enabled) {
 		for (const auto &m : c.script.marches) values.push_back(m.squads);
 		for (const auto value : c.script_record()) values.push_back(value);
+		if (c.script.exact) {
+			put({0x4558504c}); // exact plan, old recordings keep the original proof
+			for (const auto value : c.script_plan_record()) values.push_back(value);
+			for (size_t i=0;i<w.squads.size();++i) {
+				const auto &order = c.orders[i].wave;
+				if (!order.script_stage_until || w.squads[i].members.empty()) continue;
+				put({w.squads[i].key.id,order.script_stage_until,bits(order.marker.x),bits(order.marker.y)});
+			}
+		}
 	}
 	if (w.tick > 0 && !c.player_officer_links.empty()) {
 		put({0x4f464652,int64_t(c.player_officer_links.size())});

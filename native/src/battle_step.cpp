@@ -1034,7 +1034,11 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	w.events.clear();
 	if (!apply_orders(commands)) return BD_NO;
 	if (expedition.enabled) respond();
-	if (defense.active) {
+	if (defense.active && script.exact) {
+		// A complete authored plan is the entire hostile army, not a bonus to the
+		// ordinary director. Keep the day receipt's started flag without its purchases.
+		if (!defense.waves) defense.waves = defense.wave_count;
+	} else if (defense.active) {
 		auto &r = defense.split;
 		const bool last = defense.waves < defense.wave_count && w.tick+1 >= defense.next;
 		if (r.triggered(w,map.x+defense.rules.turn,last)) {
