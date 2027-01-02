@@ -159,14 +159,60 @@ jobs:
           print(f"18/18 actual {record['render']}/{record['method']}/{record['driver']} {record['gpu']}")
           '@ | python -
           if ($LASTEXITCODE -ne 0) { throw 'Image/native/source consistency validation failed' }
-      - name: Upload only formation images and capture diagnostics
+      - name: Bound each review archive (six raw PNGs per side)
+        id: artifact_size
         if: always()
+        shell: pwsh
+        run: |
+          @'
+          import os, pathlib
+          folder = pathlib.Path(os.environ['CAPTURE_ROOT'])
+          assert folder.is_dir()
+          limit = 30 * 1024**2  # ZIP overhead margin below 32 MiB transfer limit
+          for side in ('east','north','south'):
+              shots = list(folder.glob(side + '_*.png'))
+              assert len(shots) == 6, (side,len(shots))
+              size = sum(p.stat().st_size for p in shots)
+              assert 0 < size < limit, (side,size)
+              print(f'{side} review archive raw bytes: {size}')
+          diagnostics = [p for p in folder.iterdir() if p.is_file() and p.suffix in ('.json','.log','.txt')]
+          size = sum(p.stat().st_size for p in diagnostics)
+          assert 0 < size < limit, ('diagnostics',size)
+          print(f'diagnostics archive raw bytes: {size}')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Split review archive is empty, incomplete or too large' }
+      - name: Upload East formation PNGs
+        if: ${{ always() && steps.artifact_size.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: woyens-formation-real-windows-jan02
+          name: woyens-formation-east-windows-jan02
+          path: ${{ runner.temp }}/woyens-visual/east_*.png
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload North formation PNGs
+        if: ${{ always() && steps.artifact_size.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: woyens-formation-north-windows-jan02
+          path: ${{ runner.temp }}/woyens-visual/north_*.png
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload South formation PNGs
+        if: ${{ always() && steps.artifact_size.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: woyens-formation-south-windows-jan02
+          path: ${{ runner.temp }}/woyens-visual/south_*.png
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload only formation capture manifests and logs
+        if: ${{ always() && steps.artifact_size.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: woyens-formation-diagnostics-windows-jan02
           path: |
-            ${{ runner.temp }}/woyens-visual/*.png
             ${{ runner.temp }}/woyens-visual/*.json
             ${{ runner.temp }}/woyens-visual/*.log
             ${{ runner.temp }}/woyens-visual/*console.txt
+          compression-level: 0
           if-no-files-found: error
