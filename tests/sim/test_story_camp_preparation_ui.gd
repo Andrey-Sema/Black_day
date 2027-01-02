@@ -100,11 +100,23 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 		_click_screen(deck, MOUSE_BUTTON_RIGHT)
 		await _play(3)
 		assert_eq(_battle.replay.commands.size(), 1, "right-click queues the order while paused")
+		# A replay command is queued while paused, not yet applied. Wait for the
+		# first completed simulation tick, not a wall-clock delay on a busy machine.
+		var order_tick := _battle.world.tick
 		_battle.ticker.paused = false
-		await tree.create_timer(0.35).timeout
-		await _play(3)
-		assert_eq(device.target_section, target.index)
-		assert_true(device.player_ordered)
+		var deadline := Time.get_ticks_msec() + 10000
+		while Time.get_ticks_msec() < deadline:
+			await tree.process_frame
+			if _battle.runner.is_ready() and _battle.world.tick > order_tick:
+				break
+			if DisplayServer.get_name() == "headless":
+				_battle.call("_on_frame_pre_draw")
+		_battle.ticker.paused = true
+		var completed := _battle.runner.is_ready() and _battle.world.tick > order_tick
+		assert_true(completed, "the queued order must reach a completed simulation tick")
+		if completed:
+			assert_eq(device.target_section, target.index)
+			assert_true(device.player_ordered)
 		hud.update_tabs(true, true, false)
 		await _play(2)
 		assert_near(hud.side_menu.get_global_rect().end.x, sidebar_edge)
