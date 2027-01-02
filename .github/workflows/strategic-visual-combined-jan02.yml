@@ -1,0 +1,175 @@
+name: Strategic chapter Windows combined visual QA (no publication)
+
+on:
+  push:
+    branches: ['qa/strategic-visual-combined-jan02']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: strategic-visual-combined-jan02
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/qa/strategic-visual-combined-jan02'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CANDIDATE_SHA: '70337619a8fd2776bf362d2968f11224aac5a352'
+      CANDIDATE_TREE: '850dce4a8f45c0d747e44318d115710ee34ba714'
+      GODOT_VERSION: '4.7.2'
+      GODOT_ZIP_SHA: '731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify unchanged candidate source and QA-only patch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git merge-base --is-ancestor $env:CANDIDATE_SHA HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'QA branch does not descend from the exact candidate' }
+          $actualTree = (git rev-parse "$($env:CANDIDATE_SHA)^{tree}").Trim()
+          if ($LASTEXITCODE -ne 0 -or $actualTree -ne $env:CANDIDATE_TREE) { throw 'Candidate tree differs' }
+          $changed = @(git diff --name-only $env:CANDIDATE_SHA HEAD)
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot verify source diff' }
+          $expected = @('.github/workflows/strategic-visual-combined-jan02.yml', 'tools/qa/strategic_visual_20270102.gd', 'tools/qa/strategic_visual_20270102.tscn')
+          if (Compare-Object ($changed | Sort-Object) ($expected | Sort-Object)) { throw 'QA branch changed files outside the approved harness' }
+          $out = Join-Path $env:RUNNER_TEMP 'strategic-visual'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          @("candidate=$env:CANDIDATE_SHA", "candidate_tree=$actualTree", "harness=$(git rev-parse HEAD)", 'Combined source, signed arrival generated in isolated profile; hosted Windows software renderer, no physical device/FPS claims.') | Set-Content -LiteralPath (Join-Path $out 'source.txt') -Encoding utf8NoBOM
+          "CAPTURE_ROOT=$out" >> $env:GITHUB_ENV
+      - name: Install exact official Godot Windows editor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "Godot_v$($env:GODOT_VERSION)-stable_win64.exe.zip"
+          $zip = Join-Path $env:RUNNER_TEMP $name
+          Invoke-WebRequest "https://github.com/godotengine/godot-builds/releases/download/$($env:GODOT_VERSION)-stable/$name" -OutFile $zip
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne $env:GODOT_ZIP_SHA) { throw 'Official Godot archive SHA-256 mismatch' }
+          $bin = Join-Path $env:RUNNER_TEMP 'strategic-godot'
+          Expand-Archive -LiteralPath $zip -DestinationPath $bin
+          $godot = Get-ChildItem -LiteralPath $bin -Filter '*console.exe' | Select-Object -First 1
+          if (!$godot) { throw 'Missing Godot console executable' }
+          "QA_GODOT=$($godot.FullName)" >> $env:GITHUB_ENV
+      - name: Import game assets in an isolated profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $profileDir = Join-Path $env:RUNNER_TEMP 'strategic-import-profile'
+          New-Item -ItemType Directory -Path $profileDir | Out-Null
+          foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')) { [Environment]::SetEnvironmentVariable($key, $profileDir, 'Process') }
+          $log = Join-Path $env:CAPTURE_ROOT 'import.log'
+          & $env:QA_GODOT --headless --path $PWD.Path --import --log-file $log 2>&1 | Tee-Object -FilePath (Join-Path $env:CAPTURE_ROOT 'import-console.txt')
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $log) -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error|ERROR:' -Quiet)) { throw 'Asset import failed' }
+      - name: Generate authenticated arrival using actual native prologue and road
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $profileDir = Join-Path $env:RUNNER_TEMP 'strategic-arrival-profile'
+          New-Item -ItemType Directory -Path $profileDir | Out-Null
+          foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')) { [Environment]::SetEnvironmentVariable($key, $profileDir, 'Process') }
+          $prologueLog = Join-Path $env:CAPTURE_ROOT 'actual-prologue.log'
+          $argv = @('--headless','--path',$PWD.Path,'res://tools/qa/strategic_chapter_real/prologue.tscn','--','--prep=battery')
+          & $env:QA_GODOT @argv 2>&1 | Tee-Object -FilePath $prologueLog
+          if ($LASTEXITCODE -ne 0 -or (Select-String -LiteralPath $prologueLog -Pattern '^SCRIPT ERROR:|^ERROR:' -Quiet)) { throw 'Actual prologue failed; no fabricated arrival' }
+          $entries = @(Get-Content -LiteralPath $prologueLog | Where-Object { $_.StartsWith('REAL_EVACUATED ') })
+          if ($entries.Count -ne 1) { throw 'No unique native authenticated evacuation' }
+          $entry = $entries[0].Substring('REAL_EVACUATED '.Length) | ConvertFrom-Json
+          if ($entry.run -notmatch '^[a-zA-Z0-9_-]+$' -or $entry.slot -notmatch '^[a-zA-Z0-9_-]+$') { throw 'Unexpected signed run or slot' }
+          $roadLog = Join-Path $env:CAPTURE_ROOT 'actual-road.log'
+          $argv = @('--headless','--path',$PWD.Path,'res://tools/qa/strategic_chapter_real/road.tscn','--',("--run=$($entry.run)"),("--slot=$($entry.slot)"),'--route=north')
+          & $env:QA_GODOT @argv 2>&1 | Tee-Object -FilePath $roadLog
+          if ($LASTEXITCODE -ne 0 -or (Select-String -LiteralPath $roadLog -Pattern '^SCRIPT ERROR:|^ERROR:' -Quiet)) { throw 'Actual road failed; no fabricated arrival' }
+          $goals = @(Get-Content -LiteralPath $roadLog | Where-Object { $_.StartsWith('SURVEY ROUTE ') })
+          if ($goals.Count -ne 1) { throw 'No unique authored route goal' }
+          $goal = $goals[0].Substring('SURVEY ROUTE '.Length) | ConvertFrom-Json
+          if (!$goal.goal -or $goal.run -ne $entry.run -or $goal.slot -ne $entry.slot) { throw 'Goal did not match its native evacuation' }
+          $matchingSlot = @(Get-ChildItem -LiteralPath $profileDir -Filter ($entry.slot + '.json') -Recurse -File | Where-Object { $_.Directory.Name -eq $entry.run -and $_.Directory.Parent.Name -eq 'story-campaign' })
+          if ($matchingSlot.Count -ne 1) { throw 'No unique freshly generated goal slot' }
+          $goalHash = (Get-FileHash -LiteralPath $matchingSlot[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          @{"run"=$entry.run; "slot"=$entry.slot; "minute"=$goal.minute; "gold"=$goal.gold; "people"=$goal.people; "missions"=$goal.missions; "slot_sha256"=$goalHash} | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $env:CAPTURE_ROOT 'arrival-source.json') -Encoding utf8NoBOM
+          "ARRIVAL_PROFILE=$profileDir" >> $env:GITHUB_ENV
+          "ARRIVAL_RUN=$($entry.run)" >> $env:GITHUB_ENV
+          "ARRIVAL_SLOT=$($entry.slot)" >> $env:GITHUB_ENV
+      - name: Capture actual renderer output at four window sizes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $failed = @()
+          foreach ($size in @('1920x1080','1280x720','740x380','390x740')) {
+            $folder = Join-Path $env:CAPTURE_ROOT $size
+            New-Item -ItemType Directory -Path $folder | Out-Null
+            $profileDir = Join-Path $env:RUNNER_TEMP ('strategic-visual-profile-' + $size)
+            # Clone only this workflow's fresh real QA profile (including signing journal).
+            Copy-Item -LiteralPath $env:ARRIVAL_PROFILE -Destination $profileDir -Recurse
+            foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME','XDG_CACHE_HOME')) { [Environment]::SetEnvironmentVariable($key, $profileDir, 'Process') }
+            $log = Join-Path $folder 'engine.log'
+            $argv = @('--path',$PWD.Path,'--windowed','--resolution',$size,'--rendering-method','gl_compatibility','--audio-driver','Dummy','--log-file',$log,'res://tools/qa/strategic_visual_20270102.tscn','--',("--size=$size"),("--out=$folder"),("--arrival-run=$env:ARRIVAL_RUN"),("--arrival-slot=$env:ARRIVAL_SLOT"))
+            & $env:QA_GODOT @argv 2>&1 | Tee-Object -FilePath (Join-Path $folder 'console.txt')
+            $status = $LASTEXITCODE
+            if ($status -ne 0 -or !(Test-Path -LiteralPath $log) -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error|ERROR:' -Quiet) -or !(Test-Path -LiteralPath (Join-Path $folder 'capture.json'))) {
+              Write-Host "VISUAL failed at $size (exit $status)"
+              $failed += $size
+            }
+          }
+          if ($failed.Count) { throw "Window capture failed at: $($failed -join ', ')" }
+      - name: Validate dimensions, PNG data and renderer evidence
+        if: always()
+        shell: pwsh
+        run: |
+          @'
+          import json, os, pathlib, struct, zlib
+          out = pathlib.Path(os.environ['CAPTURE_ROOT'])
+          required = {'story-intro','decision-preview','decision-consequence','decision-journal','friendly-muster','road-map','retinue-preparation','training-layout-fixture','arrival-report','arrival-history','arrival-base'}
+          arrival = json.loads((out / 'arrival-source.json').read_text(encoding='utf-8'))
+          for size in ('1920x1080','1280x720','740x380','390x740'):
+              folder = out / size
+              expected = tuple(map(int, size.split('x')))
+              record = json.loads((folder / 'capture.json').read_text(encoding='utf-8'))
+              assert record['display'].lower() != 'headless', record
+              assert record['method'] == 'gl_compatibility' and 'dummy' not in record['driver'], record
+              assert record['gpu'], record
+              assert (record['engine']['major'],record['engine']['minor'],record['engine']['patch']) == (4,7,2), record
+              assert tuple(record['size']) == expected, record
+              shots = {shot['label']:shot for shot in record['shots']}
+              assert len(shots) == len(record['shots']) and required <= set(shots), shots.keys()
+              if size in ('740x380','390x740'):
+                  assert {'retinue-resources','road-list'} <= set(shots), shots.keys()
+              for label,shot in shots.items():
+                  assert tuple(shot['size']) == expected and shot['sample_colors'] >= 32, shot
+                  expected_source = 'fixed_ui_test_fixture' if label == 'training-layout-fixture' else ('actual_signed_native_qa_goal' if label.startswith('arrival-') else 'authored_expanded_ui')
+                  assert shot['source'] == expected_source, shot
+                  png = (folder / (label + '.png')).read_bytes()
+                  assert png[:8] == b'\x89PNG\r\n\x1a\n', label
+                  assert struct.unpack('>II', png[16:24]) == expected, label
+                  pos, idat = 8, 0
+                  while pos < len(png):
+                      size_bytes = struct.unpack_from('>I', png, pos)[0]
+                      tag = png[pos+4:pos+8]
+                      content = png[pos+8:pos+8+size_bytes]
+                      crc = struct.unpack_from('>I', png, pos+8+size_bytes)[0]
+                      assert zlib.crc32(tag+content) == crc, label
+                      if tag == b'IDAT': idat += size_bytes
+                      pos += 12+size_bytes
+                  assert pos == len(png) and tag == b'IEND' and idat > 0, label
+              actual = [json.loads(line.split(' ',1)[1]) for line in (folder / 'console.txt').read_text(encoding='utf-8').splitlines() if line.startswith('VISUAL_ARRIVAL ')]
+              assert len(actual) == 1 and actual[0]['slot_unchanged'], actual
+              assert all(actual[0][key] == arrival[key] for key in ('run','slot','minute','gold','slot_sha256')), actual
+              assert actual[0]['fit'] + actual[0]['wounded'] == arrival['people'], actual
+              print(f'VISUAL VERIFIED {size}: {len(shots)} PNGs; {record["display"]}/{record["method"]}/{record["driver"]}; {record["gpu"]}')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'PNG or graphics evidence did not validate' }
+      - name: Upload screenshots and diagnostics (no profile/save data)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: strategic-visual-combined-windows
+          path: ${{ runner.temp }}/strategic-visual/
+          if-no-files-found: error
