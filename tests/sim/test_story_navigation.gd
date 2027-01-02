@@ -191,3 +191,41 @@ func test_briefing_music_follows_the_reading_not_the_map() -> void:
 		assert_eq(player.deck.heard, 2.0)
 	player.free()
 	panel.free()
+
+
+func test_bruno_accents_do_not_replay_on_refresh() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var profile := StoryProfile.new()
+	var panel := StoryPanel.new()
+	tree.root.add_child(panel)
+	var heard: Array[StringName] = []
+	panel.music_cue.connect(func(id: StringName) -> void: heard.append(id))
+	panel.bind(db.story, profile, "")
+	panel._shift_line(1)
+	panel.bind(db.story, profile, "")
+	assert_eq(heard, [&"retort"])
+	panel._offer.decline.pressed.emit()
+	panel.bind(db.story, profile, "")
+	panel._offer.decline.pressed.emit()
+	assert_eq(heard, [&"retort", &"oops"])
+	panel.free()
+
+
+func test_only_a_saved_caravan_earns_the_lucky_cue() -> void:
+	var flow := StoryFlow.new()
+	flow._db = GameDB.load_default(SimWorld.TICK_RATE)
+	flow.test_daily_gold = true
+	flow.profile.name = "cue_test"
+	flow._active_profile = flow.profile
+	var heard: Array[StringName] = []
+	flow.music_cue.connect(func(id: StringName) -> void: heard.append(id))
+	assert_true(flow.profile.decline(flow._db.story, "bruno_drill"))
+	assert_true(flow.profile.decline(flow._db.story, "gang_hunt"))
+	var state := flow.profile.prepare(flow._db, "caravan")
+	flow.sync(state, true)
+	assert_true(heard.is_empty())
+	state.scene_end = "won"
+	state.phase = CampaignState.Phase.VICTORY
+	flow.sync(state, true)
+	flow.sync(state, true)
+	assert_eq(heard, [&"luck"])

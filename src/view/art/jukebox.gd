@@ -13,6 +13,11 @@ signal turned
 const Deck := preload("res://src/view/art/music_deck.gd")
 ## Pressing "previous" later than this into a piece starts it again.
 const RESTART_AFTER: float = 4.0
+const CUES: Dictionary[StringName, AudioStream] = {
+	&"retort": preload("res://assets/audio/cue_retort.ogg"),
+	&"oops": preload("res://assets/audio/cue_oops.ogg"),
+	&"luck": preload("res://assets/audio/cue_luck.ogg"),
+}
 
 var library := MusicLibrary.load_default()
 var choice := MusicChoice.new()
@@ -27,10 +32,33 @@ var _key: String = ""
 var _left_at: Dictionary[String, Array] = {}
 ## The scene's piece has played to its end and nothing follows it.
 var _ended: bool = false
+var _cue_player := AudioStreamPlayer.new()
+var _duck_db: float = 0.0
 
 
 func _init() -> void:
 	add_child(deck)
+	_cue_player.bus = GameOptions.MUSIC_BUS
+	_cue_player.volume_db = Deck.SILENCE_DB
+	_cue_player.finished.connect(stop_cue)
+	add_child(_cue_player)
+
+
+## Brief story accents share the music bus without moving the playlist cursor.
+func play_cue(id: StringName) -> void:
+	if deck.paused or not deck.audible or not is_inside_tree() or not CUES.has(id):
+		return
+	if choice.source != MusicChoice.SCORE and not choice.cues:
+		return
+	if _cue_player.playing:
+		return
+	_cue_player.stream = CUES[id]
+	_cue_player.play()
+
+
+func stop_cue() -> void:
+	_cue_player.stop()
+	_cue_player.stream = null
 
 
 ## What happens on the screen (one of MusicLibrary.SCENES). A new battle's preparations forget
@@ -46,7 +74,12 @@ func follow(new_scene: StringName) -> void:
 ## A frame of music at [param volume] dB.
 func step(delta: float, volume: float) -> void:
 	_settle()
-	deck.step(delta, volume)
+	if deck.paused or not deck.audible:
+		stop_cue()
+	_cue_player.volume_db = volume + 13.0
+	var target := -5.0 if _cue_player.playing else 0.0
+	_duck_db = move_toward(_duck_db, target, delta * (40.0 if target < 0.0 else 12.0))
+	deck.step(delta, volume + _duck_db)
 	if deck.paused or _ended or deck.current == null or _looping():
 		return
 	if deck.left() <= Deck.HANDOVER:
@@ -108,6 +141,8 @@ func previous() -> void:
 
 
 func silence() -> void:
+	stop_cue()
+	_duck_db = 0.0
 	deck.silence()
 	_key = ""
 	track = ""

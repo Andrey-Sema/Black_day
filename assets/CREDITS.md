@@ -13,6 +13,9 @@
 | `docs/music/under_the_vaults.mp3`, `docs/music/stone_streets.mp3` | Black Day, «Под сводами», «Каменные улицы» (OpenAI Sound, монтаж) | оригинальная музыка проекта | 2026-12-30 |
 | `assets/audio/music_before_dusk.ogg` | Black Day, «Успеть до заката» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-31 |
 | `assets/audio/music_still_alive.ogg` | Black Day, «Мы ещё живы» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2026-12-31 |
+| `assets/audio/cue_retort.ogg` | Black Day, «Острое словцо» (OpenAI Sound) | оригинальная музыка проекта | 2027-01-02 |
+| `assets/audio/cue_oops.ogg` | Black Day, «Неловко вышло» (OpenAI Sound) | оригинальная музыка проекта | 2027-01-02 |
+| `assets/audio/cue_luck.ogg` | Black Day, «Вот так удача!» (OpenAI Sound) | оригинальная музыка проекта | 2027-01-02 |
 | `assets/audio/music_map.ogg` | Black Day, «Над картой» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2027-01-02 |
 | `assets/audio/music_promise.ogg` | Black Day, «Цена обещания» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2027-01-02 |
 | `assets/audio/music_vote.ogg` | Black Day, «Решающий голос» (OpenAI Sound, монтаж для игры) | оригинальная музыка проекта | 2027-01-02 |

@@ -299,3 +299,27 @@ func test_evacuation_hands_over_to_retreat_once() -> void:
 		player.follow(&"evacuation")
 		assert_eq(player.deck.heard, 0.0)
 		player.free()
+
+
+func test_story_cues_leave_the_music_running() -> void:
+	var player := Jukebox.new()
+	tree.root.add_child(player)
+	player.follow(&"personal")
+	player.step(0.1, -21.0)
+	var song := player.deck.current
+	for id in Jukebox.CUES:
+		var clip := Jukebox.CUES[id] as AudioStreamOggVorbis
+		assert_true(not clip.loop and clip.get_length() >= 5.9)
+		player.play_cue(id)
+		assert_eq(player._cue_player.stream, clip)
+		player.step(0.2, -21.0)
+		assert_true(player._duck_db < 0.0)
+		assert_eq(player.deck.current, song)
+		player.stop_cue()
+		player.step(1.0, -21.0)
+		assert_eq(player._duck_db, 0.0)
+	player.toggle_pause()
+	player.play_cue(&"luck")
+	assert_true(player._cue_player.stream == null)
+	player.silence()
+	player.free()

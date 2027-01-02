@@ -4,6 +4,7 @@ extends PanelContainer
 signal requested(action: String, argument: String)
 signal endless_requested
 signal options_requested
+signal music_cue(id: StringName)
 
 const Demo = preload("res://src/core/story_demo.gd")
 const DemoEnd = preload("res://src/ui/story_demo_end.gd")
@@ -296,6 +297,7 @@ func _briefing(body: VBoxContainer) -> void:
 	_style_button(_offer.decline, false)
 	_style_button(_offer.back, false)
 	_offer.chosen.connect(_select)
+	_offer.music_cue.connect(music_cue.emit)
 	_offer.declined.connect(func() -> void: requested.emit("decline", _selected))
 	body.add_child(_offer)
 	var scene := HBoxContainer.new()
@@ -348,7 +350,8 @@ func _deploy_selected() -> void:
 
 
 func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void:
-	var changed := profile != _profile or _prologue_over(catalog, profile)
+	var done := _selected in catalog.prologue and _selected in profile.prologue_done
+	var changed := profile != _profile or done
 	_catalog = catalog
 	_profile = profile
 	var active := _active()
@@ -466,11 +469,6 @@ func _active() -> String:
 	return "" if demo and not Demo.includes(_catalog, id) else id
 
 
-## The selected scene before the campaign is behind: the next one is to be shown.
-func _prologue_over(catalog: StoryCatalog, profile: StoryProfile) -> bool:
-	return _selected in catalog.prologue and _selected in profile.prologue_done
-
-
 func _show_scene(reading: bool = false) -> void:
 	var entry := _catalog.nodes[_selected]
 	if reading:
@@ -478,6 +476,8 @@ func _show_scene(reading: bool = false) -> void:
 	var script: Array = entry["scene"]
 	_scene_index = clampi(_scene_index, 0, script.size() - 1)
 	var scene: Dictionary = script[_scene_index]
+	if reading and scene.has("cue") and not _offer.insisted:
+		music_cue.emit(StringName(str(scene["cue"])))
 	var speaker := str(scene["speaker"])
 	var foe := _catalog.opponent(DataConvert.to_int(entry["act"]))
 	var assault := _catalog.is_assault(_selected)

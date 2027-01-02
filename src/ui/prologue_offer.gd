@@ -3,6 +3,7 @@ extends VBoxContainer
 ## The story map's words about the scenes before the campaign (StoryCatalog.prologue): the way
 ## back to them from the map, and Bruno's exercise, which can be refused, though he asks twice.
 
+signal music_cue(id: StringName)
 signal declined
 signal chosen(id: String)
 
@@ -33,6 +34,7 @@ func _refused() -> void:
 		declined.emit()
 	else:
 		insisted = true
+		music_cue.emit(&"oops")
 		chosen.emit(_before)
 
 
