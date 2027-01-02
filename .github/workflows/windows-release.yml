@@ -24,11 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Require exact green CI
-        run: |
-          set -euo pipefail
-          run_id="$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push --limit 10 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
-          test -n "$run_id"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" --jq '[.jobs[] | select(.conclusion == "success")] | length' | grep -qx 9
+        run: python3 tools/release/windows_channel.py require-ci
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26.8'
@@ -94,6 +90,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
@@ -103,5 +100,7 @@ jobs:
         with:
           name: windows-publication
           path: stage
+      - name: Recheck exact green CI before publishing
+        run: python3 tools/release/windows_channel.py require-ci
       - name: Publish artifact, then advance release branch pointer
         run: python3 tools/release/windows_channel.py publish stage

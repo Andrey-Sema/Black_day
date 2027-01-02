@@ -56,6 +56,73 @@ def gh(*args, allow_missing=False):
     return p.stdout
 
 
+
+# Required names, not a brittle count. Extra jobs must also be completed and green.
+REQUIRED_CI_JOBS = frozenset({
+    "lint", "native", "native-windows", "native-platforms",
+    *(f"test ({part})" for part in range(3)),
+    *(f"windows ({shard})" for shard in range(4)),
+})
+
+
+def complete_rows(payload, field):
+    rows = payload.get(field)
+    if not isinstance(rows, list) or payload.get("total_count") != len(rows):
+        raise RuntimeError(f"incomplete CI API response: {field}")
+    if not all(isinstance(row, dict) for row in rows):
+        raise RuntimeError(f"malformed CI API response: {field}")
+    return rows
+
+
+def require_ci():
+    repo = os.environ["GITHUB_REPOSITORY"]
+    sha = os.environ["GITHUB_SHA"]
+    if (repo.lower() != "andrey-sema/black_day"
+            or os.environ["GITHUB_REF"] != "refs/heads/main"
+            or not re.fullmatch(r"[0-9a-f]{40}", sha)):
+        raise RuntimeError("CI gate requires an exact official main commit")
+    api = f"repos/{repo}/actions"
+    runs = complete_rows(json.loads(gh(
+        "api", f"{api}/workflows/ci.yml/runs?head_sha={sha}&branch=main&event=push&per_page=100"
+    )), "workflow_runs")
+    if not runs:
+        raise RuntimeError("no CI push run for exact main commit")
+    ids = set()
+    numbers = set()
+    for run in runs:
+        run_id, number = run.get("id"), run.get("run_number")
+        if (run.get("head_sha") != sha or run.get("head_branch") != "main"
+                or run.get("event") != "push"
+                or run.get("path") != ".github/workflows/ci.yml"
+                or type(run_id) is not int or run_id <= 0 or run_id in ids
+                or type(number) is not int or number <= 0 or number in numbers):
+            raise RuntimeError("wrong or ambiguous CI push run")
+        ids.add(run_id)
+        numbers.add(number)
+    # Never silently select an older green run after a newer red or pending push.
+    run = max(runs, key=lambda row: row["run_number"])
+    run_id = run["id"]
+    if run.get("status") != "completed" or run.get("conclusion") != "success":
+        raise RuntimeError(f"latest main CI push run {run_id} is not completed successfully")
+    jobs = complete_rows(json.loads(gh(
+        "api", f"{api}/runs/{run_id}/jobs?filter=latest&per_page=100"
+    )), "jobs")
+    names = set()
+    for job in jobs:
+        name = job.get("name")
+        if (not isinstance(name, str) or not name or name in names
+                or job.get("run_id") != run_id or job.get("head_sha") != sha):
+            raise RuntimeError("wrong or duplicate CI job")
+        if job.get("status") != "completed" or job.get("conclusion") != "success":
+            raise RuntimeError(f"CI job is not completed successfully: {name}")
+        names.add(name)
+    missing = REQUIRED_CI_JOBS - names
+    if missing:
+        raise RuntimeError("missing required CI jobs: " + ", ".join(sorted(missing)))
+    print(f"CI push run {run_id}: {len(names)}/{len(names)} completed successfully")
+    return run_id
+
+
 def publish(folder):
     repo = os.environ["GITHUB_REPOSITORY"]
     sha = os.environ["GITHUB_SHA"]
@@ -109,5 +176,7 @@ if __name__ == "__main__":
         pack(Path(sys.argv[2]), Path(sys.argv[3]))
     elif sys.argv[1] == "publish":
         publish(Path(sys.argv[2]))
+    elif sys.argv[1] == "require-ci":
+        require_ci()
     else:
-        raise SystemExit("use pack or publish")
+        raise SystemExit("use pack, require-ci or publish")
