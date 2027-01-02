@@ -12076,3 +12076,96 @@ msgstr "Переименовать"
 
 msgid "Train: %d gold + %d kits"
 msgstr "Обучить: %d зол. + %d компл."
+
+msgid "No fit squads."
+msgstr "Нет боеспособных отрядов."
+
+msgid "Recovery on day %d."
+msgstr "Выздоровление в день %d."
+
+msgid "Training completes on day %d."
+msgstr "Обучение завершится в день %d."
+
+msgid "Next dawn: +%d gold."
+msgstr "На рассвете: +%d золота."
+
+msgid "Replenishment at %s: %d gold."
+msgstr "Пополнение: %s, %d золота."
+
+msgid "Replenishment at %s: %d gold (short %d)."
+msgstr "Пополнение: %s, %d золота (не хватает %d)."
+
+msgid "Replenishment unavailable at %s."
+msgstr "Пополнение недоступно: %s."
+
+msgid "Wait until day %d"
+msgstr "Ждать до дня %d"
+
+msgid "Wait stops at required events."
+msgstr "Ожидание остановится на обязательном событии."
+
+msgid "Expeditions (experimental)"
+msgstr "Экспедиции (экспериментальный режим)"
+
+msgid "Start a separate run or continue a verified save. Existing progress stays."
+msgstr "Начните отдельное прохождение или продолжите проверенное сохранение. Прежний прогресс останется."
+
+msgid "New strategic expedition"
+msgstr "Новая стратегическая экспедиция"
+
+msgid "New expanded expedition"
+msgstr "Новая расширенная экспедиция"
+
+msgid "Saved expeditions"
+msgstr "Сохранённые экспедиции"
+
+msgid "No saved expeditions."
+msgstr "Нет сохранённых экспедиций."
+
+msgid "Expanded expedition"
+msgstr "Расширенная экспедиция"
+
+msgid "Strategic expedition"
+msgstr "Стратегическая экспедиция"
+
+msgid "Original slot"
+msgstr "Исходное сохранение"
+
+msgid "Day %d"
+msgstr "День %d"
+
+msgid "Save could not be verified"
+msgstr "Не удалось проверить сохранение"
+
+msgid "Defeat decision pending"
+msgstr "Ожидается решение после поражения"
+
+msgid "Battle checkpoint recorded"
+msgstr "Точка боя записана"
+
+msgid "Destination reached"
+msgstr "Цель достигнута"
+
+msgid "On the road"
+msgstr "В пути"
+
+msgid "Prologue"
+msgstr "Пролог"
+
+msgid "Final disposition recorded"
+msgstr "Итог пролога записан"
+
+msgid "The expedition could not be created."
+msgstr "Не удалось создать экспедицию."
+
+msgid "The saved expedition could not be opened. It was not replaced."
+msgstr "Не удалось открыть сохранённую экспедицию. Сохранение не заменено."
+
+msgid "Previous page"
+msgstr "Предыдущая страница"
+
+msgid "Next page"
+msgstr "Следующая страница"
+
+msgid "No safe expedition slot is available. A new run requires room for two verified save records."
+msgstr "Нет безопасного места для экспедиции. Для нового прохождения требуется место для двух проверенных записей сохранения."

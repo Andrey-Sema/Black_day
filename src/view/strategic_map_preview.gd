@@ -5,24 +5,20 @@ extends RefCounted
 
 
 static func route(campaign: StrategicCampaign, destination: String) -> Dictionary:
-	var proposed := campaign.preview(destination)
-	if proposed.is_empty():
+	var quote := campaign.march_quote(destination)
+	if quote.is_empty():
 		return {}
-	var full: PackedStringArray = proposed["route"]
+	var full: PackedStringArray = quote["full_route"]
+	var path: PackedStringArray = quote["route"]
 	var complete := describe(campaign, full)
 	if complete.is_empty():
 		return {}
 	var stops: Array = complete["known_stops"]
-	var stop := destination
+	var stop := str(quote["stop"])
+	var mission := str(quote["mission"])
 	var cost := DataConvert.to_int(complete["full_minutes"])
-	var mission := ""
-	var path := full
-	if not stops.is_empty():
-		var first: Dictionary = stops[0]
-		stop = str(first["node"])
-		mission = str(first["mission"])
-		cost = DataConvert.to_int(first["minutes"])
-		path = full.slice(0, full.find(stop) + 1)
+	if not mission.is_empty() and not stops.is_empty():
+		cost = DataConvert.to_int((stops[0] as Dictionary)["minutes"])
 	var arrival := campaign.snapshot.turn.minute() + cost
 	return {
 		"route": path,
@@ -33,6 +29,9 @@ static func route(campaign: StrategicCampaign, destination: String) -> Dictionar
 		"full_route": full,
 		"full_minutes": complete["full_minutes"],
 		"known_stops": stops,
+		"admitted": quote["ok"],
+		"problem": quote["problem"],
+		"readiness": quote["readiness"],
 	}
 
 

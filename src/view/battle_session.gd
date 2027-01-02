@@ -1139,6 +1139,8 @@ func _install_strategic_ui() -> void:
 	_hud.menu.strategic_entry_requested.connect(_strategic.request.bind(&"entry"))
 	_hud.menu.strategic_expanded_entry_requested.connect(_strategic.request.bind(&"entry_expanded"))
 	_hud.menu.strategic_battle_requested.connect(_strategic.request_battle)
+	_hud.menu.strategic_run_requested.connect(_strategic.request_expedition)
+	_hud.menu.expedition_page = _strategic.expedition_page
 	_hud.menu.can_withdraw_road = _strategic.can_withdraw
 	_cargo_panel.requested.connect(_queue_cargo)
 	_strategic_outcome.chosen.connect(_strategic.request)
@@ -1187,6 +1189,12 @@ func _process_strategic_request() -> bool:
 	match action:
 		&"entry", &"entry_expanded":
 			_open_strategic_entry(action == &"entry_expanded")
+			changed = true
+		&"expedition":
+			if not _strategic.pending_create and token.is_empty():
+				_hud.menu.say("The saved expedition could not be opened. It was not replaced.")
+			else:
+				_open_strategic_entry(_strategic.pending_expanded, token, _strategic.pending_create)
 			changed = true
 		&"prologue_advance":
 			if _cargo_required():
@@ -1256,8 +1264,8 @@ func _process_strategic_request() -> bool:
 	return changed
 
 
-func _open_strategic_entry(expanded: bool = false) -> void:
-	if not _strategic.select_route(expanded):
+func _open_strategic_entry(expanded: bool = false, run: String = "", create: bool = false) -> void:
+	if not _strategic.select_route(expanded, run, create):
 		_hud.menu.say(_strategic.problem)
 		return
 	if _strategic.existing_road():
@@ -1265,6 +1273,13 @@ func _open_strategic_entry(expanded: bool = false) -> void:
 			_show_road_map()
 		else:
 			_hud.menu.say(_strategic.problem)
+		return
+	if (
+		not create
+		and not run.is_empty()
+		and not FileAccess.file_exists(StrategicExpeditionCatalog.profile_path(run))
+	):
+		_hud.menu.say("The saved expedition could not be opened. It was not replaced.")
 		return
 	if not _story.enable_strategic_prologue(_strategic.run_id()):
 		_hud.menu.say("The experimental prologue could not be opened.")

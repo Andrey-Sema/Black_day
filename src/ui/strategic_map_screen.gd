@@ -33,18 +33,15 @@ var _destination: String
 var _preview: Dictionary = {}
 var _margin := LAYOUT.new()
 var _landscape := TextureRect.new()
-var _frame := _margin.frame
 var _dock := _margin.dock
-var _compact_plan := _margin.compact_plan
-var _wide_plan := _margin.wide_plan
 var _roster_toggle := Button.new()
 var _readout := READOUT.new()
+var _readiness := preload("res://src/ui/strategic_map_readiness.gd").new()
 var _evacuation_report := preload("res://src/ui/strategic_evacuation_report.gd").new()
 var _road := ROAD.new()
 var _contact := CONTACT.new()
 var _itinerary := preload("res://src/ui/strategic_map_itinerary.gd").new()
 var _scroll := _margin.scroll
-var _body := _margin.body
 var _columns := _margin.columns
 var _details := _margin.details
 var _travel: Dictionary = {}
@@ -82,7 +79,7 @@ func _init() -> void:
 	_landscape.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(_margin)
 	_margin.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_margin.build(board, _route, _confirm, _fight)
+	_margin.build(board, _route, _confirm, _fight, _readiness.button)
 	_build_header()
 	board.selected.connect(select_place)
 	_build_details()
@@ -237,7 +234,7 @@ func _process(delta: float) -> void:
 		_commit_clock(floori(_elapsed))
 	if not _paused:
 		board.animate(_elapsed)
-		_update_clock(_elapsed)
+		_clock.text = _readout.clock(campaign, _elapsed)
 		_update_travel(_elapsed)
 
 
@@ -263,10 +260,16 @@ func confirm_march() -> void:
 	_refresh()
 
 
-func end_week() -> void:
+func end_week(target_minute: int = -1) -> void:
 	if campaign != null:
 		_skip.begin(
-			self, campaign, _can_skip, _pause_clock, _commit_clock, _road.scouting, floori(_elapsed)
+			self,
+			campaign,
+			_can_skip,
+			_pause_clock,
+			_commit_clock,
+			_road.scouting,
+			Vector2i(floori(_elapsed), target_minute)
 		)
 
 
@@ -302,7 +305,7 @@ func _pause_clock() -> void:
 	_elapsed = 0.0
 	if campaign != null:
 		board.animate(0)
-		_update_clock(0)
+		_clock.text = _readout.clock(campaign, 0)
 		_update_travel(0, true)
 		_refresh_actions()
 
@@ -354,7 +357,7 @@ func _can_march() -> bool:
 		_can_advance()
 		and not _skip.active
 		and not campaign.at_goal()
-		and not _preview.is_empty()
+		and DataConvert.to_bool(_preview.get("admitted"))
 		and not _road.scouting()
 		and not StrategicMapPreview.moving(campaign)
 	)
@@ -366,6 +369,7 @@ func _request_battle() -> void:
 		or campaign == null
 		or _dialogue_blocked
 		or _retinue.blocked()
+		or not _readiness.fight_ready
 		or campaign.snapshot.pending_request() == null
 	):
 		return
@@ -414,7 +418,7 @@ func _refresh() -> void:
 		_gold.text += " · " + tr("Carried powder: %d") % campaign.carried_powder()
 	_show_army()
 	_travel = _readout.travel(campaign)
-	_update_clock(0.0)
+	_clock.text = _readout.clock(campaign, 0.0)
 	_update_route()
 	if campaign.at_goal():
 		_summary.text = tr("The column has reached the lands of Reinhard.")
@@ -422,11 +426,6 @@ func _refresh() -> void:
 	_paused = _paused or not _can_advance()
 	_refresh_actions()
 	campaign_changed.emit(campaign)
-
-
-func _update_clock(minutes: float) -> void:
-	if campaign != null:
-		_clock.text = _readout.clock(campaign, minutes)
 
 
 func _show_army() -> void:
@@ -446,6 +445,8 @@ func _update_route() -> void:
 	):
 		_preview = StrategicMapPreview.route(campaign, _destination)
 	_route.text = _readout.route(campaign, _destination, _preview, _columns.vertical)
+	_readiness.bind(campaign, _preview, _columns.vertical)
+	_route.text += "\n" + _readiness.message if not _readiness.message.is_empty() else ""
 	_update_travel(_elapsed, true)
 	var path: PackedStringArray = _preview.get("route", PackedStringArray())
 	_itinerary.bind(campaign, _destination, _preview, _skip.active or not _can_advance())
@@ -457,7 +458,12 @@ func _refresh_actions() -> void:
 	_confirm.disabled = not _can_march()
 	_confirm.visible = campaign != null and campaign.snapshot.pending_request() == null
 	_fight.visible = campaign != null and campaign.snapshot.pending_request() != null
-	_fight.disabled = _dialogue_blocked or _skip.active
+	_fight.disabled = _dialogue_blocked or _skip.active or not _readiness.fight_ready
+	_readiness.button.visible = not _readiness.kind.is_empty()
+	_readiness.button.disabled = not _can_journal()
+	if _readiness.button.visible:
+		_confirm.visible = false
+		_fight.visible = false
 	_retinue.base_button.disabled = _dialogue_blocked or _skip.active
 	_journal.disabled = not _can_journal()
 	_fight.text = (
@@ -470,9 +476,10 @@ func _refresh_actions() -> void:
 	_week.disabled = _speed_button.disabled
 	_week.text = tr("End week") + ("…" if _skip.active else "")
 	var running := _skip.active or not _paused
-	var caption := tr("Pause calendar") if running else tr("Run calendar")
-	_pause.tooltip_text = caption
-	_pause.text = (tr("Pause") if running else tr("Play")) if _margin.short_calendar else caption
+	_pause.tooltip_text = tr("Pause calendar") if running else tr("Run calendar")
+	_pause.text = (
+		(tr("Pause") if running else tr("Play")) if _margin.short_calendar else _pause.tooltip_text
+	)
 
 
 func _can_journal() -> bool:
@@ -483,6 +490,17 @@ func _can_journal() -> bool:
 		and not _retinue.blocked()
 		and not _contact.active()
 	)
+
+
+func _request_readiness() -> void:
+	if not _can_journal():
+		return
+	if _readiness.kind == "muster":
+		_pause_clock()
+		if _can_journal() and _readiness.kind == "muster":
+			_retinue.base_button.pressed.emit()
+	elif _readiness.kind == "wait" and _can_advance() and not StrategicMapPreview.moving(campaign):
+		end_week(_readiness.wait_minute)
 
 
 func _request_story_journal() -> void:
@@ -557,6 +575,7 @@ func _build_header() -> void:
 	_speed_button.item_selected.connect(func(index: int) -> void: _speed = SPEEDS[index])
 	_confirm.pressed.connect(confirm_march)
 	_fight.pressed.connect(_request_battle)
+	_readiness.button.pressed.connect(_request_readiness)
 
 
 func _build_details() -> void:

@@ -43,6 +43,36 @@ static func is_latest(path: String, text: String, journal: String = PATH) -> boo
 	return mark == str(known.get("now", "")) or mark == str(known.get("next", ""))
 
 
+## A historical fingerprint can outlive a file. Reserve the ID even when
+## the physical file is absent; an existing unreadable journal is not proof
+## that the ID is free. A successfully verified empty journal is distinct.
+static func has_record(path: String, journal: String = PATH) -> bool:
+	if not FileAccess.file_exists(journal):
+		return DirAccess.dir_exists_absolute(journal)
+	var checked: Variant = _read_checked(journal)
+	return not checked is Dictionary or (checked as Dictionary).has(path)
+
+
+## New owners may need more than one marked file. Bound the peak two-phase
+## record (now and next both full SHA-256 hex digests), using the real canonical
+## signed encoder, before committing any new identity.
+static func new_mark_capacity(paths: PackedStringArray, journal: String = PATH) -> bool:
+	var marks: Dictionary = {}
+	if FileAccess.file_exists(journal):
+		var checked: Variant = _read_checked(journal)
+		if not checked is Dictionary:
+			return false
+		marks = checked
+	elif DirAccess.dir_exists_absolute(journal):
+		return false
+	var digest := "f".repeat(64)
+	for path: String in paths:
+		if path.is_empty() or marks.has(path):
+			return false
+		marks[path] = {"now": digest, "next": digest}
+	return _encode(marks).to_utf8_buffer().size() <= MAX_BYTES
+
+
 ## Forgets [param path] (the save was deleted on purpose).
 static func forget(path: String, journal: String = PATH) -> void:
 	var marks := _read(journal)
@@ -52,25 +82,34 @@ static func forget(path: String, journal: String = PATH) -> void:
 
 ## The fingerprints by file; empty when the journal is missing, too big, edited or unsigned.
 static func _read(journal: String) -> Dictionary:
+	var checked: Variant = _read_checked(journal)
+	return checked as Dictionary if checked is Dictionary else {}
+
+
+static func _read_checked(journal: String) -> Variant:
 	var file := FileAccess.open(journal, FileAccess.READ)
 	if file == null or file.get_length() > MAX_BYTES:
-		return {}
+		return null
 	var root: Variant = DataConvert.parse_json(file.get_as_text())
 	if not root is Dictionary:
-		return {}
+		return null
 	var data: Dictionary = root
 	var marks: Variant = data.get("marks")
 	if DataConvert.to_int(data.get("version")) != VERSION or not marks is Dictionary:
-		return {}
+		return null
 	if not Seal.verify(JSON.stringify(marks), data.get("signature")):
-		return {}
+		return null
 	return marks
 
 
 static func _write(marks: Dictionary, journal: String) -> Error:
+	return CampaignFile.write_checkpoint(_encode(marks), journal)
+
+
+static func _encode(marks: Dictionary) -> String:
 	# Sign what a reader will parse back: JSON.stringify sorts the keys of both.
 	var canonical: Variant = JSON.parse_string(JSON.stringify(marks))
-	var text := (
+	return (
 		JSON
 		. stringify(
 			{
@@ -80,4 +119,3 @@ static func _write(marks: Dictionary, journal: String) -> Error:
 			}
 		)
 	)
-	return CampaignFile.write_checkpoint(text, journal)

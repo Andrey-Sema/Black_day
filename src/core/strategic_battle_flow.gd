@@ -4,12 +4,14 @@ extends RefCounted
 ## sole durable transaction boundary. Requests wait for the ordinary scene's ready frame.
 
 # Production run is deliberately different from StrategicMapScreen.RUN (QA map opening).
-const RUN := "strategic_route"
-const RUN_EXPANDED := "strategic_route_expanded"
+const RUN := StrategicExpeditionCatalog.BASE
+const RUN_EXPANDED := StrategicExpeditionCatalog.EXPANDED
 const SLOT := "manual"
 
 var base_db: GameDB
 var expanded_route: bool = false
+var pending_expanded: bool
+var pending_create: bool
 var road: StrategicCampaign
 var presenting: bool = false
 var problem: String = ""
@@ -19,6 +21,7 @@ var pending_road: StrategicCampaign
 var cargo_pending: bool
 var cargo_gold: int
 var cargo_powder: int
+var _selected_run: String = ""
 
 
 func request(action: StringName, choice: String = "") -> void:
@@ -33,11 +36,39 @@ func request_battle(value: StrategicCampaign) -> void:
 		request(&"enter")
 
 
+func request_expedition(expanded: bool, run: String, create: bool) -> void:
+	if pending != &"":
+		return
+	pending_expanded = expanded
+	pending_create = create
+	request(&"expedition", run)
+
+
+func expedition_page(index: int) -> Dictionary:
+	return StrategicExpeditionCatalog.page(base_db, index)
+
+
 ## A route switch is an explicit title action, never migration of a living owner
 ## or a new grant of the other profile's prologue freight.
-func select_route(expanded: bool) -> bool:
+func select_route(expanded: bool, run: String = "", create: bool = false) -> bool:
 	if presenting or (road != null and road.battle != null):
 		return _no("Save the current strategic battle before switching routes.")
+	var chosen := run
+	if create:
+		if not chosen.is_empty():
+			return _no("The expedition could not be created.")
+		chosen = StrategicExpeditionCatalog.allocate(expanded)
+		if chosen.is_empty():
+			return _no(
+				"No safe expedition slot is available. A new run requires room for two verified save records."
+			)
+	elif not chosen.is_empty():
+		if (
+			StrategicExpeditionCatalog.mode_of(chosen) != int(expanded)
+			or not StrategicExpeditionCatalog.checked_row(base_db, chosen).get("valid", false)
+		):
+			return _no("The saved expedition could not be opened. It was not replaced.")
+	_selected_run = chosen
 	expanded_route = expanded
 	road = null
 	problem = ""
@@ -45,6 +76,8 @@ func select_route(expanded: bool) -> bool:
 
 
 func run_id() -> String:
+	if not _selected_run.is_empty():
+		return _selected_run
 	return RUN_EXPANDED if expanded_route else RUN
 
 
